@@ -2,6 +2,19 @@
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
+_CONDITIONAL_WRITE_GUARD_RE = re.compile(
+    r"^\s*(?:"
+    r"(?:if|when|whenever|suppose|supposing|assuming|in\s+case|provided\s+that)\b"
+    r"|(?:check|see|tell\s+me|let\s+me\s+know|find\s+out|verify)\s+(?:if|whether)\b"
+    r")",
+    re.I,
+)
+_WRITE_ACTIONS = frozenset(("create", "edit", "delete"))
+
+
+def _is_conditional_write(low: str, action: str) -> bool:
+    return action in _WRITE_ACTIONS and bool(_CONDITIONAL_WRITE_GUARD_RE.match(low or ""))
+
 
 class RouteMixin:
     def _prov_mark(self, key, value):
@@ -565,9 +578,19 @@ class RouteMixin:
         if action not in t["actions"]:
             return {"status": "abstain", "reason": "action_not_allowed",
                     "tool": tool, "action": action}
+        if _is_conditional_write(low, action):
+            return {"status": "abstain", "reason": "unsupported",
+                    "tool": tool, "action": action,
+                    "detail": "conditional or hypothetical phrasing cannot trigger a write",
+                    "note": "nothing was created or changed"}
         self._route_state = (tool, t, action, text, low, _stmt)
         return None
     def _create_precheck(self, text, tool, t, fields):
+        if _is_conditional_write((text or "").lower(), "create"):
+            return {"status": "abstain", "reason": "unsupported",
+                    "tool": tool, "action": "create",
+                    "detail": "conditional or hypothetical phrasing cannot trigger a write",
+                    "note": "nothing was created or changed"}
         if t.get("secret_scan") and (SECRET_RE.search(text)
                                      or SECRET_SHAPE_RE.search(text)):
             # songe rule: keys and passwords are never learned. this

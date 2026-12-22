@@ -416,6 +416,8 @@ def render(query, answer, evidence=""):
     grounded in the evidence the answer cites; without an evidence text the
     completion is the caller's explicit request (a unit test).
     """
+    if "```" in str(answer or ""):
+        return str(answer)
     p = _HEADER_RE.sub("", str(answer or ""))
     p = _BOLD_HEAD_RE.sub("", p)
     p = _LEAD_ARTICLE_RE.sub("", p).strip()

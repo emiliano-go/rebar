@@ -246,6 +246,8 @@ class PostRoutes:
         req = self._read_body()
         if req is None:
             return
+        if isinstance(req, dict) and "evidence" in req and "claim" in req:
+            return self._cq_verify_body(req)
         receipt = req.get("receipt") if isinstance(req, dict) else None
         if receipt is None and isinstance(req, dict):
             receipt = req

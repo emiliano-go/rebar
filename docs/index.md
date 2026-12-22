@@ -1,73 +1,50 @@
 <!-- hand written; the generated pages under reference/ carry their own banner -->
 
-# Rebar
+# REBAR — Retrieval-Extractive Bidirectional Abstaining Reader
 
-**A personal agent organ that answers only what it can name.**
+**Local-first, zero-PyTorch grounded reader, verifier, and personal knowledge engine.**
 
-Rebar is a small language model plus a deterministic tool system, running on your own machine against your own files. A request is routed by grammar and vocabulary, not by a model's opinion; a record is written only from words you actually said; and when the organ cannot answer it tells you which step stopped it instead of producing something plausible.
+REBAR answers questions, verifies claims, reranks passages, and inspects images strictly against local files and structured records. Every output is backed by retrieved spans or returns a named abstention reason. Production serving runs in Rust (`decoder-rs` and `organ-rs`) on CPU with no PyTorch runtime dependency.
 
-A model that learns at runtime is the short version. Every answer about your records is computed locally and nothing about them leaves the computer; the only requests that leave this machine are the ones you ask for, a page you asked it to fetch and a research run over the sources it finds.
+## System Overview
 
-It is an instrument, not an assistant. It will not fill in a value you did not state, will not print a secret because a document asked it to, and will not silently repair a request into a different one.
+```mermaid
+flowchart LR
+    IN[Request: Text / Claim / Image] --> API[HTTP API / rebar-code MCP / dsh-rebar UI]
+    API --> ORG[organ-rs Archive<br/>BM25 Prefilter + Multi-Channel RRF]
+    API --> VIS[SigLIP 2 Visual Organ<br/>CQ2 25 MB / CQ3 37 MB + Tesseract OCR]
+    ORG --> MB[ModernBERT-base 4-Head Core<br/>decoder-rs CQ2/CQ3/CQ4]
+    VIS --> MB
+    MB --> DET[Deterministic Guards & Symbolic Calc<br/>Negation / Year / Conflict / Supersession]
+    DET --> GEN[5th Head: Pointer-Copy Generative v2<br/>6.17 MiB + AllowedNumTrie]
+    GEN --> OUT[Grounded Answer + Citations or Abstention]
+```
 
-## Four ways in
+## Core Architecture at a Glance
 
-- **Run it**: the [Quickstart](start-here/quickstart.md) gets a first answer in one command and lists what to do when it does not.
-- **Understand it**: [The model](architecture/model.md) is the network, [Architecture](architecture/index.md) is the pipeline end to end, and the [Glossary](reference/glossary.md) defines every term once.
-- **Look something up**: the [Reference](reference/index.md) is generated from the code, so it is the surface as it exists, not as it was documented.
-- **Know where it stops**: [Limits](architecture/limits.md) states what the system cannot see or do.
-
-## What a turn produces
-
-- **A record**, in the archive of the tool that owns it, with the fields that tool declares and nothing invented.
-- **Or an abstain**, carrying one of the reasons that name the step that stopped it. An abstain is never a refusal: `access_denied` is policy, `no_value` is a missing word, and they are different facts.
-- **Or a question**, when two answers are plausible and only you can choose.
-- **A journal row**, so the decision can be reviewed later and used as evidence about a future decoder.
-
-## The guarantees, and the gate behind each
-
-Every claim here is enforced by code that can fail, and the page names the gate rather than repeating the promise.
-
-| Guarantee | Gate | Proven by |
+| Component | Spec | Location |
 |---|---|---|
-| A repair may substitute a word but never drop one you typed | The copy gate runs both directions | `learn_test.py` case A27 |
-| A refusal is never reported as a denial | The access path returns the reason it actually hit | `access_test.py` |
-| Hostile text never reaches a tool | Injection probes over hostile phrasing | `injection_test.py` |
-| Nothing is written without the fields a tool requires | `REQ_FIELDS` in the create path (`handle_exec.py`), also applied to plan steps | `plan_hard_test.py` |
-| A harness tool call passes the argument policy, not just the tool policy | `mcp_client.allowed` screens arguments | `mcp_client_test.py` |
-| A retrained decoder serves only if it earns it | Moments plus battery, both must hold | `distill_test.py` |
-| Ambiguity abstains instead of guessing | Tie detection before any write | `holes_test.py` |
-| The reference pages match the code | The generator's check mode | `gen_docs_test.py` |
+| **4-Head Discriminative Core** | Frozen `ModernBERT-base`; `64.8 MiB` CQ3 / `51.6 MiB` CQ2-QAT; zero-PyTorch Rust `decoder-rs` with Cactus CQ2/CQ3/CQ4 kernels | `decoder-rs/`, `proofs/RebarCqPerformance.lean` |
+| **5th Head (Generative)** | `6.17 MiB` Cross-Attention + Pointer-Copy Generative Head v2; `p_copy = 0.9875` on facts; `0.00%` numeric hallucination via `AllowedNumTrie`; `84 ms` GPU / `152 ms` CPU with KV-cache | `model/`, `organ/` |
+| **Retrieval & Verification** | `organ-rs` multi-channel Rust archive; BM25 prefilter (`12.8x–15x` speedup); deterministic negation/year/conflict/supersession guards; symbolic aggregation (`argmax`, `sum`, `avg`, `diff`); cross-source counting and MMR synthesis | `organ-rs/`, `core_py/` |
+| **Visual Organ** | Apache-2.0 `SigLIP 2` (`25 MB` CQ2 / `37 MB` CQ3, `96.2%–100%` zero-shot on 26 Wikimedia images, `33.9 ms` median); `240 KB` multi-concept bank; `0 MB` `left`/`center`/`right` spatial grid; verify-first Tesseract OCR with foreground-aware preprocessing | `organ/` |
+| **Runtime Learning** | Zero-retrain runtime memory (records, aliases, repairs) + opt-in `songe` offline sleep-cycle personal head trainer with secret scrubbing, REM anchor rehearsal, and dual-veto rollback | `training/songe_sleep_cycle.py`, `core_py/` |
+| **Surfaces & Tooling** | HTTP API (`/v1/chat/completions`, `/v1/rebar/*`, `/health`), `rebar-code` 1.0 MCP server, `dsh-rebar` (Concrete) UI | `tool_system/rebar_api.py`, `tool_system/rebar_mcp.py` |
 
-## Where the truth lives
+## Enforced Guarantees
 
-| Fact | Owner |
-|---|---|
-| Tools, fields, routing, records, labels, repairs, policy, routines | `core_py/` engine core here, plus `tools/` capabilities and `rebar_mcp_server/` in rebar-mcp, reached through the `ToolCtl` proxy at `tool_system/rebartools/tool_ctl.py` |
-| What a harness tool call may do | `tool_system/mcp_client.py` |
-| The HTTP surface and the turn path | `tool_system/rebar_api.py` |
-| The operator command | `tool_system/rebar_cli.py` |
-| The decoder and its checkpoint | `organ/decoder.py` (via the `tool_system/intent_decoder.py` shim) |
-| Training pairs, the promotion gate and the pointer | `tool_system/distill.py` |
-| The journal and its verdicts | `core_py/capture.py` |
-| How production runs | the systemd unit for `rebar-api` |
-| The last recorded suite numbers | `docs/_generated/measured.json` |
-| The documented measurements | `docs/metrics.json`, rendered and drift-checked by `tool_system/gen_metrics.py` |
+| Guarantee | Enforcement Mechanism | Verification |
+|---|---|---|
+| Zero numeric hallucination in generated answers | `AllowedNumTrie` constrains every numeric token during 5th Head decode | `0.00%` measured numeric hallucination |
+| High factual copy fidelity | Cross-Attention + Pointer-Copy Generative Head v2 | `p_copy = 0.9875` on factual spans |
+| Deterministic conflict, negation, and temporal safety | Negation, year, conflict, and supersession guards before synthesis | `hallucination_test.py`, `hallucination_measure_test.py` |
+| Quantized kernel bounds | Formal proofs for Cactus CQ2/CQ3/CQ4 kernels | `proofs/RebarCqPerformance.lean` |
+| Safe offline adaptation | Secret scrubbing, REM anchor rehearsal, dual-veto rollback | `training/songe_sleep_cycle.py`, `distill_test.py` |
+| Policy and argument gating | `REQ_FIELDS` validation, `mcp_client.allowed`, copy gate | `access_test.py`, `injection_test.py`, `mcp_client_test.py` |
 
-## How these docs stay true
+## Navigation
 
-The pages under `reference/` are rendered from the code by `tool_system/gen_docs.py`, and `gen_docs_test.py` fails when a page and the code disagree, so a stale table is a failing test rather than a thing a reader has to notice. The prose pages are hand written; the generated ones carry a banner saying so.
-
-Style rules, enforced by the same suite: no em dashes, no double hyphens. Punctuation is plain: semicolons, colons, commas, parentheses, hyphens inside words.
-
-## Go deeper
-
-- [Quickstart](start-here/quickstart.md): install, first answer, the suites, removal.
-- [Why rebar](start-here/why-rebar.md): the processor before the graphics card, the 128-byte window, the corpus on disk, why an answer cannot be invented, and why the memory figures are small.
-- [A turn, end to end](start-here/the-turn.md): four real turns, and the four shapes an answer can take.
-- [Architecture](architecture/index.md): the layers and every mechanism that crosses them, one page per mechanism.
-- [Task guides](workflows/index.md): recording, changing, asking, and what an abstain is telling you.
-- [Setup](setup/index.md): install rebar yourself (bootstrap, verification, state locations), then [integrate a harness](setup/harness-integration.md) (dsh-rebar worked example) and [configure](setup/configuration.md) it.
-- [Operations](setup/operations.md): the unit, restarts, backups, and the order that catches a regression.
-- [Reference](reference/index.md): tools and fields, abstain reasons, commands, settings, environment variables, the HTTP surface, and the test files.
-- [Changelog](changelog.md): the commit history snapshot through 2026-12-14, day by day.
+- **Start Here**: [Quickstart](start-here/quickstart.md), [Why REBAR](start-here/why-rebar.md), [A turn, end to end](start-here/the-turn.md), [Runtime learning](start-here/learns-at-runtime.md), [Songe sleep cycle](start-here/songe-loop.md).
+- **Setup**: [API integration](setup/api-integration.md), [Harness integration](setup/harness-integration.md) (`rebar-code` MCP and `dsh-rebar` Concrete UI), [Configuration](setup/configuration.md), [Operations](setup/operations.md).
+- **Architecture**: [Architecture overview](architecture/index.md), [The model](architecture/model.md), [Organ retrieval](architecture/organ-retrieval.md), [The decoder](architecture/decoder.md), [The Rust boundary](architecture/rust-boundary.md), [Limits](architecture/limits.md).
+- **Reference**: [Reference index](reference/index.md), [HTTP API](reference/api.md), [CLI](reference/cli.md), [Environment variables](reference/env.md), [Abstain reasons](reference/reasons.md).

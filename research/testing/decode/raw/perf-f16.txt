@@ -1,0 +1,7 @@
+# hot n=128 reps=100 cpu_ms_per_step=42.1456 wall_ms_min=35.4249 rows_per_s=3037.1 cpu_ms_per_row=0.32926
+    19,236,316,723      cycles:u                                                                (83.30%)
+    43,156,330,352      instructions:u                                                          (83.33%)
+     2,723,085,055      l2_cache_accesses_from_dc_misses:u                                        (83.33%)
+        43,182,763      l2_cache_misses_from_dc_misses:u                                        (83.34%)
+         7,247,919      ls_dmnd_fills_from_sys.int_cache:u                                        (83.33%)
+        10,958,527      ls_dmnd_fills_from_sys.mem_io_local:u                                        (83.35%)

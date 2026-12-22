@@ -30,7 +30,8 @@ here is mixed into the one Handler class in rebar_api.
 """
 
 from api_core import *  # noqa: F401,F403  (shared names)
-class HttpRoutes:
+from api_cq import CqRoutes  # noqa: E402
+class HttpRoutes(CqRoutes):
     def log_message(self, fmt, *args):
         sys.stderr.write("%s rebar-api %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
 

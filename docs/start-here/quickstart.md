@@ -1,98 +1,132 @@
-# Quick start
+# Quickstart
 
-From nothing to a model that answers, on one CPU.
+Install REBAR, start the local HTTP server, and run grounded Q&A, verification, reranking, and visual queries on CPU.
 
-## What you need
+## Prerequisites
 
-| | |
-|---|---|
-| Python | 3.10 or newer |
-| Disk | about 1 GB, mostly torch (812 MB installed) |
-| Network | one download of the torch CPU wheel (about 200 MB) and one of 12.4 MB (the arm) |
-| GPU | not needed, not used |
-| OS | Linux or macOS |
+| Requirement | Minimum | Notes |
+|---|---|---|
+| Python | 3.10+ | Used for API server, orchestration, and offline training |
+| Rust (`cargo`) | Stable | Builds zero-PyTorch `decoder-rs` and `organ-rs` crates |
+| OS | Linux / macOS | Windows supported via WSL |
+| GPU | Not required | CPU-first serving (`decoder-rs` Cactus CQ2/CQ3/CQ4); GPU optional for 5th Head (`84 ms` vs `152 ms` CPU) |
+| Tesseract | Optional | Required for verify-first OCR in `/v1/rebar/vision` |
 
-Windows works through WSL. The scripts are POSIX shell.
-
-Rust (`cargo`) builds the organ and decoder during bootstrap. Without it, bootstrap warns and finishes. Records and rules still run. Decoder repairs, document ingest and document questions need the Rust crates, and they fail with a named error until you install Rust from https://rustup.rs and re-run.
-
-## One command
+## 1. Install and Build
 
 ```bash
-git clone https://github.com/emiliano-go/rebar
+git clone https://github.com/emiliano-go/rebar.git
 cd rebar
 bash scripts/bootstrap.sh
 ```
 
-It creates `.venv`, installs numpy, scikit-learn and torch (the CPU build), and installs the record tools from GitHub. It downloads the intent arm from the release page, checks its sha256, builds the Rust organ and decoder when cargo is present, and runs the demo. Nothing is installed system-wide. Re-running skips the steps that already worked; `--force` redoes them all.
+`bootstrap.sh` creates `.venv`, installs Python dependencies, and compiles the Rust crates (`organ-rs`, `decoder-rs`). Nothing is installed system-wide.
 
-The intent-arm download is the one step that cannot succeed from a bare checkout today. The `v0.1.0` release asset returns 404 (checked 19/12/2026). Two workarounds, both verified:
-
-- For a full bootstrap: put the arm at `models/rebar-intent-v3d.pt` yourself (sha256 `fe88fad2...2494fb`) before running it. Step 5 then reports `already downloaded`, and step 6 still checks the hash.
-- For the demo, the API or the suites only: point `REBAR_INTENT_CKPT` at a checkpoint you already have. Bootstrap itself still stops at step 5 without the file in `models/`.
-
-## What the demo shows
-
-The decoder turns text the rules cannot parse into a canonical command. Then the pipeline decides whether to trust it. These are the two halves of a real bootstrap run (the file header is omitted):
-
-```text
-what the decoder proposes
--------------------------
-  in   'whats on my shoping list'
-  out  'what is on my shopping list'
-  in   'add mlik to my shopping list'
-  out  'add milk to my shopping list'
-  in   'add 25 to my shopping list'
-  out  'add soap to my shopping list'
-
-what the pipeline does with it
-------------------------------
-  done      'whats on my shoping list'   shopping query
-  done      'add mlik to my shopping list'   shopping create
-  abstain   'add 25 to my shopping list'   refusal stands
-```
-
-Read the proposals critically. They are raw model output and can invent a value: `soap` was never named. The pipeline outcomes are what counts. The first two answer by replaying the canonical form through the same gates as typed text. The last abstains because no item was named, so the invented `soap` proposal is refused and the original refusal stands. A proposal is never obeyed because a model produced it.
-
-## Try your own sentence
+## 2. Start the HTTP Server
 
 ```bash
-.venv/bin/python scripts/demo.py "how much did i sppent on coffee"
-```
-
-## Point the service at the arm
-
-```bash
-REBAR_API_KEY=choose-something \
-REBAR_DECODER=1 \
-REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
+export REBAR_API_KEY=dev-secret
 .venv/bin/python tool_system/rebar_api.py
 ```
 
-It listens on 127.0.0.1:8791 and speaks the OpenAI chat shape, so any client that points at a base URL can use it.
+By default, the server binds to `127.0.0.1:8791`. Set `REBAR_API_PORT` to change the port, or `REBAR_ALLOW_ANONYMOUS=1` for keyless single-user local mode.
 
-## Run the suites
+## 3. Run API Requests
+
+### Health & Capabilities
+
+```bash
+# Unauthenticated liveness check
+curl -s http://127.0.0.1:8791/health
+
+# Installed tools, active model tiers, and feature flags
+curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
+  http://127.0.0.1:8791/v1/rebar/capabilities
+```
+
+### Grounded Q&A (`/v1/rebar/ask`)
+
+```bash
+curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "question": "What was the total Q3 cloud spend?",
+    "top_k": 5
+  }' \
+  http://127.0.0.1:8791/v1/rebar/ask
+```
+
+### Claim Verification (`/v1/rebar/verify`)
+
+```bash
+curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "claim": "The failover SLA is 30 seconds.",
+    "evidence": ["Database failover completes within 30 seconds under normal load."]
+  }' \
+  http://127.0.0.1:8791/v1/rebar/verify
+```
+
+### Passage Reranking (`/v1/rebar/rerank`)
+
+```bash
+curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "database failover SLA",
+    "passages": [
+      "Database failover completes within 30 seconds.",
+      "Weekly team standup is on Mondays."
+    ]
+  }' \
+  http://127.0.0.1:8791/v1/rebar/rerank
+```
+
+### Visual Query (`/v1/rebar/vision`)
+
+Runs Apache-2.0 `SigLIP 2` (`25 MB` CQ2 / `37 MB` CQ3), `0 MB` `left`/`center`/`right` spatial grid, and verify-first Tesseract OCR:
+
+```bash
+curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "image_path": "/path/to/receipt.png",
+    "question": "What is the total amount?"
+  }' \
+  http://127.0.0.1:8791/v1/rebar/vision
+```
+
+### OpenAI-Compatible Chat (`/v1/chat/completions`)
+
+```bash
+curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "rebar",
+    "messages": [{"role": "user", "content": "how much did I spend on coffee?"}]
+  }' \
+  http://127.0.0.1:8791/v1/chat/completions
+```
+
+## 4. Connect Tooling
+
+- **`rebar-code` 1.0 MCP Server**: Connect IDE or agent harnesses over stdio JSON-RPC 2.0 via `tool_system/rebar_mcp.py`. See [Harness integration](../setup/harness-integration.md).
+- **`dsh-rebar` (Concrete) UI**: Launch the local Concrete dashboard against `http://127.0.0.1:8791` for interactive document, record, and visual inspection.
+
+## 5. Run Verification Suites
 
 ```bash
 .venv/bin/python run_suites.py
 ```
 
-Each suite gets its own data root, so a test never touches your records.
+Each suite uses an isolated data root and never modifies user records.
 
-## When something goes wrong
+## Troubleshooting
 
-| Symptom | Cause |
+| Symptom | Cause & Fix |
 |---|---|
-| Every answer abstains at the decoder | The Rust decoder library or a fresh weight dump for the checkpoint is missing, or no checkpoint loads; decoder failures log to stderr (`rebar intent decoder failed: ...`) rather than failing silently. Check the `rebar decoder warm` line and the trace's decoder step; torch is the offline reference, not the serving fallback. |
-| `no arm at ...` from the demo | No arm in `models/` and no `REBAR_INTENT_CKPT` pointing at one. Put the file in `models/` by hand (the release asset currently 404s) or set `REBAR_INTENT_CKPT` to an existing checkpoint. |
-| Checksum mismatch | A partial download, or a file placed by hand that is not the published arm. The expected sha256 is `fe88fad2...2494fb`. |
-| `could not create .venv` | Install `python3-venv` (Debian, Ubuntu). |
-| Slow first answer | The first answer pays the decoder warm-up (on host A on 18/12/2026 the Rust warm-up measured about 26 ms); the HTTP service warms it in a background thread at startup when `REBAR_DECODER=1`. Torch's roughly two-second import is paid only by an offline reference process. |
-
-## Remove it
-
-```bash
-rm -rf .venv models
-```
-
-The checkout removal does not cover this state: the organ archive (`~/.local/share/rebar/organ` by default), the Totem mirror (`~/.rebar/memory`, written when a server ran with Totem on), backups (`~/.rebar/backups`), a capture journal if `REBAR_CAPTURE` named one, and a data root you moved with `REBAR_DATA_ROOT` or `REBAR_TOOL_DATA`. The default data root now belongs to rebar-mcp (`tool_data/` there), so removing the rebar checkout no longer removes it; delete it with the rebar-mcp checkout or point `REBAR_DATA_ROOT` somewhere deliberate. Crate `target/` directories are inside the checkout and go with it.
+| `HTTP 401` on `/v1/*` | Missing `Authorization: Bearer $REBAR_API_KEY` header, or `REBAR_API_KEY` not set (use `REBAR_ALLOW_ANONYMOUS=1` for local keyless mode). |
+| Rust crate load error | Run `bash scripts/bootstrap.sh` with `cargo` on `PATH` to build `organ-rs` and `decoder-rs`. |
+| OCR returns empty on `/v1/rebar/vision` | Install system `tesseract` binary; verify-first OCR abstains when confidence is below threshold. |
+| `could not create .venv` | Install `python3-venv` on Debian/Ubuntu. |

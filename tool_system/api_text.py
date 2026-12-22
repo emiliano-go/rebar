@@ -440,6 +440,54 @@ def extract_user_text(messages):
     return _strip_session_mark(notice)[0] if notice else ""
 
 
+def extract_user_images(messages):
+    """Extract OpenAI multimodal `image_url` parts from the active user turn.
+
+    Supports both standard OpenAI shapes:
+      - `{"type": "image_url", "image_url": {"url": "data:image/...;base64,..."}}`
+      - `{"type": "image_url", "image_url": "data:image/...;base64,..."}`
+      - `{"type": "input_image", "image_url": "..."}`
+    Returns a list of image URL/path strings (empty list when no images are attached).
+    """
+    for m in reversed(messages or []):
+        if not isinstance(m, dict) or m.get("role") != "user":
+            continue
+        c = m.get("content")
+        if isinstance(c, list):
+            images = []
+            text_parts = []
+            for part in c:
+                if not isinstance(part, dict):
+                    continue
+                ptype = part.get("type")
+                if ptype in ("image_url", "input_image", "image"):
+                    raw = part.get("image_url") if "image_url" in part else part.get("url")
+                    if isinstance(raw, dict):
+                        url = raw.get("url")
+                    else:
+                        url = raw
+                    if isinstance(url, str) and url.strip():
+                        images.append(url.strip())
+                elif isinstance(part.get("text"), str):
+                    text_parts.append(part["text"])
+            if images:
+                return images
+            joined = _normalize(" ".join(text_parts))
+            if SYS_REM_RE.match(joined) or DSH_NOTICE_RE.match(joined) \
+                    or RUNTIME_CONTEXT_RE.match(joined) \
+                    or BLANKET_NOTICE_RE.match(joined):
+                continue
+            return []
+        if isinstance(c, str):
+            norm = _normalize(c)
+            if SYS_REM_RE.match(norm) or DSH_NOTICE_RE.match(norm) \
+                    or RUNTIME_CONTEXT_RE.match(norm) \
+                    or BLANKET_NOTICE_RE.match(norm):
+                continue
+            return []
+    return []
+
+
 SESSION_MARK_RE = re.compile(r"\[rebar-session:([^\]]*)\]\s*$")
 
 

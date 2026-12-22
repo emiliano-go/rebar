@@ -1,9 +1,10 @@
 """Part of rebar_api: TurnRoutes."""
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
                       _diagram_envelope, _kv_md, _normalize, _say,
-                      _since, compaction_checkpoint, extract_user_text,
-                      json_body_problem, reject_json_constant,
-                      session_id_of, strip_answer_scaffolding, ui_metadata)
+                      _since, compaction_checkpoint, extract_user_images,
+                      extract_user_text, json_body_problem,
+                      reject_json_constant, session_id_of,
+                      strip_answer_scaffolding, ui_metadata)
 from trace_render import (LAST_TRACE, TRACE_FOOTER,  # noqa: E402,F401
                           build_trace_document, compose_trace,
                           format_event_line, format_trace)
@@ -66,10 +67,21 @@ class TurnRoutes:
         # One controller for the whole turn: ctl(self._auth_user()) can evict an idle instance
         # from the cache, so holding `c` for the turn keeps it alive and pinned.
         c = self._turn_ctl()
-        r = c.handle(text, on_event=on_event,
-                     session_id=self._engine_session_id(_sc_sid),
-                     on_token=on_token, actor=self._auth_user(),
-                     space=self._requested_space)
+        images = extract_user_images(req.get("messages"))
+        if images:
+            from organ.visual_organ import handle_visual_chat_turn
+            r = handle_visual_chat_turn(images, text, ctl=c, on_event=on_event)
+        else:
+            r = c.handle(text, on_event=on_event,
+                         session_id=self._engine_session_id(_sc_sid),
+                         on_token=on_token, actor=self._auth_user(),
+                         space=self._requested_space)
+            if isinstance(r, dict) and r.get("status") == "abstain":
+                try:
+                    from organ.cq_chat_fallback import try_cq_semantic_fallback
+                    r = try_cq_semantic_fallback(c, text, r)
+                except Exception:
+                    pass
         routed, route_ms = (c.last_route_info()
                             if hasattr(c, "last_route_info") else (None, 0))
         out = render(r)
@@ -209,18 +221,30 @@ class TurnRoutes:
                         emit_event(ev)
 
                 c = self._turn_ctl()
+                images = extract_user_images(req.get("messages"))
                 try:
-                    r = c.handle(text, files=files, on_event=on_event,
-                                 session_id=self._engine_session_id(_sc_sid),
-                                 on_token=on_token,
-                                 actor=self._auth_user(),
-                                 space=self._requested_space)
+                    if images:
+                        from organ.visual_organ import handle_visual_chat_turn
+                        r = handle_visual_chat_turn(images, text, ctl=c,
+                                                    on_event=on_event)
+                    else:
+                        r = c.handle(text, files=files, on_event=on_event,
+                                     session_id=self._engine_session_id(_sc_sid),
+                                     on_token=on_token,
+                                     actor=self._auth_user(),
+                                     space=self._requested_space)
                 finally:
                     for staged in staged_files:
                         try:
                             os.unlink(staged)
                         except OSError:
                             pass
+                if not images and isinstance(r, dict) and r.get("status") == "abstain":
+                    try:
+                        from organ.cq_chat_fallback import try_cq_semantic_fallback
+                        r = try_cq_semantic_fallback(c, text, r)
+                    except Exception:
+                        pass
                 routed, route_ms = (c.last_route_info()
                                     if hasattr(c, "last_route_info")
                                     else (None, 0))

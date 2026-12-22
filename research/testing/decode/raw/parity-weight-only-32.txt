@@ -1,0 +1,2 @@
+# weight-only n=32 vocab=260 max_abs_logit_diff=0.324153 argmax_agree=32/32 kl_mean=0.00054426 logit_scale=36.831 relative=8.80e-3
+# rss_peak_mb 38.3

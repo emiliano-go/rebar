@@ -94,13 +94,23 @@ def _render_b7(r, st):
                 + "\n".join(pl) + "\n\nSay **continue** to pick it up.")
     if act == "complete":
         out = "All steps done:\n\n" + "\n".join(pl)
-        # A step's answer is not a step status: a code step returns its
-        # fenced block in `reply`, a document step returns the extract in
-        # `value`, and listing only "done" would swallow the answer the
-        # person asked for.
-        said = [x.get("reply") or x.get("value")
-                for x in (r.get("results") or [])
-                if isinstance(x, dict) and (x.get("reply") or x.get("value"))]
+        # Render every step's actual result: code steps carry `reply`, doc steps
+        # carry `value`, and record tools (expenses, meetings, contacts, etc.)
+        # return structured dicts rendered by `_render_done` / `_render_b23`.
+        from render_extra import _render_done
+        said = []
+        for x in (r.get("results") or []):
+            if not isinstance(x, dict):
+                continue
+            txt = x.get("reply") or x.get("value")
+            if not txt:
+                xst = x.get("status")
+                if xst == "abstain":
+                    txt = _render_b23(x, xst)
+                elif xst == "done":
+                    txt = _render_done(x, xst)
+            if txt and str(txt).strip():
+                said.append(str(txt).strip())
         if said:
             out += "\n\n" + "\n\n".join(said)
         return out

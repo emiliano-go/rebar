@@ -34,6 +34,7 @@ regenerated with the errors up to ``max_repairs`` times. A candidate that never
 validates falls back to the deterministic diagram and is recorded as a failure,
 so a model can improve the picture but can never make the answer worse.
 """
+import ast
 import re
 import time
 
@@ -852,6 +853,263 @@ def build(st, title=None):
     if title:
         st["title"] = title
     return _BUILDERS[kind](st)
+
+
+# --------------------------------------------------------- AST code flowchart
+
+def _unparse(node, limit=44):
+    try:
+        raw = ast.unparse(node)
+    except Exception:
+        return ""
+    raw = " ".join(raw.split())
+    return label(raw, limit)
+
+
+def _call_name(call):
+    if not isinstance(call, ast.Call):
+        return ""
+    f = call.func
+    if isinstance(f, ast.Attribute):
+        return f.attr
+    if isinstance(f, ast.Name):
+        return f.id
+    return _unparse(f, 24)
+
+
+def _first_str_arg(call):
+    if isinstance(call, ast.Call) and call.args:
+        a0 = call.args[0]
+        if isinstance(a0, ast.Constant) and isinstance(a0.value, str):
+            return a0.value
+    return ""
+
+
+def _human_ident(name):
+    """Turn a snake_case or dotted identifier into a clean readable phrase."""
+    s = str(name or "").strip()
+    if "." in s:
+        s = s.split(".")[-1]
+    s = s.replace("_", " ").strip()
+    return s
+
+
+def _sentence_case(text, limit=36):
+    """Capitalize and trim a flowchart node label so it never clips."""
+    s = label(text, limit)
+    if not s:
+        return ""
+    return s[0].upper() + s[1:]
+
+
+def _human_cond(node):
+    """Turn a Python AST condition into a short, human-readable question."""
+    if isinstance(node, ast.Compare) and len(node.ops) == 1 and len(node.comparators) == 1:
+        left = _human_ident(_unparse(node.left, 20))
+        op = node.ops[0]
+        right = node.comparators[0]
+        if isinstance(right, ast.Constant) and right.value is None:
+            if isinstance(op, ast.IsNot):
+                return _sentence_case("%s provided?" % left, 32)
+            if isinstance(op, ast.Is):
+                return _sentence_case("%s missing?" % left, 32)
+    return _sentence_case(_unparse(node, 30) + "?", 32)
+
+
+def _human_expr(node):
+    """Turn a Python AST expression/call into a concise action phrase."""
+    if isinstance(node, ast.Call):
+        cname = _call_name(node)
+        arg0 = _first_str_arg(node)
+        if cname == "open":
+            target = _human_ident(_unparse(node.args[0], 18)) if node.args else "file"
+            mode = _first_str_arg(ast.Call(func=node.func, args=node.args[1:], keywords=[]))
+            if "w" in mode or "a" in mode:
+                return _sentence_case("Open %s for writing" % target, 32)
+            return _sentence_case("Open %s" % target, 32)
+        if cname == "nullcontext" and node.args:
+            return _sentence_case("Use %s" % _human_ident(_unparse(node.args[0], 18)), 32)
+        if cname == "write":
+            return "Write output"
+        if cname == "read":
+            return "Read input"
+        if cname and cname[0].isupper():
+            return _sentence_case("Create %s" % cname, 32)
+        verb = _human_ident(cname)
+        if arg0:
+            return _sentence_case("%s (%s)" % (verb, arg0), 32)
+        return _sentence_case(verb, 32)
+    return _sentence_case(_unparse(node, 32), 32)
+
+
+def _stmt_label(stmt):
+    if isinstance(stmt, ast.Assign):
+        val = stmt.value
+        if isinstance(val, ast.Call):
+            return _human_expr(val)
+        tgt = _human_ident(_unparse(stmt.targets[0], 18)) if stmt.targets else ""
+        return _sentence_case("Set %s" % tgt, 32)
+    if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+        return _human_expr(stmt.value)
+    if isinstance(stmt, ast.Return):
+        if stmt.value is None:
+            return "Return"
+        return _sentence_case("Return %s" % _human_ident(_unparse(stmt.value, 22)), 32)
+    return _sentence_case(_unparse(stmt, 32), 32)
+
+
+def code_flowchart(code, title=""):
+    """Build a validated execution flowchart from an attested Python snippet.
+
+    Turns real control flow (`if`/`else`, ternary `IfExp` including inside
+    `with`, `for`/`while` loops, `try`/`except`, and grouped setup calls) into
+    a branching Mermaid ``flowchart TD``. Returns ``""`` when the snippet is
+    not valid Python or has fewer than 3 execution nodes.
+    """
+    src = str(code or "").strip("\n")
+    if not src:
+        return ""
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return ""
+    body = list(tree.body)
+    # If the snippet is a single function definition, chart its body!
+    if len(body) == 1 and isinstance(body[0], (ast.FunctionDef, ast.AsyncFunctionDef)):
+        fn = body[0]
+        body = list(fn.body)
+        if not title:
+            title = fn.name
+
+    lines = ["flowchart TD"]
+    edges = []
+    counter = [0]
+
+    def add_node(text, diamond=False):
+        counter[0] += 1
+        nid = "n%d" % counter[0]
+        lbl = label(text, 48) or nid
+        if diamond:
+            lines.append('    %s{"%s"}' % (nid, lbl))
+        else:
+            lines.append('    %s["%s"]' % (nid, lbl))
+        return nid
+
+    def connect(prevs, nxt):
+        for p, elbl in prevs:
+            if elbl:
+                edges.append("    %s -->|%s| %s" % (p, label(elbl, 20), nxt))
+            else:
+                edges.append("    %s --> %s" % (p, nxt))
+
+    def emit_stmts(stmts, incoming):
+        cur = list(incoming)
+        i = 0
+        while i < len(stmts):
+            st = stmts[i]
+            # Skip bare docstrings / imports
+            if isinstance(st, (ast.Import, ast.ImportFrom)):
+                i += 1
+                continue
+            if isinstance(st, ast.Expr) and isinstance(st.value, ast.Constant) \
+                    and isinstance(st.value.value, str):
+                i += 1
+                continue
+            # Group consecutive calls to the same method (e.g. add_argument)
+            if isinstance(st, ast.Expr) and isinstance(st.value, ast.Call):
+                cname = _call_name(st.value)
+                group = [st.value]
+                j = i + 1
+                while j < len(stmts) and isinstance(stmts[j], ast.Expr) \
+                        and isinstance(stmts[j].value, ast.Call) \
+                        and _call_name(stmts[j].value) == cname:
+                    group.append(stmts[j].value)
+                    j += 1
+                if len(group) >= 2:
+                    arg_names = [a for a in (_first_str_arg(c) for c in group) if a]
+                    verb = _human_ident(cname)
+                    if arg_names:
+                        txt = _sentence_case("%s: %s" % (verb, ", ".join(arg_names[:3])), 32)
+                    else:
+                        txt = _sentence_case("%s (%dx)" % (verb, len(group)), 32)
+                    nid = add_node(txt)
+                    connect(cur, nid)
+                    cur = [(nid, "")]
+                    i = j
+                    continue
+            # `if` statement -> decision diamond with Yes/No branches
+            if isinstance(st, ast.If):
+                cond = _human_cond(st.test)
+                did = add_node(cond, diamond=True)
+                connect(cur, did)
+                yes_exits = emit_stmts(st.body, [(did, "Yes")])
+                if st.orelse:
+                    no_exits = emit_stmts(st.orelse, [(did, "No")])
+                else:
+                    no_exits = [(did, "No")]
+                cur = yes_exits + no_exits
+                i += 1
+                continue
+            # `with` statement — if context_expr is a ternary IfExp, draw the branch!
+            if isinstance(st, ast.With):
+                for item in st.items:
+                    ce = item.context_expr
+                    if isinstance(ce, ast.IfExp):
+                        cond = _human_cond(ce.test)
+                        did = add_node(cond, diamond=True)
+                        connect(cur, did)
+                        yes_id = add_node(_human_expr(ce.body))
+                        no_id = add_node(_human_expr(ce.orelse))
+                        connect([(did, "Yes")], yes_id)
+                        connect([(did, "No")], no_id)
+                        cur = [(yes_id, ""), (no_id, "")]
+                    else:
+                        wid = add_node(_human_expr(ce))
+                        connect(cur, wid)
+                        cur = [(wid, "")]
+                cur = emit_stmts(st.body, cur)
+                i += 1
+                continue
+            # `for` / `while` loop -> loop diamond with Repeat/Done
+            if isinstance(st, (ast.For, ast.While)):
+                cond = ("for %s in %s" % (_unparse(st.target, 14), _unparse(st.iter, 22))
+                        if isinstance(st, ast.For)
+                        else "while %s?" % _unparse(st.test, 34))
+                lid = add_node(cond, diamond=True)
+                connect(cur, lid)
+                body_exits = emit_stmts(st.body, [(lid, "Next")])
+                for be, blbl in body_exits:
+                    edges.append("    %s --> %s" % (be, lid))
+                cur = [(lid, "Done")]
+                i += 1
+                continue
+            # `try` / `except` -> normal flow + Error branch
+            if isinstance(st, ast.Try):
+                try_exits = emit_stmts(st.body, cur)
+                err_exits = []
+                for h in st.handlers[:2]:
+                    hname = _unparse(h.type, 24) if h.type else "Exception"
+                    hid = add_node("except %s" % hname)
+                    if try_exits:
+                        edges.append("    %s -->|Error| %s" % (try_exits[0][0], hid))
+                    err_exits.extend(emit_stmts(h.body, [(hid, "")]))
+                cur = try_exits + err_exits
+                i += 1
+                continue
+            # Ordinary statement
+            lbl = _stmt_label(st)
+            if lbl:
+                nid = add_node(lbl)
+                connect(cur, nid)
+                cur = [(nid, "")]
+            i += 1
+        return cur
+
+    emit_stmts(body, [])
+    if counter[0] < 3 or not edges:
+        return ""
+    out = "\n".join(lines + edges)
+    return out if validate(out)["ok"] else ""
 
 
 # ---------------------------------------------------------------- assist

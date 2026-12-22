@@ -1,0 +1,670 @@
+//! Pure-Rust bidirectional 4-head DiscriminativeCore runtime backed by Cactus CQ.
+//!
+//! Loads `RBCQ1` files exported by `training/export_cq_core.py` and executes
+//! all 4 non-generative heads (rerank, extractive span pointer, tool embedding,
+//! calibrated NLI verifier) with zero PyTorch dependency.
+
+use std::fs::File;
+use std::io::{BufReader, Read};
+use std::path::Path;
+
+use crate::cq::{CqBits, CqMatrix, CQ_GROUP_SIZE};
+
+const RBCQ_MAGIC: &[u8; 8] = b"RBCQ1\0\0\0";
+
+#[derive(Debug, Clone)]
+pub struct CqEncoderConfig {
+    pub arch_modernbert: bool,
+    pub vocab_size: usize,
+    pub d_model: usize,
+    pub n_layers: usize,
+    pub n_heads: usize,
+    pub hidden_dim: usize,
+    pub max_seq_len: usize,
+    pub rope_theta: f32,
+    pub local_rope_theta: f32,
+    pub local_window: usize,
+    pub global_every: usize,
+    pub nli_temperature: f32,
+    pub abstain_temperature: f32,
+    pub abstain_threshold: f32,
+    pub tool_logit_scale: f32,
+}
+
+struct EncoderLayer {
+    norm1: Vec<f32>,
+    qkv: CqMatrix,
+    out: CqMatrix,
+    norm2: Vec<f32>,
+    gate_up: CqMatrix,
+    down: CqMatrix,
+}
+
+struct LinearF32 {
+    rows: usize,
+    cols: usize,
+    w: Vec<f32>,
+    b: Option<Vec<f32>>,
+}
+
+impl LinearF32 {
+    fn matvec(&self, x: &[f32], out: &mut [f32]) {
+        debug_assert_eq!(x.len(), self.cols);
+        debug_assert_eq!(out.len(), self.rows);
+        for r in 0..self.rows {
+            let row = &self.w[r * self.cols..(r + 1) * self.cols];
+            let mut acc = self.b.as_ref().map_or(0.0, |b| b[r]);
+            for c in 0..self.cols {
+                acc += row[c] * x[c];
+            }
+            out[r] = acc;
+        }
+    }
+}
+
+pub struct CqEncoder {
+    pub cfg: CqEncoderConfig,
+    embed: CqMatrix,
+    embed_norm: Option<Vec<f32>>,
+    layers: Vec<EncoderLayer>,
+    norm: Vec<f32>,
+    pool_gate: Vec<f32>,
+    rerank_0: LinearF32,
+    rerank_2: LinearF32,
+    span_se: LinearF32,
+    span_ans: LinearF32,
+    tool_proj: LinearF32,
+    nli_0: LinearF32,
+    nli_2: LinearF32,
+}
+
+fn read_u8<R: Read>(r: &mut R) -> Result<u8, String> {
+    let mut b = [0u8; 1];
+    r.read_exact(&mut b).map_err(|e| format!("io: {e}"))?;
+    Ok(b[0])
+}
+
+fn read_u32<R: Read>(r: &mut R) -> Result<u32, String> {
+    let mut b = [0u8; 4];
+    r.read_exact(&mut b).map_err(|e| format!("io: {e}"))?;
+    Ok(u32::from_le_bytes(b))
+}
+
+fn read_f32_tensor<R: Read>(r: &mut R) -> Result<(usize, usize, Vec<f32>), String> {
+    let kind = read_u8(r)?;
+    if kind != 0 {
+        return Err(format!("expected F32 tensor (kind=0), got kind={kind}"));
+    }
+    let rows = read_u32(r)? as usize;
+    let cols = read_u32(r)? as usize;
+    let n = rows * cols;
+    let mut raw = vec![0u8; n * 4];
+    r.read_exact(&mut raw).map_err(|e| format!("io f32: {e}"))?;
+    let mut out = Vec::with_capacity(n);
+    for c in raw.chunks_exact(4) {
+        out.push(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
+    }
+    Ok((rows, cols, out))
+}
+
+fn read_cq_tensor<R: Read>(r: &mut R) -> Result<CqMatrix, String> {
+    let kind = read_u8(r)?;
+    let bits = match kind {
+        1 => CqBits::Two,
+        2 => CqBits::Three,
+        3 => CqBits::Four,
+        _ => return Err(format!("expected CQ tensor (kind 1..=3), got kind={kind}")),
+    };
+    let rows = read_u32(r)? as usize;
+    let cols = read_u32(r)? as usize;
+    let groups_per_row = cols.div_ceil(CQ_GROUP_SIZE);
+    let n_groups = rows * groups_per_row;
+
+    let mut norm_bytes = vec![0u8; n_groups * 2];
+    r.read_exact(&mut norm_bytes)
+        .map_err(|e| format!("io cq norms: {e}"))?;
+    let mut norms = Vec::with_capacity(n_groups);
+    for c in norm_bytes.chunks_exact(2) {
+        norms.push(u16::from_le_bytes([c[0], c[1]]));
+    }
+
+    let mut packed = vec![0u8; n_groups * bits.packed_group_bytes()];
+    r.read_exact(&mut packed)
+        .map_err(|e| format!("io cq packed: {e}"))?;
+
+    Ok(CqMatrix {
+        rows,
+        cols,
+        groups_per_row,
+        bits,
+        norms,
+        packed,
+    })
+}
+
+fn parse_json_num(json: &str, key: &str) -> Result<f64, String> {
+    let needle = format!("\"{key}\":");
+    let pos = json
+        .find(&needle)
+        .ok_or_else(|| format!("missing header key {key}"))?;
+    let rest = json[pos + needle.len()..].trim_start();
+    let end = rest
+        .find(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-' || c == 'e' || c == 'E' || c == '+'))
+        .unwrap_or(rest.len());
+    rest[..end]
+        .parse::<f64>()
+        .map_err(|e| format!("bad numeric header key {key}: {e}"))
+}
+
+#[inline]
+fn silu(x: f32) -> f32 {
+    x / (1.0 + (-x).exp())
+}
+
+#[inline]
+fn gelu_exact(x: f32) -> f32 {
+    // Fast accurate tanh-approximation matching PyTorch/ModernBERT GELU.
+    let c = 0.7978845608f32; // sqrt(2 / pi)
+    0.5 * x * (1.0 + (c * (x + 0.044715 * x * x * x)).tanh())
+}
+
+#[inline]
+fn sigmoid(x: f32) -> f32 {
+    if x >= 0.0 {
+        1.0 / (1.0 + (-x).exp())
+    } else {
+        let e = x.exp();
+        e / (1.0 + e)
+    }
+}
+
+fn rms_norm_row(x: &[f32], w: &[f32], out: &mut [f32]) {
+    let d = x.len();
+    let mut sq = 0.0f32;
+    for &v in x {
+        sq += v * v;
+    }
+    let scale = 1.0 / (sq / (d as f32) + 1e-6).sqrt();
+    for i in 0..d {
+        out[i] = x[i] * scale * w[i];
+    }
+}
+
+fn layer_norm_no_bias_row(x: &[f32], w: &[f32], out: &mut [f32]) {
+    let d = x.len() as f32;
+    let mut mean = 0.0f32;
+    for &v in x {
+        mean += v;
+    }
+    mean /= d;
+    let mut var = 0.0f32;
+    for &v in x {
+        let diff = v - mean;
+        var += diff * diff;
+    }
+    let inv = 1.0 / (var / d + 1e-5).sqrt();
+    for i in 0..x.len() {
+        out[i] = (x[i] - mean) * inv * w[i];
+    }
+}
+
+#[inline]
+fn apply_norm(x: &[f32], w: &[f32], out: &mut [f32], modernbert: bool) {
+    if modernbert {
+        layer_norm_no_bias_row(x, w, out);
+    } else {
+        rms_norm_row(x, w, out);
+    }
+}
+
+fn apply_rope_inplace(vec: &mut [f32], pos: usize, head_dim: usize, theta: f32) {
+    let half = head_dim / 2;
+    let p = pos as f32;
+    for i in 0..half {
+        let freq = p / theta.powf((2 * i) as f32 / (head_dim as f32));
+        let (sin, cos) = freq.sin_cos();
+        let a = vec[i];
+        let b = vec[i + half];
+        vec[i] = a * cos - b * sin;
+        vec[i + half] = b * cos + a * sin;
+    }
+}
+
+impl CqEncoder {
+    /// Load a quantized 4-head encoder from an `RBCQ1` file.
+    pub fn load<P: AsRef<Path>>(path: P) -> Result<Self, String> {
+        let f = File::open(path.as_ref())
+            .map_err(|e| format!("{}: {e}", path.as_ref().display()))?;
+        let mut r = BufReader::new(f);
+
+        let mut magic = [0u8; 8];
+        r.read_exact(&mut magic).map_err(|e| format!("magic: {e}"))?;
+        if &magic != RBCQ_MAGIC {
+            return Err("not an RBCQ1 file".to_string());
+        }
+        let hlen = read_u32(&mut r)? as usize;
+        let mut hbytes = vec![0u8; hlen];
+        r.read_exact(&mut hbytes)
+            .map_err(|e| format!("header: {e}"))?;
+        let hstr = String::from_utf8(hbytes).map_err(|e| format!("utf8 header: {e}"))?;
+
+        let arch_modernbert = parse_json_num(&hstr, "arch_modernbert").unwrap_or(0.0) >= 0.5;
+        let rope_theta = parse_json_num(&hstr, "rope_theta")? as f32;
+        let cfg = CqEncoderConfig {
+            arch_modernbert,
+            vocab_size: parse_json_num(&hstr, "vocab_size")? as usize,
+            d_model: parse_json_num(&hstr, "d_model")? as usize,
+            n_layers: parse_json_num(&hstr, "n_layers")? as usize,
+            n_heads: parse_json_num(&hstr, "n_heads")? as usize,
+            hidden_dim: parse_json_num(&hstr, "hidden_dim")? as usize,
+            max_seq_len: parse_json_num(&hstr, "max_seq_len")? as usize,
+            rope_theta,
+            local_rope_theta: parse_json_num(&hstr, "local_rope_theta").unwrap_or(rope_theta as f64) as f32,
+            local_window: parse_json_num(&hstr, "local_window").unwrap_or(0.0) as usize,
+            global_every: parse_json_num(&hstr, "global_every").unwrap_or(1.0) as usize,
+            nli_temperature: parse_json_num(&hstr, "nli_temperature")? as f32,
+            abstain_temperature: parse_json_num(&hstr, "abstain_temperature")? as f32,
+            abstain_threshold: parse_json_num(&hstr, "abstain_threshold")? as f32,
+            tool_logit_scale: parse_json_num(&hstr, "tool_logit_scale")? as f32,
+        };
+
+        let embed = read_cq_tensor(&mut r)?;
+        let embed_norm = if arch_modernbert {
+            Some(read_f32_tensor(&mut r)?.2)
+        } else {
+            None
+        };
+        let mut layers = Vec::with_capacity(cfg.n_layers);
+        for _ in 0..cfg.n_layers {
+            let (_, _, norm1) = read_f32_tensor(&mut r)?;
+            let qkv = read_cq_tensor(&mut r)?;
+            let out = read_cq_tensor(&mut r)?;
+            let (_, _, norm2) = read_f32_tensor(&mut r)?;
+            let gate_up = read_cq_tensor(&mut r)?;
+            let down = read_cq_tensor(&mut r)?;
+            layers.push(EncoderLayer {
+                norm1,
+                qkv,
+                out,
+                norm2,
+                gate_up,
+                down,
+            });
+        }
+
+        let (_, _, norm) = read_f32_tensor(&mut r)?;
+        let (_, _, pool_gate) = read_f32_tensor(&mut r)?;
+
+        let (r0_r, r0_c, r0_w) = read_f32_tensor(&mut r)?;
+        let (_, _, r0_b) = read_f32_tensor(&mut r)?;
+        let (r2_r, r2_c, r2_w) = read_f32_tensor(&mut r)?;
+        let (_, _, r2_b) = read_f32_tensor(&mut r)?;
+
+        let (se_r, se_c, se_w) = read_f32_tensor(&mut r)?;
+        let (_, _, se_b) = read_f32_tensor(&mut r)?;
+        let (sa_r, sa_c, sa_w) = read_f32_tensor(&mut r)?;
+        let (_, _, sa_b) = read_f32_tensor(&mut r)?;
+
+        let (tp_r, tp_c, tp_w) = read_f32_tensor(&mut r)?;
+
+        let (n0_r, n0_c, n0_w) = read_f32_tensor(&mut r)?;
+        let (_, _, n0_b) = read_f32_tensor(&mut r)?;
+        let (n2_r, n2_c, n2_w) = read_f32_tensor(&mut r)?;
+        let (_, _, n2_b) = read_f32_tensor(&mut r)?;
+
+        Ok(Self {
+            cfg,
+            embed,
+            embed_norm,
+            layers,
+            norm,
+            pool_gate,
+            rerank_0: LinearF32 { rows: r0_r, cols: r0_c, w: r0_w, b: Some(r0_b) },
+            rerank_2: LinearF32 { rows: r2_r, cols: r2_c, w: r2_w, b: Some(r2_b) },
+            span_se: LinearF32 { rows: se_r, cols: se_c, w: se_w, b: Some(se_b) },
+            span_ans: LinearF32 { rows: sa_r, cols: sa_c, w: sa_w, b: Some(sa_b) },
+            tool_proj: LinearF32 { rows: tp_r, cols: tp_c, w: tp_w, b: None },
+            nli_0: LinearF32 { rows: n0_r, cols: n0_c, w: n0_w, b: Some(n0_b) },
+            nli_2: LinearF32 { rows: n2_r, cols: n2_c, w: n2_w, b: Some(n2_b) },
+        })
+    }
+
+    /// Encode `ids` (`len <= max_seq_len`) into `(token_states [T * D], pooled [D])`.
+    /// Parallelizes token projections and attention heads across physical cores
+    /// (`RB_THREADS` env var, default 8) using safe `std::thread::scope`.
+    pub fn encode(&self, ids: &[u32]) -> Result<(Vec<f32>, Vec<f32>), String> {
+        let t = ids.len();
+        if t == 0 || t > self.cfg.max_seq_len {
+            return Err(format!("invalid sequence length {t}"));
+        }
+        let d = self.cfg.d_model;
+        let nh = self.cfg.n_heads;
+        let hd = d / nh;
+        let hid = self.cfg.hidden_dim;
+        let scale = 1.0 / (hd as f32).sqrt();
+        let n_threads = std::env::var("RB_THREADS")
+            .ok()
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(8)
+            .clamp(1, 16);
+
+        let mut x = vec![0.0f32; t * d];
+        let mut tmp_emb = vec![0.0f32; d];
+        for (pos, &tid) in ids.iter().enumerate() {
+            let idx = (tid as usize).min(self.cfg.vocab_size - 1);
+            if let Some(enorm) = &self.embed_norm {
+                self.embed.dequantize_row(idx, &mut tmp_emb);
+                layer_norm_no_bias_row(&tmp_emb, enorm, &mut x[pos * d..(pos + 1) * d]);
+            } else {
+                self.embed.dequantize_row(idx, &mut x[pos * d..(pos + 1) * d]);
+            }
+        }
+
+        let mut q = vec![0.0f32; t * d];
+        let mut k = vec![0.0f32; t * d];
+        let mut v = vec![0.0f32; t * d];
+        let mut attn_out = vec![0.0f32; t * d];
+
+        let modernbert = self.cfg.arch_modernbert;
+        let global_every = self.cfg.global_every.max(1);
+        let half_win = self.cfg.local_window / 2;
+        let chunk_toks = t.div_ceil(n_threads).max(1);
+
+        for (layer_idx, layer) in self.layers.iter().enumerate() {
+            let is_global = !modernbert || (layer_idx % global_every == 0) || half_win == 0;
+            let layer_theta = if is_global { self.cfg.rope_theta } else { self.cfg.local_rope_theta };
+            let skip_attn_norm = modernbert && layer_idx == 0;
+
+            // 1. Parallel QKV projection + RoPE across token chunks
+            std::thread::scope(|sc| {
+                let x_ref: &[f32] = &x;
+                let mut q_rem: &mut [f32] = &mut q;
+                let mut k_rem: &mut [f32] = &mut k;
+                let mut v_rem: &mut [f32] = &mut v;
+                let mut pos0 = 0usize;
+                while pos0 < t {
+                    let count = chunk_toks.min(t - pos0);
+                    let elem = count * d;
+                    let (q_chunk, qr) = q_rem.split_at_mut(elem);
+                    let (k_chunk, kr) = k_rem.split_at_mut(elem);
+                    let (v_chunk, vr) = v_rem.split_at_mut(elem);
+                    q_rem = qr;
+                    k_rem = kr;
+                    v_rem = vr;
+                    let start_pos = pos0;
+                    pos0 += count;
+                    sc.spawn(move || {
+                        let mut norm_buf = vec![0.0f32; d];
+                        let mut x_rot = Vec::new();
+                        let mut qkv_row = vec![0.0f32; 3 * d];
+                        for local in 0..count {
+                            let pos = start_pos + local;
+                            let x_row = &x_ref[pos * d..(pos + 1) * d];
+                            if skip_attn_norm {
+                                norm_buf.copy_from_slice(x_row);
+                            } else {
+                                apply_norm(x_row, &layer.norm1, &mut norm_buf, modernbert);
+                            }
+                            layer.qkv.rotate_input(&norm_buf, &mut x_rot);
+                            layer.qkv.matvec_prerotated(&x_rot, &mut qkv_row);
+                            q_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[0..d]);
+                            k_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[d..2 * d]);
+                            v_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[2 * d..3 * d]);
+                            for h in 0..nh {
+                                let s = local * d + h * hd;
+                                apply_rope_inplace(&mut q_chunk[s..s + hd], pos, hd, layer_theta);
+                                apply_rope_inplace(&mut k_chunk[s..s + hd], pos, hd, layer_theta);
+                            }
+                        }
+                    });
+                }
+            });
+
+            // 2. Parallel bidirectional (global or local sliding-window) attention + output projection
+            std::thread::scope(|sc| {
+                let q_ref: &[f32] = &q;
+                let k_ref: &[f32] = &k;
+                let v_ref: &[f32] = &v;
+                let mut x_rem: &mut [f32] = &mut x;
+                let mut ao_rem: &mut [f32] = &mut attn_out;
+                let mut pos0 = 0usize;
+                while pos0 < t {
+                    let count = chunk_toks.min(t - pos0);
+                    let elem = count * d;
+                    let (x_chunk, xr) = x_rem.split_at_mut(elem);
+                    let (ao_chunk, aor) = ao_rem.split_at_mut(elem);
+                    x_rem = xr;
+                    ao_rem = aor;
+                    let start_pos = pos0;
+                    pos0 += count;
+                    sc.spawn(move || {
+                        let mut scores = vec![0.0f32; t];
+                        let mut proj_buf = vec![0.0f32; d];
+                        for local in 0..count {
+                            let i = start_pos + local;
+                            let j_lo = if is_global { 0 } else { i.saturating_sub(half_win) };
+                            let j_hi = if is_global { t } else { (i + half_win + 1).min(t) };
+                            let oi_row = &mut ao_chunk[local * d..(local + 1) * d];
+                            for val in oi_row.iter_mut() {
+                                *val = 0.0;
+                            }
+                            for h in 0..nh {
+                                let hoff = h * hd;
+                                let qi = &q_ref[i * d + hoff..i * d + hoff + hd];
+                                let mut max_s = f32::NEG_INFINITY;
+                                for j in j_lo..j_hi {
+                                    let kj = &k_ref[j * d + hoff..j * d + hoff + hd];
+                                    let mut dot = 0.0f32;
+                                    for m in 0..hd {
+                                        dot += qi[m] * kj[m];
+                                    }
+                                    let sc_val = dot * scale;
+                                    scores[j] = sc_val;
+                                    if sc_val > max_s {
+                                        max_s = sc_val;
+                                    }
+                                }
+                                let mut denom = 0.0f32;
+                                for j in j_lo..j_hi {
+                                    let e = (scores[j] - max_s).exp();
+                                    scores[j] = e;
+                                    denom += e;
+                                }
+                                let inv = 1.0 / denom;
+                                let oi = &mut oi_row[hoff..hoff + hd];
+                                for j in j_lo..j_hi {
+                                    let w = scores[j] * inv;
+                                    let vj = &v_ref[j * d + hoff..j * d + hoff + hd];
+                                    for m in 0..hd {
+                                        oi[m] += w * vj[m];
+                                    }
+                                }
+                            }
+                            layer.out.matvec(oi_row, &mut proj_buf);
+                            let x_row = &mut x_chunk[local * d..(local + 1) * d];
+                            for m in 0..d {
+                                x_row[m] += proj_buf[m];
+                            }
+                        }
+                    });
+                }
+            });
+
+            // 3. Parallel SwiGLU / GeGLU MLP across token chunks
+            std::thread::scope(|sc| {
+                let mut x_rem: &mut [f32] = &mut x;
+                let mut pos0 = 0usize;
+                while pos0 < t {
+                    let count = chunk_toks.min(t - pos0);
+                    let elem = count * d;
+                    let (x_chunk, xr) = x_rem.split_at_mut(elem);
+                    x_rem = xr;
+                    pos0 += count;
+                    sc.spawn(move || {
+                        let mut norm_buf = vec![0.0f32; d];
+                        let mut x_rot = Vec::new();
+                        let mut gate_up_buf = vec![0.0f32; 2 * hid];
+                        let mut swi_buf = vec![0.0f32; hid];
+                        let mut proj_buf = vec![0.0f32; d];
+                        for local in 0..count {
+                            let row = &mut x_chunk[local * d..(local + 1) * d];
+                            apply_norm(row, &layer.norm2, &mut norm_buf, modernbert);
+                            layer.gate_up.rotate_input(&norm_buf, &mut x_rot);
+                            layer.gate_up.matvec_prerotated(&x_rot, &mut gate_up_buf);
+                            if modernbert {
+                                for m in 0..hid {
+                                    swi_buf[m] = gelu_exact(gate_up_buf[m]) * gate_up_buf[hid + m];
+                                }
+                            } else {
+                                for m in 0..hid {
+                                    swi_buf[m] = silu(gate_up_buf[m]) * gate_up_buf[hid + m];
+                                }
+                            }
+                            layer.down.matvec(&swi_buf, &mut proj_buf);
+                            for m in 0..d {
+                                row[m] += proj_buf[m];
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        // Final Norm + attention pooling
+        let mut h = vec![0.0f32; t * d];
+        let mut gate_logits = vec![0.0f32; t];
+        let mut max_g = f32::NEG_INFINITY;
+        for pos in 0..t {
+            apply_norm(
+                &x[pos * d..(pos + 1) * d],
+                &self.norm,
+                &mut h[pos * d..(pos + 1) * d],
+                modernbert,
+            );
+            let mut g = 0.0f32;
+            for m in 0..d {
+                g += h[pos * d + m] * self.pool_gate[m];
+            }
+            gate_logits[pos] = g;
+            if g > max_g {
+                max_g = g;
+            }
+        }
+        let mut denom = 0.0f32;
+        for g in &mut gate_logits {
+            *g = (*g - max_g).exp();
+            denom += *g;
+        }
+        let inv = 1.0 / denom;
+        let mut pooled = vec![0.0f32; d];
+        for pos in 0..t {
+            let w = gate_logits[pos] * inv;
+            let row = &h[pos * d..(pos + 1) * d];
+            for m in 0..d {
+                pooled[m] += w * row[m];
+            }
+        }
+        Ok((h, pooled))
+    }
+
+    /// Head 1: Cross-encoder rerank logit.
+    pub fn forward_rerank(&self, ids: &[u32]) -> Result<f32, String> {
+        let (_, pooled) = self.encode(ids)?;
+        let mut mid = vec![0.0f32; self.rerank_0.rows];
+        self.rerank_0.matvec(&pooled, &mut mid);
+        for v in &mut mid {
+            *v = silu(*v);
+        }
+        let mut out = [0.0f32; 1];
+        self.rerank_2.matvec(&mid, &mut out);
+        Ok(out[0])
+    }
+
+    /// Head 2: Extractive span pointer `(start_logits, end_logits, answerable_prob)`.
+    pub fn forward_span(&self, ids: &[u32]) -> Result<(Vec<f32>, Vec<f32>, f32), String> {
+        let (h, pooled) = self.encode(ids)?;
+        let t = ids.len();
+        let d = self.cfg.d_model;
+        let mut start = vec![0.0f32; t];
+        let mut end = vec![0.0f32; t];
+        let mut se = [0.0f32; 2];
+        for pos in 0..t {
+            self.span_se.matvec(&h[pos * d..(pos + 1) * d], &mut se);
+            start[pos] = se[0];
+            end[pos] = se[1];
+        }
+        let mut ans_logit = [0.0f32; 1];
+        self.span_ans.matvec(&pooled, &mut ans_logit);
+        let temp = self.cfg.abstain_temperature.max(0.05);
+        Ok((start, end, sigmoid(ans_logit[0] / temp)))
+    }
+
+    /// Head 1 + Head 2 fused: single encoder pass returning
+    /// `(rerank_logit, start_logits, end_logits, answerable_prob)`.
+    pub fn forward_rerank_and_span(&self, ids: &[u32]) -> Result<(f32, Vec<f32>, Vec<f32>, f32), String> {
+        let (h, pooled) = self.encode(ids)?;
+        let mut mid = vec![0.0f32; self.rerank_0.rows];
+        self.rerank_0.matvec(&pooled, &mut mid);
+        for v in &mut mid {
+            *v = silu(*v);
+        }
+        let mut rr_out = [0.0f32; 1];
+        self.rerank_2.matvec(&mid, &mut rr_out);
+
+        let t = ids.len();
+        let d = self.cfg.d_model;
+        let mut start = vec![0.0f32; t];
+        let mut end = vec![0.0f32; t];
+        let mut se = [0.0f32; 2];
+        for pos in 0..t {
+            self.span_se.matvec(&h[pos * d..(pos + 1) * d], &mut se);
+            start[pos] = se[0];
+            end[pos] = se[1];
+        }
+        let mut ans_logit = [0.0f32; 1];
+        self.span_ans.matvec(&pooled, &mut ans_logit);
+        let temp = self.cfg.abstain_temperature.max(0.05);
+        Ok((rr_out[0], start, end, sigmoid(ans_logit[0] / temp)))
+    }
+
+    /// Head 3: L2-normalized embedding for description-conditioned tool routing.
+    pub fn encode_for_tool(&self, ids: &[u32]) -> Result<Vec<f32>, String> {
+        let (_, pooled) = self.encode(ids)?;
+        let mut emb = vec![0.0f32; self.tool_proj.rows];
+        self.tool_proj.matvec(&pooled, &mut emb);
+        let norm = emb.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-12);
+        for v in &mut emb {
+            *v /= norm;
+        }
+        Ok(emb)
+    }
+
+    /// Head 4: Calibrated NLI probabilities `[entails, contradicts, insufficient]`.
+    pub fn forward_nli(&self, ids: &[u32]) -> Result<[f32; 3], String> {
+        let (_, pooled) = self.encode(ids)?;
+        let mut mid = vec![0.0f32; self.nli_0.rows];
+        self.nli_0.matvec(&pooled, &mut mid);
+        for v in &mut mid {
+            *v = silu(*v);
+        }
+        let mut logits = [0.0f32; 3];
+        self.nli_2.matvec(&mid, &mut logits);
+        let temp = self.cfg.nli_temperature.max(0.05);
+        let mut max_l = f32::NEG_INFINITY;
+        for v in &mut logits {
+            *v /= temp;
+            if *v > max_l {
+                max_l = *v;
+            }
+        }
+        let mut denom = 0.0f32;
+        for v in &mut logits {
+            *v = (*v - max_l).exp();
+            denom += *v;
+        }
+        for v in &mut logits {
+            *v /= denom;
+        }
+        Ok(logits)
+    }
+}

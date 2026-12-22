@@ -41,7 +41,109 @@ _STOP = {
     "during", "after", "before", "when", "what", "please", "tell", "about",
     "give", "show", "detail", "details", "overview", "flow",
     "sequence", "stages", "stage", "exactly", "actually",
+    "code", "example", "examples", "snippet", "sample", "usage",
+    "diagram", "mermaid", "graph", "chart", "flowchart", "include", "including",
 }
+
+_WANTS_CODE_RE = re.compile(
+    r"\b(?:code|example|examples|snippet|sample|usage)\b", re.I)
+_FENCED_CODE_RE = re.compile(r"```([a-zA-Z0-9_-]*)\n(.*?)\n```", re.S)
+_PROSE_EXAMPLE_RE = re.compile(
+    r"(?:\b(?:for example|for instance|e\.g\.|in practice|such as|"
+    r"as an example|consider|concrete example|case study)\b|"
+    r"^\s*(?:Example|Usage|History|Historical example)\s*[:\-]|"
+    r"\bIn (?:1[89]\d{2}|20\d{2})\b)",
+    re.I,
+)
+
+
+def _extract_prose_example(spans, exclude_text="", max_chars=320):
+    """Extract a concrete attested prose/historical/implementation example
+    sentence from retrieved spans when no code example is present."""
+    excl = str(exclude_text or "").lower()
+    for tx, _hdr in spans:
+        # Strip fenced blocks before scanning prose sentences
+        plain = _FENCED_CODE_RE.sub("\n", str(tx or ""))
+        for raw_sent in re.split(r"(?<=[.!?])\s+|\n+", plain):
+            sent = " ".join(raw_sent.split()).strip()
+            if len(sent) < 35 or len(sent) > max_chars:
+                continue
+            if sent.startswith("#") or sent.startswith("|"):
+                continue
+            if not _PROSE_EXAMPLE_RE.search(sent):
+                continue
+            # Avoid echoing a step that is already in the walk-through
+            if sent[:40].lower() in excl:
+                continue
+            return sent
+    return None
+
+
+def _extract_code_example(spans, max_lines=24):
+    """Extract an attested code example verbatim from retrieved spans, or None.
+
+    Only returns code that is literally present in the retrieved docs (either
+    a fenced code block or a Python reST/docstring ``::`` indented block).
+    """
+    for tx, _hdr in spans:
+        text = str(tx or "")
+        # 1. Prefer explicit fenced code blocks (python/py/js/sh/etc.)
+        for m in _FENCED_CODE_RE.finditer(text):
+            lang = (m.group(1) or "").strip().lower()
+            body = m.group(2).strip("\n")
+            if lang in ("mermaid", "diagram"):
+                continue
+            # If it's a ```text wrapper around a Python docstring with `::`,
+            # extract the indented Python example inside it instead of dumping prose.
+            if lang in ("", "text") and "::" in body:
+                inner = _extract_rst_code_block(body, max_lines=max_lines)
+                if inner:
+                    return ("python", inner)
+            lines = body.splitlines()
+            if len(lines) >= 2 and any(
+                tok in body for tok in ("def ", "class ", "import ", "(", "=", "return ")
+            ):
+                clipped = "\n".join(lines[:max_lines])
+                return (lang or "python", clipped)
+        # 2. Fallback: raw reST/docstring `::` indented code block
+        rst = _extract_rst_code_block(text, max_lines=max_lines)
+        if rst:
+            return ("python", rst)
+    return None
+
+
+def _extract_rst_code_block(text, max_lines=24):
+    """Extract the first indented code block following a ``::`` marker."""
+    lines = text.splitlines()
+    for i, ln in enumerate(lines):
+        if ln.rstrip().endswith("::"):
+            # Skip blank lines immediately after `::`
+            j = i + 1
+            while j < len(lines) and not lines[j].strip():
+                j += 1
+            if j >= len(lines):
+                continue
+            first_indent = len(lines[j]) - len(lines[j].lstrip(" "))
+            if first_indent < 2:
+                continue
+            block = []
+            while j < len(lines):
+                cur = lines[j]
+                if not cur.strip():
+                    block.append("")
+                    j += 1
+                    continue
+                cur_indent = len(cur) - len(cur.lstrip(" "))
+                if cur_indent < first_indent:
+                    break
+                block.append(cur[first_indent:])
+                j += 1
+            # Trim trailing blank lines
+            while block and not block[-1].strip():
+                block.pop()
+            if len(block) >= 2:
+                return "\n".join(block[:max_lines])
+    return None
 
 
 def topic_of(q):
@@ -132,6 +234,24 @@ def process_answer(q, L, ctx, depth=False):
         "state": "**%s** - %d state changes:",
         "timeline": "**%s** - %d dated events:",
     }[st["kind"]] % (mermaid.label(topic, 60), len(st["items"]))
-    value = ("%s\n\n%s\n\n```mermaid\n%s\n```\n\n*From %s.*"
-             % (head, _walk(st, 12 if depth else 7), source, cite))
+    walk_text = _walk(st, 12 if depth else 7)
+    example_section = ""
+    code_hit = _extract_code_example(used) or _extract_code_example(spans[:4])
+    if code_hit:
+        lang, body = code_hit
+        example_section = "\n\n**Example:**\n\n```%s\n%s\n```" % (lang, body)
+        # Prefer a real AST execution flowchart (with decisions/branches) over
+        # a flat linear chain of feature bullets whenever attested Python code
+        # produces a valid control-flow diagram.
+        if lang in ("python", "py", ""):
+            ast_flow = mermaid.code_flowchart(body, title=mermaid.label(topic, 60))
+            if ast_flow:
+                source = ast_flow
+    else:
+        prose_hit = _extract_prose_example(used, exclude_text=walk_text) or \
+            _extract_prose_example(spans[:4], exclude_text=walk_text)
+        if prose_hit:
+            example_section = "\n\n**Example:** %s" % prose_hit
+    value = ("%s\n\n%s%s\n\n```mermaid\n%s\n```\n\n*From %s.*"
+             % (head, walk_text, example_section, source, cite))
     return ("answer", value, (used[0][0], cite))

@@ -29,6 +29,62 @@ _DOC_QUERY_STOP = {
 }
 
 
+_ANAPHOR_PERSON_RE = re.compile(r"\b(?:she|he|her|him|they|them|hers|his|theirs)\b", re.I)
+_ANAPHOR_THING_RE = re.compile(
+    r"\b(?:it|this\s+one|that\s+one|(?:the\s+)?(?:first|second|third|last)\s+one)\b"
+    r"|#[1-9]\b"
+    r"|\bthat(?=\s*[?!.,;]?$|\s+(?:yet|already|still|too|now)\b)",
+    re.I,
+)
+_ANAPHOR_GENERIC_WORDS = frozenset((
+    "i", "me", "my", "mine", "you", "your", "yours", "we", "us", "our", "ours",
+    "she", "he", "her", "him", "hers", "his", "they", "them", "their", "theirs",
+    "it", "its", "this", "that", "these", "those", "one", "ones",
+    "first", "second", "third", "last",
+    "did", "do", "does", "done", "is", "are", "was", "were", "be", "been",
+    "has", "have", "had", "will", "would", "can", "could", "should", "may", "might",
+    "what", "who", "whom", "whose", "when", "where", "why", "how", "which",
+    "about", "with", "for", "to", "of", "in", "on", "at", "from", "by", "into",
+    "the", "a", "an", "and", "or", "but", "if", "so", "not", "no", "yes",
+    "already", "yet", "still", "ever", "just", "also", "too", "now", "then", "here", "there",
+    "finish", "finished", "complete", "completed", "start", "started",
+    "send", "sent", "say", "said", "tell", "told", "ask", "asked",
+    "make", "made", "get", "got", "go", "went", "see", "saw", "look", "looked",
+    "check", "checked", "update", "updated", "change", "changed", "move", "moved",
+    "open", "opened", "close", "closed", "read", "write", "wrote",
+    "approve", "approved", "cancel", "cancelled", "canceled",
+    "delete", "deleted", "remove", "removed", "show", "find", "found",
+    "work", "worked", "happen", "happened", "mean", "means", "meant",
+    "fix", "fixed", "buy", "bought", "pay", "paid", "handle", "handled",
+))
+
+
+def _unresolved_anaphor_question(text, ctl=None):
+    """Return a clarification question if `text` relies on unbound pronouns/ordinals
+    with no concrete entity or topic noun, else None."""
+    s = (text or "").strip()
+    if not s:
+        return None
+    has_person = bool(_ANAPHOR_PERSON_RE.search(s))
+    has_thing = bool(_ANAPHOR_THING_RE.search(s))
+    if not (has_person or has_thing):
+        return None
+    # Check if any concrete non-generic word exists in the utterance
+    words = re.findall(r"[a-z]+", s.lower())
+    concrete = [w for w in words if w not in _ANAPHOR_GENERIC_WORDS and len(w) > 1]
+    if concrete:
+        return None
+    # If session referent resolution already resolved an anaphor this turn, allow it
+    res = getattr(ctl, "_referent_resolution", None) if ctl is not None else None
+    if res is not None and getattr(res, "resolved", False):
+        return None
+    if has_person and has_thing:
+        return "Who do you mean, and which item are you referring to?"
+    if has_person:
+        return "Who are you referring to?"
+    return "Which item are you referring to?"
+
+
 def _docs_answer_relevant(text, answer):
     """Whether a docs result shares any content word with the question.
 
@@ -957,6 +1013,11 @@ class HandleGatesMixin:
             # can tell the two archives apart instead of guessing.
             _dialogue = bool(((self.docs or {}).get("ctx") or {})
                              .get("dialogue_turns"))
+            _unres_q = _unresolved_anaphor_question(text, ctl=self)
+            if _unres_q is not None:
+                return {"status": "abstain", "reason": "unresolved_referent",
+                        "question": _unres_q,
+                        "detail": _unres_q}
             if _dialogue or not re.search(r"\b(?:my|our)\b", low):
                 dg = self._docs_diagram(text)
                 if dg is not None:
