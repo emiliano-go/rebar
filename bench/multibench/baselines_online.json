@@ -1,0 +1,103 @@
+{
+  "retrieved": "2026-12-22",
+  "rule": "Online rows are quoted from the model vendors' own reports or the named benchmark papers. They were not run on this host. Protocols differ; compare only where the protocol note says they match.",
+  "models": {
+    "qwen3-32b": {
+      "name": "Qwen3-32B (Q4_K_M)",
+      "file": "Qwen_Qwen3-32B-Q4_K_M.gguf",
+      "file_bytes": 19762149696,
+      "file_gib": 18.41,
+      "source": "https://huggingface.co/bartowski/Qwen_Qwen3-32B-GGUF",
+      "benchmarks": {
+        "bfcl_v3": {
+          "value": "70.3 thinking / 63.0 non-thinking (overall BFCL v3)",
+          "source": "https://arxiv.org/html/2505.09388 (Tables 13 and 14)",
+          "protocol": "Qwen3 technical report, FC format; thinking and non-thinking modes reported separately."
+        },
+        "bfcl_v4_leaderboard": {
+          "value": "48.71% overall (FC); non-live 88.77%, live 82.01%, multi-turn 47.87%; latency mean 169.87 s, p95 473.49 s",
+          "source": "https://gorilla.cs.berkeley.edu/data_overall.csv (fetched 2026-12-22)",
+          "protocol": "Official BFCL v4 harness, full aggregate. Not the same version/aggregate as the REBAR v3 single-turn run."
+        }
+      },
+      "not_published": [
+        "SQuAD v2", "FEVER", "HaluEval", "ANLI R3", "BEIR", "DROP",
+        "TAT-QA", "HotpotQA", "SWE-bench localization", "DocVQA", "ChartQA",
+        "LongMemEval", "needle-in-a-haystack"
+      ]
+    },
+    "gemma-3-27b-it": {
+      "name": "Gemma-3-27B-it (Q4_K_M)",
+      "file": "google_gemma-3-27b-it-Q4_K_M.gguf",
+      "file_bytes": 16546404992,
+      "file_gib": 15.41,
+      "source": "https://huggingface.co/bartowski/google_gemma-3-27b-it-GGUF",
+      "benchmarks": {
+        "docvqa": {
+          "value": 89.5,
+          "source": "https://arxiv.org/html/2503.19786 (Table 12, 27B)",
+          "protocol": "Gemma 3 technical report, validation, without Pan & Scan; instruction-tuned checkpoint."
+        },
+        "chartqa": {
+          "value": 83.4,
+          "source": "https://arxiv.org/html/2503.19786 (Table 12, 27B)",
+          "protocol": "Gemma 3 technical report, validation, without Pan & Scan; instruction-tuned checkpoint."
+        },
+        "bfcl_v4_leaderboard": {
+          "value": "29.47% overall (Prompt); non-live 87.17%, live 74.54%, multi-turn 10.75%; latency mean 10.88 s, p95 55.50 s",
+          "source": "https://gorilla.cs.berkeley.edu/data_overall.csv (fetched 2026-12-22)",
+          "protocol": "Official BFCL v4 harness, prompt format. Not the same version/aggregate as the REBAR v3 single-turn run."
+        }
+      },
+      "not_published": [
+        "SQuAD v2", "FEVER", "HaluEval", "ANLI R3", "BEIR", "DROP",
+        "TAT-QA", "HotpotQA", "SWE-bench localization", "BFCL v3",
+        "LongMemEval", "CIFAR-100 zero-shot"
+      ]
+    },
+    "command-r-35b": {
+      "name": "Command-R 35B (Q4_K_M)",
+      "file": "commandr-35b-cpt-sft.Q4_K_M.gguf",
+      "file_bytes": 21527056960,
+      "file_gib": 20.05,
+      "source": "https://huggingface.co/mradermacher/commandr-35b-cpt-sft-GGUF",
+      "benchmarks": {},
+      "not_published": [
+        "SQuAD v2", "FEVER", "HaluEval", "ANLI R3", "BEIR", "DROP",
+        "TAT-QA", "HotpotQA", "SWE-bench localization", "BFCL v3",
+        "DocVQA", "ChartQA", "LongMemEval", "CIFAR-100 zero-shot"
+      ],
+      "note": "The Command-R-35B model card is access-gated; no protocol-matched numbers for these benchmarks were found in accessible public sources."
+    }
+  },
+  "reference_points": {
+    "squad_v2_human": {
+      "value": "86.8 EM / 89.5 F1 (human), Rajpurkar et al. 2018",
+      "source": "https://arxiv.org/abs/1806.03822"
+    },
+    "beir_bm25_ndcg10": {
+      "scifact": 0.665,
+      "nfcorpus": 0.325,
+      "fiqa": 0.236,
+      "arguana": 0.315,
+      "source": "https://arxiv.org/abs/2104.08663 (BEIR paper, BM25 column)"
+    },
+    "longmemeval_oracle_accuracy": {
+      "value": "Llama-3.1-8B 0.710, Phi-3-14B 0.702, Llama-3.1-70B 0.744, GPT-4o 0.870",
+      "source": "https://arxiv.org/abs/2410.10813"
+    },
+    "ruler_avg_4k_32k_128k": {
+      "value": "GLM4-9B 94.7/89.9/83.1; Llama3.1-8B 95.5/87.4/77.0; Yi-34B 93.3/87.5/77.3",
+      "source": "https://arxiv.org/abs/2404.06654"
+    }
+  },
+  "search_queries": [
+    "Qwen3-32B BFCL v3 AST score model card benchmark",
+    "Gemma 3 27B DocVQA ChartQA benchmark score",
+    "Command R 35B benchmark BEIR nDCG SQuAD FEVER",
+    "Qwen3-32B SQuAD v2 FEVER accuracy",
+    "Gemma 3 27B FEVER SQuAD exact match benchmark",
+    "Qwen3-32B HotpotQA DROP benchmark",
+    "Cohere Command R 35B BFCL benchmark function calling score"
+  ]
+}
