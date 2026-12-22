@@ -62,7 +62,8 @@ Environment knobs: ``BFCL_OFFICIAL_DATA`` (data directory override),
 ``BFCL_OFFICIAL_CATEGORIES`` (space/comma separated subset),
 ``BFCL_OFFICIAL_LIMIT`` (per-category instance limit), ``BFCL_OFFICIAL_JSON``
 (summary output path; default ``$WORK/summary.json``), ``BFCL_CALL_FUSION``
-(``1`` fuses the partial calls of a single-call request into one call).
+(fuses the partial calls of a single-call request into one call; on by
+default, ``0`` disables it).
 
 The run needs this checkout's ``core_py`` and a built Rust fastpath: from a
 worktree, put the checkout (and its ``tool_system``) on ``PYTHONPATH`` and
@@ -598,7 +599,7 @@ def _is_relevance(category):
 
 def _call_fusion_on():
     """Whether the partial calls of a single-call request are fused."""
-    return os.environ.get("BFCL_CALL_FUSION", "0").strip() == "1"
+    return os.environ.get("BFCL_CALL_FUSION", "1").strip() != "0"
 
 
 def _expects_one_call(category):
@@ -607,7 +608,9 @@ def _expects_one_call(category):
     Parallel categories ask for a multiset of calls, multi-turn episodes are
     judged turn by turn, and relevance/irrelevance judge whether anything was
     called at all.  Fusing there could destroy a call the turn did state, so
-    fusion is limited to the categories whose answer is a single call.
+    fusion is limited to the categories whose answer is a single call.  The
+    ``multiple`` category offers several functions but its answer is one call,
+    so it stays in.
     """
     return ("parallel" not in category
             and "multi_turn" not in category

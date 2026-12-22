@@ -2146,6 +2146,48 @@ pub struct SearchHit {
     pub score: i64,
 }
 
+/// How much a file's role discounts its symbols in a search.
+///
+/// A repository is mostly not the product: tests, docs, fixtures and
+/// vendored/generated trees mention every identifier the source does, often
+/// more often. A symbol in one of those is still a hit (a patch may touch a
+/// test), but it must not outrank the source file that defines the same word.
+/// `100` is an ordinary source file; lower values are a percentage discount.
+fn path_weight(path: &str) -> i64 {
+    let low = path.to_ascii_lowercase();
+    let segs: Vec<&str> = low.split('/').filter(|s| !s.is_empty()).collect();
+    let base = segs.last().copied().unwrap_or("");
+    let in_dir = |names: &[&str]| segs[..segs.len().saturating_sub(1)]
+        .iter()
+        .any(|s| names.contains(s));
+    if in_dir(&["node_modules", "vendor", "third_party", "third-party",
+                "dist", "build", "target", "generated", "site-packages",
+                ".venv", "venv", "bower_components"]) {
+        return 15;
+    }
+    if in_dir(&["tests", "test", "testing", "spec", "specs", "__tests__",
+                "testdata", "test_data", "fixtures", "mocks"])
+        || base.starts_with("test_") || base.contains("_test.")
+        || base.contains(".test.") || base.contains("_spec.")
+        || base.contains(".spec.") || base == "conftest.py" {
+        return 35;
+    }
+    if in_dir(&["docs", "doc", "documentation", "examples", "example"])
+        || base.starts_with("readme") || base.starts_with("changelog")
+        || base.starts_with("contributing") || base.starts_with("license")
+        || base.ends_with(".md") || base.ends_with(".rst")
+        || base.ends_with(".adoc") {
+        return 30;
+    }
+    if in_dir(&["data", "dataset", "datasets", "assets", "resources"])
+        || matches!(base.rsplit('.').next().unwrap_or(""),
+                    "json" | "jsonl" | "csv" | "tsv" | "lock" | "xml"
+                    | "yaml" | "yml" | "toml" | "ini" | "cfg") {
+        return 25;
+    }
+    100
+}
+
 #[derive(Default)]
 pub struct Occurrences {
     defs: HashMap<u32, Vec<(u32, u32)>>,
@@ -2364,9 +2406,13 @@ impl CodeIndex {
                 }
             }
         }
-        let mut out = Vec::new();
+        // Symbol scores first, then one aggregate per file. A file is what a
+        // reader navigates to, so ranking symbols alone lets many incidental
+        // mentions in a large file push the defining file out of the top k.
+        let mut per_file: Vec<Vec<(i64, usize)>> = vec![Vec::new(); self.files.len()];
         for (fi, f) in self.files.iter().enumerate() {
             let pl = f.path.to_ascii_lowercase();
+            let weight = path_weight(&f.path);
             for (si, s) in f.symbols.iter().enumerate() {
                 let name = self.name(s.name).to_ascii_lowercase();
                 let sig = s.sig.to_ascii_lowercase();
@@ -2401,16 +2447,48 @@ impl CodeIndex {
                     SymKind::Function | SymKind::Class | SymKind::Method | SymKind::Struct | SymKind::Trait => score += 4,
                     _ => {}
                 }
+                // tests/docs/data keep their hits at a discount rather than
+                // being dropped: a change often does touch them.
+                score = score * weight / 100;
+                if score > 0 {
+                    per_file[fi].push((score, si));
+                }
+            }
+        }
+        // File score: the best symbol plus corroboration from the rest,
+        // capped so a file with many weak mentions cannot beat one strong
+        // definition. The cap is half the best score.
+        let mut files: Vec<(i64, i64, usize)> = Vec::new(); // (aggregate, best, file)
+        for (fi, syms) in per_file.iter_mut().enumerate() {
+            if syms.is_empty() {
+                continue;
+            }
+            syms.sort_by(|a, b| {
+                b.0.cmp(&a.0).then_with(|| {
+                    self.files[fi].symbols[a.1].line
+                        .cmp(&self.files[fi].symbols[b.1].line)
+                })
+            });
+            let best = syms[0].0;
+            let rest: i64 = syms.iter().skip(1).map(|x| x.0).sum();
+            files.push((best + rest.min(best / 2), best, fi));
+        }
+        files.sort_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then_with(|| b.1.cmp(&a.1))
+                .then_with(|| self.files[a.2].path.cmp(&self.files[b.2].path))
+        });
+        // At most two symbols per file: the second is the corroborating
+        // definition, and beyond it the range adds nothing a reader can use.
+        let mut out = Vec::with_capacity(k.min(files.len() * 2));
+        for (_agg, _best, fi) in files {
+            for &(score, si) in per_file[fi].iter().take(2) {
+                if out.len() >= k {
+                    return out;
+                }
                 out.push(SearchHit { file: fi, sym: si, score });
             }
         }
-        out.sort_by(|a, b| {
-            b.score
-                .cmp(&a.score)
-                .then_with(|| self.files[a.file].path.cmp(&self.files[b.file].path))
-                .then_with(|| self.files[a.file].symbols[a.sym].line.cmp(&self.files[b.file].symbols[b.sym].line))
-        });
-        out.truncate(k);
         out
     }
 
@@ -4455,6 +4533,63 @@ mod tests {
         assert!(pack.text.contains("caller"), "caller section missing: {}", pack.text);
         let tight = idx.context("target", 20, 4);
         assert!(tight.used <= tight.budget || tight.sections == 1);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn search_demotes_tests_docs_and_data_paths() {
+        // The test file names the query exactly; the source file only has a
+        // prefixed spelling. Without the path discount the test would win.
+        let d = tmpdir("search-paths");
+        for sub in ["src", "tests", "docs", "data"] {
+            std::fs::create_dir_all(d.join(sub)).unwrap();
+        }
+        std::fs::write(d.join("src/engine.py"),
+                       "def get_widget():\n    return 1\n").unwrap();
+        std::fs::write(d.join("tests/test_engine.py"),
+                       "def widget():\n    return get_widget()\n").unwrap();
+        std::fs::write(d.join("docs/widget.md"),
+                       "# widget\n\nThe widget is documented here.\n").unwrap();
+        std::fs::write(d.join("data/widget.json"),
+                       "{\"widget\": 1}\n").unwrap();
+        let (idx, _) = build(&d, None, &BuildOptions::default()).unwrap();
+        let hits = idx.search("widget", 10);
+        let paths: Vec<&str> = hits.iter()
+            .map(|h| idx.files[h.file].path.as_str()).collect();
+        assert_eq!(paths.first().copied(), Some("src/engine.py"), "{paths:?}");
+        let src = paths.iter().position(|p| *p == "src/engine.py").unwrap();
+        for demoted in ["tests/test_engine.py", "docs/widget.md",
+                        "data/widget.json"] {
+            if let Some(at) = paths.iter().position(|p| *p == demoted) {
+                assert!(src < at, "{demoted} outranked source: {paths:?}");
+            }
+        }
+        // the range survives: a hit names a real symbol with a line span
+        let h = &hits[0];
+        let s = &idx.files[h.file].symbols[h.sym];
+        assert!(s.line >= 1 && s.end_line >= s.line);
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn search_aggregates_per_file_and_caps_symbols() {
+        let d = tmpdir("search-agg");
+        std::fs::create_dir_all(d.join("src")).unwrap();
+        // alpha has two equally good matches; beta has one. Per-symbol
+        // ranking ties them, per-file aggregation must put alpha first.
+        std::fs::write(d.join("src/alpha.py"),
+                       "def widget_a():\n    pass\n\ndef widget_b():\n    pass\n").unwrap();
+        std::fs::write(d.join("src/beta.py"),
+                       "def widget_c():\n    pass\n").unwrap();
+        let (idx, _) = build(&d, None, &BuildOptions::default()).unwrap();
+        let hits = idx.search("widget", 10);
+        assert_eq!(idx.files[hits[0].file].path, "src/alpha.py");
+        let alpha_hits = hits.iter().filter(|h| idx.files[h.file]
+            .path == "src/alpha.py").count();
+        assert_eq!(alpha_hits, 2, "two symbols in alpha, then the cap stops");
+        // k is the number of emitted hits, cap included
+        assert_eq!(idx.search("widget", 1).len(), 1);
+        assert!(idx.search("widget", 0).is_empty());
         std::fs::remove_dir_all(&d).ok();
     }
 

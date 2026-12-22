@@ -1,10 +1,10 @@
 """Call fusion: the partial calls of one request become one call.
 
-``bfcl_run.fuse_calls`` is the pure rule the official runner applies behind
-``BFCL_CALL_FUSION=1`` on categories whose answer is a single call.  These
-tests pin its structural promises: it never invents a call across function
-names, it keeps every non-empty argument, and a value that the turn actually
-states beats one that does not.
+``bfcl_run.fuse_calls`` is the pure rule the official runner applies on
+categories whose answer is a single call (``BFCL_CALL_FUSION=0`` disables
+it).  These tests pin its structural promises: it never invents a call
+across function names, it keeps every non-empty argument, and a value that
+the turn actually states beats one that does not.
 """
 import sys
 
@@ -89,7 +89,7 @@ def test_fusion_flag_reads_the_environment(monkeypatch):
     from bfcl_official import _call_fusion_on
 
     monkeypatch.delenv("BFCL_CALL_FUSION", raising=False)
-    assert not _call_fusion_on()
+    assert _call_fusion_on()
     monkeypatch.setenv("BFCL_CALL_FUSION", "1")
     assert _call_fusion_on()
     monkeypatch.setenv("BFCL_CALL_FUSION", "0")

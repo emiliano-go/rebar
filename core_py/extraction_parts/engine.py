@@ -1046,7 +1046,9 @@ class EngineMixin:
         out["_nouns"] = self.ex_keyword(text, tool)
         # the full binding pass: title spans fill what the named-entity copy
         # left empty.
-        bind_missing(self, t, out, text)
+        from core_py.extraction_bind import typed_binder_on
+        if not typed_binder_on():
+            bind_missing(self, t, out, text)
         # schema-guided containers: a tool that carries its original JSON
         # Schema can declare arrays, objects, tuples and nested combinations
         # the scalar field grammar cannot hold. The shared Rust binder fills
@@ -1094,6 +1096,12 @@ class EngineMixin:
         # world knowledge the sentence implies: a bare city's region, a
         # currency's ISO code, the name of a described phase change.
         self._world_derive(t, text, out)
+        if typed_binder_on():
+            # The typed binder is the last reader: it fills only what every
+            # broad heuristic left empty, so an abstention is a decision the
+            # turn can ask about instead of an argument invented later.
+            bind_missing(self, t, out, text)
+            self._clean_string_values(text, out)
         self._canonicalize_fields(tool, t, out)
 
     @staticmethod
