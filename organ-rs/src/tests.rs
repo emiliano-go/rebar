@@ -103,6 +103,87 @@ use super::*;
         assert!(!hits.is_empty());
         assert_eq!(hits[0].source.doc_id, "dense", "{hits:?}");
     }
+
+    #[test]
+    fn variants_are_language_gated() {
+        assert!(!variants_allowed(Variants::Auto, Some("en")));
+        assert!(variants_allowed(Variants::Auto, Some("es")));
+        // no language evidence (a short or mixed query) keeps every form
+        assert!(variants_allowed(Variants::Auto, None));
+        assert!(variants_allowed(Variants::On, Some("en")));
+        assert!(!variants_allowed(Variants::Off, Some("es")));
+        // and the policy reaches the expansion, not just the predicate
+        let toks = tokenize("the information of the system and the running process");
+        assert_eq!(crate::lang::detect(&toks), Some("en"), "{toks:?}");
+        let auto = expand_terms_mode(&toks, 3, Variants::Auto);
+        let on = expand_terms_mode(&toks, 3, Variants::On);
+        assert!(auto.len() < on.len(), "auto {auto:?} on {on:?}");
+    }
+
+    #[test]
+    fn bm25_length_norm_and_k1_are_configurable() {
+        let base = tmpdir("bm25-knobs");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        // one section each: a-short holds the term once, z-dense three times
+        put(&src, "a-short.md", "# S\nneedle\n");
+        put(&src, "z-dense.md", "# D\nneedle needle needle\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("a-short.md"), None).unwrap();
+        arch.ingest(&src.join("z-dense.md"), None).unwrap();
+        let q = Query::parse("needle");
+        let base_tune = Tuning { expand_mode: 3, variants: Variants::Off,
+                                 w_section: 1e9, ..Default::default() };
+        let top = |t: &Tuning| arch.search_query_tuned(&q, 1, t)[0].source.doc_id.clone();
+        // b=1 punishes the longer section: the short one wins
+        assert_eq!(top(&Tuning { bm25_b_body: 1.0, ..base_tune }), "a-short");
+        // b=0 keeps tf: the repeated term wins
+        assert_eq!(top(&Tuning { bm25_b_body: 0.0, ..base_tune }), "z-dense");
+        // k1=0 removes tf saturation, so the two tie and the id decides
+        assert_eq!(top(&Tuning { bm25_b_body: 0.0, bm25_k1: 0.0, ..base_tune }), "a-short");
+    }
+
+    #[test]
+    fn global_score_fusion_matches_one_shard_order() {
+        let base = tmpdir("global-fusion");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let mut multi = Archive::create_with_shards(&base.join("many"), 4).unwrap();
+        let mut single = Archive::create_with_shards(&base.join("one"), 1).unwrap();
+        // three strong documents in shard 0, three weak ones in shard 1: rank
+        // fusion gives every shard's first document the same weight, so it
+        // promotes a weak one; global scores compare them on one scale.
+        let mut ids: Vec<(usize, String)> = Vec::new();
+        for want in [0usize, 1] {
+            for n in 0..3 {
+                let id = (0..1000).map(|i| format!("s{want}d{n}-{i}"))
+                    .find(|id| multi.shard_of(id) == want).unwrap();
+                ids.push((want, id));
+            }
+        }
+        for (want, id) in &ids {
+            let text = if *want == 0 {
+                format!("# T\nneedle needle needle needle needle {id}\n")
+            } else {
+                format!("# T\nneedle {} {id}\n", "filler ".repeat(200))
+            };
+            let p = put(&src, &format!("{id}.md"), &text);
+            multi.ingest(&p, None).unwrap();
+            single.ingest(&p, None).unwrap();
+        }
+        let tune_rrf = Tuning { expand_mode: 3, variants: Variants::Off,
+                                w_section: 1e9, global_fusion: false,
+                                ..Default::default() };
+        let tune_global = Tuning { global_fusion: true, ..tune_rrf };
+        let q = Query::parse("needle");
+        let ids_of = |hits: Vec<Hit>| hits.into_iter()
+            .map(|h| h.source.doc_id).collect::<Vec<_>>();
+        let one = ids_of(single.search_query_tuned(&q, 2, &tune_rrf));
+        let global = ids_of(multi.search_query_tuned(&q, 2, &tune_global));
+        let rrf = ids_of(multi.search_query_tuned(&q, 2, &tune_rrf));
+        assert_eq!(global, one, "global fusion must reproduce one-shard order");
+        assert!(rrf.iter().any(|d| d.starts_with("s1")),
+                "rank fusion should promote a weak shard-1 doc: {rrf:?}");
+        assert!(global.iter().all(|d| d.starts_with("s0")), "{global:?}");
+    }
     #[test]
     fn join_on_record_trailing_e_variant() {
         let base = tmpdir("join-e");
@@ -719,8 +800,16 @@ use super::*;
         let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
         put(&src, "old.md", "# Invoice\ninvoice total 100 dollars issued 2025-03-04 for paper\n");
         put(&src, "new.md", "# Invoice\ninvoice total 100 dollars issued 2026-03-04 for paper\n");
+        // Background documents keep document frequencies meaningful: with two
+        // sections every query term is near-universal and BM25's pruning rule
+        // decides by accident instead of the date evidence deciding.
+        for i in 0..8 {
+            put(&src, &format!("bg{i}.md"),
+                &format!("# Note {i}\nboring unrelated filler text number {i} about gardening\n"));
+        }
         let mut arch = Archive::create(&base.join("archive")).unwrap();
         for n in ["old.md", "new.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        for i in 0..8 { arch.ingest(&src.join(format!("bg{i}.md")), None).unwrap(); }
         let hits = arch.search("invoice 2026-03-04", 5);
         assert_eq!(hits[0].source.doc_id, "new", "{hits:?}");
         assert!(hits[0].channels.contains(&"date".to_string()), "{hits:?}");
