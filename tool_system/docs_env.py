@@ -292,8 +292,6 @@ ENV_MEANING = {
                                   "session store.",
     "REBAR_REFERENT_JOURNAL": "Set to 0 to disable the referent journal; "
                               "default writes it.",
-    "REBAR_SESSION_STORE": "Session store path used to locate the referent "
-                           "journal when no journal directory is set.",
     "REBAR_LME_POOL": "LME benchmark worker pool mode: reuse (default) keeps "
                       "worker interpreters across cases; spawn or forkserver "
                       "select strict per-case isolation.",
