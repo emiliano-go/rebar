@@ -22,9 +22,15 @@ for p in (str(REPO_ROOT), str(TOOL_SYS)):
         sys.path.insert(0, p)
 
 from organ.visual_organ import (  # noqa: E402
+    ClassificationResult,
     OcrLine,
+    OcrResult,
+    _CONCEPT_BANK,
+    _build_visual_action_chips,
     _contextual_ocr_correct,
+    _group_ocr_rows,
     analyze_image,
+    answer_visual_question,
     compute_visual_embedding,
     cosine_similarity,
     describe_spatial_regions,
@@ -392,6 +398,112 @@ class TestVisualOrganCore(unittest.TestCase):
             ocr = extract_ocr(img)
             self.assertGreater(ocr.word_count, 0)
             self.assertIn("ALPHA", ocr.full_text.upper())
+
+    def test_row_band_ocr_grouping_and_adjacent_line_context(self):
+        # 1. Split-column table where key and value are separate OcrLines on the same Y-band
+        table_lines = [
+            OcrLine(1, "Model", 95.0, (20, 20, 80, 20), 1),
+            OcrLine(2, "Latency", 95.0, (260, 22, 90, 20), 1),
+            OcrLine(3, "siglip2-gpu", 94.0, (20, 60, 120, 20), 1),
+            OcrLine(4, "14.2ms", 93.0, (260, 62, 80, 20), 1),
+            OcrLine(5, "tesseract-cpu", 92.0, (20, 100, 140, 20), 1),
+            OcrLine(6, "88.5ms", 91.0, (260, 101, 80, 20), 1),
+        ]
+        grouped = _group_ocr_rows(table_lines)
+        self.assertEqual(len(grouped), 3)
+        self.assertIn("siglip2-gpu", grouped[1].text)
+        self.assertIn("14.2ms", grouped[1].text)
+
+        img = load_image_input(_data_uri(_make_solid_png(400, 200, (250, 250, 250))))
+        ocr_tbl = OcrResult(
+            available=True,
+            backend="tesseract",
+            lang="eng",
+            full_text="\n".join(ln.text for ln in table_lines),
+            lines=table_lines,
+            word_count=6,
+            mean_confidence=93.3,
+        )
+        cls_tbl = ClassificationResult("table_spreadsheet", 0.92, [], "tesseract+structural")
+        qa_tbl = answer_visual_question(img, ocr_tbl, cls_tbl, question="What is the latency for siglip2-gpu?")
+        self.assertTrue(qa_tbl.answered)
+        self.assertIn("14.2ms", qa_tbl.answer)
+        self.assertIn("siglip2-gpu", qa_tbl.answer)
+
+        # 2. Adjacent-line context: entity/header on line i, time/value on line i+1
+        cal_lines = [
+            OcrLine(1, "Upcoming Events", 95.0, (20, 20, 180, 22), 2),
+            OcrLine(2, "Contract review with Pablo", 94.0, (20, 60, 260, 22), 4),
+            OcrLine(3, "Thu 3:00 PM - Room 4B", 93.0, (20, 95, 220, 20), 5),
+        ]
+        ocr_cal = OcrResult(
+            available=True,
+            backend="tesseract",
+            lang="eng",
+            full_text="\n".join(ln.text for ln in cal_lines),
+            lines=cal_lines,
+            word_count=11,
+            mean_confidence=94.0,
+        )
+        cls_cal = ClassificationResult("screenshot_ui", 0.88, [], "tesseract+structural")
+        qa_cal = answer_visual_question(img, ocr_cal, cls_cal, question="When is Contract review with Pablo?")
+        self.assertTrue(qa_cal.answered)
+        self.assertIn("Contract review with Pablo", qa_cal.answer)
+        self.assertIn("Thu 3:00 PM", qa_cal.answer)
+
+    def test_expanded_concept_bank_size_and_chips(self):
+        self.assertGreaterEqual(len(_CONCEPT_BANK), 600)
+        self.assertLessEqual(len(_CONCEPT_BANK), 1000)
+
+        # Receipt chips with extracted numeric total
+        rec_chips = _build_visual_action_chips([
+            {
+                "classification": {"top_label": "receipt_invoice"},
+                "ocr": {"word_count": 12, "lines": [{"text": "Total: $42.50"}]},
+                "reason": "ocr_numeric_grounded",
+                "answer": "Grounded total across 1 extracted line(s): 42.50.",
+            }
+        ])
+        self.assertEqual(len(rec_chips), 2)
+        self.assertEqual(rec_chips[0]["label"], "Add to Expenses")
+        self.assertEqual(rec_chips[0]["send"], "add expense 42.50 from receipt")
+        self.assertEqual(rec_chips[0]["kind"], "next")
+        self.assertEqual(rec_chips[1]["label"], "Save to Archive")
+
+        # Document / code / screenshot chips
+        doc_chips = _build_visual_action_chips([
+            {
+                "classification": {"top_label": "code_snippet"},
+                "ocr": {"word_count": 20, "lines": [{"text": "def foo(): return 1"}]},
+                "reason": "visual_summary_grounded",
+                "answer": "code_snippet",
+            }
+        ])
+        self.assertEqual(len(doc_chips), 2)
+        self.assertEqual(doc_chips[0]["label"], "Save to Archive")
+        self.assertEqual(doc_chips[0]["send"], "save this document to my archive")
+        self.assertEqual(doc_chips[1]["label"], "Summarize text")
+        self.assertEqual(doc_chips[1]["kind"], "next")
+
+    @unittest.skipUnless(HAS_MAGICK and HAS_TESSERACT, "requires ImageMagick and tesseract")
+    def test_handle_visual_chat_turn_emits_ui_chips(self):
+        with tempfile.TemporaryDirectory(prefix="rebar_vis_chips_") as td:
+            receipt_png = _make_text_png(
+                Path(td) / "receipt_chips.png",
+                [
+                    "CAFE RECEIPT",
+                    "Latte   USD 4.50",
+                    "Muffin  USD 3.50",
+                ],
+            )
+            turn = handle_visual_chat_turn([str(receipt_png)], "What is the total?")
+            self.assertIn("ui", turn)
+            labels = [c["label"] for c in turn["ui"]]
+            self.assertIn("Add to Expenses", labels)
+            self.assertIn("Save to Archive", labels)
+            exp_chip = next(c for c in turn["ui"] if c["label"] == "Add to Expenses")
+            self.assertIn("8.00", exp_chip["send"])
+            self.assertEqual(exp_chip["kind"], "next")
 
 
 class TestVisualOrganHttpWiring(unittest.TestCase):

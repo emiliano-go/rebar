@@ -7,10 +7,175 @@
 use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::Path;
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
 use crate::cq::{CqBits, CqMatrix, CQ_GROUP_SIZE};
 
 const RBCQ_MAGIC: &[u8; 8] = b"RBCQ1\0\0\0";
+
+#[derive(Clone, Copy)]
+struct SyncMutPtr(*mut f32);
+unsafe impl Send for SyncMutPtr {}
+unsafe impl Sync for SyncMutPtr {}
+
+impl SyncMutPtr {
+    #[inline]
+    unsafe fn slice_mut<'a>(self, offset: usize, len: usize) -> &'a mut [f32] {
+        std::slice::from_raw_parts_mut(self.0.add(offset), len)
+    }
+}
+
+struct PoolInner {
+    epoch: u64,
+    active_workers: usize,
+    completed: usize,
+    // Type-erased `&(dyn Fn(usize) + Sync)` valid only while `parallel_for` blocks on `done_cv`.
+    job: Option<*const (dyn Fn(usize) + Sync)>,
+}
+
+// SAFETY: `job` points to a `Sync` closure on the caller's stack and is only dereferenced
+// while `parallel_for` is blocked waiting for all active workers to finish.
+unsafe impl Send for PoolInner {}
+
+struct PoolState {
+    mutex: Mutex<PoolInner>,
+    work_cv: Condvar,
+    done_cv: Condvar,
+}
+
+struct ThreadPool {
+    n_threads: usize,
+    n_workers: usize,
+    run_lock: Mutex<()>,
+    state: Arc<PoolState>,
+}
+
+impl ThreadPool {
+    fn new(n_threads: usize) -> Self {
+        let n_threads = n_threads.max(1);
+        let n_workers = n_threads - 1;
+        let state = Arc::new(PoolState {
+            mutex: Mutex::new(PoolInner {
+                epoch: 0,
+                active_workers: 0,
+                completed: 0,
+                job: None,
+            }),
+            work_cv: Condvar::new(),
+            done_cv: Condvar::new(),
+        });
+
+        for worker_id in 0..n_workers {
+            let st = Arc::clone(&state);
+            std::thread::Builder::new()
+                .name(format!("rebar-cq-{worker_id}"))
+                .spawn(move || {
+                    let mut seen_epoch = 0u64;
+                    loop {
+                        let job_ptr = {
+                            let mut inner = st.mutex.lock().unwrap();
+                            while inner.epoch == seen_epoch {
+                                inner = st.work_cv.wait(inner).unwrap();
+                            }
+                            seen_epoch = inner.epoch;
+                            if worker_id < inner.active_workers {
+                                inner.job
+                            } else {
+                                None
+                            }
+                        };
+                        if let Some(ptr) = job_ptr {
+                            // SAFETY: Caller blocks on `done_cv` until `completed == active_workers`.
+                            let f: &(dyn Fn(usize) + Sync) = unsafe { &*ptr };
+                            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                f(worker_id + 1);
+                            }));
+                            let mut inner = st.mutex.lock().unwrap();
+                            inner.completed += 1;
+                            if inner.completed == inner.active_workers {
+                                st.done_cv.notify_one();
+                            }
+                        }
+                    }
+                })
+                .expect("failed to spawn rebar-cq worker thread");
+        }
+
+        Self {
+            n_threads,
+            n_workers,
+            run_lock: Mutex::new(()),
+            state,
+        }
+    }
+
+    #[inline]
+    fn num_threads(&self) -> usize {
+        self.n_threads
+    }
+
+    /// Execute `f(task_idx)` for `task_idx in 0..n_tasks` across the persistent pool.
+    /// The calling thread executes task `0` while up to `n_workers` pool threads execute `1..n_tasks`.
+    fn parallel_for<F>(&self, n_tasks: usize, f: F)
+    where
+        F: Fn(usize) + Sync,
+    {
+        if n_tasks == 0 {
+            return;
+        }
+        if n_tasks == 1 || self.n_workers == 0 {
+            for i in 0..n_tasks {
+                f(i);
+            }
+            return;
+        }
+
+        let _run_guard = self.run_lock.lock().unwrap();
+        let active_workers = (n_tasks - 1).min(self.n_workers);
+
+        let f_ref: &(dyn Fn(usize) + Sync) = &f;
+        // SAFETY: Lifetime is erased only for the duration of this function;
+        // we wait on `done_cv` until all `active_workers` finish and clear `job` before returning.
+        let f_ptr: *const (dyn Fn(usize) + Sync) = unsafe { std::mem::transmute(f_ref) };
+
+        {
+            let mut inner = self.state.mutex.lock().unwrap();
+            inner.job = Some(f_ptr);
+            inner.active_workers = active_workers;
+            inner.completed = 0;
+            inner.epoch = inner.epoch.wrapping_add(1);
+            self.state.work_cv.notify_all();
+        }
+
+        // Caller thread executes task 0 (and any overflow tasks if n_tasks > n_threads).
+        f(0);
+        for extra in (active_workers + 1)..n_tasks {
+            f(extra);
+        }
+
+        let mut inner = self.state.mutex.lock().unwrap();
+        while inner.completed < active_workers {
+            inner = self.state.done_cv.wait(inner).unwrap();
+        }
+        inner.job = None;
+    }
+}
+
+fn global_pool() -> &'static ThreadPool {
+    static POOL: OnceLock<ThreadPool> = OnceLock::new();
+    POOL.get_or_init(|| {
+        let default_threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(8)
+            .min(8);
+        let n_threads = std::env::var("RB_THREADS")
+            .ok()
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(default_threads)
+            .clamp(1, 16);
+        ThreadPool::new(n_threads)
+    })
+}
 
 #[derive(Debug, Clone)]
 pub struct CqEncoderConfig {
@@ -342,11 +507,8 @@ impl CqEncoder {
         let hd = d / nh;
         let hid = self.cfg.hidden_dim;
         let scale = 1.0 / (hd as f32).sqrt();
-        let n_threads = std::env::var("RB_THREADS")
-            .ok()
-            .and_then(|s| s.parse::<usize>().ok())
-            .unwrap_or(8)
-            .clamp(1, 16);
+        let pool = global_pool();
+        let n_threads = pool.num_threads();
 
         let mut x = vec![0.0f32; t * d];
         let mut tmp_emb = vec![0.0f32; d];
@@ -369,6 +531,7 @@ impl CqEncoder {
         let global_every = self.cfg.global_every.max(1);
         let half_win = self.cfg.local_window / 2;
         let chunk_toks = t.div_ceil(n_threads).max(1);
+        let n_chunks = t.div_ceil(chunk_toks);
 
         for (layer_idx, layer) in self.layers.iter().enumerate() {
             let is_global = !modernbert || (layer_idx % global_every == 0) || half_win == 0;
@@ -376,158 +539,144 @@ impl CqEncoder {
             let skip_attn_norm = modernbert && layer_idx == 0;
 
             // 1. Parallel QKV projection + RoPE across token chunks
-            std::thread::scope(|sc| {
+            {
                 let x_ref: &[f32] = &x;
-                let mut q_rem: &mut [f32] = &mut q;
-                let mut k_rem: &mut [f32] = &mut k;
-                let mut v_rem: &mut [f32] = &mut v;
-                let mut pos0 = 0usize;
-                while pos0 < t {
-                    let count = chunk_toks.min(t - pos0);
+                let q_ptr = SyncMutPtr(q.as_mut_ptr());
+                let k_ptr = SyncMutPtr(k.as_mut_ptr());
+                let v_ptr = SyncMutPtr(v.as_mut_ptr());
+                pool.parallel_for(n_chunks, |ci| {
+                    let start_pos = ci * chunk_toks;
+                    let count = chunk_toks.min(t - start_pos);
                     let elem = count * d;
-                    let (q_chunk, qr) = q_rem.split_at_mut(elem);
-                    let (k_chunk, kr) = k_rem.split_at_mut(elem);
-                    let (v_chunk, vr) = v_rem.split_at_mut(elem);
-                    q_rem = qr;
-                    k_rem = kr;
-                    v_rem = vr;
-                    let start_pos = pos0;
-                    pos0 += count;
-                    sc.spawn(move || {
-                        let mut norm_buf = vec![0.0f32; d];
-                        let mut x_rot = Vec::new();
-                        let mut qkv_row = vec![0.0f32; 3 * d];
-                        for local in 0..count {
-                            let pos = start_pos + local;
-                            let x_row = &x_ref[pos * d..(pos + 1) * d];
-                            if skip_attn_norm {
-                                norm_buf.copy_from_slice(x_row);
-                            } else {
-                                apply_norm(x_row, &layer.norm1, &mut norm_buf, modernbert);
-                            }
-                            layer.qkv.rotate_input(&norm_buf, &mut x_rot);
-                            layer.qkv.matvec_prerotated(&x_rot, &mut qkv_row);
-                            q_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[0..d]);
-                            k_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[d..2 * d]);
-                            v_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[2 * d..3 * d]);
-                            for h in 0..nh {
-                                let s = local * d + h * hd;
-                                apply_rope_inplace(&mut q_chunk[s..s + hd], pos, hd, layer_theta);
-                                apply_rope_inplace(&mut k_chunk[s..s + hd], pos, hd, layer_theta);
-                            }
+                    // SAFETY: Chunks `[start_pos..start_pos + count]` are strictly disjoint across `ci`.
+                    let q_chunk = unsafe { q_ptr.slice_mut(start_pos * d, elem) };
+                    let k_chunk = unsafe { k_ptr.slice_mut(start_pos * d, elem) };
+                    let v_chunk = unsafe { v_ptr.slice_mut(start_pos * d, elem) };
+                    let mut norm_buf = vec![0.0f32; d];
+                    let mut x_rot = Vec::new();
+                    let mut qkv_row = vec![0.0f32; 3 * d];
+                    for local in 0..count {
+                        let pos = start_pos + local;
+                        let x_row = &x_ref[pos * d..(pos + 1) * d];
+                        if skip_attn_norm {
+                            norm_buf.copy_from_slice(x_row);
+                        } else {
+                            apply_norm(x_row, &layer.norm1, &mut norm_buf, modernbert);
                         }
-                    });
-                }
-            });
+                        layer.qkv.rotate_input(&norm_buf, &mut x_rot);
+                        layer.qkv.matvec_prerotated(&x_rot, &mut qkv_row);
+                        q_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[0..d]);
+                        k_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[d..2 * d]);
+                        v_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[2 * d..3 * d]);
+                        for h in 0..nh {
+                            let s = local * d + h * hd;
+                            apply_rope_inplace(&mut q_chunk[s..s + hd], pos, hd, layer_theta);
+                            apply_rope_inplace(&mut k_chunk[s..s + hd], pos, hd, layer_theta);
+                        }
+                    }
+                });
+            }
 
             // 2. Parallel bidirectional (global or local sliding-window) attention + output projection
-            std::thread::scope(|sc| {
+            {
                 let q_ref: &[f32] = &q;
                 let k_ref: &[f32] = &k;
                 let v_ref: &[f32] = &v;
-                let mut x_rem: &mut [f32] = &mut x;
-                let mut ao_rem: &mut [f32] = &mut attn_out;
-                let mut pos0 = 0usize;
-                while pos0 < t {
-                    let count = chunk_toks.min(t - pos0);
+                let x_ptr = SyncMutPtr(x.as_mut_ptr());
+                let ao_ptr = SyncMutPtr(attn_out.as_mut_ptr());
+                pool.parallel_for(n_chunks, |ci| {
+                    let start_pos = ci * chunk_toks;
+                    let count = chunk_toks.min(t - start_pos);
                     let elem = count * d;
-                    let (x_chunk, xr) = x_rem.split_at_mut(elem);
-                    let (ao_chunk, aor) = ao_rem.split_at_mut(elem);
-                    x_rem = xr;
-                    ao_rem = aor;
-                    let start_pos = pos0;
-                    pos0 += count;
-                    sc.spawn(move || {
-                        let mut scores = vec![0.0f32; t];
-                        let mut proj_buf = vec![0.0f32; d];
-                        for local in 0..count {
-                            let i = start_pos + local;
-                            let j_lo = if is_global { 0 } else { i.saturating_sub(half_win) };
-                            let j_hi = if is_global { t } else { (i + half_win + 1).min(t) };
-                            let oi_row = &mut ao_chunk[local * d..(local + 1) * d];
-                            for val in oi_row.iter_mut() {
-                                *val = 0.0;
-                            }
-                            for h in 0..nh {
-                                let hoff = h * hd;
-                                let qi = &q_ref[i * d + hoff..i * d + hoff + hd];
-                                let mut max_s = f32::NEG_INFINITY;
-                                for j in j_lo..j_hi {
-                                    let kj = &k_ref[j * d + hoff..j * d + hoff + hd];
-                                    let mut dot = 0.0f32;
-                                    for m in 0..hd {
-                                        dot += qi[m] * kj[m];
-                                    }
-                                    let sc_val = dot * scale;
-                                    scores[j] = sc_val;
-                                    if sc_val > max_s {
-                                        max_s = sc_val;
-                                    }
+                    // SAFETY: Chunks `[start_pos..start_pos + count]` are strictly disjoint across `ci`.
+                    let x_chunk = unsafe { x_ptr.slice_mut(start_pos * d, elem) };
+                    let ao_chunk = unsafe { ao_ptr.slice_mut(start_pos * d, elem) };
+                    let mut scores = vec![0.0f32; t];
+                    let mut proj_buf = vec![0.0f32; d];
+                    for local in 0..count {
+                        let i = start_pos + local;
+                        let j_lo = if is_global { 0 } else { i.saturating_sub(half_win) };
+                        let j_hi = if is_global { t } else { (i + half_win + 1).min(t) };
+                        let oi_row = &mut ao_chunk[local * d..(local + 1) * d];
+                        for val in oi_row.iter_mut() {
+                            *val = 0.0;
+                        }
+                        for h in 0..nh {
+                            let hoff = h * hd;
+                            let qi = &q_ref[i * d + hoff..i * d + hoff + hd];
+                            let mut max_s = f32::NEG_INFINITY;
+                            for j in j_lo..j_hi {
+                                let kj = &k_ref[j * d + hoff..j * d + hoff + hd];
+                                let mut dot = 0.0f32;
+                                for m in 0..hd {
+                                    dot += qi[m] * kj[m];
                                 }
-                                let mut denom = 0.0f32;
-                                for j in j_lo..j_hi {
-                                    let e = (scores[j] - max_s).exp();
-                                    scores[j] = e;
-                                    denom += e;
-                                }
-                                let inv = 1.0 / denom;
-                                let oi = &mut oi_row[hoff..hoff + hd];
-                                for j in j_lo..j_hi {
-                                    let w = scores[j] * inv;
-                                    let vj = &v_ref[j * d + hoff..j * d + hoff + hd];
-                                    for m in 0..hd {
-                                        oi[m] += w * vj[m];
-                                    }
+                                let sc_val = dot * scale;
+                                scores[j] = sc_val;
+                                if sc_val > max_s {
+                                    max_s = sc_val;
                                 }
                             }
-                            layer.out.matvec(oi_row, &mut proj_buf);
-                            let x_row = &mut x_chunk[local * d..(local + 1) * d];
-                            for m in 0..d {
-                                x_row[m] += proj_buf[m];
+                            let mut denom = 0.0f32;
+                            for j in j_lo..j_hi {
+                                let e = (scores[j] - max_s).exp();
+                                scores[j] = e;
+                                denom += e;
+                            }
+                            let inv = 1.0 / denom;
+                            let oi = &mut oi_row[hoff..hoff + hd];
+                            for j in j_lo..j_hi {
+                                let w = scores[j] * inv;
+                                let vj = &v_ref[j * d + hoff..j * d + hoff + hd];
+                                for m in 0..hd {
+                                    oi[m] += w * vj[m];
+                                }
                             }
                         }
-                    });
-                }
-            });
+                        layer.out.matvec(oi_row, &mut proj_buf);
+                        let x_row = &mut x_chunk[local * d..(local + 1) * d];
+                        for m in 0..d {
+                            x_row[m] += proj_buf[m];
+                        }
+                    }
+                });
+            }
 
             // 3. Parallel SwiGLU / GeGLU MLP across token chunks
-            std::thread::scope(|sc| {
-                let mut x_rem: &mut [f32] = &mut x;
-                let mut pos0 = 0usize;
-                while pos0 < t {
-                    let count = chunk_toks.min(t - pos0);
+            {
+                let x_ptr = SyncMutPtr(x.as_mut_ptr());
+                pool.parallel_for(n_chunks, |ci| {
+                    let start_pos = ci * chunk_toks;
+                    let count = chunk_toks.min(t - start_pos);
                     let elem = count * d;
-                    let (x_chunk, xr) = x_rem.split_at_mut(elem);
-                    x_rem = xr;
-                    pos0 += count;
-                    sc.spawn(move || {
-                        let mut norm_buf = vec![0.0f32; d];
-                        let mut x_rot = Vec::new();
-                        let mut gate_up_buf = vec![0.0f32; 2 * hid];
-                        let mut swi_buf = vec![0.0f32; hid];
-                        let mut proj_buf = vec![0.0f32; d];
-                        for local in 0..count {
-                            let row = &mut x_chunk[local * d..(local + 1) * d];
-                            apply_norm(row, &layer.norm2, &mut norm_buf, modernbert);
-                            layer.gate_up.rotate_input(&norm_buf, &mut x_rot);
-                            layer.gate_up.matvec_prerotated(&x_rot, &mut gate_up_buf);
-                            if modernbert {
-                                for m in 0..hid {
-                                    swi_buf[m] = gelu_exact(gate_up_buf[m]) * gate_up_buf[hid + m];
-                                }
-                            } else {
-                                for m in 0..hid {
-                                    swi_buf[m] = silu(gate_up_buf[m]) * gate_up_buf[hid + m];
-                                }
+                    // SAFETY: Chunks `[start_pos..start_pos + count]` are strictly disjoint across `ci`.
+                    let x_chunk = unsafe { x_ptr.slice_mut(start_pos * d, elem) };
+                    let mut norm_buf = vec![0.0f32; d];
+                    let mut x_rot = Vec::new();
+                    let mut gate_up_buf = vec![0.0f32; 2 * hid];
+                    let mut swi_buf = vec![0.0f32; hid];
+                    let mut proj_buf = vec![0.0f32; d];
+                    for local in 0..count {
+                        let row = &mut x_chunk[local * d..(local + 1) * d];
+                        apply_norm(row, &layer.norm2, &mut norm_buf, modernbert);
+                        layer.gate_up.rotate_input(&norm_buf, &mut x_rot);
+                        layer.gate_up.matvec_prerotated(&x_rot, &mut gate_up_buf);
+                        if modernbert {
+                            for m in 0..hid {
+                                swi_buf[m] = gelu_exact(gate_up_buf[m]) * gate_up_buf[hid + m];
                             }
-                            layer.down.matvec(&swi_buf, &mut proj_buf);
-                            for m in 0..d {
-                                row[m] += proj_buf[m];
+                        } else {
+                            for m in 0..hid {
+                                swi_buf[m] = silu(gate_up_buf[m]) * gate_up_buf[hid + m];
                             }
                         }
-                    });
-                }
-            });
+                        layer.down.matvec(&swi_buf, &mut proj_buf);
+                        for m in 0..d {
+                            row[m] += proj_buf[m];
+                        }
+                    }
+                });
+            }
         }
 
         // Final Norm + attention pooling

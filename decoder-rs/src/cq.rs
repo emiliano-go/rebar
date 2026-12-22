@@ -363,6 +363,21 @@ impl CqMatrix {
             self.groups_per_row * CQ_GROUP_SIZE,
             "prerotated input length mismatch"
         );
+        #[cfg(target_arch = "x86_64")]
+        {
+            if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+                // SAFETY: runtime feature detection verified AVX2 + FMA support,
+                // and slice lengths were asserted above.
+                unsafe {
+                    self.matvec_prerotated_avx2(x_rot, out);
+                }
+                return;
+            }
+        }
+        self.matvec_prerotated_scalar(x_rot, out);
+    }
+
+    fn matvec_prerotated_scalar(&self, x_rot: &[f32], out: &mut [f32]) {
         let cb = self.bits.scaled_codebook_128();
         let group_bytes = self.bits.packed_group_bytes();
 
@@ -377,6 +392,139 @@ impl CqMatrix {
                 acc += norm * dot_packed_group(bytes, self.bits, cb, xg);
             }
             *out_val = acc;
+        }
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2,fma")]
+    unsafe fn matvec_prerotated_avx2(&self, x_rot: &[f32], out: &mut [f32]) {
+        use std::arch::x86_64::*;
+
+        let cb = self.bits.scaled_codebook_128();
+        let group_bytes = self.bits.packed_group_bytes();
+        let gpr = self.groups_per_row;
+
+        match self.bits {
+            CqBits::Two => {
+                let cb_dup: [f32; 8] = [cb[0], cb[1], cb[2], cb[3], cb[0], cb[1], cb[2], cb[3]];
+                let vcb = _mm256_loadu_ps(cb_dup.as_ptr());
+                let shifts = _mm256_setr_epi32(0, 2, 4, 6, 8, 10, 12, 14);
+                let mask = _mm256_set1_epi32(0x3);
+                for (r, out_val) in out.iter_mut().enumerate() {
+                    let mut acc = 0.0f32;
+                    let row_g0 = r * gpr;
+                    for g in 0..gpr {
+                        let gi = row_g0 + g;
+                        let norm = f16_to_f32(*self.norms.get_unchecked(gi));
+                        let bptr = self.packed.as_ptr().add(gi * group_bytes);
+                        let xptr = x_rot.as_ptr().add(g * CQ_GROUP_SIZE);
+                        let mut sum0 = _mm256_setzero_ps();
+                        let mut sum1 = _mm256_setzero_ps();
+                        for ci in 0..8 {
+                            let b0 = *bptr.add(ci * 4) as u32 | ((*bptr.add(ci * 4 + 1) as u32) << 8);
+                            let idx0 = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(b0 as i32), shifts), mask);
+                            let w0 = _mm256_permutevar8x32_ps(vcb, idx0);
+                            let x0 = _mm256_loadu_ps(xptr.add(ci * 16));
+                            sum0 = _mm256_fmadd_ps(w0, x0, sum0);
+
+                            let b1 = *bptr.add(ci * 4 + 2) as u32 | ((*bptr.add(ci * 4 + 3) as u32) << 8);
+                            let idx1 = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(b1 as i32), shifts), mask);
+                            let w1 = _mm256_permutevar8x32_ps(vcb, idx1);
+                            let x1 = _mm256_loadu_ps(xptr.add(ci * 16 + 8));
+                            sum1 = _mm256_fmadd_ps(w1, x1, sum1);
+                        }
+                        acc += norm * hsum256_ps(_mm256_add_ps(sum0, sum1));
+                    }
+                    *out_val = acc;
+                }
+            }
+            CqBits::Three => {
+                let vcb = _mm256_loadu_ps(cb.as_ptr());
+                let shifts = _mm256_setr_epi32(0, 3, 6, 9, 12, 15, 18, 21);
+                let mask = _mm256_set1_epi32(0x7);
+                for (r, out_val) in out.iter_mut().enumerate() {
+                    let mut acc = 0.0f32;
+                    let row_g0 = r * gpr;
+                    for g in 0..gpr {
+                        let gi = row_g0 + g;
+                        let norm = f16_to_f32(*self.norms.get_unchecked(gi));
+                        let bptr = self.packed.as_ptr().add(gi * group_bytes);
+                        let xptr = x_rot.as_ptr().add(g * CQ_GROUP_SIZE);
+                        let mut sum0 = _mm256_setzero_ps();
+                        let mut sum1 = _mm256_setzero_ps();
+                        for ci in 0..8 {
+                            let off0 = ci * 6;
+                            let v0 = (*bptr.add(off0) as u32)
+                                | ((*bptr.add(off0 + 1) as u32) << 8)
+                                | ((*bptr.add(off0 + 2) as u32) << 16);
+                            let idx0 = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(v0 as i32), shifts), mask);
+                            let w0 = _mm256_permutevar8x32_ps(vcb, idx0);
+                            let x0 = _mm256_loadu_ps(xptr.add(ci * 16));
+                            sum0 = _mm256_fmadd_ps(w0, x0, sum0);
+
+                            let v1 = (*bptr.add(off0 + 3) as u32)
+                                | ((*bptr.add(off0 + 4) as u32) << 8)
+                                | ((*bptr.add(off0 + 5) as u32) << 16);
+                            let idx1 = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(v1 as i32), shifts), mask);
+                            let w1 = _mm256_permutevar8x32_ps(vcb, idx1);
+                            let x1 = _mm256_loadu_ps(xptr.add(ci * 16 + 8));
+                            sum1 = _mm256_fmadd_ps(w1, x1, sum1);
+                        }
+                        acc += norm * hsum256_ps(_mm256_add_ps(sum0, sum1));
+                    }
+                    *out_val = acc;
+                }
+            }
+            CqBits::Four => {
+                let vcb_lo = _mm256_loadu_ps(cb.as_ptr());
+                let vcb_hi = _mm256_loadu_ps(cb.as_ptr().add(8));
+                let shifts = _mm256_setr_epi32(0, 4, 8, 12, 16, 20, 24, 28);
+                let mask = _mm256_set1_epi32(0xf);
+                for (r, out_val) in out.iter_mut().enumerate() {
+                    let mut acc = 0.0f32;
+                    let row_g0 = r * gpr;
+                    for g in 0..gpr {
+                        let gi = row_g0 + g;
+                        let norm = f16_to_f32(*self.norms.get_unchecked(gi));
+                        let bptr = self.packed.as_ptr().add(gi * group_bytes);
+                        let xptr = x_rot.as_ptr().add(g * CQ_GROUP_SIZE);
+                        let mut sum0 = _mm256_setzero_ps();
+                        let mut sum1 = _mm256_setzero_ps();
+                        for ci in 0..8 {
+                            let off0 = ci * 8;
+                            let v0 = u32::from_le_bytes([
+                                *bptr.add(off0),
+                                *bptr.add(off0 + 1),
+                                *bptr.add(off0 + 2),
+                                *bptr.add(off0 + 3),
+                            ]);
+                            let idx0 = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(v0 as i32), shifts), mask);
+                            let w0_lo = _mm256_permutevar8x32_ps(vcb_lo, idx0);
+                            let w0_hi = _mm256_permutevar8x32_ps(vcb_hi, idx0);
+                            let m0 = _mm256_castsi256_ps(_mm256_slli_epi32(idx0, 28));
+                            let w0 = _mm256_blendv_ps(w0_lo, w0_hi, m0);
+                            let x0 = _mm256_loadu_ps(xptr.add(ci * 16));
+                            sum0 = _mm256_fmadd_ps(w0, x0, sum0);
+
+                            let v1 = u32::from_le_bytes([
+                                *bptr.add(off0 + 4),
+                                *bptr.add(off0 + 5),
+                                *bptr.add(off0 + 6),
+                                *bptr.add(off0 + 7),
+                            ]);
+                            let idx1 = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(v1 as i32), shifts), mask);
+                            let w1_lo = _mm256_permutevar8x32_ps(vcb_lo, idx1);
+                            let w1_hi = _mm256_permutevar8x32_ps(vcb_hi, idx1);
+                            let m1 = _mm256_castsi256_ps(_mm256_slli_epi32(idx1, 28));
+                            let w1 = _mm256_blendv_ps(w1_lo, w1_hi, m1);
+                            let x1 = _mm256_loadu_ps(xptr.add(ci * 16 + 8));
+                            sum1 = _mm256_fmadd_ps(w1, x1, sum1);
+                        }
+                        acc += norm * hsum256_ps(_mm256_add_ps(sum0, sum1));
+                    }
+                    *out_val = acc;
+                }
+            }
         }
     }
 
@@ -428,6 +576,21 @@ fn unpack_group(bytes: &[u8], bits: CqBits, cb: &[f32], norm: f32, out: &mut [f3
             }
         }
     }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+#[inline]
+unsafe fn hsum256_ps(v: std::arch::x86_64::__m256) -> f32 {
+    use std::arch::x86_64::*;
+    let vlow = _mm256_castps256_ps128(v);
+    let vhigh = _mm256_extractf128_ps(v, 1);
+    let sum128 = _mm_add_ps(vlow, vhigh);
+    let shuf = _mm_movehdup_ps(sum128);
+    let sums = _mm_add_ps(sum128, shuf);
+    let shuf2 = _mm_movehl_ps(shuf, sums);
+    let sums2 = _mm_add_ss(sums, shuf2);
+    _mm_cvtss_f32(sums2)
 }
 
 #[inline]
@@ -587,6 +750,36 @@ mod tests {
                 err < max_rel_err,
                 "bits={bits:?} rel_err={err:.4} exceeded {max_rel_err}"
             );
+        }
+    }
+
+    #[test]
+    fn cq_simd_matches_scalar_all_bitwidths() {
+        let rows = 64;
+        let cols = 384;
+        let w = pseudo_gaussian(rows * cols, 42);
+        let x = pseudo_gaussian(cols, 1337);
+
+        for bits in [CqBits::Two, CqBits::Three, CqBits::Four] {
+            let cq = CqMatrix::quantize(&w, rows, cols, bits);
+            let mut x_rot = Vec::new();
+            cq.rotate_input(&x, &mut x_rot);
+
+            let mut scalar_y = vec![0.0f32; rows];
+            let mut simd_y = vec![0.0f32; rows];
+            cq.matvec_prerotated_scalar(&x_rot, &mut scalar_y);
+            cq.matvec_prerotated(&x_rot, &mut simd_y);
+
+            for r in 0..rows {
+                let diff = (scalar_y[r] - simd_y[r]).abs();
+                let tol = 1e-5 * (1.0 + scalar_y[r].abs());
+                assert!(
+                    diff < tol,
+                    "SIMD vs scalar mismatch bits={bits:?} row={r}: scalar={} simd={} diff={diff} tol={tol}",
+                    scalar_y[r],
+                    simd_y[r]
+                );
+            }
         }
     }
 }
