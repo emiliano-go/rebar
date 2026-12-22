@@ -854,6 +854,18 @@ class HandleCoreMixin:
             if _ref_steps:
                 self._ref_steps = _ref_steps
                 low = text.lower().strip()
+            # A reference the session could not resolve is a question, not a
+            # request: ask it instead of routing the unresolved words. The
+            # offer names what is missing or lists the candidates, and an
+            # "ask" result is rendered as its question.
+            _ref_offer = referents.take_offer(self)
+            if _ref_offer:
+                self._ref_steps = []  # the question carries the rationale
+                return {"status": "ask", "tool": "referents",
+                        "question": _ref_offer,
+                        "note": "Reply with #n if I listed one, or name "
+                                "what you mean.",
+                        "resolved": list(_ref_steps)}
 
         # 1a1. a web offer waits for the person's answer: "yes" searches the
         #    question that was offered, "no" drops it, "maybe" keeps it. Any
