@@ -14,6 +14,15 @@ TurnState exists for:
   and keep the operator's order.
 
     python tool_system/bfcl_mt_state_test.py
+
+The end-to-end official measurement is a separate run and needs both
+``bfcl_eval`` 2025.6.11 and ``mpmath`` importable, for example::
+
+    PYTHONPATH=<site-packages with mpmath>:<bfcl_eval wheel>:tool_system \
+        python tool_system/bfcl_official.py
+
+Without mpmath the MathAPI mock cannot import and 25 episodes per category
+are reported as adapter errors instead of being measured.
 """
 import ast
 import os
@@ -516,6 +525,108 @@ try:
     gate("named slots build the call the paraphrase missed",
          flat(steps) == ["enroll_member(first_name='Ada', "
                          "last_name='Lovelace')"], flat(steps))
+finally:
+    A.Env = saved
+
+# -- directory deletion ordering --------------------------------------------
+agent = new_agent({"documents": {"Drafts": {"a.txt": "a", "b.txt": "b"}}})
+steps = agent.turn("delete all the files in the 'Drafts' directory including "
+                   "the directory")
+calls = flat(steps)
+gate("the directory is left before rmdir",
+     calls == ["cd(folder='documents')", "cd(folder='Drafts')",
+               "rm(file_name='a.txt')",
+               "rm(file_name='b.txt')", "cd(folder='..')",
+               "rmdir(dir_name='Drafts')"], calls)
+
+# -- travel route and money from the turn --------------------------------
+class TravelStub:
+    airports = {"Rivermist": "RMS", "Stonebrook": "SBK",
+                "San Francisco": "SFO", "Los Angeles": "LAX"}
+
+    def get_nearest_airport_by_city(self, location):
+        return {"nearest_airport": self.airports.get(location, "Unknown")}
+
+    def get_flight_cost(self, travel_from, travel_to, travel_date,
+                        travel_class):
+        return {"travel_cost_list": [400.0]}
+
+    def compute_exchange_rate(self, base_currency, target_currency, value):
+        return {"exchanged_value": float(value) / 1.25}
+
+    def set_budget_limit(self, access_token, budget_limit):
+        return {"budget_limit": budget_limit}
+
+
+def travel_docs():
+    return [
+        {"name": "get_nearest_airport_by_city",
+         "description": "Get the nearest airport to a city.",
+         "parameters": {"type": "dict",
+                        "properties": {"location": {
+                            "type": "string",
+                            "description": "The city. [Enum]: Rivermist, "
+                                           "Stonebrook, San Francisco, "
+                                           "Los Angeles"}},
+                        "required": ["location"]},
+         "_class": "TravelAPI"},
+        {"name": "get_flight_cost",
+         "description": "Estimate the cost of a flight.",
+         "parameters": {"type": "dict",
+                        "properties": {
+                            "travel_from": {"type": "string"},
+                            "travel_to": {"type": "string"},
+                            "travel_date": {"type": "string"},
+                            "travel_class": {"type": "string"}},
+                        "required": ["travel_from", "travel_to",
+                                     "travel_date", "travel_class"]},
+         "_class": "TravelAPI"},
+        {"name": "compute_exchange_rate",
+         "description": "Convert an amount between currencies.",
+         "parameters": {"type": "dict",
+                        "properties": {
+                            "base_currency": {"type": "string"},
+                            "target_currency": {"type": "string"},
+                            "value": {"type": "number"}},
+                        "required": ["base_currency", "target_currency",
+                                     "value"]},
+         "_class": "TravelAPI"},
+        {"name": "set_budget_limit",
+         "description": "Set the travel budget limit.",
+         "parameters": {"type": "dict",
+                        "properties": {
+                            "access_token": {"type": "string"},
+                            "budget_limit": {"type": "number"}},
+                        "required": ["access_token", "budget_limit"]},
+         "_class": "TravelAPI"},
+    ]
+
+
+FakeEnv.current = {"TravelAPI": TravelStub()}
+saved = A.Env
+A.Env = FakeEnv
+try:
+    travel = A.MultiTurnAgent(
+        {"id": "travel_0", "involved_classes": ["TravelAPI"]},
+        "multi_turn_base", travel_docs())
+    travel.turn("Arrange travel from Rivermist to Stonebrook on 2024-11-15 "
+                "in business class and tell me the cost.")
+    gate("a flight plan is pointed at the cities the turn names",
+         any(call.startswith("get_flight_cost(travel_from='RMS'")
+              and "travel_to='SBK'" in call for call in travel.env.calls),
+         travel.env.calls)
+    travel.turn("I have 400 USD and want EUR, then set my budget with token "
+                "'tok123'.")
+    gate("the exchange uses the amount next to its currency",
+         any(call.startswith("compute_exchange_rate(")
+             and "value=400.0" in call and "base_currency='USD'" in call
+             and "target_currency='EUR'" in call
+             for call in travel.env.calls), travel.env.calls)
+    gate("the budget follows the exchanged value",
+         travel.env.calls[-1].startswith("set_budget_limit(")
+         and "budget_limit=320.0" in travel.env.calls[-1]
+         and "access_token='tok123'" in travel.env.calls[-1],
+         travel.env.calls[-1])
 finally:
     A.Env = saved
 
