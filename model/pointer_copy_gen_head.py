@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Iterable, Optional
 
 import torch
@@ -308,6 +308,7 @@ class PointerCopyGenHead(nn.Module):
         src_input_ids: torch.Tensor,
         dec_input_ids: torch.Tensor,
         src_attention_mask: Optional[torch.Tensor] = None,
+        copy_source_mask: Optional[torch.Tensor] = None,
         labels: Optional[torch.Tensor] = None,
         ignore_index: int = -100,
         past_kv: Optional[list[tuple[torch.Tensor, torch.Tensor]]] = None,
@@ -322,6 +323,9 @@ class PointerCopyGenHead(nn.Module):
             src_input_ids: [B, S] source token IDs for pointer-copy scatter-add.
             dec_input_ids: [B, T] decoder input token IDs (shifted right, starting with BOS).
             src_attention_mask: [B, S] 1 for valid source tokens, 0 for padding.
+            copy_source_mask: Optional [B, S] mask restricting the pointer-copy
+                distribution to a source span (typically the user query, not the
+                tool schema). Copy weights are renormalized over the span.
             labels: Optional [B, T] target token IDs for NLL loss computation.
             ignore_index: Label value to ignore in loss (default -100).
             past_kv: Optional per-layer cached self-attention (k, v) tuples.
@@ -332,6 +336,7 @@ class PointerCopyGenHead(nn.Module):
             dict containing:
               - p_final: [B, T, V] float32 exact probability distribution (sum == 1.0)
               - p_copy: [B, T, 1] float32 copy gate probabilities
+              - p_copy_dist: [B, T, V] float32 pointer-copy distribution
               - cross_attn: [B, T, S] float32 mean-head cross-attention weights
               - loss: scalar NLL loss (if labels is not None)
               - present_kv: list of per-layer (k, v) tuples (if use_cache is True)
@@ -396,7 +401,22 @@ class PointerCopyGenHead(nn.Module):
         # Scatter-add cross-attention weights [B, T, S] onto vocab [B, T, V]
         src_ids_exp = src_input_ids.unsqueeze(1).expand(B, T, -1)  # [B, T, S]
         p_copy_dist = torch.zeros(B, T, self.cfg.vocab_size, device=device, dtype=torch.float32)
-        p_copy_dist.scatter_add_(2, src_ids_exp, cross_weights.float())
+        copy_weights = cross_weights.float()
+        if copy_source_mask is not None:
+            span = copy_source_mask.to(device=device, dtype=torch.bool).unsqueeze(1)  # [B, 1, S]
+            copy_weights = copy_weights * span
+            denom = copy_weights.sum(dim=-1, keepdim=True)
+            # If the span holds no attention mass, fall back to a uniform
+            # distribution over the span (never over the masked schema), so the
+            # mixture stays valid and still cannot copy schema-only values.
+            uniform_span = span.float() / span.float().sum(
+                dim=-1, keepdim=True).clamp(min=1.0)
+            copy_weights = torch.where(
+                denom > 0,
+                copy_weights / denom.clamp(min=1e-9),
+                uniform_span,
+            )
+        p_copy_dist.scatter_add_(2, src_ids_exp, copy_weights)
 
         # Exact mixture distribution: sum(dim=-1) == 1.0
         p_final = (1.0 - p_copy) * p_vocab + p_copy * p_copy_dist
@@ -404,6 +424,7 @@ class PointerCopyGenHead(nn.Module):
         out: dict[str, torch.Tensor] = {
             "p_final": p_final,
             "p_copy": p_copy,
+            "p_copy_dist": p_copy_dist,
             "cross_attn": cross_weights,
         }
         if use_cache:
@@ -425,6 +446,7 @@ class PointerCopyGenHead(nn.Module):
         enc_hidden: torch.Tensor,
         src_input_ids: torch.Tensor,
         src_attention_mask: Optional[torch.Tensor] = None,
+        copy_source_mask: Optional[torch.Tensor] = None,
         max_new_tokens: int = 40,
         top_p: float = 0.0,
         temperature: float = 1.0,
@@ -433,6 +455,7 @@ class PointerCopyGenHead(nn.Module):
         allowed_num_token_ids: Optional[Iterable[int]] = None,
         digit_token_mask: Optional[torch.Tensor] = None,
         allowed_num_trie: Optional["AllowedNumTrie | list[AllowedNumTrie]"] = None,
+        grammar: Optional["CallGrammar | list[CallGrammar]"] = None,
         use_cache: bool = True,
     ) -> dict[str, torch.Tensor]:
         """Autoregressive greedy (top_p <= 0) or nucleus (0 < top_p < 1) generation.
@@ -441,6 +464,8 @@ class PointerCopyGenHead(nn.Module):
             enc_hidden: [B, S, 768] frozen ModernBERT-base hidden states.
             src_input_ids: [B, S] source token IDs.
             src_attention_mask: [B, S] 1 for valid tokens, 0 for padding.
+            copy_source_mask: Optional [B, S] span the pointer-copy may read
+                from (query tokens only, excluding the tool schema).
             max_new_tokens: Maximum number of tokens to generate.
             top_p: If <= 0, uses greedy argmax; otherwise nucleus sampling with top_p.
             temperature: Sampling temperature (used when top_p > 0).
@@ -452,6 +477,9 @@ class PointerCopyGenHead(nn.Module):
                 digit-bearing token in the vocabulary.
             allowed_num_trie: Optional AllowedNumTrie (or list of B tries) enforcing
                 exact contiguous numeric spans from source evidence.
+            grammar: Optional CallGrammar (or list of B grammars) constraining the
+                canonical call grammar. When complete, only EOS (or a further
+                call) stays available.
             use_cache: If True (default), precomputes cross-attention K/V once and
                 caches per-layer self-attention K/V across decode steps.
 
@@ -480,6 +508,18 @@ class PointerCopyGenHead(nn.Module):
             for tr in tries:
                 tr.reset()
 
+        # Normalize the call grammar to a per-batch list.
+        grammars: Optional[list[CallGrammar]] = None
+        if grammar is not None:
+            if isinstance(grammar, list):
+                assert len(grammar) == B
+                grammars = grammar
+            else:
+                assert B == 1, "Pass a list of CallGrammar instances when batch_size > 1"
+                grammars = [grammar]
+            for gr in grammars:
+                gr.reset()
+
         # Build legacy hard numeric block mask [V] if requested (and no trie supplied)
         blocked_mask: Optional[torch.Tensor] = None
         if tries is None and digit_token_mask is not None:
@@ -505,6 +545,7 @@ class PointerCopyGenHead(nn.Module):
                     src_input_ids=src_input_ids,
                     dec_input_ids=cur_ids,
                     src_attention_mask=src_attention_mask,
+                    copy_source_mask=copy_source_mask,
                     past_kv=past_kv,
                     precomputed_cross_kv=precomputed_cross_kv,
                     use_cache=True,
@@ -516,6 +557,7 @@ class PointerCopyGenHead(nn.Module):
                     src_input_ids=src_input_ids,
                     dec_input_ids=dec_ids,
                     src_attention_mask=src_attention_mask,
+                    copy_source_mask=copy_source_mask,
                     use_cache=False,
                 )
 
@@ -535,6 +577,29 @@ class PointerCopyGenHead(nn.Module):
                 probs = probs.masked_fill(blocked_mask.unsqueeze(0), 0.0)
                 probs = probs / probs.sum(dim=-1, keepdim=True).clamp(min=1e-12)
 
+            # Grammar mask is applied after the numeric mask so both constraints
+            # must be satisfied when they are supplied together.
+            if grammars is not None:
+                grammar_blocked = torch.stack(
+                    [
+                        gr.get_blocked_mask(device=device, eos_token_id=eos)
+                        for gr in grammars
+                    ],
+                    dim=0,
+                )
+                probs = probs.masked_fill(grammar_blocked, 0.0)
+                empty = probs.sum(dim=-1) <= 0.0
+                if bool(empty.any()):
+                    # Never emit NaN: if the grammar and the model agree on
+                    # nothing, terminate the affected rows.
+                    probs = probs.clone()
+                    probs[empty] = 0.0
+                    if 0 <= eos < probs.shape[-1]:
+                        probs[empty, eos] = 1.0
+                    else:
+                        probs[empty] = 1.0
+                probs = probs / probs.sum(dim=-1, keepdim=True).clamp(min=1e-12)
+
             if top_p is not None and top_p > 0.0:
                 if temperature != 1.0 and temperature > 0.0:
                     logits = torch.log(probs.clamp(min=1e-12)) / temperature
@@ -544,6 +609,9 @@ class PointerCopyGenHead(nn.Module):
                         probs = probs / probs.sum(dim=-1, keepdim=True).clamp(min=1e-12)
                     elif blocked_mask is not None:
                         probs = probs.masked_fill(blocked_mask.unsqueeze(0), 0.0)
+                        probs = probs / probs.sum(dim=-1, keepdim=True).clamp(min=1e-12)
+                    if grammars is not None:
+                        probs = probs.masked_fill(grammar_blocked, 0.0)
                         probs = probs / probs.sum(dim=-1, keepdim=True).clamp(min=1e-12)
                 sorted_probs, sorted_idx = torch.sort(probs, descending=True, dim=-1)
                 cum_probs = torch.cumsum(sorted_probs, dim=-1)
@@ -565,6 +633,10 @@ class PointerCopyGenHead(nn.Module):
                 for b in range(B):
                     if not finished[b].item():
                         tries[b].advance(int(next_tok[b].item()))
+            if grammars is not None:
+                for b in range(B):
+                    if not finished[b].item():
+                        grammars[b].advance(int(next_tok[b].item()))
 
             if use_cache:
                 cur_ids = next_tok.unsqueeze(1)
@@ -790,3 +862,446 @@ class AllowedNumTrie:
                 nxt = self._transition_piece(self._states, piece)
                 if nxt:
                     self._states = nxt
+
+    # -- pure helpers shared with CallGrammar (no mutation) -----------------
+    def transition(self, states: set[str], piece: str) -> set[str]:
+        """Return the numeric-prefix states after consuming ``piece``."""
+        return self._transition_piece(set(states), piece)
+
+    def accepts_end(self, states: set[str]) -> bool:
+        """True when every in-progress number may terminate at a boundary."""
+        return "" in states or any(st in self.allowed_numbers for st in states)
+
+
+# ---------------------------------------------------------------------------
+# Canonical call grammar
+# ---------------------------------------------------------------------------
+
+_WS_CHARS = " \t\r\n"
+
+
+@dataclass(frozen=True)
+class ToolParam:
+    """One JSON-schema parameter offered to the call grammar."""
+
+    name: str
+    types: tuple[str, ...] = ("any",)
+    enum: tuple = ()
+    required: bool = False
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """One tool offered to the call grammar (its position is the ``@i`` index)."""
+
+    name: str
+    params: tuple[ToolParam, ...] = ()
+
+
+@dataclass
+class CallGrammarSpec:
+    """Everything the call grammar needs: tools, vocabulary pieces, query text."""
+
+    tools: list[ToolSpec]
+    pieces: list[str]
+    query_text: str = ""
+    allow_exact_names: bool = True
+    allow_none: bool = True
+    eos_token_id: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class _GState:
+    """Immutable grammar state; a transition returns a new state or None."""
+
+    phase: str
+    buf: str = ""
+    fn: str = ""
+    tool: int = -1
+    key: str = ""
+    used: tuple[str, ...] = ()
+    param: str = ""
+    val: str = ""
+    num: tuple[str, ...] = ("",)
+    quote: str = ""
+    esc: bool = False
+    depth: int = 0
+    started: bool = False
+    calls: int = 0
+    ws_run: int = 0
+
+
+class CallGrammar:
+    """Token-level FSM for the canonical call grammar.
+
+    The five public phases are::
+
+        EXPECT_CALL_OR_NONE -> EXPECT_FN -> EXPECT_KEY_OR_CLOSE
+        -> EXPECT_VAL(param_type) -> EXPECT_NEXT_OR_END -> ...
+
+    Internal sub-phases (literal matching, ``=`` after a key, ``</call>`` tail)
+    all belong to one of those five. The grammar masks, at every step:
+
+    - function names to the offered tools (compact ``@0..@k-1`` and/or exact),
+    - parameter keys to unused params of the selected tool,
+    - values by type (enum / bool / null literals, query-only numbers),
+    - ``)`` until every required parameter is present.
+
+    The vocabulary is a list of decoded token pieces (``tokenizer.decode([i])``),
+    so multi-character tokens are consumed character by character.
+    """
+
+    PHASES = (
+        "EXPECT_CALL_OR_NONE",
+        "EXPECT_FN",
+        "EXPECT_KEY_OR_CLOSE",
+        "EXPECT_VAL",
+        "EXPECT_NEXT_OR_END",
+    )
+
+    _PHASE_MAP = {
+        "start": 0, "start_lit": 0, "none_done": 0, "after_block": 0,
+        "next_call_lit": 0,
+        "after_call": 1, "fn": 1,
+        "key_or_close": 2, "key": 2,
+        "after_eq": 3, "val_literal": 3, "val_number": 3, "val_string": 3,
+        "val_after": 3, "val_any": 3,
+        "next_or_end": 4, "close_lit": 4,
+    }
+
+    def __init__(self, spec: CallGrammarSpec) -> None:
+        self.spec = spec
+        self.pieces = list(spec.pieces)
+        self.vocab_index = VocabNumericIndex(self.pieces)
+        self.num_trie = AllowedNumTrie(self.vocab_index, source_text=spec.query_text)
+        self.tools = list(spec.tools)
+        self.fn_literals: dict[str, int] = {}
+        for i, tool in enumerate(self.tools):
+            self.fn_literals["@%d" % i] = i
+        if spec.allow_exact_names:
+            for i, tool in enumerate(self.tools):
+                if tool.name and tool.name not in self.fn_literals:
+                    self.fn_literals[tool.name] = i
+        self._params_by_tool = [
+            {p.name: p for p in tool.params} for tool in self.tools
+        ]
+        self.state = _GState("start")
+
+    # -- public API ---------------------------------------------------------
+    def reset(self) -> None:
+        self.state = _GState("start")
+
+    @property
+    def phase_name(self) -> str:
+        """One of the five public grammar phases."""
+        return self.PHASES[self._PHASE_MAP.get(self.state.phase, 0)]
+
+    def is_complete(self) -> bool:
+        return self.state.phase in ("none_done", "after_block")
+
+    def advance(self, token_id: int) -> None:
+        if 0 <= token_id < len(self.pieces):
+            piece = self.pieces[token_id]
+            if piece:
+                nxt = self._consume(self.state, piece)
+                if nxt is not None:
+                    self.state = nxt
+
+    def get_blocked_mask(
+        self,
+        device: Optional[torch.device] = None,
+        eos_token_id: Optional[int] = None,
+    ) -> torch.Tensor:
+        """Bool tensor [V]; True marks a token the grammar blocks."""
+        V = len(self.pieces)
+        blocked = torch.ones(V, dtype=torch.bool)
+        for tid, piece in enumerate(self.pieces):
+            if not piece:
+                continue
+            if self._consume(self.state, piece) is not None:
+                blocked[tid] = False
+        eos = self.spec.eos_token_id if eos_token_id is None else eos_token_id
+        if eos is not None and 0 <= eos < V:
+            blocked[eos] = not self.is_complete()
+        if device is not None:
+            blocked = blocked.to(device=device)
+        return blocked
+
+    def allowed_token_ids(
+        self, eos_token_id: Optional[int] = None
+    ) -> list[int]:
+        mask = self.get_blocked_mask(eos_token_id=eos_token_id)
+        return [int(i) for i in (~mask).nonzero(as_tuple=False).flatten().tolist()]
+
+    # -- state helpers ------------------------------------------------------
+    def _params(self, st: _GState) -> tuple[ToolParam, ...]:
+        if 0 <= st.tool < len(self.tools):
+            return self.tools[st.tool].params
+        return ()
+
+    def _unused_params(self, st: _GState) -> list[ToolParam]:
+        return [p for p in self._params(st) if p.name not in st.used]
+
+    def _required_ok(self, st: _GState) -> bool:
+        return all(p.name in st.used for p in self._params(st) if p.required)
+
+    def _param(self, st: _GState) -> Optional[ToolParam]:
+        if 0 <= st.tool < len(self.tools):
+            return self._params_by_tool[st.tool].get(st.param)
+        return None
+
+    @staticmethod
+    def _value_kind(param: Optional[ToolParam]) -> str:
+        if param is None:
+            return "any"
+        types = set(param.types)
+        if param.enum:
+            return "literal"
+        if types and types <= {"boolean", "null"}:
+            return "literal"
+        if types and types <= {"integer", "number"}:
+            return "number"
+        if "string" in types and types <= {"string", "null"}:
+            return "string"
+        return "any"
+
+    def _literal_set(self, param: Optional[ToolParam]) -> set[str]:
+        if param is None:
+            return set()
+        values: tuple = param.enum
+        types = set(param.types)
+        if not values and types <= {"boolean", "null"}:
+            values = ((True, False, None) if "null" in types else (True, False))
+        elif not values and types <= {"null"}:
+            values = (None,)
+        lits: set[str] = set()
+        for value in values:
+            lits.add(repr(value))
+            if isinstance(value, str):
+                lits.add('"%s"' % value.replace("\\", "\\\\").replace('"', '\\"'))
+        return lits
+
+    def _consume(self, st: _GState, text: str) -> Optional[_GState]:
+        cur: Optional[_GState] = st
+        for ch in text:
+            if cur is None:
+                return None
+            cur = self._step(cur, ch)
+        return cur
+
+    # -- character-level transitions ---------------------------------------
+    def _step(self, st: _GState, ch: str) -> Optional[_GState]:
+        ph = st.phase
+
+        # Structural whitespace runs are capped at one character. Without this
+        # cap a model that likes spaces can loop forever in a state that allows
+        # whitespace (e.g. right after "<call>"). Inside string/any values
+        # whitespace is content and is left alone.
+        if ph not in ("val_string", "val_any"):
+            if ch in _WS_CHARS:
+                if st.ws_run >= 1:
+                    return None
+                st = replace(st, ws_run=st.ws_run + 1)
+            elif st.ws_run:
+                st = replace(st, ws_run=0)
+
+        if ph == "start":
+            if ch in _WS_CHARS:
+                return st
+            if ch == "<":
+                return replace(st, phase="start_lit", buf="<")
+            return None
+
+        if ph == "start_lit":
+            cand = st.buf + ch
+            options = ("<call>", "<none>") if self.spec.allow_none else ("<call>",)
+            if not any(o.startswith(cand) for o in options):
+                return None
+            if cand == "<call>":
+                return _GState("after_call")
+            if cand == "<none>":
+                return _GState("none_done")
+            return replace(st, buf=cand)
+
+        if ph == "none_done":
+            return st if ch in _WS_CHARS else None
+
+        if ph == "after_call":
+            if ch in _WS_CHARS:
+                return st
+            return self._step(_GState("fn"), ch)
+
+        if ph == "fn":
+            if ch == "(":
+                if st.fn in self.fn_literals:
+                    return _GState("key_or_close", tool=self.fn_literals[st.fn])
+                return None
+            cand = st.fn + ch
+            if any(lit.startswith(cand) for lit in self.fn_literals):
+                return replace(st, fn=cand)
+            return None
+
+        if ph == "key_or_close":
+            if ch in _WS_CHARS:
+                return st
+            if ch == ")":
+                if self._required_ok(st):
+                    return _GState("close_lit", calls=st.calls)
+                return None
+            if any(p.name.startswith(ch) for p in self._unused_params(st)):
+                return replace(st, phase="key", key=ch)
+            return None
+
+        if ph == "key":
+            if ch == "=":
+                if st.key and st.key not in st.used and st.key in self._params_by_tool[st.tool]:
+                    return _GState(
+                        "after_eq",
+                        tool=st.tool,
+                        used=st.used + (st.key,),
+                        param=st.key,
+                        calls=st.calls,
+                    )
+                return None
+            cand = st.key + ch
+            if any(p.name.startswith(cand) for p in self._unused_params(st)):
+                return replace(st, key=cand)
+            return None
+
+        if ph == "after_eq":
+            param = self._param(st)
+            kind = self._value_kind(param)
+            return self._step(
+                replace(
+                    st,
+                    phase="val_" + kind,
+                    val="",
+                    num=("",),
+                    quote="",
+                    esc=False,
+                    depth=0,
+                    started=False,
+                ),
+                ch,
+            )
+
+        if ph == "val_literal":
+            lits = self._literal_set(self._param(st))
+            cand = st.val + ch
+            if any(lit.startswith(cand) for lit in lits):
+                return replace(st, val=cand)
+            if st.val in lits and ch in _WS_CHARS:
+                return replace(st, phase="next_or_end", val="")
+            if st.val in lits and ch in ",)":
+                return self._step(replace(st, phase="next_or_end", val=""), ch)
+            return None
+
+        if ph == "val_number":
+            if ch.isdigit():
+                nxt = self.num_trie.transition(set(st.num), ch)
+                if not nxt:
+                    return None
+                return replace(st, num=tuple(sorted(nxt)), val=st.val + ch)
+            if ch in ".,":
+                nxt = {s for s in self.num_trie.transition(set(st.num), ch) if s}
+                if nxt:
+                    return replace(st, num=tuple(sorted(nxt)), val=st.val + ch)
+            if ch == "-" and st.val == "":
+                return replace(st, val="-")
+            has_digits = bool(st.val.strip("-"))
+            if ch in _WS_CHARS and has_digits and self.num_trie.accepts_end(set(st.num)):
+                return replace(st, phase="next_or_end", num=("",), val="")
+            if ch in ",)" and has_digits and self.num_trie.accepts_end(set(st.num)):
+                return self._step(replace(st, phase="next_or_end", num=("",), val=""), ch)
+            return None
+
+        if ph == "val_string":
+            if not st.quote:
+                if ch in "'\"":
+                    return replace(st, quote=ch, val=ch)
+                return None
+            if st.esc:
+                return replace(st, esc=False, val=st.val + ch)
+            if ch == "\\":
+                return replace(st, esc=True, val=st.val + ch)
+            if ch == st.quote:
+                return replace(st, phase="val_after", val=st.val + ch, quote="")
+            return replace(st, val=st.val + ch)
+
+        if ph == "val_after":
+            if ch in _WS_CHARS:
+                return replace(st, phase="next_or_end", val="")
+            if ch in ",)":
+                return self._step(replace(st, phase="next_or_end", val=""), ch)
+            return None
+
+        if ph == "val_any":
+            if st.quote:
+                if st.esc:
+                    return replace(st, esc=False)
+                if ch == "\\":
+                    return replace(st, esc=True)
+                if ch == st.quote:
+                    return replace(st, quote="")
+                return st
+            if ch in "'\"":
+                return replace(st, quote=ch, started=True)
+            if ch in "([{":
+                return replace(st, depth=st.depth + 1, started=True)
+            if ch in ")]}":
+                if st.depth > 0:
+                    return replace(st, depth=st.depth - 1, started=True)
+                if ch == ")" and st.started:
+                    return self._step(replace(st, phase="next_or_end"), ch)
+                return None
+            if st.depth > 0:
+                return replace(st, started=True)
+            if ch in _WS_CHARS or ch == ",":
+                if not st.started:
+                    return None
+                return self._step(replace(st, phase="next_or_end"), ch)
+            return replace(st, started=True)
+
+        if ph == "next_or_end":
+            if ch in _WS_CHARS:
+                return st
+            if ch == ",":
+                if self._unused_params(st):
+                    return replace(st, phase="key_or_close", key="")
+                return None
+            if ch == ")":
+                if self._required_ok(st):
+                    return _GState("close_lit", calls=st.calls)
+                return None
+            return None
+
+        if ph == "close_lit":
+            if not st.buf:
+                if ch in _WS_CHARS:
+                    return st
+                if ch == "<":
+                    return replace(st, buf="<")
+                return None
+            cand = st.buf + ch
+            if not "</call>".startswith(cand):
+                return None
+            if cand == "</call>":
+                return _GState("after_block", calls=st.calls + 1)
+            return replace(st, buf=cand)
+
+        if ph == "after_block":
+            if ch in _WS_CHARS:
+                return st
+            if ch == "<":
+                return replace(st, phase="next_call_lit", buf="<")
+            return None
+
+        if ph == "next_call_lit":
+            cand = st.buf + ch
+            if not "<call>".startswith(cand):
+                return None
+            if cand == "<call>":
+                return _GState("after_call", calls=st.calls)
+            return replace(st, buf=cand)
+
+        return None
