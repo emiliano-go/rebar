@@ -18,11 +18,13 @@ unavailable (``cq_ok`` 0) and the rest of the evidence still ranks.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import os
 import re
 import threading
-from collections import Counter
+from collections import Counter, OrderedDict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -61,6 +63,16 @@ FEATURE_NAMES = (
 _BM25_K1 = 1.2
 _BM25_B = 0.75
 _WORD = re.compile(r"[a-z0-9]+")
+
+#: The CQ encoder is the expensive part of a ranking (one forward pass per
+#: text), so its outputs are kept: query vectors by text, and whole feature
+#: matrices by (query, catalogue, prior).  A multi-turn agent ranks the same
+#: turn text once per clause and often ranks it twice per clause (once to
+#: inspect the evidence, once to score), so both repeats are exact hits.
+#: The bounds only cap memory: 1024 query vectors is a few megabytes, 8
+#: matrices are the in-flight turn and its neighbours.
+_QUERY_CACHE_MAX = 1024
+_FEATURE_CACHE_MAX = 8
 
 
 def _spec_function(spec: Any) -> Dict[str, Any]:
@@ -160,6 +172,8 @@ class MethodSelector:
         self.std = None if std is None else np.asarray(std, dtype=np.float64)
         self.head = head
         self._lock = threading.Lock()
+        self._query_cache: "OrderedDict[str, np.ndarray]" = OrderedDict()
+        self._feature_cache: "OrderedDict[tuple, tuple]" = OrderedDict()
 
     # -- evidence ----------------------------------------------------------
     def _head(self) -> Any:
@@ -170,13 +184,27 @@ class MethodSelector:
                     self.head = get_function_call_head()
         return self.head
 
+    def _embed_query(self, query: str) -> np.ndarray:
+        """The CQ query vector, computed once per distinct text."""
+        with self._lock:
+            cached = self._query_cache.get(query)
+            if cached is not None:
+                self._query_cache.move_to_end(query)
+                return cached
+        vec = np.asarray(self._head().embed_query(query), dtype=np.float64)
+        with self._lock:
+            self._query_cache[query] = vec
+            while len(self._query_cache) > _QUERY_CACHE_MAX:
+                self._query_cache.popitem(last=False)
+        return vec
+
     def _cq_scores(
         self, query: str, specs: Dict[str, Any]
     ) -> Optional[Dict[str, float]]:
         """CQ cosine per method, or None when the backend is unavailable."""
         try:
             head = self._head()
-            q = np.asarray(head.embed_query(query), dtype=np.float64)
+            q = self._embed_query(query)
             nq = float(np.linalg.norm(q))
             if nq <= 0.0:
                 return None
@@ -188,6 +216,23 @@ class MethodSelector:
             return out
         except Exception:
             return None
+
+    @staticmethod
+    def _catalogue_key(specs: Dict[str, Any]) -> str:
+        """Identity of a catalogue for the feature memo.
+
+        Everything the features read is hashed: the entry name and the
+        function document, so a spec that changes in any field cannot reuse
+        a matrix computed for the old one.
+        """
+        digest = hashlib.sha1()
+        for name, spec in specs.items():
+            digest.update(str(name).encode("utf-8"))
+            digest.update(b"\0")
+            digest.update(json.dumps(spec, sort_keys=True,
+                                     default=str).encode("utf-8"))
+            digest.update(b"\0")
+        return digest.hexdigest()
 
     def feature_matrix(
         self, query: str, specs: Dict[str, Any],
@@ -204,6 +249,13 @@ class MethodSelector:
         names = [str(n) for n in specs]
         if not names:
             return [], np.zeros((0, len(FEATURE_NAMES)), dtype=np.float64)
+        key = (query, self._catalogue_key(specs),
+               tuple(sorted((prior or {}).items())))
+        with self._lock:
+            cached = self._feature_cache.get(key)
+            if cached is not None:
+                self._feature_cache.move_to_end(key)
+                return list(cached[0]), cached[1].copy()
         q_tokens = _text_tokens(query)
         q_set = set(q_tokens)
         docs = {name: _method_fields(specs[name]) for name in names}
@@ -252,7 +304,12 @@ class MethodSelector:
                 prior_norm.get(name, 0.0),
                 (1.0 / prior_rank[name]) if prior_scores.get(name) else 0.0,
             ])
-        return names, np.asarray(rows, dtype=np.float64)
+        X = np.asarray(rows, dtype=np.float64)
+        with self._lock:
+            self._feature_cache[key] = (names, X)
+            while len(self._feature_cache) > _FEATURE_CACHE_MAX:
+                self._feature_cache.popitem(last=False)
+        return list(names), X.copy()
 
     # -- inference ---------------------------------------------------------
     def scores(self, query: str, specs: Dict[str, Any],
