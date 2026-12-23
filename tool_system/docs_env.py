@@ -18,6 +18,10 @@ ENV_MEANING = {
                      "tolerable.",
     "REBAR_API_MODEL": "Model id the API reports and echoes on a turn.",
     "REBAR_API_PORT": "Port the API binds.",
+    "REBAR_API_URL": "Alias for REBAR_BASE_URL accepted by the subagent worker.",
+    "REBAR_BASE_URL": "Base URL of a Rebar server for the client examples and "
+                      "the subagent worker; the worker tries "
+                      "REBAR_SUBAGENT_URL first.",
     "REBAR_AUTO_WEB": "Starting value of the web on miss setting for a new "
                       "workspace.",
     "REBAR_WEB_PAGE_FETCH": "1/0 forces reading result pages on or off; unset "
@@ -49,6 +53,14 @@ ENV_MEANING = {
                         "$REBAR_DATA_ROOT/crates, then "
                         "~/.local/share/rebar/crates; it must live outside any "
                         "git checkout.",
+    "REBAR_SUBAGENT_URL": "Rebar HTTP endpoint the subagent worker calls; "
+                          "overrides REBAR_API_URL and REBAR_BASE_URL.",
+    "REBAR_SUBAGENT_MODEL": "Model id the subagent worker asks for; unset uses "
+                            "REBAR_API_MODEL, then rebar.",
+    "REBAR_SUBAGENT_ALLOW_COMMAND": "1 lets the rebar_subagents MCP tool accept "
+                                   "an explicit worker argv; unset refuses it, "
+                                   "so the tool surface is not a general "
+                                   "command executor.",
     "REBAR_CHAT_USER": "Workspace a turn acts as when the request names none.",
     "REBAR_CLAIM_SUMMARY": "0 disables the rolling summary of evicted session "
                            "turns; default keeps cited extractive claims so "
