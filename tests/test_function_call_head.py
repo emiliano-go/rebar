@@ -57,6 +57,18 @@ class FunctionCallHeadTest(unittest.TestCase):
         self.assertIn("city:string*", text)
         self.assertIn("n:integer[1|2]", text)
 
+    def test_argument_head_prefers_typed_anchored_candidate(self):
+        from organ.function_call_head import SchemaArgumentHead
+
+        head = SchemaArgumentHead()
+        candidates = [
+            {"kind": "temporal", "value": "tomorrow", "start": 0, "end": 8, "score": 3.0},
+            {"kind": "number", "value": 12, "start": 20, "end": 22, "score": 4.0},
+        ]
+        decl = {"type": "integer", "description": "number of nights"}
+        ranked = head.rank("Book for 12 nights tomorrow", "nights", decl, candidates, True)
+        self.assertEqual(ranked[0][1]["value"], 12)
+
 
 if __name__ == "__main__":
     unittest.main()
