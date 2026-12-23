@@ -785,10 +785,18 @@ def _evidence_terms(text):
             if w not in _EVIDENCE_STOP and len(w) > 1]
 
 
-def _evidence_bm25(docs, question):
-    """BM25 over sentences; one score per document, zero for no overlap."""
-    tokenized = [_evidence_terms(doc) for doc in docs]
-    query = _evidence_terms(question)
+def _evidence_bm25(docs, question, stem=False):
+    """BM25 over sentences; one score per document, zero for no overlap.
+
+    ``stem`` folds inflections before matching ("servers"/"server",
+    "crashed"/"crash"). It changes the ranking, so it is only used as a
+    fallback when the literal reading matches nothing at all.
+    """
+    def terms(text):
+        got = _evidence_terms(text)
+        return [_stem(w) for w in got] if stem else got
+    tokenized = [terms(doc) for doc in docs]
+    query = terms(question)
     n = len(tokenized)
     avgdl = sum(len(doc) for doc in tokenized) / max(1, n)
     df = {}
@@ -942,6 +950,9 @@ def memory_evidence(question, doc, anchors=20, radius=10, max_chars=16000):
     if not sentences:
         return None
     scores = _evidence_bm25(sentences, question)
+    if not scores or max(scores) <= 0:
+        # no literal term in common: match inflections before giving up
+        scores = _evidence_bm25(sentences, question, stem=True)
     order = sorted(range(len(sentences)), key=lambda i: -scores[i])
     if not order or scores[order[0]] <= 0:
         return None
