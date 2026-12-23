@@ -356,5 +356,185 @@ gate("a tail of another function inherits nothing",
      O.inherit_required({"other": {"x": 1}}, {"em_force": {"b_field": 5}},
                         spec) == {"other": {"x": 1}})
 
+# -- neural shortlist: normalisation and a visible failure ------------------
+import contextlib  # noqa: E402
+import io  # noqa: E402
+import organ.function_call_head as _fch  # noqa: E402
+
+
+class _FakeHead:
+    def __init__(self, ranking=(), error=None):
+        self.ranking = list(ranking)
+        self.error = error
+        self.seen = None
+
+    def rank(self, query, specs):
+        self.seen = list(specs)
+        if self.error:
+            raise self.error
+        return [(n, s) for n, s in self.ranking if n in specs]
+
+
+_saved_head = _fch.get_function_call_head
+_raw = {"alpha.tool": {"name": "alpha_tool", "description": "Alpha."},
+        "beta.tool": {"name": "beta_tool", "description": "Beta."}}
+O._reset_neural_shortlist_stats()
+_fch.get_function_call_head = lambda: _FakeHead(
+    [("beta.tool", 1.0), ("alpha.tool", 0.5)])
+got = O._neural_tool_shortlist("beta please", _raw, "simple")
+gate("the neural shortlist normalises raw function dicts",
+     got == ["beta.tool"], got)
+gate("a normal shortlist counts no failure",
+     O._neural_shortlist_stats()["failures"] == 0,
+     O._neural_shortlist_stats())
+
+O._reset_neural_shortlist_stats()
+_fch.get_function_call_head = lambda: _FakeHead(
+    error=RuntimeError("no checkpoint"))
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    got = O._neural_tool_shortlist("q", _raw, "simple")
+stats = O._neural_shortlist_stats()
+gate("a failing shortlist returns None and is counted",
+     got is None and stats["failures"] == 1, (got, stats))
+gate("a failing shortlist warns instead of silently degrading",
+     "WARN neural tool shortlist" in err.getvalue(), err.getvalue()[:120])
+
+O._reset_neural_shortlist_stats()
+_fch.get_function_call_head = lambda: _FakeHead([])
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    got = O._neural_tool_shortlist("q", _raw, "simple")
+gate("an empty head ranking is a counted failure, not a silent fallback",
+     got is None and O._neural_shortlist_stats()["failures"] == 1
+     and "no ranking" in err.getvalue(), O._neural_shortlist_stats())
+_fch.get_function_call_head = _saved_head
+
+_saved_df = os.environ.pop("BFCL_DECODER_FUSION", None)
+gate("simple keeps the top-1 shortlist", O._neural_shortlist_k("simple") == 1)
+gate("multiple keeps top-1 by default",
+     O._neural_shortlist_k("multiple") == 1)
+gate("parallel keeps candidates for several calls",
+     O._neural_shortlist_k("parallel") == 6)
+os.environ["BFCL_DECODER_FUSION"] = "1"
+gate("decoder fusion widens multiple's shortlist",
+     O._neural_shortlist_k("multiple") == 4
+     and O._neural_shortlist_k("simple") == 1)
+if _saved_df is None:
+    os.environ.pop("BFCL_DECODER_FUSION", None)
+else:
+    os.environ["BFCL_DECODER_FUSION"] = _saved_df
+
+# -- decoder adapter, checks and fusion -------------------------------------
+add = {"name": "math.add", "description": "Add two numbers.",
+       "parameters": {"type": "dict",
+                      "properties": {"a": {"type": "integer"},
+                                     "b": {"type": "integer"}},
+                      "required": ["a", "b"]}}
+dec_specs = {"math.add": (add, {"a": "a", "b": "b"}, [])}
+view = O._DecoderCallView({"math.add": {"a": 2, "b": 3}}, dec_specs)
+gate("the decoder adapter reads the canonical call dict",
+     view.name == "math.add" and view.args == {"a": 2, "b": 3}
+     and view.index is None, view)
+indexed = O._DecoderCallView({"index": 0, "arguments": {"a": 2}}, dec_specs)
+gate("an index token resolves to the offered name",
+     indexed.name == "math.add" and indexed.args == {"a": 2}, indexed)
+pair_view = O._DecoderCallView(("math.add", {"a": 1}), dec_specs)
+gate("a (name, args) pair reads the same way",
+     pair_view.name == "math.add" and pair_view.args == {"a": 1}, pair_view)
+
+good = O._decoder_call_checks(
+    O._DecoderCallView({"math.add": {"a": 2, "b": 3}}), "add 2 and 3",
+    dec_specs)
+gate("a complete grounded call passes every check",
+     good["ok"] and good["schema"] and good["grounding"] == 1.0, good)
+missing = O._decoder_call_checks(
+    O._DecoderCallView({"math.add": {"a": 2}}), "add 2", dec_specs)
+gate("a schema-incomplete call is refused",
+     not missing["ok"] and not missing["schema"]
+     and any(r.startswith("missing_required") for r in missing["reasons"]),
+     missing)
+ungrounded = O._decoder_call_checks(
+    O._DecoderCallView({"math.add": {"a": 2, "b": 99}}), "add 2 and 3",
+    dec_specs)
+gate("an ungrounded value is refused",
+     not ungrounded["ok"] and ungrounded["grounding"] < 1.0
+     and "ungrounded_value" in ungrounded["reasons"], ungrounded)
+unknown = O._decoder_call_checks(
+    O._DecoderCallView({"nope.tool": {"a": 1}}), "add 1", dec_specs)
+gate("an unknown function is refused", not unknown["ok"], unknown)
+low = O._decoder_call_checks(
+    O._DecoderCallView({"name": "math.add", "arguments": {"a": 2, "b": 3},
+                        "confidence": 0.1}), "add 2 and 3", dec_specs)
+gate("a low decoder confidence is refused",
+     not low["ok"] and low["confidence"] == 0.1, low)
+
+_saved_df = os.environ.pop("BFCL_DECODER_FUSION", None)
+planned = [{"math.add": {"a": 2}}]
+decoded = [{"math.add": {"a": 2, "b": 3}}]
+gate("decoder fusion is off by default",
+     O._fuse_decoder_with_planner(planned, decoded, "add 2 and 3",
+                                  dec_specs, "multiple") == planned)
+gate("an unavailable decoder leaves the planner's calls untouched",
+     O._fuse_decoder_with_planner(planned, [], "add 2", dec_specs,
+                                  "multiple") == planned)
+os.environ["BFCL_DECODER_FUSION"] = "1"
+fused = O._fuse_decoder_with_planner(planned, decoded, "add 2 and 3",
+                                    dec_specs, "multiple")
+gate("fusion takes structure from the decoder and keeps binder values",
+     fused == [{"math.add": {"a": 2, "b": 3}}], fused)
+gate("simple keeps its top-1 planner call",
+     O._fuse_decoder_with_planner(planned, decoded, "add 2 and 3",
+                                  dec_specs, "simple") == planned)
+bad = [{"math.add": {"a": 2, "b": 99}}]
+gate("a decoder call that fails its checks never overrides the planner",
+     O._fuse_decoder_with_planner(planned, bad, "add 2 and 3",
+                                  dec_specs, "multiple") == planned)
+if _saved_df is None:
+    os.environ.pop("BFCL_DECODER_FUSION", None)
+else:
+    os.environ["BFCL_DECODER_FUSION"] = _saved_df
+
+# -- parallel call counts ---------------------------------------------------
+gate("a coordinated 'for' list states its item count",
+     O._stated_parallel_count(
+         "get the weather for Boston, New York, and Chicago") == 3)
+gate("both states two calls",
+     O._stated_parallel_count("fetch both apples and oranges") == 2)
+gate("an argument list is not a call list",
+     O._stated_parallel_count("add 5 and 10") == 1)
+pol = O._call_count_policy("parallel", "for a, b, and c", [{"f": {}}])
+gate("parallel never collapses and floors at the stated count",
+     pol["collapse"] is False and pol["min_calls"] == 3, pol)
+gate("simple collapses to one call",
+     O._call_count_policy("simple", "x", [])["collapse"] is True)
+gate("relevance is not counted",
+     O._call_count_policy("irrelevance", "x", [])["max_calls"] is None)
+
+weather_spec = {
+    "get_weather": ({"name": "get_weather",
+                     "parameters": {"type": "dict",
+                                    "properties": {"city": {"type": "string"}},
+                                    "required": ["city"]}},
+                    {"city": "city"}, [])}
+one = [{"get_weather": {"city": "Boston"}}]
+expanded = O._expand_parallel_calls(
+    one, "get the weather for Boston, New York, and Chicago", weather_spec)
+gate("a scalar city holding the first list item expands to every item",
+     [c["get_weather"]["city"] for c in expanded]
+     == ["Boston", "New York", "Chicago"], expanded)
+array_spec = {"f": ({"name": "f",
+                     "parameters": {"type": "dict",
+                                    "properties": {"xs": {"type": "array"}}}},
+                    {"xs": "xs"}, [])}
+arr = [{"f": {"xs": [1, 2, 3]}}]
+gate("an array parameter is one call, not three",
+     O._expand_parallel_calls(arr, "do 1, 2, and 3", array_spec) == arr)
+two = [{"get_weather": {"city": "Boston"}},
+       {"get_weather": {"city": "Chicago"}}]
+gate("expansion never adds to an already-multicall turn",
+     O._expand_parallel_calls(two, "for Boston and Chicago",
+                              weather_spec) == two)
+
 print("BFCL-OFFICIAL-TEST-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

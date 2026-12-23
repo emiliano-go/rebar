@@ -65,7 +65,10 @@ Environment knobs: ``BFCL_OFFICIAL_DATA`` (data directory override),
 (fuses the partial calls of a single-call request into one call; on by
 default, ``0`` disables it), ``REBAR_TYPED_BINDER`` (the typed candidate-span
 argument binder; on by default here, ``0`` restores the legacy extraction
-pass).
+pass), ``BFCL_DECODER_FUSION`` (structure from the schema-call decoder, values
+from the planner, for ``multiple``/``live_multiple``; off by default) and
+``BFCL_DECODER_MIN_CONFIDENCE`` (the confidence a fused decoder call needs,
+default ``0.5``).
 
 The run needs this checkout's ``core_py`` and a built Rust fastpath: from a
 worktree, put the checkout (and its ``tool_system``) on ``PYTHONPATH`` and
@@ -207,7 +210,7 @@ def calls_from_result(result, specs):
     arguments (the record envelope is Rebar's, not the function's), and the
     sanitized tool name is mapped back to the original BFCL function name.
     """
-    by_tool = {v[0]["name"]: k for k, v in specs.items()}
+    by_tool = {_spec_entry(v)[0].get("name"): k for k, v in specs.items()}
     parts = result.get("parts") or [result]
     calls = []
     for part in parts:
@@ -668,6 +671,28 @@ def continuation_tails(query):
             for a, b in zip(bounds, bounds[1:]) if text[a:b].strip(" ,;")]
 
 
+def continuation_head(query):
+    """The request before the first continuation marker, or ``""``.
+
+    "do X, then repeat with Y" is two stated calls: the head X and the
+    continuation Y.  When the whole sentence routes nowhere, planning the
+    head on its own recovers the first call instead of dropping it and
+    keeping only the tail.
+    """
+    text = query or ""
+    for m in _CONTINUATION.finditer(text):
+        if m.start() == 0:
+            continue
+        head = text[:m.start()].rstrip(" ,;")
+        # "..., then repeat with ..." cuts at the marker word, so the head
+        # still ends with the conjunction that introduced it.
+        head = re.sub(r"[\s,;]*(?:and|then|also|plus)\s*$", "", head,
+                      flags=re.I)
+        if head.strip():
+            return head.strip()
+    return ""
+
+
 def inherit_required(call, previous, spec):
     """Fill a call's unstated required arguments from the set before it.
 
@@ -723,13 +748,35 @@ def planned_calls(ctl, query, specs, pair=True):
         start = len(calls)
         part = (_respectively(clause, specs) if pair else []) \
             or calls_from_result(ctl.handle(clause), specs)
+        tails = continuation_tails(clause)
+        if not part and tails:
+            # The whole sentence routed nowhere but it states a continuation:
+            # plan the head on its own so the tail continues a real call.
+            head = continuation_head(clause)
+            if head:
+                part = calls_from_result(ctl.handle(head), specs)
+                if not part:
+                    # The head may route nowhere while its figures are
+                    # exactly the schema's numeric arguments, in order.
+                    part = _numeric_fill(head, specs)
         for call in part:
             inherit_required(call, calls[-1] if calls else None,
                              _call_spec(call, specs))
         calls.extend(part)
         previous = part[-1] if part else (calls[-1] if calls else None)
-        for tail in continuation_tails(clause):
-            tail_calls = calls_from_result(ctl.handle(tail), specs)
+        for tail in tails:
+            tail_calls = []
+            if previous and re.match(
+                    r"\s*(?:repeat|do\s+the\s+same|another|instead)\b",
+                    tail, re.I):
+                # A repeat marker changes the previous call, it does not
+                # start a new request: attribute the tail's values to the
+                # fields they name and keep everything else.
+                repeated = repeat_call(previous, tail,
+                                       _call_spec(previous, specs))
+                tail_calls = [repeated] if repeated else []
+            if not tail_calls:
+                tail_calls = calls_from_result(ctl.handle(tail), specs)
             if not tail_calls:
                 tail_calls = calls_from_result(
                     ctl.handle("also " + tail), specs)
@@ -759,7 +806,28 @@ def _call_spec(call, specs):
         return {}
     name = list(call.keys())[0]
     entry = specs.get(name)
-    return entry[0] if entry else {}
+    return _spec_entry(entry)[0] if entry is not None else {}
+
+
+def _spec_entry(entry):
+    """One catalogue entry as ``(function, arg_map, dropped)``.
+
+    A BFCL catalogue is normally the runner's own triple, but callers also
+    hand in a bare function schema (the decoder, the tool head, a test).  A
+    raw dict has no ``[0]``, and indexing it used to raise into a broad
+    ``except`` that silently disabled the whole lever.  Every reader goes
+    through here so both shapes mean the same thing.
+    """
+    if isinstance(entry, (tuple, list)):
+        fn = entry[0] if entry else {}
+        arg_map = entry[1] if len(entry) > 1 else {}
+        dropped = entry[2] if len(entry) > 2 else []
+        return (fn if isinstance(fn, dict) else {},
+                arg_map if isinstance(arg_map, dict) else {},
+                dropped or [])
+    if isinstance(entry, dict):
+        return entry, {}, []
+    return {}, {}, []
 
 
 def _respectively(query, specs):
@@ -836,6 +904,118 @@ def _expects_one_call(category):
             and "relevance" not in category)
 
 
+def _coordinated_items(query):
+    """The item lists a request coordinates, longest first.
+
+    "for Boston, New York, and Chicago" states three calls of one function;
+    "both A and B" states two.  A list is only read when every item is a
+    short phrase (a value, not a clause), so an argument list such as
+    "length 7 and breadth 3" stays one call: its items are not coordinated
+    for one parameter.
+    """
+    text = query or ""
+    out = []
+    for m in re.finditer(r"\bfor\s+([^.;!?]{2,160})", text, re.I):
+        chunk = re.split(
+            r"\b(?:with|at|in|on|from|to|using|where|which|that)\b",
+            m.group(1), maxsplit=1, flags=re.I)[0]
+        atoms = [a.strip(" .") for a in re.split(
+            r",\s*(?:and\s+)?|\s+and\s+|\s+also\s+|\s*&\s*",
+            chunk) if a.strip(" .")]
+        atoms = [a for a in atoms if len(a.split()) <= 6]
+        if len(atoms) >= 2:
+            out.append(atoms)
+    for m in re.finditer(r"\bboth\s+([^.;!?]{2,120})", text, re.I):
+        atoms = [a.strip(" .") for a in re.split(
+            r"\s+and\s+|,\s*", m.group(1)) if a.strip(" .")]
+        if len(atoms) >= 2:
+            out.append(atoms)
+    return sorted(out, key=len, reverse=True)
+
+
+def _stated_parallel_count(query):
+    """How many calls a request's coordinated lists state (at least one)."""
+    return max([len(items) for items in _coordinated_items(query)] or [1])
+
+
+def _call_count_policy(category, query, calls):
+    """How many calls this category may emit, and whether collapsing is safe.
+
+    Parallel categories ask for a multiset of calls: they never collapse, and
+    the largest coordinated list is a floor the planner should reach.
+    Single-call categories collapse to exactly one (their checker judges one
+    call).  Relevance categories judge only whether anything was called.
+    """
+    if _is_irrelevance(category) or _is_relevance(category):
+        return {"min_calls": 0, "max_calls": None, "collapse": False}
+    if "parallel" in category:
+        return {"min_calls": max(1, _stated_parallel_count(query),
+                                 len(calls or ())),
+                "max_calls": None, "collapse": False}
+    if _expects_one_call(category):
+        return {"min_calls": 1, "max_calls": 1, "collapse": True}
+    return {"min_calls": max(1, len(calls or ())), "max_calls": None,
+            "collapse": False}
+
+
+def _schema_prop(specs, name, arg):
+    """One declared parameter of one offered function ({} when unknown)."""
+    fn = _spec_entry(specs.get(name))[0]
+    return (((fn.get("parameters") or {}).get("properties") or {})
+            .get(arg) or {})
+
+
+def _prop_takes_list(decl):
+    return str((decl or {}).get("type") or "").lower() in (
+        "array", "list", "tuple")
+
+
+def _expand_parallel_calls(calls, query, specs):
+    """A parallel request's list becomes one call per item.
+
+    The planner can bind "for Boston, New York and Chicago" as one call
+    holding the whole list (or only its first item).  Parallel categories
+    judge a multiset, so the list is the call count: a scalar parameter
+    holding a list, or holding one item of a coordinated list, expands to
+    one call per stated item.  It never reduces the call count and never
+    invents an item - only items the request states are used.
+    """
+    calls = list(calls or ())
+    if len(calls) >= _stated_parallel_count(query):
+        # already as many calls as the request states: expanding one of them
+        # again would duplicate calls the turn did not ask for.
+        return calls
+    items = _coordinated_items(query)
+    out = []
+    for call in calls:
+        if len(call) != 1:
+            out.append(call)
+            continue
+        name, args = next(iter(call.items()))
+        lists = {}
+        for arg, value in args.items():
+            if _prop_takes_list(_schema_prop(specs, name, arg)):
+                continue
+            if isinstance(value, (list, tuple)) and len(value) > 1:
+                lists[arg] = list(value)
+                continue
+            for atoms in items:
+                if isinstance(value, str) and value.lower() in [
+                        str(a).lower() for a in atoms]:
+                    lists[arg] = list(atoms)
+                    break
+        lengths = {len(v) for v in lists.values()}
+        if not lists or len(lengths) != 1:
+            out.append(call)
+            continue
+        for i in range(lengths.pop()):
+            row = dict(args)
+            for arg, values in lists.items():
+                row[arg] = values[i]
+            out.append({name: row})
+    return out
+
+
 def _arg_anchor_score(arg, value, query, spec):
     """How well one argument's value sits next to that argument's anchor.
 
@@ -905,6 +1085,49 @@ def _one_call(calls, query, specs, fuse=None):
                         key=lambda iv: (_call_quality(iv[1], query, specs),
                                         iv[0]))[1]]
     return [max(calls, key=lambda c: _call_quality(c, query, specs))]
+#: Failures of the neural shortlist, kept where a run can see them.  The
+#: lever is optional, so a missing checkpoint must not stop the run - but a
+#: silent fallback to the whole catalogue hides a routing failure, so every
+#: failure is counted and warned about instead of being swallowed.
+_NEURAL_SHORTLIST = {"attempts": 0, "failures": 0, "reasons": {}}
+
+
+def _neural_shortlist_stats():
+    """A copy of the shortlist counter, for the summary and the tests."""
+    return {"attempts": _NEURAL_SHORTLIST["attempts"],
+            "failures": _NEURAL_SHORTLIST["failures"],
+            "reasons": dict(_NEURAL_SHORTLIST["reasons"])}
+
+
+def _reset_neural_shortlist_stats():
+    _NEURAL_SHORTLIST.update({"attempts": 0, "failures": 0, "reasons": {}})
+
+
+def _neural_shortlist_failed(reason):
+    """Count one shortlist failure and say it out loud."""
+    _NEURAL_SHORTLIST["failures"] += 1
+    reasons = _NEURAL_SHORTLIST["reasons"]
+    reasons[reason] = reasons.get(reason, 0) + 1
+    print("WARN neural tool shortlist failed (%s); using the full catalogue"
+          % reason, file=sys.stderr)
+
+
+def _neural_shortlist_k(category):
+    """How many functions the neural shortlist keeps for a category.
+
+    A single-call category keeps its top-1: the planner judges one call, so
+    more candidates only add ambiguity.  Parallel categories keep several
+    because the request states several calls, and ``multiple`` keeps several
+    only when the decoder/planner fusion is on - the fusion compares the
+    decoder's choice with the planner's, which needs both in the set.
+    """
+    if "parallel" in category:
+        return 6
+    if "multiple" in category:
+        return 4 if _decoder_fusion_on() else 1
+    return 1
+
+
 def _neural_tool_shortlist(query, specs, category):
     """Use the frozen tool/intent head to order the offered functions.
 
@@ -912,33 +1135,44 @@ def _neural_tool_shortlist(query, specs, category):
     turns its query/tool embeddings into a shortlist for the BFCL planner:
     the planner still binds arguments and emits calls, but it no longer has
     to choose among hundreds of schemas with a lexical shortlist alone.
-    Missing backend/tokenizer falls back to the old path.
+    Missing backend/tokenizer falls back to the old path with a counted,
+    printed warning (``_neural_shortlist_stats``).
     """
     if os.environ.get("BFCL_NEURAL_ROUTE", "1").strip() in ("0", "off", "false"):
         return None
+    names = list(specs)
+    if len(names) <= 1:
+        return names
+    _NEURAL_SHORTLIST["attempts"] += 1
     try:
         from organ.function_call_head import get_function_call_head
         from core_py.schema_surface import bounded_shortlist
 
+        # Normalise before the head sees the catalogue: a raw function dict
+        # and the runner's (function, arg_map, dropped) triple must rank the
+        # same way, and a mixed catalogue must not raise halfway through.
+        normalized = {name: _spec_entry(specs[name]) for name in names}
         head = get_function_call_head()
-        names = list(specs)
-        if len(names) <= 1:
-            return names
-        ranked = head.rank(query, specs)
+        ranked = [(name, float(score))
+                  for name, score in (head.rank(query, normalized) or ())
+                  if name in normalized]
         if not ranked:
+            _neural_shortlist_failed("the tool head returned no ranking")
             return None
         # Retrieve with the field-weighted lexical shortlist, then rerank with
         # the neural tool head.  Pure neural top-1 loses to lexical when the
         # catalogue is large; pure lexical misses paraphrases.  The hybrid is
         # the same retrieval-then-rank shape used by the tool-menu lever.
         lex = bounded_shortlist(
-            query, [entry[0] for entry in specs.values()], k=min(20, len(names))
+            query, [entry[0] for entry in normalized.values()],
+            k=min(20, len(names))
         )
-        lex_scores = {k: max(0.0, float(v)) for k, v in (lex.get("scores") or {}).items()}
+        lex_scores = {k: max(0.0, float(v))
+                      for k, v in (lex.get("scores") or {}).items()}
         lmax = max(lex_scores.values() or [0.0])
         nmax = max([score for _name, score in ranked] or [0.0])
         combined = {}
-        for score, name in ranked:
+        for score, name in ((score, name) for name, score in ranked):
             n_score = (score / nmax) if nmax else 0.0
             l_score = (lex_scores.get(name, 0.0) / lmax) if lmax else 0.0
             combined[name] = 0.4 * l_score + 0.6 * n_score
@@ -946,18 +1180,10 @@ def _neural_tool_shortlist(query, specs, category):
             ((combined[n], n) for n in names), key=lambda item: item[0],
             reverse=True,
         )
-        if "parallel" in category:
-            k = 6
-        elif "live_multiple" in category:
-            k = 4
-        elif "live_simple" in category:
-            k = 1
-        elif "multiple" in category:
-            k = 1
-        else:
-            k = 1
-        return [name for name, _score in ranked[:k]]
-    except Exception:
+        return [name for _score, name in ranked[:_neural_shortlist_k(category)]]
+    except Exception as exc:
+        _neural_shortlist_failed("%s: %s" % (type(exc).__name__,
+                                             str(exc)[:120]))
         return None
 
 
@@ -971,7 +1197,7 @@ def _missing_required(calls, specs):
     missing = 0
     for call in calls:
         for name, args in call.items():
-            spec = (specs.get(name) or (None,))[0] or {}
+            spec = _spec_entry(specs.get(name))[0]
             required = ((spec.get("parameters") or {}).get("required") or [])
             missing += sum(1 for arg in required if arg not in args)
     return missing
@@ -1015,7 +1241,7 @@ def _decoder_calls_complete(calls, specs):
         name, args = next(iter(call.items()))
         if name not in specs or not isinstance(args, dict):
             return False
-        spec = specs[name][0] if isinstance(specs[name], (tuple, list)) else specs[name]
+        spec = _spec_entry(specs[name])[0]
         params = spec.get("parameters") or {}
         required = params.get("required") or []
         if any(k not in args for k in required):
@@ -1029,6 +1255,237 @@ def _schema_decode(query, specs):
     except Exception:
         return []
     return calls if _decoder_calls_complete(calls, specs) else []
+
+
+# -- decoder / planner fusion ------------------------------------------------
+# The decoder owns the call structure (which function, how many calls); the
+# planner owns the values it bound from the sentence.  Fusing them is only
+# safe when the decoder's call can be checked against the schema and the
+# sentence, so every path below is behind BFCL_DECODER_FUSION and refuses to
+# override a planner call that fails a check.
+
+def _decoder_fusion_on():
+    """Whether the decoder's structure may be fused with the planner's values."""
+    return os.environ.get("BFCL_DECODER_FUSION", "0").strip().lower() in (
+        "1", "true", "yes", "on")
+
+
+#: Categories whose answer is one call but whose catalogue is large: the
+#: decoder's structure is worth comparing with the planner's choice there.
+#: ``simple`` is deliberately absent - its top-1 shortlist is the measured
+#: default and fusion would only add a second opinion.
+_FUSION_CATEGORIES = ("multiple",)
+
+
+def _fusion_category(category):
+    return any(part in category for part in _FUSION_CATEGORIES)
+
+
+def _decoder_min_confidence():
+    try:
+        return float(os.environ.get("BFCL_DECODER_MIN_CONFIDENCE", "0.5"))
+    except ValueError:
+        return 0.5
+
+
+class _DecoderCallView:
+    """One decoded call, read through a single adapter.
+
+    The decoder currently emits ``{function_name: {argument: value}}``.  A
+    later API may emit an index token into the offered tool list, a
+    ``(name, args)`` pair, or an envelope with explicit keys.  Every name and
+    index access in this file goes through this view, so the fusion code
+    keeps working when the decoder's spelling changes: only ``_read`` has to
+    learn the new shape.
+    """
+
+    _NAME_KEYS = ("name", "function", "tool", "function_name")
+    _ARG_KEYS = ("arguments", "args", "parameters", "params")
+    _INDEX_KEYS = ("index", "tool_index", "function_index")
+    _CONFIDENCE_KEYS = ("confidence", "score", "probability", "logprob")
+
+    def __init__(self, call, specs=None):
+        self.raw = call
+        self.name = None
+        self.args = {}
+        self.index = None
+        self.confidence = None
+        self._read(call, specs)
+
+    def _read(self, call, specs):
+        if isinstance(call, (tuple, list)) and len(call) >= 2:
+            self.name = str(call[0])
+            self.args = dict(call[1]) if isinstance(call[1], dict) else {}
+            return
+        if not isinstance(call, dict):
+            return
+        for key in self._INDEX_KEYS:
+            if key in call:
+                try:
+                    self.index = int(call[key])
+                except (TypeError, ValueError):
+                    self.index = None
+                break
+        for key in self._CONFIDENCE_KEYS:
+            if key in call:
+                try:
+                    self.confidence = float(call[key])
+                except (TypeError, ValueError):
+                    pass
+                break
+        for key in self._NAME_KEYS:
+            if call.get(key):
+                self.name = str(call[key])
+                break
+        for key in self._ARG_KEYS:
+            if isinstance(call.get(key), dict):
+                self.args = dict(call[key])
+                break
+        if self.name is None and len(call) == 1:
+            name, args = next(iter(call.items()))
+            if isinstance(args, dict):
+                self.name, self.args = name, dict(args)
+        if self.name is None and self.index is not None and specs:
+            offered = list(specs)
+            if 0 <= self.index < len(offered):
+                self.name = offered[self.index]
+
+    def __repr__(self):
+        return "_DecoderCallView(name=%r, args=%r, index=%r)" % (
+            self.name, self.args, self.index)
+
+
+def _value_grounded(value, query):
+    """Whether the request itself states this value (case/punctuation tolerant)."""
+    text = str(query or "")
+    low = text.lower()
+    if isinstance(value, bool):
+        return str(value).lower() in low or (
+            "yes" if value else "no") in low
+    if isinstance(value, (int, float)):
+        return re.search(r"(?<![\d.])%s(?![\d.])" % re.escape(str(value)),
+                         text) is not None
+    if isinstance(value, (list, tuple)):
+        return bool(value) and all(_value_grounded(v, text) for v in value)
+    if isinstance(value, dict):
+        return bool(value) and all(_value_grounded(v, text)
+                                   for v in value.values())
+    needle = str(value).strip().strip("'\"").lower()
+    if not needle:
+        return False
+    if needle in low:
+        return True
+    # punctuation-insensitive: "Boston MA" matches "Boston, MA"
+    norm = lambda s: re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()  # noqa: E731
+    return norm(needle) in norm(text)
+
+
+def _decoder_call_checks(view, query, specs):
+    """Schema, query-grounding and confidence checks for one decoded call.
+
+    The three checks are reported separately so a trace can say why a
+    decoder call was not fused.  Confidence falls back to a high-confidence
+    signal when the decoder exposes no score: the call is schema-complete and
+    every value it states appears in the request.
+    """
+    from core_py.call_plan import _value_fits_base
+
+    reasons = []
+    if not view.name or view.name not in specs:
+        return {"ok": False, "schema": False, "grounding": 0.0,
+                "confidence": 0.0, "reasons": ["unknown_function"]}
+    fn = _spec_entry(specs[view.name])[0]
+    params = fn.get("parameters") or {}
+    props = params.get("properties") or {}
+    required = [str(x) for x in (params.get("required") or [])]
+    args = view.args if isinstance(view.args, dict) else {}
+    for arg in args:
+        if arg not in props:
+            reasons.append("unknown_argument:%s" % arg)
+    missing = [arg for arg in required if arg not in args]
+    if missing:
+        reasons.append("missing_required:%s" % ",".join(missing))
+    for arg, value in args.items():
+        decl = props.get(arg) or {}
+        declared = str(decl.get("type") or "any").lower()
+        base = ("number" if declared in ("integer", "number", "float")
+                else "boolean" if declared == "boolean"
+                else "date" if declared == "date" else "value")
+        if not _value_fits_base(value, base, decl):
+            reasons.append("type_mismatch:%s" % arg)
+    values = list(args.values())
+    grounded = [v for v in values if _value_grounded(v, query)]
+    grounding = (len(grounded) / len(values)) if values else 1.0
+    if values and len(grounded) != len(values):
+        reasons.append("ungrounded_value")
+    confidence = view.confidence
+    if confidence is None:
+        confidence = 1.0 if not missing and grounding == 1.0 else 0.0
+    ok = (not reasons) and confidence >= _decoder_min_confidence()
+    return {"ok": ok,
+            "schema": not any(r.startswith(("unknown", "missing", "type"))
+                              for r in reasons),
+            "grounding": grounding, "confidence": confidence,
+            "reasons": reasons}
+
+
+def _fuse_decoder_with_planner(planned, decoded, query, specs, category):
+    """Structure from the decoder, values from the planner - only when checked.
+
+    Returns the planner's calls unchanged when fusion is off, the category is
+    not a fusion category, no decoded call passes the checks, or the fused
+    call would still lose a schema-required argument.  A caller can therefore
+    run this unconditionally: refusal is the planner's own answer.
+
+    A planner value always wins over the decoder's for the same argument; the
+    decoder fills only arguments the planner left empty and only with values
+    the request states.
+    """
+    if not _decoder_fusion_on() or not _fusion_category(category):
+        return planned
+    checked = []
+    for call in decoded or ():
+        view = _DecoderCallView(call, specs)
+        evidence = _decoder_call_checks(view, query, specs)
+        if evidence["ok"]:
+            checked.append((view, evidence))
+    if not checked:
+        return planned
+    checked.sort(key=lambda ve: (-ve[1]["confidence"],
+                                 ve[0].index if ve[0].index is not None
+                                 else 0))
+    planner_by_name = {}
+    for call in planned or ():
+        name = next(iter(call), None)
+        if name:
+            planner_by_name.setdefault(name, []).append(call[name])
+    fused = []
+    for view, _evidence in checked:
+        binder_args = {}
+        if planner_by_name.get(view.name):
+            # the planner chose the same function: its values are the binder's
+            binder_args = dict(planner_by_name[view.name][0])
+        elif len(planned or ()) == 1:
+            # the planner chose another function: carry over only the values
+            # whose names this schema also declares
+            other = planned[0]
+            name0 = next(iter(other), None)
+            if name0:
+                props = ((_spec_entry(specs.get(view.name))[0].get(
+                    "parameters") or {}).get("properties") or {})
+                binder_args = {k: v for k, v in other[name0].items()
+                               if k in props}
+        args = dict(binder_args)
+        for arg, value in view.args.items():
+            if arg in args:
+                continue
+            if _value_grounded(value, query):
+                args[arg] = value
+        call = {view.name: args}
+        if _missing_required([call], specs):
+            continue
+        fused.append(call)
+    return fused or planned
 
 
 def _fill_missing_with_argument_head(query, raw_calls, specs):
@@ -1074,7 +1531,8 @@ def _ptrmem_store(query, specs):
     argument names.  The expected answer (``possible``) is not part of it.
     """
     docs = [query]
-    for name, (spec, arg_map, _dropped) in specs.items():
+    for name in specs:
+        spec, arg_map, _dropped = _spec_entry(specs[name])
         docs.append(str(name))
         docs.append(str(spec.get("description") or ""))
         params = spec.get("parameters")
@@ -1152,24 +1610,53 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             ctl = _bf.tool_ctl.ToolCtl(
                 user="bfcl-official",
                 data=os.path.join(WORK, "instances", category, str(idx)),
-                registry={"tools": [v[0] for v in specs.values()]})
+                registry={"tools": [_spec_entry(v)[0]
+                                     for v in specs.values()]})
             result, raw_calls = None, []
             decoded = []
+            fuse_decoder = (_decoder_fusion_on()
+                            and _fusion_category(category)
+                            and not _is_irrelevance(category)
+                            and not _is_relevance(category))
             if _schema_call_decoder_on() \
-                    and _schema_call_decoder_mode() != "fallback" \
+                    and (fuse_decoder
+                         or _schema_call_decoder_mode() != "fallback") \
                     and not _is_irrelevance(category) \
                     and not _is_relevance(category):
                 decoded = _schema_decode(query, specs)
-            if decoded:
+            planned = None
+            if decoded and fuse_decoder:
+                # Structure from the decoder, values from the binder.  The
+                # fusion refuses (returns the planner calls) unless the
+                # decoder call passes the schema, grounding and confidence
+                # checks, so a bad decode can never override the planner.
+                planned = planned_calls(ctl, query, specs, pair=False)
+                fused = _fuse_decoder_with_planner(
+                    planned, decoded, query, specs, category)
+                if fused != planned:
+                    raw_calls = fused
+                    result = {"status": "fused"}
+            if raw_calls:
+                pass
+            elif decoded and not fuse_decoder:
                 raw_calls = decoded
                 result = {"status": "decoded"}
             elif _is_irrelevance(category) or _is_relevance(category):
                 result = ctl.handle(query)
                 raw_calls = calls_from_result(result, specs)
             else:
-                raw_calls = planned_calls(
-                    ctl, query, specs,
-                    pair=("parallel" in category))
+                if planned is None:
+                    planned = planned_calls(
+                        ctl, query, specs,
+                        pair=("parallel" in category))
+                raw_calls = planned
+                if not _call_count_policy(
+                        category, query, raw_calls)["collapse"] \
+                        and "parallel" in category:
+                    # A parallel request states a multiset: a coordinated
+                    # list is one call per item, never one call holding it.
+                    raw_calls = _expand_parallel_calls(
+                        raw_calls, query, specs)
                 if _call_fusion_on() and _expects_one_call(category):
                     # One request, several partial calls: the fragments are
                     # one call (union of arguments, grounded value wins).
@@ -1183,8 +1670,8 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 # and let the turn decide again.  Only the top candidate is
                 # tried, so this stays a lookup step and not a sweep.
                 from core_py.schema_surface import bounded_shortlist
-                short = bounded_shortlist(query, [v[0] for v in specs.values()],
-                                              k=1)
+                short = bounded_shortlist(
+                    query, [_spec_entry(v)[0] for v in specs.values()], k=1)
                 if short["candidates"]:
                     hint = short["candidates"][0]
                     result = ctl.handle("%s (using %s)" % (query, hint))
@@ -1201,7 +1688,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 if missing:
                     from core_py.schema_surface import bounded_shortlist
                     short = bounded_shortlist(
-                        query, [v[0] for v in specs.values()], k=1)
+                        query, [_spec_entry(v)[0] for v in specs.values()], k=1)
                     tried = {name for call in raw_calls for name in call}
                     if short["candidates"] \
                             and short["candidates"][0] not in tried:
@@ -1231,8 +1718,15 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                     and (not raw_calls or _missing_required(raw_calls, specs)):
                 decoded = _schema_decode(query, specs)
                 if decoded:
-                    raw_calls = decoded
-                    result = {"status": "decoded"}
+                    if fuse_decoder:
+                        fused = _fuse_decoder_with_planner(
+                            raw_calls, decoded, query, specs, category)
+                        if fused != raw_calls:
+                            raw_calls = fused
+                            result = {"status": "fused"}
+                    else:
+                        raw_calls = decoded
+                        result = {"status": "decoded"}
             if raw_calls and PM.enabled("REBAR_BFCL_PTRMEM"):
                 raw_calls, ptrmeta = _apply_ptrmem_calls(
                     raw_calls, query, specs)
@@ -1250,7 +1744,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 calls = []
                 for call in raw_calls:
                     (name, args), = call.items()
-                    spec = specs[name][0]
+                    spec = _spec_entry(specs[name])[0]
                     calls.append(render_call(name, args, spec, language))
                 check = ast_checker(inst["function"], calls,
                                     possible.get(inst["id"], []), language,
