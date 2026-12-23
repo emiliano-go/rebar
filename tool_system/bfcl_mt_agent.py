@@ -2231,21 +2231,19 @@ class MultiTurnAgent:
         # generic description overlap), never by catalogue order
         ranked.sort(key=lambda row: (-row[0], -row[1]))
         self.last_ranked = [(round(sc, 2), m.name) for sc, _p, m in ranked[:6]]
-        selected = (self._selected_method(clause, ranked)
-                    if _method_select_on() else None)
         if not ranked:
-            return selected
+            return None
         best_score, _phrase, best = ranked[0]
         if best_score < 3.0:
-            return selected
-        if selected is not None and len(ranked) > 1:
-            # only break a close call, and only between the hand matcher's
-            # own top candidates: the selector never introduces a method the
-            # rule-based ranking rejected outright
-            margin = ranked[0][0] - ranked[1][0]
-            top = {method.name for _score, _phrase, method in ranked[:3]}
-            if margin < 2.0 and selected.name in top:
-                return selected
+            return None
+        # The selector is not allowed to choose here.  Measured on the full
+        # 800-row multi-turn set (REBAR_METHOD_SELECT=1): 41/800 with the
+        # original override policy against 52/800 with the selector off, and
+        # even a tie-only policy scored 49/800 - one episode, repeated across
+        # three categories, where the selector's pick cost the run.  Its
+        # top-1 is 22-27% against the matcher's 26-33% while its recall is
+        # better, so it is a candidate generator, not the final choice.
+        # _selected_method stays as the tested hook for that use.
         return best
 
     def _selected_method(self, clause, ranked):
