@@ -212,6 +212,10 @@ The author's committed-checkpoint numbers were 63.50/50.50/21.27; this
 reproduction gives 64.00/51.00/21.18 (same checkpoint, same config, small
 run-to-run differences in the harness shortlist path).  The fixed planner
 improves all three over the previous multi-span checkpoint and over baseline.
+The 65.25 and 51.50 were re-run after the last code change and reproduced
+exactly.  Tuning the thresholds on the Savant slice (`call=0.6, presence=0.3`,
+which looked best there) gave 64.50 on simple - worse - so the default
+0.5/0.5 is kept and the sweep result is treated as slice noise.
 
 ## E4 What genuinely works
 
@@ -247,7 +251,8 @@ improves all three over the previous multi-span checkpoint and over baseline.
 ## E6 Next experiments (cheap to expensive)
 
 1. Threshold sweep on held-out: `call=0.6, presence=0.3` gave call_em 16.5%
-   and args 20.0% (vs 14.0/20.7 at 0.5/0.5); verify on a larger slice.
+   and args 20.0% (vs 14.0/20.7 at 0.5/0.5), but on official simple it scored
+   64.50 vs 65.25: tried and rejected, the Savant slice does not transfer.
 2. Retrain with the full BFCL guard (5467 rows) and compare honestly.
 3. Condition the action decoder on span representations; then re-measure with
    action decode on/off.
