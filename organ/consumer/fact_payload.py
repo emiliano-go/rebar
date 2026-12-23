@@ -15,7 +15,15 @@ import base64
 import bz2
 
 MAGIC = "RBZ1:"
-_CODEC = "b"          # bz2
+
+
+def _codec():
+    """Brotli when it is installed (the best measured ratio), else bz2."""
+    try:
+        import brotli  # noqa: F401
+        return "r"
+    except ImportError:
+        return "b"
 
 
 def encode(lines, cap=None):
@@ -41,8 +49,13 @@ def encode(lines, cap=None):
 
 def _encode(lines):
     raw = "\n".join(lines).encode("utf-8")
-    return MAGIC + _CODEC + base64.b85encode(bz2.compress(raw, 9)).decode(
-        "ascii")
+    tag = _codec()
+    if tag == "r":
+        import brotli
+        comp = brotli.compress(raw, quality=11)
+    else:
+        comp = bz2.compress(raw, 9)
+    return MAGIC + tag + base64.b85encode(comp).decode("ascii")
 
 
 def decode(text):
@@ -51,8 +64,12 @@ def decode(text):
     if not text.startswith(MAGIC) or len(text) <= len(MAGIC):
         return text
     blob = base64.b85decode(text[len(MAGIC) + 1:].encode("ascii"))
-    if text[len(MAGIC)] == "b":
+    tag = text[len(MAGIC)]
+    if tag == "b":
         return bz2.decompress(blob).decode("utf-8")
+    if tag == "r":
+        import brotli
+        return brotli.decompress(blob).decode("utf-8")
     return text
 
 
