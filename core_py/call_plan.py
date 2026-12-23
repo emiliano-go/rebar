@@ -644,13 +644,29 @@ def numeric_runs(text):
     return out
 
 
+#: Words that are a figure's unit rather than the next field's label.  A
+#: bare word after a figure is often an argument name ("$15000, long term
+#: gains"), and merging two figures by it would fuse different fields.
+_UNIT_WORDS = frozenset("""
+m km cm mm mi kg g lb lbs ft feet foot inch inches yard yards mile miles
+meter meters metre metres second seconds sec minute minutes min hour hours
+day days week weeks month months year years dollar dollars usd eur percent
+degree degrees celsius fahrenheit kelvin mph kmh sq square cubic liter
+liters litre litres ml oz ounce ounces ton tons pound pounds stone gram
+grams kilogram kilograms watt watts kw hz mb gb kb tb cal calorie calories
+kcal
+""".split())
+
+
 def _trailing_unit(text, end):
     """The unit word a figure is followed by, when it names one."""
     m = re.match(r"\s*([A-Za-z%]+)", (text or "")[end:])
     if not m:
         return ""
     word = m.group(1).lower()
-    return "" if word in _UNIT_STOP else word
+    if word in _UNIT_STOP:
+        return ""
+    return word if word in _UNIT_WORDS or len(word) <= 2 else ""
 
 
 def occurrence_groups(text):
@@ -1047,14 +1063,18 @@ def _anchored_items(text, anchors, cap=8):
     return best[1] if best else []
 
 
-def _typed_list(got, held, text):
+def _typed_list(got, held, text, repeat=False):
     """The typed spans one argument takes, one reading per held value.
 
     With values already bound, a span is only kept when it reads one of
     them (exactly, or as a longer/shorter spelling of the same name): a
-    typed span nobody bound is a different argument's value.  Without bound
-    values the tight spans win - a long span containing another candidate
-    is a union of them, not one value.
+    typed span nobody bound is a different argument's value.  ``repeat``
+    relaxes that for a request that states one call several times: when
+    every bound value is among the spans, the longer span list is the
+    argument's stated list ("in 'New York' and from 'San Francisco'").  A
+    field the sentence names several times is repeated, not corrected.
+    Without bound values the tight spans win - a long span containing
+    another candidate is a union of them, not one value.
     """
     if held:
         picks = []
@@ -1074,6 +1094,12 @@ def _typed_list(got, held, text):
                     best = (key, cand)
             if best:
                 picks.append(best[1])
+        if repeat and len(got) > len(held) and all(
+                any(_same_value(h, g) for g in got) for h in held):
+            # a request stated several times may name one argument several
+            # times: every bound value is exactly in the span list, so the
+            # longer list is the argument's stated list
+            return got
         got = _ordered_values(picks, text)
         return got if len(got) >= 2 else []
     kept = []
@@ -1109,6 +1135,33 @@ def _plausible(values, held):
                for v in values for h in held)
 
 
+_DESCRIBED = re.compile(
+    r"(?:can be|possible values?|allowed values?|one of|either|e\.g\.|"
+    r"such as|options?)\s*:?\s*([^.;)]{2,120})", re.I)
+
+
+def _described_values(description, text):
+    """Values an argument's own description enumerates and the text states.
+
+    BFCL schemas often close a field in prose ("It can be length, width or
+    diagonal", "E.g. Painting, Sculpture"): the stated members of that set
+    are the field's values when the sentence names them.
+    """
+    if not description or not text:
+        return []
+    out = []
+    for m in _DESCRIBED.finditer(str(description)):
+        chunk = re.split(r"\b(?:default|if|when|and returns)\b", m.group(1),
+                         maxsplit=1, flags=re.I)[0]
+        for atom in re.split(r",\s*|\s+or\s+|\s*/\s*|\s+and\s+", chunk):
+            atom = atom.strip(" '\"().")
+            if not atom or len(atom.split()) > 4:
+                continue
+            if re.search(r"(?<!\w)%s(?!\w)" % re.escape(atom), text, re.I):
+                out.append(atom)
+    return _ordered_values(out, text)
+
+
 def _claim_groups(groups, fields, held):
     """Assign each figure group to the one field that can hold all of it.
 
@@ -1140,7 +1193,7 @@ def _claim_groups(groups, fields, held):
 
 
 def rebuild_call_sets(calls, text, fields, typed=None, meta=None, types=None,
-                      enums=None):
+                      enums=None, repeat=False):
     """Re-pair a repeated request's calls from the values the text states.
 
     ``calls`` are the engine's records of one function, ``fields`` the
@@ -1214,6 +1267,11 @@ def rebuild_call_sets(calls, text, fields, typed=None, meta=None, types=None,
     collected = {}
     for group in groups:
         start_pos, end_pos = group["spans"][0][0], group["spans"][-1][1]
+        before = (text or "")[:start_pos].rstrip()
+        if before and before[-1] in "^/*":
+            # an exponent or a denominator ("m/s^2", "x^2") is part of an
+            # expression, not an argument set of its own
+            continue
         ranked = sorted(
             (min(abs(pos - start_pos), abs(pos - end_pos)), field, pos)
             for field, hits in spots.items() for pos in hits)
@@ -1265,6 +1323,15 @@ def rebuild_call_sets(calls, text, fields, typed=None, meta=None, types=None,
             lists.setdefault(field, stated)
 
     # 4. typed spans: place-city for a city, money for an amount, ...
+    # 3b. values enumerated by the argument's own description ("can be
+    #     length, width or diagonal") that the sentence states
+    for field in fields:
+        if field in lists or held[field]:
+            continue
+        got = _described_values(meta.get(field, ""), text)
+        if len(got) >= 2:
+            lists[field] = got
+
     for field in fields:
         if field in lists or not typed:
             continue
@@ -1298,7 +1365,7 @@ def rebuild_call_sets(calls, text, fields, typed=None, meta=None, types=None,
             if all(not isinstance(g, list) for g in got):
                 got = [[g] for g in got]
         else:
-            got = _typed_list(got, held[field], text)
+            got = _typed_list(got, held[field], text, repeat=repeat)
         if len(got) >= 2 and (
                 len(got) > len(held[field])
                 or any(not any(_same_value(v, g) for g in got)
