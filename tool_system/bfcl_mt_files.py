@@ -6,6 +6,8 @@ live tree, change into the directory that holds it, and only then call the
 verb.  Directory creation, renames and moves become ordinary steps in front
 of the target call instead of special cases in the caller.
 """
+import re
+
 from bfcl_mt_agent import Call, Unresolved, quoted_literals, numbers
 
 _FILEISH = (".txt", ".pdf", ".md", ".csv", ".json", ".log", ".doc", ".docx",
@@ -410,8 +412,18 @@ def _plan_diff(agent, inst, method, clause):
     return calls
 
 
+#: Retention words: the sentence asks for a copy even when its verb is the
+#: move family ("transfer a duplicate", "replicate it", "make sure it remains
+#: in its current spot").  The verb is the surface; the retention is intent.
+_KEEP_ORIGINAL = re.compile(
+    r"\b(?:duplicate|replicate|copy|clone|back ?up|remains? (?:available|"
+    r"in|there)|keep (?:the|it|a copy)|also available|still available|"
+    r"current spot)\b", re.I)
+
+
 def _plan_mv(agent, inst, method, clause):
-    return _transfer(agent, inst, method, clause, "mv")
+    return _transfer(agent, inst, method, clause,
+                     "cp" if _KEEP_ORIGINAL.search(str(clause or "")) else "mv")
 
 
 def _plan_cp(agent, inst, method, clause):

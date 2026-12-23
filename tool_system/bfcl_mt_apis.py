@@ -149,6 +149,8 @@ def _veh_releaseBrakePedal(agent, inst, method, clause, low):
 
 
 def _veh_fillFuelTank(agent, inst, method, clause, low):
+    current = float(getattr(inst, "fuelLevel", 0.0))
+    capacity = 50.0  # the mock API's MAX_FUEL_LEVEL
     target = None
     m = re.search(r"(?:to|end with|up to|total of|reach)\s*(\d+(?:\.\d+)?)"
                   r"\s*(?:gallons?|gal)?", low)
@@ -161,9 +163,29 @@ def _veh_fillFuelTank(agent, inst, method, clause, low):
     if target is not None:
         # compute the difference from live state, through the API's own
         # gauge so the observation is the one an operator would see
-        current = float(getattr(inst, "fuelLevel", 0.0))
         return [Call("displayCarStatus", {"option": "fuel"}),
                 Call("fillFuelTank", {"fuelAmount": round(target - current, 2)})]
+    # A quantity that is not written in the sentence is read from state:
+    # "fill it up" is capacity minus what is there, "twice its size" is one
+    # more tank of the current level, and "enough to reach X" is the trip's
+    # distance over the mileage, minus what is already in the tank.
+    if re.search(r"\btwice\b|\bdouble\b", low):
+        return [Call("fillFuelTank", {"fuelAmount": round(current, 2)})]
+    if re.search(r"\bfull\b|\bcompletely\b|\btop ?up\b|\bfill (?:it|the tank|"
+                 r"up)\b", low) and amount is None:
+        return [Call("fillFuelTank",
+                     {"fuelAmount": round(capacity - current, 2)})]
+    if re.search(r"\breach\b|\bget there\b|\bstranded\b", low):
+        distance = agent.facts.get("distance", "total_distance",
+                                   "estimated_distance", "mileage")
+        try:
+            need = float(distance) / 20.0 - current
+        except (TypeError, ValueError):
+            need = None
+        if need is not None and need > 0:
+            if re.search(r"\binteger\b|\bwhole\b|\bround", low):
+                need = float(__import__("math").ceil(need))
+            return [Call("fillFuelTank", {"fuelAmount": round(need, 2)})]
     if amount is None:
         return Unresolved(clause, "no_amount", method)
     if re.search(r"\bfill\b|\badd\b", low):
@@ -257,7 +279,7 @@ def _veh_liter_to_gallon(agent, inst, method, clause, low):
 
 
 def _veh_get_zipcode_based_on_city(agent, inst, method, clause, low):
-    places = _places(clause)
+    places = agent._cities_in(clause) or _places(clause)
     if not places:
         return Unresolved(clause, "no_city", method)
     return [Call("get_zipcode_based_on_city", {"city": places[0]})]
@@ -267,6 +289,10 @@ def _veh_estimate_drive_feasibility_by_mileage(agent, inst, method, clause,
                                               low):
     distance = _num(clause)
     if distance is None:
+        # the trip is the one the conversation just measured
+        distance = agent.facts.get("distance", "total_distance",
+                                   "estimated_distance")
+    if distance is None:
         return Unresolved(clause, "no_distance", method)
     return [Call("estimate_drive_feasibility_by_mileage",
                  {"distance": float(distance)})]
@@ -274,7 +300,8 @@ def _veh_estimate_drive_feasibility_by_mileage(agent, inst, method, clause,
 
 def _veh_estimate_distance(agent, inst, method, clause, low):
     # the cities may be named in an earlier sentence of the same turn
-    places = _places(agent.turn_text or clause) or _places(clause)
+    full = agent.turn_text or clause
+    places = agent._cities_in(full) or _places(full) or _places(clause)
     if len(places) < 2:
         return Unresolved(clause, "need_two_cities", method)
     a, b = places[0], places[1]
