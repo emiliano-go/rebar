@@ -231,6 +231,10 @@ def load_bfcl_split(
         instances_path = os.path.join(bfcl_dir, "BFCL_v4_%s.json" % split)
     answers_path = os.path.join(bfcl_dir, "possible_answer",
                                 "BFCL_v4_%s.json" % split)
+    if not os.path.exists(answers_path):
+        # The v3 tree names the same accepted-answer file BFCL_v3_*.
+        answers_path = os.path.join(bfcl_dir, "possible_answer",
+                                    "BFCL_v3_%s.json" % split)
     if split == "simple" and os.path.exists(
             os.path.join(bfcl_dir, "gold_simple.json")):
         answers_path = os.path.join(bfcl_dir, "gold_simple.json")

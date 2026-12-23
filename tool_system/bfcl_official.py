@@ -51,6 +51,12 @@ dependencies are stubbed)::
     <venv>/bin/pip install bfcl-eval==2025.6.11 --no-deps
     <venv>/bin/pip install numpy==1.26.4 mpmath
 
+Do not put the whole bfcl venv on ``PYTHONPATH`` when running under the torch
+venv: its ``numpy`` shadows the torch venv's and torch then fails to import
+(``No module named 'numpy.core._multiarray_umath'`` when the two interpreters
+differ).  Expose only ``bfcl_eval`` (and ``mpmath``) through a directory of
+symlinks instead.
+
 Usage::
 
     TMPDIR=<scratch> python tool_system/bfcl_official.py
@@ -263,7 +269,9 @@ def _schema_decode(query, specs):
     if _function_planner_on():
         try:
             calls = _function_planner().generate(query, specs)
-        except Exception:
+        except Exception as exc:  # a planner failure must not be silent
+            print("FUNCTION-PLANNER-ERROR %s: %s"
+                  % (type(exc).__name__, str(exc)[:200]), flush=True)
             return []
         # The planner speaks the offered tools' registry spelling; the
         # catalogue keys stay the original BFCL names.  One adapter resolves
