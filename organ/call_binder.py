@@ -119,8 +119,8 @@ _FIELD_FAMILY_WORDS = {
 #: figure (95): a probability or a rate is written as a percentage but stored
 #: as a fraction.
 _FRACTION_WORDS = {"probability", "confidence", "ratio", "fraction",
-                   "rate", "percentage", "percent", "level", "p_value",
-                   "significance", "alpha"}
+                   "percentage", "percent", "p_value", "significance",
+                   "alpha"}
 
 
 def unit_family(word):
@@ -152,6 +152,16 @@ def wants_fraction(field, anchor=""):
     words = set(re.findall(r"[a-z]+", (str(field) + " " +
                                       str(anchor)).lower().replace("_", " ")))
     return bool(words & _FRACTION_WORDS)
+
+
+def measure_system(meta):
+    """Whether a ``unit`` argument names a measurement system, not a unit.
+
+    A BMI call's ``unit`` is "metric" or "imperial"; the "cm" beside the
+    height is the height's unit, not this argument's value.
+    """
+    desc = str((meta or {}).get("description") or "").lower()
+    return bool(re.search(r"\bsystem\b|metric|imperial", desc))
 
 
 # ---------------------------------------------------------------------------
@@ -490,6 +500,9 @@ def affinity(field, base, anchor, meta, cand, tags=None):
         units = value_units(value)
         got = next(iter(units)) if len(units) == 1 else None
     want = fam
+    if want == "time" and cand.get("clock"):
+        # "5 pm" is a time even though it carries no unit word.
+        return 1.0
     if want and got:
         if want == got:
             return 1.0
@@ -499,15 +512,25 @@ def affinity(field, base, anchor, meta, cand, tags=None):
         return 0.0
     if "place" in tags:
         if kind in ("place", "place_city", "place_state", "address"):
-            return 1.0
-        if kind in ("unit", "temporal", "month", "number", "percent"):
+            conf = min(1.0, float(cand.get("score") or 0.0) / 3.0)
+            return 0.5 + 0.5 * conf
+        if kind in ("unit", "temporal", "month", "number", "percent") \
+                or re.fullmatch(r"[-+]?\d+(?:[.,]\d+)?",
+                                str(value).strip()):
+            # a figure is not a place, whatever span shape it came in
+            # ("67813" is also a quoted code span).
             return 0.0
     if kind in ("place", "address") and want in (None, "length"):
-        return 0.8 if want != "length" else 0.4
-    if "unit" in tags or str(field).lower().endswith("_unit") \
-            or str(field).lower() == "unit":
+        if "place" in tags:
+            return 1.0 if want != "length" else 0.4
+        if not tags:
+            return 0.5
+        return 0.2
+    if not measure_system(meta) and ("unit" in tags
+                               or str(field).lower().endswith("_unit")
+                               or str(field).lower() == "unit"):
         if kind == "unit":
-            return 1.0
+            return 0.9 if cand.get("for_number") is not None else 0.5
         if isinstance(value, str) and unit_family(value):
             return 0.8
         if isinstance(value, str) and re.match(r"^\d", value):
@@ -521,6 +544,12 @@ def affinity(field, base, anchor, meta, cand, tags=None):
         return 1.0
     if declared in ("object", "dict") and isinstance(value, dict):
         return 1.0
+    date_field = base == "date" or "date" in str(field).lower()
+    if date_field:
+        if kind in ("date", "temporal") and re.search(r"\d", str(value)):
+            return 1.0
+        if kind in ("month", "temporal"):
+            return 0.2
     if kind in ("temporal", "month") and "temporal" in tags:
         return 1.0
     if kind == "month" and "month" in str(field).lower():
@@ -584,10 +613,14 @@ def normalize_value(field, value, base, anchor="", meta=None):
         return value
     if str(field).lower().endswith("unit") or str(field).lower() == "unit":
         return _strip_number_prefix(value)
-    if base == "date" or "date" in str(field).lower():
-        return _iso_date(value) or value
     if declared in ("array", "list", "tuple"):
+        items = meta.get("items") or {}
         if isinstance(value, list):
+            if str(items.get("type")).lower() in ("array", "list") \
+                    and value and not isinstance(value[0], (list, dict)):
+                # the schema says array of arrays and the sentence stated a
+                # flat run: one inner array is the declared shape.
+                return [value]
             return value
         parsed = _parse_literal(value)
         if isinstance(parsed, list):
@@ -615,34 +648,32 @@ def _parse_literal(value):
             return None
 
 
-_MONTH_NUM = {m: i + 1 for i, m in enumerate(
-    ("january", "february", "march", "april", "may", "june", "july",
-     "august", "september", "october", "november", "december"))}
-
-
-def _iso_date(value):
-    """An ISO date for "December 13, 2019" / "13 December 2019" / 12/13/2019."""
-    s = str(value or "").strip()
-    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", s)
-    if m:
-        return m.group(0)
-    m = re.search(r"([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", s)
-    if m and m.group(1).lower() in _MONTH_NUM:
-        return "%s-%02d-%02d" % (m.group(3), _MONTH_NUM[m.group(1).lower()],
-                                int(m.group(2)))
-    m = re.search(r"(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})", s)
-    if m and m.group(2).lower() in _MONTH_NUM:
-        return "%s-%02d-%02d" % (m.group(3), _MONTH_NUM[m.group(2).lower()],
-                                int(m.group(1)))
-    return None
-
-
 # ---------------------------------------------------------------------------
 # the binder
 # ---------------------------------------------------------------------------
 
 def _key(c):
     return (str(c.get("value", "")).lower(), c.get("start"), c.get("end"))
+
+
+def _tkey(value):
+    """Identity of a value across surfaces: case and trailing punctuation."""
+    return re.sub(r"\W+$", "", str(value).strip().lower())
+
+
+def _date_field(field, base_of):
+    return (base_of or {}).get(field) == "date" or "date" in str(field).lower()
+
+
+def _looks_like_date(value):
+    """Whether a value already names a date (ISO, slash, month-day-year)."""
+    s = str(value or "").strip()
+    if not s or not re.search(r"\d", s):
+        return False
+    if re.search(r"\d{1,4}[-/.]\d{1,2}(?:[-/.]\d{1,4})?", s):
+        return True
+    return bool(re.search(r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov"
+                          r"|dec)[a-z]*\b", s, re.I))
 
 
 def _extends(current, best):
@@ -662,11 +693,12 @@ def _extends(current, best):
 
 
 def bind_fields(candidates, fields, accept, required=(), existing=None,
-                anchor_ok=None, compatible=None, strong=None, affinity_fn=None,
+                anchor_ok=None, compatible=None, strong=None,
+                strong_correct=None, affinity_fn=None,
                 base_of=None, anchor_of=None, meta_of=None, tags_of=None,
                 min_score=1.0, optional_min=2.0,
                 optional_requires_evidence=True, correct=True,
-                prune_optional=False):
+                prune_optional=False, grounded=None):
     """Bind typed spans to declared fields, reconciling an existing call.
 
     Filling follows the original contract: a field takes only an accepted
@@ -702,7 +734,7 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
     for f in fields or ():
         v = held.get(f)
         if v is not None:
-            taken.setdefault(str(v).strip().lower(), set()).add(f)
+            taken.setdefault(_tkey(v), set()).add(f)
 
     def aff(field, cand):
         if affinity_fn is not None:
@@ -730,8 +762,12 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
         return p
 
     def existing_aff(field, value):
+        if _date_field(field, base_of) and _looks_like_date(value):
+            # "01-01-2021" is a date even when the sentence words it
+            # differently: the argument's meaning is satisfied.
+            return 1.0
         a = aff(field, probe(value))
-        holders = taken.get(str(value).strip().lower(), set()) - {field}
+        holders = taken.get(_tkey(value), set()) - {field}
         if holders:
             # the same value in two arguments: one of them is a copy.  The
             # first argument keeps it (the sentence states values in order),
@@ -753,7 +789,7 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
         Swapped figures ("440Hz ... 5 seconds" bound as frequency=5,
         duration=440) qualify; an arbitrary second number does not.
         """
-        holders = taken.get(str(value).strip().lower(), set()) - {field}
+        holders = taken.get(_tkey(value), set()) - {field}
         if not holders:
             return False
         current = held.get(field)
@@ -763,6 +799,38 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
             if aff(other, probe(current)) < 0.8:
                 return True
         return False
+
+    def span_of(value):
+        """The span the sentence gives a stored value, or None."""
+        if value is None:
+            return None
+        p = probe(value)
+        s, e = p.get("start"), p.get("end")
+        if isinstance(s, int) and isinstance(e, int) and e > s:
+            return (s, e)
+        return None
+
+    def proximity(cand):
+        """How close a span is to the values this call already states.
+
+        A parallel request states each sub-call in one place: the city next
+        to its purchase amount, the weight next to its height.  Distance is
+        evidence, not proof, so it only breaks near-ties.
+        """
+        cs, ce = cand.get("start"), cand.get("end")
+        if not isinstance(cs, int) or not isinstance(ce, int):
+            return 0.0
+        best = 0.0
+        for other in fields or ():
+            if other == field:
+                continue
+            sp = span_of(held.get(other))
+            if not sp:
+                continue
+            s, e = sp
+            d = 0 if not (ce < s or e < cs) else min(abs(cs - e), abs(s - ce))
+            best = max(best, 1.0 / (1.0 + d / 20.0))
+        return best
 
     def prune_worthy(field, current):
         """Whether an existing optional figure is an invention to drop.
@@ -781,7 +849,7 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
         if anchor_ok is not None and anchor_ok(
                 field, {"start": 0, "end": 0, "value": current}):
             return False
-        if any(str(c.get("value")) == str(current) for c in cands):
+        if grounded is not None and grounded(current):
             # the sentence states this figure: it is grounded even when the
             # argument's own name is not repeated.
             return False
@@ -821,12 +889,20 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
             bonus = anchor_bonus(field, c)
             a = aff(field, c)
             return (kinds.index(c["kind"]) if c["kind"] in kinds else 99,
-                    -(float(c.get("score") or 0.0) + bonus + 4.0 * a),
+                    -(float(c.get("score") or 0.0) + bonus + 4.0 * a
+                      + 6.0 * proximity(c)),
                     c.get("start") or 0, c.get("end") or 0)
 
         pool.sort(key=rank)
         best = pool[0]
         if current is not None:
+            if ("unit" in (tags_of.get(field) or set())
+                    or str(field).lower().endswith("_unit")
+                    or str(field).lower() == "unit") \
+                    and value_units(current):
+                # "km/h" is a unit even though it is not one lexicon word:
+                # a stated unit is not replaced by a neighbouring one.
+                continue
             best_a = aff(field, best)
             cur_a = existing_aff(field, current)
             same_value = (str(current).strip()
@@ -837,22 +913,40 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
                              == best["value"].strip().lower()
                              and current != best["value"])
             unit_evidence = (base_of.get(field) == "number"
-                             and best_a >= 0.9 and cur_a < 0.5)
+                             and best_a >= 0.9 and cur_a < 0.5
+                             and any(str(c.get("value")) == str(current)
+                                     for c in cands))
             percent_evidence = (
                 best.get("kind") == "percent"
                 and wants_fraction(field, anchor_of.get(field, "")))
+            strict = strong_correct if strong_correct is not None else strong
             strong_evidence = bool(
-                strong is not None and strong(best)
+                strict is not None and strict(best)
                 and not _extends(current, best)
-                and not any(strong(c) for c in cands
+                and not any(strict(c) for c in cands
                             if str(c.get("value")).strip().lower()
                             == str(current).strip().lower()))
+            cur_span = span_of(current)
+            prox_best = proximity(best)
+            prox_cur = proximity({"start": cur_span[0], "end": cur_span[1]}) \
+                if cur_span else 0.0
+            prox_evidence = (cur_span is not None
+                             and prox_best - prox_cur >= 0.2
+                             and aff(field, best) >= 0.6
+                             and (existing_aff(field, current) < 0.8
+                                  or prox_best - prox_cur >= 0.4))
+            cur_grounded = any(str(c.get("value")) == str(current)
+                               for c in cands)
+            margin_ok = (best_a - cur_a >= 0.6
+                         and not _extends(current, best)
+                         and (cur_grounded
+                              or base_of.get(field) != "number"))
             if correct and not same_value and (
-                    same_spelling or
-                    (best_a - cur_a >= 0.6 and not _extends(current, best)) or
+                    same_spelling or margin_ok or prox_evidence or
                     unit_evidence or percent_evidence or strong_evidence):
                 why = ("source_spelling" if same_spelling else
                        "unit_match" if unit_evidence else
+                       "proximity" if prox_evidence else
                        "percent_match" if percent_evidence else
                        "strong_span" if strong_evidence else
                        "typed_evidence")
@@ -862,9 +956,8 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
                 bindings[field] = best
                 used.add(_key(best))
                 held[field] = best.get("value")
-                taken.get(str(current).strip().lower(), set()).discard(field)
-                taken.setdefault(str(best.get("value")).strip().lower(),
-                                 set()).add(field)
+                taken.get(_tkey(current), set()).discard(field)
+                taken.setdefault(_tkey(best.get("value")), set()).add(field)
             else:
                 if prune_worthy(field, current):
                     pruned.append({"field": field, "value": current,
@@ -895,8 +988,7 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
         bindings[field] = best
         used.add(_key(best))
         held[field] = best.get("value")
-        taken.setdefault(str(best.get("value")).strip().lower(),
-                         set()).add(field)
+        taken.setdefault(_tkey(best.get("value")), set()).add(field)
 
     # a value that is already right in meaning but wrong in surface is
     # normalized even when no span competes with it.
