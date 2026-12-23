@@ -15,6 +15,7 @@ empty, so it can add an argument but never rewrite one. The lexicons are
 general English and schema vocabulary (media nouns, venue heads, weekdays,
 weather words, state names); nothing here is specific to one benchmark.
 """
+import os
 import re
 
 from core_py.shared import (NUM_WORDS, WEEKDAY_NAMES, CREATE_VERBS,
@@ -24,7 +25,12 @@ from core_py.extraction_values import (_WORD_NUM_START, _cap_spans,
                                        _unit_factor, word_number)
 from core_py.call_plan import (TYPED_BINDER_ENV,
                                _value_fits_base as _base_value_fits,
-                               bind_candidates, typed_binder_on)
+                               typed_binder_on)
+from organ.call_binder import (EXTRA_READERS, UNIT_FAMILIES,
+                               affinity as _field_affinity, bind_fields,
+                               unit_family as _unit_family,
+                               wants_fraction as _wants_fraction,
+                               _scaled_number)
 
 
 # A figure the sentence writes with its unit ("10cm", "5 Tesla", "3 meters")
@@ -154,6 +160,11 @@ _WD_RE = "|".join(WEEKDAY_NAMES)
 _HOUR_WORD_RE = ("zero|one|two|three|four|five|six|seven|eight|nine|ten"
                  "|eleven|twelve")
 
+#: Every unit word the binder knows, longest first (regex alternation).
+_UNIT_WORD_ALT = "|".join(sorted(
+    {w for words in UNIT_FAMILIES.values() for w in words},
+    key=len, reverse=True))
+
 
 def _number_at(s, start):
     """(value, end) for a written or digit number at s[start:], or None."""
@@ -232,9 +243,12 @@ def _title_spans(text):
             continue
         v = " ".join(words)
         low = v.lower()
+        if all(len(w) <= 1 or w.lower() in _NAME_TRAIL for w in words):
+            continue
         if len(words) == 1 and (low in DATE_WORDS or low in _MONTHS
                                or low in MEDIA_HEADS or low in VENUE_HEADS
-                               or low in WEATHER_WORDS or low in NUM_WORDS):
+                               or low in WEATHER_WORDS or low in NUM_WORDS
+                               or _unit_family(low)):
             continue
         before = text[:s].lower().rstrip()
         cue = 1.0 if re.search(
@@ -263,6 +277,31 @@ _NAME_CONNECT = {"of", "in", "the", "and", "at", "de", "van", "der", "da",
                  "du", "la", "le", "for", "on", "to", "a", "an", "by",
                  "from"}
 _LOCATIVE = {"at", "in", "on", "from", "by", "for", "to"}
+
+#: Sentence machinery that a capitalized run can swallow: a leading pronoun
+#: or verb ("I'm at London"), a trailing clause starter ("Riga, Latvia, Can").
+_NAME_LEAD = {w.lower() for w in _TITLE_LEAD} | {
+    "i", "i'm", "im", "we", "you", "they", "it", "at", "in", "on", "from",
+    "for", "to", "by", "with", "of",
+}
+_NAME_TRAIL = _NAME_LEAD | {
+    "and", "or", "but", "so", "then", "also", "if", "that", "this", "these",
+    "those", "is", "are", "was", "were", "do", "does", "did", "has", "have",
+    "had", "will", "would", "should", "can", "could", "please", "here",
+    "there", "using", "use",
+}
+
+
+def _trim_name(value, lead=True, trail=True):
+    """Drop clause machinery from the ends of a capitalized name run."""
+    words = str(value or "").split()
+    if lead:
+        while len(words) > 1 and words[0].lower().strip(",.") in _NAME_LEAD:
+            words.pop(0)
+    if trail:
+        while len(words) > 1 and words[-1].lower().strip(",.") in _NAME_TRAIL:
+            words.pop()
+    return " ".join(words)
 
 
 def _name_runs(text):
@@ -316,9 +355,13 @@ def _name_runs(text):
                     continue
                 break
             break
-        v = " ".join(words)
-        if not (len(words) == 1 and s == 0):
-            out.append((v, s, end))
+        v = _trim_name(" ".join(words))
+        if not v:
+            i = j
+            continue
+        start = s + text[s:end].find(v) if v in text[s:end] else s
+        if not (len(words) == 1 and start == 0):
+            out.append((v, start, start + len(v)))
         i = j
     # longest first so a contained piece is dropped
     out.sort(key=lambda x: -(x[2] - x[1]))
@@ -673,7 +716,23 @@ def _place_spans(text):
                     r"[\s,]*(?:and|&)?[\s,]*", gap, re.I):
                 break
             v = v.strip(" .,;:!?")
-            if not v:
+            v = _trim_name(v, lead=False).strip(" .,;:!?")
+            # "New York, NY in December": the place ends where a temporal
+            # phrase begins, and the month is its own span.
+            # "Hyderabad in Fahrenheit" is the same shape with a unit.
+            v = re.split(
+                r"\s+(?:in|on|at)\s+(?=(?:%s|%s|\d|%s))"
+                % (_MONTH_RE, _WD_RE,
+                   _UNIT_WORD_ALT),
+                v, maxsplit=1, flags=re.I)[0]
+            if not v or v.split()[0].lower() in _NAME_LEAD:
+                continue
+            words = [w.lower().strip(".,") for w in v.split()]
+            if words and all(w in _MONTHS or w in DATE_WORDS
+                             or w in WEEKDAY_NAMES or _unit_family(w)
+                             for w in words):
+                # a date or a unit is not a place: "in December",
+                # "in Celsius" name a time and a scale.
                 continue
             if any(ps <= m.end() + s
                    and m.end() + s + len(v) <= pe for ps, pe in paired):
@@ -1013,6 +1072,7 @@ def _range_spans(text):
                     m.end(1), 3.0))
         out.append(("range_to", _clean(m.group(2)), m.start(2),
                     m.end(2), 3.0))
+        out.extend(_range_pair(m.group(1), m.group(2), m.start(0), m.end(0)))
     for m in re.finditer(
             r"\bbetween\s+([^,;.!?\n]{1,60}?)\s+and\s+([^,;.!?\n]{1,60})",
             text, re.I):
@@ -1020,6 +1080,39 @@ def _range_spans(text):
                     m.end(1), 3.0))
         out.append(("range_to", _clean(m.group(2)), m.start(2),
                     m.end(2), 3.0))
+        out.extend(_range_pair(m.group(1), m.group(2), m.start(0), m.end(0)))
+    for m in re.finditer(
+            r"\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*([kKmMbB])?\s*"
+            r"(?:to|and|-|–)\s*"
+            r"\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*([kKmMbB])?", text):
+        lo = _scaled_number(m.group(1), m.group(2))
+        hi = _scaled_number(m.group(3), m.group(4))
+        if lo is not None and hi is not None:
+            out.append(("range_list", [lo, hi], m.start(), m.end(), 4.0))
+            out.append(("range_obj", {"min": lo, "max": hi}, m.start(),
+                        m.end(), 4.0))
+    return out
+
+
+def _range_pair(left, right, start, end):
+    """A numeric range as a list and as a min/max object.
+
+    "from x=1 to x=3" states the ends of an interval: an array argument wants
+    [1, 3] and an object argument wants {"min": 1, "max": 3}.  The figure is
+    the last number on each side, so the parameter name in "x=1" does not
+    become the value.
+    """
+    out = []
+    def last_number(side):
+        nums = re.findall(r"-?\d+(?:\.\d+)?", side)
+        return float(nums[-1]) if nums else None
+    lo, hi = last_number(left), last_number(right)
+    if lo is None or hi is None:
+        return out
+    lo = int(lo) if lo.is_integer() else lo
+    hi = int(hi) if hi.is_integer() else hi
+    out.append(("range_list", [lo, hi], start, end, 3.5))
+    out.append(("range_obj", {"min": lo, "max": hi}, start, end, 3.5))
     return out
 
 
@@ -1037,6 +1130,10 @@ def _list_spans(text):
             r"(?:\s*(?:,|/|or|and)\s*"
             r"(?:'([^'\n]{1,60})'|\"([^\"\n]{1,60})\"|\b([\w.-]{1,40})\b))+",
             text):
+        head = text[:m.start()]
+        if head.count("{") > head.count("}") \
+                or head.count("[") > head.count("]"):
+            continue  # inside a literal: the literal reader owns it
         items = []
         for part in re.finditer(
                 r"'([^'\n]{1,60})'|\"([^\"\n]{1,60})\"|([\w.-]{1,40})",
@@ -1045,14 +1142,38 @@ def _list_spans(text):
             if item.lower() not in ("and", "or"):
                 items.append(item)
         if len(items) >= 2:
-            out.append(("list", items, m.start(), m.end(), 2.0 + len(items)))
+            while items and items[-1].lower() in _LIST_STOP:
+                items.pop()
+            if len(items) >= 2:
+                start = text.find(items[0], m.start())
+                end = text.find(items[-1], start) + len(items[-1])
+                out.append(("list", items, start, end, 2.0 + len(items)))
     for m in re.finditer(r":\s*([^.;!?\n]{3,120})", text):
+        # a colon inside a dict literal belongs to the literal reader, not
+        # to an enumeration: {'math': 90, 'science': 75}
+        head = text[:m.start()]
+        if head.count("{") > head.count("}") or head.count("[") > head.count("]"):
+            continue
         chunk = m.group(1)
         items = [p.strip(" '\"") for p in re.split(r",\s*|\s+and\s+|\s+or\s+",
                                                     chunk) if p.strip(" '\"")]
+        while items and items[-1].lower() in _LIST_STOP:
+            items.pop()
         if len(items) >= 2 and all(len(p.split()) <= 4 for p in items):
             out.append(("list", items, m.start(1), m.end(1), 2.0 + len(items)))
     return out
+
+
+_LIST_STOP = {"can", "could", "would", "will", "i", "we", "you", "the",
+              "a", "an", "with", "and", "or", "in", "on", "at", "for", "to",
+              "of", "by", "from", "is", "are", "do", "does", "please"}
+
+#: Words that follow a figure as grammar, not as its unit ("3 at most").
+_UNIT_STOP = _LIST_STOP | {
+    "as", "that", "which", "who", "this", "those", "these", "it", "its",
+    "was", "were", "has", "have", "had", "if", "so", "than", "per", "each",
+    "am", "pm", "more", "less", "times", "x",
+}
 
 
 def _number_spans(text):
@@ -1063,16 +1184,30 @@ def _number_spans(text):
     decides which field may take which.
     """
     out = []
-    for m in re.finditer(r"(?<![\w.])-?(\d+(?:\.\d+)?)\s*"
+    for m in re.finditer(r"(?<![\w.^])-?(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*"
                          r"([A-Za-z%\u00b0\u00b5]{0,12})\b", text):
         raw = m.group(1)
         num = float(raw) if "." in raw else int(raw)
         sign = -1 if m.group(0).lstrip().startswith("-") else 1
         num = num * sign
         unit = (m.group(2) or "").strip()
-        out.append(("number", num, m.start(1), m.end(1), 1.0))
-        if unit:
-            out.append(("unit", unit, m.end(1), m.end(2), 1.0))
+        # Every number is a number span, but only a word the unit lexicon
+        # knows is its unit: "3 meters apart" has one, "2020 Addison" does
+        # not and must not turn the street name into a unit argument.
+        known = bool(unit) and (_unit_family(unit) is not None
+                               or _unit_factor(unit) is not None)
+        out.append(("number", num, m.start(1), m.end(1), 1.0,
+                    {"unit": unit} if known else None))
+        # A word the lexicon does not know can still be the sentence's unit
+        # ("10 units"): a lowercase word after a figure is a weak unit span,
+        # while a capitalized one ("2020 Addison") is a name, and a function
+        # word ("3 at most") is grammar.
+        plausible = (bool(unit) and unit.isalpha() and unit.islower()
+                     and unit.lower() not in _UNIT_STOP
+                     and unit.lower() not in ("st", "nd", "rd", "th"))
+        if known or plausible:
+            out.append(("unit", unit, m.end(1), m.end(2),
+                        1.5 if known else 0.6))
     for m in re.finditer(r"\b(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)\b",
                          text, re.I):
         hour = int(m.group(1)) % 12
@@ -1086,7 +1221,8 @@ _READERS = (_title_spans, _type_spans, _select_spans, _artist_spans,
             _temporal_spans, _place_spans, _spatial_spans, _venue_spans,
             _sort_spans, _year_spans, _condition_spans, _money_spans,
             _series_spans, _bool_spans, _topic_spans, _code_spans,
-            _kv_spans, _range_spans, _list_spans, _number_spans)
+            _kv_spans, _range_spans, _list_spans, _number_spans,
+            *EXTRA_READERS)
 
 
 # ---------------------------------------------------------------------------
@@ -1199,15 +1335,15 @@ def _field_tags(field, base, anchor, meta):
 _ACCEPT = {
     "owner": ("owner",),
     "select": ("select",),
-    "temporal": ("temporal",),
+    "temporal": ("temporal", "month", "date"),
     "party": ("party_desc", "party_num", "number"),
     "rating": ("rating_num", "rating_den", "unit"),
     "rating_den": ("rating_den", "rating_num", "unit"),
-    "place": ("place", "place_city", "place_state"),
+    "place": ("place", "place_city", "place_state", "address"),
     "person": ("artist", "title"),
     "title": ("title", "type", "playlist"),
     "media": ("type",),
-    "type": ("type", "venue", "series", "select"),
+    "type": ("type", "venue", "series", "select", "format"),
     "cuisine": ("cuisine", "venue", "type"),
     "facility": ("cuisine", "venue", "type"),
     "venue": ("venue", "type", "cuisine"),
@@ -1285,8 +1421,9 @@ def typed_candidates(text):
 #: which is the common case for a general API's argument names
 #: ("controller", "parent", "monitor"): the sentence still states a value.
 _GENERIC_ACCEPT = {
-    "value": ("code", "title", "enum", "kv", "list", "number", "bool"),
-    "number": ("number", "year", "unit", "kv"),
+    "value": ("code", "joined", "attribute", "title", "enum", "kv", "list",
+              "literal", "range_list", "range_obj", "number", "bool"),
+    "number": ("number", "year", "unit", "kv", "percent"),
     "boolean": ("bool", "enum"),
     "keyword": ("code", "title", "enum"),
 }
@@ -1294,11 +1431,11 @@ _GENERIC_ACCEPT = {
 #: Kinds a typed reader produced for a meaning, not just a shape: they can
 #: stand for an optional argument without the argument's anchor in the text.
 _SEMANTIC_KINDS = frozenset({
-    "place", "place_city", "place_state", "temporal", "date", "time",
-    "party_num", "money", "year", "rating_num", "rating_den", "condition",
-    "temperature", "spatial", "cuisine", "venue", "service",
-    "series", "topic", "hobby", "artist", "playlist", "owner",
-    "bool", "type", "select",
+    "place", "place_city", "place_state", "address", "temporal", "date",
+    "time", "month", "party_num", "money", "year", "rating_num",
+    "rating_den", "condition", "temperature", "spatial", "cuisine", "venue",
+    "service", "series", "topic", "hobby", "artist", "playlist", "owner",
+    "bool", "type", "select", "format", "percent", "attribute",
 })
 
 #: Field-name words that name one end of a range.
@@ -1366,6 +1503,14 @@ def bind_typed(engine, t, out, text):
             accept[f] = _dedupe(("range_to",) + tuple(accept[f]))
         if pm.get("enum"):
             accept[f] = _dedupe(("enum",) + tuple(accept[f]))
+        if "unit" in tags:
+            # a unit argument holds the unit itself, not a name that
+            # happens to contain it ("Hyderabad in Fahrenheit").
+            accept[f] = _dedupe(("unit",) + tuple(accept[f]))
+        if _wants_fraction(f, anchor):
+            # a confidence or a rate is written as a percentage but stored
+            # as a fraction: the percent span is its exact reading.
+            accept[f] = _dedupe(("percent",) + tuple(accept[f]))
         anchor_of[f] = anchor
         base_of[f] = base
 
@@ -1375,8 +1520,10 @@ def bind_typed(engine, t, out, text):
     for f, _ft in fields:
         pm = prop_meta(f)
         for value in pm.get("enum") or ():
-            for m in re.finditer(r"(?<![\w])%s(?![\w])"
-                                 % re.escape(str(value)), text, re.I):
+            # a plural is the same member: "porters" states "porter".
+            tail = r"(?:s|es)?" if str(value).isalpha() else ""
+            for m in re.finditer(r"(?<![\w])%s%s(?![\w])"
+                                 % (re.escape(str(value)), tail), text, re.I):
                 cands.append({"kind": "enum", "value": value,
                               "start": m.start(), "end": m.end(),
                               "score": 3.0, "field": f})
@@ -1387,7 +1534,7 @@ def bind_typed(engine, t, out, text):
             owner = cand.get("field")
             return owner in (None, field) and _value_fits_base(
                 cand.get("value"), base_of.get(field), pm)
-        if cand.get("kind") == "kv":
+        if cand.get("kind") in ("kv", "attribute"):
             key = set(re.findall(r"[a-z]+", str(cand.get("key") or "").lower()))
             words = set(re.findall(
                 r"[a-z]+", (field + " " + anchor_of.get(field, "")).lower()))
@@ -1395,9 +1542,10 @@ def bind_typed(engine, t, out, text):
                 return False
         declared = str(pm.get("type") or "").lower()
         if declared in ("array", "list", "tuple", "object", "dict"):
-            # a structured parameter takes the literal/list candidate
-            return isinstance(cand.get("value"), (list, dict)) \
-                or base_of.get(field) == "value"
+            # a structured parameter takes a structured candidate: a scalar
+            # bound here would be wrapped into a list the request never
+            # stated, so it is refused instead.
+            return isinstance(cand.get("value"), (list, dict))
         if not _value_fits_base(cand.get("value"), base_of.get(field), pm):
             return False
         if field not in required and base_of.get(field) == "number" \
@@ -1461,42 +1609,37 @@ def bind_typed(engine, t, out, text):
         """
         return strong(cand) or cand.get("kind") in _SEMANTIC_KINDS
 
-    decisions = bind_candidates(
+    meta_of = {f: prop_meta(f) for f, _ft in fields}
+
+    def field_affinity(field, cand):
+        base = base_of.get(field, "value")
+        anchor = anchor_of.get(field, "")
+        pm = meta_of.get(field) or {}
+        return _field_affinity(field, base, anchor, pm, cand,
+                               _field_tags(field, base, anchor, pm))
+
+    decisions = bind_fields(
         cands, [f for f, _ft in fields], accept,
-        required={r for r in required if r not in out},
+        required=required,
+        existing=out,
         anchor_ok=anchor_ok, compatible=compatible, strong=strong_optional,
-        optional_requires_evidence=True)
-
-    def already_strong(field, value):
-        return any(c.get("value") == value and strong(c) for c in cands
-                   if c.get("kind") != "kv")
-
-    def bound_value(field, value):
-        """The value as the parameter's base type: "10cm" is 10 for an int."""
-        if base_of.get(field) == "number":
-            num = numeric_value(value)
-            if num is not None:
-                return num
-        return value
+        affinity_fn=field_affinity,
+        base_of=base_of, anchor_of=anchor_of, meta_of=meta_of,
+        optional_requires_evidence=True, correct=True,
+        prune_optional=(os.environ.get("REBAR_BIND_PRUNE", "1")
+                        .strip().lower() in ("1", "on", "true")))
 
     for field, cand in (decisions.get("bindings") or {}).items():
-        value = bound_value(field, cand.get("value"))
-        if field not in out:
-            out[field] = value
-        elif strong(cand) and not already_strong(field, out.get(field)) \
-                and not (str(prop_meta(field).get("type") or "").lower()
-                         in ("array", "list", "tuple", "object", "dict")
-                         and not isinstance(cand.get("value"), (list, dict))):
-            # The early heuristics fill a value before the typed pass runs.
-            # A quoted/code span (or a declared enum member) is the
-            # sentence's own statement of the value, so it corrects a guess
-            # that was not itself one; a value read from a code span is
-            # never flipped.
-            out.setdefault("_bind_overrides", []).append({
-                "field": field, "from": out.get(field),
-                "to": value, "kind": cand.get("kind"),
-                "score": cand.get("score")})
-            out[field] = value
+        out[field] = cand.get("value")
+    for corr in decisions.get("corrections") or []:
+        # The early heuristics fill a value before the typed pass runs.  The
+        # organ only corrects it when the sentence's span is clearly better
+        # evidence (its own unit, a place for a location, the source
+        # spelling of a name), and every correction is recorded.
+        out.setdefault("_bind_overrides", []).append(corr)
+    for pruned in decisions.get("pruned") or []:
+        out.pop(pruned.get("field"), None)
+        out.setdefault("_bind_pruned", []).append(pruned)
     abstained = decisions.get("abstained") or []
     if abstained:
         out.setdefault("_bind_abstained", []).extend(abstained)
