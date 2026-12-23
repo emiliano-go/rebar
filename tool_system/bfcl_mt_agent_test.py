@@ -98,6 +98,72 @@ gate("unrelated chatter is not merged",
      A._merge_fragments(["It's getting late here", "Create a file"]) ==
      ["It's getting late here", "Create a file"])
 
+# -- execution ledger --------------------------------------------------------
+ran = []
+gate("a repeated call runs once",
+     A.queue_once(ran, "cd(folder='temp')") is True
+     and A.queue_once(ran, "cd(folder='temp')") is False
+     and ran == ["cd(folder='temp')"], ran)
+gate("a different call still runs",
+     A.queue_once(ran, "mkdir(dir_name='temp')") is True
+     and len(ran) == 2, ran)
+
+# -- state machine over a fake environment -----------------------------------
+class FakeEnv:
+    """The episode environment without the official mock APIs."""
+
+    def __init__(self, *args, **kwargs):
+        self.calls = []
+        self.instances = {}
+
+    def execute(self, calls):
+        self.calls.extend(calls)
+        return [{"ok": True} for _ in calls]
+
+
+saved_env = A.Env
+A.Env = FakeEnv
+try:
+    email_docs = [{
+        "name": "send_email", "description": "Send an email message.",
+        "parameters": {"type": "dict",
+                       "properties": {"recipient": {"type": "string",
+                                                    "description": "address"},
+                                      "body": {"type": "string",
+                                               "description": "message body"}},
+                       "required": ["recipient", "body"]},
+        "_class": "EmailAPI"}]
+    agent = A.MultiTurnAgent({"id": "test_0",
+                              "involved_classes": ["EmailAPI"]},
+                             "multi_turn_base", email_docs)
+    gate("a turn missing required arguments executes nothing",
+         agent.turn("send an email to bob") == []
+         and agent.env.calls == []
+         and len(agent.pending) == 1, [str(p) for p in agent.pending])
+    gate("a continuation turn supplies the missing arguments",
+         agent.turn("the recipient is 'bob@example.com' and the body is "
+                    "'hello'")
+         == [["send_email(recipient='bob@example.com', body='hello')"]]
+         and agent.env.calls ==
+         ["send_email(recipient='bob@example.com', body='hello')"],
+         agent.env.calls)
+    gate("the supplied values are not planned as a new request",
+         agent.pending == [], [str(p) for p in agent.pending])
+    clock = A.MultiTurnAgent(
+        {"id": "test_1", "involved_classes": ["ClockAPI"]},
+        "multi_turn_base",
+        [{"name": "get_current_time",
+          "description": "Get the current time.",
+          "parameters": {"type": "dict", "properties": {},
+                         "required": []},
+          "_class": "ClockAPI"}])
+    gate("a repeated call runs once per turn",
+         clock.turn("get the current time. get the current time")
+         == [["get_current_time()"]]
+         and clock.env.calls == ["get_current_time()"], clock.env.calls)
+finally:
+    A.Env = saved_env
+
 print()
 print("FAILURES", fails)
 sys.exit(1 if fails else 0)

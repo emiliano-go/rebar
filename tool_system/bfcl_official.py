@@ -931,6 +931,28 @@ def _mt_agent_on():
     return os.environ.get("BFCL_MT_AGENT", "1").strip() != "0"
 
 
+def score_turns(decoded_turns, want_turns, marks=None):
+    """Per-turn call matching for the multi-turn report.
+
+    A turn's steps are flattened in execution order: the exact count keeps
+    that order, the multiset count ignores it.  This is a diagnostic next to
+    the official checker (which compares executed responses and state), not
+    a replacement for it.  ``marks`` entries are updated in place.
+    """
+    exact = mset = total = 0
+    for index, steps in enumerate(decoded_turns):
+        flat = [call for step in (steps or []) for call in step]
+        want = want_turns[index] if index < len(want_turns or []) else []
+        turn_exact, turn_mset = _calls_match(flat, want)
+        total += 1
+        exact += 1 if turn_exact else 0
+        mset += 1 if turn_mset else 0
+        if marks is not None and index < len(marks):
+            marks[index].update({"exact": turn_exact, "multiset": turn_mset,
+                                 "want": list(want or [])})
+    return exact, mset, total
+
+
 def _multi_turn_with_agent(category, entry, data_dir):
     """One episode through the stateful agent: steps and a turn trace.
 
@@ -978,6 +1000,7 @@ def run_multi_turn(category, entries, possible, data_dir, limit=0):
     turn_total = turn_exact = turn_multiset = 0
     decomposed = 0
     for idx, entry in enumerate(entries):
+        decoded_turns, turn_marks = [], []
         try:
             if agent_on:
                 decoded_turns, turn_marks = _multi_turn_with_agent(
@@ -1022,28 +1045,13 @@ def run_multi_turn(category, entries, possible, data_dir, limit=0):
                             for call in raw_calls
                             for name, call_args in call.items()]
                     decoded_turns.append([step] if step else [])
-                    want = (possible.get(entry["id"]) or [])
-                    want = want[turn_idx] if turn_idx < len(want) else []
-                    exact, mset = _calls_match(step, want)
-                    turn_total += 1
-                    turn_exact += 1 if exact else 0
-                    turn_multiset += 1 if mset else 0
-                    turn_marks.append({"turn": turn_idx, "exact": exact,
-                                       "multiset": mset, "owners": owners,
-                                       "got": step, "want": list(want or [])})
-            if agent_on:
-                want = (possible.get(entry["id"]) or [])
-                for turn_idx, steps in enumerate(decoded_turns):
-                    flat = [call for step in steps for call in step]
-                    want_turn = (want[turn_idx]
-                                 if turn_idx < len(want) else [])
-                    exact, mset = _calls_match(flat, want_turn)
-                    turn_total += 1
-                    turn_exact += 1 if exact else 0
-                    turn_multiset += 1 if mset else 0
-                    turn_marks[turn_idx].update({
-                        "exact": exact, "multiset": mset,
-                        "want": list(want_turn or [])})
+                    turn_marks.append({"turn": turn_idx, "owners": owners,
+                                       "got": step})
+            ex, ms, tot = score_turns(
+                decoded_turns, possible.get(entry["id"]) or [], turn_marks)
+            turn_exact += ex
+            turn_multiset += ms
+            turn_total += tot
             check = multi_turn_checker(
                 decoded_turns, possible.get(entry["id"], []), entry,
                 category, MODEL_NAME)

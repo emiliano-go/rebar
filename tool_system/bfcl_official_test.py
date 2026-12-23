@@ -210,6 +210,19 @@ gate("call matching reports order and multiset separately",
      O._calls_match(["f(x=1)", "g(y=2)"], ["f(x=1)", "g(y=2)"]) == (True, True)
      and O._calls_match(["g(y=2)", "f(x=1)"], ["f(x=1)", "g(y=2)"]) == (False, True)
      and O._calls_match([], ["f()"]) == (False, False))
+
+# -- multi-turn turn scoring -------------------------------------------------
+marks = [{}, {}, {}]
+ex, ms, total = O.score_turns(
+    [[["f(x=1)"], ["g(y=2)"]],          # two steps, exact order
+     [["g(y=2)", "f(x=1)"]],            # right calls, wrong order
+     []],                              # no calls for a turn with no truth
+    [["f(x=1)", "g(y=2)"], ["f(x=1)", "g(y=2)"], []], marks)
+gate("turn scoring flattens steps and counts exact/multiset/total",
+     (ex, ms, total) == (2, 3, 3), (ex, ms, total))
+gate("turn scoring annotates the report marks in place",
+     marks[0]["exact"] is True and marks[1]["exact"] is False
+     and marks[1]["multiset"] is True and marks[2]["want"] == [], marks)
 fs_specs = {
     "filesystem_cd": ({"name": "filesystem_cd",
                        "description": "Change the current directory."}, {}, []),
