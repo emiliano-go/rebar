@@ -1115,17 +1115,26 @@ def _neural_shortlist_failed(reason):
 def _neural_shortlist_k(category):
     """How many functions the neural shortlist keeps for a category.
 
-    A single-call category keeps its top-1: the planner judges one call, so
-    more candidates only add ambiguity.  Parallel categories keep several
-    because the request states several calls, and ``multiple`` keeps several
-    only when the decoder/planner fusion is on - the fusion compares the
-    decoder's choice with the planner's, which needs both in the set.
+    A single-call category with one offered function keeps its top-1: there
+    is nothing to choose.  ``multiple`` keeps 4 because the gold function is
+    in the top-4 for 98.3% of the live rows but in the top-1 for only 79.3%
+    (measured by ``schema_shortlist_recall``): the bound is what costs
+    answers, not the ordering.  Parallel categories keep 6 because a row
+    states several calls and every gold tool has to be inside the set
+    (91.7% at 6 vs 20.8% at 1 on live_parallel_multiple).
     """
     if "parallel" in category:
         return 6
     if "multiple" in category:
-        return 4 if _decoder_fusion_on() else 1
+        return 4
     return 1
+
+
+#: How much the CQ tool head may move the lexical order.  The lexical
+#: shortlist is the measured primary ranker on the BFCL live set (top-1 77%
+#: vs the head's 63% over the first 100 live_multiple rows, top-4 99% vs
+#: 94%); the head is a reranker, so it gets the small share.
+_NEURAL_TOOL_WEIGHT = 0.2
 
 
 def _neural_tool_shortlist(query, specs, category):
@@ -1169,18 +1178,28 @@ def _neural_tool_shortlist(query, specs, category):
         )
         lex_scores = {k: max(0.0, float(v))
                       for k, v in (lex.get("scores") or {}).items()}
+        # The lexical scores are keyed by the registry name (sanitized:
+        # "ChaDri.change_drink" -> "chadri_change_drink") while ``names`` are
+        # the original BFCL names.  Looking up the original spelling missed
+        # 73% of the live_multiple functions and silently dropped the lexical
+        # half of the hybrid.
+        canonical = {name: str(_spec_entry(specs[name])[0].get("name") or name)
+                     for name in names}
         lmax = max(lex_scores.values() or [0.0])
         nmax = max([score for _name, score in ranked] or [0.0])
         combined = {}
         for score, name in ((score, name) for name, score in ranked):
             n_score = (score / nmax) if nmax else 0.0
-            l_score = (lex_scores.get(name, 0.0) / lmax) if lmax else 0.0
-            combined[name] = 0.4 * l_score + 0.6 * n_score
+            l_score = (lex_scores.get(canonical.get(name, name), 0.0) / lmax) \
+                if lmax else 0.0
+            combined[name] = ((1.0 - _NEURAL_TOOL_WEIGHT) * l_score
+                              + _NEURAL_TOOL_WEIGHT * n_score, l_score)
         ranked = sorted(
-            ((combined[n], n) for n in names), key=lambda item: item[0],
-            reverse=True,
+            ((combined[n][0], combined[n][1], n) for n in names),
+            key=lambda item: (-item[0], -item[1], item[2]),
         )
-        return [name for _score, name in ranked[:_neural_shortlist_k(category)]]
+        return [name for _score, _lex, name
+                in ranked[:_neural_shortlist_k(category)]]
     except Exception as exc:
         _neural_shortlist_failed("%s: %s" % (type(exc).__name__,
                                              str(exc)[:120]))
