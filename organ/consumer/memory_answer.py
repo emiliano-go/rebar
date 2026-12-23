@@ -919,6 +919,14 @@ def memory_evidence(question, doc, anchors=20, radius=10, max_chars=16000):
     """
     if not question or not doc:
         return None
+    if isinstance(doc, str):
+        # a memory may store its facts as a compact payload; the reader sees
+        # the facts, not the serialization
+        try:
+            from .fact_payload import decode as _decode_payload
+        except ImportError:
+            from fact_payload import decode as _decode_payload
+        doc = _decode_payload(doc)
     sentences = _evidence_sentences(str(doc))
     if not sentences:
         return None

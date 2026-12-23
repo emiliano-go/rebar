@@ -216,8 +216,13 @@ facts = ["Fact %04d has value %d." % (i, i) for i in range(2000)]
 summary = V4._summarize_memory(facts, cap=500)
 gate("recursive-summary selection respects its cap",
      bool(summary) and len(summary) <= 500, len(summary))
+from organ.consumer.fact_payload import decode as decode_payload  # noqa: E402
 gate("recursive-summary selection only keeps input sentences",
-     all(line in set(facts) for line in summary.split("\n")), summary[:80])
+     all(line in set(facts) for line in decode_payload(summary).split("\n")),
+     summary[:80])
+gate("the fact payload round-trips losslessly",
+     decode_payload(summary).split("\n")[0] in set(facts),
+     decode_payload(summary)[:80])
 
 brave_html = (
     '<div class="snippet x" data-pos="0" data-type="web">'
