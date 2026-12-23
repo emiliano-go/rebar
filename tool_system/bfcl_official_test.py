@@ -412,12 +412,12 @@ _fch.get_function_call_head = _saved_head
 
 _saved_df = os.environ.pop("BFCL_DECODER_FUSION", None)
 gate("simple keeps the top-1 shortlist", O._neural_shortlist_k("simple") == 1)
-gate("multiple keeps top-1 by default",
-     O._neural_shortlist_k("multiple") == 1)
+gate("multiple keeps four candidates (gold@4 98.3% vs top-1 79.3%)",
+     O._neural_shortlist_k("multiple") == 4)
 gate("parallel keeps candidates for several calls",
      O._neural_shortlist_k("parallel") == 6)
 os.environ["BFCL_DECODER_FUSION"] = "1"
-gate("decoder fusion widens multiple's shortlist",
+gate("decoder fusion does not change the calibrated shortlist",
      O._neural_shortlist_k("multiple") == 4
      and O._neural_shortlist_k("simple") == 1)
 if _saved_df is None:
