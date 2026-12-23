@@ -607,5 +607,31 @@ gate("the rebuild pairs figures by their unit",
      [(c["calculate_bmi"]["height"], c["calculate_bmi"]["weight"])
       for c in rebuilt] == [(6, 80), (5.6, 60)], rebuilt)
 
+# -- optional defaults and follow-up context --------------------------------
+default_specs = {"f": (
+    {"name": "f",
+     "parameters": {"type": "dict",
+                    "properties": {
+                        "x": {"type": "integer"},
+                        "tol": {"type": "float",
+                                "description": "Allowed error. Default 0.1"}},
+                    "required": ["x"]}},
+    {"x": "x", "tol": "tol"}, [])}
+gate("an unstated default is dropped",
+     O._drop_unstated_defaults([{"f": {"x": 1, "tol": 0.1}}], "do x 1",
+                               default_specs) == [{"f": {"x": 1}}])
+gate("a stated default is kept",
+     O._drop_unstated_defaults([{"f": {"x": 1, "tol": 0.1}}],
+                               "do x 1 with tolerance 0.1",
+                               default_specs) == [{"f": {"x": 1, "tol": 0.1}}])
+earlier = [{"a": {"year": 1900}}, {"a": {"year": 1950}}]
+gate("a follow-up expands over earlier distinct values",
+     O._continue_calls([{"b": {"year": 1950}}], earlier, "for these years",
+                       {}) == [{"b": {"year": 1900}}, {"b": {"year": 1950}}])
+gate("a repeated single value is not expanded",
+     O._continue_calls([{"b": {"year": 3}}],
+                       [{"a": {"year": 3}}, {"a": {"year": 3}}],
+                       "the same duration", {}) == [{"b": {"year": 3}}])
+
 print("BFCL-OFFICIAL-TEST-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
