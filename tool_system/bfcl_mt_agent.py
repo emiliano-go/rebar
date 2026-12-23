@@ -2183,7 +2183,10 @@ class MultiTurnAgent:
             self.trace.append({"clause": clause, "method": None,
                                "ranked": [], "plan": "chatter"})
             return []
-        method = self.match_method(clause)
+        # Quoted spans are argument content, not intent: the description of a
+        # ticket can say "log out" without asking to log out.
+        match_text = _mask_quotes(clause)
+        method = self._intent_method(match_text) or self.match_method(match_text)
         self.trace.append({"clause": clause,
                            "method": method.name if method else None,
                            "ranked": list(getattr(self, "last_ranked", []))})
@@ -2214,6 +2217,32 @@ class MultiTurnAgent:
             plan = self._oracle_repair(plan)
         self.trace[-1]["plan"] = str(plan)[:300]
         return plan
+
+    #: A trade the sentence asks to execute.  The catalogue words around it
+    #: ("market price", "stock") otherwise outscore the action: a purchase
+    #: clause ranked a price filter above ``place_order`` because "price"
+    #: belongs to both.  The verb is the intent; the rest are its arguments.
+    _TRADE_VERB = re.compile(
+        r"\b(?:buy|purchas\w*|acquire|acquiring|procure|sell|selling|snag|"
+        r"grab|place (?:an?|the|my|that)? ?order|"
+        r"placing (?:an?|the|my|that)? ?order|"
+        r"initiate (?:an? )?(?:purchase|trade|"
+        r"transaction)|execute (?:this|the|my) (?:transaction|trade|order))\b",
+        re.I)
+    #: Words that make the clause a question about trading rather than a
+    #: trade: these keep the ordinary matcher in charge.
+    _TRADE_META = re.compile(
+        r"\b(?:watch ?list|"
+        r"account (?:info|information|details|balance)|transaction history|"
+        r"order (?:details|history|status)|stock (?:info|details)|"
+        r"available stocks|login|log ?out)\b", re.I)
+
+    def _intent_method(self, clause):
+        """The method the sentence's own verb asks for, when it is explicit."""
+        text = str(clause or "")
+        if not self._TRADE_VERB.search(text) or self._TRADE_META.search(text):
+            return None
+        return self.method("place_order")
 
     def _retry(self, unresolved):
         # a parameter the earlier turn lacked may be stated now: carry the

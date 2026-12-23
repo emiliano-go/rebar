@@ -634,7 +634,12 @@ def plan_trading(agent, method, clause):
                               {"symbol": symbol})]
     elif name == "place_order":
         prefix, symbol = _symbol_plan(agent, clause)
-        amount = re.search(r"(\d+)\s*(?:shares|stocks?|units?)", low)
+        # The count is the number the sentence puts before the noun:
+        # "100 shares" and "100 Apple shares" are the same order size, and
+        # "a slice - say, 100 shares" only differs in punctuation.
+        unit = re.search(r"\b(?:shares|stocks?|units?)\b", low)
+        counts = re.findall(r"\d+(?:\.\d+)?", low[:unit.end()]) if unit else []
+        amount = counts[-1] if counts else None
         money = re.search(r"(?:at|price of)\s*\$?\s*(\d+(?:\.\d+)?)|"
                           r"\$\s*(\d+(?:\.\d+)?)", low)
         price = float(money.group(1) or money.group(2)) if money else None
@@ -650,7 +655,7 @@ def plan_trading(agent, method, clause):
             price_ref = price
         args = {"order_type": order_type, "symbol": symbol,
                 "price": price_ref,
-                "amount": int(amount.group(1)) if amount else 1}
+                "amount": int(float(amount)) if amount else 1}
         calls.append(Call("place_order", args))
         return calls
     elif name in ("get_order_details", "cancel_order"):
