@@ -120,7 +120,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", nargs="+", required=True)
     ap.add_argument("--val-data", nargs="*", default=[])
-    ap.add_argument("--out", default="/data/agent-work/tmp/function_planner.pt")
+    ap.add_argument("--out", default=str(
+        ROOT / "models" / "function_planner" / "function_planner.pt"))
     ap.add_argument("--init", default="")
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--batch", type=int, default=4)
