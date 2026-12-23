@@ -19,14 +19,13 @@ PREPARED = "/data/agent-work/tmp/multibench-prepared"
 def configure_env():
     """Pin this worktree and its built Rust artifacts before importing REBAR."""
     os.environ.setdefault("REBAR_TOTEM", "0")
-    os.environ.setdefault("REBAR_DECODER", "0")
     os.environ.setdefault("REBAR_LEARN", "0")
     os.environ.setdefault("REBAR_SCHEDULE", "0")
     os.environ.setdefault("TMPDIR", "/data/agent-work/tmp")
     os.environ.setdefault("REBAR_MCP_HOME", "/home/eclipse/Documents/GitHub/rebar-mcp")
     os.environ.setdefault("REBAR_ORGAN_RS_BIN",
                           os.path.join(ROOT, "organ-rs/target/release/rebar-organ"))
-    os.environ.setdefault("REBAR_DECODER_RS_LIB",
+    os.environ.setdefault("REBAR_DECODER_SO",
                           os.path.join(ROOT, "decoder-rs/target/release/librebar_decoder.so"))
     os.environ.setdefault("REBAR_FASTPATH_LIB",
                           os.path.join(ROOT, "core-rs/target/release/librebar_core.so"))

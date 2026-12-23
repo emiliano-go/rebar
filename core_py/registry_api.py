@@ -899,36 +899,6 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                      {"action": action, "spec": spec,
                       "user": self.user, "when": BASE_DATE})
 
-    def _semantic_autotrain_hook(self, response):
-        """Opt-in: schedule a background retrain after a registry mutation.
-
-        Disabled unless ``REBAR_SEMANTIC_AUTOROUTE=1``. The check happens
-        before the import so the default process never imports the trainer or
-        torch here. Only a successful ("done") response triggers; failures
-        (bad spec, injected registry, policy denial) do not. The call is
-        non-blocking and any exception is swallowed: the registry response is
-        returned unchanged either way. Called outside the registry locks.
-        """
-        if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") != "1":
-            return None
-        try:
-            if not isinstance(response, dict) or response.get("status") != "done":
-                return None
-            from organ import semantic_autotrain as _at
-            return _at.request_update(dict(self.tools))
-        except Exception:
-            return None
-
-    def _semantic_autotrain_init(self):
-        """Opt-in startup catch-up for a registry changed while down."""
-        if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") != "1":
-            return None
-        try:
-            from organ import semantic_autotrain as _at
-            return _at.maybe_update_on_init(dict(self.tools))
-        except Exception:
-            return None
-
     def register_tool(self, spec):
         """Install a validated tool spec at runtime. Returns a response
         dict; errors come back as a list, never an exception, so chat and
@@ -956,7 +926,6 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             with self._registry_lock():
                 self._reload_registry()
                 resp = self._register_tool_locked(spec)
-        self._semantic_autotrain_hook(resp)
         return resp
 
     def _register_tool_locked(self, spec):
@@ -1075,7 +1044,6 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             with self._registry_lock():
                 self._reload_registry()
                 resp = self._unregister_tool_locked(name)
-        self._semantic_autotrain_hook(resp)
         return resp
 
     def _unregister_tool_locked(self, name):

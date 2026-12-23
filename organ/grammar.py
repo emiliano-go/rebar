@@ -1,5 +1,5 @@
-"""Byte-level grammar for canonical decoder proposals (Needle-style
-constrained decode).
+"""Byte-level grammar for canonical proposals (Needle-style constrained
+decode).
 
 The FSM is simulated NFA-style over '{slot}' templates. A state is a set of
 (template, segment, position, core) tuples; each decoded byte advances every
@@ -12,10 +12,9 @@ Value slots carry generous character classes - the constraint's job is the
 grammar tokens (verbs, suffixes, tool names, fields), never the values;
 value grounding stays with the replay pipeline's copy gate.
 
-Templates are parsed from the training-data source (intent_data.py
-CANONICALS) rather than hand-written, so the grammar and what the decoder
-was taught cannot drift apart: adding a canonical there extends the grammar
-automatically.
+Templates are supplied by the caller (the registry's phrasing, or the
+contract's shortlist) rather than hard-coded, so the grammar always matches
+the tools a deployment actually declares.
 """
 import os
 import re
@@ -87,13 +86,6 @@ def _segments(template):
     return tuple(segs)
 
 
-def battery_templates():
-    """Compat: the shipped model's templates live with the decoder now
-    (organ.decoder.battery_templates); grammar itself is template-fed."""
-    from .decoder import battery_templates as _bt
-    return _bt()
-
-
 class Grammar:
     """One instance per decode (it carries the live NFA state).
 
@@ -107,9 +99,8 @@ class Grammar:
         if templates is None:
             raise ValueError(
                 "Grammar needs its templates: pass them explicitly "
-                "(organ.decoder.battery_templates() is the shipped "
-                "model's source), so the organ never reads training "
-                "data on its own")
+                "(the registry's phrasing is the source), so the organ "
+                "never reads training data on its own")
         templates = list(templates)
         # The template list is the grammar's identity: ByteDFA determinizes
         # exactly this language, so a caller holding a Grammar can hand the

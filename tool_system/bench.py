@@ -28,7 +28,7 @@ the optional decoder was asked, how many answers its cache served, how many
 answers it shaped, and whether the family never consulted the model at all. The
 counters are the decoder's own, so a family that never asks it says so with a
 zero it earned rather than a zero it assumed. Tokens are not counted: these
-questions are answered by the engine and by a byte-level model, and neither
+questions are answered by the engine and by the neural stack, and neither
 speaks tokens.
 
 Run: python3 bench.py                # prints a table and a JSON summary
@@ -75,46 +75,33 @@ def _rss_mb():
 
 
 def _decoder_module():
-    """The decoder module however this process imported it, or None.
+    """The retired intent decoder, always None.
 
-    The tool pipeline imports `organ.decoder`; older callers import the
-    `intent_decoder` alias that points at the same module object. Reading
-    only the alias reported "not imported" for a run whose decoder counters
-    had moved, which is the one thing this snapshot exists to prevent.
+    The byte-level repair arm is gone; the 150M runtimes report through their
+    own counters instead of one shared module.
     """
-    return (sys.modules.get("intent_decoder")
-            or sys.modules.get("organ.decoder"))
+    return None
 
 
 def tier_now():
     """Which tier of inference this run could use, and which one it used.
 
-    Tier 0 is the engine alone: no model, no torch, no checkpoint. Tier 1 adds
-    the optional intent decoder, a byte-level model asked only when the engine
-    cannot read a sentence. The report says what the process did rather than what
-    it was told to do, because a run with the decoder enabled on a machine with
-    no checkpoint is tier 0 wearing tier 1's clothes, and that difference
-    belongs in a published figure.
+    Tier 0 is the engine alone: no model, no torch, no weights. Tier 1 adds
+    the 150M neural stack. The report says what the process did rather than
+    what it was told to do, because availability on paper and a loaded runtime
+    are different facts and the difference belongs in a published figure.
     """
     dec = _decoder_module()
-    counters = None
-    if dec is not None:
-        try:
-            counters = dec.stats()
-        except Exception:
-            counters = {"error": "stats unavailable"}
-    ckpt = (os.environ.get("REBAR_INTENT_CKPT") or "").strip()
     return {
-        "declared": 1 if os.environ.get("REBAR_DECODER") == "1" else 0,
-        "checkpoint": bool(ckpt) and os.path.exists(ckpt),
-        "decoderImported": dec is not None,
-        "backend": _backend_of(dec),
+        "declared": 0,
+        "checkpoint": False,
+        "decoderImported": False,
+        "backend": None,
         "torchImported": "torch" in sys.modules,
-        "decoderCounters": counters,
+        "decoderCounters": None,
         "rss_mb": _rss_mb(),
-        "basis": ("tier 0 is the engine alone; tier 1 adds the optional intent "
-                  "decoder, which is asked only when the engine cannot read a "
-                  "sentence"),
+        "basis": ("tier 0 is the engine alone; tier 1 adds the 150M neural "
+                  "stack, loaded by its own organ runtimes"),
     }
 
 
@@ -407,7 +394,7 @@ class Bench:
                           "no proposal at all, because four asks that answer "
                           "nothing cost what four asks that answer everything "
                           "cost and mean the opposite; tokens are not counted "
-                          "because the engine and the byte-level decoder do "
+                          "because the engine and the neural stack do "
                           "not speak them"),
             },
             "tier": tier_now(),

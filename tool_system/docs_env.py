@@ -83,15 +83,6 @@ ENV_MEANING = {
                                "template-legal continuations (plain-target checkpoints only). "
                                "Measured neutral on BFCL (10/12/26): identical ladder, "
                                "guaranteed-parseable proposals.",
-    "REBAR_CONSTRAIN_TAIL": "1 enables tail-only constrained decoding for "
-                            "trace arms: free derivation until the ' >> ' "
-                            "marker, then a byte-DFA constrained canonical "
-                            "tail (up to REBAR_MAX_CLAUSES clauses joined by "
-                            "' and ', or 'none'). Default 0 preserves free "
-                            "decode.",
-    "REBAR_CONSTRAIN_SAMPLE": "1 applies the configured grammar inside "
-                              "sample_decode (vote path); default 0 keeps "
-                              "unconstrained sampling.",
     "REBAR_PROCESS_EXPLAIN": "0 turns off the consumer's process route (a "
                              "walk-through plus diagram for 'how does X work'); "
                              "unset leaves it on.",
@@ -107,13 +98,6 @@ ENV_MEANING = {
                      "by placeholders. Default 1 keeps the paste out of the "
                      "router/decoder view while every tool still receives it "
                      "whole through turn_payload().",
-    "REBAR_GRAMMAR_DFA": "1 (the default) uses the shared determinized "
-                         "ByteDFA instead of the per-decode canonical NFA; 0 "
-                         "keeps the NFA. Tail mode always uses the DFA.",
-    "REBAR_TRACE_MAX": "In tail mode, force ' >> ' marker completion after N "
-                       "trace bytes; default 0 means no cap.",
-    "REBAR_MAX_CLAUSES": "Maximum clauses in a tail-constrained canonical "
-                         "(single or ' and '-joined); default 2.",
     "REBAR_CLAUSE_GUARD": "1 replaces the substring ' and ' compound check "
                           "with the conservative filler-aware clause "
                           "detector before single-clause repair; default 0 "
@@ -126,19 +110,11 @@ ENV_MEANING = {
                                "derivation then constrained tail); kept for "
                                "the older full-grammar path; tail mode wins "
                                "when both are set.",
-    "REBAR_CANONICAL_TEMPLATES": "Path to a JSON list (or {templates:[...]}) "
-                                 "overriding the canonical templates read "
-                                 "from training/intent_data.py; a path that "
-                                 "does not exist falls back to that file.",
     "REBAR_DATA_ROOT": "Root of the workspace tree; archives, verdict files and "
                        "the journal all hang under it.",
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
-    "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
-    "REBAR_DECODE_TEMP": "Sampling temperature for the intent decoder; 0 (the "
-                         "default) is greedy, >0 samples from the masked pick.",
     "REBAR_NARRATE": "1 records the last decoder decision trace (`trace`) on "
                      "the turn result; unset or 0 omits it.",
-    "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
     "REBAR_REASON_SAMPLES": "Self-consistency budget for the reasoning "
                            "path (tools/learn_cmd.py _reason_vote): "
                            "sample up to N traces adaptively (stop when "
@@ -180,20 +156,6 @@ ENV_MEANING = {
                     "the plan layer, singles intercept only when unrouted "
                     "or negation-cued, echo-guarded. Needs "
                     "REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md).",
-    "REBAR_THINK": "Inference-time thinking for the decoder: "
-                   "`naive:K`, `damped:K[:anchor]` or "
-                   "`damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps "
-                   "per tile, model/v6.py). Unset uses the checkpoint's "
-                   "recorded think config if any; empty/`off` disables "
-                   "even then. Malformed values fail loudly. Only helps "
-                   "on think-trained arms (research/THINK.md).",
-    "REBAR_COPYGATE": "0 disables the Rebar7 copy-gate mixed decode "
-                      "(default on for v7 checkpoints).",
-    "REBAR_SEMANTIC_HEAD": "Path to the learned semantic-router head "
-                            "artifact read by organ/semantic_route.py; unset "
-                            "uses organ/semantic_head.npz.",
-    "REBAR_SEMANTIC_CKPT": "Checkpoint the semantic router embeds text with; "
-                            "unset uses the built-in intent checkpoint.",
     "REBAR_SEMANTIC_FALLBACK": "1 lets the learned semantic router propose "
                                "a tool:action route when the deterministic "
                                "doorman abstains; off by default. Never "
@@ -206,14 +168,6 @@ ENV_MEANING = {
                                     "status, lock and rollback copies; unset "
                                     "uses the auto-train default under the "
                                     "workspace.",
-    "REBAR_SPEC_ROUTE_CKPT": "Checkpoint the zero-shot spec router embeds "
-                              "tool descriptions with; unset uses the "
-                              "built-in intent checkpoint.",
-    "REBAR_SPEC_ROUTE_REGISTRY": "Tool registry JSON the zero-shot spec "
-                                  "router reads; unset uses the registry in "
-                                  "the rebar-mcp checkout.",
-    "REBAR_LONG_CKPT": "Explicit long-context checkpoint path; overrides "
-                       "long_ckpt.json and the built-in 8k default.",
     "REBAR_ROUTE_DEBUG": "1 re-raises Rust route-core load failures "
                          "instead of falling back silently.",
     "REBAR_HOOKS": "'module:factory' whose return value (one hook or a "
@@ -225,45 +179,11 @@ ENV_MEANING = {
                              "catches 2/3 of wrong proposals at ~5% of right "
                              "ones); 0 disables the floor. A malformed value "
                              "falls back to the default floor.",
-    "REBAR_HYBRID": "0 disables hybrid slot repair (organ/hybrid.py): "
-                    "decoder proposals with a gate-failing slot value are "
-                    "re-picked as verbatim spans of the person's words "
-                    "before the copy gate. Default on. Hook-rewritten "
-                    "proposals are never hybrid-repaired.",
-    "REBAR_DECODER_BACKEND": "`rust` or `torch`: which arithmetic serves the "
-                             "model. Serving is always `rust`; a `torch` pin in "
-                             "a serving process is refused unless "
-                             "REBAR_TORCH_PARITY=1. Offline, unset selects "
-                             "`rust` when a dump matches the checkpoint, "
-                             "`torch` otherwise.",
-    "REBAR_TORCH_PARITY": "1 lets the torch decoder serve in a process that "
-                          "sets REBAR_DECODER=1, for an offline parity run "
-                          "only. Unset keeps serving Rust-only.",
     "REBAR_CORE_RS_LIB": "Path to the core-rs shared library (default: "
                          "`<repo>/core-rs/target/release/librebar_core.so`). "
                          "The semantic head trainer uses its `rb_train_head` "
                          "kernel when the library loads, and falls back to "
                          "the torch path when it does not.",
-    "REBAR_DECODER_DEVICE": "Device `decode_many` batches on: `cpu` (the default) "
-                            "or `cuda`. Only the batched path moves the model, and "
-                            "it takes a private copy, because the model `_load()` "
-                            "hands out is shared with the single-row loop whose "
-                            "tensors are cpu tensors - moving it would turn a "
-                            "speedup into a device mismatch.",
-    "REBAR_DEVICE_CACHE": "How many per-device model copies the batched decoder "
-                          "keeps; default 2.",
-    "REBAR_META_CACHE": "How many checkpoint metadata entries the decoder's "
-                        "metadata cache keeps; default 8.",
-    "REBAR_SPAN_INDEX": "1 lets constrained decoding index the supplied source "
-                        "spans; unset leaves it off.",
-    "REBAR_TRACE_CACHE": "How many narrated decode traces are kept; 0 disables "
-                         "the cache. Default 512.",
-    "REBAR_RS_F16": "Rust loader precision switch, read once at load time; it "
-                    "is part of the model cache identity, so changing it "
-                    "reloads the model instead of reusing the old handle.",
-    "REBAR_SERVE_BATCH": "1 (the default) lets decode_many use the unified "
-                         "multi-row Rust serving path; 0 keeps the serialized "
-                         "path. Any refusal falls back to serial.",
     "REBAR_PTRMEM": "1 enables the opt-in pointer-copy memory prior in the "
                     "LME/BFCL harnesses; unset keeps it off. The measured "
                     "LME/BFCL wiring did not transfer (see "
@@ -330,12 +250,6 @@ ENV_MEANING = {
     "REBAR_LME_SINGLE_DATE": "1 (default) runs the LME tool server against "
                              "one base date per case; 0 restores a server "
                              "restart per session date.",
-    "REBAR_DECODER_MAX_TEXT": "Bytes of request the decoder will accept. Unset "
-                              "is 120, which is what the served tier offers: a "
-                              "request longer than the model's window is not "
-                              "its business. A measurement raises it, because a "
-                              "window that can never be presented cannot be "
-                              "scored.",
     "REBAR_RENDER_TEST_DATA": "Scratch data root the render battery uses, so a "
                               "machine whose /tmp is a small tmpfs can point it "
                               "somewhere with room. Unset follows TMPDIR.",
@@ -367,9 +281,6 @@ ENV_MEANING = {
     "REBAR_API_KEYS": "A JSON object mapping bearer token to user, for a "
                       "deployment that serves more than one person. Unset keeps "
                       "the single-user behaviour the loopback bind assumes.",
-    "REBAR_DECODER_RUST_ONLY": "Refuse the torch backend even when it is "
-                               "installed, so a measurement or a deployment can "
-                               "only ever take the Rust path.",
     "REBAR_POLICY_FILE": "Path to the access policy a multi-tenant deployment "
                          "loads. Unset means no policy file, which is the "
                          "single-user default.",
@@ -386,8 +297,6 @@ ENV_MEANING = {
                       "configured search proxy and checks the answer contract, "
                       "and without it the suite reports SKIP. A network result "
                       "is not a gate, so it is never run by default.",
-    "REBAR_NARRATE_RUST": "Use the Rust decoder for narration while the suite "
-                          "measures it, instead of the default backend.",
     "REBAR_MCP_TRACE_PATH": "File the MCP trace writer appends one line per "
                             "call to. Unset writes no trace, which is the "
                             "serving default: the file is for diagnosing a "
@@ -511,20 +420,8 @@ ENV_MEANING = {
                             "connections are pinned).",
     "REBAR_TENANT_TTL": "Idle seconds before a tenant handle is closed and "
                         "evicted from the LRU cache; default 300.",
-    "REBAR_PREFIX_CACHE_DIR": "Directory for the decoder prefix-snapshot "
-                              "cache (memory + disk); unset leaves the cache "
-                              "off.",
-    "REBAR_PREFIX_CACHE_BYTES": "In-memory byte cap for the prefix cache; "
-                                "default 67108864 (64 MiB).",
-    "REBAR_PREFIX_CACHE_DISK_BYTES": "Disk byte cap for persisted prefix "
-                                     "snapshots; default 1073741824 (1 GiB).",
     "REBAR_ORGAN": "Test-only guard (`0`) that keeps the locale-scope tests "
                    "from binding a real organisation; not read by the engine.",
-    "REBAR_USER": "User identity component hashed into the prefix cache "
-                  "namespace; default `local`.",
-    "REBAR_SCOPE": "Scope identity component hashed into the prefix cache "
-                   "namespace; default `decode` (cache entries never dedup "
-                   "across identities).",
     "REBAR_LATENT_CONTEXT": "Latent tool-context modes: a comma list of "
                             "`mount` and `answer` (`1`/`on`/`all` for both). "
                             "Unset disables the organ.",
@@ -582,11 +479,6 @@ ENV_MEANING = {
                                     "default 6. A grammar is a union, so a "
                                     "narrow value is what actually removes "
                                     "a template.",
-    "REBAR_FUSION_TRACE": "`1` writes one stderr line per candidate the "
-                          "`score` fusion mode asks the model to score.",
-    "REBAR_HOLDOUT_ROOT": "Scratch data root the held-out fusion evaluation "
-                          "(fusion_holdout.py) writes each item's archives "
-                          "under; unset uses /tmp/rebar_suites/fusion_holdout.",
     "REBAR_ORGAN_RS_BIN": "Path to the rebar-organ binary, when it is not "
                           "in `organ-rs/target/release`.",
     "REBAR_ORGAN_RS_ARCHIVE": "Rust organ archive directory. Unset uses "
@@ -605,8 +497,6 @@ ENV_MEANING = {
                                      "cache holds; default 64.",
     "REBAR_ORGAN_SEARCH_CACHE_ENTRIES": "Searches the Rust organ's search "
                                        "cache holds; default 16.",
-    "REBAR_DECODER_RS_LIB": "Path to the Rust decoder library, when it is not "
-                            "in `decoder-rs/target/release`.",
     "REBAR_GRAMMAR_TEMPLATES": "Grammar template file the constrained decoder "
                                "uses.",
     "REBAR_FASTPATH_LIB": "Explicit path to `librebar_core.so`, tried after "
@@ -618,7 +508,6 @@ ENV_MEANING = {
     "REBAR_FOOTPRINT_ALT_PY": "Second interpreter `footprint_test.py` runs the "
                               "decoder probe under, so a lighter build is "
                               "compared rather than described.",
-    "REBAR_INTENT_CKPT": "Checkpoint the intent decoder loads.",
     "REBAR_JOURNAL_MAX": "Journal cap in bytes; 0 disables rotation.",
     "REBAR_LEARN": "Learned noun store; 0 disables learning, which the tests do.",
     "REBAR_LANG": "Language of this install's question words; a code that is not shipped refuses at import instead of answering in English.",
@@ -692,9 +581,6 @@ ENV_MEANING = {
     "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means there is no "
                   "organisation half. It is also an identity component hashed into the prefix cache "
                   "namespace (and used for legacy org binding), default `local`.",
-    "REBAR_PAIRS": "1 enables the disjoint facts stage; without a checkpoint it "
-                   "is inert.",
-    "REBAR_PAIRS_CKPT": "Checkpoint the disjoint facts stage loads.",
     "REBAR_POLICY": "`module:factory` naming an access policy to import and call.",
     "REBAR_RATE_BURST": "Burst allowance for the rate limiter.",
     "REBAR_RATE_PER_MIN": "Sustained requests per minute per key.",
@@ -721,9 +607,6 @@ ENV_MEANING = {
     "REBAR_SEARX_URL": "Search endpoint the web tools call.",
     "REBAR_SETTINGS_FILE": "Settings file read instead of the one under the data "
                            "root.",
-    "REBAR_SLOT": "1 enables call style span binding; without a checkpoint it is "
-                  "inert.",
-    "REBAR_SLOT_CKPT": "Checkpoint the span binder loads.",
     "REBAR_STATE": "Scheduler state file.",
     "REBAR_PROVENANCE": "1 tags a ToolCtl result with a `provenance` map naming the stage that "
                          "decided the route, action, fields and gate, and attaches the provenance "
@@ -775,11 +658,6 @@ ENV_MEANING = {
                         "open (default 16). An organisation-wide scan touches "
                         "every member workspace, so the cache is a bounded LRU "
                         "instead of one descriptor set per workspace.",
-    "REBAR_TORCH_BATCH_THREADS": "Thread count the batched torch decoder forward uses; unset or 0 restores the pool torch had before serving pinned one.",
-    "REBAR_TORCH_THREADS": "Thread count the serving torch decoder pins; default 1, which measures faster than a pool for batch-1 byte decode.",
-    "REBAR_TRACE": "1 enables trace-format decoding (free derivation prefix, "
-                   "constrained command tail) even when the checkpoint arm "
-                   "does not record trace_format.",
     "REBAR_TOOL_DATA": "Data root passed to the tool layer.",
     "REBAR_TOTEM": "Totem memory integration; 0 disables it.",
     "REBAR_TOTEM_CMD": "Command used to reach totem.",
@@ -826,13 +704,11 @@ ENV_MEANING = {
                                 "down proportionally when their sum exceeds "
                                 "it. Unset or `auto` follows the machine "
                                 "(128 MiB, or 256 MiB at 16 GiB RAM).",
-    "REBAR_WINDOW": "Attention window of the byte network, in tokens: how far back the model looks "
-                     "(the legacy spelling calls it bytes). A construction-time property of the "
-                     "weights (the trained 2k arm is the default; a missing checkpoint or dump is "
-                     "refused, never replaced by the 128 shipped arm), and only a trained reach is "
-                     "selectable by default: raising it past the trained value is extrapolation and "
-                     "is labelled as such. Not the document context window, which is "
-                     "REBAR_DOC_CONTEXT_WINDOW.",
+    "REBAR_WINDOW": "Attention window, in tokens: how far back the model attends (the legacy "
+                     "spelling calls it bytes). A construction-time property of the weights, and "
+                     "only a trained reach is selectable by default: raising it past the trained "
+                     "value is extrapolation and is labelled as such. Not the document context "
+                     "window, which is REBAR_DOC_CONTEXT_WINDOW.",
     "REBAR_WINDOW_PROFILE": "Trained attention profile by name (`128`, `2k`). "
                             "Selecting a profile also selects the arm that was "
                             "trained at it.",
@@ -846,7 +722,6 @@ ENV_MEANING = {
                                       "extrapolated, never trained.",
     "REBAR_CKPT_": "Per-profile checkpoint override, e.g. REBAR_CKPT_2K for the "
                    "2k attention arm.",
-    "REBAR_CKPT": "Checkpoint override for the legacy loop arm; the shipped intent arm and its 2k sibling are resolved from model/arms.py.",
     "REBAR_CKPT_2K": "Checkpoint of the 2k attention arm, when it is not where "
                      "the profile records it.",
     "REBAR_DUMP_": "Per-profile Rust dump override, e.g. REBAR_DUMP_2K for the "
@@ -1040,7 +915,6 @@ ENV_MEANING = {
     "REBAR_MAB_DATA": "Directory holding the MemoryAgentBench parquet splits read by memoryagentbench_run.py.",
     "REBAR_MMLU_DATA": "Path to the MMLU test parquet or JSONL read by mmlu_run.py.",
     "REBAR_LME_WORK": "Scratch root for LongMemEval case workspaces; unset uses a unique TMPDIR subdirectory.",
-    "REBAR_LME_DECODER": "1 opts the neural intent decoder into the LongMemEval harness (qa_bench.py --decoder 1); default 0 keeps the deterministic QA track. The runner pins REBAR_DECODER from this value at import.",
     "REBAR_LME_JUDGE_BACKEND": "LongMemEval judge backend: none, local (conservative approximation) or api (OpenAI-compatible); default none.",
     "REBAR_LME_JUDGE_MODEL": "Judge model id for the api backend; default is the official gpt-4o-2024-08-06.",
     "REBAR_LME_JUDGE_BASE_URL": "OpenAI-compatible API root for the judge; point it at a local server to use a local judge model (default https://api.openai.com/v1).",
@@ -1054,6 +928,9 @@ ENV_MEANING = {
                            "It is the byte cap on one request line read into memory, overridable for "
                            "a deployment that ships bigger payloads.",
     "REBAR_CARD_TEXT_CHIPS": "0 disables the text chips shown on answer cards; unset keeps them on.",
+    "REBAR_DECODER": "Retired: the byte-level intent decoder is gone, so "
+                     "nothing loads a checkpoint from it. Benchmarks still pin "
+                     "it to 0; the value is a no-op.",
     "REBAR_DECODER_SO": "Path to the Rust decoder shared library; unset uses decoder-rs/target/release/librebar_decoder.so.",
     "REBAR_GEN_HEAD": "0 disables the Pointer-Copy generative head; unset keeps it available.",
     "REBAR_GEN_HEAD_BACKEND": "Pointer-Copy backend: auto tries the Rust CQ path before PyTorch, rust requires it, torch forces PyTorch.",

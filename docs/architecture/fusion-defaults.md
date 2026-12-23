@@ -1,6 +1,6 @@
 # Fusion defaults, measured
 
-What the fused modes do is in [The decoder](decoder.md); this page records
+What the fused modes do is in [Decoding and serving](decoder.md); this page records
 which ones are on by default and why, with the numbers that decided it.
 
 - `REBAR_FUSION` (`organ/fused_decode.py`): `grammar`, `trace`. Mandatory
@@ -18,7 +18,7 @@ not as an arm that still exists.
 
 The fused decode modes run inside the neural decoder. LongMemEval answers are
 produced by the consumer over retrieved spans, so the LME harness never enters
-that path (it sets `REBAR_DECODER=0`): only the fused-answer policy crosses
+that path (it does not load the neural stack): only the fused-answer policy crosses
 into the LME answer. That is why the two are measured with different
 harnesses, and why an LME score can never justify a decode mode.
 

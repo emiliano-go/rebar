@@ -40,7 +40,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 os.environ["REBAR_TOTEM"] = "0"
-os.environ.setdefault("REBAR_DECODER", "0")
 
 import bfcl_run as B  # noqa: E402
 import rebartools.tool_ctl as tc  # noqa: E402

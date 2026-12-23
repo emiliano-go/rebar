@@ -4,7 +4,7 @@ Two deterministic, model-free levers from the schema-surface finding:
 
 * **compile** - a JSON schema rendered as one compact line
   (``name [arg:type arg:type*]``) with no JSON punctuation.  Every byte saved
-  is a decoding step for a byte-level model, and the required marker keeps the
+  is a decoding step for the model, and the required marker keeps the
   information that matters.
 * **alias** - the ways a person might pronounce a tool's name (singular or
   plural, hyphen/underscore/space, verb first).  Aliases are presentation

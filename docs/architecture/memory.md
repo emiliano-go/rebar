@@ -1,6 +1,6 @@
 # Memory and records
 
-Layer 1 is the source of truth: the SQLite record store owned by the tools, immutable versioned documents in the organ archive, and the journals that tie mutations and decoder encounters to their before and after states. Everything above Layer 1 is derived and disposable; Layer 1 is exported, backed up, and restorable.
+Layer 1 is the source of truth: the SQLite record store owned by the tools, immutable versioned documents in the organ archive, and the journals that tie mutations to their before and after states. Everything above Layer 1 is derived and disposable; Layer 1 is exported, backed up, and restorable.
 
 ## Records and journals
 
@@ -26,7 +26,7 @@ Memory writes to one store but stays distinguishable per system, and each system
 | Facts | Taught personal facts with correction edges | `facts_recall_test`, `memory_contract_test` |
 | Documentary | Stored sections with anchors; a document header is stored in the codec the document is stored in | `ingest_test`, documentary mirror suites |
 | Procedural | Learned nouns, label verdicts, routines: habits that need repeated evidence (a routine needs three consistent filings; a contradiction suspends the habit) | `procedural_memory_test` |
-| Episodic | The capture journal: decoder encounters with verdicts, stampable since last run | `capture_test`, trace suites |
+| Episodic | The capture journal: recorded encounters with verdicts, stampable since last run | `capture_test`, trace suites |
 
 ## Memory imprint: the distillation between a turn and a memory
 
@@ -93,7 +93,7 @@ The manual path is the command line, and that is the whole surface on purpose:
 
 ## Capture: the recording half of the loop
 
-`core_py/capture.py` journals every decoder encounter that reaches the fallback: the user's words, the doorman's abstain reason, the verdict, and optionally the proposal and replay result. One JSONL row per event, append-only, written through a helper that never breaks a turn over a journal write (a torn last line is skipped on read, not fatal).
+`core_py/capture.py` is the append-only JSONL journal API: a caller records an encounter (the user's words, a reason, a verdict, and optionally a proposal and replay result), one row per event, through a helper that never breaks a turn over a journal write (a torn last line is skipped on read, not fatal).
 
 Recording is **opt-in per deployment**: `REBAR_CAPTURE` names the file, and unset means no rows. A capture file is training data about the user, so it is never a side effect of answering a question. Verdicts are a closed set (`accepted`, `rejected`, `copy_rejected`, `no_proposal`, `contract_rejected`, `name_disagreement`, `cross_tool`); an unknown verdict raises at record time, and a test pins the engine's literals to the tuple so the two cannot drift apart. Rows carry a timestamp and optionally the user id (who, never what: consolidation counts distinct people).
 
@@ -120,28 +120,12 @@ A cross-tool refusal additionally carries `replay: {"status": "refused_pre_execu
 |---|---|---|
 | `<data>/journal_<tool>.jsonl` | Every tool mutation | Before/after record state per mutation. |
 | `<data>/journal_registry.jsonl` | `register_tool` / `unregister_tool` | Registry mutations with full specs. |
-| `REBAR_CAPTURE` path (JSONL) | Decoder fallback encounters | One row per encounter (see above); opt-in. |
+| `REBAR_CAPTURE` path (JSONL) | Recorded encounters | One row per encounter (see above); opt-in. |
 | `<data>/exports/` | List-answer downloads | CSV/XLSX files written when a list answer is downloaded, served basename-only. Memory export is a separate JSON payload, never a file here. |
 
-## Reference: serving checkpoint resolution
-
-```python
-# tool_system/distill.py:serve() (trimmed to the resolution order).
-# DEFAULT_CKPT is the shipped models/rebar-intent-v3d.pt when it exists, and
-# organ/decoder.py:_ckpt() resolves the same three steps.
-env = os.environ.get("REBAR_INTENT_CKPT", "").strip()
-if env:
-    return {"ckpt": env, "from": "env", "exists": os.path.exists(env)}
-ck = str(pointer().get("ckpt") or "").strip()
-if ck and os.path.exists(ck):
-    return {"ckpt": ck, "from": "pointer", "exists": True}
-return {"ckpt": DEFAULT_CKPT, "from": "default", "exists": os.path.exists(DEFAULT_CKPT)}
-```
-
-`promote(path)` writes the pointer as `{"ckpt", "previous", "since"}` and refuses nonexistent paths without touching the current pointer; `rollback()` writes the previous checkpoint back the same way. The pointer is the only promotion state: deleting it returns serving to the default (the shipped arm when present), and the environment variable, when set, overrides both, which is how benches pin an arm without mutating deployment state.
 ## Connected databases as stored Layer 1 state
 
 Beyond files and records, a workspace can hold connected databases: `databases.json` in the workspace maps each name to its path plus, per table, the column roles guessed at connect time (dimension, measure, date). Connecting is a setup-time action by the harness or the user: SQLite paths are introspected, CSV paths are imported into generated SQLite files under `dbimports/` with sanitized column names, and roles are inferred from values (ISO dates are dates, all-numeric columns are measures). The manifest is the contract everything later reads: questions map only onto declared roles, connections open read-only (`mode=ro`, percent-quoted URIs), values bind as parameters, and write verbs are refused before parsing. The same manifest descriptors feed cross-source resolution (see [Consumer and resolution](consumer.md)), so a database connected for asking also participates, cited by label, in multihop walks. Removing the manifest entry disconnects by hand (there is no disconnect API, and the in-memory manifest loads once at controller construction, so external edits need a restart to be seen); the underlying database file is never mutated by rebar in the first place.
 ## Capture coverage and forget precisions
 
-Rows are written on the paths that reach capture recording in the fallback: proposal acceptance, copy-gate rejection, low-confidence/no-proposal, near-name disagreement, and both cross-tool checks (pre-execution refusal and the post-replay recheck, the second carrying the replayed result's status and tool). Learned-repair replays, decoder-disabled and decoder-unavailable returns, decoder exceptions, and non-qualifying abstentions write **no** row, so absence of a row never proves a turn did not happen. Forget precision likewise splits: single-document forget names the document taken, whole-archive forget returns no document name.
+The capture journal is opt-in (`REBAR_CAPTURE` names the file) and is written only by paths that explicitly record an encounter. The fallback no longer records decoder proposals: the byte-level repair arm is retired, so there is no proposal acceptance, copy-gate rejection or confidence-floor row to write. Absence of a row therefore never proves a turn did not happen. Forget precision splits: single-document forget names the document taken, whole-archive forget returns no document name.

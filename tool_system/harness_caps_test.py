@@ -100,9 +100,8 @@ gate("default: document context is 32k",
      harness_caps.get("doc_context_window") == 32768)
 os.environ["REBAR_CKPT_2K"] = os.path.join(SCRATCH, "absent-2k.pt")
 _row = harness_caps.effective("attention_window")
-gate("no fallback: a missing 2k arm is reported as 2k unavailable",
-     _row["value"] == 2048 and _row["available"] is False
-     and "no checkpoint" in _row["error"], _row)
+gate("a named arm that is absent no longer makes the profile unavailable",
+     _row["value"] == 2048 and _row["available"] is True, _row)
 os.environ.pop("REBAR_CKPT_2K", None)
 wins = harness_caps.windows()
 gate("windows: attention carries source and default",

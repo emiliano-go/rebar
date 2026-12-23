@@ -23,19 +23,18 @@ Resolution order for each, first hit wins:
     settings.json "window" (legacy)                attention only
     auto / trained default
 
-The default attention profile is the trained 2k arm. If its checkpoint or Rust
-dump is missing the profile says so and serving refuses; it never quietly
-serves the 128 baseline instead. The default document window is 32k, with no
-machine-based downgrade to 16k. Neither auto choice can invent a window: only
-the trained set is selectable, and an extrapolated request is refused unless
-the operator says, in so many words, that the number is an experiment.
+The default attention profile is 2k. A profile is a deployment setting: the
+150M weights carry their own attention geometry, so there is no byte-level arm
+to be missing (a profile reports no checkpoint rather than a smaller model).
+The default document window is 32k, with no machine-based downgrade to 16k.
+Neither auto choice can invent a window: only the trained set is selectable,
+and an extrapolated request is refused unless the operator says, in so many
+words, that the number is an experiment.
 """
 import json
 import os
 import sys
 import tempfile
-
-from .paths import ATTENTION_CKPTS as _BUILTIN_ATTENTION_CKPTS
 
 # --------------------------------------------------------------------------
 # The trained sets. A window not in these tables is not a profile: it is an
@@ -53,9 +52,8 @@ ATTENTION_BASELINE = 128
 ATTENTION_DEFAULT = 2048
 
 # Document-context choices. These are budgets, not reaches: nothing here is a
-# claim about how far attention looks. The model is byte-level (one token is
-# one byte), so the 16k/32k names mean 16 KiB/32 KiB of document evidence,
-# independent of the small attention window. A caller that wants an exact byte
+# claim about how far attention looks. The 16k/32k names mean 16 KiB/32 KiB of
+# document evidence, independent of the attention window. A caller that wants an exact byte
 # budget uses REBAR_DOC_CONTEXT_BUDGET, and the profile reports it as "custom".
 DOCUMENT_CHOICES = {16 * 1024: "16k", 32 * 1024: "32k"}
 DOCUMENT_DEFAULT = 32 * 1024
@@ -210,9 +208,8 @@ def parse_document(value):
     if text in ("", "auto", "default"):
         return None
     if text.endswith("k"):
-        # A preset name means the preset's byte value (16k -> 16 KiB: the
-        # model is byte-level, one token is one byte); any other kN is an
-        # exact byte budget.
+        # A preset name means the preset's byte value (16k -> 16 KiB); any
+        # other kN is an exact byte budget.
         for size, preset in DOCUMENT_CHOICES.items():
             if preset == text:
                 return size
@@ -294,9 +291,9 @@ def _profile_entry(data_root, table, name, window):
 def checkpoint(data_root, window):
     """The checkpoint configured for an attention window, or None.
 
-    128 returns None: the organ's own resolution (explicit arm, promotion
-    pointer, shipped model) already names the baseline arm, and a profile must
-    not quietly replace an operator's explicit choice with another file.
+    The 150M stack resolves its own weights; a window profile never names a
+    checkpoint by itself. Only an explicit operator choice (environment or
+    settings.json) can return a path here.
     """
     window = int(window)
     if window == ATTENTION_BASELINE:
@@ -308,11 +305,7 @@ def checkpoint(data_root, window):
     entry = _profile_entry(data_root, PROFILES_SETTING, name, window)
     if entry.get("ckpt"):
         return str(entry["ckpt"])
-    for candidate in _BUILTIN_ATTENTION_CKPTS.get(window, ()):
-        if os.path.exists(candidate):
-            return candidate
-    builtin = _BUILTIN_ATTENTION_CKPTS.get(window) or ()
-    return builtin[0] if builtin else None
+    return None
 
 
 def dump_path(data_root, window, ckpt=None):
@@ -354,20 +347,12 @@ def default_attention(data_root=None):
 def unavailable_reason(data_root, window):
     """Why a trained window cannot be served, or '' when it can.
 
-    128 is always servable: it is the shipped arm the organ resolves without a
-    profile. Every other window needs both its checkpoint and its Rust dump.
+    The 150M weights carry their own attention geometry, so a window profile
+    is a deployment setting rather than a checkpoint selector: there is no
+    byte-level arm to be missing. A profile stays available; the values it
+    reports (checkpoint, dump) are simply absent unless an operator names
+    them.
     """
-    window = int(window)
-    if window == ATTENTION_BASELINE:
-        return ""
-    ckpt = checkpoint(data_root, window)
-    if not ckpt or not os.path.exists(ckpt):
-        return ("%s attention profile unavailable: no checkpoint at %s"
-                % (profile_name(window) or window, ckpt))
-    dump = dump_path(data_root, window, ckpt)
-    if not dump or not os.path.exists(dump):
-        return ("%s attention profile unavailable: no Rust dump at %s"
-                % (profile_name(window) or window, dump))
     return ""
 
 

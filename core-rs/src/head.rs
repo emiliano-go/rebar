@@ -1,5 +1,4 @@
-//! Linear-softmax routing-head training for the semantic autotrain pipeline
-//! (`organ/semantic_autotrain.py` `_train_head_frozen`).
+//! Linear-softmax routing-head training for the frozen-head pipeline.
 //!
 //! The head is a single linear layer trained with full-batch Adam on
 //! cross-entropy, optionally class-weighted, optionally with frozen class

@@ -41,12 +41,10 @@ Rebar configures through environment variables, not files. There is no config fi
 | `REBAR_SCIM_TOKEN` / `REBAR_SCIM_ACTOR` | unset | An IdP provisioning agent manages users and group membership over `/scim/v2`. |
 | `REBAR_AUTH_DIR` | `<data root>/_auth` | Sessions, hashed service keys, the SCIM directory and the auth audit should live elsewhere (for example on encrypted storage). |
 
-## Tiers and the decoder
+## Tiers and the neural stack
 
 | Variable | Default | Set it when |
 |---|---|---|
-| `REBAR_DECODER` | off | `1` enables the repair decoder (tier 1). Without it, abstentions stay refusals (with guess prompts). |
-| `REBAR_INTENT_CKPT` | distill pointer, else the shipped `models/rebar-intent-v3d.pt` when present, else `/data/ornith-byte/rebar8_intent.pt` (legacy) | Pinning a specific arm for a service or bench, overriding the promotion pointer. A fresh install finds the downloaded `models/` arm without setting this; the legacy path only applies when `models/` is empty. |
 | `REBAR_CODE` | `1` | Code mode (scaffold/generate/review/outline handlers). `0` disables code mode turns; normal routing answers instead. |
 | `REBAR_CODEGEN_EXAMPLE_TIMEOUT` | `30` | Seconds an example check in a `generate` spec may run before it times out. |
 | `REBAR_CODE_HOME` | sibling `rebar-code` checkout of the shared repository's main worktree | Where the rebar-code MCP server lives; `$REBAR_CODE_HOME/codegen/serve` is the launcher. A linked worktree resolves to the main checkout's sibling first, then its own parent's. |
@@ -58,16 +56,9 @@ Rebar configures through environment variables, not files. There is no config fi
 | `REBAR_CODE_STDERR_TAIL` | `20` | How many of the kept stderr lines an error message quotes. |
 | `REBAR_CODE_STDERR_LOG` | unset | File that receives the server's stderr as it arrives, keeping context beyond the in-memory ring; an error names it. |
 | `REBAR_CODE_STDERR_LOG_MAX` | `262144` | Byte cap for `REBAR_CODE_STDERR_LOG`. |
-| `REBAR_DECODER_BACKEND` | auto | `rust` pins the port; `torch` is the offline reference and is refused in serving. Offline auto selects by dump freshness and checkpoint features. |
-| `REBAR_TORCH_PARITY` | off | `1` allows torch in a serving process, for an offline parity run only. |
-| `REBAR_WINDOW_PROFILE` | `2k` | `128` or `2k`: a trained attention profile, which also selects the arm that carries it. A missing 2k checkpoint or Rust dump is refused with a clear error, never replaced by 128. A number no arm was trained at is refused unless `REBAR_ALLOW_EXTRAPOLATED_WINDOW=1`, and is then labelled extrapolated everywhere, never trained. |
+| `REBAR_WINDOW_PROFILE` | `2k` | `128` or `2k`: a trained attention profile. A window the weights were not trained at is refused unless `REBAR_ALLOW_EXTRAPOLATED_WINDOW=1`, and is then labelled extrapolated everywhere, never trained. |
 | `REBAR_ATTENTION_WINDOW` / `REBAR_WINDOW` | unset | A specific attention window instead of a profile name; the same trained-set rule applies. |
 | `REBAR_DOC_CONTEXT_WINDOW` / `REBAR_DOC_CONTEXT_BUDGET` | `32k` | The document-context preset (`16k` or `32k`) or an exact byte budget for retrieval evidence. This is **not** an attention reach and no report calls it one. |
-| `REBAR_CKPT_2K` / `REBAR_DUMP_2K` | `/data/ornith-byte/reason_arm8w2048.pt` and its `.rs.bin` | The 2k arm, or its Rust dump, lives outside the recorded location. |
-| `REBAR_DECODER_DUMP` | `<ckpt>.rs.bin` | The Rust dump for the selected arm is kept somewhere else. |
-| `REBAR_DECODER_RS_LIB` | repo build output | The Rust decoder library lives elsewhere. |
-| `REBAR_DECODER_MIN_CONFIDENCE` | `0.98` | Only with battery evidence; it trades repair recall against wrong repairs. |
-| `REBAR_DECODER_MAX_TEXT` | `120` (bytes) | Only with a measurement; the ceiling is the served profile's reach, and a request longer than the window is not the decoder's business. |
 
 ## Rust paths
 
@@ -91,6 +82,6 @@ Rebar configures through environment variables, not files. There is no config fi
 ## Precedence rules worth knowing
 
 - Servers set defaults with `setdefault` for their own process (`REBAR_TOTEM=1` in both the HTTP and MCP servers). An explicit value in your environment always wins over the server's default, and embedding code gets no implicit Totem.
-- The checkpoint resolution order is environment (`REBAR_INTENT_CKPT`), then the distill promotion pointer, then the shipped `models/rebar-intent-v3d.pt`, then the legacy compiled-in path. Benches pin by env without mutating deployment state.
+- Serving weights are the exported `RBCQ1` / `RBCQPCG1` files read by `decoder-rs`; `REBAR_DECODER_SO` pins the shared library and the organ runtimes resolve their own weight paths. There is no promotion pointer or legacy checkpoint fallback: a missing weight file is an error, never a smaller model.
 - `REBAR_MCP_ALLOW` (environment) wins over the per-user `mcp_allow` setting, which wins over the shipped default list in code; `REBAR_MCP_HARMLESS` likewise wins over the `mcp_harmless` setting.
 - Toolchain variables for the docs site (`zensical` pin) live in the `docs` extra in `pyproject.toml`, not in this catalogue: they configure the documentation build, not rebar.

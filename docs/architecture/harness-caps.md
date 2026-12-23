@@ -8,10 +8,10 @@ They are different things and the names are kept apart on purpose.
 
 | Window | Setting | Unit | What it bounds |
 |---|---|---|---|
-| **Attention window** | `REBAR_WINDOW_PROFILE`, `REBAR_ATTENTION_WINDOW`, `settings.json` `"attention_window"` | tokens | How far back the byte network looks. A property of the weights, fixed when the model is built: the trained 2k arm is the default, and a missing checkpoint or Rust dump is refused rather than replaced by the 128 shipped arm. 128 remains an explicit override for an arm trained at 128. Raising it past the trained value is extrapolation, measured per arm (`core_py/rebar_window.py`). |
+| **Attention window** | `REBAR_WINDOW_PROFILE`, `REBAR_ATTENTION_WINDOW`, `settings.json` `"attention_window"` | tokens | How far back the model attends. A property of the weights, fixed when the model is built: the 2k profile is the default, and a value the weights were not trained at is refused unless explicitly allowed as an extrapolation. Not the document context window (`core_py/rebar_window.py`). |
 | **Document context window** | `REBAR_DOC_CONTEXT_WINDOW`, `settings.json` `"harness_caps".doc_context_window` | tokens (bytes) | How much document evidence, session memory and retrieval output one harness turn may carry. A harness budget, not a model property. Defaults to 32k; 16k stays selectable. |
 
-The model is byte-level, so one token is one byte; `CHARS_PER_TOKEN` is 1 and exists so the unit is stated rather than implied. The two windows are independent: retrieval selects a few spans out of a corpus that is megabytes larger than either, so a 32k document working set (16k still selectable) can be presented to a network whose attention reaches 2k by default or 128 on the shipped arm. `attention <= document` is the normal case.
+The document window is counted in bytes; `CHARS_PER_TOKEN` is 1 and exists so the unit is stated rather than implied. The two windows are independent: retrieval selects a few spans out of a corpus that is megabytes larger than either, so a 32k document working set (16k still selectable) can be presented to a model whose attention window is far smaller. `attention <= document` is the normal case.
 
 ## Defaults and hardware awareness
 

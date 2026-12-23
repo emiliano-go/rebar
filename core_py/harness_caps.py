@@ -3,19 +3,19 @@
 Two windows are named in this project and they are not the same thing:
 
 * the **attention window** (``REBAR_WINDOW``, :mod:`core_py.rebar_window`) is
-  how far back the byte network looks. It is a property of the weights, fixed
-  when the model is built: the trained 2k arm is the default, and a missing
-  checkpoint or Rust dump is refused rather than replaced by the 128 shipped
-  arm. Raising it past a trained value is extrapolation the caller measures.
+  how far back the model attends. It is a property of the weights, fixed when
+  the model is built, and a value the weights were not trained at is refused
+  rather than silently substituted. Raising it past a trained value is
+  extrapolation the caller measures.
 * the **document context window** (``REBAR_DOC_CONTEXT_WINDOW``, here) is how
   much document evidence, session memory and retrieval output one harness turn
   may carry. It is a harness budget, not a model property: retrieval picks a
   few spans out of a corpus that is megabytes larger, so 16k or 32k of working
   set can be presented to a model whose attention reaches 128 or 2k.
 
-The model is byte-level, so one token is one byte and the document window is
-both a token count and a byte count; :data:`CHARS_PER_TOKEN` is 1 and exists so
-the unit is stated rather than implied.
+The document window is counted in bytes as a conservative unit; the model's
+own tokenizer never sees more than that. :data:`CHARS_PER_TOKEN` is 1 and
+exists so the unit is stated rather than implied.
 
 Resolution order for every cap, first hit wins::
 
@@ -64,8 +64,9 @@ MIB = 1 << 20
 GIB = 1 << 30
 SETTINGS_KEY = "harness_caps"
 SCHEMA_VERSION = 1
-# One byte is one token in a byte-level model. Named so every page that talks
-# about the document window can say which unit it means.
+# The document budget is counted in bytes: a conservative unit that no
+# tokenizer can exceed. Named so every page that talks about the document
+# window can say which unit it means.
 CHARS_PER_TOKEN = 1
 AUTO = "auto"
 
@@ -471,7 +472,7 @@ def windows(data_root=None, memory_bytes=None):
             "window": int(document["value"]),
             "source": document["source"],
             "default": _auto_value("doc_context_window", memory_bytes),
-            "unit": "tokens (one byte each in this byte-level model)",
+            "unit": "bytes of document context",
             "bytes": int(document["value"]) * CHARS_PER_TOKEN,
             "setting": "REBAR_DOC_CONTEXT_WINDOW / settings.json "
                        "\"harness_caps\".doc_context_window",

@@ -191,24 +191,6 @@ class GetRoutes:
             METRICS.set("rebar_rate_keys", RATE.keys())
             METRICS.set("rebar_uptime_seconds", round(time.time() - STARTED, 1))
             METRICS.set("rebar_rss_mb", rebar_ops.rss_mb())
-            # only if the decoder is already in this process: the health of a
-            # service must not load a model in order to report on it
-            dec = sys.modules.get("intent_decoder")
-            if dec is not None:
-                st = dec.stats()
-                METRICS.set("rebar_decoder_cached", st["size"])
-                METRICS.set("rebar_decoder_hits", st["hits"])
-                METRICS.set("rebar_decoder_misses", st["misses"])
-                METRICS.set("rebar_decoder_loaded", 1 if st["loaded"] else 0)
-                # Which arithmetic serves, and whether torch is even allowed
-                # here: the served path is Rust, so a 1 under torch_allowed in
-                # a serving process is a policy violation, not a setting.
-                METRICS.set("rebar_decoder_rust_loaded",
-                            1 if st.get("rust_loaded") else 0)
-                METRICS.set("rebar_decoder_torch_allowed",
-                            1 if st.get("torch_allowed") else 0)
-                METRICS.set("rebar_decoder_serving",
-                            1 if st.get("serving") else 0)
             return self._raw(200, METRICS.render().encode("utf-8"),
                              "text/plain; version=0.0.4; charset=utf-8")
         if path in ("/v1/models", "/models"):

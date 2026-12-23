@@ -38,68 +38,6 @@ class RouteMixin:
             except Exception:
                 return False
         return bool(getattr(self, "_docs_failure", None))
-    def _semantic_fallback(self, text):
-        """Learned router, consulted only where keyword routing abstained.
-
-        Off unless REBAR_SEMANTIC_FALLBACK=1, so nothing above this call pays
-        for the import or the model load. Never raises: an unavailable or
-        failing module leaves the caller on the unchanged no_tool path. The
-        result is adopted only when the live registry declares both the tool
-        and the action it produced.
-        """
-        if os.environ.get("REBAR_SEMANTIC_FALLBACK") != "1":
-            return None
-        try:
-            from organ import semantic_route
-            if not semantic_route.available():
-                return None
-            # The learned router carries the same 120-byte window as the
-            # decoder: hand it the command with pasted payload detached,
-            # instead of a request it must refuse unread (core_py/payload.py).
-            from core_py import payload as _payload
-            _routing_text, _view = _payload.routing_view(text)
-            got = semantic_route.route(_routing_text, tools=self.tools)
-            if not isinstance(got, dict):
-                return None
-            tool = got.get("tool")
-            action = got.get("action")
-            t = self.tools.get(tool)
-            if t is None or action not in (t.get("actions") or ()):
-                return None
-            return tool, action
-        except Exception:
-            return None
-    def _semantic_action_fallback(self, text, tool):
-        """Learned action for a keyword-chosen tool whose rule action is None.
-
-        Off unless REBAR_SEMANTIC_FALLBACK=1. Adopts ONLY the learned action,
-        and only when the learned tool equals the keyword-chosen tool and the
-        action is declared for that tool; it never changes the tool and never
-        raises. When the learned tool differs, the caller keeps no_action.
-        """
-        if os.environ.get("REBAR_SEMANTIC_FALLBACK") != "1":
-            return None
-        try:
-            from organ import semantic_route
-            if not semantic_route.available():
-                return None
-            # The learned router carries the same 120-byte window as the
-            # decoder: hand it the command with pasted payload detached,
-            # instead of a request it must refuse unread (core_py/payload.py).
-            from core_py import payload as _payload
-            _routing_text, _view = _payload.routing_view(text)
-            got = semantic_route.route(_routing_text, tools=self.tools)
-            if not isinstance(got, dict):
-                return None
-            if got.get("tool") != tool:
-                return None
-            action = got.get("action")
-            t = self.tools.get(tool)
-            if t is None or action not in (t.get("actions") or ()):
-                return None
-            return action
-        except Exception:
-            return None
     def _relevance_index(self):
         """Cached catalogue index for the relevance score.
 
@@ -408,10 +346,6 @@ class RouteMixin:
             # Only the store that claimed the sentence, and only its own
             # create, so a statement about a meeting still belongs to meetings.
             action = "create"
-        if action is None and _keyword_route_tool == tool:
-            learned_action = self._semantic_action_fallback(text, tool)
-            if learned_action is not None:
-                action = learned_action
         if action is None and declared and t.get("verbs") \
                 and _keyword_route_tool == tool:
             # The router already chose this call-shaped tool from the
@@ -478,20 +412,9 @@ class RouteMixin:
             return {"status": "abstain", "reason": "no_action",
                     "tool": tool}
 
-        # 3.95 learned fallback action. Only a route adopted above has
-        #      _semantic_action set; a declared action is used directly, and
-        #      anything undeclared falls through to the verb rules below.
-        if self._semantic_action is not None:
-            if self._semantic_action in t["actions"]:
-                self._prov_mark("action", "semantic")
-                self._route_state = (tool, t, self._semantic_action,
-                                     text, low, _stmt)
-                return "routed"
-            self._semantic_action = None
         return None
 
     def _handle_route(self, text, low, _raw):
-        self._semantic_action = None
         self._assign_target = False
         self._route_correction = self._corrected_tool(_raw)
         follow = self._field_followup(text)
@@ -563,29 +486,25 @@ class RouteMixin:
             if doc is not None:
                 self._prov_mark("route", "memory")
                 return doc
-            learned = self._semantic_fallback(text)
-            if learned is None:
-                # nothing routed the turn: before refusing, a first-person
-                # question about the owner's own history gets one grounded
-                # read of the archive. It is a refusal-only handoff - a tool
-                # that matched never reaches this line.
-                da = self._memory_gate(text, outcome="no_tool")
-                if da is not None:
-                    return da
-                da = self._chain_gate(text)
-                if da is not None:
-                    return da
-                if self._docs_failure_pending():
-                    answer = getattr(self, "_docs_failure_answer", None)
-                    failed = answer("query") if callable(answer) else None
-                    if failed is not None:
-                        return failed
-                r = {"status": "abstain", "reason": "no_tool"}
-                if self._docs_note:
-                    r["detail"] = "documents say: %s" % self._docs_note
-                return r
-            tool, self._semantic_action = learned
-            self._prov_mark("route", "semantic")
+            # nothing routed the turn: before refusing, a first-person
+            # question about the owner's own history gets one grounded
+            # read of the archive. It is a refusal-only handoff - a tool
+            # that matched never reaches this line.
+            da = self._memory_gate(text, outcome="no_tool")
+            if da is not None:
+                return da
+            da = self._chain_gate(text)
+            if da is not None:
+                return da
+            if self._docs_failure_pending():
+                answer = getattr(self, "_docs_failure_answer", None)
+                failed = answer("query") if callable(answer) else None
+                if failed is not None:
+                    return failed
+            r = {"status": "abstain", "reason": "no_tool"}
+            if self._docs_note:
+                r["detail"] = "documents say: %s" % self._docs_note
+            return r
         if isinstance(tool, dict):
             return {"status": "abstain", "reason": "tool_ambiguous",
                     "candidates": tool["ambiguous_tools"]}
