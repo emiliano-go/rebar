@@ -114,6 +114,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", nargs="+", required=True)
     ap.add_argument("--out", default="/data/agent-work/tmp/schema_call_head.pt")
+    ap.add_argument("--init", default=str(BASE_HEAD))
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=2e-4)
@@ -141,7 +142,10 @@ def main():
     base_ck = torch.load(str(BASE_HEAD), map_location="cpu", weights_only=False)
     cfg = PointerCopyConfig(**(base_ck.get("config") or {}))
     head = PointerCopyGenHead(cfg).to(device)
-    head.load_state_dict(base_ck["state_dict"], strict=True)
+    init = Path(args.init)
+    init_ck = torch.load(str(init if init.is_file() else BASE_HEAD),
+                         map_location="cpu", weights_only=False)
+    head.load_state_dict(init_ck["state_dict"], strict=True)
     head.train()
 
     pairs = load_pairs([Path(p) for p in args.data], args.limit or None)

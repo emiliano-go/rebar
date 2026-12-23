@@ -89,6 +89,68 @@ def family_sizes(files):
     return fam
 
 
+def _near_clone_findings(path, files, threshold=0.75, min_tokens=30,
+                         limit=3):
+    """Advisory cross-file near-clone findings from structural 3-grams.
+
+    Shape tokens collapse identifiers, strings and numeric constants, so a
+    renamed or constant-mutated copy keeps the same token sequence.  The
+    report is advisory: it never blocks a review or rewrites code.
+    """
+    if not files:
+        return []
+    import code_lang
+
+    lang = code_lang.lang_of(path)
+    if lang == "unknown":
+        return []
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            kinds = code_lang._shape_tokens(fh.read(), lang)
+    except OSError:
+        return []
+    if len(kinds) < min_tokens:
+        return []
+
+    def grams(seq):
+        return {tuple(seq[i:i + 3]) for i in range(len(seq) - 2)}
+
+    mine = grams(kinds)
+    if not mine:
+        return []
+    target = os.path.abspath(path)
+    matches = []
+    for other in files[:500]:
+        try:
+            if os.path.abspath(other) == target:
+                continue
+            if code_lang.lang_of(other) != lang:
+                continue
+            with open(other, "r", encoding="utf-8", errors="replace") as fh:
+                theirs_seq = code_lang._shape_tokens(fh.read(), lang)
+        except OSError:
+            continue
+        if len(theirs_seq) < min_tokens:
+            continue
+        theirs = grams(theirs_seq)
+        if not theirs:
+            continue
+        inter = len(mine & theirs)
+        union = len(mine | theirs) or 1
+        score = inter / union
+        if score >= threshold:
+            matches.append((score, other))
+    matches.sort(key=lambda item: (-item[0], item[1]))
+    return [{
+        "engine": "structure",
+        "file": os.path.basename(path),
+        "line": 0,
+        "code": "near-clone",
+        "message": "structural near-clone (%.0f%% 3-gram overlap) of %s"
+                   % (score * 100, os.path.basename(other)),
+    } for score, other in matches[:limit]]
+
+
 # ---------- 2. deterministic template ranking ----------
 
 def rank_templates(pool, want, new_name=None):
@@ -545,6 +607,8 @@ def review(files, text):
             for f in s:
                 f["file"] = os.path.basename(path)
             findings += s
+        for f in _near_clone_findings(path, files):
+            findings.append(f)
     elif ext in (".js", ".mjs", ".cjs"):
         import codegate
         v = codegate.verify_js(code)
