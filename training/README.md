@@ -10,6 +10,9 @@ Scripts that produce the arms. None of them run as part of serving.
 | `extract_data.py` | Pulls routing pairs out of the BFCL and SNIPS harnesses |
 | `composition_data.py` | Generates the four-family compositional train/val corpus |
 | `eval_composition.py` | Scores a checkpoint on that corpus with calibration bands and Wilson intervals |
+| `train_schema_call_decoder.py` | Fine-tunes Pointer-Copy as a schema-conditioned call decoder |
+| `train_schema_call_decoder_cq.py` | Adapts that decoder to the CQ encoder used by Rust serving |
+| `export_pointer_copy_cq.py` | Exports a Pointer-Copy checkpoint to the Rust `RBCQPCG1` format |
 
 The rest of the directory supports those six: `*_test.py` suites, probes
 (`*_probe.py`, `reach_curve.py`), evaluation arms (`eval_*.py`), data builders

@@ -44,7 +44,7 @@ def tool_block(functions: Iterable[dict], target: str | None = None) -> str:
     funcs = [f for f in functions if isinstance(f, dict) and f.get("name")]
     if target:
         funcs.sort(key=lambda f: 0 if f.get("name") == target else 1)
-    lines = [line for line in (schema_line(f) for f in funcs[:5]) if line]
+    lines = [line for line in (schema_line(f) for f in funcs[:8]) if line]
     return "\n".join(lines)
 
 

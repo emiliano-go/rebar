@@ -17,6 +17,7 @@ next-byte scores.
 | `rebarloop.py`, `rebarloop_fast.py` | Generation loops, plain and graph-captured |
 | `rebar_system.py` | Compatibility alias to `organ.hybrid`: hybrid slot filling (the model proposes the template, the organ picks the value as a verbatim span) |
 | `copyfix2.py` | Copy-path decoding fixes |
+| `schema_call_decoder.py` | Schema-conditioned Pointer-Copy call decoder for BFCL |
 | `consumer_answer.py`, `consumer_arch.py`, `consumer_extract.py`, `consumer_text.py` | Compatibility aliases to the matching `organ.consumer` modules |
 | `rebar_lang/` | Answer-language packs (`en.py`, `es.py`); an install speaks one |
 | `../organ/consumer/consumer_extract.py` | Typed extraction for consumer questions (consumer layer) |
