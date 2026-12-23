@@ -5,6 +5,7 @@
 //! one `rb_step` per byte replaces one full torch call ladder per byte.
 
 mod codec;
+pub mod call_grammar;
 pub mod copy;
 pub mod cq;
 pub mod cq_encoder;
@@ -21,6 +22,7 @@ pub const ABI_VERSION: u32 = 8;
 
 mod abi_core;
 mod abi_cq;
+mod abi_grammar;
 mod abi_handle;
 mod abi_mask;
 mod abi_pcg;
