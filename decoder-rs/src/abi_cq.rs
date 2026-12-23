@@ -92,6 +92,66 @@ pub unsafe extern "C" fn rb_cq_encode_unorm_states(
     }
 }
 
+/// Batched post-final-norm token states in one encoder call.
+///
+/// `ids` is the concatenation of the `n_seqs` sequences and `lengths` holds
+/// each sequence length. `out_states` receives `sum(lengths) * d_model`
+/// floats in sequence order and `out_pooled` receives `n_seqs * d_model`.
+/// Results are bit-identical to one `rb_cq_encode_states` call per sequence.
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_encode_batch(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    lengths: *const u32,
+    n_seqs: usize,
+    out_states: *mut f32,
+    out_pooled: *mut f32,
+) -> i32 {
+    if ptr.is_null()
+        || n_seqs == 0
+        || ids.is_null()
+        || lengths.is_null()
+        || out_states.is_null()
+        || out_pooled.is_null()
+    {
+        return -1;
+    }
+    let enc = &*ptr;
+    let lens = std::slice::from_raw_parts(lengths, n_seqs);
+    let mut total = 0usize;
+    for &l in lens {
+        if l == 0 || l as usize > enc.cfg.max_seq_len {
+            return -1;
+        }
+        total = match total.checked_add(l as usize) {
+            Some(v) => v,
+            None => return -1,
+        };
+    }
+    let all_ids = std::slice::from_raw_parts(ids, total);
+    let mut seqs: Vec<&[u32]> = Vec::with_capacity(n_seqs);
+    let mut off = 0usize;
+    for &l in lens {
+        let n = l as usize;
+        seqs.push(&all_ids[off..off + n]);
+        off += n;
+    }
+    match enc.encode_batch(&seqs) {
+        Ok(results) => {
+            let d = enc.cfg.d_model;
+            let mut tok_off = 0usize;
+            for (si, (states, pooled)) in results.iter().enumerate() {
+                std::slice::from_raw_parts_mut(out_states.add(tok_off), states.len())
+                    .copy_from_slice(states);
+                std::slice::from_raw_parts_mut(out_pooled.add(si * d), d).copy_from_slice(pooled);
+                tok_off += states.len();
+            }
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn rb_cq_rerank(
     ptr: *const CqEncoder,
@@ -109,6 +169,26 @@ pub unsafe extern "C" fn rb_cq_rerank(
             0
         }
         Err(_) => -2,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encode_batch_rejects_null_arguments() {
+        let rc = unsafe {
+            rb_cq_encode_batch(
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null(),
+                1,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            )
+        };
+        assert_eq!(rc, -1);
     }
 }
 

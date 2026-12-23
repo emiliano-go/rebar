@@ -68,8 +68,10 @@ BFCL_OFFICIAL_JSON=/data/agent-work/tmp/schema-decoder-simple.json \
 
 - The head must be adapted to the same CQ encoder used by Rust serving;
   `encode_states` (post-final-norm) is required, not `encode_unorm_states`.
-- The full token shortlist is required for `<call>` and dotted function names;
-  the default 4096-token shortlist omits some prompt tokens and corrupts calls.
+- The shortlist pins grammar/control tokens (`<call>`, `</call>`, `<none>`,
+  `@0`..`@15`, punctuation, quotes, `true`/`false`) and common schema keys, so
+  the default 4096-token shortlist no longer drops them; full-vocab export
+  remains available with `--shortlist-k >= vocab_size`.
 - With only 3k training pairs the decoder is still below the deterministic
   planner on single-turn BFCL. It is default-off until the full Savant corpus
   and retraining produce a measured gain.

@@ -204,7 +204,9 @@ class RustRunner:
         ids, _ = self.tok.encode_with_offsets(prompt, max_tokens=SOURCE_MAX)
         ids = [int(self.tok.cls_id)] + [int(i) for i in ids] + [int(self.tok.sep_id)]
         t0 = time.perf_counter()
-        states = self.enc.encode_unorm_states(ids)
+        # The head was trained on ModernBERT's post-final-norm
+        # `last_hidden_state`, which is `encode_states`, not the pre-norm tensor.
+        states = self.enc.encode_states(ids)
         enc_s = time.perf_counter() - t0
         t, d = len(ids), self.enc.d_model
         arr = (ctypes.c_float * (t * d))(*states)
