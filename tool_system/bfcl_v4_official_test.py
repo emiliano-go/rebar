@@ -159,10 +159,10 @@ gate("single-turn categories use the AST adapter",
      called)
 
 try:
-    V4.run_category("web_search_base", [], {}, "/tmp")
+    V4.run_category("format_sensitivity", [], {}, "/tmp")
     refused = False
 except NotImplementedError as exc:
-    refused = "WebSearchAPI" in str(exc)
+    refused = "prompt-variation" in str(exc)
 gate("an unsupported category refuses instead of estimating", refused)
 
 payload = V4.finalize_payload({
@@ -174,10 +174,55 @@ gate("finalizing fills every v4 category",
      sorted(payload["categories"]))
 gate("finalizing keeps unrun categories as N/A with a reason",
      payload["categories"]["web_search_base"]["display_accuracy"] == "N/A"
-     and "SERPAPI" in payload["categories"]["web_search_base"]["reason"],
+     and payload["categories"]["web_search_base"]["reason"] == "not run",
      payload["categories"]["web_search_base"])
 gate("finalizing preserves a measured category",
      payload["categories"]["simple_python"]["accuracy"] == 1.0)
+
+# -- shared v4 data files and web possible-answer alignment ----------------
+gate("web categories share the v4 web-search data file",
+     V4.dataset_path("web_search_base", "/d").endswith(
+         "BFCL_v4_web_search.json")
+     and V4.dataset_path("web_search_no_snippet", "/d").endswith(
+         "BFCL_v4_web_search.json"))
+gate("memory backends share the v4 memory data file",
+     V4.dataset_path("memory_kv", "/d").endswith("BFCL_v4_memory.json")
+     and V4.dataset_path("memory_vector", "/d").endswith(
+         "BFCL_v4_memory.json"))
+
+with tempfile.TemporaryDirectory() as tmp:
+    os.makedirs(os.path.join(tmp, "possible_answer"))
+    with open(os.path.join(tmp, "possible_answer",
+                           "BFCL_v4_web_search.json"), "w") as fh:
+        for idx in range(2):
+            fh.write(json.dumps({"id": "web_search_%d" % idx,
+                                 "ground_truth": ["gold%d" % idx]}) + "\n")
+    got = V4.load_possible_list("web_search_base", tmp)
+    gate("web ground truth keeps official file order",
+         got == [["gold0"], ["gold1"]], got)
+
+# -- agentic helpers --------------------------------------------------------
+chunks = V4._memory_chunks(["User: " + ("x" * 1200),
+                            "User: " + ("y" * 1200)], size=1800)
+gate("memory chunks stay inside the backend entry limit",
+     all(len(chunk) <= 1800 for chunk in chunks) and len(chunks) == 2,
+     [len(chunk) for chunk in chunks])
+summary = V4._compress_memory("Fact %d has value %d." % (1, 1) * 1
+                              + " filler. " * 2000, cap=500)
+gate("recursive-summary compression respects its cap",
+     len(summary) <= 500, len(summary))
+
+brave_html = (
+    '<div class="snippet x" data-pos="0" data-type="web">'
+    '<cite class="snippet-url x">https://example.org › page › child</cite>'
+    '<div class="title search-snippet-title x" title="Example title">'
+    'Example title</div><div class="generic-snippet x">A real snippet.</div>'
+    '</div>')
+parsed = V4._parse_brave_results(brave_html)
+gate("the Brave parser keeps title, url and snippet",
+     parsed and parsed[0]["title"] == "Example title"
+     and parsed[0]["url"] == "https://example.org/page/child"
+     and "real snippet" in parsed[0]["snippet"], parsed)
 
 print("BFCL-V4-ADAPTER-TESTS", "FAIL" if fails else "PASS", "fails=%d" % fails)
 sys.exit(1 if fails else 0)
