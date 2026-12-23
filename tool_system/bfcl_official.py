@@ -546,7 +546,8 @@ _REQUEST_BREAK = re.compile(
 #: be a request opener: a verb of the calling vocabulary, a wh-word, or a
 #: pronoun that starts one ("I need to ...", "Can you ...").
 _REQUEST_OPENERS = (
-    r"and|also|then|next|now|but|find|calculate|compute|get|determine|what|"
+    r"and|also|then|next|now|but|additionally|moreover|furthermore|finally|"
+    r"secondly|lastly|find|calculate|compute|get|determine|what|"
     r"how|give|show|list|play|fetch|check|predict|build|book|buy|suggest|"
     r"convert|make|do|repeat|please|can|could|i|for|using|tell|generate|"
     r"perform|identify|retrieve|analyze|plot|solve|estimate|measure|return|"
@@ -754,8 +755,75 @@ def _dedupe_calls(calls):
     return out
 
 
+#: Words that point back at values stated earlier in the turn.
+_ANAPHOR = re.compile(
+    r"\b(?:these|those|same|that|them|they|it|its|their|such)\b", re.I)
+
+
+def _context_fields(calls):
+    """Per argument, the distinct values earlier calls of the turn bound."""
+    values = {}
+    for call in calls or ():
+        for _name, args in call.items():
+            for field, value in (args or {}).items():
+                if value in (None, "", [], {}) or isinstance(value, bool):
+                    continue
+                seq = values.setdefault(field, [])
+                if not any(_same_bound(value, old) for old in seq):
+                    seq.append(value)
+    return values
+
+
+def _same_bound(a, b):
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) \
+            and not isinstance(a, bool) and not isinstance(b, bool):
+        return abs(float(a) - float(b)) < 1e-9
+    return str(a).strip().lower() == str(b).strip().lower()
+
+
+def _continue_calls(part, calls, query, specs):
+    """Carry the turn's earlier values into a follow-up clause's calls.
+
+    A follow-up says "for the same duration" or "compute the total distance"
+    and leaves the figures to the sentence before it.  A missing required
+    argument is filled from the latest earlier call that bound it, and a
+    field the earlier calls bound with SEVERAL distinct values ("in 1900 and
+    1950") is expanded: the follow-up asks about each of them, while one
+    repeated value ("the same 3 years") stays one call.
+    """
+    context = _context_fields(calls)
+    if not context:
+        return part
+    expand = bool(_ANAPHOR.search(query or ""))
+    out = []
+    for call in part:
+        for _name, args in call.items():
+            for field, values in context.items():
+                if field in args and args[field] not in (None, "", [], {}):
+                    continue
+                required = {str(a) for a in
+                            (((_call_spec(call, specs).get("parameters")
+                               or {}).get("required")) or ())}
+                if field in required:
+                    args[field] = values[-1]
+        multi = {f: vs for f, vs in context.items()
+                 if len(vs) > 1 and any(
+                     f in args and any(_same_bound(args[f], v) for v in vs)
+                     for _n, args in call.items())}
+        if not expand or not multi:
+            out.append(call)
+            continue
+        field, values = next(iter(multi.items()))
+        for value in values:
+            clone = json.loads(json.dumps(call, default=str))
+            for _n, args in clone.items():
+                args[field] = value
+            out.append(clone)
+    return out
+
+
 def planned_calls(ctl, query, specs, pair=True, rebuild_sets=False,
-                  sentences=False):
+                  sentences=False, rebuild_repeat=False):
     """Every call one request states, in order, with continuation sets.
 
     Each clause of the request is handled once; a clause that states a
@@ -782,6 +850,7 @@ def planned_calls(ctl, query, specs, pair=True, rebuild_sets=False,
                     # The head may route nowhere while its figures are
                     # exactly the schema's numeric arguments, in order.
                     part = _numeric_fill(head, specs)
+        part = _continue_calls(part, calls, clause, specs)
         for call in part:
             inherit_required(call, calls[-1] if calls else None,
                              _call_spec(call, specs))
@@ -833,11 +902,14 @@ def planned_calls(ctl, query, specs, pair=True, rebuild_sets=False,
                 calls[start:] = pair_call_sets(part_calls, clause)
         if rebuild_sets:
             calls[start:] = _rebuild_parallel_calls(calls[start:], clause,
+                                                    specs,
+                                                    repeat=rebuild_repeat)
+            calls[start:] = _drop_unstated_defaults(calls[start:], clause,
                                                     specs)
     return _dedupe_calls(calls)
 
 
-def _rebuild_parallel_calls(calls, query, specs):
+def _rebuild_parallel_calls(calls, query, specs, repeat=False):
     """Re-pair each function's records from the values the sentence states.
 
     A parallel request states one call several times: the function and its
@@ -869,10 +941,11 @@ def _rebuild_parallel_calls(calls, query, specs):
         params = spec.get("parameters") or {}
         props = params.get("properties") or {}
         required = [str(x) for x in (params.get("required") or ())]
-        fields = [arg for arg in props
-                  if arg in required
-                  or any(arg in args for call in group
-                         for args in call.values())]
+        # every declared argument is offered to the rebuild: a field the
+        # fan-out never bound (a required one, or an optional one the
+        # sentence states) is filled from its own evidence, and a field with
+        # no evidence is simply left out of the rows.
+        fields = list(props)
         meta, types, enums = {}, {}, {}
         for arg in fields:
             decl = props.get(arg) or {}
@@ -885,8 +958,47 @@ def _rebuild_parallel_calls(calls, query, specs):
             if decl.get("enum"):
                 enums[arg] = list(decl["enum"])
         out.extend(rebuild_call_sets(group, query, fields, typed=typed,
-                                     meta=meta, types=types, enums=enums))
+                                     meta=meta, types=types, enums=enums,
+                                     repeat=repeat))
     return out
+
+
+def _drop_unstated_defaults(calls, query, specs):
+    """Remove an optional argument that only holds the schema's default.
+
+    The extractor fills declared defaults ("tolerance: 0.1") the request
+    never stated.  The checker treats an omitted optional argument as
+    absent, while a provided one must match the expected answer - and the
+    expected answer for a default nobody asked for is usually "".  A value
+    the sentence states is kept (a boolean is always kept: "3D models"
+    states true without writing the word).
+    """
+    from core_py.call_plan import value_stated
+    for call in calls or ():
+        for name, args in call.items():
+            spec = _spec_entry(specs.get(name))[0]
+            params = spec.get("parameters") or {}
+            required = {str(x) for x in (params.get("required") or ())}
+            props = params.get("properties") or {}
+            for arg in list(args):
+                if arg in required:
+                    continue
+                decl = props.get(arg) or {}
+                default = decl.get("default")
+                if default is None:
+                    # the schema may state the default in prose only
+                    m = re.search(r"\bdefault(?:\s+is|\s*:)?\s*"
+                                  r"([-+]?\d+(?:\.\d+)?|true|false)\b",
+                                  str(decl.get("description") or ""), re.I)
+                    if m:
+                        default = m.group(1)
+                if default is None or isinstance(args[arg], bool):
+                    continue
+                if str(args[arg]).strip().lower() != str(default).strip().lower():
+                    continue
+                if not value_stated(args[arg], query):
+                    del args[arg]
+    return calls
 
 
 def _call_spec(call, specs):
@@ -1852,7 +1964,8 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                         ctl, query, specs,
                         pair=("parallel" in category),
                         rebuild_sets=("parallel" in category),
-                        sentences=("parallel" in category))
+                        sentences=("parallel" in category),
+                        rebuild_repeat=("parallel_multiple" in category))
                 raw_calls = planned
                 if not _call_count_policy(
                         category, query, raw_calls)["collapse"] \
