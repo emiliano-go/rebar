@@ -296,9 +296,14 @@ class RebarEngine:
         planner = self.planner()
         if planner is None:
             return None
+        # The planner's context is bounded: it reads the shortlist for this
+        # request (at most its own max_tools), not every tool in the domain.
+        # A 512-token window otherwise truncates the tail of a 14-tool
+        # catalogue and the truncated tools can never be selected.
+        cands = self.shortlist_candidates(request)[:8] or list(self.specs)[:8]
         try:
             calls = planner.generate(
-                request, [self.schemas[n] for n in self.specs])
+                request, [self.schemas[n] for n in cands])
         except Exception:
             return None
         for entry in calls or []:
