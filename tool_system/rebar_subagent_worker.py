@@ -45,6 +45,12 @@ import urllib.request
 from crate_contract import _match_path
 from crate_io import _within
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from organ import research_plan  # noqa: E402
+
 MAX_REPLY_BYTES = 4 << 20
 MAX_FILE_BYTES = 256 << 10
 MAX_TOTAL_BYTES = 512 << 10
@@ -123,6 +129,88 @@ def _prompt(task, max_files, max_bytes):
         "",
     ]
     return "\n".join(lines)
+
+
+def _research_prompt(task, round_index, rounds, collected, max_bytes):
+    """The prompt for one research round: stay on the lane, add only new evidence."""
+    lease = task["allowed_paths"][0].rstrip("/")
+    lines = [
+        "# Bounded Rebar research subagent %s" % task["id"],
+        "",
+        "Question for this lane: %s" % task["goal"],
+        "",
+        "You are one of several research workers: search this lane's angle",
+        "and do not repeat another lane. Your git worktree is %s" % (
+            task["worktree"]),
+        "(base commit %s)." % task["base"],
+        "",
+        "Allowed paths (your lease; write only under it):",
+        "- %s" % lease,
+        "",
+        "Round %d of at most %d." % (round_index + 1, rounds),
+    ]
+    if collected.get("claims"):
+        lines += ["", "Already collected (do not repeat these):"]
+        lines += ["- %s" % claim["text"][:200]
+                  for claim in collected["claims"][:20]]
+    lines += [
+        "",
+        "Reply with ONE JSON object and nothing else:",
+        '{"claims": [{"text": "one finding",',
+        '             "citations": [{"source": "url or path",',
+        '                             "quote": "short exact quote"}]}],',
+        ' "sources": [{"url": "https://...", "title": "..."}],',
+        ' "notes": {"key": "value"}}',
+        "",
+        "Rules:",
+        "1. Every claim needs at least one citation with a real source you",
+        "   actually used.",
+        "2. Never invent a source or a quote.",
+        "3. Return only NEW claims for this round; at most %d claims and "
+        "%d sources." % (research_plan.MAX_CLAIMS,
+                         research_plan.MAX_SOURCES),
+        "4. If this round finds nothing new, return empty claims and a note",
+        "   saying why.",
+        "5. Do not run git and do not leave this worktree; this is one",
+        "   bounded turn.",
+        "6. Keep the whole object under %d bytes." % max_bytes,
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def run_research_rounds(task, endpoint_url, model, api_key_env, timeout,
+                        rounds, max_bytes, dry_run=False):
+    """Ask Rebar up to ``rounds`` times; merge only new, cited evidence."""
+    rounds = max(1, min(int(rounds), 3))
+    collected = {"claims": [], "sources": []}
+    reply_ids = []
+    used = 0
+    for round_index in range(rounds):
+        prompt = _research_prompt(task, round_index, rounds, collected,
+                                  max_bytes)
+        if dry_run:
+            print(prompt)
+            return None
+        content, reply_id = ask(prompt, endpoint_url, model, api_key_env,
+                               timeout)
+        reply_ids.append(reply_id)
+        used = round_index + 1
+        data = extract_json(content)
+        errors = research_plan.validate_evidence(data)
+        if errors:
+            raise WorkerError("invalid evidence: %s" % "; ".join(errors))
+        try:
+            fresh = research_plan.normalize_evidence(
+                data, lane=task.get("provenance", {}).get("lane")
+                or task["id"], query=task["goal"])
+        except research_plan.LaneError as exc:
+            raise WorkerError(str(exc))
+        before = len(collected["claims"])
+        collected = research_plan.merge_evidence([collected, fresh])
+        if len(collected["claims"]) == before:
+            break
+    return collected, used, reply_ids
 
 
 # --------------------------------------------------------------------------
@@ -349,6 +437,12 @@ def main(argv=None):
     parser.add_argument("--timeout-s", type=int, default=600)
     parser.add_argument("--max-files", type=int, default=MAX_FILES)
     parser.add_argument("--max-bytes", type=int, default=MAX_TOTAL_BYTES)
+    parser.add_argument("--mode", choices=("edit", "research"), default="edit",
+                        help="edit applies a file diff; research collects "
+                             "cited evidence into the lane lease")
+    parser.add_argument("--rounds", type=int, default=2,
+                        help="research mode: at most this many Rebar turns "
+                             "(1..3); a round with no new claim stops it")
     parser.add_argument("--dry-run", action="store_true",
                         help="print the prompt and exit without calling")
     args = parser.parse_args(argv)
@@ -364,6 +458,43 @@ def main(argv=None):
                  or os.environ.get("REBAR_API_MODEL") or "rebar")
         max_files = max(1, min(args.max_files, MAX_FILES))
         max_bytes = max(1, min(args.max_bytes, MAX_TOTAL_BYTES))
+        if args.mode == "research":
+            outcome = run_research_rounds(
+                task, endpoint_url, model, args.api_key_env,
+                max(1, args.timeout_s), args.rounds, max_bytes,
+                dry_run=args.dry_run)
+            if outcome is None:
+                return 0
+            collected, rounds_used, reply_ids = outcome
+            lease = task["allowed_paths"][0].rstrip("/")
+            evidence = {
+                "schema": research_plan.EVIDENCE_SCHEMA,
+                "lane": task.get("provenance", {}).get("lane") or task["id"],
+                "query": task["goal"],
+                "claims": collected["claims"],
+                "sources": collected["sources"],
+                "notes": {"backend": "rebar-http",
+                          "endpoint": urllib.parse.urlsplit(
+                              endpoint_url).netloc,
+                          "model": model, "rounds": rounds_used,
+                          "reply": reply_ids[-1] if reply_ids else None},
+            }
+            text = json.dumps(evidence, indent=1, sort_keys=True) + "\n"
+            report = apply_edit({"files": {lease + "/evidence.json": text}},
+                                task, max_files=1)
+            claims = [{"text": claim["text"],
+                       "evidence": (claim["citations"][0]["source"]
+                                    if claim["citations"] else "")}
+                      for claim in collected["claims"]][:MAX_CLAIMS]
+            notes = dict(evidence["notes"])
+            notes.update({"claims": len(collected["claims"]),
+                          "sources": len(collected["sources"]),
+                          "files": len(report["files"])})
+            write_result(os.environ["CRATE_RESULT"], claims, notes)
+            print("rebar research worker %s: %d claim(s), %d source(s)"
+                  % (task["id"], len(collected["claims"]),
+                     len(collected["sources"])))
+            return 0
         prompt = _prompt(task, max_files, max_bytes)
         if args.dry_run:
             print(prompt)
