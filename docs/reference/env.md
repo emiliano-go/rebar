@@ -85,6 +85,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_COVERAGE_TRACE` | `-` | `organ/consumer/coverage_trace.py` | Path of a JSONL file where the consumer appends one line per answer stage (retrieval package, state-key repair, route, episodic/preference outcome). Diagnostic only; unset writes nothing. |
 | `REBAR_CQ_MODEL` | `-` | `organ/cq_core_backend.py` | CQ discriminative-core model path (CQ track); set to none/off/0 to disable. |
 | `REBAR_CQ_TOKENIZER` | `-` | `organ/cq_core_backend.py` | CQ tokenizer path (CQ track); unset uses the model directory default. |
+| `REBAR_CRATE_ROOT` | `-` | `tool_system/crate.py` | Root of the crate orchestrator's run tree (worktrees, journals, results). Unset falls back to $REBAR_DATA_ROOT/crates, then ~/.local/share/rebar/crates; it must live outside any git checkout. |
 | `REBAR_CTL_CACHE` | `-` | `tool_system/api_views.py` | How many workspace controllers stay cached; an evicted idle controller is rebuilt on next use. |
 | `REBAR_DATA_DIR` | `-` | `tool_system/showcase_code_test.py` | Named in the showcase code suite's docstring for the hermetic scratch root its test uses. Not read by product code. |
 | `REBAR_DATA_ROOT` | `-` | `organ/consumer/rust_organ.py` | Root of the workspace tree; archives, verdict files and the journal all hang under it. |
@@ -339,6 +340,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SCHEMA_CALL_BACKEND` | `-` | `model/schema_call_decoder.py` | Schema call decoder backend: rust uses the CQ Pointer-Copy runtime, otherwise PyTorch is used. |
 | `REBAR_SCHEMA_CALL_CKPT` | `/data/agent-work/tmp/schema_call_head.pt` | `tool_system/bfcl_official.py` | Path to the PyTorch SchemaCallDecoder checkpoint used by the BFCL decoder path. |
 | `REBAR_SCHEMA_CALL_REPAIR` | `-` | `model/schema_call_decoder.py` | 1 maps decoded call names/keys to the offered schema by similarity before validation. |
+| `REBAR_SCHEMA_CALL_TOOL_INDICES` | `1` | `model/schema_call_decoder.py` | undescribed |
 | `REBAR_SCIM_ACTOR` | `-` | `tool_system/api_http.py` | Workspace user group provisioning acts as; its organisation roles decide what may change. |
 | `REBAR_SCIM_TOKEN` | `-` | `tool_system/api_http.py` | Bearer an IdP provisioning agent presents to /scim/v2; unset turns the SCIM surface off (404). |
 | `REBAR_SCOPE` | `_dec.decode` | `organ/decoder_decode.py` | Scope identity component hashed into the prefix cache namespace; default `decode` (cache entries never dedup across identities). |
@@ -467,4 +469,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-458 variables.
+460 variables.
