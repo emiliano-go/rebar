@@ -239,6 +239,16 @@ hit = memory_evidence(
 gate("an enumeration is rendered as the asked list",
      hit is not None and "Adaptability, Discipline, Relationships" in hit[0],
      hit)
+hit = memory_evidence("How many years younger is my sister?",
+                      "I'm twenty-two, and my sister just turned sixteen.")
+gate("an age difference is derived from two stated ages",
+     hit is not None and "Derived: 6" in hit[0], hit)
+
+from fact_payload import encode as encode_payload  # noqa: E402
+payload = encode_payload(["My dog is Archie.", "I live in Seattle."])
+hit = memory_evidence("What is my dog's name?", payload)
+gate("a compressed fact payload is read as plain facts",
+     hit is not None and "Archie" in hit[0], hit)
 
 print("QA-MEMORY-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

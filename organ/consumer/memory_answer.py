@@ -919,6 +919,14 @@ def memory_evidence(question, doc, anchors=20, radius=10, max_chars=16000):
     """
     if not question or not doc:
         return None
+    if isinstance(doc, str):
+        # a memory may store its facts as a compact payload; the reader sees
+        # the facts, not the serialization
+        try:
+            from .fact_payload import decode as _decode_payload
+        except ImportError:
+            from fact_payload import decode as _decode_payload
+        doc = _decode_payload(doc)
     sentences = _evidence_sentences(str(doc))
     if not sentences:
         return None
@@ -952,6 +960,7 @@ def memory_evidence(question, doc, anchors=20, radius=10, max_chars=16000):
 _NUM_WORD = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five",
              6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
              11: "eleven", 12: "twelve"}
+_WORD_NUM = {w: n for n, w in _NUM_WORD.items()}
 _YESNO_Q = re.compile(
     r"\b(?:do|does|did|have|has|had|is|are|was|were|can|could|should|"
     r"would|will)\s+(?:i|we|you|they|he|she|it|there|my|the)\b", re.I)
@@ -983,7 +992,8 @@ def _derived_answers(question, doc, picked):
     out = []
     picked_text = " ".join(picked)
     q_stems = _stems(q)
-    if _YESNO_Q.search(q):
+    if _YESNO_Q.search(q) and not re.search(
+            r"\bhow (?:many|much|long|old)\b", q, re.I):
         yn = _yesno_answer(q_stems, doc)
         if yn:
             out.append(yn)
@@ -1001,6 +1011,12 @@ def _derived_answers(question, doc, picked):
                 items = sorted(items, key=str.lower)
             out.append(", ".join(items))
             out.append(" and ".join(items))
+    if _AGE_Q.search(q):
+        diff = _age_difference(q, doc)
+        if diff is not None:
+            out.append(str(diff))
+            if diff in _NUM_WORD:
+                out.append(_NUM_WORD[diff])
     seen, uniq = set(), []
     for v in out:
         if v and v.lower() not in seen:
@@ -1092,3 +1108,75 @@ def _enumeration_items(q_stems, doc):
         if len(items) >= 2:
             return [p[0].upper() + p[1:] if p else p for p in items]
     return []
+
+
+_AGE_Q = re.compile(r"\b(?:older|younger|age difference|how old)\b", re.I)
+_PERSON = re.compile(
+    r"\b(my (?:little |younger |older |big )?(?:sister|brother|mom|dad|"
+    r"mother|father|grandma|grandpa|grandmother|grandfather|wife|husband|"
+    r"partner|son|daughter|kid|child|friend)|i|me)\b", re.I)
+_AGE_VAL = re.compile(
+    r"\b(?:i['\u2019]?m|i am|is|was|were|turned|just turned|aged|age)\s+"
+    r"(\d{1,3}|[a-z]+(?:-[a-z]+)?)\b", re.I)
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+         "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_TEENS = {"thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+          "seventeen": 17, "eighteen": 18, "nineteen": 19}
+
+
+def _num_value(word):
+    w = str(word or "").lower().strip()
+    if w.isdigit():
+        return int(w)
+    total = 0
+    for part in w.split("-"):
+        if part in _TENS:
+            total += _TENS[part]
+        elif part in _TEENS:
+            total += _TEENS[part]
+        elif part in _WORD_NUM:
+            total += _WORD_NUM[part]
+        else:
+            return None
+    return total or None
+
+
+def _age_difference(question, doc):
+    """|age(A) - age(B)| for the two people a question compares.
+
+    Ages are read where the memory states them ("I'm twenty-two",
+    "my sister ... just turned sixteen"), each attached to the nearest person
+    named before it in the sentence. Returns None unless both people the
+    question names have one stated age.
+    """
+    asked = []
+    for m in _PERSON.finditer(str(question)):
+        key = m.group(0).lower()
+        key = "i" if key in ("i", "me") else key
+        if key not in asked:
+            asked.append(key)
+    if len(asked) == 1 and asked[0] != "i":
+        # "how much younger is my sister" compares her with the person asking
+        asked.append("i")
+    if len(asked) < 2:
+        return None
+    ages = {}
+    for sent in _sentences(str(doc)):
+        people = [(m.start(), m.group(0).lower())
+                  for m in _PERSON.finditer(sent)]
+        if not people:
+            continue
+        for m in _AGE_VAL.finditer(sent):
+            n = _num_value(m.group(1))
+            if n is None or not 0 < n < 120:
+                continue
+            before = [k for p, k in people if p <= m.start()]
+            if not before:
+                continue
+            key = before[-1]
+            key = "i" if key in ("i", "me") else key
+            ages[key] = n     # a later statement supersedes an earlier one
+    vals = [ages.get(k) for k in asked]
+    if any(v is None for v in vals):
+        return None
+    return abs(int(vals[0]) - int(vals[1]))
