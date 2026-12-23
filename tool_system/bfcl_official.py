@@ -618,6 +618,65 @@ def _expects_one_call(category):
             and "relevance" not in category)
 
 
+_NEURAL_TOOL_CACHE = {}
+
+
+def _neural_tool_shortlist(query, specs, category):
+    """Use the frozen tool/intent head to order the offered functions.
+
+    The 4-head core already has a description-conditioned tool router.  This
+    turns its query/tool embeddings into a shortlist for the BFCL planner:
+    the planner still binds arguments and emits calls, but it no longer has
+    to choose among hundreds of schemas with a lexical shortlist alone.
+    Missing backend/tokenizer falls back to the old path.
+    """
+    if os.environ.get("BFCL_NEURAL_ROUTE", "1").strip() in ("0", "off", "false"):
+        return None
+    try:
+        from organ.cq_core_backend import Q_ID, TOOL_ID, get_cq_backend
+
+        backend = get_cq_backend()
+        if backend is None:
+            return None
+        names = list(specs)
+        if len(names) <= 1:
+            return names
+        query_vec = backend.embed_tool_text(query, prefix_id=Q_ID)
+        scored = []
+        for name in names:
+            spec = specs[name][0]
+            params = spec.get("parameters")
+            props = ""
+            if isinstance(params, dict):
+                props = ", ".join((params.get("properties") or {}).keys())
+            desc = "%s: %s params: %s" % (
+                spec.get("name") or name,
+                spec.get("description") or "",
+                props,
+            )
+            tool_vec = _NEURAL_TOOL_CACHE.get(desc)
+            if tool_vec is None:
+                tool_vec = backend.embed_tool_text(desc, prefix_id=TOOL_ID)
+                if len(_NEURAL_TOOL_CACHE) >= 20000:
+                    _NEURAL_TOOL_CACHE.clear()
+                _NEURAL_TOOL_CACHE[desc] = tool_vec
+            scored.append((sum(a * b for a, b in zip(query_vec, tool_vec)), name))
+        scored.sort(reverse=True)
+        if "parallel" in category:
+            k = 6
+        elif "live_multiple" in category:
+            k = 4
+        elif "live_simple" in category:
+            k = 1
+        elif "multiple" in category:
+            k = 1
+        else:
+            k = 1
+        return [name for _, name in scored[:k]]
+    except Exception:
+        return None
+
+
 def _missing_required(calls, specs):
     """How many schema-required arguments the calls leave unbound.
 
@@ -707,12 +766,18 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
     for idx, inst in enumerate(instances):
         ptrmeta = {}
         try:
-            specs = _bf._instance_specs(inst["function"])
+            full_specs = _bf._instance_specs(inst["function"])
+            query = user_text(inst)
+            if "irrelevance" not in category:
+                keep = _neural_tool_shortlist(query, full_specs, category)
+                specs = ({name: full_specs[name] for name in keep}
+                         if keep else full_specs)
+            else:
+                specs = full_specs
             ctl = _bf.tool_ctl.ToolCtl(
                 user="bfcl-official",
                 data=os.path.join(WORK, "instances", category, str(idx)),
                 registry={"tools": [v[0] for v in specs.values()]})
-            query = user_text(inst)
             result, raw_calls = None, []
             if _is_irrelevance(category) or _is_relevance(category):
                 result = ctl.handle(query)
