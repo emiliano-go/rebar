@@ -307,6 +307,16 @@ def _date_from_text(text):
     match = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", text)
     if match:
         return match.group(0)
+    match = re.search(r"\b(\d{1,2})/(\d{1,2})(?:/|\s*,?\s*)(\d{4})\b", text)
+    if match:
+        return "%s-%02d-%02d" % (match.group(3), int(match.group(1)),
+                                 int(match.group(2)))
+    short = {"jan": "january", "feb": "february", "mar": "march",
+             "apr": "april", "jun": "june", "jul": "july", "aug": "august",
+             "sep": "september", "sept": "september", "oct": "october",
+             "nov": "november", "dec": "december"}
+    text = re.sub(r"\b(%s)\b" % "|".join(short), lambda m: short[
+        m.group(1).lower()], text, flags=re.I)
     months = "|".join(_MONTHS)
     match = re.search(r"\b(%s)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})"
                       % months, text, re.I)
@@ -825,6 +835,18 @@ class MultiTurnAgent:
                 continue
             calls = plan
             if not calls:
+                continue
+            unavailable = [call.name for call in calls
+                           if self.method(call.name) is None]
+            if unavailable:
+                # A compound request that needs a function the catalogue does
+                # not offer yet is not half-executed: the provider calls of
+                # the plan would change state for a request that cannot finish.
+                request = (item if isinstance(item, str)
+                           else getattr(item, "text", str(item)))
+                if len(self.pending) < self.MAX_PENDING:
+                    self.pending.append(Unresolved(
+                        request, "missing_function:%s" % unavailable[0]))
                 continue
             rendered = []
             results = []
@@ -1756,6 +1778,10 @@ class MultiTurnAgent:
         return out
 
     # -- other mock APIs ---------------------------------------------------
+    #: Calls whose result is material a follow-up request can reuse.
+    _CONTENT_METHODS = ("sort", "diff", "cat", "grep", "tail", "wc", "ls",
+                        "echo", "find")
+
     def _result_content(self):
         """The last result as text a follow-up request can reuse."""
         sorted_text = self.facts.get("sorted_content")
@@ -1885,6 +1911,12 @@ class MultiTurnAgent:
     def _route(self, text):
         """The origin and destination the turn names, or observed codes."""
         text = str(text or "")
+        if re.search(r"\bfrom (?:there|here|that)\b", text, re.I):
+            # "nearest airport to Chicago ... from there to Los Angeles":
+            # the anaphor is the airport of the city named before it
+            cities = self._cities_in(text)
+            if len(cities) >= 2:
+                return ("city", cities[0]), ("city", cities[-1])
         origin = self._leg_after(text, "from")
         dest = self._leg_after(text, "to")
         airport = self.facts.get("nearest_airport")
@@ -1957,29 +1989,76 @@ class MultiTurnAgent:
             # executing the target alone would index past the results
             return plan
         if origin is not None and dest is not None:
-            def bind(leg):
+            def code(leg):
                 kind, name = leg
                 if kind == "airport":
                     return name
-                before = calls.index(target) if target in calls else len(calls)
-                for provider in calls[:before]:
-                    if provider.name == "get_nearest_airport_by_city" \
-                            and provider.args.get("location") == name:
-                        return Ref(calls.index(provider), "airport")
-                calls.insert(before, Call("get_nearest_airport_by_city",
-                                          {"location": name}))
-                return Ref(calls.index(calls[before]), "airport")
-            target.args["travel_from"] = bind(origin)
-            target.args["travel_to"] = bind(dest)
+                return self._airport_code(name)
+
+            first, second = code(origin), code(dest)
+            if first and second:
+                # resolve on a snapshot: the provider call is an
+                # implementation detail, not a step the user asked for
+                target.args["travel_from"] = first
+                target.args["travel_to"] = second
+            else:
+                def bind(leg):
+                    kind, name = leg
+                    if kind == "airport":
+                        return name
+                    before = (calls.index(target) if target in calls
+                              else len(calls))
+                    for provider in calls[:before]:
+                        if provider.name == "get_nearest_airport_by_city" \
+                                and provider.args.get("location") == name:
+                            return Ref(calls.index(provider), "airport")
+                    calls.insert(before, Call("get_nearest_airport_by_city",
+                                              {"location": name}))
+                    return Ref(calls.index(calls[before]), "airport")
+                target.args["travel_from"] = bind(origin)
+                target.args["travel_to"] = bind(dest)
         date = _date_from_text(text)
         if date:
             target.args["travel_date"] = date
-        travel_class = self._travel_class(text)
+        travel_class = self._stated_travel_class(text)
         if travel_class:
             target.args["travel_class"] = travel_class
         if method.name == "book_flight":
             self._complete_call(target)  # fills the target in place
         return calls
+
+    def _airport_code(self, city):
+        """The IATA code a city maps to, read from the mock API itself."""
+        if self.method("get_nearest_airport_by_city") is None:
+            return None
+        try:
+            results, _digest = self.replay(
+                [Call("get_nearest_airport_by_city", {"location": city})])
+        except Exception:
+            return None
+        got = results[0] if results else None
+        code = got.get("nearest_airport") if isinstance(got, dict) else got
+        return None if code in (None, "", "Unknown") else str(code)
+
+    @staticmethod
+    def _stated_travel_class(text):
+        """The class the sentence names as a class, not as a sequence word.
+
+        "first identify the airport" is not a first-class seat.
+        """
+        low = str(text or "").lower()
+        for cls in ("premium economy", "business", "first", "economy"):
+            for match in re.finditer(r"\b%s\b" % cls, low):
+                around = low[max(0, match.start() - 25):match.end() + 25]
+                if re.search(r"\bclass\b|\bseat\b|\bticket\b|\bflight\b|"
+                             r"\bfare\b", around):
+                    return cls
+        # No class context: a named cabin still counts, except "first",
+        # which is far more often the sequence word.
+        for cls in ("premium economy", "business", "economy"):
+            if re.search(r"\b%s\b" % cls, low):
+                return cls
+        return None
 
     def _exchange_reconcile(self, method, clause, plan):
         text = self.turn_text or clause
@@ -2006,6 +2085,10 @@ class MultiTurnAgent:
 
     def _budget_reconcile(self, method, clause, plan):
         text = self.turn_text or clause
+        if not re.search(r"\b(?:set|put|establish|limit|update|cap|allocate|anchor\w*|tether\w*)\b",
+                         text, re.I):
+            # a budget stated as context is not a request to change it
+            return plan
         token = next((literal for literal in quoted_literals(text)
                       if re.search(r"token", text, re.I)), None)
         if token is None:
