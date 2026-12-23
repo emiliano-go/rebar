@@ -373,13 +373,8 @@ class CqCoreBackend:
             raise RuntimeError(f"rb_cq_encode_unorm_states failed rc={rc}")
         return [float(out[i]) for i in range(n * d)]
 
-    def encode_batch(self, seqs: Sequence[Sequence[int]]):
-        """Encode several sequences in one Rust call.
-
-        Returns `[(token_states [T_i, d_model], pooled [d_model]), ...]` in
-        input order, bit-identical to one :meth:`encode_states` call per
-        sequence but with a single FFI crossing and shared pool dispatches.
-        """
+    def _encode_batch_raw(self, seqs: Sequence[Sequence[int]]):
+        """Run `rb_cq_encode_batch`; return (lengths, states, pooled) buffers."""
         if not hasattr(self.lib, "rb_cq_encode_batch"):
             raise RuntimeError("rb_cq_encode_batch is not exported by this library")
         seq_list = [list(s) for s in seqs]
@@ -397,20 +392,48 @@ class CqCoreBackend:
                 self._handle, ids_arr, len_arr, len(seq_list), out_states, out_pooled)
         if rc != 0:
             raise RuntimeError(f"rb_cq_encode_batch failed rc={rc}")
+        return lengths, out_states, out_pooled
+
+    def encode_batch(self, seqs: Sequence[Sequence[int]]):
+        """Encode several sequences in one Rust call.
+
+        Returns `[(token_states [T_i, d_model], pooled [d_model]), ...]` in
+        input order, bit-identical to one :meth:`encode_states` call per
+        sequence but with a single FFI crossing and shared pool dispatches.
+        """
+        import numpy as np
+
+        lengths, out_states, out_pooled = self._encode_batch_raw(seqs)
+        d = self.d_model
+        flat = np.frombuffer(out_states, dtype=np.float32)
         states = []
         off = 0
         for n in lengths:
-            states.append([float(out_states[off * d + i]) for i in range(n * d)])
+            states.append(flat[off * d:(off + n) * d].tolist())
             off += n
-        pooled = [
-            [float(out_pooled[i * d + j]) for j in range(d)]
-            for i in range(len(seq_list))
-        ]
+        pooled = np.frombuffer(out_pooled, dtype=np.float32).reshape(len(lengths), d).tolist()
         return list(zip(states, pooled))
 
     def encode_states_batch(self, seqs: Sequence[Sequence[int]]):
-        """Token states only for each sequence in `seqs` (see :meth:`encode_batch`)."""
-        return [states for states, _pooled in self.encode_batch(seqs)]
+        """Token states only for each sequence in `seqs`, as `np.float32 [T_i, d]`.
+
+        Unlike :meth:`encode_batch` this never materializes one Python float
+        object per element: the Rust output buffer is sliced as a numpy view
+        and copied once per sequence. That keeps the batched precompute both
+        fast and memory-bounded (the caller controls the chunk size).
+        """
+        import numpy as np
+
+        lengths, out_states, _pooled = self._encode_batch_raw(seqs)
+        d = self.d_model
+        flat = np.frombuffer(out_states, dtype=np.float32)
+        out = []
+        off = 0
+        for n in lengths:
+            block = flat[off * d:(off + n) * d]
+            out.append(np.array(block, dtype=np.float32, copy=True).reshape(n, d))
+            off += n
+        return out
 
     # -- Head 1: Reranker protocol ------------------------------------------
     def _decode_span_from_logits(
