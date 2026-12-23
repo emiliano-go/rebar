@@ -215,8 +215,19 @@ def classify_image(
             import torch
             import numpy as np
 
+            # Prompt ensemble: one wording is a coin flip on a borderline
+            # class, the mean of several is the class itself. Text features
+            # are L2-normalized per prompt, so their mean is re-normalized.
+            templates = (
+                "This is a photo of {}.",
+                "A photo of {}.",
+                "A picture of {}.",
+                "An image of {}.",
+                "{}.",
+            )
             prompts = [
-                f"This is a photo of {DEFAULT_LABEL_DESCRIPTIONS.get(lbl, lbl)}."
+                tpl.format(DEFAULT_LABEL_DESCRIPTIONS.get(lbl, lbl))
+                for tpl in templates
                 for lbl in target_labels
             ]
             txt_feats = _encode_text_prompts(prompts)
@@ -224,6 +235,9 @@ def classify_image(
             if txt_feats is not None and model is not None:
                 if not hasattr(img_feats, "t"):
                     img_feats = torch.from_numpy(np.asarray(img_feats, dtype=np.float32))
+                if txt_feats.shape[0] == len(templates) * len(target_labels):
+                    txt_feats = txt_feats.view(len(templates), len(target_labels), -1).mean(dim=0)
+                    txt_feats = txt_feats / txt_feats.norm(dim=-1, keepdim=True).clamp(min=1e-8)
                 with torch.no_grad():
                     scale = model.logit_scale.exp() if hasattr(model, "logit_scale") else 1.0
                     logits = (img_feats @ txt_feats.t()) * scale
