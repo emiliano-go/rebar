@@ -44,6 +44,11 @@ ENV_MEANING = {
                           "own location.",
     "REBAR_CAPTURE": "Journal file that records decoder encounters; unset writes "
                      "no journal, so the moment check has nothing to score.",
+    "REBAR_CRATE_ROOT": "Root of the crate orchestrator's run tree (worktrees, "
+                        "journals, results). Unset falls back to "
+                        "$REBAR_DATA_ROOT/crates, then "
+                        "~/.local/share/rebar/crates; it must live outside any "
+                        "git checkout.",
     "REBAR_CHAT_USER": "Workspace a turn acts as when the request names none.",
     "REBAR_CLAIM_SUMMARY": "0 disables the rolling summary of evicted session "
                            "turns; default keeps cited extractive claims so "
