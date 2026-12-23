@@ -76,3 +76,34 @@ state - the rest need computation or state the prompt does not carry.
   and arithmetic are where the pointer head loses the call.
 - Improving the non-fallback turns: the hand matcher's first-turn method
   choice, not the empty turns, is where the 800-row score is lost.
+
+## Second round: non-fallback turns
+
+After the empty-turn result, the same selector/head was applied to the turns
+the matcher *does* plan, with completeness and snapshot-replay gates:
+
+| run | score |
+|---|---|
+| baseline | 52/800 |
+| gated override when the matcher has no method | 19/800 |
+| gated override when matcher score < 6 | 17-18/800 |
+| rerank inside the matcher's top-6 | 21/800 |
+| oracle: keep methods, force gold arguments | 74/800 (+22) |
+| oracle: keep arguments, force gold methods | 73/800 (+21) |
+
+The oracle rows are the important ones: perfecting *one* axis caps the score
+at 9.1-9.3%, below 10%. The learned overrides do not even reach the baseline,
+even when the replacement plan is complete and replays cleanly, because the
+hand matcher's method choice is coupled with the expert planner that fills
+its arguments - a "better" method from the selector loses those arguments.
+
+State conditioning is a real but bounded lever: including the full mock-API
+instance state in the copy context raises the share of gold calls whose every
+argument value is literally present from 38% to 56% (per-value 49% -> 74%),
+so the remaining values still need computation or inference the pointer
+cannot do.
+
+Honest bound for this data and encoder: a model that perfects only method or
+only arguments tops out at ~9.2%; the empty-turn fallback tops out at 11.0%
+(88/800) and is 8.0% with the pending guard. No measured learned policy beat
+52/800, so there is no zero-loss gain to commit.
