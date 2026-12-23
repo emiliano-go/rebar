@@ -808,9 +808,10 @@ def _summarize_memory(messages, cap=10000):
                  if s.strip()]
     kept = [_compress_fact(s) for s in sentences if not _SOCIAL.match(s)]
     kept = [s for s in kept if len(s) >= 12]
-    scored = sorted(((_summary_score(s), idx) for idx, s in enumerate(kept)),
-                    key=lambda item: (-item[0], item[1]))
-    ordered = [kept[idx] for _score, idx in scored]
+    # A list is one unit: its items are packed together even when their
+    # individual scores differ, so a count question still sees every item.
+    blocks = sorted(_fact_blocks(kept), key=lambda b: (-b[0], b[1][0]))
+    ordered = [kept[i] for _score, idxs in blocks for i in idxs]
     try:
         from organ.consumer.fact_payload import encode
     except ImportError:
@@ -833,6 +834,39 @@ def _compress_fact(sentence):
     t = _FILLER_HEAD.sub("", sentence)
     t = _FILLER_TAIL.sub("", t)
     return re.sub(r"\s+", " ", t).strip()
+
+
+def _is_list_item(sentence):
+    """A short statement that can be one item of a list."""
+    s = str(sentence).strip()
+    if not s or len(s) > 160 or s.endswith("?"):
+        return False
+    if re.match(r"^(?:[-*]|\d+[.)])\s", s):
+        return True
+    if re.match(r"^[A-Za-z][A-Za-z ]{1,25}:", s):
+        return True
+    if not re.match(r"^[A-Z][a-z]+ ", s):
+        return False
+    return not re.match(
+        r"^(?:I|My|We|Our|The|This|That|It|There|They|He|She|You|After|"
+        r"Before|When|While|Since|Even|Also|But|And|So)\b", s)
+
+
+def _fact_blocks(kept):
+    """[(block score, [indices])] with consecutive list items in one block."""
+    out, i = [], 0
+    while i < len(kept):
+        if _is_list_item(kept[i]):
+            j = i
+            while j + 1 < len(kept) and _is_list_item(kept[j + 1]):
+                j += 1
+            out.append((max(_summary_score(s) for s in kept[i:j + 1]),
+                        list(range(i, j + 1))))
+            i = j + 1
+        else:
+            out.append((_summary_score(kept[i]), [i]))
+            i += 1
+    return out
 
 
 def _memory_backend(name):
