@@ -23,14 +23,16 @@ import re
 import sys
 from dataclasses import dataclass, field as dc_field
 
-from core_py.argument_binding import (bind_identifiers, plausible_value,
-                                     shape_value)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 for _p in (ROOT, os.path.join(ROOT, "tool_system")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
+
+from core_py.argument_binding import (bind_identifiers, plausible_value,
+                                     shape_value)
+
 
 
 def _mcp_home() -> str:
@@ -198,6 +200,8 @@ class RebarEngine:
         self.arg_maps: dict[str, dict] = {}
         self.schemas: dict[str, dict] = {}
         self._register_tools()
+        self._planner = None
+        self._planner_tried = False
 
     # -- registration ------------------------------------------------------
     def _register_tools(self) -> None:
@@ -225,6 +229,65 @@ class RebarEngine:
             self.specs[spec["name"]] = spec
             self.arg_maps[spec["name"]] = arg_map
             self.schemas[spec["name"]] = fn
+
+    # -- neural fallback ---------------------------------------------------
+    def planner(self):
+        """The FunctionPlanner head when the run asks for the whole model.
+
+        Opt-in through TAU2_PLANNER=1 because it needs torch and the trained
+        head; when it is off (or unavailable) the engine is the rules path
+        alone and nothing changes.
+        """
+        if self._planner_tried:
+            return self._planner
+        self._planner_tried = True
+        if (os.environ.get("TAU2_PLANNER") or "0").strip() != "1":
+            return None
+        model_dir = os.path.join(ROOT, "model")
+        if model_dir not in sys.path:
+            sys.path.insert(0, model_dir)
+        try:
+            from function_planner import FunctionPlanner
+            ckpt = os.environ.get("REBAR_FUNCTION_PLANNER_CKPT") or None
+            self._planner = FunctionPlanner(ckpt=ckpt)
+        except Exception as exc:  # a missing head is a documented fallback
+            self._planner_error = "%s: %s" % (type(exc).__name__, exc)
+            self._planner = None
+        return self._planner
+
+    def _planner_call(self, request: str, values: dict, rule: Call | None):
+        """Merge the planner's call for this request with the rule binding.
+
+        The planner decides which tool and which argument values it can
+        point at; the rule pass keeps what it already bound.  The merged call
+        is returned even when incomplete, so the agent asks for the missing
+        arguments of the neural choice instead of a different tool.
+        """
+        planner = self.planner()
+        if planner is None:
+            return None
+        try:
+            calls = planner.generate(
+                request, [self.schemas[n] for n in self.specs])
+        except Exception:
+            return None
+        for entry in calls or []:
+            for name, neural_args in entry.items():
+                if name not in self.specs:
+                    continue
+                props = ((self.schemas[name].get("parameters") or {})
+                         .get("properties") or {})
+                args = dict(rule.args) if rule is not None and rule.tool == name else {}
+                for arg, value in (neural_args or {}).items():
+                    if arg in args:
+                        continue
+                    if plausible_value(arg, props.get(arg) or {}, value):
+                        args[arg] = value
+                required = (self.schemas[name].get("parameters") or {}).get(
+                    "required") or []
+                missing = [a for a in required if a not in args]
+                return Call(tool=name, args=args, missing=missing, raw={})
+        return None
 
     # -- planning ----------------------------------------------------------
     def shortlist(self, text: str):
@@ -409,6 +472,10 @@ class RebarEngine:
         args, missing = self._bind(tool, values)
         self._bind_identifiers(tool, args, missing, bind_text)
         call = Call(tool=tool, args=args, missing=missing, raw=r)
+        if missing:
+            neural = self._planner_call(request, values, call)
+            if neural is not None:
+                call, how = neural, how + "+planner"
         return Plan(call=call, routed=tool, how=how,
                     note=str(r.get("reason") or r.get("status") or ""))
 

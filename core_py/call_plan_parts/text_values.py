@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import re
 
-from core_py.call_plan_parts.common import UNSTATED_POSITION, VALUE_EPS
+from core_py.call_plan_parts.common import (UNSTATED_POSITION, VALUE_EPS,
+                                               source_atoms)
 
 
 # -- argument-set enumeration ------------------------------------------------
