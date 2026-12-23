@@ -48,14 +48,19 @@ def load_head(path: str, device: torch.device) -> FunctionPlannerHead:
     ck = torch.load(path, map_location="cpu", weights_only=False)
     cfg = FunctionPlannerConfig(**(ck.get("config") or {}))
     head = FunctionPlannerHead(cfg).to(device)
-    head.load_state_dict(ck["state_dict"])
+    missing, _unexpected = head.load_state_dict(ck["state_dict"], strict=False)
+    if missing:
+        print("partial checkpoint: %d missing keys" % len(missing), flush=True)
+    head.has_value_completion = not any(
+        k.startswith(("enum_head", "bool_head")) for k in missing)
     head.eval()
     return head
 
 
 @torch.no_grad()
 def run_split(head, encoder, tokenizer, rows, device, batch_size, use_amp,
-              call_threshold, presence_threshold):
+              call_threshold, presence_threshold, enum_threshold=0.5,
+              bool_threshold=0.5):
     examples = []
     for row in rows:
         ex = build_example(
@@ -75,7 +80,11 @@ def run_split(head, encoder, tokenizer, rows, device, batch_size, use_amp,
         out = head_forward(head, hidden, moved)
         preds = decode_planner_calls(
             out, batch["meta"], call_threshold=call_threshold,
-            presence_threshold=presence_threshold)
+            presence_threshold=presence_threshold,
+            enum_threshold=enum_threshold if getattr(
+                head, "has_value_completion", True) else 2.0,
+            bool_threshold=bool_threshold if getattr(
+                head, "has_value_completion", True) else 2.0)
         for pred in preds:
             row = examples[offset][1]
             offset += 1
@@ -98,6 +107,8 @@ def main():
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--call-threshold", type=float, default=0.5)
     ap.add_argument("--presence-threshold", type=float, default=0.5)
+    ap.add_argument("--enum-threshold", type=float, default=0.5)
+    ap.add_argument("--bool-threshold", type=float, default=0.5)
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
@@ -115,7 +126,8 @@ def main():
             continue
         graded = run_split(
             head, encoder, tokenizer, rows, device, args.batch, use_amp,
-            args.call_threshold, args.presence_threshold)
+            args.call_threshold, args.presence_threshold,
+            args.enum_threshold, args.bool_threshold)
         agg = aggregate(graded)
         report[split] = {"metrics": agg,
                          "wrong": [g["id"] for g in graded if not g["call_ok"]][:20]}
