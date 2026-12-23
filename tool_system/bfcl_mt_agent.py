@@ -468,7 +468,7 @@ class Env:
         safe = (self.model_name.replace("-", "_").replace(".", "_")
                 .replace("/", "_"))
         return "%s_%s_%s_instance" % (safe, self.entry["id"],
-                                     class_name.lower())
+                                     class_name)
 
     def execute(self, calls):
         results, self.instances = self._exec(
