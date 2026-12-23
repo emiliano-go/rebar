@@ -233,6 +233,16 @@ def _load_cdylib(lib_path: Optional[Path] = None) -> ctypes.CDLL:
                     ctypes.POINTER(ctypes.c_float),
                 ]
                 lib.rb_cq_encode_unorm_states.restype = ctypes.c_int32
+            if hasattr(lib, "rb_cq_encode_batch"):
+                lib.rb_cq_encode_batch.argtypes = [
+                    ctypes.c_void_p,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_float),
+                    ctypes.POINTER(ctypes.c_float),
+                ]
+                lib.rb_cq_encode_batch.restype = ctypes.c_int32
             return lib
     raise FileNotFoundError(
         "librebar_decoder.so not found; build with `cd decoder-rs && cargo build --release --lib`"
@@ -321,9 +331,11 @@ class CqCoreBackend:
     def encode_states(self, ids: Sequence[int]):
         """Return full token hidden states `[T, d_model]` from the Rust encoder.
 
-        Used by the pure-Rust pointer-copy generator. Raises when the loaded
-        library predates `rb_cq_encode_states` so callers can fall back rather
-        than silently changing the encoder contract.
+        These are post-final-norm states, matching HuggingFace
+        `last_hidden_state`. Used by the pure-Rust pointer-copy generator.
+        Raises when the loaded library predates `rb_cq_encode_states` so
+        callers can fall back rather than silently changing the encoder
+        contract.
         """
         if not hasattr(self.lib, "rb_cq_encode_states"):
             raise RuntimeError("rb_cq_encode_states is not exported by this library")
@@ -341,7 +353,11 @@ class CqCoreBackend:
         return [float(out[i]) for i in range(n * d)]
 
     def encode_unorm_states(self, ids: Sequence[int]):
-        """Return pre-final-norm token states, matching HF last_hidden_state."""
+        """Return token states *before* the final norm.
+
+        This is not HF `last_hidden_state` (ModernBERT applies its final norm
+        before returning it); use :meth:`encode_states` for parity.
+        """
         if not hasattr(self.lib, "rb_cq_encode_unorm_states"):
             raise RuntimeError("rb_cq_encode_unorm_states is not exported")
         if not ids:
@@ -356,6 +372,45 @@ class CqCoreBackend:
         if rc != 0:
             raise RuntimeError(f"rb_cq_encode_unorm_states failed rc={rc}")
         return [float(out[i]) for i in range(n * d)]
+
+    def encode_batch(self, seqs: Sequence[Sequence[int]]):
+        """Encode several sequences in one Rust call.
+
+        Returns `[(token_states [T_i, d_model], pooled [d_model]), ...]` in
+        input order, bit-identical to one :meth:`encode_states` call per
+        sequence but with a single FFI crossing and shared pool dispatches.
+        """
+        if not hasattr(self.lib, "rb_cq_encode_batch"):
+            raise RuntimeError("rb_cq_encode_batch is not exported by this library")
+        seq_list = [list(s) for s in seqs]
+        if not seq_list or any(not s for s in seq_list):
+            raise RuntimeError("encode_batch needs non-empty sequences")
+        lengths = [len(s) for s in seq_list]
+        flat = [int(t) for s in seq_list for t in s]
+        d = self.d_model
+        ids_arr = (ctypes.c_uint32 * len(flat))(*flat)
+        len_arr = (ctypes.c_uint32 * len(lengths))(*lengths)
+        out_states = (ctypes.c_float * (len(flat) * d))()
+        out_pooled = (ctypes.c_float * (len(seq_list) * d))()
+        with self._lock:
+            rc = self.lib.rb_cq_encode_batch(
+                self._handle, ids_arr, len_arr, len(seq_list), out_states, out_pooled)
+        if rc != 0:
+            raise RuntimeError(f"rb_cq_encode_batch failed rc={rc}")
+        states = []
+        off = 0
+        for n in lengths:
+            states.append([float(out_states[off * d + i]) for i in range(n * d)])
+            off += n
+        pooled = [
+            [float(out_pooled[i * d + j]) for j in range(d)]
+            for i in range(len(seq_list))
+        ]
+        return list(zip(states, pooled))
+
+    def encode_states_batch(self, seqs: Sequence[Sequence[int]]):
+        """Token states only for each sequence in `seqs` (see :meth:`encode_batch`)."""
+        return [states for states, _pooled in self.encode_batch(seqs)]
 
     # -- Head 1: Reranker protocol ------------------------------------------
     def _decode_span_from_logits(

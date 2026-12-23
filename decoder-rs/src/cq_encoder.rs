@@ -177,6 +177,18 @@ pub(crate) fn global_pool() -> &'static ThreadPool {
     })
 }
 
+/// Total tokens per internal batch group; bounds peak memory for huge batches.
+fn batch_token_cap() -> usize {
+    static CAP: OnceLock<usize> = OnceLock::new();
+    *CAP.get_or_init(|| {
+        std::env::var("RB_CQ_BATCH_TOKENS")
+            .ok()
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(8192)
+            .max(1)
+    })
+}
+
 #[derive(Debug, Clone)]
 pub struct CqEncoderConfig {
     pub arch_modernbert: bool,
@@ -496,26 +508,103 @@ impl CqEncoder {
 
     /// Encode `ids` (`len <= max_seq_len`) into `(token_states [T * D], pooled [D])`.
     /// Parallelizes token projections and attention heads across physical cores
-    /// (`RB_THREADS` env var, default 8) using safe `std::thread::scope`.
+    /// (`RB_THREADS` env var, default 8).
     pub fn encode(&self, ids: &[u32]) -> Result<(Vec<f32>, Vec<f32>), String> {
-        self.encode_impl(ids, true)
+        let seqs: [&[u32]; 1] = [ids];
+        let mut out = self.encode_batch(&seqs)?;
+        Ok(out.pop().expect("one sequence"))
     }
 
-    /// Token states before the final LayerNorm, matching HuggingFace
-    /// `AutoModel(...).last_hidden_state` for ModernBERT.
+    /// Token states before the final LayerNorm.
+    ///
+    /// This is **not** HuggingFace `last_hidden_state`: ModernBERT applies its
+    /// final LayerNorm before returning that tensor, so [`Self::encode`] is the
+    /// HF-parity path.
     pub fn encode_unorm_states(&self, ids: &[u32]) -> Result<(Vec<f32>, Vec<f32>), String> {
-        self.encode_impl(ids, false)
+        let seqs: [&[u32]; 1] = [ids];
+        let mut out = self.encode_batch_impl(&seqs, false)?;
+        Ok(out.pop().expect("one sequence"))
     }
 
-    fn encode_impl(
+    /// Encode several sequences in one call.
+    ///
+    /// The sequences are concatenated into one token stream and attention is
+    /// restricted to each sequence's own segment, so one pool dispatch covers
+    /// the whole batch instead of three per layer per sequence. Results are
+    /// bit-identical to calling [`Self::encode`] on each sequence. Large
+    /// batches are split into groups of `RB_CQ_BATCH_TOKENS` (default 8192)
+    /// tokens to bound peak memory.
+    pub fn encode_batch(&self, seqs: &[&[u32]]) -> Result<Vec<(Vec<f32>, Vec<f32>)>, String> {
+        self.encode_batch_impl(seqs, true)
+    }
+
+    fn encode_batch_impl(
         &self,
-        ids: &[u32],
+        seqs: &[&[u32]],
         final_norm: bool,
-    ) -> Result<(Vec<f32>, Vec<f32>), String> {
-        let t = ids.len();
-        if t == 0 || t > self.cfg.max_seq_len {
-            return Err(format!("invalid sequence length {t}"));
+    ) -> Result<Vec<(Vec<f32>, Vec<f32>)>, String> {
+        for ids in seqs {
+            let t = ids.len();
+            if t == 0 || t > self.cfg.max_seq_len {
+                return Err(format!("invalid sequence length {t}"));
+            }
         }
+        if seqs.is_empty() {
+            return Ok(Vec::new());
+        }
+        let cap = batch_token_cap();
+        let mut out = Vec::with_capacity(seqs.len());
+        let mut start = 0usize;
+        while start < seqs.len() {
+            let mut end = start;
+            let mut total = 0usize;
+            while end < seqs.len() {
+                let n = seqs[end].len();
+                if end > start && total + n > cap {
+                    break;
+                }
+                total += n;
+                end += 1;
+            }
+            let mut flat = Vec::with_capacity(total);
+            let mut seg_starts = Vec::with_capacity(end - start);
+            for ids in &seqs[start..end] {
+                seg_starts.push(flat.len());
+                flat.extend_from_slice(ids);
+            }
+            out.extend(self.encode_flat(&flat, &seg_starts, final_norm)?);
+            start = end;
+        }
+        Ok(out)
+    }
+
+    /// Encode a concatenated token stream whose segments start at `seg_starts`.
+    fn encode_flat(
+        &self,
+        tokens: &[u32],
+        seg_starts: &[usize],
+        final_norm: bool,
+    ) -> Result<Vec<(Vec<f32>, Vec<f32>)>, String> {
+        let n_tok = tokens.len();
+        if n_tok == 0 || seg_starts.is_empty() || seg_starts[0] != 0 {
+            return Err("encode_flat needs a non-empty stream starting at 0".to_string());
+        }
+        let n_seg = seg_starts.len();
+        let mut seg_end = Vec::with_capacity(n_seg);
+        for si in 0..n_seg {
+            let end = seg_starts.get(si + 1).copied().unwrap_or(n_tok);
+            if end <= seg_starts[si] {
+                return Err("encode_flat got an empty segment".to_string());
+            }
+            seg_end.push(end);
+        }
+        let mut seg_of = vec![0u32; n_tok];
+        for si in 0..n_seg {
+            for slot in &mut seg_of[seg_starts[si]..seg_end[si]] {
+                *slot = si as u32;
+            }
+        }
+
         let d = self.cfg.d_model;
         let nh = self.cfg.n_heads;
         let hd = d / nh;
@@ -524,9 +613,9 @@ impl CqEncoder {
         let pool = global_pool();
         let n_threads = pool.num_threads();
 
-        let mut x = vec![0.0f32; t * d];
+        let mut x = vec![0.0f32; n_tok * d];
         let mut tmp_emb = vec![0.0f32; d];
-        for (pos, &tid) in ids.iter().enumerate() {
+        for (pos, &tid) in tokens.iter().enumerate() {
             let idx = (tid as usize).min(self.cfg.vocab_size - 1);
             if let Some(enorm) = &self.embed_norm {
                 self.embed.dequantize_row(idx, &mut tmp_emb);
@@ -536,16 +625,16 @@ impl CqEncoder {
             }
         }
 
-        let mut q = vec![0.0f32; t * d];
-        let mut k = vec![0.0f32; t * d];
-        let mut v = vec![0.0f32; t * d];
-        let mut attn_out = vec![0.0f32; t * d];
+        let mut q = vec![0.0f32; n_tok * d];
+        let mut k = vec![0.0f32; n_tok * d];
+        let mut v = vec![0.0f32; n_tok * d];
+        let mut attn_out = vec![0.0f32; n_tok * d];
 
         let modernbert = self.cfg.arch_modernbert;
         let global_every = self.cfg.global_every.max(1);
         let half_win = self.cfg.local_window / 2;
-        let chunk_toks = t.div_ceil(n_threads).max(1);
-        let n_chunks = t.div_ceil(chunk_toks);
+        let chunk_toks = n_tok.div_ceil(n_threads).max(1);
+        let n_chunks = n_tok.div_ceil(chunk_toks);
 
         for (layer_idx, layer) in self.layers.iter().enumerate() {
             let is_global = !modernbert || (layer_idx % global_every == 0) || half_win == 0;
@@ -555,12 +644,14 @@ impl CqEncoder {
             // 1. Parallel QKV projection + RoPE across token chunks
             {
                 let x_ref: &[f32] = &x;
+                let seg_ref: &[u32] = &seg_of;
+                let starts_ref: &[usize] = seg_starts;
                 let q_ptr = SyncMutPtr(q.as_mut_ptr());
                 let k_ptr = SyncMutPtr(k.as_mut_ptr());
                 let v_ptr = SyncMutPtr(v.as_mut_ptr());
                 pool.parallel_for(n_chunks, |ci| {
                     let start_pos = ci * chunk_toks;
-                    let count = chunk_toks.min(t - start_pos);
+                    let count = chunk_toks.min(n_tok - start_pos);
                     let elem = count * d;
                     // SAFETY: Chunks `[start_pos..start_pos + count]` are strictly disjoint across `ci`.
                     let q_chunk = unsafe { q_ptr.slice_mut(start_pos * d, elem) };
@@ -571,6 +662,9 @@ impl CqEncoder {
                     let mut qkv_row = vec![0.0f32; 3 * d];
                     for local in 0..count {
                         let pos = start_pos + local;
+                        // RoPE is relative to each sequence, not to the
+                        // concatenated batch stream.
+                        let rel_pos = pos - starts_ref[seg_ref[pos] as usize];
                         let x_row = &x_ref[pos * d..(pos + 1) * d];
                         if skip_attn_norm {
                             norm_buf.copy_from_slice(x_row);
@@ -584,8 +678,8 @@ impl CqEncoder {
                         v_chunk[local * d..(local + 1) * d].copy_from_slice(&qkv_row[2 * d..3 * d]);
                         for h in 0..nh {
                             let s = local * d + h * hd;
-                            apply_rope_inplace(&mut q_chunk[s..s + hd], pos, hd, layer_theta);
-                            apply_rope_inplace(&mut k_chunk[s..s + hd], pos, hd, layer_theta);
+                            apply_rope_inplace(&mut q_chunk[s..s + hd], rel_pos, hd, layer_theta);
+                            apply_rope_inplace(&mut k_chunk[s..s + hd], rel_pos, hd, layer_theta);
                         }
                     }
                 });
@@ -596,21 +690,35 @@ impl CqEncoder {
                 let q_ref: &[f32] = &q;
                 let k_ref: &[f32] = &k;
                 let v_ref: &[f32] = &v;
+                let seg_ref: &[u32] = &seg_of;
+                let starts_ref: &[usize] = seg_starts;
+                let ends_ref: &[usize] = &seg_end;
                 let x_ptr = SyncMutPtr(x.as_mut_ptr());
                 let ao_ptr = SyncMutPtr(attn_out.as_mut_ptr());
                 pool.parallel_for(n_chunks, |ci| {
                     let start_pos = ci * chunk_toks;
-                    let count = chunk_toks.min(t - start_pos);
+                    let count = chunk_toks.min(n_tok - start_pos);
                     let elem = count * d;
                     // SAFETY: Chunks `[start_pos..start_pos + count]` are strictly disjoint across `ci`.
                     let x_chunk = unsafe { x_ptr.slice_mut(start_pos * d, elem) };
                     let ao_chunk = unsafe { ao_ptr.slice_mut(start_pos * d, elem) };
-                    let mut scores = vec![0.0f32; t];
+                    let mut scores = vec![0.0f32; n_tok];
                     let mut proj_buf = vec![0.0f32; d];
                     for local in 0..count {
                         let i = start_pos + local;
-                        let j_lo = if is_global { 0 } else { i.saturating_sub(half_win) };
-                        let j_hi = if is_global { t } else { (i + half_win + 1).min(t) };
+                        let si = seg_ref[i] as usize;
+                        let seg_lo = starts_ref[si];
+                        let seg_hi = ends_ref[si];
+                        let j_lo = if is_global {
+                            seg_lo
+                        } else {
+                            i.saturating_sub(half_win).max(seg_lo)
+                        };
+                        let j_hi = if is_global {
+                            seg_hi
+                        } else {
+                            (i + half_win + 1).min(seg_hi)
+                        };
                         let oi_row = &mut ao_chunk[local * d..(local + 1) * d];
                         for val in oi_row.iter_mut() {
                             *val = 0.0;
@@ -661,7 +769,7 @@ impl CqEncoder {
                 let x_ptr = SyncMutPtr(x.as_mut_ptr());
                 pool.parallel_for(n_chunks, |ci| {
                     let start_pos = ci * chunk_toks;
-                    let count = chunk_toks.min(t - start_pos);
+                    let count = chunk_toks.min(n_tok - start_pos);
                     let elem = count * d;
                     // SAFETY: Chunks `[start_pos..start_pos + count]` are strictly disjoint across `ci`.
                     let x_chunk = unsafe { x_ptr.slice_mut(start_pos * d, elem) };
@@ -693,11 +801,9 @@ impl CqEncoder {
             }
         }
 
-        // Final Norm + attention pooling
-        let mut h = vec![0.0f32; t * d];
-        let mut gate_logits = vec![0.0f32; t];
-        let mut max_g = f32::NEG_INFINITY;
-        for pos in 0..t {
+        // Final Norm + per-segment attention pooling
+        let mut h = vec![0.0f32; n_tok * d];
+        for pos in 0..n_tok {
             if final_norm {
                 apply_norm(
                     &x[pos * d..(pos + 1) * d],
@@ -708,30 +814,45 @@ impl CqEncoder {
             } else {
                 h[pos * d..(pos + 1) * d].copy_from_slice(&x[pos * d..(pos + 1) * d]);
             }
-            let mut g = 0.0f32;
-            for m in 0..d {
-                g += h[pos * d + m] * self.pool_gate[m];
+        }
+        let mut pooled_all = vec![0.0f32; n_seg * d];
+        let mut gate_logits = vec![0.0f32; n_tok];
+        for si in 0..n_seg {
+            let (lo, hi) = (seg_starts[si], seg_end[si]);
+            let mut max_g = f32::NEG_INFINITY;
+            for pos in lo..hi {
+                let mut g = 0.0f32;
+                for m in 0..d {
+                    g += h[pos * d + m] * self.pool_gate[m];
+                }
+                gate_logits[pos] = g;
+                if g > max_g {
+                    max_g = g;
+                }
             }
-            gate_logits[pos] = g;
-            if g > max_g {
-                max_g = g;
+            let mut denom = 0.0f32;
+            for pos in lo..hi {
+                gate_logits[pos] = (gate_logits[pos] - max_g).exp();
+                denom += gate_logits[pos];
+            }
+            let inv = 1.0 / denom;
+            let pooled = &mut pooled_all[si * d..(si + 1) * d];
+            for pos in lo..hi {
+                let w = gate_logits[pos] * inv;
+                let row = &h[pos * d..(pos + 1) * d];
+                for m in 0..d {
+                    pooled[m] += w * row[m];
+                }
             }
         }
-        let mut denom = 0.0f32;
-        for g in &mut gate_logits {
-            *g = (*g - max_g).exp();
-            denom += *g;
+
+        let mut out = Vec::with_capacity(n_seg);
+        for si in 0..n_seg {
+            let states = h[seg_starts[si] * d..seg_end[si] * d].to_vec();
+            let pooled = pooled_all[si * d..(si + 1) * d].to_vec();
+            out.push((states, pooled));
         }
-        let inv = 1.0 / denom;
-        let mut pooled = vec![0.0f32; d];
-        for pos in 0..t {
-            let w = gate_logits[pos] * inv;
-            let row = &h[pos * d..(pos + 1) * d];
-            for m in 0..d {
-                pooled[m] += w * row[m];
-            }
-        }
-        Ok((h, pooled))
+        Ok(out)
     }
 
     /// Head 1: Cross-encoder rerank logit.
@@ -833,5 +954,124 @@ impl CqEncoder {
             *v /= denom;
         }
         Ok(logits)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cq::CqBits;
+
+    fn det(n: usize, seed: f32) -> Vec<f32> {
+        (0..n)
+            .map(|i| ((i as f32 + seed) * 0.37).sin() * 0.2)
+            .collect()
+    }
+
+    fn cq(rows: usize, cols: usize, seed: f32) -> CqMatrix {
+        CqMatrix::quantize(&det(rows * cols, seed), rows, cols, CqBits::Two)
+    }
+
+    fn lin(rows: usize, cols: usize, seed: f32) -> LinearF32 {
+        LinearF32 {
+            rows,
+            cols,
+            w: det(rows * cols, seed),
+            b: Some(det(rows, seed + 0.5)),
+        }
+    }
+
+    fn tiny_encoder() -> CqEncoder {
+        let (vocab, d, nh, hid, n_layers) = (32usize, 16usize, 2usize, 32usize, 2usize);
+        let cfg = CqEncoderConfig {
+            arch_modernbert: true,
+            vocab_size: vocab,
+            d_model: d,
+            n_layers,
+            n_heads: nh,
+            hidden_dim: hid,
+            max_seq_len: 64,
+            rope_theta: 10_000.0,
+            local_rope_theta: 10_000.0,
+            local_window: 0,
+            global_every: 1,
+            nli_temperature: 1.0,
+            abstain_temperature: 1.0,
+            abstain_threshold: 0.5,
+            tool_logit_scale: 1.0,
+        };
+        let mut layers = Vec::new();
+        for li in 0..n_layers {
+            let s = li as f32 * 3.0;
+            layers.push(EncoderLayer {
+                norm1: vec![1.0; d],
+                qkv: cq(3 * d, d, s),
+                out: cq(d, d, s + 1.0),
+                norm2: vec![1.0; d],
+                gate_up: cq(2 * hid, d, s + 2.0),
+                down: cq(d, hid, s + 3.0),
+            });
+        }
+        CqEncoder {
+            cfg,
+            embed: cq(vocab, d, 0.25),
+            embed_norm: Some(vec![1.0; d]),
+            layers,
+            norm: (0..d).map(|i| 0.5 + 0.05 * i as f32).collect(),
+            pool_gate: det(d, 7.0),
+            rerank_0: lin(8, d, 10.0),
+            rerank_2: lin(1, 8, 11.0),
+            span_se: lin(2, d, 12.0),
+            span_ans: lin(1, d, 13.0),
+            tool_proj: lin(8, d, 14.0),
+            nli_0: lin(8, d, 15.0),
+            nli_2: lin(3, 8, 16.0),
+        }
+    }
+
+    #[test]
+    fn batch_matches_single_exactly() {
+        let enc = tiny_encoder();
+        let a: Vec<u32> = vec![1, 5, 7, 2, 9];
+        let b: Vec<u32> = vec![3, 4, 4, 8, 1, 0, 6, 2, 7];
+        let c: Vec<u32> = vec![11];
+        let singles = [&a[..], &b[..], &c[..]]
+            .iter()
+            .map(|ids| enc.encode(ids).unwrap())
+            .collect::<Vec<_>>();
+        let batched = enc.encode_batch(&[&a, &b, &c]).unwrap();
+        assert_eq!(batched.len(), singles.len());
+        for (got, want) in batched.iter().zip(singles.iter()) {
+            assert_eq!(got.0, want.0, "token states drift under batching");
+            assert_eq!(got.1, want.1, "pooled states drift under batching");
+        }
+    }
+
+    #[test]
+    fn unorm_states_are_not_hf_last_hidden_state() {
+        let enc = tiny_encoder();
+        let ids: Vec<u32> = vec![1, 5, 7, 2, 9];
+        let (post, _) = enc.encode(&ids).unwrap();
+        let (pre, _) = enc.encode_unorm_states(&ids).unwrap();
+        assert_ne!(post, pre, "encode must apply the final norm");
+        let d = enc.cfg.d_model;
+        let mut expected = vec![0.0f32; ids.len() * d];
+        for pos in 0..ids.len() {
+            layer_norm_no_bias_row(
+                &pre[pos * d..(pos + 1) * d],
+                &enc.norm,
+                &mut expected[pos * d..(pos + 1) * d],
+            );
+        }
+        assert_eq!(post, expected);
+    }
+
+    #[test]
+    fn batch_rejects_empty_and_overlong_sequences() {
+        let enc = tiny_encoder();
+        assert!(enc.encode_batch(&[&[]]).is_err());
+        let too_long = vec![1u32; enc.cfg.max_seq_len + 1];
+        assert!(enc.encode_batch(&[&too_long]).is_err());
+        assert!(enc.encode_batch(&[]).unwrap().is_empty());
     }
 }
