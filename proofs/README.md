@@ -27,31 +27,78 @@ for a few gates, not a proof of refinement.
 | --- | --- |
 | `RebarCqPerformance.lean` | CQ bit-packing arithmetic, Hadamard operation counts, attention-pair counts, and the dependent copy-span grounding verifier. These are analytical cost-model theorems, not measured hardware performance. |
 | `RebarVgdOracle.lean` | Executable oracle and proofs for the write-mutation policy, NLI polarity/year override, and the exact numeric whitelist. Supports batch differential queries with `lean --run ... --batch`. |
-| `RebarZeroHallucination.lean` | Five-head pipeline model: reranking, extractive spans, NLI gate, tool routing, pointer-copy mixing, numeric trie and evidence provenance, symbolic aggregation, and the end-to-end grounding theorem. |
+| `RebarZeroHallucination.lean` | Five-head pipeline model: reranking, extractive spans, NLI gate, tool routing, pointer-copy mixing with labelled entries and a generation witness, numeric trie and evidence provenance, quantity-aware symbolic aggregation, and the end-to-end grounding theorem. |
+
+## Evidence, quantity and generation model
+
+- `Quantity` is `contextId` plus `unit`. The same record is used by
+  `NumericMention` (NLI conflict detection), `NumericEvidenceSpan` (archived
+  attestation) and `NumericOperand` (aggregation), so a quantity identity is
+  never re-invented between the three models.
+- `NumericOperand` carries a value, its `Quantity`, and document/span
+  coordinates. `NumericProvenance.attestsOperand` checks the span match, and
+  `OperandOriginatesFrom` adds archive well-formedness (the document exists and
+  the offsets are inside it).
+- `evalAgg` is quantity-aware: it returns `none` on `[]` and on operands whose
+  quantities differ. The grounding predicate requires `evalAgg op operands =
+  some result`, so compatibility and nonemptiness are consequences, not extra
+  unchecked side conditions.
+- `PointerCopyWitness` carries `D > 0`, the copy weight, the two integer
+  distributions, a token label for every entry, and the conservation
+  hypotheses; `mixed` is the scaled convex combination. `PointerCopyGenerationWitness`
+  carries the emitted token sequences and an `entryOf` mapping, validated by
+  `check`.
 
 ## What is proved
 
-- Symbolic aggregation uses a formal evaluator (`evalAgg`); an accepted
-  aggregation must report exactly `evalAgg op operands`. The result is therefore
-  determined by the operands (`evalAgg_determines`), and the old loophole (an
+- **Quantity-aware aggregation.** An accepted aggregation must report exactly
+  `evalAgg op operands`, and `evalAgg` only succeeds on a nonempty list whose
+  operands all denote the same quantity. The result is determined by the
+  operands (`evalAgg_determines`), grounded operands are pairwise compatible
+  (`grounded_aggregation_operands_compatible`), and the review's mixed-quantity
+  case is rejected (`year_price_aggregation_rejected`). The old loophole (an
   attested operand `2` reported as `999`) is rejected
   (`bogus_aggregation_not_grounded`).
-- Numeric attestations carry archive provenance (`NumericProvenance`): allowed
-  sequences are span tokens, and every accepted sequence originates from a
-  document identity with offsets inside that document
-  (`accepted_tokens_originate_from_archive_text`). There is no independent
-  attested-number list.
-- The NLI gate rejects polarity contradictions in both directions, requires the
-  same contextual identity before treating two numbers as conflicting, and
+- **No empty aggregation.** `evalAgg op [] = none` for every operator
+  (`evalAgg_empty`), so `sum 0` and `count 0` cannot be grounded from an empty
+  operand list (`empty_aggregation_not_grounded`) and the pipeline abstains
+  (`runRebarPipeline_abstains_on_empty_aggregation`).
+- **Numeric provenance.** Attestations carry archive provenance
+  (`NumericProvenance`): allowed sequences are span tokens, every span carries a
+  quantity identity, and every accepted sequence originates from a document
+  identity with offsets inside that document
+  (`accepted_tokens_originate_from_archive_text`). Operand attestation implies
+  both trie acceptance (`attestsOperand_accepts`) and full operand provenance
+  (`attestsOperand_originates`), and provenance in turn implies trie acceptance
+  (`originatesFrom_accepts`). There is no independent attested-number list.
+- **Pointer-copy generation.** `PointerCopyWitness` requires `0 < D` and labels
+  every distribution entry with a token identity. Conservation
+  (`pointer_copy_prob_conservation`) gives a non-negative mixture of total mass
+  `D * D`; `total_probability_one` proves that mass divided by `D * D` is exactly
+  `1`. `PointerCopyGenerationWitness.check_sound` and
+  `pointer_copy_generation_sound` connect every token identity in
+  `numericTokens` to a labelled entry with positive mixed probability, and the
+  pipeline accepts only when the checked witness's emitted list equals the
+  reported `numericTokens`.
+- **NLI gate.** It rejects polarity contradictions in both directions, requires
+  the same quantity identity before treating two numbers as conflicting, and
   applies the year check to affirmative queries only, matching
   `RebarVgdOracle.decideVerify`.
-- Tool routing requires the same authorization and confirmation conditions as
-  `RebarVgdOracle.decideWrite` before executing a mutation
+- **Tool routing.** It requires the same authorization and confirmation
+  conditions as `RebarVgdOracle.decideWrite` before executing a mutation
   (`routeTool_mutation_authorized`).
-- `runRebarPipeline` composes all five heads, and every accepted output satisfies
-  `IsGroundedOutput` (`rebar_pipeline_grounded`). Pointer-copy acceptance is tied
-  to the probability-conservation constraint, and Head 4 is wired through the
-  tool-routing mode.
+- **End-to-end composition.** `runRebarPipeline` composes all five heads, and
+  every accepted output satisfies `IsGroundedOutput`
+  (`rebar_pipeline_grounded`).
+
+## Review items and their status
+
+| Item | Status in this model |
+| --- | --- |
+| A. Aggregation operands lack semantic relationships | Addressed for the model: `NumericOperand` carries `Quantity` (context and unit) plus span provenance, and `evalAgg` rejects incompatible operands (`evalAgg_pairwise_compatible`, `year_price_aggregation_not_grounded`). `Quantity` equality is still input data, not a proof about the world. |
+| B. Pointer-copy conservation is not connected to generated tokens | Addressed for the model: `PointerCopyGenerationWitness` plus `pointer_copy_generation_sound` connect emitted token identities to labelled, positive-probability entries, and `0 < D` makes `D * D` a valid denominator (`total_probability_one`). The deployed decoder is still not refined. |
+| C. Empty aggregation | Addressed: `evalAgg op [] = none`, so empty aggregation is neither grounded nor accepted (`empty_aggregation_not_grounded`, `runRebarPipeline_abstains_on_empty_aggregation`). |
+| D. Keep the stated limitations explicit | Retained: NLI soundness is a contract, `IsGroundedOutput` is not a completeness claim, and there is no deployed-code refinement (see below). |
 
 ## What is not proved
 
@@ -60,6 +107,14 @@ for a few gates, not a proof of refinement.
   the neural NLI head's Boolean is sound for real entailment.
 - `IsGroundedOutput` is a predicate. Proving an output satisfies it does not
   prove the predicate captures every possible hallucination.
+- Aggregation compatibility is identity of `Quantity` records supplied as input
+  data. The model does not prove that two equal records denote the same physical
+  quantity in the world, nor that units are convertible; it only refuses to
+  combine operands whose declared identities differ.
+- The generation witness proves that each emitted token identity maps to a
+  positively weighted labelled entry of the abstract mixed distribution. It does
+  not prove that the deployed decoder samples from that distribution, nor that
+  the labels match the deployed vocabulary.
 - Numeric provenance assumes each span's offsets and its token list describe the
   same archived text. The tokenizer and the span extractor are a specification
   (`scanNumbers`, `extractSpan`), not the deployed implementations.
