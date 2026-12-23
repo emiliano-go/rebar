@@ -634,6 +634,31 @@ def _missing_required(calls, specs):
     return missing
 
 
+def _one_call(raw_calls, specs, query):
+    """Keep the single call a one-call category can accept.
+
+    Fusion already folds the partial calls of one request; when distinct
+    calls survive, the checker rejects the turn for its count whatever they
+    say.  Keeping the call whose function the bounded shortlist ranks best
+    (then the one that binds more required arguments, then the first) is the
+    most evidence the turn can carry into one call.  Parallel categories
+    never reach this: they are judged as a multiset.
+    """
+    if len(raw_calls) <= 1:
+        return raw_calls
+    from core_py.schema_surface import bounded_shortlist
+    short = bounded_shortlist(query, [v[0] for v in specs.values()],
+                              k=len(specs))
+    rank = {name: i for i, name in enumerate(short["candidates"])}
+    by_tool = {v[0]["name"]: k for k, v in specs.items()}
+    order = sorted(
+        range(len(raw_calls)),
+        key=lambda i: (rank.get(by_tool.get(list(raw_calls[i])[0], ""),
+                              len(rank)),
+                       _missing_required([raw_calls[i]], specs), i))
+    return [raw_calls[order[0]]]
+
+
 def _ptrmem_store(query, specs):
     """The memory a BFCL instance's own material supplies: never the gold.
 
@@ -692,6 +717,7 @@ def _apply_ptrmem_calls(raw_calls, query, specs):
     return out, PM.summarise(meta)
 
 
+
 def run_single_turn(category, instances, possible, data_dir, limit=0):
     """Official AST / relevance / irrelevance pass for one category."""
     import bfcl_run as _bf
@@ -723,6 +749,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                     # One request, several partial calls: the fragments are
                     # one call (union of arguments, grounded value wins).
                     raw_calls, _fused = _bf.fuse_calls(raw_calls, query)
+                    raw_calls = _one_call(raw_calls, specs, query)
                 result = {"status": "planned" if raw_calls else "empty"}
             if not raw_calls and not _is_irrelevance(category) \
                     and not _is_relevance(category):
@@ -756,6 +783,11 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                         hint = short["candidates"][0]
                         retry = ctl.handle("%s (using %s)" % (query, hint))
                         retried = calls_from_result(retry, specs)
+                        if retried and _expects_one_call(category):
+                            # the retry is still one request: a fan-out that
+                            # survived fusion must not turn it into several
+                            # calls the checker will reject for their count
+                            retried = _one_call(retried, specs, query)
                         if retried \
                                 and _missing_required(retried, specs) < missing:
                             result, raw_calls = retry, retried
@@ -798,7 +830,13 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
         rows.append({"id": inst["id"], "valid": bool(ok),
                      "error_type": error_type, "calls": calls,
                      "ptrmem": ptrmeta,
-                     "status": status})
+                     "status": status,
+                     # the turn's own refusal reason, when it gave one: a
+                     # failed row is diagnosable without replaying it
+                     "reason": (result or {}).get("reason")
+                     if isinstance(result, dict) else None,
+                     "tool": (result or {}).get("tool")
+                     if isinstance(result, dict) else None})
     return {"category": category,
             "accuracy": correct / max(1, len(instances)),
             "correct_count": correct, "total_count": len(instances),

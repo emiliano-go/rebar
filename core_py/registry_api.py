@@ -580,6 +580,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             return False
         if getattr(_TURN_STATE, "write_fh", None) is not None:
             return True
+        os.makedirs(self.data, exist_ok=True)
         fh = open(os.path.join(self.data, ".write.lock"), "a+")
         try:
             try:
@@ -646,6 +647,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             self._ensure_write_lock()
             yield
             return
+        os.makedirs(self.data, exist_ok=True)
         fh = open(os.path.join(self.data, ".write.lock"), "a+")
         locked = False
         try:
@@ -702,6 +704,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                     _TURN_STATE.depth -= 1
                 return
             prev = self._turn_state_snapshot()
+            os.makedirs(self.data, exist_ok=True)
             fh = open(os.path.join(self.data, ".turn.lock"), "a+")
             locked = False
             try:
@@ -765,6 +768,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             yield
             return
         prev = self._turn_state_snapshot()
+        os.makedirs(self.data, exist_ok=True)
         fh = open(os.path.join(self.data, ".turn.lock"), "a+")
         locked = False
         try:
