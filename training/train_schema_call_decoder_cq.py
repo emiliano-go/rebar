@@ -11,13 +11,19 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 from transformers import AutoTokenizer
 
-ROOT = Path("/home/eclipse/Documents/GitHub/rebar")
+ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from organ.cq_core_backend import CqCoreBackend
 from model.pointer_copy_gen_head import PointerCopyConfig, PointerCopyGenHead
-from training.train_schema_call_decoder import load_pairs
+from model.schema_call_decoder import DEFAULT_MAX_TARGET_TOKENS, MAX_SOURCE_TOKENS
+from training.train_schema_call_decoder import (
+    encode_pair,
+    evaluate_ast_em,
+    load_pairs,
+    truncation_ratio,
+)
 
 CACHE_DIR = ROOT / ".cache" / "modernbert-base"
 BASE_HEAD = ROOT / "models" / "pointer_copy_gen_head" / "pointer_copy_head_v2.pt"
@@ -44,6 +50,7 @@ def collate(batch, pad):
     d = batch[0]["hidden"].shape[-1]
     src_ids = torch.full((B, max_s), pad, dtype=torch.long)
     src_mask = torch.zeros((B, max_s), dtype=torch.long)
+    src_query_mask = torch.zeros((B, max_s), dtype=torch.bool)
     hidden = torch.zeros((B, max_s, d), dtype=torch.float32)
     dec_in = torch.full((B, max_t), pad, dtype=torch.long)
     labels = torch.full((B, max_t), -100, dtype=torch.long)
@@ -52,10 +59,12 @@ def collate(batch, pad):
         t = len(b["dec_in"])
         src_ids[i, :s] = torch.tensor(b["src_ids"], dtype=torch.long)
         src_mask[i, :s] = 1
+        src_query_mask[i, :s] = torch.tensor(b["src_query_mask"], dtype=torch.bool)
         hidden[i, :s] = b["hidden"]
         dec_in[i, :t] = torch.tensor(b["dec_in"], dtype=torch.long)
         labels[i, :t] = torch.tensor(b["labels"], dtype=torch.long)
     return {"src_ids": src_ids, "src_mask": src_mask,
+            "src_query_mask": src_query_mask,
             "hidden": hidden, "dec_in": dec_in, "labels": labels}
 
 
@@ -68,13 +77,26 @@ def main():
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=1e-4)
-    ap.add_argument("--max-src", type=int, default=238)
-    ap.add_argument("--max-tgt", type=int, default=160)
+    ap.add_argument("--max-src", type=int, default=MAX_SOURCE_TOKENS)
+    ap.add_argument("--max-tgt", type=int, default=DEFAULT_MAX_TARGET_TOKENS)
+    ap.add_argument("--tool-indices", action=argparse.BooleanOptionalAction,
+                    default=True)
+    ap.add_argument("--max-truncated-ratio", type=float, default=0.5)
+    ap.add_argument("--allow-truncation", action="store_true")
+    ap.add_argument("--eval-samples", type=int, default=100)
     args = ap.parse_args()
     t0 = time.time()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     tok = AutoTokenizer.from_pretrained(str(CACHE_DIR))
-    pairs = load_pairs([Path(p) for p in args.data])
+    pairs = load_pairs([Path(p) for p in args.data], indexed=args.tool_indices)
+    n_trunc, n_all = truncation_ratio(pairs, tok, args.max_src)
+    ratio = n_trunc / max(1, n_all)
+    print("source truncation: %d/%d (%.1f%%) at max_src=%d" % (
+        n_trunc, n_all, 100.0 * ratio, args.max_src), flush=True)
+    if ratio > args.max_truncated_ratio and not args.allow_truncation:
+        raise SystemExit(
+            "truncated ratio %.1f%% > %.1f%%; raise --max-src or pass "
+            "--allow-truncation" % (100.0 * ratio, 100.0 * args.max_truncated_ratio))
     rng = random.Random(42)
     rng.shuffle(pairs)
     cut = max(1, int(len(pairs) * 0.9))
@@ -82,22 +104,19 @@ def main():
     print("pairs", len(pairs), "train", len(train_pairs), "val", len(val_pairs), flush=True)
     enc = CqCoreBackend(Path(args.encoder), Path(str(TOKENIZER)), lib_path=SO)
 
+    def prep_one(p):
+        ids, qmask, _trunc = encode_pair(tok, p, args.max_src)
+        states = enc.encode_states(ids)
+        d = enc.d_model
+        h = torch.tensor(states, dtype=torch.float32).reshape(len(ids), d)
+        tgt_core = tok.encode(p["tgt"], add_special_tokens=False,
+                              truncation=True, max_length=args.max_tgt - 1)
+        return {"src_ids": ids, "src_query_mask": qmask, "hidden": h,
+                "dec_in": [tok.cls_token_id] + tgt_core,
+                "labels": tgt_core + [tok.sep_token_id]}
+
     def prep(pairs_):
-        out = []
-        for p in pairs_:
-            src_ids = tok.encode(p["src"], add_special_tokens=False,
-                                 truncation=True, max_length=args.max_src)
-            ids = [tok.cls_token_id] + list(src_ids) + [tok.sep_token_id]
-            states = enc.encode_states(ids)
-            d = enc.d_model
-            h = torch.tensor(states, dtype=torch.float32).reshape(len(ids), d)
-            tgt_core = tok.encode(p["tgt"], add_special_tokens=False,
-                                  truncation=True, max_length=args.max_tgt - 1)
-            dec_in = [tok.cls_token_id] + tgt_core
-            labels = tgt_core + [tok.sep_token_id]
-            out.append({"src_ids": ids, "hidden": h,
-                        "dec_in": dec_in, "labels": labels})
-        return out
+        return [prep_one(p) for p in pairs_]
 
     print("precomputing CQ states...", flush=True)
     train_items = prep(train_pairs)
@@ -131,6 +150,7 @@ def main():
                     enc_hidden=batch["hidden"].to(device, non_blocking=True),
                     src_input_ids=batch["src_ids"].to(device, non_blocking=True),
                     src_attention_mask=batch["src_mask"].to(device, non_blocking=True),
+                    copy_source_mask=batch["src_query_mask"].to(device, non_blocking=True),
                     dec_input_ids=batch["dec_in"].to(device, non_blocking=True),
                     labels=batch["labels"].to(device, non_blocking=True),
                 )
@@ -150,6 +170,7 @@ def main():
                         enc_hidden=batch["hidden"].to(device, non_blocking=True),
                         src_input_ids=batch["src_ids"].to(device, non_blocking=True),
                         src_attention_mask=batch["src_mask"].to(device, non_blocking=True),
+                        copy_source_mask=batch["src_query_mask"].to(device, non_blocking=True),
                         dec_input_ids=batch["dec_in"].to(device, non_blocking=True),
                         labels=batch["labels"].to(device, non_blocking=True),
                     )
@@ -157,6 +178,20 @@ def main():
         print("epoch %d/%d %.1fs train %.4f val %.4f" % (
             ep, args.epochs, time.time() - st,
             tr / max(1, len(train_loader)), va / max(1, len(val_loader))), flush=True)
+
+    if val_pairs and args.eval_samples > 0:
+        def encode_batch(chunk):
+            items = [prep_one(p) for p in chunk]
+            batch = collate(items, pad)
+            return (batch["src_ids"].to(device), batch["src_mask"].to(device),
+                    batch["src_query_mask"].to(device), batch["hidden"].to(device))
+
+        head.eval()
+        metrics = evaluate_ast_em(
+            head, tok, val_pairs, encode_batch, limit=args.eval_samples)
+        print("held-out generated AST-EM %.3f parsed %.3f (n=%d)" % (
+            metrics["ast_em"], metrics["parsed"], int(metrics["n"])), flush=True)
+
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     torch.save({"config": cfg.__dict__, "state_dict": head.state_dict()}, args.out)
     print("saved", args.out, "wall", round(time.time() - t0, 1))
