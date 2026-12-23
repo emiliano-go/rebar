@@ -30,7 +30,7 @@ from model.pointer_copy_gen_head import (
     VocabNumericIndex,
 )
 
-ROOT = Path("/home/eclipse/Documents/GitHub/rebar")
+ROOT = Path(os.environ.get("REBAR_ROOT") or Path(__file__).resolve().parents[1])
 CACHE_DIR = ROOT / ".cache" / "modernbert-base"
 MODERNBERT_4HEAD_CKPT = ROOT / "models" / "modernbert_4head" / "modernbert_4head.pt"
 DATA_TRAIN = ROOT / "data" / "open_real_80k" / "train.jsonl"
