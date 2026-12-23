@@ -28,6 +28,7 @@ from torch.utils.data import Dataset
 
 from model.function_planner import (
     _TYPE_INDEX,
+    QUERY_PREFIX,
     char_span_to_tokens,
     coerce_value,
     encode_planner_example,
@@ -153,6 +154,173 @@ def load_function_rows(
     return rows, stats
 
 
+def canonical_value_text(value: Any) -> str:
+    """The canonical spelling the value decoder must be able to emit."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, dict)):
+        return json.dumps(value, ensure_ascii=False,
+                          sort_keys=isinstance(value, dict))
+    if isinstance(value, float):
+        return repr(value)
+    return str(value)
+
+
+def _as_bool(value: Any) -> bool | None:
+    """Polarity of a gold argument, or None when it is not boolean-shaped.
+
+    ``bool("false")`` is True, so a string gold must be read, not cast.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    text = str(value).strip().lower()
+    if text in ("true", "1", "yes", "y", "on"):
+        return True
+    if text in ("false", "0", "no", "n", "off", ""):
+        return False
+    return None
+
+
+def _find_fragment(query: str, fragment: str, start: int = 0) -> int | None:
+    """First occurrence at or after ``start``, preferring word-bounded matches."""
+    positions = [start + m.start()
+                 for m in re.finditer(re.escape(fragment), query[start:])]
+    if not positions:
+        return None
+    for pos in positions:
+        before = query[pos - 1] if pos > 0 else " "
+        after = query[pos + len(fragment)] if pos + len(fragment) < len(query) else " "
+        if not before.isalnum() and not after.isalnum():
+            return pos
+    return positions[0]
+
+
+def token_text_matches(
+    query_text: str,
+    offsets: Sequence[tuple[int, int]],
+    tok: tuple[int, int],
+    fragment: str,
+    decl: Any,
+) -> bool:
+    """Whether copying the whole token span normalises to ``fragment``.
+
+    The pointer copies tokens, not characters: a fragment that starts or ends
+    inside a token can never be reconstructed at inference, so its target is
+    rejected instead of teaching the head a span that decodes to other text.
+    """
+    token_text = query_text[offsets[tok[0]][0]:offsets[tok[1]][1]]
+    got = coerce_value(token_text, decl, context=query_text)
+    want = coerce_value(fragment, decl, context=query_text)
+    if got is None or want is None:
+        return token_text.strip() == fragment.strip()
+    return values_equal(got, want, decl)
+
+
+def _word_bounded(query: str, pos: int, length: int) -> bool:
+    before = query[pos - 1] if pos > 0 else " "
+    after = query[pos + length] if pos + length < len(query) else " "
+    return not before.isalnum() and not after.isalnum()
+
+
+def assign_fragment_spans(
+    query: str,
+    fragments: Sequence[str],
+    search_start: int = 0,
+) -> list[tuple[int, int]] | None:
+    """One distinct, non-overlapping query occurrence per fragment.
+
+    The runtime pointer selects spans left to right and refuses overlaps, so a
+    decomposition whose fragments cannot be laid out that way is not
+    realisable and must be rejected rather than trained on.  Fragments are
+    assigned in query order and the result is returned in fragment order.
+    """
+    first = [_find_fragment(query, frag, search_start) for frag in fragments]
+    if any(pos is None for pos in first):
+        return None
+    order = sorted(range(len(fragments)),
+                   key=lambda k: (first[k], -len(fragments[k])))
+    spans: list[tuple[int, int] | None] = [None] * len(fragments)
+    cursor = search_start
+    for k in order:
+        frag = fragments[k]
+        pos = _find_fragment(query, frag, cursor)
+        if pos is None:
+            return None
+        spans[k] = (pos, pos + len(frag))
+        cursor = pos + len(frag)
+    return spans  # type: ignore[return-value]
+
+
+def decompose_value_actions(
+    gold_text: str,
+    query: str,
+    max_spans: int,
+    max_actions: int,
+    search_start: int = 0,
+) -> tuple[list[str], list[int]] | None:
+    """Greedy copy+literal decomposition of a canonical value.
+
+    Returns ``(copied_fragments, action_ids)`` or None when the value needs
+    material that is neither in the query nor in the literal vocabulary.
+    Action ids follow the head's layout: 1..K copy, 1+K..K+L literal.
+    """
+    from model.function_planner import VALUE_LITERALS
+
+    literals = sorted(VALUE_LITERALS, key=len, reverse=True)
+    actions: list[int] = []
+    fragments: list[str] = []
+    i = 0
+    while i < len(gold_text):
+        best = None
+        best_pos = None
+        for j in range(len(gold_text), i, -1):
+            frag = gold_text[i:j]
+            if not frag.strip():
+                continue
+            pos = _find_fragment(query, frag, search_start)
+            if pos is not None:
+                best, best_pos = frag, pos
+                break
+        lit = next((l for l in literals if gold_text.startswith(l, i)), None)
+        # A one-character copy from the middle of a word ("t" from "star") is
+        # noise that trains a pointer to a different token than it means.  A
+        # literal of equal or greater length is preferred there.
+        bounded = best is not None and _word_bounded(query, best_pos, len(best))
+        use_copy = best is not None and (
+            len(best) > 1 or bounded or lit is None)
+        if use_copy and (lit is None or len(best) >= len(lit)):
+            if best not in fragments:
+                if len(fragments) >= max_spans:
+                    return None
+                fragments.append(best)
+            actions.append(1 + fragments.index(best))
+            i += len(best)
+        elif lit is not None:
+            actions.append(1 + max_spans + VALUE_LITERALS.index(lit))
+            i += len(lit)
+        else:
+            return None
+        if len(actions) > max_actions:
+            return None
+    if not actions:
+        return None
+    # Span indices are query order, not gold order: the runtime selects spans
+    # left to right, so training and inference must agree on what COPY k means.
+    # The same assignment also proves the fragments fit into distinct,
+    # non-overlapping spans, which is all the pointer can ever select.
+    positions = assign_fragment_spans(query, fragments, search_start)
+    if positions is None:
+        return None
+    order = sorted(range(len(fragments)), key=lambda k: positions[k][0])
+    remap = {old: new for new, old in enumerate(order)}
+    fragments = [fragments[k] for k in order]
+    actions = [(1 + remap[a - 1]) if 1 <= a <= max_spans else a
+               for a in actions]
+    return fragments, actions
+
+
 def build_example(
     row: dict,
     tokenizer,
@@ -161,6 +329,8 @@ def build_example(
     max_params: int = 10,
     max_calls: int = 3,
     max_enum: int = 8,
+    max_spans: int = 4,
+    max_actions: int = 12,
 ) -> dict[str, Any] | None:
     """Encode one row and derive every supervised target."""
     ex = encode_planner_example(
@@ -192,16 +362,20 @@ def build_example(
     T = len(tools)
     P = ex["param_type"].shape[1]
     S = max_calls
+    K = max_spans
+    L = max_actions
+    from model.function_planner import VALUE_LITERALS
+    stop_action = 1 + K + len(VALUE_LITERALS)
     active = torch.zeros(T, S)
     active_mask = torch.zeros(T, S)
     presence = torch.zeros(T, S, P)
     presence_mask = torch.zeros(T, S, P)
-    span_start = torch.full((T, S, P), -100, dtype=torch.long)
-    span_end = torch.full((T, S, P), -100, dtype=torch.long)
+    span_start = torch.full((T, S, P, K), -100, dtype=torch.long)
+    span_end = torch.full((T, S, P, K), -100, dtype=torch.long)
+    span_gate = torch.zeros(T, S, P, K)
+    action_target = torch.full((T, S, P, L), -100, dtype=torch.long)
     enum_target = torch.full((T, S, P), -100, dtype=torch.long)
     bool_target = torch.full((T, S, P), -100, dtype=torch.long)
-    # Enum choices per parameter, capped at the head's class budget; the last
-    # class means "no enum value".
     enum_choices = [
         [list((e[1].get("enum") or []))[:max_enum] for e in entries]
         for entries in entries_by_tool]
@@ -213,6 +387,7 @@ def build_example(
     bound_args = 0
     unbound_args = 0
     normalized_args = 0
+    action_args = 0
 
     for ti, _fn in enumerate(tools):
         entries = entries_by_tool[ti]
@@ -235,27 +410,75 @@ def build_example(
                                     enum_target[ti, slot, pi] = ci
                                     break
                     if has_arg and type_family(decl) == _TYPE_INDEX["boolean"]:
-                        bool_target[ti, slot, pi] = int(bool(args[pname]))
+                        bt = _as_bool(args[pname])
+                        if bt is not None:
+                            bool_target[ti, slot, pi] = int(bt)
                     if not has_arg:
                         continue
                     presence[ti, slot, pi] = 1
-                    char_span = locate_value_span(query_text, args[pname], used)
-                    if char_span is None:
-                        char_span = locate_span_by_normalization(
-                            query_text, decl, args[pname])
+                    gold = args[pname]
+                    decomp = decompose_value_actions(
+                        canonical_value_text(gold), query_text, K, L - 1,
+                        search_start=len(QUERY_PREFIX))
+                    placed = False
+                    if decomp is not None:
+                        fragments, actions = decomp
+                        positions = assign_fragment_spans(
+                            query_text, fragments, len(QUERY_PREFIX))
+                        spans_ok = positions is not None
+                        if spans_ok:
+                            for k, (frag, pos) in enumerate(
+                                    zip(fragments, positions)):
+                                tok = char_span_to_tokens(
+                                    offsets, (pos[0], pos[0] + len(frag)))
+                                if tok is None:
+                                    spans_ok = False
+                                    break
+                                # The pointer copies whole tokens, not the
+                                # character fragment: a fragment whose token
+                                # text normalises differently cannot be
+                                # reconstructed at inference.
+                                if not token_text_matches(
+                                        query_text, offsets, tok, frag, decl):
+                                    spans_ok = False
+                                    break
+                                span_start[ti, slot, pi, k] = query_start + tok[0]
+                                span_end[ti, slot, pi, k] = query_start + tok[1]
+                                span_gate[ti, slot, pi, k] = 1
+                        if spans_ok:
+                            placed = True
+                            bound_args += 1
+                            # Every decomposable value supervises the action
+                            # sequence, including a plain single copy: the
+                            # decoder must also learn to stop, and the copy
+                            # rows are the only abundant action data.
+                            action_target[ti, slot, pi, :len(actions)] = \
+                                torch.tensor(actions, dtype=torch.long)
+                            if len(actions) < L:
+                                action_target[ti, slot, pi, len(actions)] = \
+                                    stop_action
+                            action_args += 1
+                    if not placed:
+                        char_span = locate_value_span(query_text, gold, used)
+                        if char_span is None:
+                            char_span = locate_span_by_normalization(
+                                query_text, decl, gold)
+                            if char_span is not None:
+                                normalized_args += 1
                         if char_span is not None:
-                            normalized_args += 1
-                    if char_span is None:
+                            tok = char_span_to_tokens(offsets, char_span)
+                            if tok is not None and not token_text_matches(
+                                    query_text, offsets, tok,
+                                    canonical_value_text(gold), decl):
+                                tok = None
+                            if tok is not None:
+                                used.add(char_span)
+                                span_start[ti, slot, pi, 0] = query_start + tok[0]
+                                span_end[ti, slot, pi, 0] = query_start + tok[1]
+                                span_gate[ti, slot, pi, 0] = 1
+                                bound_args += 1
+                                continue
                         unbound_args += 1
-                        continue
-                    tok_span = char_span_to_tokens(offsets, char_span)
-                    if tok_span is None:
-                        unbound_args += 1
-                        continue
-                    used.add(char_span)
-                    span_start[ti, slot, pi] = query_start + tok_span[0]
-                    span_end[ti, slot, pi] = query_start + tok_span[1]
-                    bound_args += 1
             elif slot == len(calls_i):
                 # One explicit negative slot teaches the stop decision.
                 active_mask[ti, slot] = 1
@@ -269,17 +492,20 @@ def build_example(
         "presence_mask": presence_mask,
         "span_start": span_start,
         "span_end": span_end,
+        "span_gate": span_gate,
+        "action_target": action_target,
         "enum_target": enum_target,
         "bool_target": bool_target,
         "gold_calls": row.get("calls") or [],
         "stats": {"unmapped_calls": unmapped, "bound_args": bound_args,
                   "normalized_args": normalized_args,
+                  "action_args": action_args,
                   "unbound_args": unbound_args,
+                  "dropped_calls": sum(max(0, len(c) - S)
+                                       for c in by_tool.values()),
                   "truncated": ex.pop("truncated")},
     })
     return ex
-
-
 
 
 class FunctionPlannerDataset(Dataset):
@@ -294,11 +520,13 @@ class FunctionPlannerDataset(Dataset):
 
 
 def collate_examples(batch: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Pad a batch to (max source, max tools, max params, max calls)."""
+    """Pad a batch to (max source, tools, params, calls, spans, actions)."""
     B = len(batch)
     max_s = max(x["input_ids"].numel() for x in batch)
     max_t = max(x["tool_mask"].shape[0] for x in batch)
     max_p = max(x["param_token_mask"].shape[1] for x in batch)
+    max_k = max(x["span_start"].shape[-1] for x in batch)
+    max_l = max(x["action_target"].shape[-1] for x in batch)
     S = batch[0]["active"].shape[1]
     pad_id = 0
     out = {
@@ -313,8 +541,13 @@ def collate_examples(batch: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "active_mask": torch.zeros(B, max_t, S),
         "presence": torch.zeros(B, max_t, S, max_p),
         "presence_mask": torch.zeros(B, max_t, S, max_p),
-        "span_start": torch.full((B, max_t, S, max_p), -100, dtype=torch.long),
-        "span_end": torch.full((B, max_t, S, max_p), -100, dtype=torch.long),
+        "span_start": torch.full((B, max_t, S, max_p, max_k), -100,
+                                 dtype=torch.long),
+        "span_end": torch.full((B, max_t, S, max_p, max_k), -100,
+                               dtype=torch.long),
+        "span_gate": torch.zeros(B, max_t, S, max_p, max_k),
+        "action_target": torch.full((B, max_t, S, max_p, max_l), -100,
+                                    dtype=torch.long),
         "enum_target": torch.full((B, max_t, S, max_p), -100,
                                   dtype=torch.long),
         "bool_target": torch.full((B, max_t, S, max_p), -100,
@@ -326,6 +559,8 @@ def collate_examples(batch: Sequence[dict[str, Any]]) -> dict[str, Any]:
         s = x["input_ids"].numel()
         t = x["tool_mask"].shape[0]
         p = x["param_token_mask"].shape[1]
+        k = x["span_start"].shape[-1]
+        l = x["action_target"].shape[-1]
         out["input_ids"][i, :s] = x["input_ids"]
         out["attention_mask"][i, :s] = x["attention_mask"]
         out["query_mask"][i, :s] = x["query_mask"]
@@ -337,8 +572,10 @@ def collate_examples(batch: Sequence[dict[str, Any]]) -> dict[str, Any]:
         out["active_mask"][i, :t] = x["active_mask"]
         out["presence"][i, :t, :, :p] = x["presence"]
         out["presence_mask"][i, :t, :, :p] = x["presence_mask"]
-        out["span_start"][i, :t, :, :p] = x["span_start"]
-        out["span_end"][i, :t, :, :p] = x["span_end"]
+        out["span_start"][i, :t, :, :p, :k] = x["span_start"]
+        out["span_end"][i, :t, :, :p, :k] = x["span_end"]
+        out["span_gate"][i, :t, :, :p, :k] = x["span_gate"]
+        out["action_target"][i, :t, :, :p, :l] = x["action_target"]
         out["enum_target"][i, :t, :, :p] = x["enum_target"]
         out["bool_target"][i, :t, :, :p] = x["bool_target"]
     return out
