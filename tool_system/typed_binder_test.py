@@ -17,7 +17,7 @@ os.environ.setdefault("REBAR_DECODER", "0")
 from core_py.call_plan import bind_candidates  # noqa: E402
 from core_py.extraction_bind import (  # noqa: E402
     TYPED_BINDER_ENV, _value_fits_base, bind_typed, typed_binder_on,
-    typed_candidates)
+    typed_candidates, numeric_value)
 from core_py.extraction_parts.anchor import AnchorMixin  # noqa: E402
 
 fails = 0
@@ -238,6 +238,77 @@ out = {}
 bind_typed(_Engine2(), t8, out, "book a table for four people")
 gate("a required number binds a word number",
      out.get("party_size") == 4, out)
+
+# -- numeric strings with units (BFCL simple_10: "6cm and 10cm") ------------
+gate("a number field takes a figure with a unit",
+     _value_fits_base("10cm", "number"))
+gate("a numeric unit string coerces to its number",
+     numeric_value("10cm") == 10 and numeric_value("2.5 kg") == 2.5)
+gate("a non-numeric string is not a number",
+     numeric_value("3x^2") is None and numeric_value("Paris") is None)
+t9 = {"verbs": {"create": ["set"]},
+      "fields": {"radius": "number@radius"},
+      "field_meta": {},
+      "parameters": {"type": "dict",
+                     "properties": {"radius": {"type": "integer"}},
+                     "required": ["radius"]}}
+out = {}
+bind_typed(_Engine2(), t9, out, "set radius=10cm")
+gate("a bound numeric string loses its unit", out.get("radius") == 10, out)
+
+# the real BFCL simple_10 request: two lengths with units, two int fields
+t10 = {"verbs": {"create": ["calculate"]},
+       "fields": {"base": "number@base", "height": "number@height",
+                  "unit": "value@unit"},
+       "field_meta": {},
+       "parameters": {"type": "dict",
+                      "properties": {"base": {"type": "integer"},
+                                     "height": {"type": "integer"},
+                                     "unit": {"type": "string"}},
+                      "required": ["base", "height"]}}
+out = {}
+bind_typed(_Engine2(), t10, out,
+           "Calculate the area of a right-angled triangle given the "
+           "lengths of its base and height as 6cm and 10cm.")
+gate("BFCL simple_10 binds both unit-bearing lengths",
+     out.get("base") == 6 and out.get("height") == 10, out)
+
+# -- city/state spans stay whole (BFCL simple_85 / multiple_62) ------------
+cands = typed_candidates(
+    "What's the approximate distance between Boston, MA, and "
+    "Washington, D.C. in mile?")
+places = [c["value"] for c in cands if c["kind"] == "place"]
+gate("the full city/state span is kept",
+     "Boston, MA" in places and "Washington, D.C." in places, places)
+gate("the city is not the state",
+     "Boston" in [c["value"] for c in cands if c["kind"] == "place_city"],
+     [c["value"] for c in cands if c["kind"] == "place_city"])
+gate("the state is its own typed span",
+     "MA" in [c["value"] for c in cands if c["kind"] == "place_state"],
+     [c["value"] for c in cands if c["kind"] == "place_state"])
+multi = [c["value"] for c in typed_candidates("in Olvey New Hampshire")
+         if c["kind"] == "place_state"]
+gate("a two-word state is one state", "New Hampshire" in multi, multi)
+
+# -- an optional parameter is not invented (BFCL simple_41) ----------------
+perm = {"verbs": {"create": ["calculate"]},
+        "fields": {"medium_permittivity":
+                   "number@medium_permittivity"},
+        "field_meta": {},
+        "parameters": {"type": "dict",
+                       "properties": {"medium_permittivity":
+                                      {"type": "float"}},
+                       "required": []}}
+out = {}
+bind_typed(_Engine2(), perm, out,
+           "Calculate the electromagnetic force between two charges of "
+           "5C and 7C placed 3 meters apart.")
+gate("a bare figure does not bind an unnamed optional parameter",
+     "medium_permittivity" not in out, out)
+out = {}
+bind_typed(_Engine2(), perm, out, "use a medium permittivity of 5")
+gate("a named optional parameter still binds",
+     out.get("medium_permittivity") == 5, out)
 
 print("TYPED-BINDER-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
