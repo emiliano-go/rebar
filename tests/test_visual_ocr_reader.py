@@ -112,3 +112,72 @@ def test_answer_type_reads_the_question():
     assert _answer_type("What time does it open?") == "time"
     assert _answer_type("What is the total amount?") == "amount"
     assert _answer_type("Summarize the page") == "generic"
+
+
+def test_page_number_from_a_garbled_footer():
+    answer, abstained, reason, _c = _answer_from_ocr_units(
+        _ocr("TACO BELL", "956 9EEIS 31"),
+        "What is the page no mentioned in this document?")
+    assert not abstained, reason
+    assert answer == "31", answer
+
+
+def test_misspelled_org_suffix_still_names_the_org():
+    answer, abstained, reason, _c = _answer_from_ocr_units(
+        _ocr("THE ROBERT A, WELCH FOQUNDATION",
+             "2010 Bank of the Southwest Building"),
+        "What is the name of foundation?")
+    assert not abstained, reason
+    assert "WELCH" in answer.upper(), answer
+
+
+def test_dealer_name_comes_from_the_row_under_its_header():
+    answer, abstained, reason, _c = _answer_from_ocr_units(
+        _ocr("GRADE - CGl 1989 Chinese Flue Cured",
+             "Dealer Lbs. Strips Packed % Packed",
+             "A. C. Monk 597,472 100.0"),
+        "What is the name of the Dealer?")
+    assert not abstained, reason
+    assert answer == "A. C. Monk", answer
+
+
+def test_alt_pass_rescues_only_when_the_primary_cannot_answer():
+    from organ.visual_core import OcrLine
+
+    primary = _ocr("Quarterly revenue table")
+    primary.alt_lines = [OcrLine(10, "North region 120", 90.0, (0, 200, 200, 18), 3)]
+    answer, abstained, reason, _c = _answer_from_ocr_units(
+        primary, "What is the revenue for the North region?")
+    assert not abstained, reason
+    assert "120" in answer, answer
+
+    grounded = _ocr("North region 120")
+    grounded.alt_lines = [OcrLine(10, "South region 999", 90.0, (0, 200, 200, 18), 3)]
+    answer2, _a, _r, _c = _answer_from_ocr_units(
+        grounded, "What is the revenue for the North region?")
+    assert "120" in answer2 and "999" not in answer2, answer2
+
+
+def test_ocr_cache_reads_a_page_once(tmp_path, monkeypatch):
+    import organ.visual_ocr as vo
+
+    calls = {"n": 0}
+
+    def fake(image, lang="eng", user="default", apply_personal=True):
+        calls["n"] += 1
+        line = OcrLine(1, "hello", 90.0, (0, 0, 50, 18), 1)
+        return OcrResult(True, "tesseract", "eng", "hello", lines=[line],
+                         words=[vo.OcrWord("hello", 90.0, (0, 0, 50, 18), 1)],
+                         word_count=1, mean_confidence=90.0)
+
+    monkeypatch.setenv("REBAR_OCR_CACHE_DIR", str(tmp_path))
+    monkeypatch.delenv("REBAR_OCR_CACHE", raising=False)
+    monkeypatch.setattr(vo, "_extract_ocr_uncached", fake)
+    img = ImagePayload(data=b"abc", fmt="png", width=10, height=10, byte_size=3,
+                       sha256="deadbeef", source_kind="file", source_label="x.png")
+    first = vo.extract_ocr(img)
+    second = vo.extract_ocr(img)
+    assert calls["n"] == 1, calls
+    assert first.full_text == second.full_text == "hello"
+    assert second.latency_ms == 0.0
+    assert len(second.words) == 1
