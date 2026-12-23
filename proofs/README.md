@@ -88,6 +88,16 @@ for a few gates, not a proof of refinement.
 - **Tool routing.** It requires the same authorization and confirmation
   conditions as `RebarVgdOracle.decideWrite` before executing a mutation
   (`routeTool_mutation_authorized`).
+- **Evidence-bound NLI gate.** `NliGateInput` carries the document id, full text
+  and span bounds of the passage the gate inspected. `runRebarPipeline` rejects
+  an input bound to a different passage, and `rebar_pipeline_grounded` returns
+  both `IsGroundedOutput` and `NliEvidenceBound nliInput chosenEv start stop`
+  (`runRebarPipeline_abstains_on_nli_binding_mismatch`).
+- **Pointer-copy scope.** The `pointerCopyGen` output mode is numeric token
+  sequences only (`numericTokens : List (List Nat)`). Natural-language words
+  around those numbers are not represented in the Lean output and are not
+  covered by `rebar_pipeline_grounded`; that is a deliberate limitation of the
+  model, not a property of the deployed full-text decoder.
 - **End-to-end composition.** `runRebarPipeline` composes all five heads, and
   every accepted output satisfies `IsGroundedOutput`
   (`rebar_pipeline_grounded`).
@@ -99,7 +109,9 @@ for a few gates, not a proof of refinement.
 | A. Aggregation operands lack semantic relationships | Addressed for the model: `NumericOperand` carries `Quantity` (context and unit) plus span provenance, and `evalAgg` rejects incompatible operands (`evalAgg_pairwise_compatible`, `year_price_aggregation_not_grounded`). `Quantity` equality is still input data, not a proof about the world. |
 | B. Pointer-copy conservation is not connected to generated tokens | Addressed for the model: `PointerCopyGenerationWitness` plus `pointer_copy_generation_sound` connect emitted token identities to labelled, positive-probability entries, and `0 < D` makes `D * D` a valid denominator (`total_probability_one`). The deployed decoder is still not refined. |
 | C. Empty aggregation | Addressed: `evalAgg op [] = none`, so empty aggregation is neither grounded nor accepted (`empty_aggregation_not_grounded`, `runRebarPipeline_abstains_on_empty_aggregation`). |
-| D. Keep the stated limitations explicit | Retained: NLI soundness is a contract, `IsGroundedOutput` is not a completeness claim, and there is no deployed-code refinement (see below). |
+| D. NLI input not tied to the chosen evidence/span | Addressed for the model: `NliGateInput` records the evidence doc id, text and span; the pipeline rejects a mismatch and `rebar_pipeline_grounded` proves `NliEvidenceBound` for the accepted output. |
+| E. Pointer-copy output only tracks numeric token sequences | Explicitly scoped, not hidden: the Lean `pointerCopyGen` output and generation witness model numeric token sequences only; words around the numbers are outside the formal output and this theorem. |
+| F. Keep the stated limitations explicit | Retained: NLI soundness is a contract, `IsGroundedOutput` is not a completeness claim, pointer-copy words are not modelled, and there is no deployed-code refinement (see below). |
 
 ## What is not proved
 
@@ -112,10 +124,11 @@ for a few gates, not a proof of refinement.
   data. The model does not prove that two equal records denote the same physical
   quantity in the world, nor that units are convertible; it only refuses to
   combine operands whose declared identities differ.
-- The generation witness proves that each emitted token identity maps to a
-  positively weighted labelled entry of the abstract mixed distribution. It does
-  not prove that the deployed decoder samples from that distribution, nor that
-  the labels match the deployed vocabulary.
+- The generation witness proves that each emitted **numeric token identity** maps
+  to a positively weighted labelled entry of the abstract mixed distribution. It
+  does not model words emitted around those numbers, does not prove that the
+  deployed decoder samples from that distribution, and does not prove that the
+  labels match the deployed vocabulary.
 - Numeric provenance assumes each span's offsets and its token list describe the
   same archived text. The tokenizer and the span extractor are a specification
   (`scanNumbers`, `extractSpan`), not the deployed implementations.

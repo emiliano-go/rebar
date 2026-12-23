@@ -18,9 +18,13 @@ grounding and abstention invariants of the five-head REBAR pipeline model:
   - Numeric evidence provenance (`accepted_tokens_originate_from_archive_text`)
   - Quantity-aware aggregation (`evalAgg_pairwise_compatible`,
             `year_price_aggregation_rejected`, `empty_aggregation_not_grounded`)
-  - End-to-End Pipeline (`rebar_pipeline_grounded`)
+  - End-to-End Pipeline (`rebar_pipeline_grounded`,
+            `runRebarPipeline_abstains_on_nli_binding_mismatch`)
 
 Scope: "zero hallucination" here means "accepted output satisfies `IsGroundedOutput`".
+The pointer-copy output mode is numeric token sequences only; natural-language words
+around the numbers are outside this model. The NLI input is bound to the chosen
+evidence item and span. See `proofs/README.md`.
 This file does not prove that the predicate captures every possible hallucination,
 that the NLI classifier is semantically sound (see `NliSoundnessContract`), or that
 this abstract model refines the deployed implementation. Aggregation compatibility is
@@ -221,7 +225,14 @@ def hasYearMismatch (qYear eYear : Option Nat) : Bool :=
   | some qy, some ey => decide (qy ≠ ey)
   | _, _ => false
 
-/-- Inputs to the Head 3 NLI & deterministic contradiction gate. -/
+/-- Inputs to the Head 3 NLI & deterministic contradiction gate.
+
+    The gate is about one query and one evidence passage. The `evidenceDocId`,
+    `evidenceText`, `spanStart`, and `spanStop` fields record exactly which
+    passage and span the gate inspected; `rebar_pipeline_grounded` requires them
+    to match the chosen evidence and the extracted span. Without that binding,
+    a gate result from a different passage could discharge the NLI check for an
+    unrelated output. -/
 structure NliGateInput where
   queryPolarity : QueryPolarity
   evidencePolarity : EvidencePolarity
@@ -229,7 +240,40 @@ structure NliGateInput where
   evidenceYear : Option Nat
   candidateNumericMentions : List NumericMention
   nliEntails : Bool
+  evidenceDocId : Nat
+  evidenceText : List Char
+  spanStart : Nat
+  spanStop : Nat
   deriving DecidableEq, Repr
+
+/-- Boolean check that an NLI input inspected exactly this evidence item and
+    span. The pipeline uses this as a gate condition, so an input computed from
+    another passage cannot be paired with the chosen evidence. -/
+def NliGateInput.matchesEvidence (inp : NliGateInput) (ev : EvidenceItem)
+    (start stop : Nat) : Bool :=
+  (inp.evidenceDocId == ev.docId) &&
+  decide (inp.evidenceText = ev.text) &&
+  (inp.spanStart == start) &&
+  (inp.spanStop == stop)
+
+/-- Propositional form of the evidence binding above. -/
+def NliEvidenceBound (inp : NliGateInput) (ev : EvidenceItem)
+    (start stop : Nat) : Prop :=
+  inp.evidenceDocId = ev.docId ∧ inp.evidenceText = ev.text ∧
+  inp.spanStart = start ∧ inp.spanStop = stop
+
+theorem nliInput_matchesEvidence_iff (inp : NliGateInput) (ev : EvidenceItem)
+    (start stop : Nat) :
+    inp.matchesEvidence ev start stop = true ↔
+      NliEvidenceBound inp ev start stop := by
+  unfold NliGateInput.matchesEvidence NliEvidenceBound
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
+  constructor
+  · intro h
+    rcases h with ⟨⟨⟨hd, htext⟩, hs⟩, he⟩
+    exact ⟨hd, htext, hs, he⟩
+  · rintro ⟨hd, htext, hs, he⟩
+    exact ⟨⟨⟨hd, htext⟩, hs⟩, he⟩
 
 /-- Head 3 NLI & Deterministic Contradiction Gate.
 
@@ -1180,6 +1224,11 @@ theorem year_price_aggregation_rejected :
 inductive RebarOutput where
   | extractiveSpan (ev : EvidenceItem) (start stop : Nat) (answer : List Char)
   | symbolicAggregation (op : SymbolicAggOp) (operands : List NumericOperand) (result : Nat)
+  /-- The pointer-copy generation mode is modelled as its numeric token
+      sequences only. Surrounding natural-language words are not represented by
+      this output or by `PointerCopyGenerationWitness`; the model makes no claim
+      about them. The deployed decoder emits full text, so those words are
+      outside this formal output. -/
   | pointerCopyGen (numericTokens : List (List Nat))
   | toolExecution (action : ToolAction)
   | abstained
@@ -1195,8 +1244,11 @@ inductive PipelineStatus where
 
     This predicate is the entire claim of the end-to-end theorem: it constrains
     outputs relative to the archive, numeric provenance, NLI gate, routing gate and
-    pointer-copy witness. It is deliberately not a claim that the predicate captures
-    every possible hallucination. -/
+    pointer-copy witness. The extractive case also requires the NLI input to be
+    bound to the cited evidence and span (`matchesEvidence`), so an unrelated
+    passage cannot discharge the NLI check. The pointer-copy case covers numeric
+    token sequences only; words around them are outside this output. The predicate
+    is deliberately not a claim that it captures every possible hallucination. -/
 def IsGroundedOutput
     (archive : List EvidenceItem)
     (prov : NumericProvenance archive)
@@ -1208,7 +1260,8 @@ def IsGroundedOutput
       IsExactSubstringAt ev.text answer start ∧
       answer.length = stop - start ∧
       (∀ c ∈ answer, c ∈ ev.text) ∧
-      nliGate nliInput = NliVerdict.accepted
+      nliGate nliInput = NliVerdict.accepted ∧
+      nliInput.matchesEvidence ev start stop = true
   | RebarOutput.symbolicAggregation op operands result =>
       evalAgg op operands = some result ∧
       (∀ o ∈ operands, OperandOriginatesFrom archive prov o) ∧
@@ -1220,6 +1273,7 @@ def IsGroundedOutput
       intSum pointer.mixed = pointer.D * pointer.D ∧
       nliGate nliInput = NliVerdict.accepted
   | RebarOutput.toolExecution action =>
+      nliGate nliInput = NliVerdict.accepted ∧
       routeTool routing = RouteDecision.execute action ∧
       (action.isMutating = true →
         routing.isConditional = false ∧
@@ -1291,7 +1345,7 @@ def runRebarPipeline
     (genNumericTokens : List (List Nat)) : PipelineStatus :=
   if nliGate nliInput != NliVerdict.accepted then
     PipelineStatus.abstained
-  else
+  else if nliInput.matchesEvidence chosenEv start stop then
     let bounded := rerank archive score topK
     let trie := AllowedNumTrie.build prov.attested
     if mode == 0 then
@@ -1322,12 +1376,19 @@ def runRebarPipeline
       | RouteDecision.abstain => PipelineStatus.abstained
     else
       PipelineStatus.abstained
+  else
+    PipelineStatus.abstained
 
 /-- **End-to-End Pipeline Theorem (`rebar_pipeline_grounded`):** every accepted
     output of `runRebarPipeline` satisfies `IsGroundedOutput`. The modes compose
     Head 1 (rerank membership), Head 2 (extractive slice), Head 3 (NLI gate),
     Head 4 (tool routing with authorization), and Head 5 (numeric provenance,
     pointer-copy probability conservation).
+
+    The conclusion also binds the NLI input to the chosen evidence item and the
+    requested span (`NliEvidenceBound`), so an NLI gate result from another
+    passage cannot make an output accepted. The pointer-copy mode is numeric-only
+    in this model.
 
     Scope: this is a theorem about the abstract Lean model. It does not prove that
     `IsGroundedOutput` captures every hallucination, that the NLI classifier is
@@ -1353,7 +1414,8 @@ theorem rebar_pipeline_grounded
     (h_acc : runRebarPipeline archive score topK nliInput prov routing pointer gen mode
                chosenEv start stop aggOp aggOperands aggResult genNumericTokens =
              PipelineStatus.accepted out) :
-    IsGroundedOutput archive prov nliInput routing pointer out := by
+    IsGroundedOutput archive prov nliInput routing pointer out ∧
+    NliEvidenceBound nliInput chosenEv start stop := by
   unfold runRebarPipeline at h_acc
   by_cases hnli : (nliGate nliInput != NliVerdict.accepted) = true
   · simp [hnli] at h_acc
@@ -1361,70 +1423,77 @@ theorem rebar_pipeline_grounded
       simpa [bne_iff_ne] using hnli
     rw [ite_eq_right hnli] at h_acc
     dsimp only at h_acc
-    by_cases hm0 : (mode == 0) = true
-    · rw [ite_eq_left hm0] at h_acc
-      split at h_acc
-      · rename_i hcond
-        injection h_acc with hout
-        subst hout
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-        rcases hcond with ⟨⟨hev_mem, h_ord⟩, h_bnd⟩
-        have h_arch : chosenEv ∈ archive :=
-          rerank_preserves_evidence_membership archive score topK chosenEv hev_mem
-        have h_sub := span_extract_is_exact_substring chosenEv.text start stop h_ord h_bnd
-        exact ⟨h_arch, h_sub.1, h_sub.2.1, h_sub.2.2, hnli_acc⟩
-      · simp at h_acc
-    · rw [ite_eq_right hm0] at h_acc
-      by_cases hm1 : (mode == 1) = true
-      · rw [ite_eq_left hm1] at h_acc
+    by_cases hbind : (nliInput.matchesEvidence chosenEv start stop) = true
+    · rw [ite_eq_left hbind] at h_acc
+      have hbound : NliEvidenceBound nliInput chosenEv start stop :=
+        (nliInput_matchesEvidence_iff nliInput chosenEv start stop).mp hbind
+      by_cases hm0 : (mode == 0) = true
+      · rw [ite_eq_left hm0] at h_acc
         split at h_acc
         · rename_i hcond
           injection h_acc with hout
           subst hout
           simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-          rcases hcond with ⟨hall, hres⟩
-          refine ⟨hres, ?_, hnli_acc⟩
-          intro o ho
-          exact attestsOperand_originates (List.all_eq_true.mp hall o ho)
+          rcases hcond with ⟨⟨hev_mem, h_ord⟩, h_bnd⟩
+          have h_arch : chosenEv ∈ archive :=
+            rerank_preserves_evidence_membership archive score topK chosenEv hev_mem
+          have h_sub := span_extract_is_exact_substring chosenEv.text start stop h_ord h_bnd
+          exact ⟨⟨h_arch, h_sub.1, h_sub.2.1, h_sub.2.2, hnli_acc, hbind⟩, hbound⟩
         · simp at h_acc
-      · rw [ite_eq_right hm1] at h_acc
-        by_cases hm2 : (mode == 2) = true
-        · rw [ite_eq_left hm2] at h_acc
+      · rw [ite_eq_right hm0] at h_acc
+        by_cases hm1 : (mode == 1) = true
+        · rw [ite_eq_left hm1] at h_acc
           split at h_acc
           · rename_i hcond
             injection h_acc with hout
             subst hout
             simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-            rcases hcond with ⟨⟨⟨hall, hcheck⟩, heq⟩, _hsum⟩
-            have hcons := pointer.conserves
-            refine ⟨?_, ?_, hcons.1, hcons.2, hnli_acc⟩
-            · intro tok htok
-              have hacc_t : AllowedNumTrie.accepts (AllowedNumTrie.build prov.attested) tok = true :=
-                List.all_eq_true.mp hall tok htok
-              exact accepted_tokens_originate_from_archive archive prov tok hacc_t
-            · intro tok htok t ht
-              have htok' : tok ∈ gen.emitted := by
-                rw [heq]
-                exact htok
-              exact PointerCopyGenerationWitness.check_sound gen hcheck tok htok' t ht
+            rcases hcond with ⟨hall, hres⟩
+            refine ⟨⟨hres, ?_, hnli_acc⟩, hbound⟩
+            intro o ho
+            exact attestsOperand_originates (List.all_eq_true.mp hall o ho)
           · simp at h_acc
-        · rw [ite_eq_right hm2] at h_acc
-          by_cases hm3 : (mode == 3) = true
-          · rw [ite_eq_left hm3] at h_acc
-            cases hrt : routeTool routing with
-            | abstain =>
-              rw [hrt] at h_acc
-              simp at h_acc
-            | execute action =>
-              rw [hrt] at h_acc
+        · rw [ite_eq_right hm1] at h_acc
+          by_cases hm2 : (mode == 2) = true
+          · rw [ite_eq_left hm2] at h_acc
+            split at h_acc
+            · rename_i hcond
               injection h_acc with hout
               subst hout
-              have hact : action = routing.proposedAction :=
-                routeTool_execute_action_eq_proposed routing hrt
-              subst hact
-              exact ⟨hrt, fun hmut => routeTool_mutation_authorized routing hrt hmut⟩
-          · rw [ite_eq_right hm3] at h_acc
-            simp at h_acc
+              simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
+              rcases hcond with ⟨⟨⟨hall, hcheck⟩, heq⟩, _hsum⟩
+              have hcons := pointer.conserves
+              refine ⟨⟨?_, ?_, hcons.1, hcons.2, hnli_acc⟩, hbound⟩
+              · intro tok htok
+                have hacc_t : AllowedNumTrie.accepts (AllowedNumTrie.build prov.attested) tok = true :=
+                  List.all_eq_true.mp hall tok htok
+                exact accepted_tokens_originate_from_archive archive prov tok hacc_t
+              · intro tok htok t ht
+                have htok' : tok ∈ gen.emitted := by
+                  rw [heq]
+                  exact htok
+                exact PointerCopyGenerationWitness.check_sound gen hcheck tok htok' t ht
+            · simp at h_acc
+          · rw [ite_eq_right hm2] at h_acc
+            by_cases hm3 : (mode == 3) = true
+            · rw [ite_eq_left hm3] at h_acc
+              cases hrt : routeTool routing with
+              | abstain =>
+                rw [hrt] at h_acc
+                simp at h_acc
+              | execute action =>
+                rw [hrt] at h_acc
+                injection h_acc with hout
+                subst hout
+                have hact : action = routing.proposedAction :=
+                  routeTool_execute_action_eq_proposed routing hrt
+                subst hact
+                exact ⟨⟨hnli_acc, hrt, fun hmut => routeTool_mutation_authorized routing hrt hmut⟩,
+                       hbound⟩
+            · rw [ite_eq_right hm3] at h_acc
+              simp at h_acc
+    · rw [ite_eq_right hbind] at h_acc
+      simp at h_acc
 
 /-- The pipeline never accepts an aggregation with no operands: even when the NLI
     gate accepts and the (vacuous) operand checks pass, `evalAgg` is undefined on
@@ -1445,6 +1514,26 @@ theorem runRebarPipeline_abstains_on_empty_aggregation
   · rw [ite_eq_right hnli]
     dsimp only
     simp [evalAgg_empty]
+
+/-- An NLI input from a different passage cannot be accepted: the gate condition
+    requires the input to match the chosen evidence item and span. -/
+theorem runRebarPipeline_abstains_on_nli_binding_mismatch
+    (archive : List EvidenceItem) (score : EvidenceItem → Nat) (topK : Nat)
+    (nliInput : NliGateInput) (prov : NumericProvenance archive)
+    (routing : RoutingInput) (pointer : PointerCopyWitness)
+    (gen : PointerCopyGenerationWitness pointer) (mode : Nat)
+    (chosenEv : EvidenceItem) (start stop : Nat)
+    (aggOp : SymbolicAggOp) (aggOperands : List NumericOperand)
+    (aggResult : Nat) (genNumericTokens : List (List Nat))
+    (hbind : nliInput.matchesEvidence chosenEv start stop = false) :
+    runRebarPipeline archive score topK nliInput prov routing pointer gen mode
+      chosenEv start stop aggOp aggOperands aggResult genNumericTokens =
+    PipelineStatus.abstained := by
+  unfold runRebarPipeline
+  by_cases hnli : (nliGate nliInput != NliVerdict.accepted) = true
+  · simp [hnli]
+  · rw [ite_eq_right hnli]
+    simp [hbind]
 
 /-- Regression for the review's aggregation loophole: an attested operand `2`
     cannot be reported as aggregation result `999`. -/
