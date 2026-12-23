@@ -1459,6 +1459,7 @@ def _argument_head_on():
 
 _SCHEMA_CALL_DECODER = None
 _FUNCTION_PLANNER = None
+_VALUE_GATE = None
 
 
 def _function_planner_on():
@@ -1487,6 +1488,45 @@ def _function_planner():
                 "BFCL_PLANNER_PRESENCE_THRESHOLD", "0.5")),
         )
     return _FUNCTION_PLANNER
+
+
+def _value_completion_on():
+    """Opt-in: finish arguments the binder could not copy or normalise."""
+    return os.environ.get(
+        "REBAR_VALUE_COMPLETION", "").strip().lower() in (
+            "1", "true", "yes", "on", "assist", "strict")
+
+
+def _value_gate():
+    global _VALUE_GATE
+    if _VALUE_GATE is None:
+        from organ.value_completion import ValueGate, gate_from_env
+        gate = gate_from_env()
+        for name, attr in (("REBAR_VALUE_COMPLETION_ADD", "add_threshold"),
+                           ("REBAR_VALUE_COMPLETION_REPLACE",
+                            "replace_threshold"),
+                           ("REBAR_VALUE_COMPLETION_MARGIN", "margin")):
+            raw = os.environ.get(name)
+            if raw not in (None, ""):
+                setattr(gate, attr, float(raw))
+        _VALUE_GATE = gate
+    return _VALUE_GATE
+
+
+def _apply_value_completion(query, calls, specs):
+    """Complete arguments with the value organ, preserving call structure.
+
+    Zero-loss contract: the organ never removes an argument, never renames a
+    call and never changes the call count; it only adds an absent argument or
+    replaces a weakly-bound one when its gate clears the threshold.
+    """
+    from organ.value_completion import complete_calls
+    try:
+        return complete_calls(query, calls, specs, gate=_value_gate())
+    except Exception as exc:  # a broken value must not break the row
+        print("VALUE-COMPLETION-ERROR %s: %s"
+              % (type(exc).__name__, str(exc)[:200]))
+        return list(calls), {"error": type(exc).__name__}
 
 
 def _schema_call_decoder_on():
@@ -2123,6 +2163,12 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             if raw_calls and _argument_head_on():
                 raw_calls = _fill_missing_with_argument_head(
                     query, raw_calls, specs)
+            vcmeta = {}
+            if raw_calls and _value_completion_on() \
+                    and not _is_irrelevance(category) \
+                    and not _is_relevance(category):
+                raw_calls, vcmeta = _apply_value_completion(
+                    query, raw_calls, specs)
             if _schema_call_decoder_on() \
                     and _schema_call_decoder_mode() == "fallback" \
                     and not _is_irrelevance(category) \
@@ -2178,6 +2224,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
         rows.append({"id": inst["id"], "valid": bool(ok),
                      "error_type": error_type, "calls": calls,
                      "ptrmem": ptrmeta,
+                     "value_completion": vcmeta,
                      "status": status,
                      # the turn's own refusal reason, when it gave one: a
                      # failed row is diagnosable without replaying it
