@@ -70,6 +70,21 @@ def overlap(a, b):
     return len(stems(a) & stems(b))
 
 
+def queue_once(rendered, call_text):
+    """Append a rendered call unless it already ran this turn.
+
+    A plan can name the same call twice (two clauses that resolve to one
+    action, or a precondition the plan already contains).  The mock APIs are
+    stateful, so executing it twice changes state twice and the official
+    response/state check fails even though the plan was right.  Rendering is
+    the identity: same function and same bound arguments.
+    """
+    if call_text in rendered:
+        return False
+    rendered.append(call_text)
+    return True
+
+
 #: Sentence / clause boundaries.  A new request usually starts after a
 #: sentence end or a sequencing word; commas alone are left to the weaker
 #: splitter because argument lists use them too.
@@ -212,12 +227,22 @@ def _title_spans(text):
     return out
 
 
-def _supplied_values(text):
-    """Explicit values a follow-up turn supplies ("the file is 'x'")."""
+def _supplied_values(text, params=()):
+    """Explicit values a follow-up turn supplies ("the file is 'x'").
+
+    ``params`` are the slots the pending request is missing: a continuation
+    turn often names the slot itself ("the recipient is ..."), and those
+    names must be read even though they are not in the generic vocabulary.
+    """
+    keys = list(dict.fromkeys(
+        [str(p) for p in params if p] +
+        ["file", "name", "value", "id", "amount", "number", "password",
+         "username", "user name", "date", "city"]))
+    names = "|".join(re.escape(k).replace(r"\ ", "[_ ]?")
+                     for k in keys)
     out = []
     for m in re.finditer(
-            r"(?:file|name|value|id|amount|number|password|username|"
-            r"user ?name|date|city)\s*(?:is|:|=)\s*(?:the\s+)?"
+            r"(?:" + names + r")\s*(?:is|:|=)\s*(?:the\s+)?"
             r"('[^']*'|\"[^\"]*\"|\d+(?:\.\d+)?|[A-Za-z_][\w.-]*)",
             str(text or ""), re.I):
         value = m.group(1)
@@ -248,6 +273,13 @@ def _merge_fragments(clauses):
         else:
             out.append(clause)
     return out
+
+
+def supplies_only(clause):
+    """A clause that only states values ("the recipient is 'x'")."""
+    return (bool(re.search(
+        r"\b[\w ]+\s*(?:is|:|=)\s*(?:the\s+)?(?:'|\"|\d)", str(clause or "")))
+        and not _verb_family(clause))
 
 
 def quoted_literals(text):
@@ -566,9 +598,14 @@ class MultiTurnAgent:
             clauses = []
             for clause in split_clauses(text):
                 clauses.extend(split_conjunctions(clause))
+            if work:
+                # a turn that only supplies the pending request's values is
+                # consumed by the retry, not planned as a request of its own
+                clauses = [c for c in clauses if not supplies_only(c)]
             work.extend(_merge_fragments(clauses))
 
         steps = []
+        executed = {}
         for item in work:
             if isinstance(item, Unresolved):
                 plan = self._retry(item)
@@ -585,19 +622,32 @@ class MultiTurnAgent:
             results = []
             for call in calls:
                 call = self._resolve_call(call, results)
-                result = self.env.execute([call.render()])[0]
-                rendered.append(call.render())
+                text = call.render()
+                if text in executed:
+                    # keep results index-aligned with the planned calls:
+                    # a Ref(i) must still mean the i-th planned result
+                    results.append(executed[text])
+                    continue
+                queue_once(rendered, text)
+                result = self.env.execute([text])[0]
+                executed[text] = result
                 results.append(result)
                 self.facts.record(self.turn_no, call, result)
                 # one repair per failed call, from the environment's own error
                 for fix in self._repair(call, result):
                     fix = self._resolve_call(fix, results)
-                    fix_result = self.env.execute([fix.render()])[0]
-                    rendered.append(fix.render())
+                    fix_text = fix.render()
+                    if fix_text in executed:
+                        results.append(executed[fix_text])
+                        continue
+                    queue_once(rendered, fix_text)
+                    fix_result = self.env.execute([fix_text])[0]
+                    executed[fix_text] = fix_result
                     results.append(fix_result)
                     self.facts.record(self.turn_no, fix, fix_result)
             self.last_calls = calls
-            steps.append(rendered)
+            if rendered:
+                steps.append(rendered)
         return steps
 
     # -- plan execution ----------------------------------------------------
@@ -672,7 +722,8 @@ class MultiTurnAgent:
         # value forward as an explicit literal, not the whole new turn
         text = unresolved.text
         if unresolved.reason.startswith("missing") and self.turn_text:
-            extra = _supplied_values(self.turn_text)
+            missing = unresolved.reason.split(":", 1)[-1].split(",")
+            extra = _supplied_values(self.turn_text, missing)
             if extra:
                 text = text.rstrip(" .?") + " " + " ".join(extra)
         plan = self._plan(text)
@@ -1025,6 +1076,8 @@ _PHRASE_RULES = [
     (r"\bmessage\b[^.]{0,30}\b(?:to|my colleague|contact)\b|"
      r"\bsend\b[^.]{0,25}\bmessage\b|\bdispatch\b[^.]{0,25}\bmessage\b|"
      r"\brelay a message\b|\bbuzz\b", {"send_message"}, 3.0),
+    (r"\bhow many (?:words|lines|characters)\b|\bword count\b|"
+     r"\bnumber of (?:words|lines|characters)\b", {"wc"}, 3.0),
 ]
 
 
@@ -1196,14 +1249,19 @@ def is_read_only(method):
 
 
 def _name_tokens(name):
-    return stems(re.sub(r"([a-z])([A-Z])", r"\1 \2", name))
+    # Every token is kept: a method may be named after a word the prose
+    # stop list drops ("sort"), and then its own name could never match.
+    spaced = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(name or ""))
+    return {_stem(w) for w in _WORD.findall(spaced)}
 
 
 def _verb_family(clause):
     ws = words(clause)
     family = set()
     for i, word in enumerate(ws[:6]):
-        family |= _VERB_FAMILY.get(word) or set()
+        # inflections ("sorted", "copying") still name the same operation
+        family |= (_VERB_FAMILY.get(word)
+                   or _VERB_FAMILY.get(_stem(word)) or set())
     return family
 
 
