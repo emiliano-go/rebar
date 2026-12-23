@@ -6,6 +6,7 @@ abstains. The dispatcher keeps the original precedence between readers.
 """
 from __future__ import annotations
 
+import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -87,6 +88,7 @@ def _answer_transcription(ocr, q_low, header, matched_records):
     # 3. Explicit transcribe / read text request (only when not asking "say about <topic>")
     if re.search(
         r"\b(?:transcribe|ocr|extract text|read the text|what text)\b"
+        r"|\bwhat is written\b"
         r"|\bwhat does (?:it|this|the image) say\s*[?!.]*$",
         q_low,
     ):
@@ -106,7 +108,21 @@ def _answer_transcription(ocr, q_low, header, matched_records):
             )
         excerpt_lines = [f"- `[L{ln.line_index}]` {ln.text}" for ln in ocr.lines[:30]]
         more = f"\n- ... ({len(ocr.lines) - 30} more lines)" if len(ocr.lines) > 30 else ""
-        ans = ocr.full_text[:1500]
+        # "What is written in the image?" wants the text, not every fragment
+        # the page layout pass produced: on a sign or a screenshot the word
+        # with the largest box is the text; a document transcription request
+        # still gets the full page.
+        short_form = bool(re.search(
+            r"what is written|what does .* say|read the (?:text|word)|"
+            r"what text", q_low)) and len(ocr.lines) > 1
+        if short_form:
+            best = max(
+                (ln for ln in ocr.lines if re.search(r"[A-Za-z0-9]", ln.text)),
+                key=lambda ln: (ln.bbox[2] * ln.bbox[3], ln.confidence),
+                default=None)
+            ans = best.text if best is not None else ocr.full_text[:1500]
+        else:
+            ans = ocr.full_text[:1500]
         md = (
             f"{header}\n\n"
             f"**Extracted text** ({ocr.word_count} words, {len(ocr.lines)} lines, "
@@ -397,6 +413,31 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
             )
 
     # 5b. Run verify-first span retrieval over row-grouped OCR lines (CQ core when loaded, else lexical)
+    # 5a-bis. The VQA organ routes the question to its specialised reader
+    # (layout fields, relational table joins, chart numbers) and only answers
+    # when its confidence beats an honest abstention.
+    if os.environ.get("REBAR_VISION_VQA", "0") in ("1", "true", "on"):
+        try:
+            from organ.visual_vqa import answer_vqa
+
+            vqa = answer_vqa(image, ocr, classification, q, min_confidence=0.6)
+            if vqa is not None:
+                md = f"{header}\n\n**Grounded answer:** {vqa.answer}"
+                if vqa.citations:
+                    md += "\n\n**Citations:**\n" + "\n".join(
+                        f"- `{c['source']}` {c['text']}" for c in vqa.citations[:5])
+                return VisualAnswer(
+                    answered=True,
+                    abstained=False,
+                    answer=vqa.answer,
+                    markdown=md,
+                    reason=vqa.reason,
+                    citations=vqa.citations,
+                    matched_records=matched_records,
+                )
+        except Exception:
+            pass
+
     spans = _ocr_spans(ocr, max_spans=60, rows=grouped_rows)
 
     if cq_backend is not None and spans:

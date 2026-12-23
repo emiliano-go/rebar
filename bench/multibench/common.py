@@ -22,6 +22,7 @@ def configure_env():
     os.environ.setdefault("REBAR_LEARN", "0")
     os.environ.setdefault("REBAR_SCHEDULE", "0")
     os.environ.setdefault("TMPDIR", "/data/agent-work/tmp")
+    os.environ.setdefault("REBAR_OCR_CACHE_DIR", "/data/agent-work/tmp/ocr-cache")
     os.environ.setdefault("REBAR_MCP_HOME", "/home/eclipse/Documents/GitHub/rebar-mcp")
     os.environ.setdefault("REBAR_ORGAN_RS_BIN",
                           os.path.join(ROOT, "organ-rs/target/release/rebar-organ"))
