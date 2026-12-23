@@ -86,6 +86,14 @@ _SHELL_LEAD = re.compile(
     r"touch|head|tail|wc|sed|awk|bash|sh|zsh|fish|python3?|pip3?|npm|pnpm|"
     r"yarn|cargo|make|docker|kubectl|curl|wget|ssh|scp|tar|zip|unzip|du|df|"
     r"ps|kill|exec|execute)\b", re.I)
+#: A command-line flag after the lead verb ("find . -name", "make -j8") is
+#: shell syntax; a natural-language request that merely starts with one of
+#: these English verbs has none.
+_SHELL_FLAG = re.compile(r"(?:^|\s)-[A-Za-z]")
+#: Lead words that are ordinary request verbs as often as shell commands.
+#: With a declared registry and no shell syntax they mean the request, not
+#: the shell: "find a hotel in Rome" is not `find(1)`.
+_SHELL_ENGLISH_LEADS = frozenset({"find"})
 _SHELL_WORDS = re.compile(
     r"\b(?:file|files|folder|folders|directory|directories|dir|workspace|"
     r"repo|repository|disk|path|bash|shell|terminal|command|commands|script|"
@@ -96,12 +104,40 @@ _SHELL_FIND = re.compile(
     r"^\s*(?:please\s+)?(?:sudo\s+)?find(?:\s+-|\s+\S+\s+-)", re.I)
 
 
-def _shell_shaped(text):
-    """Whether a turn addresses the shell/filesystem rather than a tool."""
+def _shell_shaped(text, tools=None):
+    """Whether a turn addresses the shell/filesystem rather than a tool.
+
+    ``tools`` is the declared registry, when the caller has one.  A leading
+    command word is then only a shell command if no declared tool owns it:
+    "Find a hotel in Rome" is a call to ``find_hotel``, not ``find``, while
+    "find . -name '*.py'" stays shell-shaped (its path and metacharacters
+    decide anyway).  Weak filesystem words ("file", "list", "process") do
+    not decide on their own once a registry is declared - a live API
+    catalogue has plenty of tools about files - so only metacharacters,
+    paths and an unclaimed command lead keep the shell lane.
+    """
     text = text or ""
     if _SHELL_META.search(text) or _SHELL_PATH.search(text) \
-            or _SHELL_LEAD.match(text) or _SHELL_FIND.match(text):
+            or _SHELL_FIND.match(text):
         return True
+    lead = _SHELL_LEAD.match(text)
+    if lead:
+        if _SHELL_FLAG.search(text):
+            return True
+        words = re.findall(r"[a-z0-9]+", lead.group(0).lower())
+        verb = words[-1] if words else ""
+        claimed = False
+        for tool in tools or ():
+            name = (tool or {}).get("name") if isinstance(tool, dict) else ""
+            if verb and verb in re.findall(r"[a-z0-9]+", str(name).lower()):
+                claimed = True
+                break
+        if not claimed:
+            if tools and verb in _SHELL_ENGLISH_LEADS:
+                return False
+            return True
+    if tools:
+        return False
     return bool(_SHELL_WORDS.search(text))
 
 
@@ -253,6 +289,16 @@ class HandleCoreMixin:
             return None
         if any(score >= top for name, score in scores.items()
                if name != best):
+            return None
+        # A leader has to be named, not merely described: overlap through a
+        # generic argument name ("city") is not evidence that the turn is
+        # about this tool.  The tool's own name is the part a person says
+        # when they mean it.
+        named = (self.tools or {}).get(best) or {}
+        said = set(re.findall(r"[a-z0-9]+", (text or "").lower()))
+        own = set(re.findall(r"[a-z0-9]+",
+                            str(named.get("name") or "").lower()))
+        if not (own & said):
             return None
         return best
 
@@ -1015,7 +1061,7 @@ class HandleCoreMixin:
                 # document budget" is a request about a document even when a
                 # stale "#n" is still in the session table. Shell-shaped text
                 # keeps the ask (and the safe-bash lane) first.
-                if not _shell_shaped(text) \
+                if not _shell_shaped(text, self.tools.values()) \
                         and self._declared_shortlist_leader(text):
                     _ref_offer = None
                 else:
@@ -1109,7 +1155,7 @@ class HandleCoreMixin:
         # turn before the safe-bash lane. Shell-shaped text (paths, pipes,
         # file words, shell verbs) is never taken: there the bash lane is
         # the one that can refuse or plan safely, and it must keep the turn.
-        _tool_leads = (not _shell_shaped(text)
+        _tool_leads = (not _shell_shaped(text, self.tools.values())
                        and self._declared_shortlist_leader(text))
         if (_has_fs_cue or not _store_could_hold(text, self.tools)) \
                 and not _tool_leads:

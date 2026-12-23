@@ -70,6 +70,18 @@ gate("find with a flag is shell-shaped", _shell_shaped("find -name report.txt"))
 gate("find with a path is shell-shaped", _shell_shaped("find /tmp -name report.txt"))
 gate("find with a relative dir and flag is shell-shaped",
      _shell_shaped("find src -name report.txt"))
+# A declared registry changes what a leading word means: "Find a hotel" is a
+# call to find_hotel, while `find` with shell syntax is still the shell.
+_tools = [{"name": "find_hotel"}, {"name": "list_files"}]
+gate("a natural-language find yields to a declared finder",
+     not _shell_shaped("Find a hotel in Rome", _tools))
+gate("a real find command stays shell-shaped",
+     _shell_shaped("find . -name '*.py'", _tools))
+gate("a find flag stays shell-shaped", _shell_shaped("find logs -name x", _tools))
+gate("weak file words defer to a declared registry",
+     not _shell_shaped("show the files", _tools))
+gate("without a registry a file word keeps the shell lane",
+     _shell_shaped("show the files"))
 
 # -- shortlist leader (pure mixin method over a tools map) -------------------
 class _Engine:
