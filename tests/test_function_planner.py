@@ -210,6 +210,40 @@ class HeadTest(unittest.TestCase):
         losses["loss"].backward()
         self.assertIsNotNone(head.tool_mlp[0].weight.grad)
 
+    def test_decode_enum_completion_fills_unbound_arg(self):
+        cfg = FunctionPlannerConfig(enc_dim=16, hidden=32, param_dim=8,
+                                    span_dim=16, max_calls=2)
+        head = FunctionPlannerHead(cfg)
+        enc, query, tool_mask, param_mask = self._batch(B=1, T=1)
+        out = head(
+            enc_hidden=enc, query_mask=query, tool_mask=tool_mask,
+            param_token_mask=param_mask,
+            param_type=torch.zeros(1, 1, 4, dtype=torch.long),
+            param_required=torch.ones(1, 1, 4, dtype=torch.long))
+        out["active_logits"] = torch.full_like(out["active_logits"], 10.0)
+        out["active_logits"][:, :, 1] = -10.0
+        out["presence_logits"] = torch.full_like(
+            out["presence_logits"], -10.0)
+        out["presence_logits"][:, :, 0, 2] = 10.0
+        out["start_logits"] = torch.zeros_like(out["start_logits"])
+        out["end_logits"] = torch.zeros_like(out["end_logits"])
+        out["enum_logits"] = torch.full_like(out["enum_logits"], -10.0)
+        out["enum_logits"][:, :, 0, 2, 0] = 10.0
+        out["bool_logits"] = torch.full_like(out["bool_logits"], -10.0)
+        meta = [{
+            "tools": [WEATHER], "query_start": 1, "query_end": 20,
+            "query_text": "[TASK: CALL] User: weather in Paris",
+            "query_offsets": [(i, i + 1) for i in range(40)],
+            "param_names": [["city", "days", "metric"]],
+            "param_enums": [[[], [], [True, False]]],
+            "param_families": [[type_family({"type": "string"}),
+                                type_family({"type": "integer"}),
+                                type_family({"type": "boolean"})]],
+        }]
+        calls = decode_planner_calls(out, meta)
+        self.assertEqual(len(calls[0]), 1)
+        self.assertIs(calls[0][0]["get_weather"].get("metric"), True)
+
     def test_best_span_respects_order(self):
         start = torch.tensor([-1.0, 5.0, 1.0])
         end = torch.tensor([-5.0, 0.0, 2.0])
@@ -265,6 +299,28 @@ class DataTargetTest(unittest.TestCase):
         # boolean True is located through the word 'metric'? No: it must be
         # honest - the word 'please' is not a boolean mention.
         self.assertEqual(ex["stats"]["bound_args"], 2)
+
+    def test_value_completion_targets(self):
+        row = {
+            "query": "weather in Paris for 2 days, metric",
+            "functions": [WEATHER],
+            "calls": [{"name": "get_weather",
+                       "args": {"city": "Paris", "days": 2, "metric": True}}],
+        }
+        ex = build_example(row, FakeTokenizer(), max_length=256, max_calls=2)
+        # metric is the third parameter; its enum is [True, False].
+        self.assertEqual(int(ex["enum_target"][0, 0, 2]), 0)
+        self.assertEqual(int(ex["bool_target"][0, 0, 2]), 1)
+        # Non-enum, non-boolean params carry no value-completion target.
+        self.assertEqual(int(ex["enum_target"][0, 0, 0]), -100)
+        self.assertEqual(int(ex["bool_target"][0, 0, 0]), -100)
+
+    def test_absent_optional_enum_predicts_none(self):
+        row = {"query": "weather in Paris", "functions": [WEATHER],
+               "calls": [{"name": "get_weather", "args": {"city": "Paris"}}]}
+        ex = build_example(row, FakeTokenizer(), max_length=256, max_calls=2)
+        self.assertEqual(int(ex["enum_target"][0, 0, 2]), 2)  # none class
+        self.assertEqual(int(ex["bool_target"][0, 0, 2]), -100)
 
     def test_collate_shapes(self):
         rows = [

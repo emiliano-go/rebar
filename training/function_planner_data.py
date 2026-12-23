@@ -27,11 +27,12 @@ import torch
 from torch.utils.data import Dataset
 
 from model.function_planner import (
-    _params_of,
+    _TYPE_INDEX,
     char_span_to_tokens,
-    encode_planner_source,
+    encode_planner_example,
     locate_value_span,
     type_family,
+    values_equal,
 )
 
 
@@ -135,17 +136,20 @@ def build_example(
     max_tools: int = 8,
     max_params: int = 10,
     max_calls: int = 3,
+    max_enum: int = 8,
 ) -> dict[str, Any] | None:
     """Encode one row and derive every supervised target."""
-    enc = encode_planner_source(
-        tokenizer, row["query"], row["functions"],
-        max_length=max_length, max_tools=max_tools, max_params=max_params)
-    tools = enc["tools"]
+    ex = encode_planner_example(
+        tokenizer, row["query"], row["functions"], max_length=max_length,
+        max_tools=max_tools, max_params=max_params)
+    tools = ex["meta"]["tools"]
     if not tools:
         return None
-    query_text = enc["query_text"]
-    offsets = enc["query_offsets"]
-    query_start = enc["query_start"]
+    entries_by_tool = ex.pop("entries_by_tool")
+    meta = ex["meta"]
+    query_text = meta["query_text"]
+    offsets = meta["query_offsets"]
+    query_start = meta["query_start"]
     name_to_index = {str(fn["name"]): i for i, fn in enumerate(tools)}
     for i, fn in enumerate(tools):
         name_to_index.setdefault(_sanitize(fn["name"]), i)
@@ -161,43 +165,32 @@ def build_example(
             continue
         by_tool.setdefault(idx, []).append(call)
 
-    n_src = len(enc["input_ids"])
-    # Only parameters whose declaration survived prompt truncation can be
-    # supervised or bound; keep each tool's entries in prompt order.
-    entries_by_tool: list[list[tuple[str, dict, tuple[int, int], bool]]] = []
-    for ti, fn in enumerate(tools):
-        props, required = _params_of(fn)
-        spans = enc["param_spans"][ti]
-        entries = []
-        for j, pname in enumerate(list(props)[:max_params]):
-            span = spans[j] if j < len(spans) else None
-            if span is None:
-                continue
-            entries.append((pname, props[pname], span, pname in required))
-        entries_by_tool.append(entries)
-    max_p = max((len(e) for e in entries_by_tool), default=0)
     T = len(tools)
+    P = ex["param_type"].shape[1]
     S = max_calls
-    P = max_p
     active = torch.zeros(T, S)
     active_mask = torch.zeros(T, S)
     presence = torch.zeros(T, S, P)
     presence_mask = torch.zeros(T, S, P)
     span_start = torch.full((T, S, P), -100, dtype=torch.long)
     span_end = torch.full((T, S, P), -100, dtype=torch.long)
-    param_token_mask = torch.zeros(T, P, n_src)
-    param_type = torch.zeros(T, P, dtype=torch.long)
-    param_required = torch.zeros(T, P, dtype=torch.long)
+    enum_target = torch.full((T, S, P), -100, dtype=torch.long)
+    bool_target = torch.full((T, S, P), -100, dtype=torch.long)
+    # Enum choices per parameter, capped at the head's class budget; the last
+    # class means "no enum value".
+    enum_choices = [
+        [list((e[1].get("enum") or []))[:max_enum] for e in entries]
+        for entries in entries_by_tool]
+    meta["param_decls"] = [[e[1] for e in entries]
+                           for entries in entries_by_tool]
+    meta["param_enums"] = enum_choices
+    meta["param_families"] = [
+        [type_family(e[1]) for e in entries] for entries in entries_by_tool]
     bound_args = 0
     unbound_args = 0
 
-    for ti, fn in enumerate(tools):
+    for ti, _fn in enumerate(tools):
         entries = entries_by_tool[ti]
-        for pi, (pname, decl, span, is_required) in enumerate(entries):
-            a, b = span
-            param_token_mask[ti, pi, a:b] = 1
-            param_type[ti, pi] = type_family(decl)
-            param_required[ti, pi] = 1 if is_required else 0
         calls_i = by_tool.get(ti, [])
         for slot in range(S):
             if slot < len(calls_i):
@@ -205,9 +198,20 @@ def build_example(
                 active_mask[ti, slot] = 1
                 args = calls_i[slot].get("args") or {}
                 used: set[tuple[int, int]] = set()
-                for pi, (pname, _decl, _span, _req) in enumerate(entries):
+                for pi, (pname, decl, _span, _req) in enumerate(entries):
                     presence_mask[ti, slot, pi] = 1
-                    if pname not in args or args[pname] is None:
+                    choices = enum_choices[ti][pi]
+                    has_arg = pname in args and args[pname] is not None
+                    if choices:
+                        enum_target[ti, slot, pi] = len(choices)
+                        if has_arg:
+                            for ci, choice in enumerate(choices):
+                                if values_equal(args[pname], choice, decl):
+                                    enum_target[ti, slot, pi] = ci
+                                    break
+                    if has_arg and type_family(decl) == _TYPE_INDEX["boolean"]:
+                        bool_target[ti, slot, pi] = int(bool(args[pname]))
+                    if not has_arg:
                         continue
                     presence[ti, slot, pi] = 1
                     char_span = locate_value_span(query_text, args[pname], used)
@@ -228,38 +232,22 @@ def build_example(
             else:
                 break
 
-    query_mask = torch.zeros(n_src, dtype=torch.bool)
-    query_mask[query_start:enc["query_end"]] = True
-    tool_mask = torch.zeros(T, n_src)
-    for ti, span in enumerate(enc["tool_spans"]):
-        if span:
-            tool_mask[ti, span[0]:span[1]] = 1
-    return {
-        "input_ids": torch.tensor(enc["input_ids"], dtype=torch.long),
-        "attention_mask": torch.tensor(enc["attention_mask"], dtype=torch.long),
-        "query_mask": query_mask,
-        "tool_mask": tool_mask,
-        "param_token_mask": param_token_mask,
-        "param_type": param_type,
-        "param_required": param_required,
+    ex.update({
         "active": active,
         "active_mask": active_mask,
         "presence": presence,
         "presence_mask": presence_mask,
         "span_start": span_start,
         "span_end": span_end,
-        "meta": {
-            "tools": tools,
-            "param_names": [[e[0] for e in entries] for entries in entries_by_tool],
-            "query_start": enc["query_start"],
-            "query_end": enc["query_end"],
-            "query_text": query_text,
-            "query_offsets": offsets,
-        },
+        "enum_target": enum_target,
+        "bool_target": bool_target,
         "gold_calls": row.get("calls") or [],
         "stats": {"unmapped_calls": unmapped, "bound_args": bound_args,
-                  "unbound_args": unbound_args, "truncated": enc["truncated"]},
-    }
+                  "unbound_args": unbound_args, "truncated": ex.pop("truncated")},
+    })
+    return ex
+
+
 
 
 class FunctionPlannerDataset(Dataset):
@@ -295,6 +283,10 @@ def collate_examples(batch: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "presence_mask": torch.zeros(B, max_t, S, max_p),
         "span_start": torch.full((B, max_t, S, max_p), -100, dtype=torch.long),
         "span_end": torch.full((B, max_t, S, max_p), -100, dtype=torch.long),
+        "enum_target": torch.full((B, max_t, S, max_p), -100,
+                                  dtype=torch.long),
+        "bool_target": torch.full((B, max_t, S, max_p), -100,
+                                  dtype=torch.long),
         "meta": [x["meta"] for x in batch],
         "gold_calls": [x["gold_calls"] for x in batch],
     }
@@ -315,4 +307,6 @@ def collate_examples(batch: Sequence[dict[str, Any]]) -> dict[str, Any]:
         out["presence_mask"][i, :t, :, :p] = x["presence_mask"]
         out["span_start"][i, :t, :, :p] = x["span_start"]
         out["span_end"][i, :t, :, :p] = x["span_end"]
+        out["enum_target"][i, :t, :, :p] = x["enum_target"]
+        out["bool_target"][i, :t, :, :p] = x["bool_target"]
     return out
