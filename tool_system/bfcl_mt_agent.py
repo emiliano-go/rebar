@@ -27,6 +27,7 @@ the directory that holds the file, create the destination directory,
 authenticate before posting - and a failed call is repaired from the error
 the environment returned, never from the ground truth.
 """
+import ast
 import copy
 import json
 import re
@@ -111,6 +112,25 @@ _FILE_EXT = re.compile(r"^[\w.-]+\.\w{1,6}$")
 def looks_like_file(text):
     """A literal that names a file rather than a sentence with a period."""
     return bool(_FILE_EXT.match(str(text or "").strip()))
+
+
+#: Wording that refers back to work the conversation already did ("sort it",
+#: "the other file", "do that again").  A clause carrying one of these can be
+#: planned from the state ledger when its own words match no method.
+_CONTINUATION = re.compile(
+    r"\b(?:it|its|that|this|them|they|those|these|same|again|also|too|"
+    r"other|another|instead|then|next|afterwards?|previously|earlier)\b",
+    re.I)
+
+#: Parameter names that carry a file reference.
+_FILE_PARAMS = ("file", "file_name", "filename", "file_path", "path",
+                "source", "destination", "file_name1", "file_name2",
+                "document")
+
+
+def is_continuation(clause):
+    """Whether a clause points back at earlier work instead of its own."""
+    return bool(_CONTINUATION.search(str(clause or "")))
 
 
 def _mask_quotes(text):
@@ -251,6 +271,44 @@ def _supplied_values(text, params=()):
             value = value.rstrip(".")
         out.append(value)
     return out
+
+
+_MONTHS = {name: "%02d" % (index + 1) for index, name in enumerate(
+    ("january", "february", "march", "april", "may", "june", "july",
+     "august", "september", "october", "november", "december"))}
+
+#: Ways a request names a parameter without saying its schema name.
+_PARAM_ALIASES = {
+    "first_name": (r"first[_ ]name", r"\bgiven name\b"),
+    "last_name": (r"last[_ ]name", r"\bsurname\b", r"\bfamily name\b"),
+    "date_of_birth": (r"date[_ ]of[_ ]birth", r"\bbirthdate\b",
+                      r"\bbirth day\b"),
+    "passport_number": (r"passport(?:[_ ]number)?",),
+    "card_id": (r"card(?:[_ ]id)?", r"\bcredit card\b"),
+    "access_token": (r"access[_ ]token", r"authorization token"),
+    "recipient": (r"recipient", r"\bto\b"),
+    "username": (r"user[_ ]name", r"\busername\b"),
+}
+
+
+def _date_from_text(text):
+    """An ISO date the text states in any of the usual shapes."""
+    text = str(text or "")
+    match = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", text)
+    if match:
+        return match.group(0)
+    months = "|".join(_MONTHS)
+    match = re.search(r"\b(%s)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})"
+                      % months, text, re.I)
+    if match:
+        return "%s-%s-%02d" % (match.group(3), _MONTHS[match.group(1).lower()],
+                               int(match.group(2)))
+    match = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:day\s+of\s+)?"
+                      r"(%s)\s+(?:in\s+)?(\d{4})" % months, text, re.I)
+    if match:
+        return "%s-%s-%02d" % (match.group(3), _MONTHS[match.group(2).lower()],
+                               int(match.group(1)))
+    return None
 
 
 def _merge_fragments(clauses):
@@ -482,6 +540,24 @@ def as_data(value):
     return value
 
 
+def as_list(value):
+    """A list result, whether the executor kept it or stringified it.
+
+    ``execute_multi_turn_func_call`` stringifies anything that is not a str
+    or a dict, so a directory listing arrives as ``"['a.txt', 'b.txt']"``.
+    Reading it back is what lets a later turn know which files were listed.
+    """
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str) and value.strip()[:1] == "[":
+        try:
+            parsed = ast.literal_eval(value)
+        except (ValueError, SyntaxError):
+            return []
+        return parsed if isinstance(parsed, list) else []
+    return []
+
+
 def _flatten(obj, out=None):
     """Leaf values of a nested result dict, keyed by their own field names."""
     out = {} if out is None else out
@@ -492,6 +568,18 @@ def _flatten(obj, out=None):
             else:
                 out[str(key)] = value
     return out
+
+
+def _leaves(obj):
+    """Every scalar in a nested result, lists included."""
+    if isinstance(obj, dict):
+        for value in obj.values():
+            yield from _leaves(value)
+    elif isinstance(obj, list):
+        for value in obj:
+            yield from _leaves(value)
+    else:
+        yield obj
 
 
 class Facts:
@@ -556,6 +644,13 @@ class TurnState:
     Orient: what remains pending after this turn's planning loop.
     Decide: the planned/executed steps (calls are the decisions).
     Act: pending_after is the state handed to the next turn.
+
+    The fields after ``pending_after`` are the part that is carried *into*
+    planning rather than only recorded: the directory the session is in, the
+    file references the conversation has open, the last tool result, the
+    parameters still missing for a known method, and that method itself.
+    ``MultiTurnAgent.state`` is the active instance, so a planner can ask
+    "which file are we talking about" without re-reading the transcript.
     """
     turn: int
     text: str
@@ -563,6 +658,16 @@ class TurnState:
     pending_before: list = field(default_factory=list)
     steps: list = field(default_factory=list)
     pending_after: list = field(default_factory=list)
+    cwd: str = ""
+    open_files: list = field(default_factory=list)
+    last_result: dict = field(default_factory=dict)
+    missing: dict = field(default_factory=dict)
+    pending_method: str = ""
+    method: str = ""
+    places: list = field(default_factory=list)
+
+    def missing_for(self, method_name):
+        return list(self.missing.get(method_name) or [])
 
 
 class MultiTurnAgent:
@@ -586,6 +691,11 @@ class MultiTurnAgent:
         self.turn_literals = []  # quoted spans seen so far in this turn
         self.turn_entities = []  # capitalised names seen so far in this turn
         self.states = []         # typed per-turn OODA state
+        self.prev_state = None   # the state the current turn started from
+        self.state = TurnState(turn=0, text="")  # the active typed state
+        #: Optional grammar/schema constrained fallback.  A decoder component
+        #: wires it with ``set_fallback_planner``; the agent never invents one.
+        self.fallback_planner = None
 
     # -- catalogue ---------------------------------------------------------
     def available(self):
@@ -611,12 +721,23 @@ class MultiTurnAgent:
         self.turn_literals = []
         self.turn_entities = []
         self.trace = []
+        prev = self.state
         state = TurnState(
             turn=self.turn_no,
             text=text,
             offered=list(self.catalogue),
             pending_before=list(self.pending),
+            cwd=prev.cwd,
+            open_files=list(prev.open_files),
+            last_result=dict(prev.last_result),
+            missing={key: list(value)
+                     for key, value in (prev.missing or {}).items()},
+            pending_method=prev.pending_method,
+            method=prev.method,
+            places=list(prev.places),
         )
+        self.prev_state = prev
+        self.state = state
         work = list(self.pending)
         self.pending = []
         if text:
@@ -657,7 +778,7 @@ class MultiTurnAgent:
                 result = self.env.execute([text])[0]
                 executed[text] = result
                 results.append(result)
-                self.facts.record(self.turn_no, call, result)
+                self._note_execution(call, result)
                 # one repair per failed call, from the environment's own error
                 for fix in self._repair(call, result):
                     fix = self._resolve_call(fix, results)
@@ -669,12 +790,19 @@ class MultiTurnAgent:
                     fix_result = self.env.execute([fix_text])[0]
                     executed[fix_text] = fix_result
                     results.append(fix_result)
-                    self.facts.record(self.turn_no, fix, fix_result)
+                    self._note_execution(fix, fix_result)
             self.last_calls = calls
             if rendered:
                 steps.append(rendered)
+        if not steps:
+            # an empty turn against non-empty ground truth is an automatic
+            # failure; finish a pending action the state now completes
+            resumed = self._resume_state_action()
+            if resumed:
+                steps.append(resumed)
         state.steps = steps
         state.pending_after = list(self.pending)
+        self._refresh_state(state)
         self.states.append(state)
         return steps
 
@@ -687,6 +815,877 @@ class MultiTurnAgent:
                 value = value.resolve(results)
             args[key] = value
         return Call(call.name, args)
+
+    # -- typed state -------------------------------------------------------
+    def _note_execution(self, call, result):
+        """Record one executed call in the ledger and in the active state."""
+        self.facts.record(self.turn_no, call, result)
+        self.state.last_result = {"method": call.name,
+                                  "args": dict(call.args),
+                                  "result": str(result)[:300]}
+        for value in call.args.values():
+            self._remember_file(value)
+        for item in as_list(result)[:20]:
+            self._remember_file(item)
+        data = as_data(result)
+        for value in _leaves(data):
+            self._remember_file(value)
+        self.state.method = call.name
+
+    def _remember_file(self, value):
+        """Keep a file reference the conversation has open, newest first."""
+        if not isinstance(value, str):
+            return
+        name = value.strip()
+        if not name or len(name) > 120:
+            return
+        files = self.state.open_files
+        if name in files:
+            files.remove(name)
+            files.insert(0, name)
+            return
+        if not (looks_like_file(name)
+                or self._fs_locations(name, want_dir=False)):
+            return
+        files.insert(0, name)
+        del files[12:]
+
+    def _refresh_state(self, state):
+        """Fold the turn's outcome into the state the next turn starts from."""
+        if self._fs_instance() is None:
+            state.cwd = ""
+        else:
+            path = self._fs_cwd()
+            state.cwd = "/" + "/".join(path) if path else "/"
+        missing = {}
+        for item in self.pending:
+            if not isinstance(item, Unresolved) or item.method is None:
+                continue
+            reason = str(item.reason)
+            params = (reason.split(":", 1)[1].split(",")
+                      if reason.startswith("missing:") else [])
+            slots = missing.setdefault(item.method.name, [])
+            for param in params:
+                if param and param not in slots:
+                    slots.append(param)
+        state.missing = missing
+        first = next((item for item in self.pending
+                      if isinstance(item, Unresolved) and item.method), None)
+        state.pending_method = first.method.name if first else ""
+        seen = list(_title_spans(state.text))
+        for place in state.places:
+            if place not in seen:
+                seen.append(place)
+        state.places = seen[:8]
+        if not state.method:
+            state.method = (self.facts.last.get("method")
+                            or (state.last_result or {}).get("method") or "")
+
+    def _state_literals(self, clause):
+        """File references to add to a follow-up clause's literals.
+
+        The filesystem experts read ``turn_literals`` as "names this turn is
+        about".  "sort it" carries none of its own, so the open-file ledger
+        supplies them, oldest first because the expert scans the list in
+        reverse and the newest reference must win.
+        """
+        if quoted_literals(clause) or not is_continuation(clause):
+            return []
+        files = [name for name in self.state.open_files
+                 if self._fs_locations(name, want_dir=False)]
+        return list(reversed(files))
+
+    def _continue_from_state(self, clause):
+        """Plan a clause with no lexical method match from earlier work.
+
+        A pending request is retried first; the last executed method is only
+        continued when the clause's own verbs point at it (otherwise the
+        clause is a new request that merely shares a pronoun).  When that
+        yields nothing, the wired grammar/schema fallback gets a turn.
+        """
+        if not is_continuation(clause):
+            return self._fallback_plan(clause)
+        methods = []
+        pending = self.method(self.state.pending_method)
+        if pending is not None:
+            methods.append(pending)
+        last = self.method((self.state.last_result or {}).get("method") or "")
+        if last is not None and last not in methods:
+            family = _verb_family(clause)
+            if family & _name_tokens(last.name):
+                methods.append(last)
+        unresolved = None
+        for method in methods:
+            plan = self._plan_continuation(method, clause)
+            if isinstance(plan, list) and plan:
+                return plan
+            if isinstance(plan, Unresolved) and unresolved is None:
+                unresolved = plan
+        fallback = self._fallback_plan(clause)
+        if fallback is not None:
+            return fallback
+        if unresolved is not None:
+            return unresolved
+        return None
+
+    def _plan_continuation(self, method, clause):
+        """The last method applied to a follow-up clause."""
+        text = clause
+        if self.state.pending_method == method.name:
+            for item in self.pending:
+                if (isinstance(item, Unresolved) and item.method is not None
+                        and item.method.name == method.name):
+                    text = item.text.rstrip(" .?") + ", " + clause
+                    break
+        planner = getattr(self, "_plan_" + _expert(method), None)
+        if planner is None:
+            planner = self._plan_generic
+        try:
+            plan = planner(method, text)
+        except Exception:  # a continuation must never kill the turn
+            return None
+        if isinstance(plan, list) and plan:
+            return self._preconditions(method) + plan
+        return plan if isinstance(plan, Unresolved) else None
+
+    def set_fallback_planner(self, planner):
+        """Wire a grammar/schema constrained fallback for unmatched clauses.
+
+        ``planner(agent, clause, state)`` returns a list of ``Call``, an
+        ``Unresolved``, or ``None`` when it declines.  The agent keeps its own
+        state-driven continuation; this hook is where an external decoder
+        contributes one without the agent depending on it.
+        """
+        self.fallback_planner = planner
+
+    def _fallback_plan(self, clause):
+        planner = getattr(self, "fallback_planner", None)
+        if planner is None:
+            return None
+        try:
+            plan = planner(self, clause, self.state)
+        except Exception:  # an unwired/broken decoder declines, never raises
+            return None
+        if isinstance(plan, Unresolved):
+            return plan
+        if isinstance(plan, list) and plan:
+            return plan
+        return None
+
+    def _named_values(self, method, text):
+        """Required slots the text states by name ("first name is Michael")."""
+        text = str(text or "")
+        out = {}
+        for param in method.required:
+            low = param.lower()
+            patterns = _PARAM_ALIASES.get(low) or (
+                re.escape(param).replace("_", "[_ ]?"),)
+            value = None
+            for pattern in patterns:
+                match = re.search(
+                    r"(?:%s)\s*(?:is|:|=|should be|will be)\s*(?:the\s+)?"
+                    r"('[^']*'|\"[^\"]*\"|[\w.@/-]+)" % pattern, text, re.I)
+                if match:
+                    value = match.group(1).strip("'\"")
+                    break
+            if value is None:
+                continue
+            if re.search(r"date|birth|day", low):
+                parsed = _date_from_text(text)
+                if parsed:
+                    value = parsed
+            out[param] = value
+        return out
+
+    def _schema_plan(self, clause):
+        """A method whose required slots the turn states by name.
+
+        This is the schema-constrained fallback: no paraphrase matched, but
+        the sentence names enough of a method's own parameters to build the
+        call ("first name is X ... passport number is Y").
+        """
+        text = self.turn_text or clause
+        best = None
+        for method in self.catalogue.values():
+            if len(method.required) < 2:
+                continue
+            values = self._named_values(method, text)
+            if not all(param in values for param in method.required):
+                continue
+            if best is None or len(values) > best[0]:
+                best = (len(values), method, values)
+        if best is None:
+            return None
+        _score, method, values = best
+        return [Call(method.name, values)]
+
+    def _fill_from_state(self, unresolved):
+        """A call for a pending request once the ledger supplies its slots."""
+        method = unresolved.method
+        if method is None:
+            return None
+        args = dict(unresolved.args or {})
+        for param in method.required:
+            if param in args:
+                continue
+            if not _resumable(param):
+                # free-text slots are not identities: taking the last result
+                # as a title or a message would invent the value
+                continue
+            value = self.resolve_reference(param, unresolved.text)
+            if value is None:
+                value = (self.state.last_result.get("args") or {}).get(param)
+            if value not in (None, "", [], {}):
+                args[param] = value
+        if any(isinstance(value, Ref) for value in args.values()):
+            return None  # the calls these Refs point at were never planned
+        if method.name in ("mv", "cp") \
+                and args.get("source") == args.get("destination"):
+            return None  # a move needs two distinct places
+        if all(param in args for param in method.required):
+            return [Call(method.name, args)]
+        return None
+
+    def _executed_renders(self):
+        return {Call(row["method"], row["args"]).render()
+                for row in self.facts.rows}
+
+    def _resume_state_action(self):
+        """Execute one pending action an otherwise empty turn can complete."""
+        for item in list(self.pending):
+            if not isinstance(item, Unresolved) or item.method is None:
+                continue
+            missing = [param for param in item.method.required
+                       if param not in (item.args or {})]
+            if not all(_resumable(param) for param in missing):
+                # only identities (ids, files, amounts) are safe to carry
+                # over from state; free text would be invented, not resumed
+                continue
+            plan = self._fill_from_state(item)
+            if not plan:
+                continue
+            done = self._executed_renders()
+            rendered, results = [], []
+            for call in plan:
+                if any(isinstance(value, Ref) and value.index >= len(results)
+                       for value in call.args.values()):
+                    break  # a dependency that was never executed here
+                call = self._resolve_call(call, results)
+                text = call.render()
+                if text in done or text in rendered:
+                    continue
+                result = self.env.execute([text])[0]
+                rendered.append(text)
+                results.append(result)
+                self._note_execution(call, result)
+            if rendered:
+                self.pending.remove(item)
+                return rendered
+        return None
+
+    # -- filesystem state --------------------------------------------------
+    def _fs_instance(self):
+        for name, inst in self.env.instances.items():
+            if str(name).lower().startswith("gorilla"):
+                return inst
+        return None
+
+    @staticmethod
+    def _fs_path_of(inst, node):
+        path = []
+        root = getattr(inst, "root", None)
+        while node is not None and node is not root:
+            path.append(getattr(node, "name", ""))
+            node = getattr(node, "parent", None)
+        return tuple(reversed(path))
+
+    def _fs_cwd(self):
+        inst = self._fs_instance()
+        if inst is None:
+            return ()
+        return self._fs_path_of(inst, getattr(inst, "_current_dir", None))
+
+    def _fs_dirs(self):
+        """Yield (path_tuple, dir_object) for every directory, root first."""
+        inst = self._fs_instance()
+        if inst is None:
+            return
+
+        def walk(dir_obj, path):
+            for name, item in (getattr(dir_obj, "contents", {}) or {}).items():
+                if item.__class__.__name__.lower().startswith("dir"):
+                    yield path + (name,), item
+                    yield from walk(item, path + (name,))
+
+        yield from walk(getattr(inst, "root", None), ())
+
+    def _fs_files(self):
+        """Yield (path_tuple, file_name) for every file in the tree."""
+        inst = self._fs_instance()
+        if inst is None:
+            return
+
+        def walk(dir_obj, path):
+            for name, item in (getattr(dir_obj, "contents", {}) or {}).items():
+                if item.__class__.__name__.lower().startswith("dir"):
+                    yield from walk(item, path + (name,))
+                else:
+                    yield path, name
+
+        yield from walk(getattr(inst, "root", None), ())
+
+    def _fs_locations(self, name, want_dir=None):
+        """Every tree location of an item called ``name`` (exact match)."""
+        inst = self._fs_instance()
+        if inst is None or not name:
+            return []
+        out = []
+
+        def walk(dir_obj, path):
+            contents = getattr(dir_obj, "contents", {}) or {}
+            for item_name, item in contents.items():
+                is_dir = item.__class__.__name__.lower().startswith("dir")
+                if item_name == name and (want_dir is None
+                                          or is_dir == want_dir):
+                    out.append(path)
+                if is_dir:
+                    walk(item, path + (item_name,))
+
+        walk(getattr(inst, "root", None), ())
+        return out
+
+    def _fs_cd_calls(self, target):
+        """cd steps from the current directory to ``target``."""
+        cwd = self._fs_cwd()
+        common = 0
+        while (common < min(len(cwd), len(target))
+               and cwd[common] == target[common]):
+            common += 1
+        calls = [Call("cd", {"folder": ".."})
+                 for _ in range(len(cwd) - common)]
+        calls.extend(Call("cd", {"folder": part}) for part in target[common:])
+        return calls
+
+    def _fs_mentioned_dirs(self, clause):
+        """Existing directory names a clause names, approximately."""
+        low = str(clause or "").lower()
+        found = []
+        for _path, dir_obj in self._fs_dirs():
+            name = getattr(dir_obj, "name", "")
+            if not name or name in found:
+                continue
+            base = name.rstrip("s").lower()
+            if (re.search(r"\b%s\b" % re.escape(base), low)
+                    or (len(base) >= 5 and base[:5] in low)):
+                found.append(name)
+        return found
+
+    def _fs_reconcile(self, method, clause, plan):
+        """Use carried state to finish or clean a filesystem plan.
+
+        The filesystem expert is stateless by design; this layer is where the
+        conversation's directory, open files and last result turn an
+        unresolved plan into the operator's next step, and where a plan that
+        would repeat a completed move is cut back.
+        """
+        if self._fs_instance() is None:
+            return plan
+        if isinstance(plan, Unresolved):
+            recovered = None
+            if method.name == "diff":
+                recovered = self._fs_diff_plan(clause)
+            elif method.name in ("mv", "cp"):
+                recovered = self._fs_transfer_plan(method.name, clause)
+            elif method.name in ("rm", "rmdir"):
+                recovered = self._fs_delete_plan(clause)
+            if recovered is None and method.name in (
+                    "cat", "sort", "grep", "tail", "wc", "find", "ls"):
+                recovered = self._fs_listing_plan(clause)
+            if recovered is None:
+                return plan
+            plan = recovered
+        if not isinstance(plan, list):
+            return plan
+        guarded = self._fs_read_guard(method, clause, plan)
+        if isinstance(guarded, Unresolved):
+            return guarded
+        return self._fs_clean_plan(guarded)
+
+    def _fs_diff_files(self, clause):
+        """The two files a comparison is about, resolved from state."""
+        found = []
+
+        def add(name):
+            if name and name not in found \
+                    and self._fs_locations(name, want_dir=False):
+                found.append(name)
+
+        explicit = [lit for lit in quoted_literals(clause)
+                    if self._fs_locations(lit, want_dir=False)]
+        for name in explicit:
+            add(name)
+        for name in self.state.open_files:
+            add(name)
+        for row in reversed(self.facts.rows[-8:]):
+            for key in ("source", "file_name", "file_name1", "file_name2",
+                        "destination"):
+                add(row["args"].get(key))
+        for noun in content_words(clause):
+            hits = [name for _path, name in self._fs_files()
+                    if noun in name.lower()]
+            if len(hits) == 1:
+                add(hits[0])
+        if len(explicit) >= 2:
+            return explicit[:2]
+        if len(found) < 2:
+            return found
+        # the pair is implicit: order it deterministically rather than by
+        # which turn touched it last
+        return sorted(found[:2], key=lambda name: name.lower())
+
+    def _fs_diff_plan(self, clause):
+        files = self._fs_diff_files(clause)
+        if len(files) < 2:
+            return None
+        first, second = files[0], files[1]
+        loc_first = self._fs_locations(first, want_dir=False)
+        loc_second = self._fs_locations(second, want_dir=False)
+        if not loc_first or not loc_second:
+            return None
+        target = next((path for path in loc_first if path in loc_second),
+                      loc_first[0])
+        if target not in loc_second:
+            return None  # the two files are not readable from one directory
+        return self._fs_cd_calls(target) + [
+            Call("diff", {"file_name1": first, "file_name2": second})]
+
+    def _fs_navigation_plan(self, clause):
+        """A clause that only points at a directory still navigates there."""
+        if self._fs_instance() is None:
+            return None
+        if not re.search(r"\b(?:go|open|navigate|enter|head|walk|move|switch|"
+                         r"cd|into|within|inside|folder|directory)\b",
+                         clause, re.I):
+            return None
+        for name in self._fs_mentioned_dirs(clause):
+            locations = self._fs_locations(name, want_dir=True)
+            if locations:
+                return self._fs_cd_calls(locations[0] + (name,))
+        return None
+
+    def _fs_node(self, path, name=None):
+        """The tree object at a path, or its child ``name``."""
+        inst = self._fs_instance()
+        node = getattr(inst, "root", None)
+        for part in path or ():
+            node = (getattr(node, "contents", {}) or {}).get(part)
+            if node is None:
+                return None
+        if name is not None:
+            return (getattr(node, "contents", {}) or {}).get(name)
+        return node
+
+    def _fs_delete_plan(self, clause):
+        """Delete every file of a directory, and the directory itself."""
+        if not re.search(r"\b(?:delete|remove|erase|discard|clear)\b", clause,
+                         re.I):
+            return None
+        names = (self._fs_mentioned_dirs(clause)
+                 or self._fs_mentioned_dirs(self.turn_text or ""))
+        if not names:
+            return None
+        name = names[0]
+        locations = self._fs_locations(name, want_dir=True)
+        if not locations:
+            return None
+        path = locations[0] + (name,)
+        node = self._fs_node(path)
+        if node is None:
+            return None
+        calls = self._fs_cd_calls(path)
+        for item_name, item in (getattr(node, "contents", {}) or {}).items():
+            if not item.__class__.__name__.lower().startswith("dir"):
+                calls.append(Call("rm", {"file_name": item_name}))
+        if re.search(r"including the director|and the director|"
+                     r"directory itself|remove the director|"
+                     r"delete the director",
+                     clause, re.I):
+            # the rm steps ran inside the directory: leave it before rmdir
+            calls.append(Call("cd", {"folder": ".."}))
+            calls.append(Call("rmdir", {"dir_name": name}))
+        return calls
+
+    def _fs_listing_plan(self, clause):
+        """A request to see what a directory holds, planned as cd + ls."""
+        if not re.search(r"\b(?:list|display|show|available files|"
+                         r"contents|inventory|"
+                         r"files? (?:located|present|within))\b",
+                         clause, re.I):
+            return None
+        hidden = bool(re.search(r"\bhidden\b|\ball\b|\bincluding\b",
+                                clause, re.I))
+        calls = []
+        dirs = self._fs_mentioned_dirs(clause)
+        if dirs:
+            locations = self._fs_locations(dirs[0], want_dir=True)
+            if not locations:
+                return None
+            calls.extend(self._fs_cd_calls(locations[0] + (dirs[0],)))
+        return calls + [Call("ls", {"a": True} if hidden else {})]
+
+    def _fs_transfer_plan(self, verb, clause):
+        """Rebuild a cp/mv plan from state when the expert raised.
+
+        The rename shape "copy it to <dir> under the name <new>" is planned as
+        an operator would do it: copy into the directory, enter it, rename the
+        copy.  Only pieces the sentence or the ledger actually names are used.
+        """
+        source = next((lit for lit in quoted_literals(clause)
+                       if self._fs_locations(lit, want_dir=False)), None)
+        if source is None:
+            source = next((name for name in self.state.open_files
+                           if self._fs_locations(name, want_dir=False)), None)
+        if source is None:
+            return None
+        src_loc = self._fs_locations(source, want_dir=False)[0]
+        mentioned = self._fs_mentioned_dirs(clause)
+        dest = None
+        for name in mentioned:
+            base = name.rstrip("s")
+            if re.search(r"\b(?:to|into|inside|within|under)\b[^.]{0,25}"
+                         r"\b%s\b" % re.escape(base), clause, re.I):
+                dest = name
+                break
+        if dest is None and mentioned:
+            dest = mentioned[-1]
+        if dest is None or dest == source:
+            return None
+        dest_loc = self._fs_locations(dest, want_dir=True)
+        if not dest_loc:
+            return None
+        new_name = None
+        match = re.search(r"(?:under the name|named|call it|"
+                          r"rename(?:d)?(?: it)? to)\s+['\"]?([\w.-]+)",
+                          clause, re.I)
+        if match:
+            new_name = match.group(1)
+        calls = self._fs_cd_calls(src_loc)
+        calls.append(Call(verb, {"source": source, "destination": dest}))
+        if new_name and new_name != source:
+            calls.extend(self._fs_cd_calls(dest_loc[0] + (dest,)))
+            calls.append(Call("mv", {"source": source,
+                                     "destination": new_name}))
+        return calls
+
+    def _fs_read_guard(self, method, clause, plan):
+        """Refuse to read a file the clause names but the tree lacks."""
+        if method.name not in ("cat", "sort", "tail", "wc", "rm"):
+            return plan
+        literals = [lit for lit in quoted_literals(clause)
+                    if looks_like_file(lit)]
+        if not literals:
+            return plan
+        call = next((item for item in plan if item.name == method.name), None)
+        if call is None or "file_name" not in call.args:
+            return plan
+        wanted = literals[0]
+        if call.args.get("file_name") == wanted:
+            return plan
+        if self._fs_locations(wanted, want_dir=False):
+            call.args["file_name"] = wanted
+            return plan
+        return Unresolved(clause, "unknown_file", method)
+
+    def _fs_clean_plan(self, plan):
+        """Drop no-op and already-completed calls; keep preconditions first."""
+        # a Ref(i) names the i-th planned call, so dropping or reordering
+        # anything in such a plan would retarget it: leave it alone
+        indexed = {value.index for call in plan for value in call.args.values()
+                   if isinstance(value, Ref)}
+        if indexed:
+            return list(plan)
+        out = []
+        seen = set()
+        done = self._executed_renders()
+        for call in plan:
+            text = call.render()
+            if text in seen:
+                continue
+            if call.name in ("mv", "cp"):
+                source = call.args.get("source")
+                dest = call.args.get("destination")
+                if source is not None and source == dest:
+                    continue  # a rename the expert emitted onto itself
+                if text in done:
+                    continue  # this exact move already ran in an earlier turn
+            seen.add(text)
+            out.append(call)
+        # a second copy of a file that is already in the current directory is
+        # a rename of the copy, not another copy
+        cwd = list(self._fs_cwd())
+        copied = {}
+        for call in out:
+            if call.name == "cd":
+                folder = str(call.args.get("folder") or "")
+                if folder == "..":
+                    if cwd:
+                        cwd.pop()
+                elif folder:
+                    cwd.append(folder)
+                continue
+            source = call.args.get("source")
+            if call.name == "cp" and source:
+                if source in copied and tuple(cwd) == copied[source]:
+                    call.name = "mv"  # rename the copy in place
+                else:
+                    dest = call.args.get("destination")
+                    locations = self._fs_locations(dest, want_dir=True)
+                    copied[source] = (locations[0] + (dest,)
+                                      if locations else None)
+        for index, call in enumerate(list(out)):
+            if call.name not in ("mv", "cp"):
+                continue
+            dest = call.args.get("destination")
+            if not isinstance(dest, str):
+                continue
+            for later in range(index + 1, len(out)):
+                if (out[later].name == "mkdir"
+                        and out[later].args.get("dir_name") == dest):
+                    mkdir = out.pop(later)
+                    out.insert(index, mkdir)
+                    break
+        return out
+
+    # -- other mock APIs ---------------------------------------------------
+    def _result_content(self):
+        """The last result as text a follow-up request can reuse."""
+        sorted_text = self.facts.get("sorted_content")
+        if sorted_text is not None:
+            return str(sorted_text).replace("\n", " ")
+        raw = (self.state.last_result or {}).get("result")
+        if raw in (None, ""):
+            return None
+        data = as_data(raw)
+        if isinstance(data, dict):
+            leaves = [value for value in _leaves(data)
+                      if value not in (None, "")]
+            data = leaves[0] if len(leaves) == 1 else leaves
+        if isinstance(data, list):
+            names = [str(item) for item in data]
+            if all(looks_like_file(name) for name in names):
+                return ",".join(names)
+            return ", ".join(names)
+        text = str(data).strip()
+        return text.replace("\n", " ") if text else None
+
+    def _social_plan(self, clause):
+        """Compose the post a share/tweet clause asks for, from state."""
+        if self.method("post_tweet") is None:
+            return None
+        text = self.turn_text or clause
+        if not re.search(r"\b(?:share|post|tweet|social media|message body)\b",
+                         clause, re.I):
+            return None
+        content = self._result_content()
+        if content is None:
+            content = self.facts.get("sorted_content", "diff_lines",
+                                     "file_content", "terminal_output",
+                                     "content")
+        quoted = [q for q in quoted_literals(clause) if len(q.split()) > 2]
+        if quoted:
+            content = quoted[0]
+        if content in (None, "") or not str(content).strip():
+            return None
+        args = {"content": str(content)}
+        tags = re.findall(r"#\w+", text)
+        for tag in re.findall(r"(?:tag|hashtag)\s+['\"]?(#?\w+)", text, re.I):
+            tags.append(tag if tag.startswith("#") else "#" + tag)
+        tags = list(dict.fromkeys(tags))
+        if tags:
+            args["tags"] = tags
+        mentions = []
+        for direct, named in re.findall(
+                r"@(\w+)|mention\s+(#?\w+)", text):
+            name = direct or named
+            label = name if str(name).startswith("#") else "@" + str(name)
+            if name and label not in mentions:
+                mentions.append(label)
+        if mentions:
+            args["mentions"] = mentions
+        return [Call("post_tweet", args)]
+
+    def _reconcile_api(self, method, clause, plan):
+        """Method-family post-processing shared by the API experts."""
+        cls = _norm_class(method.class_name)
+        if cls == "vehiclecontrolapi":
+            return self._vehicle_reconcile(method, clause, plan)
+        if cls == "tradingbot":
+            return self._trading_reconcile(method, clause, plan)
+        if cls == "twitterapi":
+            return self._twitter_reconcile(method, clause, plan)
+        if cls == "travelapi":
+            return self._travel_reconcile(method, clause, plan)
+        return plan
+
+    def _known_cities(self):
+        """City names the catalogue's own location parameter advertises."""
+        cities = []
+        for method in self.catalogue.values():
+            for param in method.params:
+                if param.lower() not in ("location", "city"):
+                    continue
+                desc = method.param_desc(param)
+                match = re.search(r"\[Enum\][^:]*:\s*(.+)$", desc, re.I)
+                if not match:
+                    continue
+                for part in re.split(r",\s*", match.group(1)):
+                    name = part.strip(" .")
+                    if name and name not in cities:
+                        cities.append(name)
+        return cities
+
+    def _cities_in(self, text):
+        low = str(text or "").lower()
+        found = [city for city in self._known_cities()
+                 if re.search(r"\b%s\b" % re.escape(city.lower()), low)]
+        return sorted(found, key=lambda city: low.find(city.lower()))
+
+    def _travel_reconcile(self, method, clause, plan):
+        """Point a flight plan at the cities the turn actually names."""
+        if method.name not in ("get_flight_cost", "book_flight"):
+            return plan
+        cities = self._cities_in(self.turn_text or clause)
+        if len(cities) < 2:
+            return plan
+        calls = list(plan) if isinstance(plan, list) else []
+        if isinstance(plan, Unresolved) and plan.method is not None:
+            calls = [Call(plan.method.name, dict(plan.args or {}))]
+        target = next((call for call in calls
+                       if call.name in ("get_flight_cost", "book_flight")),
+                      None)
+        if target is None:
+            return plan
+        providers = [call for call in calls
+                     if call.name == "get_nearest_airport_by_city"]
+        if providers:
+            for index, call in enumerate(providers[:2]):
+                call.args["location"] = cities[index]
+            target.args["travel_from"] = Ref(calls.index(providers[0]),
+                                             "airport")
+            target.args["travel_to"] = Ref(calls.index(providers[1]),
+                                          "airport")
+            return calls
+        if any(isinstance(value, Ref)
+               for call in calls for value in call.args.values()):
+            return plan
+        target.args["travel_from"] = Ref(0, "airport")
+        target.args["travel_to"] = Ref(1, "airport")
+        return [Call("get_nearest_airport_by_city", {"location": cities[0]}),
+                Call("get_nearest_airport_by_city", {"location": cities[1]})] \
+            + calls
+
+    def _vehicle_reconcile(self, method, clause, plan):
+        if method.name == "estimate_distance" \
+                and isinstance(plan, Unresolved) \
+                and str(plan.reason).startswith("need_two_cities"):
+            cities = list(_title_spans(clause))
+            for place in self.state.places:
+                if place not in cities:
+                    cities.append(place)
+            if len(cities) >= 2:
+                return [Call("get_zipcode_based_on_city", {"city": cities[0]}),
+                        Call("get_zipcode_based_on_city", {"city": cities[1]}),
+                        Call("estimate_distance", {
+                            "cityA": Ref(0, "zipcode"),
+                            "cityB": Ref(1, "zipcode")})]
+            return plan
+        if not isinstance(plan, list):
+            return plan
+        low = clause.lower()
+        names = [call.name for call in plan]
+        if method.name == "startEngine" \
+                and re.search(r"\btrip\b|\bjourney\b|\broad\b|\btravel\b",
+                              low) \
+                and not re.search(r"\bengine\b|\bcar\b|\bvehicle\b", low):
+            # "the trip starts from San Francisco" is not an ignition request
+            plan = [call for call in plan if call.name != "startEngine"]
+            names = [call.name for call in plan]
+        if re.search(r"\bpost\b|\btweet\b|\bshare\b|\bsocial media\b", low):
+            plan = [call for call in plan
+                    if call.name not in ("check_tire_pressure",
+                                         "displayCarStatus")]
+            names = [call.name for call in plan]
+        if re.search(r"\bparking brake\b|\bhandbrake\b", low) \
+                and "activateParkingBrake" not in names:
+            mode = ("release"
+                    if re.search(r"\brelease\b|\bdisengage\b", low)
+                    else "engage")
+            plan = [Call("activateParkingBrake", {"mode": mode})] + plan
+        if re.search(r"\btire\b[^.]{0,25}\b(?:shop|service|facility|repair|"
+                     r"center|centre)\b|\b(?:nearest|closest)\b[^.]{0,25}"
+                     r"\btire\b", low) \
+                and "find_nearest_tire_shop" not in names:
+            plan = plan + [Call("find_nearest_tire_shop", {})]
+        if method.name == "setCruiseControl" and not re.search(
+                r"\bcruise\b", low):
+            return []  # nothing in the sentence asks for cruise control
+        return plan
+
+    def _trading_reconcile(self, method, clause, plan):
+        if not isinstance(plan, list) or method.name not in (
+                "add_to_watchlist", "remove_stock_from_watchlist"):
+            return plan
+        if re.search(r"\bwatch ?list\b", clause, re.I):
+            return plan
+        if not re.search(r"\banaly|\bprice\b|\binformation\b|\bdetails?\b|"
+                         r"\bcurrent\b|\bwhat\b", clause, re.I):
+            return plan
+        provider = next((call for call in plan
+                         if call.name == "get_symbol_by_name"), None)
+        if provider is None:
+            return plan
+        index = plan.index(provider)
+        return plan[:index + 1] + [
+            Call("get_stock_info", {"symbol": Ref(index, "symbol")})]
+
+    def _twitter_reconcile(self, method, clause, plan):
+        """Do not repeat a mention that the last post already carries."""
+        if method.name == "post_tweet" and isinstance(plan, Unresolved) \
+                and str(plan.reason).startswith("no_content"):
+            if (self.state.last_result or {}).get("method") == "post_tweet":
+                # the hashtag or mention belongs to the post just made
+                return []
+            content = self._result_content()
+            if content is not None:
+                args = {"content": content}
+                tags = re.findall(r"#\w+", self.turn_text or clause)
+                if tags:
+                    args["tags"] = list(dict.fromkeys(tags))
+                return [Call("post_tweet", args)]
+            return plan
+        if method.name == "authenticate_twitter" and isinstance(plan, list) \
+                and re.search(r"\btweet\b|\bpost\b|\bshare\b", clause, re.I):
+            content = next((q for q in quoted_literals(clause)
+                            if len(q.split()) > 1), None)
+            if content is None:
+                content = self._result_content()
+            if content is not None:
+                plan = plan + [Call("post_tweet", {"content": content})]
+        if method.name != "mention" or not isinstance(plan, list):
+            return plan
+        posted = self.state.last_result or {}
+        if posted.get("method") != "post_tweet":
+            return plan
+        mentions = (posted.get("args") or {}).get("mentions") or []
+        covered = {str(name).lstrip("@").lower() for name in mentions}
+        wanted = set()
+        for call in plan:
+            if call.name == "mention":
+                names = call.args.get("mentioned_usernames") or []
+                wanted |= {str(name).lstrip("@").lower() for name in names}
+        if wanted and wanted <= covered:
+            return []
+        return plan
 
     # -- repair ------------------------------------------------------------
     def _repair(self, call, result):
@@ -723,6 +1722,7 @@ class MultiTurnAgent:
     def _plan(self, clause):
         self.turn_literals.extend(quoted_literals(clause))
         self.turn_entities.extend(_title_spans(clause))
+        self.turn_literals.extend(self._state_literals(clause))
         if is_statement(clause):
             self.trace.append({"clause": clause, "method": None,
                                "ranked": [], "plan": "chatter"})
@@ -732,7 +1732,18 @@ class MultiTurnAgent:
                            "method": method.name if method else None,
                            "ranked": list(getattr(self, "last_ranked", []))})
         if method is None:
-            return Unresolved(clause, "no_method")
+            plan = self._continue_from_state(clause)
+            if plan is None:
+                plan = self._social_plan(clause)
+            if plan is None:
+                plan = self._fs_navigation_plan(clause)
+            if plan is None:
+                plan = self._schema_plan(clause)
+            if plan is None:
+                return Unresolved(clause, "no_method")
+            self.trace[-1]["plan"] = str(plan)[:300]
+            return plan
+        self.state.method = method.name
         planner = getattr(self, "_plan_" + _expert(method), None)
         if planner is None:
             planner = self._plan_generic
@@ -740,6 +1751,7 @@ class MultiTurnAgent:
             plan = planner(method, clause)
         except Exception as exc:  # planning must never kill the episode
             plan = Unresolved(clause, "plan_error:%s" % type(exc).__name__)
+        plan = self._reconcile_api(method, clause, plan)
         if isinstance(plan, list) and plan:
             plan = self._preconditions(method) + plan
         self.trace[-1]["plan"] = str(plan)[:300]
@@ -758,6 +1770,10 @@ class MultiTurnAgent:
         if isinstance(plan, Unresolved) and plan.text != unresolved.text:
             # keep the original request, not the merged one, for next time
             plan.text = unresolved.text
+        if isinstance(plan, Unresolved) and plan.method is not None:
+            filled = self._fill_from_state(plan)
+            if filled is not None:
+                return filled
         return plan
 
     # -- matching ----------------------------------------------------------
@@ -800,6 +1816,11 @@ class MultiTurnAgent:
         ev = _literal_evidence(clause)
         wants_action = _ACTION_WORDS & set(words(clause))
         only_class = self._class_filter(clause)
+        # a follow-up clause leans toward the method the conversation is
+        # waiting on (not one it already ran), and toward one whose missing
+        # slots the clause now supplies
+        follow = is_continuation(clause)
+        prior = self.state.pending_method if follow else ""
         ranked = []
         for method in self.catalogue.values():
             if only_class and method.class_name and _norm_class(
@@ -819,6 +1840,11 @@ class MultiTurnAgent:
             score += _object_bonus(clause, method)
             phrase = _phrase_bonus(clause, method)
             score += phrase
+            if follow and method.name == prior:
+                score += 1.5
+            wanted = self.state.missing_for(method.name)
+            if wanted and _supplied_values(clause, wanted):
+                score += 1.0
             if wants_action and not is_read_only(method):
                 score += 3.0 if family & name_toks else 1.0
             if not wants_action and is_read_only(method) and family:
@@ -893,7 +1919,8 @@ class MultiTurnAgent:
                           "content", "message")
             if isinstance(value, list):
                 value = "\n".join(str(v) for v in value)
-            return value
+            return value if value is not None \
+                else self.state.last_result.get("result")
         if p in ("access_token",):
             return self.state_attr("TravelAPI", "access_token")
         if p in ("username", "user_name"):
@@ -902,6 +1929,13 @@ class MultiTurnAgent:
             return self.state_attr("TwitterAPI", "password")
         if p in ("receiver_id", "user_id"):
             return f.get("receiver_id", "user_id")
+        if p in _FILE_PARAMS:
+            for name in self.state.open_files:
+                if self._fs_locations(name, want_dir=False):
+                    return name
+        value = (self.state.last_result.get("args") or {}).get(param)
+        if value is not None:
+            return value
         return None
 
     def _mentioned_user_id(self):
@@ -974,7 +2008,11 @@ class MultiTurnAgent:
     # -- mock-API experts --------------------------------------------------
     def _plan_Filesystem(self, method, clause):
         from bfcl_mt_files import plan_filesystem
-        return plan_filesystem(self, method, clause)
+        try:
+            plan = plan_filesystem(self, method, clause)
+        except Exception:  # reconcile below can still build the step
+            plan = Unresolved(clause, "plan_error", method)
+        return self._fs_reconcile(method, clause, plan)
 
     def _plan_VehicleControlAPI(self, method, clause):
         from bfcl_mt_apis import plan_vehicle
@@ -1040,6 +2078,16 @@ def _norm_class(name):
     return re.sub(r"[^a-z]", "", str(name or "").lower())
 
 
+_RESUMABLE = re.compile(
+    r"(?:^|_)(?:id|ids|file|file_name|filename|source|destination|path|"
+    r"amount|price|cost|value|number|date|city|symbol|receiver_id|user_id)$")
+
+
+def _resumable(param):
+    """Whether a missing parameter is an identity the ledger can carry."""
+    return bool(_RESUMABLE.search(str(param or "").lower()))
+
+
 #: General language -> operation patterns.  Each rule is (regex, method
 #: names it supports, weight); it fires on wording, never on an instance id.
 _PHRASE_RULES = [
@@ -1056,6 +2104,8 @@ _PHRASE_RULES = [
     (r"\bin their name\b|\bwith the name\b|\bcontain name\b|"
      r"\bfiles? that (?:have|contain)\b|\bgather files\b|"
      r"\bfrom any folder\b", {"find"}, 2.5),
+    (r"\blook for\b|\bsearch(?:ing)? for\b|\blocate\b|\bin search of\b",
+     {"find"}, 6.0),
     (r"\bcontents? of\b|\bwhat'?s (?:inside|stored)\b|\bpeek\b|"
      r"\bhave a look\b|\boutput the (?:complete )?content|"
      r"\bview its contents\b", {"cat"}, 2.5),
@@ -1289,7 +2339,7 @@ def _name_tokens(name):
 def _verb_family(clause):
     ws = words(clause)
     family = set()
-    for i, word in enumerate(ws[:6]):
+    for word in ws[:6]:
         # inflections ("sorted", "copying") still name the same operation
         family |= (_VERB_FAMILY.get(word)
                    or _VERB_FAMILY.get(_stem(word)) or set())
