@@ -198,12 +198,36 @@ class OcrLine:
         }
 
 @dataclass
+class OcrWord:
+    """One Tesseract word with its own box.
+
+    Lines keep the reading order of the page, but a table row is laid out as
+    several cells on one baseline and the line box cannot say where one cell
+    ends. The word boxes are what the grid reader clusters into columns.
+    """
+    text: str
+    confidence: float
+    bbox: Tuple[int, int, int, int]  # left, top, width, height
+    line_index: int = 0
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "text": self.text,
+            "confidence": round(self.confidence, 2),
+            "bbox": list(self.bbox),
+            "line": self.line_index,
+        }
+
+@dataclass
 class OcrResult:
     available: bool
     backend: Optional[str]
     lang: str
     full_text: str
     lines: List[OcrLine] = field(default_factory=list)
+    words: List["OcrWord"] = field(default_factory=list)
+    alt_lines: List[OcrLine] = field(default_factory=list)
+    alt_words: List["OcrWord"] = field(default_factory=list)
     word_count: int = 0
     mean_confidence: float = 0.0
     low_confidence_warning: bool = False
@@ -217,6 +241,7 @@ class OcrResult:
             "lang": self.lang,
             "word_count": self.word_count,
             "line_count": len(self.lines),
+            "word_box_count": len(self.words),
             "mean_confidence": round(self.mean_confidence, 2),
             "low_confidence_warning": self.low_confidence_warning,
             "latency_ms": round(self.latency_ms, 2),
