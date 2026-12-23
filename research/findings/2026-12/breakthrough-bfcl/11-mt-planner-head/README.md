@@ -107,3 +107,28 @@ Honest bound for this data and encoder: a model that perfects only method or
 only arguments tops out at ~9.2%; the empty-turn fallback tops out at 11.0%
 (88/800) and is 8.0% with the pending guard. No measured learned policy beat
 52/800, so there is no zero-loss gain to commit.
+
+## Third round: sequence-level joint model
+
+The head was retrained for whole turns instead of single calls: the 1,561
+usable multi-turn rows plus 589 synthesised two-call turns (pairs of rows
+sharing one catalogue) and 500 contextual no-call rows (Savant irrelevance
+with a conversation context), with `max_calls=3` and the same shortlist.
+`training/mt_planner_data.synthesise_multicall` / `context_nocall_rows`
+build the extra rows; `training/train_mt_planner.py --multicall
+--nocall-source` trains them.
+
+| run | score | delta |
+|---|---|---|
+| baseline | 52/800 | - |
+| joint sequence model at empty turns | 53/800 | +1 (miss_param 8 -> 9), zero lost |
+| same, pending guard removed | 53/800 | no extra gain |
+
+The model accepted 33 plans and produced 5 exact turns across the 800
+episodes; one of them converted an episode. The oracle ceiling for this
+intervention is 88/800, so reaching 10% would need roughly 140 exact turns
+at the observed conversion rate - about 28x the measured exactness.
+
+The trained checkpoint is a local artifact (`/data/agent-work/tmp/
+mt_planner_seq.pt`, `*.pt` is not tracked); the selector is saved beside it
+as `mt_planner_seq.selector.npz`.

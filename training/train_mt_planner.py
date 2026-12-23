@@ -47,7 +47,13 @@ from training.function_planner_data import (  # noqa: E402
     collate_examples,
 )
 from training.function_planner_eval import aggregate, grade_savant  # noqa: E402
-from training.mt_planner_data import load_mt_rows  # noqa: E402
+from training.mt_planner_data import (  # noqa: E402
+    context_nocall_rows,
+    load_mt_rows,
+    load_nocall_rows,
+    shortlist_rows,
+    synthesise_multicall,
+)
 from training.train_function_planner import (  # noqa: E402
     batch_to_device,
     encode_hidden,
@@ -191,6 +197,12 @@ def main():
     ap.add_argument("--force-gold", action="store_true",
                     help="keep the gold method in the shortlist "
                          "(default: the honest selector shortlist)")
+    ap.add_argument("--multicall", action="store_true",
+                    help="add synthesised two-call turns from same-catalogue "
+                         "row pairs")
+    ap.add_argument("--nocall-source", action="append", default=[],
+                    help="no-call rows (Savant irrelevance) to mix in with "
+                         "conversation context")
     ap.add_argument("--no-loo", action="store_true",
                     help="skip leave-one-source-out and only fit the final head")
     ap.add_argument("--limit", type=int, default=0)
@@ -222,6 +234,28 @@ def main():
     cache: dict[int, np.ndarray] = {}
     report: dict = {"sources": [str(p) for p in sources], "folds": {}}
 
+    def augment(rows, selector):
+        """Synthesised multi-call and no-call turns, shortlisted like rows."""
+        extra = []
+        if args.multicall:
+            multi = synthesise_multicall(rows, seed=args.seed,
+                                         max_calls=args.max_calls)
+            extra.extend(shortlist_rows(
+                multi, selector=selector, k=args.max_tools,
+                force_gold=args.force_gold))
+            print("  multicall rows %d -> %d" % (len(multi), len(extra)),
+                  flush=True)
+        if args.nocall_source:
+            no_call = load_nocall_rows(args.nocall_source)
+            mixed = context_nocall_rows(rows, no_call, seed=args.seed)
+            short = shortlist_rows(mixed, selector=selector,
+                                   k=args.max_tools,
+                                   force_gold=args.force_gold)
+            print("  no-call rows %d -> %d" % (len(mixed), len(short)),
+                  flush=True)
+            extra.extend(short)
+        return rows + extra
+
     if not args.no_loo:
         for held in sorted({r[0] for r in selector_rows}):
             train_rows = [r for r in selector_rows if r[0] != held]
@@ -239,6 +273,7 @@ def main():
                 selector=selector, k=args.max_tools,
                 force_gold=args.force_gold,
                 exclude_function_names=exclude, limit=args.limit)
+            train_mt = augment(train_mt, selector)
             held_mt, _ = load_mt_rows(
                 [p for p in sources if Path(p).stem == held],
                 selector=selector, k=args.max_tools,
@@ -260,6 +295,7 @@ def main():
         sources, selector=selector, k=args.max_tools,
         force_gold=args.force_gold, exclude_function_names=exclude,
         limit=args.limit)
+    final_mt = augment(final_mt, selector)
     print("final rows %s" % stats, flush=True)
     final_ex = build_examples(final_mt, tokenizer, args)
     head, history = train_head(final_ex, [], encoder, args, device,
