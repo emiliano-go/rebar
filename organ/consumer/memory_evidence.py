@@ -1,5 +1,6 @@
 """memory submodule: memory_evidence (split of consumer_memory.py)."""
 import math
+import os
 import re
 
 MIN_OVERLAP = 5
@@ -166,6 +167,124 @@ def _stem(w):
     # match "booklet".
     return w[:5]
 
+_MEM_LIB = None
+_MEM_TRIED = False
+
+
+def _mem_lib():
+    """librebar_organ loaded directly for batched sentence stems, or None.
+
+    Same discovery as consumer_text's anchor scan: the library built beside
+    the organ binary (or the repo build output). Absent library or
+    REBAR_FASTPATH=0 leaves the Python rule in place, and that rule is what
+    the Rust path is parity-tested against.
+    """
+    global _MEM_LIB, _MEM_TRIED
+    if _MEM_TRIED:
+        return _MEM_LIB
+    _MEM_TRIED = True
+    if os.environ.get("REBAR_FASTPATH", "1") == "0":
+        return None
+    import ctypes
+    here = os.path.dirname(os.path.abspath(__file__))
+    root = os.path.dirname(os.path.dirname(here))
+    cands = [os.path.join(root, "organ-rs", "target", "release",
+                          "librebar_organ.so")]
+    bin_env = os.environ.get("REBAR_ORGAN_RS_BIN", "").strip()
+    if bin_env:
+        cands.insert(0, os.path.join(os.path.dirname(os.path.abspath(bin_env)),
+                                    "librebar_organ.so"))
+    for cand in cands:
+        if not cand or not os.path.exists(cand):
+            continue
+        try:
+            lib = ctypes.CDLL(cand)
+            fn = getattr(lib, "rb_mem_stem_sets_many", None)
+            if fn is None:
+                continue
+            fn.restype = ctypes.c_int
+            fn.argtypes = [
+                ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
+                ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
+                ctypes.POINTER(ctypes.c_size_t),
+                ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
+                ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
+                ctypes.POINTER(ctypes.c_size_t)]
+            lib.rb_free_u32.restype = None
+            lib.rb_free_u32.argtypes = [ctypes.POINTER(ctypes.c_uint32),
+                                        ctypes.c_size_t]
+            _MEM_LIB = lib
+            return lib
+        except Exception:
+            continue
+    return None
+
+
+def _rs_stem_sets(texts):
+    """Per-sentence stem sets from Rust, or None when unavailable.
+
+    None means "not available here" (no library, bad text), never "no
+    stems": an empty text really returns an empty set.
+    """
+    lib = _mem_lib()
+    if lib is None or not texts:
+        return None
+    try:
+        import ctypes
+        enc = [str(t).encode("utf-8") for t in texts]
+        blob = b"".join(enc)
+        offs = [0]
+        for e in enc:
+            offs.append(offs[-1] + len(e))
+        blob_arr = (ctypes.c_uint8 * max(1, len(blob))).from_buffer_copy(
+            blob or b"\0")
+        off_arr = (ctypes.c_uint32 * len(offs))(*offs)
+        ov = ctypes.POINTER(ctypes.c_uint32)()
+        ovo = ctypes.POINTER(ctypes.c_uint32)()
+        ovn = ctypes.c_size_t(0)
+        oi = ctypes.POINTER(ctypes.c_uint32)()
+        oio = ctypes.POINTER(ctypes.c_uint32)()
+        oil = ctypes.c_size_t(0)
+        rc = lib.rb_mem_stem_sets_many(
+            blob_arr, len(blob), off_arr, len(texts),
+            ctypes.byref(ov), ctypes.byref(ovo), ctypes.byref(ovn),
+            ctypes.byref(oi), ctypes.byref(oio), ctypes.byref(oil))
+        if rc != 0:
+            return None
+        try:
+            nv = ovn.value
+            ni = oil.value
+            # cast once: indexing a ctypes POINTER from Python per element
+            # costs more than the Rust work it reads
+            vcp = ctypes.cast(ov, ctypes.POINTER(ctypes.c_uint32 * max(1, nv)))[0]
+            voff = ctypes.cast(
+                ovo, ctypes.POINTER(ctypes.c_uint32 * (nv + 1)))[0]
+            idx = ctypes.cast(oi, ctypes.POINTER(ctypes.c_uint32 * max(1, ni)))[0]
+            ioff = ctypes.cast(
+                oio, ctypes.POINTER(ctypes.c_uint32 * (len(texts) + 1)))[0]
+            voc = ["".join(map(chr, vcp[voff[i]:voff[i + 1]]))
+                   for i in range(nv)]
+            return [frozenset(voc[k] for k in idx[ioff[t]:ioff[t + 1]])
+                    for t in range(len(texts))]
+        finally:
+            lib.rb_free_u32(ov, ovn.value)
+            lib.rb_free_u32(ovo, ovn.value + 1)
+            lib.rb_free_u32(oi, oil.value)
+            lib.rb_free_u32(oio, len(texts) + 1)
+    except Exception:
+        return None
+
+
+def _stem_sets(sentences):
+    """Distinct stem set of every sentence, Rust batched when available."""
+    sets = _rs_stem_sets(sentences)
+    if sets is not None:
+        return sets
+    return [{_stem(t) for t in _toks(s)} for s in sentences]
+
+
 def _qtype(question):
     ql = question.lower().strip()
     if re.match(r"^how (?:many|much|long|old|often)\b", ql):
@@ -330,10 +449,17 @@ def analyze(question):
         a["target"] = ""
     return a
 
-def _idf(sentences):
+def _idf(sentences, stem_sets=None):
+    """Inverse document frequency of every stem.
+
+    `stem_sets` is the per-sentence output of `_stem_sets`, so a caller that
+    also ranks (`rank_evidence`) tokenizes the archive once instead of twice.
+    """
+    if stem_sets is None:
+        stem_sets = _stem_sets([s[2] for s in sentences])
     df = {}
-    for _d, _r, sent, _i in sentences:
-        for w in {_stem(t) for t in _toks(sent)}:
+    for st in stem_sets:
+        for w in st:
             df[w] = df.get(w, 0) + 1
     n = max(len(sentences), 1)
     return {w: math.log(1.0 + n / c) for w, c in df.items()}
@@ -341,7 +467,7 @@ def _idf(sentences):
 def _sentence_stems(sent):
     return {_stem(t) for t in _toks(sent)}
 
-def rank_evidence(sents, qa, idf, limit=40):
+def rank_evidence(sents, qa, idf, limit=40, stem_sets=None):
     """Score every sentence by IDF-weighted stem overlap with the question.
 
     The score is evidence about the QUESTION'S subject, not a bag-of-words
@@ -355,8 +481,8 @@ def rank_evidence(sents, qa, idf, limit=40):
     want_q = qa["stems_q"]
     target_st = {_stem(w) for w in _toks(qa["target"])} if qa["target"] else set()
     scored = []
-    for date, role, sent, idx in sents:
-        st = _sentence_stems(sent)
+    for pos, (date, role, sent, idx) in enumerate(sents):
+        st = stem_sets[pos] if stem_sets is not None else _sentence_stems(sent)
         hit = want & st
         if not hit:
             continue
@@ -540,4 +666,3 @@ def _span_quality(sentence, toks, i, j, qa, frame="run"):
         if tgt & {t.stem for t in toks[i:j + 1]}:
             q += 0.8
     return q
-

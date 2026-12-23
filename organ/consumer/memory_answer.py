@@ -2,9 +2,9 @@
 import math
 import re
 try:
-    from .memory_evidence import MIN_OVERLAP, _BAD_TAIL, _CAP_RE, _COPULA, _DATE_RE, _MONTHS, _MONTH_RE, _NAME_VERB, _NP_JOIN, _NUM_RE, _NUM_WORDS, _PRONOUNS, _REL_DAY, _STOP, _TYPE_RX, _classify, _clauses, _content, _idf, _sentence_segments, _sentence_stems, _span_quality, _span_text, _stem, _toks, analyze, parse_archive, rank_evidence  # noqa: F401
+    from .memory_evidence import MIN_OVERLAP, _BAD_TAIL, _CAP_RE, _COPULA, _DATE_RE, _MONTHS, _MONTH_RE, _NAME_VERB, _NP_JOIN, _NUM_RE, _NUM_WORDS, _PRONOUNS, _REL_DAY, _STOP, _TYPE_RX, _classify, _clauses, _content, _idf, _sentence_segments, _sentence_stems, _span_quality, _span_text, _stem, _stem_sets, _toks, analyze, parse_archive, rank_evidence  # noqa: F401
 except ImportError:  # loaded flat (script/test path)
-    from memory_evidence import MIN_OVERLAP, _BAD_TAIL, _CAP_RE, _COPULA, _DATE_RE, _MONTHS, _MONTH_RE, _NAME_VERB, _NP_JOIN, _NUM_RE, _NUM_WORDS, _PRONOUNS, _REL_DAY, _STOP, _TYPE_RX, _classify, _clauses, _content, _idf, _sentence_segments, _sentence_stems, _span_quality, _span_text, _stem, _toks, analyze, parse_archive, rank_evidence  # noqa: F401
+    from memory_evidence import MIN_OVERLAP, _BAD_TAIL, _CAP_RE, _COPULA, _DATE_RE, _MONTHS, _MONTH_RE, _NAME_VERB, _NP_JOIN, _NUM_RE, _NUM_WORDS, _PRONOUNS, _REL_DAY, _STOP, _TYPE_RX, _classify, _clauses, _content, _idf, _sentence_segments, _sentence_stems, _span_quality, _span_text, _stem, _stem_sets, _toks, analyze, parse_archive, rank_evidence  # noqa: F401
 
 def _runs(toks, qa):
     """Informative runs inside one clause, trimmed to phrase edges."""
@@ -721,8 +721,9 @@ def memory_span(question, doc, min_overlap=MIN_OVERLAP):
     sents = _sentence_segments(segments)
     if not sents:
         return None
-    idf = _idf(sents)
-    ranked = rank_evidence(sents, qa, idf)
+    stem_sets = _stem_sets([s[2] for s in sents])
+    idf = _idf(sents, stem_sets)
+    ranked = rank_evidence(sents, qa, idf, stem_sets=stem_sets)
     if not ranked:
         return None
     if qa["kind"] == "preference":
