@@ -166,6 +166,23 @@ def canonical_value_text(value: Any) -> str:
     return str(value)
 
 
+def _as_bool(value: Any) -> bool | None:
+    """Polarity of a gold argument, or None when it is not boolean-shaped.
+
+    ``bool("false")`` is True, so a string gold must be read, not cast.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    text = str(value).strip().lower()
+    if text in ("true", "1", "yes", "y", "on"):
+        return True
+    if text in ("false", "0", "no", "n", "off", ""):
+        return False
+    return None
+
+
 def _find_fragment(query: str, fragment: str, start: int = 0) -> int | None:
     """First occurrence at or after ``start``, preferring word-bounded matches."""
     positions = [start + m.start()
@@ -178,6 +195,62 @@ def _find_fragment(query: str, fragment: str, start: int = 0) -> int | None:
         if not before.isalnum() and not after.isalnum():
             return pos
     return positions[0]
+
+
+def token_text_matches(
+    query_text: str,
+    offsets: Sequence[tuple[int, int]],
+    tok: tuple[int, int],
+    fragment: str,
+    decl: Any,
+) -> bool:
+    """Whether copying the whole token span normalises to ``fragment``.
+
+    The pointer copies tokens, not characters: a fragment that starts or ends
+    inside a token can never be reconstructed at inference, so its target is
+    rejected instead of teaching the head a span that decodes to other text.
+    """
+    token_text = query_text[offsets[tok[0]][0]:offsets[tok[1]][1]]
+    got = coerce_value(token_text, decl, context=query_text)
+    want = coerce_value(fragment, decl, context=query_text)
+    if got is None or want is None:
+        return token_text.strip() == fragment.strip()
+    return values_equal(got, want, decl)
+
+
+def _word_bounded(query: str, pos: int, length: int) -> bool:
+    before = query[pos - 1] if pos > 0 else " "
+    after = query[pos + length] if pos + length < len(query) else " "
+    return not before.isalnum() and not after.isalnum()
+
+
+def assign_fragment_spans(
+    query: str,
+    fragments: Sequence[str],
+    search_start: int = 0,
+) -> list[tuple[int, int]] | None:
+    """One distinct, non-overlapping query occurrence per fragment.
+
+    The runtime pointer selects spans left to right and refuses overlaps, so a
+    decomposition whose fragments cannot be laid out that way is not
+    realisable and must be rejected rather than trained on.  Fragments are
+    assigned in query order and the result is returned in fragment order.
+    """
+    first = [_find_fragment(query, frag, search_start) for frag in fragments]
+    if any(pos is None for pos in first):
+        return None
+    order = sorted(range(len(fragments)),
+                   key=lambda k: (first[k], -len(fragments[k])))
+    spans: list[tuple[int, int] | None] = [None] * len(fragments)
+    cursor = search_start
+    for k in order:
+        frag = fragments[k]
+        pos = _find_fragment(query, frag, cursor)
+        if pos is None:
+            return None
+        spans[k] = (pos, pos + len(frag))
+        cursor = pos + len(frag)
+    return spans  # type: ignore[return-value]
 
 
 def decompose_value_actions(
@@ -195,40 +268,52 @@ def decompose_value_actions(
     """
     from model.function_planner import VALUE_LITERALS
 
+    literals = sorted(VALUE_LITERALS, key=len, reverse=True)
     actions: list[int] = []
     fragments: list[str] = []
     i = 0
     while i < len(gold_text):
         best = None
+        best_pos = None
         for j in range(len(gold_text), i, -1):
             frag = gold_text[i:j]
             if not frag.strip():
                 continue
-            if _find_fragment(query, frag, search_start) is not None:
-                best = frag
+            pos = _find_fragment(query, frag, search_start)
+            if pos is not None:
+                best, best_pos = frag, pos
                 break
-        if best is not None:
+        lit = next((l for l in literals if gold_text.startswith(l, i)), None)
+        # A one-character copy from the middle of a word ("t" from "star") is
+        # noise that trains a pointer to a different token than it means.  A
+        # literal of equal or greater length is preferred there.
+        bounded = best is not None and _word_bounded(query, best_pos, len(best))
+        use_copy = best is not None and (
+            len(best) > 1 or bounded or lit is None)
+        if use_copy and (lit is None or len(best) >= len(lit)):
             if best not in fragments:
                 if len(fragments) >= max_spans:
                     return None
                 fragments.append(best)
             actions.append(1 + fragments.index(best))
             i += len(best)
-        else:
-            lit = next((l for l in sorted(VALUE_LITERALS, key=len, reverse=True)
-                        if gold_text.startswith(l, i)), None)
-            if lit is None:
-                return None
+        elif lit is not None:
             actions.append(1 + max_spans + VALUE_LITERALS.index(lit))
             i += len(lit)
-        if len(actions) >= max_actions:
+        else:
+            return None
+        if len(actions) > max_actions:
             return None
     if not actions:
         return None
     # Span indices are query order, not gold order: the runtime selects spans
     # left to right, so training and inference must agree on what COPY k means.
-    positions = [_find_fragment(query, frag, search_start) for frag in fragments]
-    order = sorted(range(len(fragments)), key=lambda k: positions[k])
+    # The same assignment also proves the fragments fit into distinct,
+    # non-overlapping spans, which is all the pointer can ever select.
+    positions = assign_fragment_spans(query, fragments, search_start)
+    if positions is None:
+        return None
+    order = sorted(range(len(fragments)), key=lambda k: positions[k][0])
     remap = {old: new for new, old in enumerate(order)}
     fragments = [fragments[k] for k in order]
     actions = [(1 + remap[a - 1]) if 1 <= a <= max_spans else a
@@ -325,7 +410,9 @@ def build_example(
                                     enum_target[ti, slot, pi] = ci
                                     break
                     if has_arg and type_family(decl) == _TYPE_INDEX["boolean"]:
-                        bool_target[ti, slot, pi] = int(bool(args[pname]))
+                        bt = _as_bool(args[pname])
+                        if bt is not None:
+                            bool_target[ti, slot, pi] = int(bt)
                     if not has_arg:
                         continue
                     presence[ti, slot, pi] = 1
@@ -336,31 +423,41 @@ def build_example(
                     placed = False
                     if decomp is not None:
                         fragments, actions = decomp
-                        spans_ok = True
-                        for k, frag in enumerate(fragments):
-                            pos = _find_fragment(
-                                query_text, frag, len(QUERY_PREFIX))
-                            tok = (char_span_to_tokens(
-                                offsets, (pos, pos + len(frag)))
-                                if pos is not None else None)
-                            if tok is None:
-                                spans_ok = False
-                                break
-                            span_start[ti, slot, pi, k] = query_start + tok[0]
-                            span_end[ti, slot, pi, k] = query_start + tok[1]
-                            span_gate[ti, slot, pi, k] = 1
+                        positions = assign_fragment_spans(
+                            query_text, fragments, len(QUERY_PREFIX))
+                        spans_ok = positions is not None
+                        if spans_ok:
+                            for k, (frag, pos) in enumerate(
+                                    zip(fragments, positions)):
+                                tok = char_span_to_tokens(
+                                    offsets, (pos[0], pos[0] + len(frag)))
+                                if tok is None:
+                                    spans_ok = False
+                                    break
+                                # The pointer copies whole tokens, not the
+                                # character fragment: a fragment whose token
+                                # text normalises differently cannot be
+                                # reconstructed at inference.
+                                if not token_text_matches(
+                                        query_text, offsets, tok, frag, decl):
+                                    spans_ok = False
+                                    break
+                                span_start[ti, slot, pi, k] = query_start + tok[0]
+                                span_end[ti, slot, pi, k] = query_start + tok[1]
+                                span_gate[ti, slot, pi, k] = 1
                         if spans_ok:
                             placed = True
                             bound_args += 1
-                            # A plain copy is already the pointer's job; the
-                            # action decoder trains on real generation only.
-                            if not (len(actions) == 1 and 1 <= actions[0] <= K):
-                                action_target[ti, slot, pi, :len(actions)] = \
-                                    torch.tensor(actions, dtype=torch.long)
-                                if len(actions) < L:
-                                    action_target[ti, slot, pi, len(actions)] = \
-                                        stop_action
-                                action_args += 1
+                            # Every decomposable value supervises the action
+                            # sequence, including a plain single copy: the
+                            # decoder must also learn to stop, and the copy
+                            # rows are the only abundant action data.
+                            action_target[ti, slot, pi, :len(actions)] = \
+                                torch.tensor(actions, dtype=torch.long)
+                            if len(actions) < L:
+                                action_target[ti, slot, pi, len(actions)] = \
+                                    stop_action
+                            action_args += 1
                     if not placed:
                         char_span = locate_value_span(query_text, gold, used)
                         if char_span is None:
@@ -370,6 +467,10 @@ def build_example(
                                 normalized_args += 1
                         if char_span is not None:
                             tok = char_span_to_tokens(offsets, char_span)
+                            if tok is not None and not token_text_matches(
+                                    query_text, offsets, tok,
+                                    canonical_value_text(gold), decl):
+                                tok = None
                             if tok is not None:
                                 used.add(char_span)
                                 span_start[ti, slot, pi, 0] = query_start + tok[0]
@@ -400,6 +501,8 @@ def build_example(
                   "normalized_args": normalized_args,
                   "action_args": action_args,
                   "unbound_args": unbound_args,
+                  "dropped_calls": sum(max(0, len(c) - S)
+                                       for c in by_tool.values()),
                   "truncated": ex.pop("truncated")},
     })
     return ex
