@@ -916,9 +916,103 @@ def ranked_spans(query, L, ctx, k=10):
                     out.extend(extra)
             except Exception:
                 pass
-        return out
+        return _neural_rerank(query, _engram_rerank(query, out, ctx), ctx)
     except Exception:
         return []
+
+
+def _note_component(name, **fields):
+    try:
+        from ..component_trace import note
+    except ImportError:
+        try:
+            from component_trace import note
+        except ImportError:
+            return
+    note(name, **fields)
+
+
+def _neural_rerank(query, spans, ctx=None):
+    """Reorder retrieved spans with the CQ 4-head discriminative core.
+
+    Opt-in (``REBAR_CQ_RERANK=1``) and a no-op when the core cannot load: the
+    deterministic order is the fallback, never an error. The activation is
+    recorded on the component trace so a run can say whether the neural head
+    executed, independently of whether it helped. One rerank per question
+    context: the same archive is searched several times while one question is
+    answered, and paying the 150M forward pass for every repeat bought
+    nothing measured.
+    """
+    if os.environ.get("REBAR_CQ_RERANK", "0") != "1" or not spans:
+        return spans
+    if isinstance(ctx, dict):
+        if ctx.get("_cq_rerank_done"):
+            return spans
+        ctx["_cq_rerank_done"] = True
+    try:
+        try:
+            from ..cq_core_backend import get_cq_backend
+            from ..non_generative_pipeline import EvidenceSpan
+        except ImportError:
+            from cq_core_backend import get_cq_backend
+            from non_generative_pipeline import EvidenceSpan
+        backend = get_cq_backend()
+    except Exception as e:  # a missing model or lib is a reported no-op
+        _note_component("cq_rerank", outcome="error", error=str(e)[:200])
+        return spans
+    if backend is None:
+        _note_component("cq_rerank", outcome="unavailable")
+        return spans
+    try:
+        # Only the head can win: reranking twenty spans costs the same as
+        # reranking the eight that matter and changes nothing below them.
+        head = spans[:8]
+        ev = [EvidenceSpan(span_id=str(i), source=str(s[1] or ""),
+                           text=str(s[0]))
+              for i, s in enumerate(head)]
+        ranked = backend.rerank(query, ev, top_k=len(ev))
+        score = {r.span.span_id: float(r.rerank_score) for r in ranked}
+        order = sorted(range(len(head)),
+                       key=lambda i: -score.get(str(i), -1e9))
+        _note_component("cq_rerank", outcome="ran", n=len(ev),
+                        top=ranked[0].span.span_id if ranked else None)
+        return [head[i] for i in order] + list(spans[len(head):])
+    except Exception as e:
+        _note_component("cq_rerank", outcome="error", error=str(e)[:200])
+        return spans
+
+
+def _engram_rerank(query, spans, ctx=None):
+    """Reorder spans by the engram sidecar's hashed n-gram score.
+
+    Off unless REBAR_ENGRAM_ENABLE=1 (the sidecar's own switch); the sidecar
+    had no caller in the answer path, so enabling the variable alone used to
+    change nothing. A failure is a reported no-op, never an error.
+    """
+    key = tuple(str(s[0])[:80] for s in spans)
+    cache = (ctx.setdefault("_engram_rerank_cache", {})
+             if isinstance(ctx, dict) else {})
+    if key in cache:
+        return cache[key]
+    try:
+        try:
+            from .engram_sidecar import Index, enabled
+        except ImportError:
+            from engram_sidecar import Index, enabled
+        if not enabled() or not spans:
+            return spans
+        docs = [(str(s[1] or "s%d" % i), str(s[0]))
+                for i, s in enumerate(spans)]
+        idx = Index(docs)
+        scores = idx.ngram_scores(query)
+        order = sorted(range(len(spans)), key=lambda i: -scores[i])
+        _note_component("engram", outcome="ran", n=len(docs))
+        out = [spans[i] for i in order]
+        cache[key] = out
+        return out
+    except Exception as e:
+        _note_component("engram", outcome="error", error=str(e)[:200])
+        return spans
 
 def body_of(tx):
     return tx.split("\n", 1)[1] if "\n" in tx else tx

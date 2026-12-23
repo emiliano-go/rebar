@@ -721,6 +721,11 @@ def decode(text, max_new=200, constrain=None, templates=None, on_token=None,
     """
     global _LAST_CONF, _LAST_TRACE
     text = text.strip()
+    try:
+        from .component_trace import note as _cnote
+        _cnote("intent_decoder", outcome="attempt")
+    except Exception:
+        pass
     # One decode owns one fusion verdict: without this, a turn that fuses
     # nothing would report the previous turn's trace (another session's,
     # in a shared process).
