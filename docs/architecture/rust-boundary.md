@@ -171,9 +171,16 @@ character positions), `rb_matches_near` (the `near`/`closest` selection over
 match offsets), and `rb_stem_hits_many` (batched stem sequences as indices
 into the caller's term list). They use the same `token` module the archive
 indexes with, so there is exactly one copy of the stem rule; `rb_free_u32`
-releases every returned buffer. The consumer loads `librebar_organ.so` from
-the build output beside `REBAR_ORGAN_RS_BIN` (or the repo default) and falls
-back to the Python rule when it is absent or `REBAR_FASTPATH=0`.
+releases every returned buffer. The memory reader adds
+`rb_mem_stem_sets_many`: `_idf` and `rank_evidence` rebuilt the distinct stem
+set of every archive sentence on every question, and one call returns them all
+(interned vocabulary plus per-sentence indices) for both. Its stem rule is
+`memory_evidence._stem`, which is not the archive stem rule, so it lives in
+`ffi.rs` beside its Python reference, parity-tested by
+`tool_system/memory_stem_rs_test.py`. The consumer loads
+`librebar_organ.so` from the build output beside `REBAR_ORGAN_RS_BIN` (or the
+repo default) and falls back to the Python rule when it is absent or
+`REBAR_FASTPATH=0`.
 
 ### decoder-rs (CQ, pointer-copy, vision, call grammar)
 

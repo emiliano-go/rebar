@@ -430,7 +430,7 @@ def answer_from_document(question, doc):
     """
     from organ.consumer.memory_answer import (
         analyze, best_answer, count_answer, parse_archive, preference_answer,
-        rank_evidence, temporal_answer, _idf, _sentence_segments)
+        rank_evidence, temporal_answer, _idf, _sentence_segments, _stem_sets)
     if not question or not doc:
         return None
     qa = analyze(question)
@@ -440,8 +440,9 @@ def answer_from_document(question, doc):
     sents = _sentence_segments(segments)
     if not sents:
         return None
-    idf = _idf(sents)
-    ranked = rank_evidence(sents, qa, idf)
+    stem_sets = _stem_sets([s[2] for s in sents])
+    idf = _idf(sents, stem_sets)
+    ranked = rank_evidence(sents, qa, idf, stem_sets=stem_sets)
     if not ranked:
         return None
     if qa["kind"] == "preference":
