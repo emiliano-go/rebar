@@ -353,6 +353,237 @@ pub unsafe extern "C" fn rb_mem_stem_sets_many(
     if r1 != 0 { r1 } else { r2 }
 }
 
+
+// -- fact-object memory store ---------------------------------------------
+//
+// The store owns a heap object across the boundary; queries and serialized
+// payloads come back as one UTF-8 buffer released with `rb_free_u8`. These are
+// byte payloads (JSON, packed binary), not the UTF-32 codepoint buffers the
+// text kernels above use, so UTF-8 is the correct unit here and the length is
+// a byte count. The Python side keeps a fallback: no library means the
+// existing memory path runs unchanged.
+
+use crate::factstore::{Fact, FactStore};
+
+fn leak_u8(v: Vec<u8>, out_buf: *mut *mut u8, out_len: *mut usize) -> i32 {
+    let boxed = v.into_boxed_slice();
+    let len = boxed.len();
+    let ptr = Box::into_raw(boxed) as *mut u8;
+    unsafe {
+        *out_buf = ptr;
+        *out_len = len;
+    }
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_free_u8(ptr: *mut u8, len: usize) {
+    if ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(std::slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn rb_factstore_new() -> *mut FactStore {
+    Box::into_raw(Box::new(FactStore::new()))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_factstore_free(store: *mut FactStore) {
+    if !store.is_null() {
+        unsafe {
+            let _ = Box::from_raw(store);
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_factstore_len(store: *const FactStore) -> usize {
+    if store.is_null() {
+        return 0;
+    }
+    unsafe { (&*store).len() }
+}
+
+unsafe fn bytes<'a>(ptr: *const u8, len: usize) -> Option<&'a [u8]> {
+    if len == 0 {
+        return Some(&[]);
+    }
+    if ptr.is_null() {
+        return None;
+    }
+    Some(unsafe { std::slice::from_raw_parts(ptr, len) })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_factstore_add_json(
+    store: *mut FactStore,
+    json: *const u8,
+    len: usize,
+) -> i32 {
+    if store.is_null() {
+        return -1;
+    }
+    let Some(raw) = bytes(json, len) else { return -1 };
+    let Ok(text) = std::str::from_utf8(raw) else { return -2 };
+    let Ok(doc) = serde_json::from_str::<serde_json::Value>(text) else { return -2 };
+    let rows = match doc {
+        serde_json::Value::Array(a) => a,
+        other => vec![other],
+    };
+    let store = unsafe { &mut *store };
+    for row in rows {
+        let get = |k: &str| {
+            row.get(k).and_then(|v| v.as_str()).unwrap_or_default().to_string()
+        };
+        let text = get("text");
+        let value = get("value");
+        if value.is_empty() && !text.is_empty() {
+            store.add_text(&text, &get("source"), &get("date"));
+            continue;
+        }
+        store.add(Fact {
+            entity: get("entity"),
+            relation: get("relation"),
+            value,
+            date: get("date"),
+            source: get("source"),
+            precedence: row.get("precedence").and_then(|v| v.as_u64()).unwrap_or(0) as u16,
+            text,
+        });
+    }
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_factstore_add_text(
+    store: *mut FactStore,
+    text: *const u8,
+    text_len: usize,
+    source: *const u8,
+    source_len: usize,
+    date: *const u8,
+    date_len: usize,
+) -> i32 {
+    if store.is_null() {
+        return -1;
+    }
+    let (Some(t), Some(s), Some(d)) =
+        (bytes(text, text_len), bytes(source, source_len), bytes(date, date_len))
+    else {
+        return -1;
+    };
+    let (Ok(t), Ok(s), Ok(d)) = (
+        std::str::from_utf8(t),
+        std::str::from_utf8(s),
+        std::str::from_utf8(d),
+    ) else {
+        return -2;
+    };
+    unsafe { (&mut *store).add_text(t, s, d) };
+    0
+}
+
+fn hit_json(h: &crate::factstore::FactHit<'_>) -> serde_json::Value {
+    let f = h.fact;
+    serde_json::json!({
+        "entity": f.entity,
+        "relation": f.relation,
+        "value": f.value,
+        "date": f.date,
+        "text": f.text,
+        "sources": f.sources,
+        "precedence": f.precedence,
+        "seq": f.seq,
+        "live": f.live(),
+        "conflict": f.conflict,
+        "score": h.score,
+        "channels": h.channels,
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_factstore_query_json(
+    store: *const FactStore,
+    question: *const u8,
+    question_len: usize,
+    k: u32,
+    history: u32,
+    out: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if store.is_null() || out.is_null() || out_len.is_null() {
+        return -1;
+    }
+    let Some(q) = bytes(question, question_len) else { return -1 };
+    let Ok(q) = std::str::from_utf8(q) else { return -2 };
+    let store = unsafe { &*store };
+    let hits = store.query_opts(q, k as usize, history != 0);
+    let rows: Vec<serde_json::Value> = hits.iter().map(hit_json).collect();
+    let payload = serde_json::Value::Array(rows).to_string().into_bytes();
+    leak_u8(payload, out, out_len)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_factstore_serialize(
+    store: *const FactStore,
+    packed: u32,
+    out: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if store.is_null() || out.is_null() || out_len.is_null() {
+        return -1;
+    }
+    let data = unsafe { (&*store).serialize(packed != 0) };
+    leak_u8(data, out, out_len)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_factstore_load(
+    store: *mut FactStore,
+    data: *const u8,
+    len: usize,
+    packed: u32,
+) -> i32 {
+    if store.is_null() {
+        return -1;
+    }
+    let Some(raw) = bytes(data, len) else { return -1 };
+    match FactStore::deserialize(raw, packed != 0) {
+        Ok(loaded) => {
+            unsafe { *store = loaded };
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_factstore_stats_json(
+    store: *const FactStore,
+    out: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if store.is_null() || out.is_null() || out_len.is_null() {
+        return -1;
+    }
+    let s = unsafe { (&*store).stats() };
+    let payload = serde_json::json!({
+        "objects": s.objects,
+        "live": s.live,
+        "superseded": s.superseded,
+        "conflicts": s.conflicts,
+        "sources": s.sources,
+        "terms": s.terms,
+    })
+    .to_string()
+    .into_bytes();
+    leak_u8(payload, out, out_len)
+}
+
 #[cfg(test)]
 mod mem_tests {
     use super::{mem_stem, mem_stem_set};
