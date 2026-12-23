@@ -26,10 +26,61 @@ _VERBS = frozenset(str(v).lower() for v in
                    | set(QUERY_VERBS))
 
 _SEP = re.compile(r"[^a-z0-9]+")
+#: Identifier word boundaries: ``getWeather`` is two words, ``JSONParser`` is
+#: ``JSON`` + ``Parser``.  Tool and argument names come from many ecosystems
+#: (BFCL alone mixes camelCase, snake_case and dotted names), and a request is
+#: written in words: without this split, ``getWeather`` can never match the
+#: request's "get the weather".
+_CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
 
 def name_tokens(name):
-    return [t for t in _SEP.split(str(name or "").lower()) if t]
+    """The words of one identifier: separators and camelCase both split.
+
+    ``getWeather`` -> ``["get", "weather"]``; ``JSONParser`` ->
+    ``["json", "parser"]``; ``año_vehiculo`` -> ``["a", "o", "vehiculo"]``
+    (non-ASCII letters are separators, the same rule as before).
+    """
+    text = _CAMEL.sub("_", str(name or ""))
+    return [t for t in _SEP.split(text.lower()) if t]
+
+
+def _fold(token):
+    """A light plural fold, or the token itself when no rule applies.
+
+    Requests inflect nouns ("search the cities") while schemas often name
+    them in the singular.  Only forms with a reliable rule are folded, and a
+    word ending in ``ss``/``us``/``is`` is left alone (``class``, ``status``,
+    ``analysis`` are not plurals).
+    """
+    tok = str(token or "")
+    if len(tok) < 4 or tok.endswith(("ss", "us", "is")):
+        return tok
+    if tok.endswith("ies"):
+        return tok[:-3] + "y"
+    if tok.endswith("es") and tok[-3] in "sxzh":
+        return tok[:-2]
+    if tok.endswith("s"):
+        return tok[:-1]
+    return tok
+
+
+def match_tokens(text):
+    """Tokens for evidence matching: the words plus their plural folds.
+
+    Both spellings are kept, so a fold can only add a way for two texts to
+    match - it never removes the exact one.  Used for the shortlist's evidence
+    fields and for the request, never for the canonical name phrase (which has
+    to stay exact to earn the phrase bonus).
+    """
+    out = []
+    for token in name_tokens(text):
+        if token not in out:
+            out.append(token)
+        folded = _fold(token)
+        if folded != token and folded not in out:
+            out.append(folded)
+    return out
 
 
 def compile_schema(spec, description_chars=0):
@@ -173,34 +224,34 @@ def _evidence_fields(spec):
     name = str(fn.get("name") or "")
     name_words = set()
     for alias in alias_candidates(name):
-        name_words |= set(name_tokens(alias))
+        name_words |= set(match_tokens(alias))
     params = fn.get("parameters") or {}
     props = params.get("properties") or {}
     param_words, param_desc, enum, examples = set(), set(), set(), set()
     for pname, meta in props.items():
-        param_words |= set(name_tokens(pname))
+        param_words |= set(match_tokens(pname))
         if isinstance(meta, dict):
-            param_desc |= set(name_tokens(meta.get("description")))
+            param_desc |= set(match_tokens(meta.get("description")))
             for value in meta.get("enum") or []:
-                enum |= set(name_tokens(value))
+                enum |= set(match_tokens(value))
             for value in meta.get("examples") or []:
-                examples |= set(name_tokens(value))
+                examples |= set(match_tokens(value))
     for source in (fn.get("examples") or [], params.get("examples") or []):
         for value in source:
-            examples |= set(name_tokens(value))
+            examples |= set(match_tokens(value))
     # registry-spec shape: fields name -> "type@anchor", field_meta the
     # original JSON Schema descriptions and enums
     for pname in (fn.get("fields") or {}):
         if not str(pname).startswith("_"):
-            param_words |= set(name_tokens(pname))
+            param_words |= set(match_tokens(pname))
     for meta in (fn.get("field_meta") or {}).values():
         if isinstance(meta, dict):
-            param_desc |= set(name_tokens(meta.get("description")))
+            param_desc |= set(match_tokens(meta.get("description")))
             for value in meta.get("enum") or []:
-                enum |= set(name_tokens(value))
+                enum |= set(match_tokens(value))
     fields = {
         "name": name_words,
-        "desc": set(name_tokens(fn.get("description"))),
+        "desc": set(match_tokens(fn.get("description"))),
         "params": param_words,
         "pdesc": param_desc,
         "enum": enum,
@@ -318,7 +369,7 @@ def _shortlist_arrays(items, text):
         fields.append([ids(sorted(evidence[f])) for f in _EVIDENCE_FIELDS])
         covers.append(ids([w for w in name_tokens(name) if len(w) >= 3]))
         phrases.append(ids(list(phrase)))
-    return fields, covers, phrases, ids(name_tokens(text))
+    return fields, covers, phrases, ids(match_tokens(text))
 
 
 def _rust_shortlist_scores(fields, covers, phrases, q_ids):
