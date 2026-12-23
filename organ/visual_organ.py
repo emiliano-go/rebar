@@ -136,12 +136,19 @@ def analyze_image(
     ctl: Any = None,
     cq_backend: Any = None,
     user: str = "default",
+    head: Any = None,
 ) -> Dict[str, Any]:
-    """Full grounded visual organ analysis pipeline for one image."""
+    """Full grounded visual organ analysis pipeline for one image.
+
+    ``head`` is an optional trained small head (see ``organ.visual_head``)
+    that replaces the zero-shot classifier when ``REBAR_VISION_HEAD`` is on
+    and its class order matches ``labels``.
+    """
     t0 = time.perf_counter()
     image = load_image_input(source)
     ocr = extract_ocr(image, lang=lang, user=user)
-    classification = classify_image(image, ocr, labels=labels, cq_backend=cq_backend)
+    classification = classify_image(image, ocr, labels=labels,
+                                    cq_backend=cq_backend, head=head)
     embedding_vec: Optional[List[float]] = None
     embedding_backend = "structural_64d"
     if include_embedding:

@@ -29,6 +29,7 @@ pub mod segment;
 pub mod shortlist;
 pub mod sparse;
 pub mod token;
+pub mod vision;
 
 pub use token::{extract_dates, stem, tokenize, tokenize_case};
 
