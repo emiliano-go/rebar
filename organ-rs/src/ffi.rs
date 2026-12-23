@@ -236,3 +236,154 @@ pub unsafe extern "C" fn rb_anchor_scan(
     }
     leak_u32(pairs, out_pairs, out_len)
 }
+
+/// The personal-memory reader's stem rule, byte-for-byte
+/// `memory_evidence._stem`: strip one of ing/ed/es/s when the word is longer
+/// than the suffix plus two, then keep at most five characters.
+fn mem_stem(w: &str) -> &str {
+    let mut w = w;
+    for suf in ["ing", "ed", "es", "s"] {
+        if w.len() > suf.len() + 2 && w.ends_with(suf) {
+            w = &w[..w.len() - suf.len()];
+            break;
+        }
+    }
+    &w[..w.len().min(5)]
+}
+
+/// Distinct stems of one text, in first-appearance order.
+///
+/// The token rule is `re.findall(r"[a-z0-9]+", text.lower())`, so the text is
+/// lowered with full Unicode case mapping and only ASCII letters and digits
+/// are kept; everything else is a boundary.
+fn mem_stem_set(text: &str, out: &mut Vec<String>) {
+    out.clear();
+    let mut cur = String::new();
+    let mut flush = |cur: &mut String, out: &mut Vec<String>| {
+        if cur.is_empty() {
+            return;
+        }
+        let st = mem_stem(cur);
+        if !out.iter().any(|s| s == st) {
+            out.push(st.to_string());
+        }
+        cur.clear();
+    };
+    for c in text.chars() {
+        for lc in c.to_lowercase() {
+            if lc.is_ascii_lowercase() || lc.is_ascii_digit() {
+                cur.push(lc);
+            } else {
+                flush(&mut cur, out);
+            }
+        }
+    }
+    flush(&mut cur, out);
+}
+
+/// Batched per-sentence stems for the personal-memory reader.
+///
+/// `_idf` and `rank_evidence` rebuild `{_stem(t) for t in _toks(sent)}` for
+/// every sentence of the archive on every question, which measured as 96% of
+/// all `_stem` calls and the top entry of the memory profile. One call here
+/// replaces all of them: `text_blob` is the UTF-8 concatenation of the
+/// sentences and `text_off` its `n_texts + 1` byte offsets.
+///
+/// Returns the interned stem vocabulary as UTF-32 codepoints (`out_vocab`,
+/// `out_vocab_n`) with `out_vocab_off` (`n + 1` entries), and per text the
+/// vocabulary indices of its distinct stems (`out_idx`, `out_idx_len`) with
+/// `out_idx_off` (`n_texts + 1` entries). All four buffers are released with
+/// `rb_free_u32`; the two offset arrays pass their own length.
+#[no_mangle]
+pub unsafe extern "C" fn rb_mem_stem_sets_many(
+    text_blob: *const u8,
+    text_blob_len: usize,
+    text_off: *const u32,
+    n_texts: usize,
+    out_vocab: *mut *mut u32,
+    out_vocab_off: *mut *mut u32,
+    out_vocab_n: *mut usize,
+    out_idx: *mut *mut u32,
+    out_idx_off: *mut *mut u32,
+    out_idx_len: *mut usize,
+) -> i32 {
+    if text_blob.is_null() || text_off.is_null() || out_vocab.is_null()
+        || out_vocab_off.is_null() || out_vocab_n.is_null() || out_idx.is_null()
+        || out_idx_off.is_null() || out_idx_len.is_null()
+    {
+        return -1;
+    }
+    let blob = unsafe { std::slice::from_raw_parts(text_blob, text_blob_len) };
+    let Ok(blob) = std::str::from_utf8(blob) else { return -2 };
+    let offs = unsafe { std::slice::from_raw_parts(text_off, n_texts + 1) };
+    let mut prev = 0u32;
+    for (i, &o) in offs.iter().enumerate() {
+        if (i == 0 && o != 0) || o < prev || o as usize > blob.len() {
+            return -3;
+        }
+        prev = o;
+    }
+    let mut vocab: HashMap<String, u32> = HashMap::new();
+    let mut vocab_cp: Vec<u32> = Vec::new();
+    let mut vocab_off: Vec<u32> = vec![0];
+    let mut idx: Vec<u32> = Vec::new();
+    let mut idx_off: Vec<u32> = vec![0];
+    let mut stems: Vec<String> = Vec::new();
+    for w in offs.windows(2) {
+        let text = &blob[w[0] as usize..w[1] as usize];
+        mem_stem_set(text, &mut stems);
+        for st in &stems {
+            let next = vocab.len() as u32;
+            let id = *vocab.entry(st.clone()).or_insert(next);
+            if id == next {
+                for c in st.chars() {
+                    vocab_cp.push(c as u32);
+                }
+                vocab_off.push(vocab_cp.len() as u32);
+            }
+            idx.push(id);
+        }
+        idx_off.push(idx.len() as u32);
+    }
+    let n_vocab = vocab.len();
+    let r1 = leak_u32(vocab_cp, out_vocab, out_vocab_n);
+    let _ = leak_u32_n(vocab_off, out_vocab_off);
+    let r2 = leak_u32(idx, out_idx, out_idx_len);
+    let _ = leak_u32_n(idx_off, out_idx_off);
+    if r1 != 0 { r1 } else { r2 }
+}
+
+#[cfg(test)]
+mod mem_tests {
+    use super::{mem_stem, mem_stem_set};
+
+    fn stems(text: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        mem_stem_set(text, &mut out);
+        out
+    }
+
+    #[test]
+    fn stem_rule_matches_the_python_reference() {
+        // _stem: one suffix, then a five-character prefix.
+        assert_eq!(mem_stem("completed"), "compl");
+        assert_eq!(mem_stem("complete"), "compl");
+        assert_eq!(mem_stem("degrees"), "degre");
+        assert_eq!(mem_stem("degree"), "degre");
+        assert_eq!(mem_stem("visiting"), "visit");
+        assert_eq!(mem_stem("is"), "is");
+        // the suffix order is ing, ed, es, s: "bikes" loses "es", not "s"
+        assert_eq!(mem_stem("bikes"), "bik");
+    }
+
+    #[test]
+    fn token_rule_is_ascii_alnum_over_the_lowered_text() {
+        assert_eq!(stems("I completed degrees in Business Administration."),
+                   ["i", "compl", "degre", "in", "busin", "admin"]);
+        // non-ASCII letters are boundaries after lowering, as in [a-z0-9]+
+        assert_eq!(stems("café Riga"), ["caf", "riga"]);
+        // dedup keeps first-appearance order
+        assert_eq!(stems("bikes bike biking"), ["bik", "bike"]);
+        assert_eq!(stems(""), Vec::<String>::new());
+    }
+}
