@@ -33,6 +33,18 @@ import os
 import re
 import sys
 
+
+def _note(name, **fields):
+    """Record an optional component's activation; never raise."""
+    try:
+        from ..component_trace import note
+    except ImportError:
+        try:
+            from component_trace import note
+        except ImportError:
+            return
+    note(name, **fields)
+
 try:
     from .consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
                                  _answer_diagram, _answer_doc, _answer_expire,
@@ -360,7 +372,9 @@ def _abstain_checked(q, ctx, result):
     organ.debug_dump("answer", {"q": q, "answer": value, "status": status,
                                 "decision": decision.trace()})
     if decision.veto:
+        _note("abstain_organ", veto=True, reason=str(decision.reason)[:120])
         return ("abstain", "abstention organ: %s" % decision.reason, None)
+    _note("abstain_organ", veto=False)
     return result
 
 
@@ -389,11 +403,13 @@ def answer(q, L, ctx, depth=False):
             from . import multiview as _mv
         except ImportError:  # flat import path (the server imports this module
             import multiview as _mv  # as a top-level module)
+        _before = base
         base = _mv.maybe_answer(q, L, ctx, base, depth=depth)
+        _note("multiview", changed=base != _before)
     except Exception:
         pass
     res = _abstain_checked(q, ctx, _event_checked(q, ctx, base))
-    return _controlled(q, L, ctx, _realized(q, res))
+    return _pcg_shadow(q, _controlled(q, L, ctx, _realized(q, res)))
 
 
 def _chain_override(q, ctx, result):
@@ -436,6 +452,7 @@ def _chain_override(q, ctx, result):
                          % (len(spans), len(text), got))
     if not got or not _rc.entity_like(got[0]):
         return result
+    _note("relation_chain", value=str(got[0])[:80])
     return ("answer", got[0], (got[1], ""))
 
 
@@ -485,9 +502,52 @@ def _controlled(q, L, ctx, res):
         retry = None
         if res[0] != "answer":
             retry = lambda: _retry_reading(q, L, ctx)
-        return _C.control_answer(q, ctx, res, retry=retry)
+        out = _C.control_answer(q, ctx, res, retry=retry)
+        _note("step_controller", changed=out != res)
+        return out
     except Exception:
         return res
+
+
+def _pcg_shadow(q, result):
+    """Run the pointer-copy generative head beside the answer, or apply it.
+
+    Opt-in (REBAR_PCG_SHADOW=1). The head realizes a verified span into a
+    grounded sentence; in shadow mode (the default) its output is recorded on
+    the component trace and the deterministic answer is kept, because
+    replacing every extractive answer with generated text is a different
+    system. REBAR_PCG_APPLY=1 applies the realization when the head returns
+    one.
+    """
+    if os.environ.get("REBAR_PCG_SHADOW", "0") != "1":
+        return result
+    if not isinstance(result, tuple) or len(result) < 2 \
+            or result[0] != "answer":
+        return result
+    try:
+        try:
+            from ..pointer_copy_runtime import (pointer_copy_status,
+                                                realize_with_pointer_copy)
+        except ImportError:
+            from pointer_copy_runtime import (pointer_copy_status,
+                                              realize_with_pointer_copy)
+        status = pointer_copy_status()
+        if not status.get("ready"):
+            _note("pcg", outcome="unavailable",
+                  why=str(status.get("backend") or "not ready")[:80])
+            return result
+        span = result[2] if len(result) > 2 else None
+        text = (span[0] if isinstance(span, tuple) and span
+                else str(span or ""))
+        got = realize_with_pointer_copy(str(q), str(result[1]), str(text))
+        _note("pcg", outcome="ran" if got else "none",
+              realized=str(got)[:160] if got else "")
+        if got and os.environ.get("REBAR_PCG_APPLY", "0") == "1":
+            return (result[0], got) + tuple(result[2:])
+        return result
+    except Exception as e:
+        _note("pcg", outcome="error", error=str(e)[:200])
+        return result
 
 
 _RETRY_FILL = re.compile(
@@ -589,6 +649,8 @@ def _select(q, ctx, result):
                         primary_detail={"date": _span_date(ctx, span)})
     chosen = _as.choose(q, cands) if _as.mode() == "on" else None
     _as.record(q, cands, chosen)
+    _note("selector", mode=_as.mode(), candidates=len(cands),
+          chosen=bool(chosen))
     if chosen is None:
         return result
     return (result[0], chosen.value, span)
