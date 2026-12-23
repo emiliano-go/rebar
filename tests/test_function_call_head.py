@@ -17,6 +17,34 @@ class FakeBackend:
         return v.tolist()
 
 
+class UnavailableBackend:
+    """A backend whose model or library is missing, like a fresh checkout."""
+
+    def embed_tool_text(self, text, prefix_id=0):
+        raise RuntimeError("CQ backend unavailable")
+
+
+class ZeroBackend:
+    """A backend that loads but produces no signal."""
+
+    def embed_tool_text(self, text, prefix_id=0):
+        return [0.0, 0.0, 0.0, 0.0]
+
+
+SPECS = {
+    "get_weather": {
+        "name": "get_weather",
+        "description": "weather forecast",
+        "parameters": {"properties": {"city": {"type": "string"}}},
+    },
+    "find_flight": {
+        "name": "find_flight",
+        "description": "flight search",
+        "parameters": {"properties": {"city": {"type": "string"}}},
+    },
+}
+
+
 class FunctionCallHeadTest(unittest.TestCase):
     def test_rank_and_shortlist(self):
         head = SchemaFunctionCallHead(backend=FakeBackend())
@@ -50,12 +78,34 @@ class FunctionCallHeadTest(unittest.TestCase):
             "name": "x",
             "description": "desc",
             "parameters": {
-                "properties": {"city": {"type": "string"}, "n": {"type": "integer", "enum": [1, 2]}},
+                "properties": {"city": {"type": "string",
+                                        "description": "where to look"},
+                               "n": {"type": "integer", "enum": [1, 2]}},
                 "required": ["city"],
             },
         })
         self.assertIn("city:string*", text)
         self.assertIn("n:integer[1|2]", text)
+        self.assertIn("where to look", text)
+
+    def test_missing_backend_still_ranks_every_tool(self):
+        head = SchemaFunctionCallHead(backend=UnavailableBackend())
+        ranked = head.rank("weather tomorrow", SPECS)
+        self.assertEqual({name for name, _score in ranked}, set(SPECS))
+        self.assertEqual(ranked[0][0], "get_weather")
+        self.assertEqual(len(head.shortlist("flight to Rome", SPECS, 1)), 1)
+        self.assertEqual(head.shortlist("flight to Rome", SPECS, 1),
+                         ["find_flight"])
+
+    def test_zero_embedding_falls_back_to_lexical(self):
+        head = SchemaFunctionCallHead(backend=ZeroBackend())
+        ranked = head.rank("weather tomorrow", SPECS)
+        self.assertEqual(ranked[0][0], "get_weather")
+        self.assertTrue(all(score >= 0.0 for _name, score in ranked))
+
+    def test_empty_catalogue_is_the_only_empty_ranking(self):
+        head = SchemaFunctionCallHead(backend=UnavailableBackend())
+        self.assertEqual(head.rank("anything", {}), [])
 
     def test_argument_head_prefers_typed_anchored_candidate(self):
         from organ.function_call_head import SchemaArgumentHead
