@@ -31,6 +31,7 @@ and content transfer, not phrasing independence.
 
 import os
 import re
+import sys
 
 try:
     from .consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
@@ -377,6 +378,7 @@ def answer(q, L, ctx, depth=False):
     abstention is kept otherwise, so a refusal still says why.
     """
     base = canonical_result(_answer(q, L, ctx, depth))
+    base = _chain_override(q, ctx, base)
     # Multi-view generation (opt-in, REBAR_MULTIVIEW=1): the same evidence
     # package is read by several independent views, their values are pooled
     # and verified, and one is selected under a demand-typed gate.  It is a
@@ -392,6 +394,49 @@ def answer(q, L, ctx, depth=False):
         pass
     res = _abstain_checked(q, ctx, _event_checked(q, ctx, base))
     return _controlled(q, L, ctx, _realized(q, res))
+
+
+def _chain_override(q, ctx, result):
+    """Follow a relation chain over the whole archive before settling.
+
+    A multi-hop question ("the spouse of the author of X") is answered by the
+    ordinary reader from one retrieved sentence - the first hop - because a
+    single span establishes one relation. The chain resolver walks the hops
+    over the archive text, always taking the latest statement of a relation,
+    and its value replaces the answer only when every hop resolved and the
+    value reads like an entity. On a question without a chain it does nothing.
+    """
+    if not isinstance(ctx, dict):
+        return result
+    try:
+        from . import relation_chain as _rc
+    except ImportError:
+        import relation_chain as _rc
+    if not _rc.enabled():
+        return result
+    doc = ctx.get("doc")
+    if doc is not None:
+        # The whole archive, not the retrieved window: a chain hop must see a
+        # later statement even when retrieval did not rank it.
+        text = (doc.decode("latin-1") if hasattr(doc, "decode")
+                else str(doc))
+        spans = [text]
+    else:
+        try:
+            from .consumer_aggregate import archive_spans as _archive_spans
+        except ImportError:
+            from consumer_aggregate import archive_spans as _archive_spans
+        spans = _archive_spans(ctx)
+        if not spans:
+            return result
+        text = "\n".join(str(t) for t, _f in spans)
+    got = _rc.chain_answer_with_source(q, text)
+    if os.environ.get("REBAR_CHAIN_DEBUG"):
+        sys.stderr.write("chain: spans=%d text=%d got=%r\n"
+                         % (len(spans), len(text), got))
+    if not got or not _rc.entity_like(got[0]):
+        return result
+    return ("answer", got[0], (got[1], ""))
 
 
 def _realized(q, result):

@@ -219,8 +219,42 @@ class RouteMixin:
             "route_dominant": dominant,
         }
         return got
+
+    def _chain_gate(self, text):
+        """Hand a relation-chain question to the docs lane.
+
+        "The spouse of the author of X" is answered by several statements,
+        not by one record, and no record store owns it: when nothing routed
+        the turn, the archive is the only place the hops can be read. The
+        docs lane applies its own access policy and returns None when it has
+        no grounded answer, so the refusal survives instead of being papered
+        over.
+        """
+        if not (self.docs is not None
+                or os.path.exists(self._docs_manifest_path())):
+            return None
+        try:
+            from organ.consumer.relation_chain import chain_shape
+        except Exception:
+            try:
+                from relation_chain import chain_shape
+            except Exception:
+                return None
+        if not chain_shape(text):
+            return None
+        try:
+            got = self._docs_answer(text)
+        except Exception:
+            return None
+        if os.environ.get("REBAR_CHAIN_DEBUG"):
+            import sys as _sys
+            _sys.stderr.write("chain_gate: %r\n" % (got,))
+        if not memory_gate.acceptable_answer(got):
+            return None
+        return got
+
     def _classify_action(self, text, low, tool, t, declared, _stmt,
-                        _keyword_route_tool):
+                         _keyword_route_tool):
         """Action from CRUD verbs, tool verbs, statements and relevance."""
         if any(low.startswith(v) for v in QUERY_VERBS) \
                 and "query" in t["actions"]:
@@ -536,6 +570,9 @@ class RouteMixin:
                 # read of the archive. It is a refusal-only handoff - a tool
                 # that matched never reaches this line.
                 da = self._memory_gate(text, outcome="no_tool")
+                if da is not None:
+                    return da
+                da = self._chain_gate(text)
                 if da is not None:
                     return da
                 if self._docs_failure_pending():
