@@ -306,7 +306,8 @@ def make_encode_batch(
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", nargs="+", required=True)
-    ap.add_argument("--out", default="/data/agent-work/tmp/schema_call_head.pt")
+    ap.add_argument("--out", default=str(
+        ROOT / "models" / "schema_call_decoder" / "schema_call_head.pt"))
     ap.add_argument("--init", default=str(BASE_HEAD))
     ap.add_argument("--epochs", type=int, default=6)
     ap.add_argument("--batch", type=int, default=8)
