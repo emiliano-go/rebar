@@ -535,6 +535,20 @@ _REQUEST_BREAK = re.compile(
     r"what|the|give|show|list|play|fetch|check)\b)",
     re.I)
 
+#: A new sentence that opens a request of its own.  The sentence end alone is
+#: not enough ("e.g. San Diego" is abbreviated prose), so the next word must
+#: be a request opener: a verb of the calling vocabulary, a wh-word, or a
+#: pronoun that starts one ("I need to ...", "Can you ...").
+_REQUEST_OPENERS = (
+    r"and|also|then|next|now|but|find|calculate|compute|get|determine|what|"
+    r"how|give|show|list|play|fetch|check|predict|build|book|buy|suggest|"
+    r"convert|make|do|repeat|please|can|could|i|for|using|tell|generate|"
+    r"perform|identify|retrieve|analyze|plot|solve|estimate|measure|return|"
+    r"obtain|search|look|create|add|update|delete|send|schedule|reserve|"
+    r"order|track|compare|summarize|recommend|explain")
+_SENTENCE_BREAK = re.compile(
+    r"(?<=[.!?])\s+(?=(?:%s)\b)" % _REQUEST_OPENERS, re.I)
+
 
 #: Conjunctions that may separate two requests.  Weak on purpose: a piece is
 #: only split off when it has name evidence for a different function than the
@@ -612,7 +626,7 @@ def _weak_split(piece, specs):
     return groups
 
 
-def request_clauses(query, specs):
+def request_clauses(query, specs, sentences=False):
     """Sub-requests of one turn that offers several functions.
 
     A multi-function instance often asks two things in one sentence ("area
@@ -625,7 +639,9 @@ def request_clauses(query, specs):
     """
     if len(specs) < 2:
         return [query]
-    pieces = [p.strip(" ,") for p in _REQUEST_BREAK.split(query)
+    splitter = (_REQUEST_BREAK if not sentences else re.compile(
+        "%s|%s" % (_REQUEST_BREAK.pattern, _SENTENCE_BREAK.pattern), re.I))
+    pieces = [p.strip(" ,") for p in splitter.split(query)
               if p and p.strip(" ,")]
     out = []
     for piece in pieces:
@@ -732,7 +748,8 @@ def _dedupe_calls(calls):
     return out
 
 
-def planned_calls(ctl, query, specs, pair=True):
+def planned_calls(ctl, query, specs, pair=True, rebuild_sets=False,
+                  sentences=False):
     """Every call one request states, in order, with continuation sets.
 
     Each clause of the request is handled once; a clause that states a
@@ -744,7 +761,7 @@ def planned_calls(ctl, query, specs, pair=True):
     """
     from core_py.call_plan import pair_call_sets, repeat_call
     calls = []
-    for clause in request_clauses(query, specs):
+    for clause in request_clauses(query, specs, sentences=sentences):
         start = len(calls)
         part = (_respectively(clause, specs) if pair else []) \
             or calls_from_result(ctl.handle(clause), specs)
@@ -796,8 +813,74 @@ def planned_calls(ctl, query, specs, pair=True):
         if pair:
             if len(calls) == start:
                 calls.extend(_numeric_fill(clause, specs))
-            calls[start:] = pair_call_sets(calls[start:], clause)
+            part_calls = calls[start:]
+            names = list(dict.fromkeys(n for call in part_calls for n in call))
+            if len(names) > 1:
+                # one function's figures never re-pair another's: a clause
+                # that states two calls pairs each call set on its own.
+                paired = []
+                for name in names:
+                    paired.extend(pair_call_sets(
+                        [call for call in part_calls if name in call], clause))
+                calls[start:] = paired
+            else:
+                calls[start:] = pair_call_sets(part_calls, clause)
+        if rebuild_sets:
+            calls[start:] = _rebuild_parallel_calls(calls[start:], clause,
+                                                    specs)
     return _dedupe_calls(calls)
+
+
+def _rebuild_parallel_calls(calls, query, specs):
+    """Re-pair each function's records from the values the sentence states.
+
+    A parallel request states one call several times: the function and its
+    arguments are fixed, the values vary per set.  The engine's records are
+    grouped per function and handed to the pure rebuild, which reads each
+    argument's stated list from its own evidence and zips them back into
+    tuples.  Typed spans (a city is a city, an amount is money) keep one
+    argument's values out of another's list.
+    """
+    from core_py.call_plan import rebuild_call_sets
+    if not calls:
+        return calls
+    try:
+        from core_py.extraction_bind import typed_candidates
+        typed = typed_candidates(query)
+    except Exception:
+        typed = []
+    grouped, order = {}, []
+    for call in calls:
+        (name, _args), = call.items()
+        if name not in grouped:
+            grouped[name] = []
+            order.append(name)
+        grouped[name].append(call)
+    out = []
+    for name in order:
+        group = grouped[name]
+        spec, arg_map, _dropped = _spec_entry(specs.get(name))
+        params = spec.get("parameters") or {}
+        props = params.get("properties") or {}
+        required = [str(x) for x in (params.get("required") or ())]
+        fields = [arg for arg in props
+                  if arg in required
+                  or any(arg in args for call in group
+                         for args in call.values())]
+        meta, types, enums = {}, {}, {}
+        for arg in fields:
+            decl = props.get(arg) or {}
+            desc = str(decl.get("description") or "")
+            own = (spec.get("field_meta") or {}).get(arg_map.get(arg, arg))
+            if isinstance(own, dict) and own.get("description"):
+                desc = own["description"] + " " + desc
+            meta[arg] = desc
+            types[arg] = str(decl.get("type") or "")
+            if decl.get("enum"):
+                enums[arg] = list(decl["enum"])
+        out.extend(rebuild_call_sets(group, query, fields, typed=typed,
+                                     meta=meta, types=types, enums=enums))
+    return out
 
 
 def _call_spec(call, specs):
@@ -1708,7 +1791,9 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 if planned is None:
                     planned = planned_calls(
                         ctl, query, specs,
-                        pair=("parallel" in category))
+                        pair=("parallel" in category),
+                        rebuild_sets=("parallel" in category),
+                        sentences=("parallel" in category))
                 raw_calls = planned
                 if not _call_count_policy(
                         category, query, raw_calls)["collapse"] \
