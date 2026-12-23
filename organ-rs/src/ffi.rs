@@ -39,6 +39,17 @@ fn leak_u32(v: Vec<u32>, out_buf: *mut *mut u32, out_len: *mut usize) -> i32 {
     0
 }
 
+/// Release a byte buffer returned by the chart-geometry entry points.
+#[no_mangle]
+pub unsafe extern "C" fn rb_free_u8(ptr: *mut u8, len: usize) {
+    if ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(std::slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
     if ptr.is_null() {

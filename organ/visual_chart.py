@@ -227,8 +227,22 @@ def _fmt(val: float, like: Optional[ChartPoint] = None) -> str:
     return f"{val:.4f}".rstrip("0").rstrip(".")
 
 
-def answer_chart(ocr: OcrResult, question: str) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
-    """(answer, reason, citations) for a chart question, or None."""
+def answer_chart(ocr: OcrResult, question: str,
+                 image: Optional[Any] = None) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
+    """(answer, reason, citations) for a chart question, or None.
+
+    When ``image`` is given and the chart-geometry flag is on, the Rust
+    geometry reader gets the first try; text pairing stays the fallback.
+    """
+    if image is not None:
+        try:
+            from organ.visual_chart_geom import answer_chart_geometry
+
+            hit = answer_chart_geometry(image, ocr, question)
+            if hit:
+                return hit
+        except Exception:
+            pass
     points = extract_points(ocr)
     if not re.search(r"\b(?:year|date|when)\b", question, re.I):
         points = [p for p in points if not p.is_year]
