@@ -19,6 +19,10 @@ Tools:
       Remove a tool definition. Records and journals stay on disk.
   rebar_list_tools()
       The registered tools with their keywords and nouns.
+  rebar_subagents(operation, ...)
+      Bounded subagent orchestration: decompose a request into crates,
+      run Rebar workers in isolated worktrees, verify and integrate.
+      Never pushes and never allows overlapping path leases.
 
 Environment:
   REBAR_TOTEM=1            mirror facts into dsh-totem (default: on here)
@@ -256,6 +260,95 @@ TOOLS = [
         },
         "annotations": {"readOnlyHint": False, "destructiveHint": False,
                         "idempotentHint": True, "openWorldHint": False},
+    },
+    {
+        "name": "rebar_subagents",
+        "description": (
+            "Orchestrate bounded Rebar subagents. Turns a request (plus "
+            "target paths or explicit subtasks) into a plan of crates with "
+            "disjoint path leases, runs at most max_concurrency Rebar "
+            "workers in isolated git worktrees, verifies every candidate, "
+            "and integrates passing commits into a separate worktree with "
+            "provenance. operation=plan only writes the run directory; run "
+            "executes (merge=true integrates when every crate passed); "
+            "status, merge and cleanup act on an existing run. It never "
+            "allows overlapping leases and never pushes or touches the "
+            "source checkout."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "operation": {
+                    "type": "string",
+                    "enum": ["plan", "run", "status", "merge", "cleanup"],
+                    "default": "run"},
+                "request": {
+                    "type": "string",
+                    "description": "What the subagents should accomplish"},
+                "repo": {
+                    "type": "string",
+                    "description": "Absolute path to a git checkout"},
+                "targets": {
+                    "type": "array", "items": {"type": "string"},
+                    "description": "Paths the work may touch; grouped by "
+                                   "top-level tree into lease-disjoint "
+                                   "tasks"},
+                "subtasks": {
+                    "type": "array", "items": {"type": "object"},
+                    "description": "Explicit tasks: goal, allowed_paths (or "
+                                   "paths), optional kind, verify, budget, "
+                                   "forbidden_paths, id_hint"},
+                "verify": {
+                    "type": "array", "items": {"type": "object"},
+                    "description": "Default checks {name, argv, timeout_s} "
+                                   "for tasks without their own; the "
+                                   "baseline check is used when none"},
+                "integration_verify": {
+                    "type": "array", "items": {"type": "object"},
+                    "description": "Checks re-run after each cherry-pick; a "
+                                   "failure rolls that pick back"},
+                "limits": {
+                    "type": "object",
+                    "description": "Crate limits (max_crates, "
+                                   "max_concurrency, max_seconds, "
+                                   "max_files, max_diff_lines, "
+                                   "max_output_bytes, max_failures)"},
+                "worker": {
+                    "type": "object",
+                    "properties": {
+                        "backend": {"type": "string",
+                                    "enum": ["rebar-http"],
+                                    "default": "rebar-http"},
+                        "endpoint": {"type": "string"},
+                        "model": {"type": "string"},
+                        "api_key_env": {"type": "string",
+                                        "default": "REBAR_API_KEY"},
+                        "timeout_s": {"type": "integer"},
+                    },
+                    "description": "How to run a worker; defaults to the "
+                                   "Rebar HTTP worker at the configured "
+                                   "endpoint"},
+                "base": {"type": "string",
+                         "description": "Git ref to branch from (default "
+                                        "HEAD)"},
+                "root": {"type": "string",
+                         "description": "Crate root outside any checkout"},
+                "merge": {"type": "boolean", "default": True,
+                          "description": "Integrate passing crates after a "
+                                         "successful run"},
+                "max_concurrency": {"type": "integer", "minimum": 1,
+                                    "maximum": 8},
+                "run": {"type": "string",
+                        "description": "Run directory for status/merge/"
+                                       "cleanup"},
+                "partial": {"type": "boolean", "default": False},
+                "remove_failed": {"type": "boolean", "default": False},
+                "integration": {"type": "boolean", "default": False},
+                "force": {"type": "boolean", "default": False},
+                "delete_refs": {"type": "boolean", "default": False},
+            },
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True,
+                        "idempotentHint": False, "openWorldHint": False},
     },
 ]
 
@@ -498,6 +591,94 @@ def call_rebar_test_code(args):
     return payload
 
 
+def _subagent_worker(raw):
+    """A bounded worker spec from the MCP surface.
+
+    The surface exposes the Rebar HTTP worker, not an arbitrary argv: a tool
+    that a model can call must not become a general command executor. An
+    operator who wants another backend sets REBAR_SUBAGENT_ALLOW_COMMAND=1
+    and passes an explicit argv.
+    """
+    import rebar_subagents as rs
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("worker must be an object")
+    unknown = sorted(set(raw) - {"backend", "endpoint", "model",
+                                 "api_key_env", "timeout_s", "argv"})
+    if unknown:
+        raise ValueError("unknown worker key(s): %s" % ", ".join(unknown))
+    if raw.get("argv") is not None:
+        if not rs.allow_command():
+            raise ValueError(
+                "worker argv is refused on this surface; set %s=1 to allow "
+                "an explicit command" % rs.ALLOW_COMMAND_ENV)
+        return rs.command_worker(raw["argv"], timeout_s=raw.get("timeout_s"))
+    backend = raw.get("backend") or "rebar-http"
+    if backend != "rebar-http":
+        raise ValueError("only the rebar-http worker backend is exposed, "
+                         "got %r" % backend)
+    return rs.rebar_worker(raw.get("endpoint"), raw.get("model"),
+                           raw.get("api_key_env") or "REBAR_API_KEY",
+                           raw.get("timeout_s"))
+
+
+def _subagent_error(exc):
+    return {"isError": True,
+            "content": [{"type": "text", "text": str(exc)}],
+            "structuredContent": {"ok": False, "error": str(exc)}}
+
+
+def call_rebar_subagents(args):
+    import rebar_subagents as rs
+    args = args or {}
+    op = str(args.get("operation") or "run")
+    try:
+        if op in ("plan", "run"):
+            common = dict(
+                request=args.get("request") or "",
+                repo=args.get("repo") or "",
+                targets=args.get("targets"),
+                subtasks=args.get("subtasks"),
+                limits=args.get("limits"),
+                verify=args.get("verify"),
+                integration_verify=args.get("integration_verify"),
+                worker=_subagent_worker(args.get("worker")),
+                base=args.get("base"),
+                root=args.get("root"),
+            )
+            if op == "plan":
+                out = rs.plan_run(**common)
+            else:
+                out = rs.execute(merge=args.get("merge") is not False,
+                                 max_concurrency=args.get("max_concurrency"),
+                                 **common)
+        elif op == "status":
+            out = rs.status(str(args.get("run") or ""))
+        elif op == "merge":
+            out = rs.merge(str(args.get("run") or ""),
+                           partial=bool(args.get("partial")))
+        elif op == "cleanup":
+            out = rs.cleanup(
+                str(args.get("run") or ""),
+                remove_failed=bool(args.get("remove_failed")),
+                integration=bool(args.get("integration")),
+                force=bool(args.get("force")),
+                delete_refs=bool(args.get("delete_refs")))
+        else:
+            raise ValueError("unknown subagent operation %r" % op)
+    except rs.ERRORS as exc:
+        return _subagent_error(exc)
+    except ValueError as exc:
+        return _subagent_error(exc)
+    payload = {"isError": False,
+               "content": [{"type": "text",
+                            "text": json.dumps(out, default=str)}]}
+    if isinstance(out, dict):
+        payload["structuredContent"] = out
+    return payload
+
+
 DISPATCH = {"rebar_handle": call_rebar_handle,
             "rebar_status": call_rebar_status,
             "rebar_reconcile": call_rebar_reconcile,
@@ -505,7 +686,8 @@ DISPATCH = {"rebar_handle": call_rebar_handle,
             "rebar_unregister_tool": call_rebar_unregister_tool,
             "rebar_list_tools": call_rebar_list_tools,
             "rebar_pipeline": call_rebar_pipeline,
-            "rebar_test_code": call_rebar_test_code}
+            "rebar_test_code": call_rebar_test_code,
+            "rebar_subagents": call_rebar_subagents}
 
 
 def _write(payload):
