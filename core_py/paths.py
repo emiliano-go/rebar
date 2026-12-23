@@ -15,6 +15,8 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(HERE)
+#: The checkout root, for callers that resolve a conventional build output.
+REPO_ROOT = _REPO
 
 
 def _mcp_home():
