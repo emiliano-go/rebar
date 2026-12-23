@@ -1054,4 +1054,5 @@ ENV_MEANING = {
     "REBAR_VISION_MODEL": "Path to the local CLIP/SigLIP vision model directory.",
     "REBAR_WEB_RESEARCH_DISABLE_CQ3": "1 disables the ModernBERT CQ3 reranker in web research.",
     "REBAR_WEB_RESEARCH_DISABLE_POINTER_COPY": "1 disables the Pointer-Copy lead generator in web research.",
+    "REBAR_TYPED_BINDER": "1 enables the typed candidate-span argument binder; unset keeps the legacy extraction path.",
 }

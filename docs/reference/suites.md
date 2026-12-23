@@ -91,7 +91,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/correction_phrasing_test.py` | changed since it was recorded: CORRECTION-PHRASING-DONE fails=0 | A correction phrased the way a person corrects is still a correction. |
 | `tool_system/cost_report_test.py` | changed since it was recorded: COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
 | `tool_system/create_required_name_test.py` | not recorded | A required name field is checked after the colon label can fill it. |
-| `tool_system/daily100_bench_test.py` | changed since it was recorded (tool_system/daily100_bench.py, tool_system/web_fetch.py): DAILY100-BENCH-TEST-OK | Gates for the Daily-100 harness, its dataset and its fixtures. |
+| `tool_system/daily100_bench_test.py` | changed since it was recorded: DAILY100-BENCH-TEST-OK | Gates for the Daily-100 harness, its dataset and its fixtures. |
 | `tool_system/dashboard_connections_sec_test.py` | not recorded | The dashboard's MCP connection surface cannot be turned into SSRF. |
 | `tool_system/declaration_test.py` | DECLARATION-DONE | A tool that exists only as a declaration, used in plain words. |
 | `tool_system/declared_dimension_test.py` | changed since it was recorded: DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
@@ -164,6 +164,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/jobs_test.py` | changed since it was recorded: JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
 | `tool_system/join_test.py` | changed since it was recorded: JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
 | `tool_system/kv_prefix_test.py` | not recorded | Shared KV prefix across composed sections (organ/decoder.decode_prompts). |
+| `tool_system/lane_priority_test.py` | not recorded | Lane priority: a clearly shortlisted declared tool beats bash/referents. |
 | `tool_system/language_packs_test.py` | not recorded | Language-pack schema, golden corpus and locale/answer selection gates. |
 | `tool_system/layering_test.py` | changed since it was recorded: LAYERING-OK | Layering gate: imports flow downward only. |
 | `tool_system/learn_cmd_test.py` | changed since it was recorded: 0 gate(s) failed | Code handling: explain-and-format work for arbitrary snippets; no bank. |
@@ -358,6 +359,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/totem_wiring_test.py` | changed since it was recorded: TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
 | `tool_system/trace_schema_test.py` | not recorded | Trace-document regression tests: the user-facing reasoning trace. |
 | `tool_system/trace_test.py` | changed since it was recorded: TRACE-TEST PASS | Decision-trace regression tests. |
+| `tool_system/typed_binder_test.py` | not recorded | Typed candidate-span binder: type-filtered binding with abstention. |
 | `tool_system/ui_aliases_api_test.py` | not recorded | The dashboard's alias panel against a real rebar-api process. |
 | `tool_system/undo_test.py` | changed since it was recorded: UNDO-TEST-DONE: 0 | Bounded undo: one step back over this session's own last mutation. |
 | `tool_system/unicode_span_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): UNICODE-SPAN-OK | Unicode/byte-offset safety through the Rust binder (rb_bind_arguments). |
@@ -452,7 +454,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-437 files: 22 clean, 0 not clean, 0 skipped, 190 changed since recorded, 165 never recorded, 60 recorded by the sibling package.
+439 files: 22 clean, 0 not clean, 0 skipped, 190 changed since recorded, 167 never recorded, 60 recorded by the sibling package.
 
 4 of the 22 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
