@@ -14,6 +14,7 @@ BFCL evaluation rows are excluded by function identity through
 from __future__ import annotations
 
 import json
+import random
 import re
 from pathlib import Path
 from typing import Any, Iterable
@@ -132,6 +133,28 @@ def shortlist_functions(
     return [by_name[name] for name in keep if name in by_name]
 
 
+def shortlist_rows(
+    rows: Iterable[dict],
+    selector=None,
+    k: int = 8,
+    force_gold: bool = True,
+) -> list[dict]:
+    """Restrict every row's catalogue; drop rows whose calls all fall out."""
+    out = []
+    for row in rows:
+        functions = row["functions"]
+        calls = row["calls"]
+        short = shortlist_functions(row["query"], functions, calls,
+                                    selector=selector, k=k,
+                                    force_gold=force_gold)
+        names = {str(fn["name"]) for fn in short}
+        kept = [call for call in calls if call["name"] in names]
+        if calls and not kept:
+            continue
+        out.append({"query": row["query"], "functions": short, "calls": kept})
+    return out
+
+
 def load_mt_rows(
     paths: Iterable[str | Path],
     selector=None,
@@ -178,15 +201,109 @@ def load_mt_rows(
                     stats["eval_overlap"] += 1
                     continue
                 query = normalise_query(row.get("query") or "")
-                short = shortlist_functions(query, functions, calls,
-                                            selector=selector, k=k,
-                                            force_gold=force_gold)
-                kept = [c for c in calls
-                        if c["name"] in {f["name"] for f in short}]
-                if not kept:
+                shortlisted = shortlist_rows(
+                    [{"query": query, "functions": functions, "calls": calls}],
+                    selector=selector, k=k, force_gold=force_gold)
+                if not shortlisted:
                     stats["no_tools"] += 1
                     continue
-                rows.append({"query": query, "functions": short,
-                             "calls": kept})
+                rows.extend(shortlisted)
                 stats["kept"] += 1
     return rows, stats
+
+
+def load_nocall_rows(paths: Iterable[str | Path],
+                     limit: int | None = None) -> list[dict]:
+    """Rows whose request needs no call (Savant irrelevance), unshortlisted."""
+    rows = []
+    for path in paths:
+        path = Path(path)
+        if not path.is_file():
+            continue
+        with path.open(encoding="utf-8") as fh:
+            for line in fh:
+                if limit and len(rows) >= limit:
+                    return rows
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                except Exception:
+                    continue
+                if _calls(row):
+                    continue
+                functions = _functions(row)
+                if functions:
+                    rows.append({"query": str(row.get("query") or ""),
+                                 "functions": functions, "calls": []})
+    return rows
+
+
+def synthesise_multicall(rows: list[dict], seed: int = 0,
+                         max_calls: int = 3) -> list[dict]:
+    """Multi-call turns from pairs of rows that share one catalogue.
+
+    The Savant multi-turn rows are single-call, so the head would never
+    learn a second call slot from them.  Two requests that offer the same
+    methods are independent enough to be said in one turn; the merged turn
+    keeps the first request's context and both calls.
+    """
+    groups: dict[tuple, list[dict]] = {}
+    for row in rows:
+        key = tuple(sorted(str(fn["name"]) for fn in row["functions"]))
+        groups.setdefault(key, []).append(row)
+    rng = random.Random(seed)
+    out = []
+    for group in groups.values():
+        group = list(group)
+        rng.shuffle(group)
+        for i in range(0, len(group) - 1, 2):
+            a, b = group[i], group[i + 1]
+            calls = a["calls"] + b["calls"]
+            if len(calls) > max_calls:
+                continue
+            previous, turn_a = split_query(a["query"])
+            _prev_b, turn_b = split_query(b["query"])
+            out.append({
+                "query": compose_query(
+                    (turn_a + " " + turn_b).strip(),
+                    previous=[previous] if previous else []),
+                "functions": a["functions"],
+                "calls": calls,
+            })
+    return out
+
+
+def context_nocall_rows(rows: list[dict], no_call_rows: list[dict],
+                        seed: int = 0) -> list[dict]:
+    """Abstention examples: a chatter request with conversation context.
+
+    The no-call source rows (Savant irrelevance) say nothing actionable.
+    A context line from a multi-turn row is prepended when the two offer a
+    shared method, so the model learns "context plus chatter is still no
+    call" instead of learning to ignore context.
+    """
+    rng = random.Random(seed)
+    by_name = []
+    for row in rows:
+        by_name.append(({str(fn["name"]) for fn in row["functions"]}, row))
+    out = []
+    for row in no_call_rows:
+        if _calls(row):
+            continue
+        functions = _functions(row)
+        if not functions:
+            continue
+        names = {str(fn["name"]) for fn in functions}
+        context = ""
+        shared = [(n, r) for n, r in by_name if n & names]
+        if shared:
+            _n, source = rng.choice(shared)
+            context, _turn = split_query(source["query"])
+        out.append({
+            "query": compose_query(str(row.get("query") or ""),
+                                   previous=[context] if context else []),
+            "functions": functions,
+            "calls": [],
+        })
+    return out
