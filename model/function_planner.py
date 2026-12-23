@@ -32,8 +32,10 @@ from __future__ import annotations
 import difflib
 import json
 import math
+import os
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 import torch
@@ -120,6 +122,9 @@ def _tokenize_with_offsets(tokenizer, text: str) -> tuple[list[int], list[tuple[
 
 
 def _normalize_tools(tools: Iterable[Any]) -> list[dict]:
+    if isinstance(tools, dict):
+        tools = [v[0] if isinstance(v, (tuple, list)) else v
+                 for v in tools.values()]
     out = []
     for fn in tools or []:
         if isinstance(fn, (tuple, list)) and fn:
@@ -225,6 +230,74 @@ def encode_planner_source(
         "tool_spans": tool_spans,
         "param_spans": param_spans,
         "truncated": truncated,
+    }
+
+
+def encode_planner_example(
+    tokenizer,
+    query: str,
+    tools: Iterable[Any],
+    max_length: int = 512,
+    max_tools: int = 8,
+    max_params: int = 10,
+) -> dict[str, Any]:
+    """Encode one request into the tensors the planner head consumes.
+
+    This is the single prompt builder shared by training and the runtime, so
+    the parameter indices used for supervision are exactly the ones used at
+    inference.
+    """
+    enc = encode_planner_source(
+        tokenizer, query, tools, max_length=max_length,
+        max_tools=max_tools, max_params=max_params)
+    tools = enc["tools"]
+    entries_by_tool: list[list[tuple[str, dict, tuple[int, int], bool]]] = []
+    for ti, fn in enumerate(tools):
+        props, required = _params_of(fn)
+        spans = enc["param_spans"][ti]
+        entries = []
+        for j, pname in enumerate(list(props)[:max_params]):
+            span = spans[j] if j < len(spans) else None
+            if span is None:
+                continue
+            entries.append((pname, props[pname], span, pname in required))
+        entries_by_tool.append(entries)
+    n_src = len(enc["input_ids"])
+    T = len(tools)
+    P = max((len(e) for e in entries_by_tool), default=0)
+    param_token_mask = torch.zeros(T, P, n_src)
+    param_type = torch.zeros(T, P, dtype=torch.long)
+    param_required = torch.zeros(T, P, dtype=torch.long)
+    for ti, entries in enumerate(entries_by_tool):
+        for pi, (_pname, decl, (a, b), is_required) in enumerate(entries):
+            param_token_mask[ti, pi, a:b] = 1
+            param_type[ti, pi] = type_family(decl)
+            param_required[ti, pi] = 1 if is_required else 0
+    query_mask = torch.zeros(n_src, dtype=torch.bool)
+    query_mask[enc["query_start"]:enc["query_end"]] = True
+    tool_mask = torch.zeros(T, n_src)
+    for ti, span in enumerate(enc["tool_spans"]):
+        if span:
+            tool_mask[ti, span[0]:span[1]] = 1
+    return {
+        "input_ids": torch.tensor(enc["input_ids"], dtype=torch.long),
+        "attention_mask": torch.tensor(enc["attention_mask"], dtype=torch.long),
+        "query_mask": query_mask,
+        "tool_mask": tool_mask,
+        "param_token_mask": param_token_mask,
+        "param_type": param_type,
+        "param_required": param_required,
+        "meta": {
+            "tools": tools,
+            "param_names": [[e[0] for e in entries]
+                            for entries in entries_by_tool],
+            "query_start": enc["query_start"],
+            "query_end": enc["query_end"],
+            "query_text": enc["query_text"],
+            "query_offsets": enc["query_offsets"],
+        },
+        "entries_by_tool": entries_by_tool,
+        "truncated": enc["truncated"],
     }
 
 
@@ -432,6 +505,7 @@ class FunctionPlannerConfig:
     max_tools: int = 8
     max_params: int = 10
     max_calls: int = 3
+    max_enum_values: int = 8
     dropout: float = 0.1
 
 
@@ -483,6 +557,10 @@ class FunctionPlannerHead(nn.Module):
             nn.Linear(2 * c.hidden + 3 * c.param_dim, c.hidden), nn.GELU(),
             nn.Dropout(c.dropout))
         self.presence_head = nn.Linear(c.hidden, 1, bias=True)
+        # Value completion for arguments the pointer cannot copy: an enum
+        # classifier (last class = "no enum value") and a boolean polarity.
+        self.enum_head = nn.Linear(c.hidden, c.max_enum_values + 1)
+        self.bool_head = nn.Linear(c.hidden, 1)
         self.start_key = nn.Linear(c.enc_dim, c.span_dim)
         self.end_key = nn.Linear(c.enc_dim, c.span_dim)
         self.start_query = nn.Linear(c.hidden, c.span_dim)
@@ -545,6 +623,8 @@ class FunctionPlannerHead(nn.Module):
         ], dim=-1)
         p_state = self.pair_mlp(pair_in)
         presence_logits = self.presence_head(p_state).squeeze(-1)
+        enum_logits = self.enum_head(p_state)
+        bool_logits = self.bool_head(p_state).squeeze(-1)
 
         q_start = self.start_key(enc_hidden)
         q_end = self.end_key(enc_hidden)
@@ -557,6 +637,8 @@ class FunctionPlannerHead(nn.Module):
             "tool_logits": tool_logits,
             "active_logits": active_logits,
             "presence_logits": presence_logits,
+            "enum_logits": enum_logits,
+            "bool_logits": bool_logits,
             "start_logits": start_logits,
             "end_logits": end_logits,
         }
@@ -571,11 +653,15 @@ def planner_loss(
     span_start: torch.Tensor,
     span_end: torch.Tensor,
     query_mask: torch.Tensor,
+    enum_target: torch.Tensor | None = None,
+    bool_target: torch.Tensor | None = None,
     w_active: float = 1.0,
     w_presence: float = 1.0,
     w_span: float = 2.0,
     w_tool: float = 0.5,
     w_list: float = 0.5,
+    w_enum: float = 1.0,
+    w_bool: float = 0.5,
 ) -> dict[str, torch.Tensor]:
     """Multi-task loss: BCE for decisions, CE for the two pointers."""
     def _bce(logits, target, mask):
@@ -616,9 +702,24 @@ def planner_loss(
     loss_end = (F.cross_entropy(
         end.reshape(-1, qn), span_end.reshape(-1), ignore_index=-100)
         if bool((span_end != -100).any()) else zero)
+    # Value completion: enum class (last class = no enum value) and boolean
+    # polarity, both only where a target exists.
+    n_enum = outputs["enum_logits"].shape[-1]
+    loss_enum = (F.cross_entropy(
+        outputs["enum_logits"].reshape(-1, n_enum), enum_target.reshape(-1),
+        ignore_index=-100)
+        if enum_target is not None and bool((enum_target != -100).any())
+        else outputs["enum_logits"].new_zeros(()))
+    bool_mask = (bool_target != -100) if bool_target is not None \
+        else None
+    loss_bool = (F.binary_cross_entropy_with_logits(
+        outputs["bool_logits"], bool_target.float().clamp(min=0),
+        reduction="none") * bool_mask.float()).sum() / bool_mask.float().sum(
+            ).clamp(min=1.0) if bool_mask is not None else \
+        outputs["bool_logits"].new_zeros(())
     total = (w_active * loss_active + w_presence * loss_presence
              + w_span * (loss_start + loss_end) + w_tool * loss_tool
-             + w_list * loss_list)
+             + w_list * loss_list + w_enum * loss_enum + w_bool * loss_bool)
     return {
         "loss": total,
         "active": loss_active.detach(),
@@ -627,6 +728,8 @@ def planner_loss(
         "presence": loss_presence.detach(),
         "start": loss_start.detach(),
         "end": loss_end.detach(),
+        "enum": loss_enum.detach(),
+        "bool": loss_bool.detach(),
     }
 
 
@@ -659,6 +762,8 @@ def decode_planner_calls(
     call_threshold: float = 0.5,
     presence_threshold: float = 0.5,
     max_span_tokens: int = 64,
+    enum_threshold: float = 0.5,
+    bool_threshold: float = 0.5,
 ) -> list[list[dict[str, Any]]]:
     """Turn one batch of planner logits into validated call dictionaries."""
     results: list[list[dict[str, Any]]] = []
@@ -666,6 +771,10 @@ def decode_planner_calls(
     presence = torch.sigmoid(outputs["presence_logits"]).cpu()
     start = outputs["start_logits"].detach().float().cpu()
     end = outputs["end_logits"].detach().float().cpu()
+    enum_probs = (torch.softmax(outputs["enum_logits"].float(), -1).cpu()
+                  if outputs.get("enum_logits") is not None else None)
+    bool_prob = (torch.sigmoid(outputs["bool_logits"].float()).cpu()
+                 if outputs.get("bool_logits") is not None else None)
     for b, m in enumerate(meta):
         tools = m["tools"]
         query_start = int(m["query_start"])
@@ -674,6 +783,9 @@ def decode_planner_calls(
         query_text = m["query_text"]
         calls: list[dict[str, Any]] = []
         param_names = m.get("param_names") or []
+        param_decls = m.get("param_decls") or []
+        param_enums = m.get("param_enums") or []
+        param_families = m.get("param_families") or []
         for ti, fn in enumerate(tools):
             props, required = _params_of(fn)
             pnames = (param_names[ti] if ti < len(param_names)
@@ -685,20 +797,141 @@ def decode_planner_calls(
                 for pi, pname in enumerate(pnames):
                     if float(presence[b, ti, slot, pi]) < presence_threshold:
                         continue
+                    decl = props.get(pname)
+                    if decl is None and ti < len(param_decls) \
+                            and pi < len(param_decls[ti]):
+                        decl = param_decls[ti][pi]
                     s = start[b, ti, slot, pi, query_start:query_end]
                     e = end[b, ti, slot, pi, query_start:query_end]
                     span = _best_span(s, e, max_len=max_span_tokens)
-                    if span is None:
-                        continue
-                    tok_s, tok_e = span
-                    if tok_e >= len(offsets):
-                        continue
-                    char_s = offsets[tok_s][0]
-                    char_e = offsets[tok_e][1]
-                    value = coerce_value(query_text[char_s:char_e], props[pname])
+                    value = None
+                    if span is not None:
+                        tok_s, tok_e = span
+                        if tok_e < len(offsets):
+                            char_s = offsets[tok_s][0]
+                            char_e = offsets[tok_e][1]
+                            value = coerce_value(query_text[char_s:char_e], decl)
+                    # Value completion when the pointer found nothing usable.
+                    if value is None and enum_probs is not None \
+                            and ti < len(param_enums) \
+                            and pi < len(param_enums[ti]) \
+                            and param_enums[ti][pi]:
+                        probs = enum_probs[b, ti, slot, pi]
+                        idx = int(probs.argmax())
+                        choices = param_enums[ti][pi]
+                        if idx < len(choices) and \
+                                float(probs[idx]) >= enum_threshold:
+                            value = choices[idx]
+                    if value is None and bool_prob is not None \
+                            and ti < len(param_families) \
+                            and pi < len(param_families[ti]) \
+                            and param_families[ti][pi] == _TYPE_INDEX["boolean"]:
+                        p_true = float(bool_prob[b, ti, slot, pi])
+                        if max(p_true, 1.0 - p_true) >= bool_threshold:
+                            value = p_true >= 0.5
                     if value is not None:
                         args[pname] = value
                 if args or float(active[b, ti, slot]) >= 0.9:
                     calls.append({str(fn["name"]): args})
         results.append(calls)
     return results
+
+
+class FunctionPlanner:
+    """Runtime wrapper: frozen encoder + trained planner head for one request.
+
+    Mirrors ``SchemaCallDecoder``'s lazy-loading shape so the BFCL harness can
+    switch between them with an environment variable.  Encoder and checkpoint
+    paths follow the same ``.cache``/``models`` layout, with environment
+    overrides for runs outside the checkout.
+    """
+
+    def __init__(
+        self,
+        ckpt: str | Path = "/data/agent-work/tmp/function_planner_gpu2.pt",
+        device: str | None = None,
+        max_length: int = 512,
+        call_threshold: float = 0.5,
+        presence_threshold: float = 0.5,
+    ) -> None:
+        self.ckpt = str(ckpt)
+        self.device = device
+        self.max_length = int(max_length)
+        self.call_threshold = float(call_threshold)
+        self.presence_threshold = float(presence_threshold)
+        self._tok = None
+        self._encoder = None
+        self._head = None
+        self._torch = None
+        self._value_completion = False
+
+    def _ensure(self) -> None:
+        if self._head is not None:
+            return
+        import torch
+        from transformers import AutoModel, AutoTokenizer
+
+        self._torch = torch
+        dev = self.device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = dev
+        root = Path(__file__).resolve().parents[1]
+        cache = Path(os.environ.get(
+            "REBAR_MODERNBERT_CACHE", str(root / ".cache" / "modernbert-base")))
+        enc_ckpt = Path(os.environ.get(
+            "REBAR_MODERNBERT_CKPT",
+            str(root / "models" / "modernbert_4head" / "modernbert_4head.pt")))
+        self._tok = AutoTokenizer.from_pretrained(str(cache))
+        encoder = AutoModel.from_pretrained(
+            str(cache), attn_implementation="sdpa", use_kernels=False)
+        if enc_ckpt.is_file():
+            ck = torch.load(str(enc_ckpt), map_location="cpu",
+                            weights_only=False)
+            sd = (ck.get("model_state_dict", ck.get("state_dict", ck))
+                  if isinstance(ck, dict) else ck)
+            enc_sd = {k[len("encoder."):]: v for k, v in sd.items()
+                      if k.startswith("encoder.")}
+            encoder.load_state_dict(enc_sd, strict=False)
+        self._encoder = encoder.to(dev).eval()
+        for p in self._encoder.parameters():
+            p.requires_grad = False
+        ck = torch.load(self.ckpt, map_location="cpu", weights_only=False)
+        cfg = FunctionPlannerConfig(**(ck.get("config") or {}))
+        self._head = FunctionPlannerHead(cfg).to(dev)
+        missing, _unexpected = self._head.load_state_dict(
+            ck["state_dict"], strict=False)
+        # A checkpoint trained before the value-completion head must not run
+        # with randomly initialised enum/boolean weights.
+        self._value_completion = not any(
+            k.startswith(("enum_head", "bool_head")) for k in missing)
+        self._head.eval()
+
+    def generate(self, query: str, specs: Any) -> list[dict]:
+        """Calls for one request, or [] when nothing clears the thresholds."""
+        self._ensure()
+        torch = self._torch
+        ex = encode_planner_example(
+            self._tok, query, specs, max_length=self.max_length,
+            max_tools=self._head.cfg.max_tools,
+            max_params=self._head.cfg.max_params)
+        keys = ("input_ids", "attention_mask", "query_mask", "tool_mask",
+                "param_token_mask", "param_type", "param_required")
+        batch = {k: ex[k].unsqueeze(0).to(self.device) for k in keys}
+        with torch.no_grad():
+            hidden = self._encoder(
+                input_ids=batch["input_ids"],
+                attention_mask=batch["attention_mask"],
+            ).last_hidden_state
+            out = self._head(
+                enc_hidden=hidden,
+                query_mask=batch["query_mask"],
+                tool_mask=batch["tool_mask"],
+                param_token_mask=batch["param_token_mask"],
+                param_type=batch["param_type"],
+                param_required=batch["param_required"],
+            )
+        calls = decode_planner_calls(
+            out, [ex["meta"]], call_threshold=self.call_threshold,
+            presence_threshold=self.presence_threshold,
+            enum_threshold=0.5 if self._value_completion else 2.0,
+            bool_threshold=0.5 if self._value_completion else 2.0)
+        return calls[0] if calls else []

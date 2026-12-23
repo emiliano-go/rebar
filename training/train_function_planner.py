@@ -79,7 +79,7 @@ def batch_to_device(batch, device):
     keys = ("input_ids", "attention_mask", "query_mask", "tool_mask",
             "param_token_mask", "param_type", "param_required", "active",
             "active_mask", "presence", "presence_mask", "span_start",
-            "span_end")
+            "span_end", "enum_target", "bool_target")
     return {k: (batch[k].to(device, non_blocking=True)
                 if isinstance(batch[k], torch.Tensor) else batch[k])
             for k in keys}
@@ -148,6 +148,9 @@ def main():
     ap.add_argument("--sweep", action="store_true",
                     help="score a small threshold grid on the held-out split")
     ap.add_argument("--max-train", type=int, default=0)
+    ap.add_argument("--distractor-tools", type=int, default=0,
+                    help="extra unrelated tools appended to each training prompt")
+    ap.add_argument("--distractor-prob", type=float, default=0.5)
     ap.add_argument("--eval-only", action="store_true",
                     help="load --init and score --val-data without training")
     args = ap.parse_args()
@@ -173,10 +176,35 @@ def main():
               flush=True)
         exclude = set()
 
-    def build(paths, limit):
+    def build(paths, limit, augment=False):
         rows, stats = load_function_rows(
             paths, limit=limit or None, exclude_function_names=exclude)
         print("rows %s" % stats, flush=True)
+        if augment and args.distractor_tools > 0 and rows:
+            # Hard negatives from the same Savant/open pool: a single-tool row
+            # becomes a selection problem without inventing new schemas.
+            pool = {}
+            for row in rows:
+                for fn in row["functions"]:
+                    pool.setdefault(str(fn["name"]), fn)
+            pool_list = list(pool.values())
+            rng = random.Random(args.seed)
+            augmented = []
+            for row in rows:
+                funcs = list(row["functions"])
+                if len(funcs) < args.max_tools \
+                        and rng.random() < args.distractor_prob:
+                    have = {str(f["name"]) for f in funcs}
+                    take = min(args.distractor_tools,
+                               args.max_tools - len(funcs))
+                    cands = [f for f in pool_list if str(f["name"]) not in have]
+                    rng.shuffle(cands)
+                    funcs = funcs + cands[:take]
+                augmented.append({**row, "functions": funcs})
+            rows = augmented
+            print("distractors: %d tools, prob %.2f, pool %d"
+                  % (args.distractor_tools, args.distractor_prob,
+                     len(pool_list)), flush=True)
         examples = []
         for i, row in enumerate(rows):
             ex = build_example(
@@ -189,7 +217,7 @@ def main():
                 print("  encoded %d/%d" % (i + 1, len(rows)), flush=True)
         return examples
 
-    examples = build([Path(p) for p in args.data], args.limit)
+    examples = build([Path(p) for p in args.data], args.limit, augment=True)
     if len(examples) < 10:
         raise SystemExit("not enough training examples: %d" % len(examples))
     if args.val_data:
@@ -241,7 +269,8 @@ def main():
         ep_t0 = time.time()
         head.train()
         sums = {"loss": 0.0, "active": 0.0, "tool": 0.0, "list": 0.0,
-                "presence": 0.0, "start": 0.0, "end": 0.0}
+                "presence": 0.0, "start": 0.0, "end": 0.0, "enum": 0.0,
+                "bool": 0.0}
         for step, batch in enumerate(loader, 1):
             moved = batch_to_device(batch, device)
             hidden = encode_hidden(encoder, moved, device, use_amp)
@@ -250,6 +279,8 @@ def main():
                 out, moved["active"], moved["active_mask"],
                 moved["presence"], moved["presence_mask"],
                 moved["span_start"], moved["span_end"], moved["query_mask"],
+                enum_target=moved["enum_target"],
+                bool_target=moved["bool_target"],
                 w_active=args.w_active, w_presence=args.w_presence,
                 w_span=args.w_span)
             opt.zero_grad(set_to_none=True)

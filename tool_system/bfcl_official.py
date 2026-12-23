@@ -66,9 +66,13 @@ Environment knobs: ``BFCL_OFFICIAL_DATA`` (data directory override),
 default, ``0`` disables it), ``REBAR_TYPED_BINDER`` (the typed candidate-span
 argument binder; on by default here, ``0`` restores the legacy extraction
 pass), ``BFCL_DECODER_FUSION`` (structure from the schema-call decoder, values
-from the planner, for ``multiple``/``live_multiple``; off by default) and
+from the planner, for ``multiple``/``live_multiple``; off by default),
 ``BFCL_DECODER_MIN_CONFIDENCE`` (the confidence a fused decoder call needs,
-default ``0.5``).
+default ``0.5``), and ``REBAR_BFCL_FUNCTION_PLANNER`` (opt-in: use the
+schema-conditioned FunctionPlanner instead of the PCG decoder;
+``REBAR_FUNCTION_PLANNER_CKPT`` selects its checkpoint, and
+``BFCL_PLANNER_CALL_THRESHOLD`` / ``BFCL_PLANNER_PRESENCE_THRESHOLD`` its two
+decision thresholds).
 
 The run needs this checkout's ``core_py`` and a built Rust fastpath: from a
 worktree, put the checkout (and its ``tool_system``) on ``PYTHONPATH`` and
@@ -1454,16 +1458,51 @@ def _argument_head_on():
 
 
 _SCHEMA_CALL_DECODER = None
+_FUNCTION_PLANNER = None
+
+
+def _function_planner_on():
+    """Opt-in: the FunctionPlanner replaces the PCG decoder when switched on."""
+    return os.environ.get(
+        "REBAR_BFCL_FUNCTION_PLANNER", "").strip().lower() in (
+            "1", "true", "yes", "on")
+
+
+def _function_planner():
+    global _FUNCTION_PLANNER
+    if _FUNCTION_PLANNER is None:
+        from model.function_planner import FunctionPlanner
+        ckpt = os.environ.get(
+            "REBAR_FUNCTION_PLANNER_CKPT",
+            "/data/agent-work/tmp/function_planner_gpu2.pt")
+        _FUNCTION_PLANNER = FunctionPlanner(
+            ckpt,
+            device=os.environ.get("REBAR_FUNCTION_PLANNER_DEVICE") or None,
+            max_length=int(os.environ.get(
+                "REBAR_FUNCTION_PLANNER_MAX_LEN", "512")),
+            call_threshold=float(os.environ.get(
+                "BFCL_PLANNER_CALL_THRESHOLD", "0.5")),
+            presence_threshold=float(os.environ.get(
+                "BFCL_PLANNER_PRESENCE_THRESHOLD", "0.5")),
+        )
+    return _FUNCTION_PLANNER
 
 
 def _schema_call_decoder_on():
+    if _function_planner_on():
+        return True
     return os.environ.get("REBAR_BFCL_SCHEMA_DECODER", "").strip().lower() in (
         "1", "true", "yes", "on",
     )
 
 
 def _schema_call_decoder_mode():
-    return os.environ.get("REBAR_BFCL_SCHEMA_DECODER_MODE", "fallback").strip().lower()
+    raw = os.environ.get("REBAR_BFCL_SCHEMA_DECODER_MODE")
+    if raw is None and _function_planner_on():
+        # The planner is opt-in to be used directly; fusion/fallback stay
+        # available by setting the mode explicitly.
+        return "direct"
+    return (raw or "fallback").strip().lower()
 
 
 def _schema_call_decoder():
@@ -1494,6 +1533,24 @@ def _decoder_calls_complete(calls, specs):
 
 
 def _schema_decode(query, specs):
+    if _function_planner_on():
+        try:
+            calls = _function_planner().generate(query, specs)
+        except Exception:
+            return []
+        # The planner speaks the offered tools' registry spelling; the
+        # catalogue keys stay the original BFCL names.  One adapter resolves
+        # both, and undeclared arguments are dropped rather than rendered.
+        out = []
+        for call in calls:
+            view = _DecoderCallView(call, specs)
+            if view.name not in specs or not isinstance(view.args, dict):
+                continue
+            fn = _spec_entry(specs[view.name])[0]
+            props = (fn.get("parameters") or {}).get("properties") or {}
+            out.append({view.name: {k: v for k, v in view.args.items()
+                                    if k in props}})
+        return out
     try:
         calls, text = _schema_call_decoder().generate_with_text(query, specs)
     except Exception:
