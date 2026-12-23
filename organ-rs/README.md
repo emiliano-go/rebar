@@ -146,7 +146,60 @@ memory. A read always names a scope: `doc_ids`, `collections`, `tags_any`,
 collection. Nothing in the extractor knows a benchmark, a question id or an
 answer text.
 
-## Verified behavior (cargo test, 195 tests)
+## Set-level tool selection
+
+`toolset.rs` scores a *set* of tools jointly instead of ranking tools one by
+one.  A tool co-invocation hypergraph is built from observed trajectories
+(a call to `{a,b,c}` is one hyperedge; every pair and triple inside it is
+counted), and a candidate set is scored as
+
+```
+score(q,S) = sum unary(q,t) + pair_w[k]*mean pair + triple_w[k]*mean triple
+           + hyper_w[k]*<q,set_repr(S)> + card_bias[k] + supp_w*ln(1+support(S))
+```
+
+`k = |S|`; every interaction weight is cardinality-specific.  Tools enter
+through a fixed hashed token space (name, description, parameters, enums), so
+a tool never seen in training is still scored from its own schema text
+(zero-shot transfer); training only re-weights interactions and cardinalities.
+
+Training is in-crate (pairwise margin + unary BCE over menu-sampled
+negatives), and the model persists as `RBSET1` (embeddings, sparse pair/
+triple support, scalar weights).  The C ABI in `ffi_toolset.rs`
+(`rb_toolset_new`/`intern_tool`/`add_hyperedge`/`add_example`/`train`/
+`rank`/`select`/`score_set`/`save`/`load`/`free`) is consumed by
+`organ/toolset_select.py`, whose pure-Python fallback reads the same saved
+model and is parity-tested against the Rust kernel.
+
+## Fact-object memory store
+
+`factstore.rs` keeps memory as first-class fact objects instead of prose:
+a canonical tuple `(entity, relation, value, date, source, precedence)` plus
+the verbatim sentence it came from. Identity is a 64-bit FNV-1a hash of the
+canonical tuple, so a lookup, a duplicate check and an `(entity, relation)`
+slot read are one hash probe each.
+
+- **Dedup**: the same identity from another source merges provenance into
+  the existing object (one row, many sources).
+- **Supersession**: a different value in one slot closes the older object
+  (`valid_to`, `superseded_by`) when the newer has more authority -
+  precedence first, then date, then insertion order. A fact inserted late
+  but dated earlier stays history and never becomes "current".
+- **Recency**: equal authority breaks by date and then sequence, so
+  "latest value" is defined without deleting anything.
+- **Query time**: BM25 over the fact text plus entity-token and
+  relation-token channels; history is hidden unless asked for. The store
+  never selects at write time, it ranks when the question arrives, and it
+  returns the verbatim text as evidence.
+- **Serialization**: `portable` is UTF-8 JSON (any text channel), `packed`
+  is a varint length-prefixed binary (measured 305 vs 1033 bytes on a
+  5-object store). Both round-trip objects, history links, provenance and
+  precedence.
+- **FFI**: `rb_factstore_*` in `ffi.rs`, consumed by
+  `organ/consumer/fact_store.py`; the memory path falls back unchanged
+  when the library is absent.
+
+## Verified behavior (cargo test, 197 tests)
 
 - Unicode tokenization (accents NFC/NFD unified, Cyrillic, ids), CJK bigrams.
 - Search → fetch round-trip exact bytes; fetch bounds; tamper verification.
@@ -164,8 +217,35 @@ answer text.
   group/compare/reconcile ops with completeness, persistence round-trip.
 - Learned selector: abstains untrained; after training ranks synonym
   evidence (automobile→car) first; persists across reopen.
+- Fact store: canonical tuple identity, dedup merges provenance, newer value
+  supersedes and the old one stays history, late older fact is history,
+  precedence beats recency, hash lookup is exact, BM25/entity/relation
+  retrieval, history visibility, both serialization modes round-trip
+  (Unicode included), and a foreign payload is refused.
 - Engram admission/selection, sparse masked attention ≡ dense restricted,
   KV sizing (32768×8×2×128×2 B = 128 MiB).
+
+## Chart geometry organ
+
+`chartgeom.rs` reads a chart image instead of only its OCR text. The Python
+visual organ passes a decoded RGB buffer plus Tesseract word boxes through
+`rb_chart_analyze` (JSON out, freed with `rb_free_u8`); the Rust side does the
+per-pixel work:
+
+- preprocess: content crop (OCR boxes included), box downscale, skew estimate
+  from thin horizontal structure, bilinear deskew;
+- axis and tick detection from long runs, then the plot frame;
+- colour clustering over quantized RGB, connected components, and OCR-box
+  filtering so text is never mistaken for a mark;
+- bar / line / pie recovery, y and x calibration from tick labels or, when the
+  axis is unreadable, from data labels (with plausibility gates);
+- category/legend/series pairing (swatch colour, end-of-line labels, literal
+  colour words) and numeric reasoning (max/min/difference/ratio/median/
+  sum/average/count/value-of-named).
+
+The organ is behind `REBAR_CHART_GEOM=1` and the old OCR pairing in
+`organ/visual_chart.py` stays the fallback when the library, the flag or a
+grounded answer is missing.
 
 ## Limits
 

@@ -135,6 +135,7 @@ from bfcl_shortlist import (
     _neural_shortlist_k, _neural_shortlist_stats, _neural_tool_shortlist,
     _reset_neural_shortlist_stats,
 )
+from bfcl_toolset import _toolset_shortlist
 from bfcl_fusion import (
     _DecoderCallView, _FUSION_CATEGORIES, _decoder_call_checks,
     _decoder_fusion_on, _decoder_min_confidence, _fuse_decoder_with_planner,
@@ -344,6 +345,8 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             query = user_text(inst)
             if "irrelevance" not in category:
                 keep = _neural_tool_shortlist(query, full_specs, category)
+                if keep:
+                    keep = _toolset_shortlist(query, full_specs, category, keep)
                 specs = ({name: full_specs[name] for name in keep}
                          if keep else full_specs)
             else:
@@ -617,12 +620,17 @@ def main():
     out = os.environ.get("BFCL_OFFICIAL_JSON") or os.path.join(
         WORK, "summary.json")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    payload = {"model": MODEL_NAME, "sections": sections,
+               "categories": {k: {kk: vv for kk, vv in v.items()
+                                  if kk != "rows"}
+                              for k, v in details.items()},
+               "rows": {k: v["rows"] for k, v in details.items()}}
+    if os.environ.get("REBAR_TOOLSET_SELECT", "").strip().lower() not in (
+            "", "0", "off", "false"):
+        from bfcl_toolset import _stats as _toolset_stats
+        payload["toolset"] = _toolset_stats()
     with open(out, "w", encoding="utf-8") as fh:
-        json.dump({"model": MODEL_NAME, "sections": sections,
-                   "categories": {k: {kk: vv for kk, vv in v.items()
-                                      if kk != "rows"}
-                                  for k, v in details.items()},
-                   "rows": {k: v["rows"] for k, v in details.items()}}, fh)
+        json.dump(payload, fh)
     print("SUMMARY_JSON %s" % out)
     print("BFCL-OFFICIAL-DONE")
 
