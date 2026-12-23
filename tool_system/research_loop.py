@@ -25,7 +25,11 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 from html import unescape
-from urllib.parse import urlencode
+
+try:  # imported as tool_system.research_loop
+    from . import search_backend
+except ImportError:  # imported flat with tool_system/ on sys.path
+    import search_backend
 
 WORDS_PER_PAGE = 500
 MIN_SENTENCE = 40
@@ -300,7 +304,6 @@ def run(topic, search, fetch, target_words=2500, max_rounds=8,
                                   target_words)}
 
 
-SEARX = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888")
 UA = "rebar-model/1.0 (local research)"
 TIMEOUT = 12
 MAX_BYTES = 512 * 1024
@@ -351,11 +354,9 @@ def note(text):
 
 
 def searx_search(query, limit=6):
-    """Search the local proxy; [] on any failure, never an exception."""
-    url = "%s/search?%s" % (SEARX.rstrip("/"),
-                            urlencode({"q": query, "format": "json"}))
+    """Search the local chain (FreeSearch, then SearXNG); [] on failure."""
     try:
-        data = json.loads(_get(url, allow_local=True))
+        data = search_backend.search(query, timeout=TIMEOUT)
     except Exception as exc:
         note("search unreachable: %s" % (str(exc) or exc.__class__.__name__))
         return []
@@ -385,6 +386,12 @@ def page_text(url, limit=MAX_TEXT):
         text = paragraphs(_get(url), limit)
     except Exception:
         text = ""
+    if len(text) < 200:
+        # The page answered but is a shell: the extraction service reads
+        # JavaScript-heavy pages the <p>-only parser cannot.
+        extracted = search_backend.extract(url, timeout=TIMEOUT)
+        if len(extracted) > len(text):
+            text = extracted
     if len(text) >= 200:
         return text
     return SNIPPETS.get(url, "") or text
