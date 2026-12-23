@@ -40,6 +40,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BFCL_PLAN_STATE` | `0` | `tool_system/bfcl_official.py` | 1 enables capability-aligned clause decomposition in BFCL multi-turn (default 0). |
 | `REBAR_BFCL_PTRMEM` | `-` | `tool_system/bfcl_official.py` | 1 enables pointer-copy memory on the BFCL harness; default off (measured regression). |
 | `REBAR_BFCL_SCHEMA_DECODER` | `-` | `tool_system/bfcl_official.py` | 1 enables the schema-conditioned Pointer-Copy call decoder before the BFCL planner; unset keeps the deterministic planner. |
+| `REBAR_BFCL_SCHEMA_DECODER_MODE` | `fallback` | `tool_system/bfcl_official.py` | BFCL decoder mode: fallback only uses it for missing/incomplete planner calls; any other value replaces the planner. |
 | `REBAR_BIND_HOST` | `-` | `tool_system/server_mode.py` | Alias for REBAR_API_HOST. |
 | `REBAR_BOOKS` | `-` | `tool_system/mathbooks_test.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CANONICAL_TEMPLATES` | `-` | `organ/decoder_meta.py` | Path to a JSON list (or {templates:[...]}) overriding the canonical templates read from training/intent_data.py; a path that does not exist falls back to that file. |
@@ -337,6 +338,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SCHEDULE` | `-` | `tool_system/bash_composite_test.py` | 0 disables the standing job scheduler. |
 | `REBAR_SCHEMA_CALL_BACKEND` | `-` | `model/schema_call_decoder.py` | Schema call decoder backend: rust uses the CQ Pointer-Copy runtime, otherwise PyTorch is used. |
 | `REBAR_SCHEMA_CALL_CKPT` | `/data/agent-work/tmp/schema_call_head.pt` | `tool_system/bfcl_official.py` | Path to the PyTorch SchemaCallDecoder checkpoint used by the BFCL decoder path. |
+| `REBAR_SCHEMA_CALL_REPAIR` | `-` | `model/schema_call_decoder.py` | 1 maps decoded call names/keys to the offered schema by similarity before validation. |
 | `REBAR_SCIM_ACTOR` | `-` | `tool_system/api_http.py` | Workspace user group provisioning acts as; its organisation roles decide what may change. |
 | `REBAR_SCIM_TOKEN` | `-` | `tool_system/api_http.py` | Bearer an IdP provisioning agent presents to /scim/v2; unset turns the SCIM surface off (404). |
 | `REBAR_SCOPE` | `_dec.decode` | `organ/decoder_decode.py` | Scope identity component hashed into the prefix cache namespace; default `decode` (cache entries never dedup across identities). |
@@ -465,4 +467,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-456 variables.
+458 variables.

@@ -7,6 +7,7 @@ prompt, runs the copy-first sequence decoder, and parses canonical
 from __future__ import annotations
 
 import ast
+import difflib
 import os
 import re
 from pathlib import Path
@@ -109,6 +110,37 @@ def _valid_calls(calls: list[dict], specs: dict[str, Any]) -> bool:
     return True
 
 
+def _repair_calls(calls: list[dict], specs: dict[str, Any]) -> list[dict]:
+    """Map decoded names/keys to the offered schema by similarity."""
+    out = []
+    for call in calls:
+        if not isinstance(call, dict) or len(call) != 1:
+            continue
+        name, args = next(iter(call.items()))
+        if name not in specs:
+            if len(specs) == 1:
+                name = next(iter(specs))
+            else:
+                name = max(specs, key=lambda s: difflib.SequenceMatcher(
+                    None, str(name), str(s)).ratio())
+                if difflib.SequenceMatcher(
+                        None, str(next(iter(call))), name).ratio() < 0.5:
+                    continue
+        spec = specs[name][0] if isinstance(specs[name], (tuple, list)) else specs[name]
+        props = (spec.get("parameters") or {}).get("properties") or {}
+        fixed = {}
+        for key, val in (args or {}).items():
+            if key in props:
+                fixed[key] = val
+            elif props:
+                match = max(props, key=lambda p: difflib.SequenceMatcher(
+                    None, str(key), str(p)).ratio())
+                if difflib.SequenceMatcher(None, str(key), str(match)).ratio() >= 0.7:
+                    fixed[match] = val
+        out.append({name: fixed})
+    return out
+
+
 class SchemaCallDecoder:
     def __init__(self, ckpt: str | Path = DEFAULT_CKPT, device: str | None = None):
         self.ckpt = Path(ckpt)
@@ -161,6 +193,9 @@ class SchemaCallDecoder:
             text = generate_with_pointer_copy(
                 src, max_new_tokens=max_new_tokens, max_src_tokens=238) or ""
             calls = parse_calls_text(text)
+            if os.environ.get("REBAR_SCHEMA_CALL_REPAIR", "").strip().lower() in (
+                    "1", "true", "yes", "on"):
+                calls = _repair_calls(calls, specs)
             return (calls if _valid_calls(calls, specs) else []), text
         self._ensure()
         torch = self._torch
@@ -180,4 +215,7 @@ class SchemaCallDecoder:
         text = self._tok.decode(gen["token_ids"][0].tolist(),
                                 skip_special_tokens=True)
         calls = parse_calls_text(text)
+        if os.environ.get("REBAR_SCHEMA_CALL_REPAIR", "").strip().lower() in (
+                "1", "true", "yes", "on"):
+            calls = _repair_calls(calls, specs)
         return (calls if _valid_calls(calls, specs) else []), text

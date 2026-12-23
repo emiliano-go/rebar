@@ -992,6 +992,10 @@ def _schema_call_decoder_on():
     )
 
 
+def _schema_call_decoder_mode():
+    return os.environ.get("REBAR_BFCL_SCHEMA_DECODER_MODE", "fallback").strip().lower()
+
+
 def _schema_call_decoder():
     global _SCHEMA_CALL_DECODER
     if _SCHEMA_CALL_DECODER is None:
@@ -1151,7 +1155,9 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 registry={"tools": [v[0] for v in specs.values()]})
             result, raw_calls = None, []
             decoded = []
-            if _schema_call_decoder_on() and not _is_irrelevance(category) \
+            if _schema_call_decoder_on() \
+                    and _schema_call_decoder_mode() != "fallback" \
+                    and not _is_irrelevance(category) \
                     and not _is_relevance(category):
                 decoded = _schema_decode(query, specs)
             if decoded:
@@ -1218,6 +1224,15 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             if raw_calls and _argument_head_on():
                 raw_calls = _fill_missing_with_argument_head(
                     query, raw_calls, specs)
+            if _schema_call_decoder_on() \
+                    and _schema_call_decoder_mode() == "fallback" \
+                    and not _is_irrelevance(category) \
+                    and not _is_relevance(category) \
+                    and (not raw_calls or _missing_required(raw_calls, specs)):
+                decoded = _schema_decode(query, specs)
+                if decoded:
+                    raw_calls = decoded
+                    result = {"status": "decoded"}
             if raw_calls and PM.enabled("REBAR_BFCL_PTRMEM"):
                 raw_calls, ptrmeta = _apply_ptrmem_calls(
                     raw_calls, query, specs)

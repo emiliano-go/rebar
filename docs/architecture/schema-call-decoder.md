@@ -13,8 +13,10 @@ user request, then emits canonical `<call> name(arg=value) </call>` blocks.
    trie.
 4. `parse_calls_text` parses the blocks with `ast`; `_valid_calls` requires
    offered function names and declared argument keys.
-5. The BFCL harness uses valid, complete calls before it calls the planner.
-   Missing/invalid decoder output falls back to the deterministic planner.
+5. The BFCL harness defaults to `fallback` mode: valid, complete decoder calls
+   are used only when the deterministic planner produced no call or left a
+   required argument unbound. `REBAR_BFCL_SCHEMA_DECODER_MODE=replace` makes
+   the decoder run first; missing/invalid output falls back to the planner.
 
 ## Training
 
@@ -51,6 +53,7 @@ Commands:
 
 ```bash
 REBAR_BFCL_SCHEMA_DECODER=1 \
+REBAR_BFCL_SCHEMA_DECODER_MODE=fallback \
 REBAR_SCHEMA_CALL_BACKEND=rust \
 REBAR_GEN_HEAD_BACKEND=rust \
 REBAR_GEN_HEAD_RBCQ=/data/agent-work/tmp/schema_call_head_cq_full.rbcq \
