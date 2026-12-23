@@ -39,9 +39,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 # The deterministic QA track is the default. A measurement that wants the
-# neural decoder opts in with REBAR_LME_DECODER=1 (qa_bench --decoder 1),
-# which the runner and every spawned worker read after this import pin.
-os.environ["REBAR_DECODER"] = os.environ.get("REBAR_LME_DECODER") or "0"
+# neural decoder opts in with REBAR_LME_DECODER=1 (qa_bench --decoder 1) or by
+# setting REBAR_DECODER itself; an explicit value is never overwritten, which
+# matters to the runners that import this module after setting it (LoCoMo,
+# MemoryAgentBench) - they used to lose their whole-model setting here.
+os.environ.setdefault("REBAR_DECODER",
+                      os.environ.get("REBAR_LME_DECODER") or "0")
 
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
