@@ -28,6 +28,7 @@ from core_py.call_plan import (TYPED_BINDER_ENV,
                                typed_binder_on)
 from organ.call_binder import (EXTRA_READERS, UNIT_FAMILIES,
                                affinity as _field_affinity, bind_fields,
+                               measure_system as _measure_system,
                                unit_family as _unit_family,
                                wants_fraction as _wants_fraction,
                                _scaled_number)
@@ -236,6 +237,16 @@ def _title_spans(text):
             out.append(("title", v, m.start(1) if m.group(1) else m.start(2),
                         m.end(1) if m.group(1) else m.end(2), 6.0))
     for v, s, e in _name_runs(text):
+        # "Yamaha P125 piano in Berlin" is an instrument and a city: the
+        # left part is a name in its own right, ranked as high as the full
+        # run so a title field does not swallow the place.
+        lm = re.search(r"\s+(?:in|at|on)\s+[A-Z]", v)
+        if lm and len(v[:lm.start()].split()) >= 2:
+            left = v[:lm.start()]
+            out.append(("title", left, s, s + len(left), 1.0 + len(left.split())))
+            full_score = 1.0 + len(v.split()) - 1.5
+        else:
+            full_score = None
         words = v.split()
         while words and words[0].lower() in _TITLE_LEAD:
             words.pop(0)
@@ -255,7 +266,9 @@ def _title_spans(text):
             r"\b(?:called|named|titled|entitled|find|get|show|see|play|watch"
             r"|read|rate|book|look(?:ing)? for|search(?:ing)? for|about)\s*$",
             before) else 0.0
-        out.append(("title", v, s, e, 1.0 + len(words) + cue))
+        out.append(("title", v, s, e,
+                    (full_score if full_score is not None
+                     else 1.0 + len(words)) + cue))
     # a title after the type word and a comma/colon: "the saga, The Deep Six"
     for m in re.finditer(
             r"\b(?:%s)\s*[,:]\s*([^.!?;]{2,70})" % "|".join(MEDIA_HEADS),
@@ -290,6 +303,14 @@ _NAME_TRAIL = _NAME_LEAD | {
     "had", "will", "would", "should", "can", "could", "please", "here",
     "there", "using", "use",
 }
+
+
+def _strip_span_punct(value):
+    """Trim a span's punctuation but keep an abbreviation's final dot."""
+    v = str(value or "").strip()
+    if re.search(r"(?:\b[A-Za-z]\.)+$", v):
+        return v.strip(" ,;:!?")
+    return v.strip(" .,;:!?")
 
 
 def _trim_name(value, lead=True, trail=True):
@@ -400,7 +421,7 @@ def _type_spans(text):
 
 _TYPE_MOD_STOP = set(_DETERMINERS) | set(_TITLE_LEAD) | {
     "at", "in", "on", "for", "to", "from", "with", "by", "under", "over",
-    "about", "near", "around", "please",
+    "about", "near", "around", "please", "rated", "starred", "reviewed",
 }
 
 
@@ -699,6 +720,15 @@ def _city_state_spans(text):
     return out
 
 
+def _is_date_word(word):
+    """A month, weekday, era or relative date word, singular or plural."""
+    w = str(word or "").lower().strip(".,")
+    if w in ("a.d", "b.c", "ad", "bc", "ce", "bce"):
+        return True
+    return (w in _MONTHS or w in DATE_WORDS or w in WEEKDAY_NAMES
+            or w.rstrip("s") in WEEKDAY_NAMES or w.rstrip("s") in DATE_WORDS)
+
+
 def _place_spans(text):
     out = _city_state_spans(text)
     paired = [(s, e) for kind, _v, s, e, _sc in out if kind == "place"]
@@ -715,8 +745,8 @@ def _place_spans(text):
             if last_end and not re.fullmatch(
                     r"[\s,]*(?:and|&)?[\s,]*", gap, re.I):
                 break
-            v = v.strip(" .,;:!?")
-            v = _trim_name(v, lead=False).strip(" .,;:!?")
+            v = _strip_span_punct(v)
+            v = _strip_span_punct(_trim_name(v, lead=False))
             # "New York, NY in December": the place ends where a temporal
             # phrase begins, and the month is its own span.
             # "Hyderabad in Fahrenheit" is the same shape with a unit.
@@ -728,8 +758,7 @@ def _place_spans(text):
             if not v or v.split()[0].lower() in _NAME_LEAD:
                 continue
             words = [w.lower().strip(".,") for w in v.split()]
-            if words and all(w in _MONTHS or w in DATE_WORDS
-                             or w in WEEKDAY_NAMES or _unit_family(w)
+            if words and all(_is_date_word(w) or _unit_family(w)
                              for w in words):
                 # a date or a unit is not a place: "in December",
                 # "in Celsius" name a time and a scale.
@@ -1206,14 +1235,20 @@ def _number_spans(text):
                      and unit.lower() not in _UNIT_STOP
                      and unit.lower() not in ("st", "nd", "rd", "th"))
         if known or plausible:
+            # the unit is tied to the figure it follows: a unit argument
+            # takes "cm" from "5cm" before an unrelated word that also
+            # happens to be a unit ("the second circle").
             out.append(("unit", unit, m.end(1), m.end(2),
-                        1.5 if known else 0.6))
+                        1.5 if known else 0.6,
+                        {"for_number": num, "number_start": m.start(1),
+                         "number_end": m.end(1)}))
     for m in re.finditer(r"\b(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)\b",
                          text, re.I):
         hour = int(m.group(1)) % 12
         if m.group(3).lower().startswith("p"):
             hour += 12
-        out.append(("number", hour, m.start(), m.end(), 2.0))
+        out.append(("number", hour, m.start(), m.end(), 2.0,
+                    {"clock": m.group(3).lower()}))
     return out
 
 _READERS = (_title_spans, _type_spans, _select_spans, _artist_spans,
@@ -1490,7 +1525,7 @@ def bind_typed(engine, t, out, text):
         if "place" in tags:
             # a typed place ("Boston, MA") is a better location reading than
             # a bare identifier the code reader found inside it ("D.C").
-            lead += ("place", "place_city", "place_state")
+            lead += ("place", "place_city", "place_state", "address")
         lead += ("code",)
         accept[f] = _dedupe(
             lead
@@ -1503,9 +1538,10 @@ def bind_typed(engine, t, out, text):
             accept[f] = _dedupe(("range_to",) + tuple(accept[f]))
         if pm.get("enum"):
             accept[f] = _dedupe(("enum",) + tuple(accept[f]))
-        if "unit" in tags:
+        if "unit" in tags and not _measure_system(pm):
             # a unit argument holds the unit itself, not a name that
-            # happens to contain it ("Hyderabad in Fahrenheit").
+            # happens to contain it ("Hyderabad in Fahrenheit"); a unit
+            # that names a measurement system ("metric") is not a unit word.
             accept[f] = _dedupe(("unit",) + tuple(accept[f]))
         if _wants_fraction(f, anchor):
             # a confidence or a rate is written as a percentage but stored
@@ -1548,6 +1584,18 @@ def bind_typed(engine, t, out, text):
             return isinstance(cand.get("value"), (list, dict))
         if not _value_fits_base(cand.get("value"), base_of.get(field), pm):
             return False
+        if cand.get("kind") == "number":
+            val = cand.get("value")
+            if "place" in _field_tags(field, base_of.get(field, "value"),
+                                      anchor_of.get(field, ""), pm):
+                # a location is a name, not a stray figure: "in /08/16"
+                # states a date, not a place called 8.
+                return False
+            if ("date" in field.lower()
+                    or base_of.get(field) == "date") \
+                    and not (isinstance(val, (int, float))
+                             and 1000 <= float(val) <= 2999):
+                return False
         if field not in required and base_of.get(field) == "number" \
                 and not strong(cand) and not anchor_ok(field, cand):
             # A bare figure is the easiest argument to invent: it is evidence
@@ -1618,14 +1666,30 @@ def bind_typed(engine, t, out, text):
         return _field_affinity(field, base, anchor, pm, cand,
                                _field_tags(field, base, anchor, pm))
 
+    def grounded(value):
+        raw = str(value)
+        if re.search(r"(?<![\w.])%s(?![\w])" % re.escape(raw), text):
+            return True
+        try:
+            target = float(value)
+        except (TypeError, ValueError):
+            return False
+        for m in re.finditer(r"[A-Za-z]+(?:[- ][A-Za-z]+)?", text):
+            for phrase in (m.group(0), *m.group(0).split()):
+                wn = word_number(phrase)
+                if wn is not None and float(wn[0]) == target:
+                    return True
+        return False
+
     decisions = bind_fields(
         cands, [f for f, _ft in fields], accept,
         required=required,
         existing=out,
         anchor_ok=anchor_ok, compatible=compatible, strong=strong_optional,
+        strong_correct=strong,
         affinity_fn=field_affinity,
         base_of=base_of, anchor_of=anchor_of, meta_of=meta_of,
-        optional_requires_evidence=True, correct=True,
+        optional_requires_evidence=True, correct=True, grounded=grounded,
         prune_optional=(os.environ.get("REBAR_BIND_PRUNE", "1")
                         .strip().lower() in ("1", "on", "true")))
 
