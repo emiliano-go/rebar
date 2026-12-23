@@ -983,8 +983,48 @@ def _argument_head_on():
     )
 
 
-def _argument_head_all():
-    return os.environ.get("BFCL_ARG_HEAD_MODE", "").strip().lower() == "all"
+_SCHEMA_CALL_DECODER = None
+
+
+def _schema_call_decoder_on():
+    return os.environ.get("REBAR_BFCL_SCHEMA_DECODER", "").strip().lower() in (
+        "1", "true", "yes", "on",
+    )
+
+
+def _schema_call_decoder():
+    global _SCHEMA_CALL_DECODER
+    if _SCHEMA_CALL_DECODER is None:
+        from model.schema_call_decoder import SchemaCallDecoder
+        ckpt = os.environ.get(
+            "REBAR_SCHEMA_CALL_CKPT", "/data/agent-work/tmp/schema_call_head.pt")
+        _SCHEMA_CALL_DECODER = SchemaCallDecoder(ckpt)
+    return _SCHEMA_CALL_DECODER
+
+
+def _decoder_calls_complete(calls, specs):
+    if not calls:
+        return False
+    for call in calls:
+        if not isinstance(call, dict) or len(call) != 1:
+            return False
+        name, args = next(iter(call.items()))
+        if name not in specs or not isinstance(args, dict):
+            return False
+        spec = specs[name][0] if isinstance(specs[name], (tuple, list)) else specs[name]
+        params = spec.get("parameters") or {}
+        required = params.get("required") or []
+        if any(k not in args for k in required):
+            return False
+    return True
+
+
+def _schema_decode(query, specs):
+    try:
+        calls = _schema_call_decoder().generate(query, specs)
+    except Exception:
+        return []
+    return calls if _decoder_calls_complete(calls, specs) else []
 
 
 def _fill_missing_with_argument_head(query, raw_calls, specs):
@@ -1010,9 +1050,8 @@ def _fill_missing_with_argument_head(query, raw_calls, specs):
                 params = spec.get("parameters") or {}
                 props = params.get("properties") or {}
                 required = params.get("required") or []
-                fields = list(props) if _argument_head_all() else list(required)
-                for field in fields:
-                    if field in args and not _argument_head_all():
+                for field in required:
+                    if field in args:
                         continue
                     got = head.best(
                         query, field, props.get(field) or {}, candidates, True
@@ -1111,7 +1150,14 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 data=os.path.join(WORK, "instances", category, str(idx)),
                 registry={"tools": [v[0] for v in specs.values()]})
             result, raw_calls = None, []
-            if _is_irrelevance(category) or _is_relevance(category):
+            decoded = []
+            if _schema_call_decoder_on() and not _is_irrelevance(category) \
+                    and not _is_relevance(category):
+                decoded = _schema_decode(query, specs)
+            if decoded:
+                raw_calls = decoded
+                result = {"status": "decoded"}
+            elif _is_irrelevance(category) or _is_relevance(category):
                 result = ctl.handle(query)
                 raw_calls = calls_from_result(result, specs)
             else:

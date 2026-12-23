@@ -1057,4 +1057,7 @@ ENV_MEANING = {
     "REBAR_TYPED_BINDER": "1 enables the typed candidate-span argument binder; unset keeps the legacy extraction path.",
     "REBAR_FC_HEAD_WEIGHTS": "Path to the optional trained projection for the schema-conditioned function-calling head; unset uses identity or the default model path.",
     "REBAR_ARG_HEAD_WEIGHTS": "Path to the optional trained schema-argument candidate head weights; unset uses the shipped default or heuristic fallback.",
+    "REBAR_BFCL_SCHEMA_DECODER": "1 enables the schema-conditioned Pointer-Copy call decoder before the BFCL planner; unset keeps the deterministic planner.",
+    "REBAR_SCHEMA_CALL_CKPT": "Path to the PyTorch SchemaCallDecoder checkpoint used by the BFCL decoder path.",
+    "REBAR_SCHEMA_CALL_BACKEND": "Schema call decoder backend: rust uses the CQ Pointer-Copy runtime, otherwise PyTorch is used.",
 }
