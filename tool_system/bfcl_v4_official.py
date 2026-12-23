@@ -1030,7 +1030,7 @@ def run_memory(category, entries, possible, limit=0):
                 backends[scenario] = _ingest_memory(
                     _memory_backend(category), category, scenario)
             doc = _retrieve_memory(backends[scenario], category, question)
-            got = memory_evidence(question, doc) if doc else None
+            got = memory_evidence(question, doc, profile="official") if doc else None
             if got:
                 answer, evidence = got
             check = agentic_checker(
