@@ -22,12 +22,17 @@ worktree, base and lease) and the worktree itself.  Exit 0 passes, 1 vetoes
 with reasons, 2 means the task could not be read.  The output is one bounded
 JSON object so the reason ends up in the crate gate without a log search.
 """
+import argparse
 import json
 import os
 import subprocess
 import sys
 
 from crate_contract import _match_path
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 MAX_FILE_BYTES = 2 << 20
 CONFLICT = ("<<<<<<< ", ">>>>>>> ")
@@ -84,7 +89,42 @@ def check_file(worktree, path):
     return reasons
 
 
+def check_evidence(worktree, files):
+    """Reasons a research lane did not leave one valid evidence document."""
+    from organ import research_plan
+
+    reasons = []
+    evidence_files = [path for path in files
+                      if path.endswith("/evidence.json")]
+    if not evidence_files:
+        reasons.append("no evidence.json under the lane lease")
+    for path in evidence_files:
+        full = os.path.join(worktree, path)
+        if not os.path.exists(full):
+            reasons.append("evidence file was deleted: %s" % path)
+            continue
+        try:
+            with open(full, encoding="utf-8") as handle:
+                document = json.load(handle)
+        except (OSError, ValueError) as exc:
+            reasons.append("evidence is not readable JSON: %s: %s"
+                           % (path, exc))
+            continue
+        for error in research_plan.validate_evidence(document):
+            reasons.append("%s: %s" % (path, error))
+        if not document.get("lane"):
+            reasons.append("%s: evidence has no lane" % path)
+    return reasons
+
+
 def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="rebar_subagent_check",
+        description="Baseline verification for a subagent crate.")
+    parser.add_argument("--evidence", action="store_true",
+                        help="also require one valid evidence.json under the "
+                             "lane lease (research crates)")
+    args = parser.parse_args(argv)
     task_path = os.environ.get("CRATE_TASK")
     if not task_path or not os.path.exists(task_path):
         print(json.dumps({"ok": False, "error": "CRATE_TASK is not set"}))
@@ -116,6 +156,8 @@ def main(argv=None):
             reasons.append("forbidden path changed: %s" % path)
             continue
         reasons += check_file(worktree, path)
+    if args.evidence:
+        reasons += check_evidence(worktree, files)
     print(json.dumps({"ok": not reasons, "files": files, "reasons": reasons},
                      sort_keys=True))
     return 0 if not reasons else 1

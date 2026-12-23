@@ -271,19 +271,45 @@ TOOLS = [
             "and integrates passing commits into a separate worktree with "
             "provenance. operation=plan only writes the run directory; run "
             "executes (merge=true integrates when every crate passed); "
-            "status, merge and cleanup act on an existing run. It never "
-            "allows overlapping leases and never pushes or touches the "
-            "source checkout."),
+            "research runs diversified research lanes and aggregates their "
+            "claims into one cited evidence pack; assess routes a request to "
+            "no_subagents, single_worker, parallel_subagents or "
+            "research_lanes with confidence, reasons and a bounded cost "
+            "estimate; status, merge and cleanup act on an existing run. It "
+            "never allows overlapping leases and never pushes or touches "
+            "the source checkout."),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "operation": {
                     "type": "string",
-                    "enum": ["plan", "run", "status", "merge", "cleanup"],
+                    "enum": ["assess", "plan", "run", "research",
+                             "status", "merge", "cleanup"],
                     "default": "run"},
                 "request": {
                     "type": "string",
                     "description": "What the subagents should accomplish"},
+                "question": {
+                    "type": "string",
+                    "description": "Research question (operation=research); "
+                                   "request is used when absent"},
+                "lanes": {
+                    "type": "array", "items": {"type": ["string", "object"]},
+                    "description": "Explicit research lanes (query strings "
+                                   "or {query, label, facet, sources}); "
+                                   "the router chooses when absent"},
+                "output_dir": {
+                    "type": "string",
+                    "description": "Relative directory the research lanes "
+                                   "write evidence under (default "
+                                   "rebar-subagents/research)"},
+                "max_claims": {"type": "integer", "minimum": 1,
+                               "maximum": 40},
+                "context_chars": {"type": "integer", "minimum": 0,
+                                  "description": "assess: attached context "
+                                                 "size"},
+                "sources": {"type": "integer", "minimum": 0,
+                            "description": "assess: sources expected"},
                 "repo": {
                     "type": "string",
                     "description": "Absolute path to a git checkout"},
@@ -591,7 +617,7 @@ def call_rebar_test_code(args):
     return payload
 
 
-def _subagent_worker(raw):
+def _subagent_worker(raw, mode="edit"):
     """A bounded worker spec from the MCP surface.
 
     The surface exposes the Rebar HTTP worker, not an arbitrary argv: a tool
@@ -620,7 +646,7 @@ def _subagent_worker(raw):
                          "got %r" % backend)
     return rs.rebar_worker(raw.get("endpoint"), raw.get("model"),
                            raw.get("api_key_env") or "REBAR_API_KEY",
-                           raw.get("timeout_s"))
+                           raw.get("timeout_s"), mode=mode)
 
 
 def _subagent_error(exc):
@@ -634,7 +660,26 @@ def call_rebar_subagents(args):
     args = args or {}
     op = str(args.get("operation") or "run")
     try:
-        if op in ("plan", "run"):
+        if op == "assess":
+            out = rs.assess(args.get("request") or args.get("question") or "",
+                            targets=args.get("targets"),
+                            context_chars=args.get("context_chars"),
+                            sources=args.get("sources"),
+                            verify=args.get("verify"))
+        elif op == "research":
+            out = rs.research(
+                args.get("question") or args.get("request") or "",
+                args.get("repo") or "",
+                lanes=args.get("lanes"),
+                limits=args.get("limits"),
+                worker=(_subagent_worker(args.get("worker"), mode="research")
+                        if args.get("worker") is not None else None),
+                output_dir=args.get("output_dir") or rs.DEFAULT_RESEARCH_DIR,
+                root=args.get("root"),
+                merge=args.get("merge") is not False,
+                max_concurrency=args.get("max_concurrency"),
+                max_claims=args.get("max_claims"))
+        elif op in ("plan", "run"):
             common = dict(
                 request=args.get("request") or "",
                 repo=args.get("repo") or "",
