@@ -849,9 +849,11 @@ def bind_fields(candidates, fields, accept, required=(), existing=None,
         if anchor_ok is not None and anchor_ok(
                 field, {"start": 0, "end": 0, "value": current}):
             return False
-        if grounded is not None and grounded(current):
-            # the sentence states this figure: it is grounded even when the
+        if any(str(c.get("value")) == str(current) for c in cands):
+            # a typed span states this figure: it is grounded even when the
             # argument's own name is not repeated.
+            return False
+        if grounded is not None and grounded(current):
             return False
         return True
 
