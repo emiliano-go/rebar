@@ -81,6 +81,7 @@ what which who whom whose where when how why did does do has have had
 country city person name
 i my me you your he him his she her it its they them their we our us
 current currently now also still
+that those these there here
 """.split())
 
 _GENERIC = frozenset("""
@@ -423,6 +424,30 @@ def _quoted_fragment(value, line):
     return False
 
 
+_SUFFIXES = ("ization", "ations", "ation", "ments", "ment", "ness",
+             "ities", "ity", "ies", "ers", "er", "ors", "or", "ing",
+             "ed", "es", "s")
+
+
+def _root(word):
+    """A crude stem: enough for paraphrase matching, not for linguistics."""
+    w = str(word or "").lower()
+    for suf in _SUFFIXES:
+        if len(w) > len(suf) + 3 and w.endswith(suf):
+            return w[:-len(suf)]
+    return w
+
+
+def _same_stem(a, b):
+    """Whether two words share a stem ("developer" / "developed")."""
+    ra, rb = _root(a), _root(b)
+    if ra == rb:
+        return True
+    if len(ra) < 4 or len(rb) < 4:
+        return False
+    return ra.startswith(rb) or rb.startswith(ra)
+
+
 def _object_from2(line, entity, preds):
     """The value the statement gives for ``entity`` under one predicate."""
     low = line.lower()
@@ -430,10 +455,10 @@ def _object_from2(line, entity, preds):
     if ent not in low:
         return None
     pos, hit = -1, ""
-    for p in preds:
-        j = low.rfind(p)
-        if j > pos:
-            pos, hit = j, p
+    for m in re.finditer(r"[a-z0-9]+", low):
+        word = m.group(0)
+        if any(_same_stem(word, p) for p in preds) and m.start() > pos:
+            pos, hit = m.start(), word
     if pos < 0:
         return None
     tail = line[pos + len(hit):]
@@ -461,11 +486,17 @@ def _chain_v2(question, text, max_hops=4):
     source = ""
     for rel in rels[:max_hops]:
         preds = _predicates_v2(rel)
-        hits = []
-        for order, line in stmts:
-            obj = _object_from2(line, value, preds)
-            if obj:
-                hits.append((order, obj, line))
+        hits = _hop_hits(stmts, value, preds)
+        if not hits:
+            # A hop value can carry modifiers the archive never joins to the
+            # entity ("Tunisia national football team" vs a statement about
+            # "Tunisia"): retry the same relation on the longest shorter
+            # phrase the archive does name.
+            for variant in _entity_variants(value, text):
+                hits = _hop_hits(stmts, variant, preds)
+                if hits:
+                    value = variant
+                    break
         if not hits:
             return None
         latest = max(order for order, _v, _l in hits)
@@ -491,6 +522,36 @@ def _chain_v2(question, text, max_hops=4):
     if source and _quoted_fragment(value, source):
         return None
     return value, source
+
+
+def _hop_hits(stmts, entity, preds):
+    """Statements giving a value for ``entity`` under ``preds``."""
+    hits = []
+    for order, line in stmts:
+        obj = _object_from2(line, entity, preds)
+        if obj:
+            hits.append((order, obj, line))
+    return hits
+
+
+def _entity_variants(value, text):
+    """Longest shorter phrases of ``value`` that the archive names."""
+    words = str(value or "").split()
+    if len(words) < 2:
+        return []
+    low = str(text or "").lower()
+    original = " ".join(words).lower()
+    out, seen = [], set()
+    for cut in range(1, len(words)):
+        for cand in (" ".join(words[cut:]), " ".join(words[:-cut])):
+            key = cand.lower()
+            if key == original or key in seen or key in _STOP:
+                continue
+            seen.add(key)
+            if key in low:
+                out.append(cand)
+    out.sort(key=len, reverse=True)
+    return out[:6]
 
 
 def chain_answer_with_source(question, text, max_hops=4):
