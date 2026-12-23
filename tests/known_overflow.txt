@@ -17,7 +17,6 @@ tool_system/decoder_audit_test.py   # reviewed: decoder audit matrix
 core_py/safe_bash/engine.py   # verbatim copy of the verified bash-engine implementation
 core_py/session_referents.py  # reviewed: journaled session table; the content slot and anaphor narrowing are one cohesive module
 core_py/extraction_bind.py  # typed candidate readers + binder (2026-12-22)
-model/pointer_copy_gen_head.py  # reviewed: pointer-copy decoder, copy gate, numeric trie and call grammar stay one cohesive unit
 # Legacy files above the 1000-line cap; modularization backlog (2026-12-23).
 core_py/call_plan.py   # modularization backlog: 1689 lines
 core_py/code_index.py   # modularization backlog: 1616 lines
@@ -44,10 +43,8 @@ organ/latent_context.py   # modularization backlog: 1156 lines
 organ/non_generative_pipeline.py   # modularization backlog: 1800 lines
 organ/value_completion.py   # modularization backlog: 1820 lines
 tool_system/bfcl_mt_agent.py   # modularization backlog: 2905 lines
-tool_system/bfcl_official.py   # modularization backlog: 2628 lines
 tool_system/code_review.py   # modularization backlog: 2822 lines
 tool_system/codeverify.py   # modularization backlog: 1582 lines
-tool_system/crate.py   # modularization backlog: 1838 lines
 tool_system/docs_env.py   # modularization backlog: 1070 lines
 tool_system/eval_audit.py   # modularization backlog: 1138 lines
 tool_system/human_surface_fuzz_test.py   # modularization backlog: 1270 lines
