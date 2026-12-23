@@ -10,9 +10,12 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+sys.path.insert(0, ROOT)
 
 from agent import RebarAgent, RebarAgentState, _same
+from core_py.value_memory import ValueMemory
 from engine import _policy_chunks
 from specs import allocate_keywords, build_spec, sanitize
 
@@ -62,30 +65,29 @@ def test_reserved_argument_names_are_prefixed():
 
 
 def test_value_memory_fills_missing_argument():
-    state = RebarAgentState()
-    RebarAgent._remember('{"reservation_id": "EHGLP3", "user_id": "emma_1"}',
-                         state)
-    call = type("C", (), {"args": {}, "missing": ["reservation_id"]})()
-    RebarAgent._fill_from_memory(call, state)
-    assert call.args == {"reservation_id": "EHGLP3"}
-    assert call.missing == []
+    mem = ValueMemory()
+    mem.remember('{"reservation_id": "EHGLP3", "user_id": "emma_1"}')
+    args, missing = {}, ["reservation_id"]
+    missing = mem.fill(args, missing)
+    assert args == {"reservation_id": "EHGLP3"}
+    assert missing == []
 
 
 def test_value_memory_refuses_ambiguous_values():
-    state = RebarAgentState()
-    RebarAgent._remember('{"id": "A1"}', state)
-    RebarAgent._remember('{"id": "A2"}', state)
-    call = type("C", (), {"args": {}, "missing": ["id"]})()
-    RebarAgent._fill_from_memory(call, state)
-    assert call.missing == ["id"]
+    mem = ValueMemory()
+    mem.remember('{"id": "A1"}')
+    mem.remember('{"id": "A2"}')
+    args, missing = {}, ["id"]
+    assert mem.fill(args, missing) == ["id"]
+    assert args == {}
 
 
 def test_value_memory_matches_anchor_suffix():
-    state = RebarAgentState()
-    RebarAgent._remember('{"id": "W2378156"}', state)
-    call = type("C", (), {"args": {}, "missing": ["order_id"]})()
-    RebarAgent._fill_from_memory(call, state)
-    assert call.args == {"order_id": "W2378156"}
+    mem = ValueMemory()
+    mem.remember('{"id": "W2378156"}')
+    args = {}
+    mem.fill(args, ["order_id"])
+    assert args == {"order_id": "W2378156"}
 
 
 def test_repeated_request_is_recognized():
@@ -115,10 +117,10 @@ def test_sanitize_makes_registry_names():
 
 
 def test_identifier_candidates_ignore_dates_and_plain_numbers():
-    from engine import _id_candidates
+    from core_py.argument_binding import identifier_candidates
     text = ("I am Yusuf Rossi, order #W2378156 on 2024-05-15, "
             "reservation EHGLP3, user emma_kim_9957, 42 dollars")
-    values = [v for v, _p, _k in _id_candidates(text)]
+    values = [v for v, _p, _k in identifier_candidates(text)]
     assert "#W2378156" in values
     assert "EHGLP3" in values
     assert "emma_kim_9957" in values
@@ -127,8 +129,16 @@ def test_identifier_candidates_ignore_dates_and_plain_numbers():
 
 
 def test_identifier_binds_to_the_entity_named_beside_it():
-    from engine import _bind_identifiers_for_test
+    from engine import RebarEngine
+
+    class _E:
+        schemas = {"tool": {"parameters": {"properties": {
+            "order_id": {"type": "string"},
+            "product_id": {"type": "string"}}}}}
+        specs = {}
+
     args, missing = {}, ["order_id", "product_id"]
-    _bind_identifiers_for_test(args, missing, "order #W2378156 please")
+    RebarEngine._bind_identifiers(_E(), "tool", args, missing,
+                                  "order #W2378156 please")
     assert args == {"order_id": "#W2378156"}
     assert missing == ["product_id"]

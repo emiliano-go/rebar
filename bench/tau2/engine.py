@@ -23,8 +23,14 @@ import re
 import sys
 from dataclasses import dataclass, field as dc_field
 
+from core_py.argument_binding import (bind_identifiers, plausible_value,
+                                     shape_value)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+for _p in (ROOT, os.path.join(ROOT, "tool_system")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 
 def _mcp_home() -> str:
@@ -112,151 +118,11 @@ class Plan:
     note: str = ""
 
 
-#: Literal shapes a tool argument can be: an identifier is written the way
-#: the domain writes it, not the way the parameter is spelled.
-_ID_PATTERNS = (
-    ("email", re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")),
-    ("hash", re.compile(r"#[A-Za-z0-9]+")),
-    ("snake", re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")),
-    ("upper", re.compile(r"\b[A-Z][A-Z0-9]{3,}\b")),
-    ("phone", re.compile(r"\b\+?\d[\d ()-]{8,}\d\b")),
-)
-_ID_EXCLUDE = (
-    re.compile(r"^\d{4}-\d{2}-\d{2}$"),
-    re.compile(r"^\d+(?:\.\d+)?$"),
-)
-
-
-def _id_candidates(text: str) -> list[tuple[str, int, str]]:
-    """Identifier-shaped literals with their position, deduplicated.
-
-    Shape only: an order number, a reservation code, a user handle or an
-    email all look like an identifier and none of them is a date or a plain
-    number, which are excluded here.
-    """
-    out, seen = [], set()
-    for kind, rx in _ID_PATTERNS:
-        for m in rx.finditer(text or ""):
-            value = m.group(0)
-            if any(x.match(value) for x in _ID_EXCLUDE):
-                continue
-            if kind == "snake" and not (len(value) >= 8 or
-                                       re.search(r"\d", value)):
-                continue
-            if value.lower() in seen:
-                continue
-            seen.add(value.lower())
-            out.append((value, m.start(), kind))
-    return out
-
-
-def _candidate_score(arg: str, kind: str, value: str, pos: int,
-                     text: str, n_missing_ids: int, n_cands: int) -> float:
-    """How well one literal fits one parameter, from names and position."""
-    words = [w for w in arg.lower().split("_") if w]
-    entity = [w for w in words if w not in
-              ("id", "ids", "number", "no", "code", "ref", "reference")]
-    score = 0.0
-    if kind == "email" and "email" in words:
-        score += 6
-    if kind == "phone" and ("phone" in words or "number" in words):
-        score += 5
-    if arg.lower().endswith(("_id", "_ids")) or words[-1:] in (["id"], ["ids"]):
-        score += 1
-        # The entity word has to stand beside the literal, not merely
-        # somewhere in the sentence: "cancel my reservation" plus a user id
-        # from an earlier result is not a reservation id.
-        before = (text or "")[max(0, pos - 45):pos].lower()
-        after = (text or "")[pos + len(value):pos + len(value) + 30].lower()
-        near = any(re.search(r"\b%s\b" % re.escape(w), before)
-                   or re.search(r"\b%s\b" % re.escape(w), after)
-                   for w in entity)
-        if near:
-            score += 3
-        if kind == "hash":
-            score += 1
-        if kind == "snake":
-            score += 1
-    return score
-
-
 def _schema_type(meta: dict):
     ty = (meta or {}).get("type")
     if isinstance(ty, list):
         ty = next((x for x in ty if str(x).lower() != "null"), None)
     return str(ty or "").lower()
-
-
-#: Words that are never an argument value on their own: they are grammar, or
-#: the name of the thing being asked for rather than the thing.
-_FILLER = frozenset("""
-id ids the a an this that these those user said please number order reservation
-email date amount item items new old value field parameter tool call
-""".split())
-
-
-def _shape(arg: str, value):
-    """Normalize a bound value to the form its parameter name declares.
-
-    A first name is one word, a last name is the last word, a zip code is its
-    digits, an email is the address inside the sentence.  These are name-level
-    rules about the argument, not about a domain.
-    """
-    low = str(arg).lower()
-    if not isinstance(value, str) or not value.strip():
-        return value
-    text = value.strip()
-    if low.endswith("first_name"):
-        return text.split()[0]
-    if low.endswith("last_name"):
-        return text.split()[-1]
-    if "zip" in low or "postal" in low:
-        m = re.search(r"\d{3,10}", text)
-        return m.group(0) if m else text
-    if "email" in low:
-        m = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", text)
-        return m.group(0) if m else text
-    if "phone" in low:
-        m = re.search(r"\+?\d[\d ()-]{7,}\d", text)
-        return m.group(0).strip() if m else text
-    return value
-
-
-def _plausible(arg: str, meta: dict, value) -> bool:
-    """Whether a bound value could really be this parameter.
-
-    The extractor is lexical, so it can return the anchor word itself ("the
-    order id" -> ``order_id="id"``) or stuff a sentence into an array.  A
-    call made with such a value is not a wrong answer, it is a wrong action
-    against the database, so an implausible value is treated as missing and
-    the agent asks for it instead.
-    """
-    low = str(arg).lower()
-    ty = _schema_type(meta)
-    if value is None:
-        return False
-    if isinstance(value, str):
-        text = value.strip()
-        if not text or text.lower() in _FILLER:
-            return False
-        if "email" in low:
-            return bool(re.fullmatch(r"[\w.+-]+@[\w-]+\.[\w.-]+", text))
-        if ty == "number":
-            return bool(re.fullmatch(r"-?\d+(?:\.\d+)?", text))
-        if low.endswith(("_id", "_ids")) or low in ("id", "ids"):
-            if len(text.split()) > 2:
-                return False       # a clause is not an identifier
-            return bool(re.search(r"\d", text)) or len(text) >= 5
-        return True
-    if isinstance(value, list):
-        if not value:
-            return False
-        elem = {"type": (meta.get("items") or {}).get("type")
-                if isinstance(meta.get("items"), dict) else "string"}
-        return all(_plausible(arg, elem, x) for x in value[:12])
-    if isinstance(value, dict):
-        return bool(value)
-    return True
 
 
 def _coerce(value, meta):
@@ -413,43 +279,21 @@ class RebarEngine:
         The extractor reads a value when it follows the parameter's anchor
         word ("reservation id EHGLP3").  People also write the value beside
         the entity instead ("order #W2378156", "I'm emma_kim_9957"), so the
-        remaining parameters are matched against the literal shapes in the
-        request by entity proximity.  A tie is never resolved by guessing:
-        an ambiguous literal leaves the parameter missing and the agent asks.
+        remaining parameters are matched by the core's identifier binder,
+        which never resolves a tie by guessing: an ambiguous literal leaves
+        the parameter missing and the agent asks.
         """
         if not missing or not text:
             return
-        cands = _id_candidates(text)
-        # A registered tool's own name is not an identifier the user gave:
-        # "[transfer_to_human_agents result]" must never bind as an id.
+        props = ((self.schemas.get(tool) or {}).get("parameters")
+                 or {}).get("properties") or {}
+        fields = {arg: "value@" + arg for arg in missing if arg in props}
         names = set()
         for n in self.specs:
             names.update(n.split("_"))
-        cands = [c for c in cands if c[0].lower() not in names]
-        if not cands:
-            return
-        props = ((self.schemas.get(tool) or {}).get("parameters")
-                 or {}).get("properties") or {}
-        used = {str(v).lower() for v in args.values() if v is not None}
-        missing_ids = [a for a in missing
-                       if a.lower().endswith(("_id", "_ids"))
-                       or a.lower() in ("id", "ids")]
-        for arg in list(missing):
-            meta = props.get(arg) or {}
-            best, best_score, tie = None, 0.0, False
-            for value, pos, kind in cands:
-                if str(value).lower() in used:
-                    continue
-                score = _candidate_score(arg, kind, value, pos, text,
-                                         len(missing_ids), len(cands))
-                if score > best_score:
-                    best, best_score, tie = value, score, False
-                elif score == best_score and score > 0:
-                    tie = True
-            if best is not None and best_score >= 3 and not tie:
-                args[arg] = _coerce(best, meta)
-                used.add(str(best).lower())
-                missing.remove(arg)
+        for filled in bind_identifiers(fields, args, text, exclude=names):
+            if filled in missing:
+                missing.remove(filled)
 
     def _bind(self, tool: str, values: dict) -> tuple[dict, list[str]]:
         fn = self.schemas[tool]
@@ -463,8 +307,8 @@ class RebarEngine:
                 continue
             value = values.get(field, values.get(arg))
             if value not in (None, "", [], {}):
-                value = _coerce(_shape(arg, value), meta)
-                if _plausible(arg, meta, value):
+                value = _coerce(shape_value(arg, value), meta)
+                if plausible_value(arg, meta, value):
                     args[arg] = value
         for arg in required:
             if arg not in args or args[arg] in (None, ""):
@@ -568,12 +412,3 @@ class RebarEngine:
         return Plan(call=call, routed=tool, how=how,
                     note=str(r.get("reason") or r.get("status") or ""))
 
-
-def _bind_identifiers_for_test(args, missing, text):
-    """The identifier pass without a registry (used by the unit tests)."""
-    class _E:
-        schemas = {"tool": {"parameters": {"properties": {}}}}
-        specs = {}
-
-    _E._bind_identifiers = RebarEngine._bind_identifiers
-    _E()._bind_identifiers("tool", args, missing, text)
