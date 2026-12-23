@@ -312,3 +312,50 @@ gate("a named optional parameter still binds",
 
 print("TYPED-BINDER-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
+
+# -- reconciled values in the real pipeline (BFCL live/simple buckets) ------
+def reconcile(name, fields, params, out, text, want):
+    t = {"verbs": {"create": ["use"]}, "fields": fields, "field_meta": {},
+         "parameters": params}
+    got = dict(out)
+    bind_typed(_Engine2(), t, got, text)
+    gate(name, all(got.get(k) == v for k, v in want.items()), got)
+
+reconcile("a figure with the field's unit wins over a bare one",
+          {"time": "number@time"},
+          {"type": "object", "properties": {"time": {"type": "integer"}},
+           "required": ["time"]},
+          {"time": 2020},
+          "wait up to 600 seconds for the ride",
+          {"time": 600})
+reconcile("swapped figures are put back by their units",
+          {"frequency": "number@frequency", "duration": "number@duration"},
+          {"type": "object", "properties": {"frequency": {"type": "number"},
+                                           "duration": {"type": "number"}},
+           "required": ["frequency", "duration"]},
+          {"frequency": 5, "duration": 440},
+          "generate a sound of 440Hz frequency for 5 seconds",
+          {"frequency": 440, "duration": 5})
+reconcile("a 95% confidence level is the fraction 0.95",
+          {"confidence_level": "number@confidence_level"},
+          {"type": "object",
+           "properties": {"confidence_level": {"type": "number"}},
+           "required": ["confidence_level"]},
+          {"confidence_level": 0.9},
+          "give a 95% confidence interval",
+          {"confidence_level": 0.95})
+reconcile("an identifier enumeration fills a string argument",
+          {"repos": "value@repos"},
+          {"type": "object", "properties": {"repos": {"type": "string"}},
+           "required": ["repos"]},
+          {},
+          "history of org/one and org-two/two",
+          {"repos": "org/one,org-two/two"})
+reconcile("a length argument keeps the sentence's order",
+          {"base": "number@base", "height": "number@height"},
+          {"type": "object", "properties": {"base": {"type": "integer"},
+                                           "height": {"type": "integer"}},
+           "required": ["base", "height"]},
+          {"base": 6, "height": 10},
+          "base and height as 6cm and 10cm",
+          {"base": 6, "height": 10})
