@@ -30,6 +30,7 @@ the environment returned, never from the ground truth.
 import ast
 import copy
 import json
+import os
 import re
 from dataclasses import dataclass, field
 
@@ -131,6 +132,11 @@ _FILE_PARAMS = ("file", "file_name", "filename", "file_path", "path",
 def is_continuation(clause):
     """Whether a clause points back at earlier work instead of its own."""
     return bool(_CONTINUATION.search(str(clause or "")))
+
+
+def _method_select_on():
+    """Whether the supervised method selector is enabled for this run."""
+    return os.environ.get("REBAR_METHOD_SELECT", "0").strip() == "1"
 
 
 def _mask_quotes(text):
@@ -2225,12 +2231,65 @@ class MultiTurnAgent:
         # generic description overlap), never by catalogue order
         ranked.sort(key=lambda row: (-row[0], -row[1]))
         self.last_ranked = [(round(sc, 2), m.name) for sc, _p, m in ranked[:6]]
+        selected = (self._selected_method(clause, ranked)
+                    if _method_select_on() else None)
         if not ranked:
-            return None
+            return selected
         best_score, _phrase, best = ranked[0]
         if best_score < 3.0:
-            return None
+            return selected
+        if selected is not None and len(ranked) > 1:
+            # only break a close call, and only between the hand matcher's
+            # own top candidates: the selector never introduces a method the
+            # rule-based ranking rejected outright
+            margin = ranked[0][0] - ranked[1][0]
+            top = {method.name for _score, _phrase, method in ranked[:3]}
+            if margin < 2.0 and selected.name in top:
+                return selected
         return best
+
+    def _selected_method(self, clause, ranked):
+        """The supervised method selector's top method, when enabled.
+
+        The organ learns the evidence weights from data; the hand matcher's
+        scores ride along as a prior so the model can learn how far to trust
+        them.  It sees the whole turn (the selector was trained on full
+        turns), prefixed with the request still pending from earlier turns,
+        and the turn's catalogue - never the request's answer.
+        """
+        try:
+            from organ.method_select import FEATURE_NAMES, get_method_selector
+        except Exception:  # the agent works without its organs
+            return None
+        query = self.turn_text or clause
+        pending = [str(item.text) for item in self.state.pending_before[:2]
+                   if getattr(item, "text", "")]
+        if pending:
+            query = " ".join(pending).rstrip(" .?") + ". " + query
+        specs = {}
+        for method in self.catalogue.values():
+            specs[method.name] = {
+                "name": method.name,
+                "description": method.description,
+                "parameters": {"type": "dict",
+                               "properties": method.properties,
+                               "required": method.required},
+            }
+        prior = {method.name: score for score, _phrase, method in ranked}
+        try:
+            selector = get_method_selector()
+            names, features = selector.feature_matrix(query, specs,
+                                                      prior=prior)
+            # the selector is trained on the CQ tool head's evidence; when
+            # that backend is absent its remaining columns were measured
+            # worse than the hand matcher, so it abstains instead
+            if not names \
+                    or not features[:, FEATURE_NAMES.index("cq_ok")].any():
+                return None
+            picked = selector.rank(query, specs, top_k=1, prior=prior)
+        except Exception:
+            return None
+        return self.catalogue.get(picked[0][0]) if picked else None
 
     # -- live state and conversation references ----------------------------
     def instance_for(self, class_name):

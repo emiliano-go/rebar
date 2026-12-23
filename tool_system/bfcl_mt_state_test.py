@@ -28,6 +28,7 @@ import ast
 import json
 import os
 import sys
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -528,6 +529,50 @@ try:
                          "last_name='Lovelace')"], flat(steps))
 finally:
     A.Env = saved
+
+# -- supervised method selector (opt-in) ----------------------------------
+saved_select = os.environ.get("REBAR_METHOD_SELECT")
+os.environ["REBAR_METHOD_SELECT"] = "1"
+agent = new_agent({"a.txt": "x", "backup": {}})
+ranked = [(9.0, 0.0, agent.method("mv")), (8.0, 0.0, agent.method("cp"))]
+fake = types.ModuleType("organ.method_select")
+fake.FEATURE_NAMES = ("cq_ok",)
+
+
+class _NoCq:
+    def feature_matrix(self, query, specs, prior=None):
+        import numpy as np
+        return list(specs), np.zeros((len(specs), 1))
+
+
+class _WithCq:
+    def feature_matrix(self, query, specs, prior=None):
+        import numpy as np
+        return list(specs), np.ones((len(specs), 1))
+
+    def rank(self, query, specs, top_k=None, prior=None):
+        return [("mv", 1.0)]
+
+
+real_organ = sys.modules.get("organ.method_select")
+try:
+    fake.get_method_selector = lambda: _NoCq()
+    sys.modules["organ.method_select"] = fake
+    gate("the selector is opt-in", A._method_select_on())
+    gate("the selector abstains without its CQ evidence",
+         agent._selected_method("move a.txt", ranked) is None)
+    fake.get_method_selector = lambda: _WithCq()
+    gate("the selector answers with CQ evidence",
+         agent._selected_method("move a.txt", ranked) is agent.method("mv"))
+finally:
+    if real_organ is not None:
+        sys.modules["organ.method_select"] = real_organ
+    else:
+        sys.modules.pop("organ.method_select", None)
+    if saved_select is None:
+        os.environ.pop("REBAR_METHOD_SELECT", None)
+    else:
+        os.environ["REBAR_METHOD_SELECT"] = saved_select
 
 # -- mutation oracle --------------------------------------------------------
 agent = new_agent({"a.txt": "x", "backup": {}})
