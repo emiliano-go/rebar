@@ -122,44 +122,91 @@ class _Stats:
                    self.rr / g))
 
 
-def _rank(selector, query, specs, mode, extra):
+def _orders(selector, query, specs, agent, with_cq=True):
+    """Every ranker's order for one clause, computed once.
+
+    The union rankers are the candidate-recall experiment: a method that only
+    one ranker finds is still available to the final order when the pool is
+    the union of their top-N.
+    """
     names = list(specs)
-    if mode == "parent":
-        method = extra["agent"].match_method(query)
-        return ([method.name] if method else []) + \
-            [n for n in names if not method or n != method.name]
-    if mode == "bm25":
-        fields = {n: _method_fields(specs[n]) for n in names}
-        bm = _BM25({n: (f["name"] + f["desc"] + f["params"] + f["pdesc"])
-                    for n, f in fields.items()})
-        scores = _normalise(bm.scores(_text_tokens(query)))
-        return sorted(names, key=lambda n: (-scores[n], n))
-    if mode == "cq":
+    agent.match_method(query)
+    prior = {name: score
+             for score, name in getattr(agent, "last_ranked", [])}
+    parent = list(prior) + [n for n in names if n not in prior]
+
+    fields = {n: _method_fields(specs[n]) for n in names}
+    bm = _BM25({n: (f["name"] + f["desc"] + f["params"] + f["pdesc"])
+                for n, f in fields.items()})
+    bm_scores = _normalise(bm.scores(_text_tokens(query)))
+    bm25 = sorted(names, key=lambda n: (-bm_scores[n], n))
+
+    from core_py.schema_surface import bounded_shortlist
+    from organ.function_call_head import _schema_text
+    lex = bounded_shortlist(query, list(specs.values()),
+                            k=len(specs), expand_to=len(specs))
+    lex_scores = lex.get("scores") or {}
+    lexical = sorted(names, key=lambda n: (-lex_scores.get(n, 0.0), n))
+
+    sel_scored = selector.rank(query, specs, prior=prior)
+    sel = [n for n, _s in sel_scored]
+    sel_norm = _normalise(dict(sel_scored))
+    prior_norm = _normalise(prior)
+    orders = {"parent": parent, "bm25": bm25, "lex": lexical, "selector": sel}
+    if with_cq:
         cq = selector._cq_scores(query, specs) or {}
-        return sorted(names, key=lambda n: (-cq.get(n, 0.0), n))
-    if mode in ("selector", "hybrid"):
-        extra["agent"].match_method(query)
-        prior = {name: score
-                 for score, name in getattr(extra["agent"], "last_ranked", [])}
-        ranked = [n for n, _s in selector.rank(query, specs, prior=prior)]
-        if mode == "selector":
-            return ranked
-        # hybrid: the selector decides WHICH methods are plausible (its
-        # top k), the hand matcher decides their order
-        k = int(os.environ.get("BFCL_EVAL_HYBRID_K") or 6)
-        top = ranked[:k]
-        top.sort(key=lambda n: (-prior.get(n, 0.0), ranked.index(n)))
-        return top + ranked[6:]
-    return [n for n, _s in selector.rank(query, specs)]
+        orders["cq"] = sorted(names, key=lambda n: (-cq.get(n, 0.0), n))
+    k = int(os.environ.get("BFCL_EVAL_HYBRID_K") or 6)
+    orders["hybrid"] = (sorted(sel[:k], key=lambda n: (-prior.get(n, 0.0),
+                                                       sel.index(n)))
+                        + sel[k:])
+    pool = set(parent[:6]) | set(sel[:8]) | set(bm25[:8]) | set(lexical[:8])
+    if with_cq:
+        pool |= set(orders["cq"][:8])
+    rest = [n for n in sel if n not in pool]
+    voters = (parent, sel, bm25, lexical) + (
+        (orders["cq"],) if with_cq else ())
+    votes = {}
+    for order in voters:
+        for n in order[:8]:
+            votes[n] = votes.get(n, 0) + 1
+    orders["union"] = (sorted(pool, key=lambda n: (-votes.get(n, 0),
+                                                   sel.index(n))) + rest)
+    orders["unionp"] = (sorted(pool, key=lambda n: (-prior.get(n, 0.0),
+                                                    sel.index(n))) + rest)
+    orders["blend"] = sorted(
+        names, key=lambda n: (-(0.5 * sel_norm.get(n, 0.0)
+                                + 0.5 * prior_norm.get(n, 0.0)), n))
+    # reciprocal-rank fusion of the independent rankers: no single ranker has
+    # to be right about the scale, only about the neighbourhood
+    rrf = {}
+    for order in voters + (sel,):
+        for rank, n in enumerate(order):
+            rrf[n] = rrf.get(n, 0.0) + 1.0 / (10.0 + rank)
+    orders["rrf"] = sorted(names, key=lambda n: (-rrf.get(n, 0.0), n))
+    # class expansion: a method that fits the request often shares its mock
+    # API with one that already ranked; add the whole class, then order it
+    classes = {agent.catalogue[m].class_name for m in parent[:6]
+               if m in agent.catalogue and agent.catalogue[m].class_name}
+    class_pool = [n for n in names
+                  if agent.catalogue[n].class_name in classes]
+    class_pool += [n for n in pool if n not in class_pool]
+    orders["classp"] = (sorted(class_pool, key=lambda n: (-prior.get(n, 0.0),
+                                                          sel.index(n)))
+                        + [n for n in sel if n not in class_pool])
+    return orders, pool
 
 
-def eval_multiturn(selector, limit=0, categories=MT_CATEGORIES, with_cq=True):
+def eval_multiturn(selector, limit=0, categories=MT_CATEGORIES, with_cq=True,
+                   all_turns=False, query_mode="clause"):
     """Clause-level method selection on the first user turn of each instance."""
     import bfcl_mt_agent as MT
 
     data_dir = _data_dir()
-    modes = (("parent", "bm25", "cq", "selector", "hybrid")
+    modes = (("parent", "bm25", "lex", "cq", "selector", "hybrid",
+              "union", "unionp", "blend", "rrf", "classp")
              if with_cq else ("parent", "bm25"))
+    pool_stats = {}
     stats = {cat: {m: _Stats() for m in modes} for cat in categories}
     for cat in categories:
         path = os.path.join(data_dir, "BFCL_v3_%s.json" % cat)
@@ -177,28 +224,52 @@ def eval_multiturn(selector, limit=0, categories=MT_CATEGORIES, with_cq=True):
             gold_turns = answers.get(entry["id"]) or []
             if not gold_turns:
                 continue
-            gold = {str(c).split("(")[0].strip() for c in gold_turns[0]}
-            gold &= set(catalogue)
-            if not gold:
-                continue
-            user = entry["question"][0][-1].get("content", "") if entry["question"] else ""
-            clauses = []
-            for clause in MT.split_clauses(user):
-                clauses.extend(MT.split_conjunctions(clause))
-            clauses = MT._merge_fragments(clauses)
-            agent = _agent(entry, catalogue)
             specs = _method_specs(catalogue)
-            for clause in clauses:
-                if not isinstance(clause, str) or not _text_tokens(clause):
-                    continue
-                for mode in modes:
-                    order = _rank(selector, clause, specs, mode,
-                                  {"agent": agent})
-                    stats[cat][mode].add(order, gold)
+            agent = _agent(entry, catalogue)
+            turns = range(len(entry["question"])) if all_turns else (0,)
+            seen_calls = []
+            for turn_no in turns:
+                if turn_no >= len(gold_turns):
+                    break
+                gold = {str(c).split("(")[0].strip()
+                        for c in gold_turns[turn_no]}
+                gold &= set(catalogue)
+                turn_msgs = entry["question"][turn_no] or []
+                if gold and turn_msgs:
+                    user = turn_msgs[-1].get("content", "")
+                    if all_turns and seen_calls:
+                        # teacher-forced conversation state: what the agent
+                        # would have executed before this turn
+                        context = "Previous calls: " + "; ".join(
+                            seen_calls[-6:])
+                        user = context + "\nUser: " + user
+                    clauses = []
+                    for clause in MT.split_clauses(user):
+                        clauses.extend(MT.split_conjunctions(clause))
+                    clauses = MT._merge_fragments(clauses)
+                    for clause in clauses:
+                        if not isinstance(clause, str) or not _text_tokens(clause):
+                            continue
+                        # query_mode "turn" gives every clause the whole turn
+                        # as context: the gold set is the turn's call set, so
+                        # this is the fair test of how much is retrieval and
+                        # how much is attribution
+                        q_text = user if query_mode == "turn" else clause
+                        orders, pool = _orders(selector, q_text, specs, agent,
+                                               with_cq=with_cq)
+                        for mode in modes:
+                            stats[cat][mode].add(orders[mode], gold)
+                        ps = pool_stats.setdefault(cat, [0, 0])
+                        ps[0] += len(gold & pool)
+                        ps[1] += len(gold)
+                seen_calls.extend(str(c) for c in gold_turns[turn_no])
     for cat in categories:
         for mode in modes:
             if stats[cat][mode].n:
                 print("%-20s %s" % (cat, stats[cat][mode].line(mode)))
+        if cat in pool_stats and pool_stats[cat][1]:
+            print("%-20s pool recall (gold in the union): %5.1f%%"
+                  % (cat, 100.0 * pool_stats[cat][0] / pool_stats[cat][1]))
     print("-- aggregate over multi-turn categories --")
     for mode in modes:
         agg = _Stats()
@@ -343,6 +414,8 @@ def main():
     ap.add_argument("--selection-limit", type=int, default=0)
     ap.add_argument("--weights", default="")
     ap.add_argument("--no-cq", action="store_true")
+    ap.add_argument("--turns", choices=("first", "all"), default="first")
+    ap.add_argument("--query", choices=("clause", "turn"), default="clause")
     ap.add_argument("--embed-cache", default="")
     args = ap.parse_args()
     selector = MethodSelector.from_weights(
@@ -352,7 +425,9 @@ def main():
     if args.no_cq:
         selector._cq_scores = lambda query, specs: None
     if args.mt:
-        eval_multiturn(selector, limit=args.mt_limit, with_cq=not args.no_cq)
+        eval_multiturn(selector, limit=args.mt_limit, with_cq=not args.no_cq,
+                       all_turns=(args.turns == "all"),
+                       query_mode=args.query)
     for cat in args.selection:
         eval_selection(selector, category=cat, limit=args.selection_limit)
 
