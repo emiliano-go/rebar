@@ -24,6 +24,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_API_KEYS` | `-` | `tool_system/api_core.py` | A JSON object mapping bearer token to user, for a deployment that serves more than one person. Unset keeps the single-user behaviour the loopback bind assumes. |
 | `REBAR_API_MODEL` | `rebar` | `tool_system/api_core.py` | Model id the API reports and echoes on a turn. |
 | `REBAR_API_PORT` | `8791` | `tool_system/api_core.py` | Port the API binds. |
+| `REBAR_ARG_HEAD_WEIGHTS` | `-` | `organ/function_call_head.py` | Path to the optional trained schema-argument candidate head weights; unset uses the shipped default or heuristic fallback. |
 | `REBAR_ATTENTION_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window in bytes instead of a profile name; the same trained-set rule as REBAR_WINDOW_PROFILE. |
 | `REBAR_AUDIT_ANCHOR_HOOK` | `-` | `rebar_mcp_server/org_audit.py` | module:function external WORM/anchor sink that receives each organisation audit checkpoint. |
 | `REBAR_AUDIT_ANCHOR_KEY` | `-` | `rebar_mcp_server/org_audit.py` | The 32-byte key MACing audit anchors; separate from the secrets key. |
@@ -461,4 +462,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-452 variables.
+453 variables.
