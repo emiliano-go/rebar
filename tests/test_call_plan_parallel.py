@@ -153,3 +153,47 @@ def test_anchored_items_stops_at_the_next_context():
         "time of 20 minutes and 15 minutes respectively, on Spotify.",
         anchor_words("artist", "The artist of the songs."))
     assert items == ["Taylor Swift", "Maroon 5"]
+
+
+def test_occurrence_groups_do_not_merge_by_a_field_label():
+    from core_py.call_plan import occurrence_groups
+    groups = occurrence_groups(
+        "a short term gain of $15000, long term gain of $25000")
+    # "long" after the first figure is the next argument's label, not a unit
+    assert all(g["unit"] != "long" for g in groups)
+
+
+def test_rebuild_repeats_a_named_argument():
+    query = ("Find cases in 'New York' and from 'San Francisco', filed in "
+             "year 2021.")
+    typed = [
+        {"kind": "place", "value": "New York", "start": 18, "end": 26},
+        {"kind": "place", "value": "San Francisco", "start": 41, "end": 54},
+    ]
+    calls = [call("search_cases", location="New York", year=2021)]
+    got = rebuild_call_sets(
+        calls, query, ["location", "year"], typed=typed,
+        meta={"location": "The city where the court is located",
+              "year": "Year the case was filed"},
+        types={"location": "string", "year": "integer"}, repeat=True)
+    assert [c["search_cases"]["location"] for c in got] == [
+        "New York", "San Francisco"]
+    assert all(c["search_cases"]["year"] == 2021 for c in got)
+
+
+def test_rebuild_reads_values_enumerated_by_the_description():
+    query = ("What are the length and the width of a rectangle which has a "
+             "perimeter of 14 and area of 15.")
+    calls = [call("get_rectangle_property", perimeter=14, area=15,
+                  tolerance=0.1)]
+    got = rebuild_call_sets(
+        calls, query, ["perimeter", "area", "property", "tolerance"],
+        meta={"property": "Specific property required. It can be length, "
+                          "width or diagonal.",
+              "perimeter": "Perimeter of the rectangle.",
+              "area": "Area of the rectangle.",
+              "tolerance": "Allowed error for calculations."},
+        types={"perimeter": "integer", "area": "integer",
+               "property": "string", "tolerance": "float"})
+    assert [c["get_rectangle_property"]["property"] for c in got] == [
+        "length", "width"]
