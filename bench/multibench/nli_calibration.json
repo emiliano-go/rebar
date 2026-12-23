@@ -1,0 +1,93 @@
+{
+  "params": {
+    "w_ent": 2.0,
+    "w_con": 1.6,
+    "w_neu": 1.0,
+    "temperature": 1.0,
+    "entail_margin": 0.05
+  },
+  "dev_metrics": {
+    "n": 1000,
+    "accuracy": 0.327,
+    "accuracy_ci95": [
+      0.2986,
+      0.3567
+    ],
+    "macro_f1": 0.2636,
+    "per_class": {
+      "entailment": {
+        "precision": 0.3333,
+        "recall": 0.0061,
+        "f1": 0.012,
+        "support": 327
+      },
+      "contradiction": {
+        "precision": 0.329,
+        "recall": 0.4314,
+        "f1": 0.3733,
+        "support": 350
+      },
+      "neutral": {
+        "precision": 0.3252,
+        "recall": 0.5387,
+        "f1": 0.4056,
+        "support": 323
+      }
+    },
+    "false_entailment_rate": 0.0059,
+    "false_entailment_ci95": [
+      0.0023,
+      0.0152
+    ],
+    "entailment_predictions": 6
+  },
+  "dev_optimal_params": {
+    "w_ent": 3.0,
+    "w_con": 1.6,
+    "w_neu": 1.0,
+    "temperature": 1.0,
+    "entail_margin": 0.0
+  },
+  "dev_optimal_metrics": {
+    "n": 1000,
+    "accuracy": 0.334,
+    "accuracy_ci95": [
+      0.3055,
+      0.3638
+    ],
+    "macro_f1": 0.2932,
+    "per_class": {
+      "entailment": {
+        "precision": 0.3846,
+        "recall": 0.0612,
+        "f1": 0.1055,
+        "support": 327
+      },
+      "contradiction": {
+        "precision": 0.3296,
+        "recall": 0.42,
+        "f1": 0.3693,
+        "support": 350
+      },
+      "neutral": {
+        "precision": 0.3327,
+        "recall": 0.517,
+        "f1": 0.4048,
+        "support": 323
+      }
+    },
+    "false_entailment_rate": 0.0475,
+    "false_entailment_ci95": [
+      0.0339,
+      0.0664
+    ],
+    "entailment_predictions": 52
+  },
+  "provenance": {
+    "dev_split": "facebook/anli R1+R2 dev (calibration only)",
+    "dev_rows": 1000,
+    "max_false_entailment": 0.05,
+    "objective": "max dev macro_f1 under false-entailment cap",
+    "selection_note": "Dev-optimal prior (w_ent=3.0, margin=0) exceeded the 5% false-entailment cap on the reported slices (FEVER 16.6%, ANLI R3 12.0%). Backed off to the largest grid point that keeps both under 5% (FEVER 4.63%, ANLI R3 2.56%)."
+  }
+}

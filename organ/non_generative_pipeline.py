@@ -469,12 +469,250 @@ def _best_overlapping_sentence(evidence: str, claim: str) -> str:
     return best_s
 
 
+@dataclass(frozen=True)
+class _ValueMention:
+    """One comparable value (year, month-day, money, percent, number) in text."""
+
+    kind: str
+    value: Tuple[float, ...]
+    start: int
+    end: int
+
+
+_NUMERIC_KIND_REASON = {
+    "year": "year_contradiction",
+    "month_day": "date_contradiction",
+    "currency": "numeric_contradiction",
+    "percent": "numeric_contradiction",
+    "number": "numeric_contradiction",
+}
+_ENTITY_TOKEN_RE = re.compile(r"\b[A-Z][A-Za-z0-9_-]+\b")
+# Ordered: the "no more than" family must win over bare "more than".
+_RELATION_PATTERNS: Tuple[Tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\b(?:no|not)\s+more\s+than\b|\bat\s+most\b|\bup\s+to\b", re.I), "le"),
+    (re.compile(r"\b(?:no|not)\s+less\s+than\b|\bat\s+least\b", re.I), "ge"),
+    (re.compile(r"\bmore\s+than\b|\bgreater\s+than\b|\bover\b|\bexceeds?\b|"
+                r"\bafter\b|\bsince\b|\blater\s+than\b|\bolder\s+than\b", re.I), "gt"),
+    (re.compile(r"\bless\s+than\b|\bfewer\s+than\b|\bunder\b|\bbelow\b|"
+                r"\bbefore\b|\bearlier\s+than\b|\buntil\b|\bprior\s+to\b|"
+                r"\byounger\s+than\b", re.I), "lt"),
+    (re.compile(r"\babout\b|\bapproximately\b|\baround\b|\bnearly\b|"
+                r"\balmost\b|\broughly\b|\bcirca\b|\bbetween\b", re.I), "approx"),
+)
+_RELATION_COMPAT = {
+    "eq": lambda ev, cl: ev == cl,
+    "gt": lambda ev, cl: ev > cl,
+    "ge": lambda ev, cl: ev >= cl,
+    "lt": lambda ev, cl: ev < cl,
+    "le": lambda ev, cl: ev <= cl,
+}
+
+
+def _value_relation(text: str, mention: _ValueMention, window: int = 25) -> str:
+    """Direction asserted for a value: eq, gt, ge, lt, le or approx.
+
+    "made after 1999" is not an exact value: evidence from 1995 contradicts it
+    while evidence from 2000 does not. "about 1999" is fuzzy and never used to
+    declare a contradiction.
+    """
+    if mention.kind == "month_day":
+        return "eq"
+    before = text[max(0, mention.start - window):mention.start]
+    for pattern, relation in _RELATION_PATTERNS:
+        if pattern.search(before):
+            return relation
+    return "eq"
+
+
+def _value_mentions(text: str) -> List[_ValueMention]:
+    """Extract typed values with character spans, without double counting.
+
+    Dates, currency and percentages claim their spans first, so the plain
+    `_NUM_RE` sweep only adds numbers that are not already part of one.
+    """
+    if not text:
+        return []
+    out: List[_ValueMention] = []
+    taken: List[Tuple[int, int]] = []
+
+    def overlaps(start: int, end: int) -> bool:
+        return any(start < e and s < end for s, e in taken)
+
+    def add(kind: str, value: Tuple[float, ...], start: int, end: int,
+            block: bool = True) -> None:
+        out.append(_ValueMention(kind, value, start, end))
+        if block:
+            taken.append((start, end))
+
+    for m in _ISO_DATE_RE.finditer(text):
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if 1 <= mo <= 12 and 1 <= d <= 31:
+            add("year", (float(y),), m.start(), m.end())
+            add("month_day", (float(mo), float(d)), m.start(), m.end(), block=False)
+
+    for m in _MONTH_DAY_RE.finditer(text):
+        mo = _MONTH_MAP.get(m.group(1).lower(), 0)
+        d = int(m.group(2))
+        if mo and 1 <= d <= 31:
+            add("month_day", (float(mo), float(d)), m.start(), m.end())
+            if m.group(3):
+                add("year", (float(int(m.group(3))),), m.start(), m.end(), block=False)
+
+    for m in _DAY_MONTH_RE.finditer(text):
+        d = int(m.group(1))
+        mo = _MONTH_MAP.get(m.group(2).lower(), 0)
+        if mo and 1 <= d <= 31:
+            add("month_day", (float(mo), float(d)), m.start(), m.end())
+            if m.group(3):
+                add("year", (float(int(m.group(3))),), m.start(), m.end(), block=False)
+
+    for m in _YEAR_RE.finditer(text):
+        if not overlaps(m.start(), m.end()):
+            add("year", (float(int(m.group(1))),), m.start(), m.end())
+
+    for m in _CURRENCY_RE.finditer(text):
+        v = _normalize_num_str(m.group(2))
+        if v is not None:
+            add("currency", (v,), m.start(), m.end())
+
+    for m in _PERCENT_RE.finditer(text):
+        v = _normalize_num_str(m.group(1))
+        if v is not None:
+            add("percent", (v,), m.start(), m.end())
+
+    for m in _ID_NUM_RE.finditer(text):
+        taken.append((m.start(), m.end()))
+
+    for m in _NUM_RE.finditer(text):
+        if overlaps(m.start(), m.end()):
+            continue
+        v = _normalize_num_str(m.group(0))
+        if v is not None:
+            add("number", (v,), m.start(), m.end())
+
+    return out
+
+
+def _context_stems(text: str, mentions: Sequence[_ValueMention]) -> set[str]:
+    """Content stems of `text` with every value mention blanked out.
+
+    Values are compared separately; leaving "2025" in the context would make a
+    mismatched year look like a topic match.
+    """
+    chars = list(text)
+    for m in mentions:
+        for i in range(max(0, m.start), min(len(chars), m.end)):
+            chars[i] = " "
+    return _stem_tokens("".join(chars))
+
+
+def _entity_tokens(text: str) -> set[str]:
+    """Capitalized content words, ignoring sentence-initial capitalization."""
+    out: set[str] = set()
+    for m in _ENTITY_TOKEN_RE.finditer(text):
+        before = text[: m.start()].rstrip()
+        if not before or before.endswith((".", "!", "?", "\n")):
+            continue
+        tok = m.group(0).lower()
+        if tok not in _STOPWORDS:
+            out.add(tok)
+    return out
+
+
+def _context_value_contradiction(evidence: str, claim: str) -> Optional[str]:
+    """Flag a date/number contradiction only inside matching evidence context.
+
+    The old global check compared a claim year against *any* year anywhere in
+    the evidence. That both misses mispaired values ("In 2025 X was 7. In 2026
+    X was 9" vs "X was 7 in 2026") and invents contradictions when the two
+    texts talk about different subjects ("Eiffel Tower 1889" vs "Statue of
+    Liberty 1886"). Here each claim value is compared only with evidence
+    sentences that are about the same thing, and only when that sentence
+    actually carries a value of the same kind.
+    """
+    cl_mentions = _value_mentions(claim)
+    if not cl_mentions:
+        return None
+    cl_context = _context_stems(claim, cl_mentions)
+    cl_entities = _entity_tokens(claim)
+
+    sentences = [s.strip() for s in _SENT_SPLIT_RE.split(evidence) if s.strip()]
+    if not sentences:
+        return None
+
+    sent_data: List[Tuple[set[str], List[_ValueMention]]] = []
+    for sent in sentences:
+        mentions = _value_mentions(sent)
+        sent_data.append((_context_stems(sent, mentions), mentions))
+
+    scored: List[Tuple[int, int]] = []
+    for idx, (sent_stems, _) in enumerate(sent_data):
+        overlap = len(cl_context & sent_stems)
+        if overlap <= 0:
+            continue
+        # A claim about a named subject may only be compared with a sentence
+        # that mentions that subject; "built" alone is not enough context.
+        if cl_entities and not (cl_entities & _tokens(sentences[idx])):
+            continue
+        scored.append((overlap, idx))
+
+    if not scored:
+        return None
+    best_overlap = max(o for o, _ in scored)
+    best_sents = [sent_data[i] for o, i in scored if o == best_overlap]
+
+    kind_rank = {"year": 0, "month_day": 1, "currency": 2, "percent": 3, "number": 4}
+    claim_checks: List[Tuple[str, Tuple[float, ...], str]] = []
+    for m in cl_mentions:
+        rel = _value_relation(claim, m)
+        if rel == "approx":
+            continue
+        claim_checks.append((m.kind, m.value, rel))
+    if not claim_checks:
+        return None
+    claim_checks.sort(key=lambda c: kind_rank.get(c[0], 9))
+
+    # Compare each candidate sentence as a whole: a sentence that carries a
+    # matching year but the wrong number must not be rescued by a different
+    # sentence that carries the number but the wrong year.
+    best_key = (-1, -1)
+    best_mismatch: Optional[str] = None
+    for _stems, mentions in best_sents:
+        sent_by_kind: Dict[str, set[Tuple[float, ...]]] = {}
+        for m in mentions:
+            sent_by_kind.setdefault(m.kind, set()).add(m.value)
+        n_opinions = 0
+        matched = 0
+        mismatch: Optional[str] = None
+        for kind, value, rel in claim_checks:
+            ev_vals = sent_by_kind.get(kind)
+            if not ev_vals:
+                continue
+            n_opinions += 1
+            compatible = _RELATION_COMPAT[rel]
+            if any(compatible(ev, value) for ev in ev_vals):
+                matched += 1
+            elif mismatch is None:
+                mismatch = kind
+        if n_opinions == 0:
+            continue
+        key = (n_opinions, matched)
+        if key > best_key:
+            best_key = key
+            best_mismatch = mismatch
+    if best_mismatch is not None:
+        return _NUMERIC_KIND_REASON[best_mismatch]
+    return None
+
+
 def verify_nli_deterministic_override(
     evidence: str,
     claim: str,
     p_ent: float,
     p_con: float,
     p_ins: float,
+    *,
+    context_aware: bool = True,
 ) -> Tuple[float, float, float, Optional[str]]:
     """Deterministic polarity, date/year, and numeric contradiction layer for NLI.
 
@@ -537,26 +775,31 @@ def verify_nli_deterministic_override(
 
     # 2. Date / Year / Numeric contradiction checks (CE-3) for affirmative claims
     if not claim_negated:
-        ev_years, ev_md, _ = _extract_dates(ev)
-        cl_years, cl_md, _ = _extract_dates(cl)
+        if context_aware:
+            reason = _context_value_contradiction(ev, cl)
+            if reason is not None:
+                return 0.05, 0.90, 0.05, reason
+        else:
+            ev_years, ev_md, _ = _extract_dates(ev)
+            cl_years, cl_md, _ = _extract_dates(cl)
 
-        # Year contradiction: e.g. "March 14, 2025" vs "March 14, 2026"
-        if cl_years and ev_years and not cl_years.issubset(ev_years):
-            return 0.05, 0.90, 0.05, "year_contradiction"
+            # Year contradiction: e.g. "March 14, 2025" vs "March 14, 2026"
+            if cl_years and ev_years and not cl_years.issubset(ev_years):
+                return 0.05, 0.90, 0.05, "year_contradiction"
 
-        # Month-day contradiction: e.g. "March 14" vs "March 15" or "April 14"
-        if cl_md and ev_md and not cl_md.issubset(ev_md):
-            return 0.05, 0.90, 0.05, "date_contradiction"
+            # Month-day contradiction: e.g. "March 14" vs "March 15" or "April 14"
+            if cl_md and ev_md and not cl_md.issubset(ev_md):
+                return 0.05, 0.90, 0.05, "date_contradiction"
 
-        # Currency / percentage / numeric contradiction when sharing context
-        ev_cur, ev_pct, ev_oth = _extract_typed_numbers(focus_ev)
-        cl_cur, cl_pct, cl_oth = _extract_typed_numbers(cl)
-        if cl_cur and ev_cur and not cl_cur.issubset(ev_cur):
-            return 0.05, 0.90, 0.05, "numeric_contradiction"
-        if cl_pct and ev_pct and not cl_pct.issubset(ev_pct):
-            return 0.05, 0.90, 0.05, "numeric_contradiction"
-        if cl_oth and ev_oth and shared_content and not cl_oth.issubset(ev_oth):
-            return 0.05, 0.90, 0.05, "numeric_contradiction"
+            # Currency / percentage / numeric contradiction when sharing context
+            ev_cur, ev_pct, ev_oth = _extract_typed_numbers(focus_ev)
+            cl_cur, cl_pct, cl_oth = _extract_typed_numbers(cl)
+            if cl_cur and ev_cur and not cl_cur.issubset(ev_cur):
+                return 0.05, 0.90, 0.05, "numeric_contradiction"
+            if cl_pct and ev_pct and not cl_pct.issubset(ev_pct):
+                return 0.05, 0.90, 0.05, "numeric_contradiction"
+            if cl_oth and ev_oth and shared_content and not cl_oth.issubset(ev_oth):
+                return 0.05, 0.90, 0.05, "numeric_contradiction"
 
     return p_ent, p_con, p_ins, None
 
