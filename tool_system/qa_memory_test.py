@@ -250,5 +250,11 @@ hit = memory_evidence("What is my dog's name?", payload)
 gate("a compressed fact payload is read as plain facts",
      hit is not None and "Archie" in hit[0], hit)
 
+portable = encode_payload(
+    ["My dog is Archie.", "I live in Seattle."], portable=True)
+hit = memory_evidence("What is my dog's name?", portable)
+gate("a byte-safe portable fact payload is read as plain facts",
+     hit is not None and "Archie" in hit[0], hit)
+
 print("QA-MEMORY-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
