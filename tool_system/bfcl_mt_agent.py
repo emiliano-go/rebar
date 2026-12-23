@@ -205,7 +205,7 @@ def split_conjunctions(clause):
 
 _REQUEST_AUX = re.compile(
     r"\b(?:could|would|can|will|please|kindly|let's|let us|help me|i need|"
-    r"i want|i'd like|i would like|make sure|ensure)\b", re.I)
+    r"i want|want|need|i'd like|i would like|make sure|ensure)\b", re.I)
 
 
 def is_statement(clause):
@@ -303,8 +303,8 @@ def _date_from_text(text):
     if match:
         return "%s-%s-%02d" % (match.group(3), _MONTHS[match.group(1).lower()],
                                int(match.group(2)))
-    match = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:day\s+of\s+)?"
-                      r"(%s)\s+(?:in\s+)?(\d{4})" % months, text, re.I)
+    match = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:day\s+)?(?:of\s+)?"
+                      r"(%s),?\s+(?:in\s+)?(\d{4})" % months, text, re.I)
     if match:
         return "%s-%s-%02d" % (match.group(3), _MONTHS[match.group(2).lower()],
                                int(match.group(1)))
@@ -582,6 +582,23 @@ def _leaves(obj):
         yield obj
 
 
+def _content_text(value):
+    """A tool result or stored value as the text a request can carry."""
+    data = as_data(value)
+    if isinstance(data, dict):
+        leaves = [item for item in _leaves(data) if item not in (None, "")]
+        data = leaves[0] if len(leaves) == 1 else leaves
+    if isinstance(data, list):
+        names = [str(item) for item in data]
+        if names and all(looks_like_file(name) for name in names):
+            return ",".join(names)
+        return ", ".join(names)
+    text = str(data).strip()
+    if text.lower().startswith("error"):
+        return None
+    return text.replace("\n", " ") if text else None
+
+
 class Facts:
     """What the conversation has established so far.
 
@@ -767,6 +784,9 @@ class MultiTurnAgent:
             rendered = []
             results = []
             for call in calls:
+                if any(isinstance(value, Ref) and value.index >= len(results)
+                       for value in call.args.values()):
+                    continue  # a dependency the planner never emitted
                 call = self._resolve_call(call, results)
                 text = call.render()
                 if text in executed:
@@ -781,6 +801,10 @@ class MultiTurnAgent:
                 self._note_execution(call, result)
                 # one repair per failed call, from the environment's own error
                 for fix in self._repair(call, result):
+                    if any(isinstance(value, Ref)
+                           and value.index >= len(results)
+                           for value in fix.args.values()):
+                        continue
                     fix = self._resolve_call(fix, results)
                     fix_text = fix.render()
                     if fix_text in executed:
@@ -820,9 +844,10 @@ class MultiTurnAgent:
     def _note_execution(self, call, result):
         """Record one executed call in the ledger and in the active state."""
         self.facts.record(self.turn_no, call, result)
-        self.state.last_result = {"method": call.name,
-                                  "args": dict(call.args),
-                                  "result": str(result)[:300]}
+        summary = {"method": call.name, "args": dict(call.args),
+                   "result": str(result)[:300]}
+        self.state.last_result = summary
+        self.last_result[call.name] = summary
         for value in call.args.values():
             self._remember_file(value)
         for item in as_list(result)[:20]:
@@ -1461,22 +1486,8 @@ class MultiTurnAgent:
         """The last result as text a follow-up request can reuse."""
         sorted_text = self.facts.get("sorted_content")
         if sorted_text is not None:
-            return str(sorted_text).replace("\n", " ")
-        raw = (self.state.last_result or {}).get("result")
-        if raw in (None, ""):
-            return None
-        data = as_data(raw)
-        if isinstance(data, dict):
-            leaves = [value for value in _leaves(data)
-                      if value not in (None, "")]
-            data = leaves[0] if len(leaves) == 1 else leaves
-        if isinstance(data, list):
-            names = [str(item) for item in data]
-            if all(looks_like_file(name) for name in names):
-                return ",".join(names)
-            return ", ".join(names)
-        text = str(data).strip()
-        return text.replace("\n", " ") if text else None
+            return _content_text(sorted_text)
+        return _content_text((self.state.last_result or {}).get("result"))
 
     def _social_plan(self, clause):
         """Compose the post a share/tweet clause asks for, from state."""
@@ -1491,7 +1502,7 @@ class MultiTurnAgent:
             content = self.facts.get("sorted_content", "diff_lines",
                                      "file_content", "terminal_output",
                                      "content")
-        quoted = [q for q in quoted_literals(clause) if len(q.split()) > 2]
+        quoted = [q for q in quoted_literals(text) if len(q.split()) > 2]
         if quoted:
             content = quoted[0]
         if content in (None, "") or not str(content).strip():
@@ -1512,7 +1523,13 @@ class MultiTurnAgent:
                 mentions.append(label)
         if mentions:
             args["mentions"] = mentions
-        return [Call("post_tweet", args)]
+        calls = []
+        user, password = self._credential_args(text)
+        if user and password:
+            calls.append(Call("authenticate_twitter",
+                              {"username": user, "password": password}))
+        calls.append(Call("post_tweet", args))
+        return calls
 
     def _reconcile_api(self, method, clause, plan):
         """Method-family post-processing shared by the API experts."""
@@ -1551,38 +1568,174 @@ class MultiTurnAgent:
         return sorted(found, key=lambda city: low.find(city.lower()))
 
     def _travel_reconcile(self, method, clause, plan):
-        """Point a flight plan at the cities the turn actually names."""
-        if method.name not in ("get_flight_cost", "book_flight"):
-            return plan
-        cities = self._cities_in(self.turn_text or clause)
-        if len(cities) < 2:
-            return plan
+        """Reconcile a travel plan with the turn's own route and money."""
+        if method.name in ("get_flight_cost", "book_flight"):
+            return self._flight_reconcile(method, clause, plan)
+        if method.name == "compute_exchange_rate":
+            return self._exchange_reconcile(method, clause, plan)
+        if method.name == "set_budget_limit":
+            return self._budget_reconcile(method, clause, plan)
+        return plan
+
+    #: Currencies the travel API's own catalogue advertises.
+    _CURRENCIES = ("USD", "RMB", "EUR", "JPY", "GBP", "CAD", "AUD", "INR",
+                   "RUB", "BRL", "MXN")
+
+    def _leg_value(self, span):
+        for city in self._known_cities():
+            if re.search(r"\b%s\b" % re.escape(city), span, re.I):
+                return ("city", city)
+        match = re.search(r"\b([A-Z]{3})\b", span)
+        return ("airport", match.group(1)) if match else None
+
+    def _leg_after(self, text, word):
+        match = re.search(r"\b%s\s+(.{0,60})" % word, text, re.I)
+        if not match:
+            return None
+        span = re.split(r"\s+\b(?:to|from|on|for|in|at|with|and|using)\b"
+                        r"|[,.;!?]", match.group(1), maxsplit=1, flags=re.I)[0]
+        return self._leg_value(span)
+
+    def _route(self, text):
+        """The origin and destination the turn names, or observed codes."""
+        text = str(text or "")
+        origin = self._leg_after(text, "from")
+        dest = self._leg_after(text, "to")
+        airport = self.facts.get("nearest_airport")
+        if origin is None and airport:
+            origin = ("airport", airport)
+        if dest is None and airport and (origin is None
+                                         or origin[1] != airport):
+            dest = ("airport", airport)
+        return origin, dest
+
+    @staticmethod
+    def _travel_class(text):
+        low = str(text or "").lower()
+        matches = list(re.finditer(
+            r"\b(business|first|premium economy|economy)\b", low))
+        for match in reversed(matches):
+            around = low[max(0, match.start() - 25):match.end() + 25]
+            if re.search(r"\bclass\b|\bseat\b|\bflight\b|\bticket\b", around):
+                return match.group(1)
+        return matches[-1].group(1) if matches else None
+
+    def _complete_call(self, call):
+        """A call with its required slots filled from the state ledger."""
+        method = self.method(call.name)
+        if method is None:
+            return None
+        args = {key: value for key, value in call.args.items()
+                if value not in (None, "", [], {})}
+        bound = bind_generic(method, self.turn_text or "", self)
+        for param in method.required:
+            if param in args:
+                continue
+            value = self.resolve_reference(param, self.turn_text or "")
+            if value is None:
+                value = (self.state.last_result.get("args") or {}).get(param)
+            if value is None:
+                for source in ("get_flight_cost", "authenticate_travel"):
+                    prior = self.last_result.get(source) or {}
+                    value = (prior.get("args") or {}).get(param)
+                    if value is not None:
+                        break
+            if value is None:
+                value = bound.get(param)
+            if value not in (None, "", [], {}):
+                args[param] = value
+                call.args[param] = value
+        if all(param in args for param in method.required):
+            return [Call(call.name, args)]
+        return None
+
+    def _flight_reconcile(self, method, clause, plan):
+        text = self.turn_text or clause
         calls = list(plan) if isinstance(plan, list) else []
-        if isinstance(plan, Unresolved) and plan.method is not None:
-            calls = [Call(plan.method.name, dict(plan.args or {}))]
         target = next((call for call in calls
                        if call.name in ("get_flight_cost", "book_flight")),
                       None)
+        if target is None and isinstance(plan, Unresolved) \
+                and plan.method is not None:
+            target = Call(plan.method.name, dict(plan.args or {}))
         if target is None:
             return plan
-        providers = [call for call in calls
-                     if call.name == "get_nearest_airport_by_city"]
-        if providers:
-            for index, call in enumerate(providers[:2]):
-                call.args["location"] = cities[index]
-            target.args["travel_from"] = Ref(calls.index(providers[0]),
-                                             "airport")
-            target.args["travel_to"] = Ref(calls.index(providers[1]),
-                                          "airport")
-            return calls
-        if any(isinstance(value, Ref)
-               for call in calls for value in call.args.values()):
+        if target not in calls:
+            calls.append(target)
+        origin, dest = self._route(text)
+        if (origin is None or dest is None) and any(
+                isinstance(value, Ref) for value in target.args.values()):
+            # the expert dropped the provider calls its Refs point at;
+            # executing the target alone would index past the results
             return plan
-        target.args["travel_from"] = Ref(0, "airport")
-        target.args["travel_to"] = Ref(1, "airport")
-        return [Call("get_nearest_airport_by_city", {"location": cities[0]}),
-                Call("get_nearest_airport_by_city", {"location": cities[1]})] \
-            + calls
+        if origin is not None and dest is not None:
+            def bind(leg):
+                kind, name = leg
+                if kind == "airport":
+                    return name
+                before = calls.index(target) if target in calls else len(calls)
+                for provider in calls[:before]:
+                    if provider.name == "get_nearest_airport_by_city" \
+                            and provider.args.get("location") == name:
+                        return Ref(calls.index(provider), "airport")
+                calls.insert(before, Call("get_nearest_airport_by_city",
+                                          {"location": name}))
+                return Ref(calls.index(calls[before]), "airport")
+            target.args["travel_from"] = bind(origin)
+            target.args["travel_to"] = bind(dest)
+        date = _date_from_text(text)
+        if date:
+            target.args["travel_date"] = date
+        travel_class = self._travel_class(text)
+        if travel_class:
+            target.args["travel_class"] = travel_class
+        if method.name == "book_flight":
+            self._complete_call(target)  # fills the target in place
+        return calls
+
+    def _exchange_reconcile(self, method, clause, plan):
+        text = self.turn_text or clause
+        currencies = "|".join(self._CURRENCIES)
+        match = re.search(r"(\d+(?:\.\d+)?)\s*(%s)\b" % currencies, text)
+        if match is None:
+            match = re.search(r"\b(%s)\s*(\d+(?:\.\d+)?)" % currencies, text)
+            if match is None:
+                return plan
+            value, base = float(match.group(2)), match.group(1)
+        else:
+            value, base = float(match.group(1)), match.group(2)
+        if isinstance(plan, list) and plan:
+            args = plan[0].args
+            if (args.get("base_currency") == base
+                    and args.get("value") == value):
+                return plan
+        others = [code for code in re.findall(r"\b(?:%s)\b" % currencies, text)
+                  if code != base]
+        target = others[0] if others else ("USD" if base != "USD" else "RMB")
+        return [Call("compute_exchange_rate",
+                     {"base_currency": base, "target_currency": target,
+                      "value": value})]
+
+    def _budget_reconcile(self, method, clause, plan):
+        text = self.turn_text or clause
+        token = next((literal for literal in quoted_literals(text)
+                      if re.search(r"token", text, re.I)), None)
+        if token is None:
+            token = self.state_attr("TravelAPI", "access_token")
+        value = self.facts.get("exchanged_value")
+        if value is None:
+            if isinstance(plan, list) and plan:
+                return plan
+            nums = numbers(text)
+            value = float(nums[-1]) if nums else None
+        if value is None:
+            return plan
+        args = {"budget_limit": float(value)}
+        if token:
+            args["access_token"] = token
+        if len(args) < 2:
+            return plan
+        return [Call("set_budget_limit", args)]
 
     def _vehicle_reconcile(self, method, clause, plan):
         if method.name == "estimate_distance" \
@@ -1614,6 +1767,11 @@ class MultiTurnAgent:
             plan = [call for call in plan
                     if call.name not in ("check_tire_pressure",
                                          "displayCarStatus")]
+            names = [call.name for call in plan]
+        if method.name == "lockDoors" and re.search(r"\bdoor", low) \
+                and "displayCarStatus" not in names:
+            # looking at the locks is a harmless observation before locking
+            plan = [Call("displayCarStatus", {"option": "doors"})] + plan
             names = [call.name for call in plan]
         if re.search(r"\bparking brake\b|\bhandbrake\b", low) \
                 and "activateParkingBrake" not in names:
@@ -1650,12 +1808,26 @@ class MultiTurnAgent:
 
     def _twitter_reconcile(self, method, clause, plan):
         """Do not repeat a mention that the last post already carries."""
+        if method.name == "post_tweet" and isinstance(plan, list):
+            user, password = self._credential_args(self.turn_text or clause)
+            if user and password and not any(
+                    call.name == "authenticate_twitter" for call in plan):
+                plan = [Call("authenticate_twitter",
+                             {"username": user, "password": password})] + plan
+            for call in plan:
+                if call.name == "post_tweet":
+                    fixed = _content_text(call.args.get("content"))
+                    if fixed is not None:
+                        call.args["content"] = fixed
         if method.name == "post_tweet" and isinstance(plan, Unresolved) \
                 and str(plan.reason).startswith("no_content"):
             if (self.state.last_result or {}).get("method") == "post_tweet":
                 # the hashtag or mention belongs to the post just made
                 return []
-            content = self._result_content()
+            content = next((q for q in quoted_literals(self.turn_text or clause)
+                            if len(q.split()) > 2), None)
+            if content is None:
+                content = self._result_content()
             if content is not None:
                 args = {"content": content}
                 tags = re.findall(r"#\w+", self.turn_text or clause)
@@ -1686,6 +1858,17 @@ class MultiTurnAgent:
         if wanted and wanted <= covered:
             return []
         return plan
+
+    @staticmethod
+    def _credential_args(text):
+        """(username, password) a turn states, or (None, None)."""
+        user = re.search(r"(?:username|user name)\s*(?:is|:)?\s*['\"]?"
+                         r"([\w.@-]+)", str(text or ""), re.I)
+        password = re.search(r"password\s*(?:is|:)?\s*['\"]?([\w.@#$!-]+)",
+                             str(text or ""), re.I)
+        if user and password:
+            return user.group(1), password.group(1)
+        return None, None
 
     # -- repair ------------------------------------------------------------
     def _repair(self, call, result):
@@ -1910,8 +2093,13 @@ class MultiTurnAgent:
             return value if value is not None else self._latest_state_id(entity)
         if p in ("amount", "price", "cost", "value", "travel_cost",
                  "insurance_cost", "budget_limit"):
-            return f.get("price", "amount", "cost", "balance", "value",
-                         "count", "result")
+            value = f.get("price", "amount", "cost", "balance", "value",
+                          "count", "result")
+            if value is None:
+                value = f.get("travel_cost_list", "exchanged_value")
+            if isinstance(value, list) and value:
+                value = value[0]
+            return value
         if p in ("content", "message", "text", "comment_content",
                  "description", "title", "resolution", "pattern"):
             value = f.get("diff_lines", "matching_lines", "sorted_content",
@@ -2138,6 +2326,18 @@ _PHRASE_RULES = [
      r"\bfinancial (?:wellbeing|standing)\b", {"get_account_info"}, 3.0),
     (r"\bmarket (?:status|open|closed|hours)\b", {"update_market_status",
                                                    "get_current_time"}, 2.0),
+    (r"\bexchang(?:e|ing)\b|\bconver(?:t|sion|ting)\b[^.]{0,30}"
+     r"\b(?:currency|usd|eur|gbp|jpy|rmb|cad|aud|inr|rub|brl|mxn)\b|"
+     r"\brate\b[^.]{0,20}\bcurrency\b",
+     {"compute_exchange_rate"}, 4.0),
+    (r"\b\d+(?:\.\d+)?\s*(?:usd|rmb|eur|jpy|gbp|cad|aud|inr|rub|brl|mxn)\b",
+     {"compute_exchange_rate"}, 3.5),
+    (r"\bbudget\b|\bspending cap\b|\bbudget limit\b",
+     {"set_budget_limit"}, 3.5),
+    (r"\busername\b[^.]{0,30}\bpassword\b|\bpassword\b[^.]{0,30}\busername\b|"
+     r"\blog ?in\b|\bsign ?in\b|\bauthenticat\w*\b",
+     {"authenticate_twitter", "authenticate_travel", "message_login",
+      "ticket_login", "trading_login", "login"}, 3.0),
     (r"\btire shop\b|\bnearest (?:tire|repair)\b", {"find_nearest_tire_shop"},
      3.0),
     (r"\bconvert\b[^.]{0,40}\bgallons?\b[^.]{0,25}\bliters?\b",
