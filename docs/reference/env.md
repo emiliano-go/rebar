@@ -116,6 +116,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FASTAPI` | `-` | `tool_system/codegen_eval.py` | Path to a local FastAPI docs_src checkout for the public codegen adaptation corpus; unset uses the cached shallow clone or network. |
 | `REBAR_FASTPATH` | `1` | `organ/consumer/consumer_text.py` | 1 (the default) uses the Rust anchor/stem/match kernels when `librebar_organ.so` is loadable; 0 keeps the Python rule for parity checks and fallback. |
 | `REBAR_FASTPATH_LIB` | `-` | `organ/spanselect.py` | Explicit path to `librebar_core.so`, tried after the built-in `core-rs/target/release` location. |
+| `REBAR_FC_HEAD_WEIGHTS` | `-` | `organ/function_call_head.py` | Path to the optional trained projection for the schema-conditioned function-calling head; unset uses identity or the default model path. |
 | `REBAR_FIXTURES` | `-` | `tool_system/skeleton_test.py` | Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have. |
 | `REBAR_FOLDER_WATCH` | `-` | `organ/consumer/folder_watch.py` | 1 starts the opt-in silent local folder watcher with the configured REBAR_WATCH_ROOTS; unset keeps the watcher off. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
@@ -416,7 +417,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_TRACE_CACHE` | `512` | `organ/decoder_meta.py` | How many narrated decode traces are kept; 0 disables the cache. Default 512. |
 | `REBAR_TRACE_MAX` | `0` | `organ/decoder_meta.py` | In tail mode, force ' >> ' marker completion after N trace bytes; default 0 means no cap. |
 | `REBAR_TRUSTED_PROXIES` | `-` | `tool_system/identity.py` | Comma-separated CIDRs (default 127.0.0.0/8 and ::1/128) from which a proxy identity assertion may be read; from anywhere else those headers are data. |
-| `REBAR_TYPED_BINDER` | `-` | `core_py/call_plan.py` | 1 enables the typed candidate-span argument binder; unset keeps the legacy extraction path. |
+| `REBAR_TYPED_BINDER` | `-` | `tool_system/bfcl_official.py` | 1 enables the typed candidate-span argument binder; unset keeps the legacy extraction path. |
 | `REBAR_TZ` | `-` | `tool_system/pipeline_create_test.py` | IANA timezone a schedule is interpreted in when the schedule names none; unset uses the server's local zone. |
 | `REBAR_USER` | `local` | `organ/decoder_decode.py` | User identity component hashed into the prefix cache namespace; default `local`. |
 | `REBAR_VENV` | `-` | `tool_system/sweep.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
@@ -460,4 +461,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-451 variables.
+452 variables.
