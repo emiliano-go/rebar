@@ -68,12 +68,14 @@ for _path in (HERE, ROOT):
         sys.path.insert(0, _path)
 
 import crate  # noqa: E402
-from organ import subagent_plan as planner  # noqa: E402
+from organ import research_plan, subagent_plan as planner  # noqa: E402
+from organ import subagent_route  # noqa: E402
 
 SCHEMA_VERSION = 1
 TOOL_NAME = "rebar_subagents"
 DEFAULT_WORKER = "rebar_subagent_worker.py"
 BASELINE_CHECK = "rebar_subagent_check.py"
+DEFAULT_RESEARCH_DIR = "rebar-subagents/research"
 #: A caller-supplied worker argv is arbitrary code execution, so the MCP
 #: surface refuses it unless the operator says otherwise.
 ALLOW_COMMAND_ENV = "REBAR_SUBAGENT_ALLOW_COMMAND"
@@ -106,7 +108,7 @@ def endpoint(value=None):
 
 
 def rebar_worker(endpoint_url=None, model=None, api_key_env="REBAR_API_KEY",
-                 timeout_s=None, extra_argv=None):
+                 timeout_s=None, extra_argv=None, mode="edit", rounds=None):
     """The worker spec for one Rebar-backed subagent.
 
     ``passthrough`` names the API key variable instead of storing it: crate
@@ -123,6 +125,15 @@ def rebar_worker(endpoint_url=None, model=None, api_key_env="REBAR_API_KEY",
         argv += ["--model", model]
     if api_key_env != "REBAR_API_KEY":
         argv += ["--api-key-env", api_key_env]
+    if mode and mode != "edit":
+        if mode != "research":
+            raise SubagentError("unknown worker mode %r" % (mode,))
+        argv += ["--mode", "research"]
+        if rounds is not None:
+            if isinstance(rounds, bool) or not isinstance(rounds, int) \
+                    or rounds < 1 or rounds > 3:
+                raise SubagentError("research rounds must be 1..3")
+            argv += ["--rounds", str(rounds)]
     argv += [str(a) for a in (extra_argv or [])]
     worker = {"argv": argv, "passthrough": [api_key_env]}
     if timeout_s is not None:
@@ -275,6 +286,11 @@ def provenance(run_dir, plan_digest=None, spec_digest=None):
             "kind": task.get("kind"),
             "goal": task.get("goal"),
             "allowed_paths": task.get("allowed_paths") or [],
+            "lease": (task.get("allowed_paths") or [None])[0],
+            "lane": (task.get("provenance") or {}).get("lane"),
+            "query": (task.get("provenance") or {}).get("query"),
+            "facet": (task.get("provenance") or {}).get("facet"),
+            "worktree": task.get("worktree"),
             "state": state.get("state"),
             "exit": state.get("exit"),
             "reason": state.get("reason", ""),
@@ -325,6 +341,14 @@ def _error(stage, exc, planned=None):
     }
 
 
+def assess(request, targets=None, context_chars=None, sources=None,
+           verify=None):
+    """Route one request: no_subagents, single_worker, parallel or research."""
+    return subagent_route.assess(request, targets=targets,
+                                 context_chars=context_chars, sources=sources,
+                                 verify=verify)
+
+
 def execute(request, repo, targets=None, subtasks=None, limits=None,
             verify=None, kind="edit", worker=None, base=None,
             integration_verify=None, root=None, merge=True,
@@ -336,6 +360,21 @@ def execute(request, repo, targets=None, subtasks=None, limits=None,
     invalid, the workers failed, or the merge hit a conflict.
     """
     started = time.time()
+    assessment = assess(request, targets=targets, verify=verify)
+    explicit = subtasks is not None
+    if not explicit and not targets:
+        return {
+            "schema": SCHEMA_VERSION, "ok": False, "stage": "assess",
+            "exit": crate.EXIT_UNREADABLE,
+            "assessment": assessment,
+            "error": {"kind": "NeedsInput", "message":
+                      "no targets or subtasks: pass the paths the work may "
+                      "touch, explicit subtasks, or use research() when the "
+                      "assessment is %r" % assessment["decision"]},
+        }
+    if not explicit and max_concurrency is None and assessment["decision"] \
+            in ("parallel_subagents", "research_lanes"):
+        max_concurrency = assessment["suggested"]["max_concurrency"]
     try:
         planned = plan_run(request, repo, targets=targets, subtasks=subtasks,
                            limits=limits, verify=verify, kind=kind,
@@ -379,6 +418,8 @@ def execute(request, repo, targets=None, subtasks=None, limits=None,
     outcome = {
         "schema": SCHEMA_VERSION,
         "ok": ok,
+        "assessment": assessment,
+        "assessment_overridden": explicit,
         "stage": stage,
         "exit": final_exit,
         "error": None,
@@ -413,6 +454,146 @@ def execute(request, repo, targets=None, subtasks=None, limits=None,
         crate._write_json(path, outcome)
         outcome["outcome_path"] = path
     return outcome
+
+
+# --------------------------------------------------------------------------
+# research mode
+# --------------------------------------------------------------------------
+def _lane_subtasks(lane_plan, output_dir):
+    rows = []
+    for lane in lane_plan["lanes"]:
+        lease = research_plan.lane_lease(output_dir, lane["id"])
+        rows.append({
+            "id_hint": lane["id"],
+            "kind": "research",
+            "goal": lane["query"],
+            "allowed_paths": [lease],
+            "verify": [{"name": "evidence",
+                        "argv": [sys.executable,
+                                 os.path.join(HERE, BASELINE_CHECK),
+                                 "--evidence"]}],
+            "provenance": {"lane": lane["id"], "query": lane["query"],
+                           "facet": lane.get("facet") or ""},
+        })
+    return rows
+
+
+def _evidence_documents(outcome):
+    """Per-lane evidence from the integration worktree, or from a passed crate.
+
+    Only a verified lane is read: the integration worktree holds the merged
+    ones, and a crate that passed but was not merged is read from its own
+    worktree.  A failed lane is a gap, never a partial document.
+    """
+    provenance = outcome.get("provenance") or {}
+    merged_ids = {row.get("crate") for row in
+                  (outcome.get("merged") or {}).get("merged") or []}
+    integration = (outcome.get("merged") or {}).get("worktree")
+    documents = {}
+    errors = {}
+    for row in provenance.get("crates") or []:
+        lane = row.get("lane")
+        if not lane:
+            continue
+        if integration and row.get("crate") in merged_ids:
+            base = integration
+        elif row.get("state") == crate.PASSED and row.get("worktree"):
+            base = row["worktree"]
+        else:
+            documents[lane] = None
+            errors[lane] = "lane state is %s" % row.get("state")
+            continue
+        path = os.path.join(base, row.get("lease") or "", "evidence.json")
+        raw = _read(path)
+        if raw is None:
+            documents[lane] = None
+            errors[lane] = "evidence file is missing: %s" % path
+            continue
+        problems = research_plan.validate_evidence(raw)
+        if problems:
+            documents[lane] = None
+            errors[lane] = "; ".join(problems)
+            continue
+        documents[lane] = research_plan.normalize_evidence(
+            raw, lane=lane, query=row.get("query") or "")
+    return documents, errors
+
+
+def research(question, repo, lanes=None, limits=None, worker=None,
+             output_dir=DEFAULT_RESEARCH_DIR, root=None, merge=True,
+             max_concurrency=None, max_claims=None, rounds=None):
+    """Run bounded research lanes and return one aggregated evidence pack.
+
+    The router is consulted when the caller did not name the lanes; explicit
+    lanes override it, exactly as explicit subtasks override the router in
+    :func:`execute`.  Every lane writes one ``evidence.json`` under its own
+    lease, is verified for it, and only verified lanes reach the pack.
+    """
+    started = time.time()
+    assessment = assess(question)
+    overridden = lanes is not None
+    crate_limits = crate._resolve_limits(limits)
+    cap = crate_limits["max_crates"]
+    if not overridden:
+        wanted = assessment["suggested"]["subtasks"] or 1
+        if assessment["decision"] in ("no_subagents", "single_worker"):
+            wanted = 1
+        cap = max(1, min(cap, wanted))
+    try:
+        lane_plan = research_plan.research_lanes(question, lanes,
+                                                 max_lanes=cap)
+        subtasks = _lane_subtasks(lane_plan, output_dir)
+        worker = worker or rebar_worker(mode="research", rounds=rounds)
+    except (research_plan.LaneError, SubagentError, planner.PlanError) \
+            as exc:
+        return _error("plan", exc)
+
+    if max_concurrency is None and not overridden:
+        max_concurrency = assessment["suggested"]["max_concurrency"] or None
+    outcome = execute(question, repo, subtasks=subtasks, limits=crate_limits,
+                      worker=worker, root=root, merge=merge,
+                      max_concurrency=max_concurrency)
+    documents, errors = _evidence_documents(outcome)
+    try:
+        pack = research_plan.aggregate(
+            question, lane_plan["lanes"], documents,
+            max_claims=max_claims or research_plan.MAX_CLAIMS)
+    except research_plan.LaneError as exc:
+        return _error("aggregate", exc, {"plan": {"digest": None},
+                                         "spec_digest": None,
+                                         "run": {"run": outcome.get("run"),
+                                                 "dir": outcome.get("dir")}})
+    for gap in pack["gaps"]:
+        if gap["lane"] in errors:
+            gap["reason"] = errors[gap["lane"]]
+    ok = bool(outcome.get("ok")) and not pack["gaps"]
+    result = {
+        "schema": SCHEMA_VERSION,
+        "ok": ok,
+        "stage": "done" if ok else (outcome.get("stage") or "run"),
+        "exit": outcome.get("exit", crate.EXIT_UNREADABLE),
+        "error": outcome.get("error"),
+        "question": question,
+        "run": outcome.get("run"),
+        "dir": outcome.get("dir"),
+        "repo": outcome.get("repo"),
+        "base": outcome.get("base"),
+        "assessment": assessment,
+        "assessment_overridden": overridden,
+        "lanes": lane_plan,
+        "evidence": pack,
+        "run_ok": outcome.get("ok"),
+        "merged": outcome.get("merged"),
+        "provenance": outcome.get("provenance"),
+        "seconds": round(time.time() - started, 3),
+    }
+    result["digest"] = crate.digest(result)
+    if outcome.get("dir"):
+        crate._write_json(os.path.join(outcome["dir"],
+                                       "research_pack.json"), result)
+        result["pack_path"] = os.path.join(outcome["dir"],
+                                           "research_pack.json")
+    return result
 
 
 # --------------------------------------------------------------------------
@@ -508,6 +689,29 @@ def main(argv=None):
     p.add_argument("--merge", dest="merge", action="store_true",
                    default=True)
     p.add_argument("--no-merge", dest="merge", action="store_false")
+    p = sub.add_parser("assess", help="route a request to a subagent shape")
+    p.add_argument("--request", required=True)
+    p.add_argument("--targets", nargs="*", default=None)
+    p.add_argument("--context-chars", type=int, default=None)
+    p.add_argument("--sources", type=int, default=None)
+    p.add_argument("--verify-file", default=None)
+
+    p = sub.add_parser("research", help="run research lanes and aggregate")
+    p.add_argument("--repo", required=True)
+    p.add_argument("--question", required=True)
+    p.add_argument("--lanes-file", default=None)
+    p.add_argument("--output-dir", default=None)
+    p.add_argument("--limits", default=None)
+    p.add_argument("--root", default=None)
+    p.add_argument("--endpoint", default=None)
+    p.add_argument("--model", default=None)
+    p.add_argument("--api-key-env", default="REBAR_API_KEY")
+    p.add_argument("--worker-timeout", type=int, default=None)
+    p.add_argument("--rounds", type=int, default=None)
+    p.add_argument("--max-concurrency", type=int, default=None)
+    p.add_argument("--max-claims", type=int, default=None)
+    p.add_argument("--no-merge", dest="merge", action="store_false",
+                   default=True)
     p = sub.add_parser("status", help="show one run")
     p.add_argument("--run", required=True)
     p = sub.add_parser("merge", help="integrate passing crates")
@@ -522,6 +726,26 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "assess":
+            _print(assess(args.request, targets=args.targets,
+                          context_chars=args.context_chars,
+                          sources=args.sources,
+                          verify=_load_json_file(args.verify_file, "verify")))
+            return 0
+        if args.command == "research":
+            out = research(
+                args.question, args.repo,
+                lanes=_load_json_file(args.lanes_file, "lanes"),
+                limits=_limits(args.limits),
+                worker=rebar_worker(args.endpoint, args.model,
+                                    args.api_key_env, args.worker_timeout,
+                                    mode="research", rounds=args.rounds),
+                output_dir=args.output_dir or DEFAULT_RESEARCH_DIR,
+                root=args.root, merge=args.merge,
+                max_concurrency=args.max_concurrency,
+                max_claims=args.max_claims)
+            _print(out)
+            return 0 if out.get("ok") else out.get("exit", 2)
         if args.command in ("plan", "run"):
             worker = (command_worker(json.loads(args.worker_argv))
                       if args.worker_argv else
