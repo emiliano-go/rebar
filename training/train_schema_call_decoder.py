@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import random
 import time
 from pathlib import Path
@@ -57,7 +56,7 @@ def _tool_block(functions: Iterable[dict], target: str | None = None) -> str:
     funcs = [f for f in functions if isinstance(f, dict) and f.get("name")]
     if target:
         funcs.sort(key=lambda f: 0 if f.get("name") == target else 1)
-    lines = [line for line in (_schema_line(f) for f in funcs[:5]) if line]
+    lines = [line for line in (_schema_line(f) for f in funcs[:8]) if line]
     return "\n".join(lines)
 
 
@@ -90,9 +89,9 @@ def _pairs_from_file(path: Path) -> list[dict[str, str]]:
             if not calls and row.get("target"):
                 calls = [{"name": row.get("target"),
                           "args": row.get("args") or {}}]
-            if not query or not isinstance(funcs, list) or not calls:
+            if not query or not isinstance(funcs, list) or calls is None:
                 continue
-            target = str(calls[0].get("name") or "")
+            target = str(calls[0].get("name") or "") if calls else ""
             src = "[TASK: CALL] User: %s\n[TOOLS]\n%s" % (
                 query, _tool_block(funcs, target))
             tgt = _target_text(calls)

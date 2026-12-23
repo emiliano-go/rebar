@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import random
 import sys
 import time
@@ -49,7 +48,8 @@ def collate(batch, pad):
     dec_in = torch.full((B, max_t), pad, dtype=torch.long)
     labels = torch.full((B, max_t), -100, dtype=torch.long)
     for i, b in enumerate(batch):
-        s = len(b["src_ids"]); t = len(b["dec_in"])
+        s = len(b["src_ids"])
+        t = len(b["dec_in"])
         src_ids[i, :s] = torch.tensor(b["src_ids"], dtype=torch.long)
         src_mask[i, :s] = 1
         hidden[i, :s] = b["hidden"]
@@ -75,7 +75,8 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     tok = AutoTokenizer.from_pretrained(str(CACHE_DIR))
     pairs = load_pairs([Path(p) for p in args.data])
-    rng = random.Random(42); rng.shuffle(pairs)
+    rng = random.Random(42)
+    rng.shuffle(pairs)
     cut = max(1, int(len(pairs) * 0.9))
     train_pairs, val_pairs = pairs[:cut], pairs[cut:]
     print("pairs", len(pairs), "train", len(train_pairs), "val", len(val_pairs), flush=True)
@@ -117,9 +118,13 @@ def main():
                               shuffle=True, collate_fn=lambda b: collate(b, pad))
     val_loader = DataLoader(CQDataset(val_items), batch_size=args.batch,
                             shuffle=False, collate_fn=lambda b: collate(b, pad))
-    amp_dtype = torch.bfloat16 if (device.type == "cuda" and torch.cuda.is_bf16_supported()) else torch.float16
+    amp_dtype = torch.bfloat16 if (
+        device.type == "cuda" and torch.cuda.is_bf16_supported()
+    ) else torch.float16
     for ep in range(1, args.epochs + 1):
-        st = time.time(); head.train(); tr = 0.0
+        st = time.time()
+        head.train()
+        tr = 0.0
         for batch in train_loader:
             with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=device.type == "cuda"):
                 out = head(
@@ -130,10 +135,14 @@ def main():
                     labels=batch["labels"].to(device, non_blocking=True),
                 )
                 loss = out["loss"]
-            opt.zero_grad(); loss.backward()
+            opt.zero_grad()
+            loss.backward()
             torch.nn.utils.clip_grad_norm_(head.parameters(), 1.0)
-            opt.step(); tr += float(loss.detach())
-        sched.step(); head.eval(); va = 0.0
+            opt.step()
+            tr += float(loss.detach())
+        sched.step()
+        head.eval()
+        va = 0.0
         with torch.no_grad():
             for batch in val_loader:
                 with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=device.type == "cuda"):

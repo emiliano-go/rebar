@@ -6,7 +6,7 @@ user request, then emits canonical `<call> name(arg=value) </call>` blocks.
 
 ## Pipeline
 
-1. `model/schema_call_decoder.py::build_source` serializes up to five offered
+1. `model/schema_call_decoder.py::build_source` serializes up to eight offered
    schemas into a compact `[TOOLS]` block after `[TASK: CALL] User: ...`.
 2. The frozen ModernBERT encoder produces token states for the prompt.
 3. `PointerCopyGenHead` decodes the call string with the copy gate and numeric

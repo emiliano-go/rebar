@@ -1608,7 +1608,6 @@ def _selected_categories():
 
 def main():
     _prepare_bfcl()
-    import bfcl_run as _bf
     _setup_work()
     data_dir = _data_dir()
     limit = int(os.environ.get("BFCL_OFFICIAL_LIMIT") or 0)
