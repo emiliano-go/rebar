@@ -37,11 +37,11 @@ Adaptations (documented, not scoring changes)
 - Memory uses the official ``MemoryAPI_kv``, ``MemoryAPI_vector`` and
   ``MemoryAPI_rec_sum`` classes.  The adapter ingests the official
   prerequisite user turns (Rebar does not call the memory tools), retrieves
-  through that backend, and Rebar's span reader produces the answer the
-  official checker scores.  Missing third-party dependencies are replaced
-  only at their interfaces: BM25+ for ``rank-bm25``, the same published
-  MiniLM checkpoint through transformers for ``sentence-transformers``,
-  and exact NumPy inner product for FAISS.
+  through that backend, and Rebar's evidence-window reader produces the
+  answer the official checker scores.  Missing third-party dependencies are
+  replaced only at their interfaces: BM25+ for ``rank-bm25``, the same
+  published MiniLM checkpoint through transformers for
+  ``sentence-transformers``, and exact NumPy inner product for FAISS.
 - Format sensitivity is non-scoring (200 base ids x 26 prompt configs =
   5,200 cases).  Rebar consumes tool schemas directly and has no interface
   for BFCL's rendered system-prompt/document formats, so it is reported as
@@ -728,46 +728,87 @@ def _prereq_messages(scenario):
         for turn in entry.get("question") or []:
             for message in turn:
                 if message.get("role") == "user" and message.get("content"):
-                    messages.append("User: " + message["content"])
+                    # The prerequisite file is user turns only; a role
+                    # prefix would spend memory budget on a constant.
+                    messages.append(message["content"])
     _PREREQ_CACHE[scenario] = messages
     return messages
 
 
-def _memory_chunks(messages, size=1800):
+def _memory_chunks(messages, size=1900):
+    """Pack messages into backend entries at sentence boundaries.
+
+    A chunk cut inside a sentence loses that sentence at retrieval time: an
+    answer phrase can straddle the cut.  Each entry is filled with whole
+    sentences instead (an over-long sentence is still split at ``size``).
+    """
     chunks, current = [], ""
     for message in messages:
-        for start in range(0, len(message), size):
-            piece = message[start:start + size]
-            if current and len(current) + 1 + len(piece) > size:
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", message):
+            sentence = sentence.strip()
+            if not sentence:
+                continue
+            while len(sentence) > size:
+                head, sentence = sentence[:size], sentence[size:]
+                if current:
+                    chunks.append(current)
+                    current = ""
+                chunks.append(head)
+            if current and len(current) + 1 + len(sentence) > size:
                 chunks.append(current)
                 current = ""
-            current = (current + "\n" + piece) if current else piece
+            current = (current + " " + sentence) if current else sentence
     if current:
         chunks.append(current)
     return chunks
 
 
-def _compress_memory(text, cap=8000):
-    """Deterministic extractive summary for the 10k recursive-summary cap."""
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text)
+def _summary_score(sentence):
+    """How much of a durable fact one sentence carries.
+
+    Numbers, proper nouns and first-person statements are what memory
+    questions ask for; greetings and questions carry none of it.
+    """
+    score = 0.0
+    score += min(4.0, 2.0 * len(re.findall(r"\b\d[\d.,:]*\b", sentence)))
+    score += min(3.0, 1.0 * len(re.findall(r"\b[A-Z][a-z]{2,}\b", sentence)))
+    if re.search(r"\b(?:my|I|me|we|our)\b", sentence):
+        score += 0.5
+    if re.search(r"\b(?:is|was|are|were|have|has|had|got|use|like|live|work)\b",
+                 sentence, re.I):
+        score += 0.5
+    if len(sentence) < 25:
+        score -= 0.5
+    elif len(sentence) > 220:
+        score -= 1.0
+    if re.match(r"^(?:hey|hi|hello|thanks|thank you|i hope|hope you|by the way|"
+                r"that said|so |well,|oh,|yeah|hmm|wow)", sentence, re.I):
+        score -= 1.0
+    if sentence.rstrip().endswith("?"):
+        score -= 0.75
+    return score
+
+
+def _summarize_memory(messages, cap=10000):
+    """Deterministic 10k summary for the recursive-summary backend.
+
+    The backend keeps one string of at most 10k characters, so the choice of
+    what to keep *is* the memory system.  Rank sentences by fact density and
+    keep the best ones in their original order, up to the cap.
+    """
+    sentences = [s.strip() for s in
+                 re.split(r"(?<=[.!?])\s+|\n+", "\n".join(messages))
                  if s.strip()]
-    scored = []
-    for idx, sentence in enumerate(sentences):
-        score = 0.0
-        if re.search(r"\d", sentence):
-            score += 2.0
-        score += min(3, len(re.findall(
-            r"\b[A-Z][A-Za-z0-9'-]+", sentence))) * 0.5
-        if re.search(r"\b(?:I|my|me|we|our)\b", sentence):
-            score += 0.5
-        scored.append((score, idx, sentence))
+    scored = sorted(((_summary_score(s), idx) for idx, s in enumerate(sentences)),
+                    key=lambda item: (-item[0], item[1]))
     chosen, used = [], 0
-    for _score, idx, sentence in sorted(scored, key=lambda x: (-x[0], x[1])):
+    for _score, idx in scored:
+        sentence = sentences[idx]
         if used + len(sentence) + 1 > cap:
             continue
-        chosen.append((idx, sentence))
+        chosen.append(idx)
         used += len(sentence) + 1
-    return "\n".join(s for _idx, s in sorted(chosen))
+    return "\n".join(sentences[idx] for idx in sorted(chosen))
 
 
 def _memory_backend(name):
@@ -817,18 +858,18 @@ def _memory_backend(name):
 
 
 def _ingest_memory(backend, name, scenario):
-    for idx, chunk in enumerate(_memory_chunks(_prereq_messages(scenario))):
+    messages = _prereq_messages(scenario)
+    if name == "memory_rec_sum":
+        # The 10k memory is the whole store, so write the selected summary
+        # once instead of appending until full and then compressing in place.
+        backend.memory_update(_summarize_memory(messages))
+        return backend
+    for idx, chunk in enumerate(_memory_chunks(messages)):
         if name == "memory_kv":
             got = backend.archival_memory_add(key="prereq_%03d" % idx,
                                               value=chunk)
         elif name == "memory_vector":
             got = backend.archival_memory_add(text=chunk)
-        else:
-            got = backend.memory_append(chunk)
-            if "error" in got:
-                summary = _compress_memory(
-                    backend.memory + "\n" + chunk, cap=9500)
-                got = backend.memory_update(summary)
         if isinstance(got, dict) and "error" in got:
             # A full backend is a real memory limit, not a reason to drop
             # the rest silently: keep going with the state it accepted.
@@ -850,8 +891,10 @@ def _retrieve_memory(backend, name, question):
                 texts.append(value)
         return "\n".join(texts)
     if name == "memory_vector":
-        hits = (backend.archival_memory_retrieve(
-            query=question, top_k=12) or {}).get("result") or []
+        # retrieve_all keeps insertion order: the memory reads as the
+        # conversation it came from, so evidence windows stay contiguous.
+        hits = (backend.archival_memory_retrieve_all() or {}).get(
+            "result") or []
         return "\n".join(hit.get("text") or "" for hit in hits)
     got = backend.memory_retrieve()
     return got.get("memory_content") or ""
@@ -862,12 +905,12 @@ def run_memory(category, entries, possible, limit=0):
 
     The prerequisite user turns are ingested into the official backend by
     this adapter (Rebar's planner abstains on the memory tool prompt), then
-    the official backend retrieval feeds Rebar's memory-answer organ.  The
-    organ's answer -- not a tool call -- is what the official agentic
-    checker scores.
+    the official backend retrieval feeds Rebar's evidence-window reader.
+    The reader's grounded answer -- not a tool call -- is what the official
+    agentic checker scores.
     """
     agentic_checker = _official_agentic_checker()
-    from organ.consumer.memory_answer import memory_span
+    from organ.consumer.memory_answer import memory_evidence
 
     if limit:
         entries = entries[:limit]
@@ -882,7 +925,7 @@ def run_memory(category, entries, possible, limit=0):
                 backends[scenario] = _ingest_memory(
                     _memory_backend(category), category, scenario)
             doc = _retrieve_memory(backends[scenario], category, question)
-            got = memory_span(question, doc) if doc else None
+            got = memory_evidence(question, doc) if doc else None
             if got:
                 answer, evidence = got
             check = agentic_checker(
