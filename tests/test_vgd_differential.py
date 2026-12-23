@@ -6,7 +6,7 @@ implementations against the formally verified executable Lean 4 oracle
 
 1. `core_py/handle_exec_parts/route.py` (`_is_conditional_write`) vs Lean `decideWrite`
 2. `organ/non_generative_pipeline.py` (`verify_nli_deterministic_override`) vs Lean `decideVerify`
-3. `model/pointer_copy_gen_head.py` (`AllowedNumTrie`) vs Lean `checkNumAllowed`
+3. `model/pointer_copy_gen_head.py` (`AllowedNumTrie`) vs Lean `checkNumAllowedExact`
 4. `decoder-rs` Cactus CQ2/CQ3 kernel (`librebar_decoder.so` + `cargo test --lib cq` +
    randomized Hadamard inner-product & bounded reconstruction error fuzzing)
 """
@@ -264,8 +264,46 @@ class TestVgdDifferential(unittest.TestCase):
                 f"NLI gate mismatch at case {idx}: query={queries[idx]}",
             )
 
+    def test_02b_nli_polarity_matrix_differential(self) -> None:
+        """Explicit polarity matrix: all four negation combinations plus year cases.
+
+        Each row is a clean sentence pair whose Python override result is compared
+        with the Lean `decideVerify` result for the same flags.
+        """
+        cases = [
+            # evidence, claim, ev_neg, cl_neg, ev_year, cl_year
+            ("Invoice 42 was paid in 2024.", "Invoice 42 was not paid in 2024.",
+             False, True, 2024, 2024),
+            ("Invoice 42 was not paid in 2024.", "Invoice 42 was paid in 2024.",
+             True, False, 2024, 2024),
+            ("Invoice 42 was not paid in 2024.", "Invoice 42 was not paid in 2024.",
+             True, True, 2024, 2024),
+            ("Invoice 42 was paid in 2024.", "Invoice 42 was paid in 2025.",
+             False, False, 2024, 2025),
+            ("Invoice 42 was paid in 2024.", "Invoice 42 was paid in 2024.",
+             False, False, 2024, 2024),
+        ]
+        queries: List[str] = []
+        py_results: List[str] = []
+        for ev_text, cl_text, ev_neg, cl_neg, ev_yr, cl_yr in cases:
+            o_ent, o_con, o_ins, _reason = verify_nli_deterministic_override(
+                ev_text, cl_text, 0.05, 0.10, 0.85
+            )
+            py_results.append(_py_nli_label(o_ent, o_con, o_ins))
+            queries.append(
+                f"VERIFY\t{str(ev_neg).lower()}\t{str(cl_neg).lower()}\t"
+                f"{ev_yr}\t{cl_yr}\tinsufficient"
+            )
+        lean_results = run_lean_oracle_batch(queries)
+        for idx, (py_out, lean_out) in enumerate(zip(py_results, lean_results)):
+            self.assertEqual(
+                py_out,
+                lean_out,
+                f"NLI polarity matrix mismatch at case {idx}: query={queries[idx]}",
+            )
+
     def test_03_allowed_num_trie_differential(self) -> None:
-        """Fuzz 90 randomized numeric trie cases: AllowedNumTrie vs Lean `checkNumAllowed`."""
+        """Fuzz 90 randomized numeric trie cases: AllowedNumTrie vs Lean `checkNumAllowedExact`."""
         rng = random.Random(20261224)
 
         def rand_num() -> str:
@@ -322,6 +360,33 @@ class TestVgdDifferential(unittest.TestCase):
                 py_out,
                 lean_out,
                 f"AllowedNumTrie mismatch at case {idx}: query={queries[idx]}",
+            )
+
+    def test_03b_exact_numeric_whitelist_differential(self) -> None:
+        """Explicit numeric edge cases: Lean `checkNumAllowedExact` vs Python membership.
+
+        This pins the documented semantics of the oracle gate: exact whitelist
+        membership, so concatenations, prefixes, and numerically equal but
+        textually different forms are rejected.
+        """
+        cases: List[Tuple[List[str], str]] = [
+            (["12", "34"], "1234"),
+            (["12", "34"], "12"),
+            (["1,250.50", "99"], "1,250.50"),
+            (["1,250.50", "99"], "1,250"),
+            (["10", "20", "30"], "1020"),
+            (["3.14159"], "3.14"),
+            (["007"], "7"),
+            (["0"], "0"),
+            ([], "0"),
+        ]
+        queries = [f"NUM\t{'|'.join(attested)}\t{cand}" for attested, cand in cases]
+        lean_results = run_lean_oracle_batch(queries)
+        for (attested, cand), lean_out in zip(cases, lean_results):
+            self.assertEqual(
+                lean_out,
+                "true" if cand in attested else "false",
+                f"Exact whitelist mismatch: attested={attested}, candidate={cand}",
             )
 
     def test_04_cactus_cq_kernel_and_hadamard_fuzz(self) -> None:

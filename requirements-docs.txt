@@ -1,3 +1,0 @@
-# Documentation site builder, pinned. Kept out of pyproject.toml on purpose:
-# the docs toolchain is only needed to build the site, not to run rebar.
-zensical==0.1.6

@@ -1,5 +1,5 @@
 /-!
-# Rebar 4-Head CQ Discriminative Core: Formal Performance & Safety Proofs
+# Rebar 4-Head CQ Discriminative Core: Formal Cost-Model & Safety Proofs
 
 Self-contained, zero-sorry Lean 4 formalization (standard Lean 4 core / `Init` only,
 no Mathlib dependency) of four core performance and safety invariants of Rebar:
@@ -25,6 +25,18 @@ no Mathlib dependency) of four core performance and safety invariants of Rebar:
    and `PipelineResult`, proving that every accepted output is strictly a verbatim
    slice of its cited evidence span and that fabricated characters or non-slice
    answers are provably rejected (abstained).
+
+## Scope: analytical cost models, not measured hardware performance
+
+Every "performance" theorem below is a consequence of the cost models defined in
+this file (byte counts, operation counts, attention-pair counts, and sequential
+pass counts). They establish that the modelled arithmetic is correct and that the
+stated inequalities follow from the stated assumptions. They do not measure
+wall-clock latency, throughput, memory bandwidth, kernel utilization, quantization
+error, or end-to-end inference time on hardware, and they do not establish that the
+deployed kernels implement these cost models. Measured speedups require
+benchmarking the deployed implementation; these theorems are verified analytical
+bounds only.
 -/
 
 namespace RebarCqPerformance
@@ -124,7 +136,7 @@ theorem cq4_compression_gt_7x : 7 * cq4GroupBytes < fp32GroupBytes := by decide
 /-- CQ4 achieves strictly greater than 7.7× compression over FP32 (`77 * 66 = 5082 < 5120`). -/
 theorem cq4_compression_gt_7_7x : 77 * cq4GroupBytes < 10 * fp32GroupBytes := by decide
 
-/-- Scaling compression bounds to any positive group count `g > 0`. -/
+/-- Scaling the modelled compression bounds to any positive group count `g > 0`. -/
 theorem cq2_total_compression_gt_15x (g : Nat) (hg : 0 < g) :
     15 * cqTotalBytes 2 g < fp32TotalBytes g := by
   simp only [cqTotalBytes, fp32TotalBytes, cqGroupBytes, fp32GroupBytes,
@@ -268,7 +280,8 @@ theorem dot_matvec_symmetric (n : Nat) (H : Nat → Nat → Int) (q x : Nat → 
         exact sumN_mul_left (q j) n (fun i => H j i * x i)
     _ = dot n q (matvec n H x) := rfl
 
-/-- Operation count for rotating `M` weight rows of dimension `K` with `logG` butterfly stages. -/
+/-- Operation count for rotating `M` weight rows of dimension `K` with `logG`
+    butterfly stages, in the operation-count cost model. -/
 def weightSideHadamardOps (M K logG : Nat) : Nat :=
   M * (K * logG)
 
@@ -276,7 +289,9 @@ def weightSideHadamardOps (M K logG : Nat) : Nat :=
 def activationSideHadamardOps (K logG : Nat) : Nat :=
   1 * (K * logG)
 
-/-- Exact operation savings: rotating `x` once saves `(M - 1) * (K * logG)` ops. -/
+/-- Exact operation-count savings in the cost model: rotating `x` once saves
+    `(M - 1) * (K * logG)` butterfly operations. This is not a latency
+    measurement. -/
 theorem hadamard_activation_side_savings (M K logG : Nat) (hM : 1 ≤ M) :
     weightSideHadamardOps M K logG =
       activationSideHadamardOps K logG + (M - 1) * (K * logG) := by
@@ -286,7 +301,8 @@ theorem hadamard_activation_side_savings (M K logG : Nat) (hM : 1 ≤ M) :
     simp only [weightSideHadamardOps, activationSideHadamardOps, Nat.add_sub_cancel]
     rw [Nat.add_mul, Nat.add_comm]
 
-/-- Strict speedup for every output row count `M > 1` (with `K > 0`, `logG > 0`). -/
+/-- Strict operation-count advantage for every output row count `M > 1` (with
+    `K > 0`, `logG > 0`). This bounds modelled work, not measured runtime. -/
 theorem hadamard_activation_side_strict_lt (M K logG : Nat)
     (hM : 1 < M) (hK : 0 < K) (hLog : 0 < logG) :
     activationSideHadamardOps K logG < weightSideHadamardOps M K logG := by
@@ -303,10 +319,14 @@ theorem hadamard_savings_M2048 :
     weightSideHadamardOps 2048 768 7 - activationSideHadamardOps 768 7 = 2047 * (768 * 7) := by
   decide
 
+/-- Operation-count ratio for `M = 768`: the weight-side model performs `768`
+    times the activation-side model. A ratio of modelled operations, not a
+    measured speedup. -/
 theorem hadamard_speedup_factor_M768 :
     768 * activationSideHadamardOps 768 7 = weightSideHadamardOps 768 768 7 := by
   decide
 
+/-- Operation-count ratio for `M = 2048`, again in the cost model only. -/
 theorem hadamard_speedup_factor_M2048 :
     2048 * activationSideHadamardOps 768 7 = weightSideHadamardOps 2048 768 7 := by
   decide
@@ -326,7 +346,8 @@ def discriminativeCost (passCost : Nat) : Nat :=
 def autoregressiveCost (L passCost : Nat) : Nat :=
   L * passCost
 
-/-- Exact compute savings of 1-pass discriminative inference over `L`-token decode. -/
+/-- Exact compute savings of 1-pass discriminative inference over `L`-token decode
+    in the per-pass cost model (`autoregressiveCost` charges `L` identical passes). -/
 theorem discriminative_savings_exact (L passCost : Nat) (hL : 1 ≤ L) :
     autoregressiveCost L passCost =
       discriminativeCost passCost + (L - 1) * passCost := by
@@ -336,8 +357,9 @@ theorem discriminative_savings_exact (L passCost : Nat) (hL : 1 ≤ L) :
     simp only [autoregressiveCost, discriminativeCost, Nat.add_sub_cancel]
     rw [Nat.add_mul, Nat.one_mul, Nat.add_comm]
 
-/-- For `L ≥ 2` and positive pass cost, single-pass discriminative compute is strictly
-    less than autoregressive decode compute by `(L - 1) * passCost`. -/
+/-- For `L ≥ 2` and positive pass cost, the modelled single-pass compute is strictly
+    less than the modelled autoregressive decode compute by `(L - 1) * passCost`.
+    The model assumes identical per-pass cost; it does not measure real decode time. -/
 theorem discriminative_lt_autoregressive (L passCost : Nat)
     (hL : 2 ≤ L) (hP : 0 < passCost) :
     discriminativeCost passCost < autoregressiveCost L passCost ∧
@@ -360,8 +382,10 @@ def localAttentionPairs (T W : Nat) : Nat :=
 def globalAttentionPairs (T : Nat) : Nat :=
   T * T
 
-/-- Whenever sequence length exceeds the local window (`T > W`), local sliding-window
-    attention evaluates strictly fewer query-key pairs than full quadratic attention. -/
+/-- Whenever sequence length exceeds the local window (`T > W`), the modelled local
+    sliding-window attention evaluates strictly fewer query-key pairs than the
+    modelled full quadratic attention (`T * W` vs `T * T`). Pair counts only, not
+    measured attention time. -/
 theorem local_attention_lt_global (T W : Nat) (hTW : W < T) :
     localAttentionPairs T W < globalAttentionPairs T := by
   simp only [localAttentionPairs, globalAttentionPairs]
@@ -427,8 +451,9 @@ def alternatingAttentionPairs (n T W : Nat) : Nat :=
 def allGlobalAttentionPairs (n T : Nat) : Nat :=
   n * globalAttentionPairs T
 
-/-- For any non-empty encoder (`n ≥ 1`) and sequence `T > W`, alternating local/global
-    attention evaluates strictly fewer total attention pairs than all-global attention. -/
+/-- For any non-empty encoder (`n ≥ 1`) and sequence `T > W`, the modelled alternating
+    local/global attention evaluates strictly fewer total attention pairs than the
+    modelled all-global attention. -/
 theorem alternating_attention_lt_all_global (n T W : Nat) (hn : 1 ≤ n) (hTW : W < T) :
     alternatingAttentionPairs n T W < allGlobalAttentionPairs n T := by
   have hLocalPos : 0 < countLocalLayers n := by

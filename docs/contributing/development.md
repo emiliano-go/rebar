@@ -30,10 +30,10 @@ cargo test --manifest-path core-rs/Cargo.toml
 
 ## 3. Build Documentation Site
 
-Install Zensical from `requirements-docs.txt` and build or preview locally:
+Install the docs extra from `pyproject.toml` and build or preview locally:
 
 ```bash
-python3 -m pip install -r requirements-docs.txt
+python3 -m pip install '.[docs]'
 python3 -m zensical build --strict
 python3 -m zensical serve
 ```

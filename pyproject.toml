@@ -15,6 +15,11 @@ authors = [{ name = "Emiliano" }]
 # Webster's 2nd (234,450 lowercase entries) without validation-specific terms.
 dependencies = ["english-words==2.0.2"]
 
+[project.optional-dependencies]
+# Documentation site builder, pinned. It lives in an extra because the docs
+# toolchain is only needed to build the site, not to run rebar.
+docs = ["zensical==0.1.6"]
+
 [project.urls]
 Homepage = "https://github.com/emiliano-go/rebar"
 Architecture = "https://github.com/emiliano-go/rebar/blob/master/docs/architecture/index.md"

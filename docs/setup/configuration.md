@@ -93,4 +93,4 @@ Rebar configures through environment variables, not files. There is no config fi
 - Servers set defaults with `setdefault` for their own process (`REBAR_TOTEM=1` in both the HTTP and MCP servers). An explicit value in your environment always wins over the server's default, and embedding code gets no implicit Totem.
 - The checkpoint resolution order is environment (`REBAR_INTENT_CKPT`), then the distill promotion pointer, then the shipped `models/rebar-intent-v3d.pt`, then the legacy compiled-in path. Benches pin by env without mutating deployment state.
 - `REBAR_MCP_ALLOW` (environment) wins over the per-user `mcp_allow` setting, which wins over the shipped default list in code; `REBAR_MCP_HARMLESS` likewise wins over the `mcp_harmless` setting.
-- Toolchain variables for the docs site (`zensical` pin) live in `requirements-docs.txt`, not in this catalogue: they configure the documentation build, not rebar.
+- Toolchain variables for the docs site (`zensical` pin) live in the `docs` extra in `pyproject.toml`, not in this catalogue: they configure the documentation build, not rebar.

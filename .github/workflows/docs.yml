@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the site builder
-        run: pip install -r requirements-docs.txt
+        run: pip install '.[docs]'
       - name: Build the site
         run: python -m zensical build --strict
       - uses: actions/upload-pages-artifact@v3
