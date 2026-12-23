@@ -310,7 +310,9 @@ def _compare_card(text, root=None):
 def _cell(pick, card):
     if not pick:
         return "no evidence"
-    sentence, src = pick
+    # Comparison candidates carry (sentence, source, matched-names); older
+    # callers pass a (sentence, source) pair.  Accept both shapes.
+    sentence, src = pick[0], pick[1]
     if not card._supported(sentence):
         return "no evidence"
     return "%s %s" % (sentence.replace("|", "\\|"), card.cite(src))
@@ -356,4 +358,3 @@ def _concept_card(text):
     if more:
         card.add("More", [Row(s, src) for s, src in more])
     return card.finalize()
-
