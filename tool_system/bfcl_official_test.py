@@ -569,5 +569,43 @@ gate("expansion never adds to an already-multicall turn",
      O._expand_parallel_calls(two, "for Boston and Chicago",
                               weather_spec) == two)
 
+# -- sentence splitting ------------------------------------------------------
+geom2 = _specs("rectangle.calculate_area", "circle.calculate_area")
+gate("a new sentence opens its own request",
+     len(O.request_clauses(
+         "Calculate the area of a rectangle with length 7 and breadth 3. "
+         "Find the area of a circle with radius 5.", geom2,
+         sentences=True)) == 2,
+     O.request_clauses(
+         "Calculate the area of a rectangle with length 7 and breadth 3. "
+         "Find the area of a circle with radius 5.", geom2, sentences=True))
+gate("an abbreviation does not open a request",
+     len(O.request_clauses(
+         "Find the area of a rectangle, e.g. San Diego, with length 7.",
+         geom2, sentences=True)) == 1)
+
+# -- parallel argument-set rebuild -------------------------------------------
+bmi_specs = {"calculate_bmi": (
+    {"name": "calculate_bmi",
+     "parameters": {"type": "dict",
+                    "properties": {
+                        "height": {"type": "float",
+                                   "description": "The height in feet."},
+                        "weight": {"type": "integer",
+                                   "description": "The weight in kilograms."}},
+                    "required": ["height", "weight"]}},
+    {"height": "height", "weight": "weight"}, [])}
+bmi_calls = [{"calculate_bmi": {"height": 6, "weight": 80}},
+             {"calculate_bmi": {"height": 5.6, "weight": 80}},
+             {"calculate_bmi": {"height": 60, "weight": 80}}]
+rebuilt = O._rebuild_parallel_calls(
+    bmi_calls,
+    "Calculate the body mass index for a person who is 6 feet tall and "
+    "weighs 80 kg, also for a person who is 5.6 feet and weighs 60 kg.",
+    bmi_specs)
+gate("the rebuild pairs figures by their unit",
+     [(c["calculate_bmi"]["height"], c["calculate_bmi"]["weight"])
+      for c in rebuilt] == [(6, 80), (5.6, 60)], rebuilt)
+
 print("BFCL-OFFICIAL-TEST-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
