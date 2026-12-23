@@ -107,12 +107,13 @@ def desc_tokens(desc: str) -> list[str]:
 def allocate_keywords(names: list[str]) -> dict[str, list[str]]:
     """Give every tool a keyword set no other tool shares.
 
-    A token that only one tool's name contains is that tool's.  A token
-    several names share is given to the tool that currently has the fewest
-    keywords (ties by name order), so the shared vocabulary is spread rather
-    than all landing on whichever tool was registered first.  A tool that
-    would end up with no keyword at all keeps its full name as a phrase,
-    which is unique by construction.
+    Rebar's registry requires routing keywords to be unique, so a token that
+    two tool names share ("reservation") cannot belong to both.  It is left
+    to neither: a keyword owned by one of two competing tools would silently
+    decide every ambiguous turn for that one, while leaving it out lets the
+    verb ("cancel", "update") and the specific noun ("baggages") decide.  A
+    tool left with no keyword keeps its full name as a phrase, which is
+    unique by construction.
     """
     order = sorted(names)
     toks = {n: name_tokens(n) for n in order}
@@ -120,30 +121,10 @@ def allocate_keywords(names: list[str]) -> dict[str, list[str]]:
     for n in order:
         for t in toks[n]:
             owners.setdefault(t, []).append(n)
-    claimed: dict[str, str] = {}
     out: dict[str, list[str]] = {n: [] for n in order}
-    policy = (__import__("os").environ.get("TAU2_KW_POLICY") or "A").upper()
-    for t in sorted(owners, key=lambda k: (len(owners[k]), k)):
-        if len(owners[t]) == 1:
-            owner = owners[t][0]
-        elif policy == "B":
-            continue
-        elif policy == "C":
-            for n in owners[t]:
-                out[n].append(t)
-            continue
-        else:
-            owner = min(owners[t], key=lambda n: (len(out[n]), n))
-        claimed[t] = owner
-        out[owner].append(t)
-    if policy == "D":
-        seen = {}
-        for n in order:
-            for a, b in zip(toks[n], toks[n][1:]):
-                seen.setdefault(a + " " + b, []).append(n)
-        for phrase, who in seen.items():
-            if len(who) == 1:
-                out[who[0]].append(phrase)
+    for token, who in sorted(owners.items()):
+        if len(who) == 1:
+            out[who[0]].append(token)
     for n in order:
         if not out[n]:
             out[n].append(n.replace("_", " "))

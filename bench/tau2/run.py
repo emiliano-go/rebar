@@ -36,6 +36,31 @@ USER_GUIDELINES = (
 )
 
 
+def _situation(task) -> str:
+    """The customer's side of the task, as labeled sections.
+
+    ``user_scenario`` is what the simulated customer knows and wants - the
+    benchmark's own input to the user role, never the evaluation criteria.
+    A small model answers questions far more reliably when the facts are
+    under a heading than when it reads one long pydantic repr.
+    """
+    inst = getattr(getattr(task, "user_scenario", None), "instructions", None)
+    if inst is None:
+        return str(getattr(task, "user_scenario", ""))
+    get = lambda k: str(getattr(inst, k, "") or "").strip()
+    parts = [
+        ("Your reason for contacting support", get("reason_for_call")),
+        ("What you know about yourself and your account", get("known_info")),
+        ("What you do not know", get("unknown_info")),
+        ("How to behave in the conversation", get("task_instructions")),
+    ]
+    persona = getattr(getattr(task, "user_scenario", None), "persona", None)
+    if persona:
+        parts.append(("Your personality", str(persona)))
+    return "\n\n".join("%s:\n%s" % (label, text)
+                       for label, text in parts if text)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--domain", default="airline")
@@ -52,6 +77,7 @@ def main() -> int:
     ap.add_argument("--tag", default="baseline")
     ap.add_argument("--workdir", default="")
     ap.add_argument("--user-max-tokens", type=int, default=200)
+    ap.add_argument("--user", default="local", choices=["local", "tau2", "scripted"])
     args = ap.parse_args()
 
     os.environ.setdefault("TAU2_DATA_DIR", "/data/tau2-bench/data")
@@ -100,12 +126,20 @@ def main() -> int:
             user_tools = env.get_user_tools(include=task.user_tools) or None
         except Exception:
             user_tools = None
-        user = UserSimulator(llm=args.user_llm,
-                             instructions=str(task.user_scenario),
-                             tools=user_tools,
-                             llm_args={"temperature": 0.0,
-                                       "max_tokens": args.user_max_tokens},
-                             global_guidelines_override=USER_GUIDELINES)
+        user_args = dict(llm=args.user_llm,
+                         instructions=_situation(task),
+                         tools=user_tools,
+                         llm_args={"temperature": 0.0,
+                                   "max_tokens": args.user_max_tokens})
+        if args.user == "tau2":
+            user = UserSimulator(
+                global_guidelines_override=USER_GUIDELINES, **user_args)
+        elif args.user == "scripted":
+            from scripted_user import ScriptedUser
+            user = ScriptedUser(**user_args)
+        else:
+            from local_user import LocalUser
+            user = LocalUser(**user_args)
         orch = Orchestrator(domain=args.domain, agent=agent, user=user,
                             environment=env, task=task,
                             max_steps=args.max_steps, seed=args.seed)
@@ -113,7 +147,7 @@ def main() -> int:
         try:
             sim = run_simulation(orch, evaluation_type=eval_type)
             reward = sim.reward_info.reward if sim.reward_info else None
-            info = (sim.reward_info.info if sim.reward_info else None)
+            info = (sim.reward_info.model_dump() if sim.reward_info else None)
             err = ""
         except Exception as exc:  # a task failure is data, not a crash
             sim, reward, info, err = None, None, None, "%s: %s" % (
