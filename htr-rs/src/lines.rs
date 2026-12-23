@@ -380,6 +380,14 @@ pub fn detect_lines(gray: &GrayImage) -> Vec<LineBox> {
 /// Estimate a line's skew in degrees by minimizing the variance of the
 /// horizontal ink projection over candidate angles.
 pub fn estimate_skew(gray: &GrayImage, b: &LineBox) -> f32 {
+    let mask = ink_mask(gray);
+    estimate_skew_with_mask(gray, &mask, b)
+}
+
+/// Same as [`estimate_skew`] but reuses a page ink mask. Recomputing the mask
+/// for every line makes recognition quadratic in page size; the page pipeline
+/// computes it once.
+pub fn estimate_skew_with_mask(gray: &GrayImage, mask: &[bool], b: &LineBox) -> f32 {
     let x0 = b.x as i64;
     let y0 = b.y as i64;
     let w = b.w as i64;
@@ -387,9 +395,11 @@ pub fn estimate_skew(gray: &GrayImage, b: &LineBox) -> f32 {
     if w < 4 || h < 4 {
         return 0.0;
     }
-    let mask = ink_mask(gray);
     let gw = gray.width() as i64;
     let gh = gray.height() as i64;
+    if mask.len() < (gw * gh) as usize {
+        return 0.0;
+    }
     let mut best = 0.0f32;
     let mut best_score = f64::INFINITY;
     let mut angle = -8.0f32;
@@ -538,6 +548,9 @@ mod tests {
         assert!(!lines.is_empty());
         let est = estimate_skew(&img, &lines[0]);
         assert!(est.abs() >= 3.0, "estimated {est}");
+        // Sharing one page mask must give exactly the same estimate.
+        let shared = estimate_skew_with_mask(&img, &ink_mask(&img), &lines[0]);
+        assert_eq!(est, shared);
     }
 
     #[test]

@@ -8,7 +8,7 @@ use tract_onnx::prelude::TractResult;
 
 use crate::correct::{correct_line, Correction, CorrectionConfig};
 use crate::decode::{beam_decode, DecodedLine};
-use crate::lines::{crop_line, detect_lines, estimate_skew, LineBox};
+use crate::lines::{crop_line, detect_lines, estimate_skew_with_mask, ink_mask, LineBox};
 use crate::model::HtrModel;
 
 /// Knobs for one page.
@@ -94,11 +94,12 @@ pub struct PageArtifacts {
 fn recognize_one(
     model: &HtrModel,
     gray: &GrayImage,
+    mask: &[bool],
     line: &LineBox,
     opts: &HtrOptions,
 ) -> TractResult<(DecodedLine, Vec<u8>, u32, u32)> {
     let skew = if opts.deskew {
-        estimate_skew(gray, line)
+        estimate_skew_with_mask(gray, mask, line)
     } else {
         0.0
     };
@@ -131,13 +132,15 @@ pub fn recognize_page(
     let t0 = Instant::now();
     let mut boxes = detect_lines(gray);
     boxes.retain(|b| b.h >= opts.min_line_height);
+    // One ink mask per page, shared by every line's deskew estimate.
+    let mask = ink_mask(gray);
     if let Some(dir) = &artifacts.crops_dir {
         let _ = std::fs::create_dir_all(dir);
     }
     let mut lines = Vec::new();
     for (idx, b) in boxes.iter().enumerate() {
         let t_line = Instant::now();
-        let (decoded, pixels, cw, ch) = recognize_one(model, gray, b, opts)?;
+        let (decoded, pixels, cw, ch) = recognize_one(model, gray, &mask, b, opts)?;
         if let Some(dir) = &artifacts.crops_dir {
             let path = dir.join(format!("line_{idx:04}.png"));
             if let Some(img) = image::GrayImage::from_raw(cw, ch, pixels) {
