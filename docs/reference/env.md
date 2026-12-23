@@ -41,6 +41,11 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BFCL_PTRMEM` | `-` | `tool_system/bfcl_official.py` | 1 enables pointer-copy memory on the BFCL harness; default off (measured regression). |
 | `REBAR_BFCL_SCHEMA_DECODER` | `-` | `tool_system/bfcl_official.py` | 1 enables the schema-conditioned Pointer-Copy call decoder before the BFCL planner; unset keeps the deterministic planner. |
 | `REBAR_BFCL_SCHEMA_DECODER_MODE` | `fallback` | `tool_system/bfcl_official.py` | BFCL decoder mode: fallback only uses it for missing/incomplete planner calls; any other value replaces the planner. |
+| `REBAR_VALUE_COMPLETION` | `-` | `tool_system/bfcl_official.py` | 1 runs the value-completion organ after the planner/binder: an absent required argument can be added and a visibly defective value repaired. Call count, names and existing arguments are never changed. |
+| `REBAR_VALUE_COMPLETION_ADD` | from the gate | `organ/value_completion.py` | Gate threshold for adding an argument (default 0.5). |
+| `REBAR_VALUE_COMPLETION_REPLACE` | from the gate | `organ/value_completion.py` | Gate threshold for replacing an existing argument (default 0.65). |
+| `REBAR_VALUE_COMPLETION_MARGIN` | from the gate | `organ/value_completion.py` | Minimum score advantage over the current value for a replacement (default 0.1). |
+| `REBAR_VALUE_COMPLETION_WEIGHTS` | `organ/value_completion_weights.json` | `organ/value_completion.py` | Learned gate weights; a missing path falls back to the built-in conservative prior. |
 | `REBAR_BIND_HOST` | `-` | `tool_system/server_mode.py` | Alias for REBAR_API_HOST. |
 | `REBAR_BOOKS` | `-` | `tool_system/mathbooks_test.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CANONICAL_TEMPLATES` | `-` | `organ/decoder_meta.py` | Path to a JSON list (or {templates:[...]}) overriding the canonical templates read from training/intent_data.py; a path that does not exist falls back to that file. |
