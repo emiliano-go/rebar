@@ -18,3 +18,45 @@ core_py/safe_bash/engine.py   # verbatim copy of the verified bash-engine implem
 core_py/session_referents.py  # reviewed: journaled session table; the content slot and anaphor narrowing are one cohesive module
 core_py/extraction_bind.py  # typed candidate readers + binder (2026-12-22)
 model/pointer_copy_gen_head.py  # reviewed: pointer-copy decoder, copy gate, numeric trie and call grammar stay one cohesive unit
+# Legacy files above the 1000-line cap; modularization backlog (2026-12-23).
+core_py/call_plan.py   # modularization backlog: 1689 lines
+core_py/code_index.py   # modularization backlog: 1616 lines
+core_py/extraction_parts/engine.py   # modularization backlog: 1229 lines
+core_py/handle_core.py   # modularization backlog: 1202 lines
+core_py/handle_gates.py   # modularization backlog: 1210 lines
+core_py/memory_imprint.py   # modularization backlog: 1523 lines
+core_py/mermaid.py   # modularization backlog: 1204 lines
+core_py/reason_context.py   # modularization backlog: 1090 lines
+core_py/registry_api.py   # modularization backlog: 1142 lines
+core_py/space_acl.py   # modularization backlog: 1171 lines
+organ/call_binder.py   # modularization backlog: 1048 lines
+organ/consumer/claim_rules.py   # modularization backlog: 1017 lines
+organ/consumer/consumer_answer.py   # modularization backlog: 1316 lines
+organ/consumer/consumer_extract.py   # modularization backlog: 1088 lines
+organ/consumer/consumer_plan_exec.py   # modularization backlog: 1312 lines
+organ/consumer/consumer_text.py   # modularization backlog: 1125 lines
+organ/consumer/ledger.py   # modularization backlog: 1251 lines
+organ/consumer/multiview.py   # modularization backlog: 1657 lines
+organ/consumer/plan_state.py   # modularization backlog: 1177 lines
+organ/consumer/rust_organ.py   # modularization backlog: 1101 lines
+organ/consumer/step_controller.py   # modularization backlog: 1033 lines
+organ/decoder_rs_runtime.py   # modularization backlog: 1153 lines
+organ/latent_context.py   # modularization backlog: 1156 lines
+organ/non_generative_pipeline.py   # modularization backlog: 1800 lines
+organ/value_completion.py   # modularization backlog: 1820 lines
+organ/visual_organ.py   # modularization backlog: 3879 lines
+tool_system/bfcl_mt_agent.py   # modularization backlog: 2905 lines
+tool_system/bfcl_official.py   # modularization backlog: 2628 lines
+tool_system/code_review.py   # modularization backlog: 2822 lines
+tool_system/codeverify.py   # modularization backlog: 1582 lines
+tool_system/crate.py   # modularization backlog: 1838 lines
+tool_system/docs_env.py   # modularization backlog: 1070 lines
+tool_system/eval_audit.py   # modularization backlog: 1138 lines
+tool_system/human_surface_fuzz_test.py   # modularization backlog: 1270 lines
+tool_system/identity.py   # modularization backlog: 1271 lines
+tool_system/lme_report.py   # modularization backlog: 1248 lines
+tool_system/longmemeval_run.py   # modularization backlog: 1108 lines
+tool_system/proactive_jobs.py   # modularization backlog: 1224 lines
+tool_system/session_context.py   # modularization backlog: 1125 lines
+tool_system/web_fetch.py   # modularization backlog: 2298 lines
+training/songe_sleep_cycle.py   # modularization backlog: 1100 lines
