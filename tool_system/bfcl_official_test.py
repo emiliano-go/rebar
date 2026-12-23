@@ -72,6 +72,99 @@ gate("java arrays are java literals",
      O.render_value([1, 2], "Array", "Java")
      == "new Object[]{1, 2}", O.render_value([1, 2], "Array", "Java"))
 
+# -- declared-type literal rendering ----------------------------------------
+# The converter is the authority; these pin the spellings it parses per type.
+gate("java numeric suffixes follow the declared type",
+     O.render_value(3, "long", "Java") == "3L"
+     and O.render_value(2.5, "float", "Java") == "2.5f"
+     and O.render_value(5.0, "integer", "Java") == "5",
+     [O.render_value(3, "long", "Java"),
+      O.render_value(2.5, "float", "Java"),
+      O.render_value(5.0, "integer", "Java")])
+gate("java booleans normalize yes/no to the converter's words",
+     O.render_value("yes", "boolean", "Java") == "true"
+     and O.render_value("no", "boolean", "Java") == "false")
+gate("an ArrayList quotes String elements, an Array does not",
+     O.render_value(["a", "b"], "ArrayList", "Java", nested_type="String")
+     == 'new ArrayList<Object>(Arrays.asList("a", "b"))'
+     and O.render_value(["a", "b"], "Array", "Java", nested_type="String")
+     == "new Object[]{a, b}",
+     [O.render_value(["a", "b"], "ArrayList", "Java", nested_type="String"),
+      O.render_value(["a", "b"], "Array", "Java", nested_type="String")])
+gate("container elements carry their nested numeric type",
+     O.render_value([1, 2], "ArrayList", "Java", nested_type="long")
+     == "new ArrayList<Object>(Arrays.asList(1L, 2L))"
+     and O.render_value([1, 2], "Array", "Java", nested_type="float")
+     == "new Object[]{1f, 2f}",
+     [O.render_value([1, 2], "ArrayList", "Java", nested_type="long"),
+      O.render_value([1, 2], "Array", "Java", nested_type="float")])
+gate("a Java map is the converter's HashMap literal",
+     O.render_value({"k": 1, "s": "v", "b": True}, "HashMap", "Java")
+     == 'new HashMap<String, Object>() {{ put("k", 1); put("s", "v"); '
+        'put("b", true); }}',
+     O.render_value({"k": 1, "s": "v", "b": True}, "HashMap", "Java"))
+gate("js bigints carry n and floats avoid exponents",
+     O.render_value(12, "Bigint", "JavaScript") == "12n"
+     and O.render_value(1e-07, "float", "JavaScript") == "0.0000001",
+     [O.render_value(12, "Bigint", "JavaScript"),
+      O.render_value(1e-07, "float", "JavaScript")])
+gate("js array elements follow the nested type",
+     O.render_value([1, 2], "array", "JavaScript", nested_type="Bigint")
+     == "[1n, 2n]",
+     O.render_value([1, 2], "array", "JavaScript", nested_type="Bigint"))
+
+# -- the official converters read what we render ---------------------------
+try:
+    from bfcl_eval.eval_checker.ast_eval.type_convertor.java_type_converter \
+        import java_type_converter
+    from bfcl_eval.eval_checker.ast_eval.type_convertor.js_type_converter \
+        import js_type_converter
+except ImportError:
+    java_type_converter = js_type_converter = None
+if java_type_converter is not None:
+    java_cases = [
+        (5, "integer", None, 5), ("42", "integer", None, 42),
+        (5.0, "integer", None, 5), (123, "long", None, 123),
+        (3.14, "float", None, 3.14), (3, "float", None, 3.0),
+        (3.14, "double", None, 3.14), (True, "boolean", None, True),
+        ("yes", "boolean", None, True), ("abc", "String", None, "abc"),
+        (["a", "b"], "ArrayList", "String", ["a", "b"]),
+        ([1, 2], "ArrayList", "integer", [1, 2]),
+        ([1, 2], "Array", "long", [1, 2]),
+        ([True, False], "ArrayList", "boolean", [True, False]),
+        ({"a": 1, "b": "x", "c": True}, "HashMap", None,
+         {"a": 1, "b": "x", "c": True}),
+    ]
+    bad = []
+    for value, declared, nested, want in java_cases:
+        text = O.render_value(value, declared, "Java", nested_type=nested)
+        got = (java_type_converter(text, declared, nested) if nested
+               else java_type_converter(text, declared))
+        if got != want:
+            bad.append((value, declared, nested, text, got, want))
+    gate("official java converter reads every rendered literal", not bad, bad)
+    js_cases = [
+        ("abc", "String", None, "abc"), (5, "integer", None, 5),
+        (5.0, "integer", None, 5), (3.14, "float", None, 3.14),
+        (1e-07, "float", None, 1e-07), (12, "Bigint", None, 12),
+        (True, "Boolean", None, True),
+        (["a", "b"], "array", "String", ["a", "b"]),
+        ([1, 2], "array", "Bigint", [1, 2]),
+        ([True, False], "array", "Boolean", [True, False]),
+        ({"a": 1, "b": "x", "c": True}, "dict", None,
+         {"a": 1, "b": "x", "c": True}),
+    ]
+    bad = []
+    for value, declared, nested, want in js_cases:
+        text = O.render_value(value, declared, "JavaScript", nested_type=nested)
+        got = (js_type_converter(text, declared, nested) if nested
+               else js_type_converter(text, declared))
+        if got != want:
+            bad.append((value, declared, nested, text, got, want))
+    gate("official js converter reads every rendered literal", not bad, bad)
+else:
+    print("SKIP official converters are not importable here")
+
 # -- executable call strings -------------------------------------------------
 text = O.format_call("mv", {"source": "a.pdf", "destination": "temp"})
 parsed = {}

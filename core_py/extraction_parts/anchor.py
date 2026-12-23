@@ -92,19 +92,32 @@ class AnchorMixin:
         return sorted(spans)
 
     def _anchor_evidence(self, anchor, text, start, end, window=48):
-        """Whether a field's own anchor word sits next to a candidate span.
+        """How strongly a field's own anchor word supports a candidate span.
 
         A typed span is compatible with many fields ("4" is a party size, a
         rating or a year).  The anchor is the sentence's own statement about
         which one it is, so proximity to the span is the evidence that lets an
-        optional field be bound at the lower confidence bar.  A span with no
-        nearby anchor gets no such credit.
+        optional field be bound at the lower confidence bar.  The value is a
+        weight in [0, 1], not a yes/no: two spans both near the anchor are not
+        a tie, the closer one wins.  An anchor word that is part of the
+        candidate's own name ("controller" in ``mapController``) is the
+        strongest evidence there is.
         """
         if not anchor or not text:
-            return False
-        lo = max(0, int(start) - window)
-        hi = min(len(text), int(end) + window)
-        return bool(self._anchor_matches(anchor, text[lo:hi]))
+            return 0.0
+        value = text[int(start):int(end)]
+        words = set(re.findall(r"[a-z]+", str(anchor).lower()))
+        vtok = set(re.findall(r"[a-z]+", re.sub(
+            r"([a-z0-9])([A-Z])", r"\1 \2", value).lower()))
+        if words and words <= vtok:
+            return 1.0
+        best = 0.0
+        for a0, a1 in self._anchor_matches(anchor, text):
+            dist = 0 if (a1 >= start and a0 <= end) else min(
+                abs(int(start) - a1), abs(a0 - int(end)))
+            if dist <= window:
+                best = max(best, 1.0 - dist / float(window + 1))
+        return best
 
     @staticmethod
     def _meta_candidates(meta):
