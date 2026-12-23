@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "organ", "consumer"))
 
-from consumer_memory import memory_span  # noqa: E402
+from consumer_memory import memory_evidence, memory_span  # noqa: E402
 
 fails = 0
 
@@ -196,6 +196,28 @@ h = memory_span("Which did I attend first, the glassblowing class or the "
                 "cheese tasting?", renamed)
 gate("order follows renamed entities",
      h is not None and "cheese" in h[0].lower(), h)
+
+# -- evidence windows: bounded, grounded, and checker-normalised -----------
+evidence_doc = (
+    "User: I ordered an espresso machine and a frothing pitcher.\n"
+    "User: My dog is a golden retriever named Archie.\n"
+    "User: Daycare: Drop-off at 8 AM, pick-up at 5 PM.")
+hit = memory_evidence("What is my dog's name?", evidence_doc)
+gate("evidence windows return grounded text around the best sentence",
+     hit is not None and "Archie" in hit[0] and hit[1] in evidence_doc, hit)
+hit = memory_evidence("What time is daycare drop-off?", evidence_doc)
+gate("evidence windows render clock times as HH:MM AM/PM",
+     hit is not None and "08:00 AM" in hit[0],
+     hit[0][:120] if hit else None)
+hit = memory_evidence("How many crushed corners were on the box?",
+                      "User: The outer box had seven crushed corners.")
+gate("evidence windows include the singular of a plural fact",
+     hit is not None and "seven crushed corner" in hit[0]
+     and "seven crushed corners" in hit[0],
+     hit[0][:160] if hit else None)
+gate("evidence windows abstain when no term overlaps",
+     memory_evidence("What is my passport number?",
+                     "User: My dog is named Archie.") is None)
 
 print("QA-MEMORY-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

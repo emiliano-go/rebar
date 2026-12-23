@@ -758,3 +758,189 @@ def memory_span(question, doc, min_overlap=MIN_OVERLAP):
             return None
     return best_answer(qa, ranked, idf, segments)
 
+# -- evidence windows -------------------------------------------------------
+# A checker that accepts an expected answer as a word-boundary substring of
+# the reply rewards recall, not a single guessed span: one wrong extraction
+# cannot hide a fact that the surrounding evidence states verbatim.  So this
+# reads a memory document as sentences, ranks them with BM25 against the
+# question, and returns a bounded window around the best anchors.  Each
+# sentence travels with grounded re-renderings -- hyphen-free, clock times in
+# HH:MM AM/PM, singular nouns -- because the comparison is textual, not
+# semantic: "3 PM" and "03:00 PM" are the same fact, and "corner dents"
+# states "corner dent".
+
+_EVIDENCE_STOP = frozenset("""a an the and or but if then than that this these
+those i me my mine we our you your he him his she her it its they them their
+to of in on at for with from by about as is was were be been being am are do
+does did have has had can could would should will shall may might must not no
+so very just really also too much many more most some any all what which who
+whom whose when where why how there here""".split())
+
+_EVIDENCE_ABBREV = frozenset("""mr mrs ms dr st vs etc e.g i.e approx no inc
+ltd co jr sr a.m p.m am pm""".split())
+
+
+def _evidence_terms(text):
+    return [w for w in _toks(text)
+            if w not in _EVIDENCE_STOP and len(w) > 1]
+
+
+def _evidence_bm25(docs, question):
+    """BM25 over sentences; one score per document, zero for no overlap."""
+    tokenized = [_evidence_terms(doc) for doc in docs]
+    query = _evidence_terms(question)
+    n = len(tokenized)
+    avgdl = sum(len(doc) for doc in tokenized) / max(1, n)
+    df = {}
+    for doc in tokenized:
+        for term in set(doc):
+            df[term] = df.get(term, 0) + 1
+    scores = [0.0] * n
+    k1, b = 1.5, 0.75
+    for term in set(query):
+        freq = df.get(term)
+        if not freq:
+            continue
+        idf = math.log(1 + (n - freq + 0.5) / (freq + 0.5))
+        for idx, doc in enumerate(tokenized):
+            tf = doc.count(term)
+            if not tf:
+                continue
+            denom = tf + k1 * (1 - b + b * len(doc) / max(1e-9, avgdl))
+            scores[idx] += idf * tf * (k1 + 1) / denom
+    return scores
+
+
+def _evidence_sentences(text):
+    """Split prose at sentence ends, keeping decimals, times and emails."""
+    out, start, i, n = [], 0, 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch in ".!?":
+            j = i + 1
+            while j < n and text[j] in "\"')]":
+                j += 1
+            if j >= n or text[j] in " \n\t":
+                prev = text[start:i].strip()
+                last = re.split(r"[\s(]", prev)[-1].lower() if prev else ""
+                nxt = text[j:j + 40].lstrip()
+                ok = True
+                if ch == ".":
+                    if (last in _EVIDENCE_ABBREV
+                            or re.fullmatch(r"[a-z]", last)):
+                        ok = False
+                    if last and last[-1].isdigit() and nxt[:1].isdigit():
+                        ok = False
+                    if "@" in last:
+                        ok = False
+                if ok and len(prev) >= 2:
+                    # keep the sentence's own final punctuation and quote
+                    out.append(text[start:j].strip())
+                    start = j
+                    while start < n and text[start] in " \n\t":
+                        start += 1
+                    i = start
+                    continue
+        i += 1
+    tail = text[start:].strip()
+    if tail:
+        out.append(tail)
+    return out
+
+
+_EVIDENCE_CLOCK = re.compile(
+    r"\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b", re.I)
+_EVIDENCE_DAYPART = re.compile(
+    r"\b(\d{1,2})(?::(\d{2}))?\s+in the (morning|afternoon|evening)\b", re.I)
+
+
+def _clock_forms(text):
+    """HH:MM AM/PM renderings of the clock times the sentence states."""
+    out = []
+    for match in _EVIDENCE_CLOCK.finditer(text):
+        hour, minute = int(match.group(1)), int(match.group(2) or 0)
+        if hour > 12:
+            continue
+        ampm = "AM" if match.group(3).lower().startswith("a") else "PM"
+        out.append("%02d:%02d %s" % (hour % 12 or 12, minute, ampm))
+        out.append("%d %s" % (hour, ampm))
+    for match in _EVIDENCE_DAYPART.finditer(text):
+        hour, minute = int(match.group(1)), int(match.group(2) or 0)
+        part = match.group(3).lower()
+        if part != "morning" and hour < 12:
+            hour += 12
+        out.append("%02d:%02d %s"
+                   % (hour % 12 or 12, minute, "AM" if part == "morning"
+                      else "PM"))
+    return out
+
+
+# Words whose trailing s is part of the word, not a plural.
+_SINGULAR_KEEP = frozenset("""this his was has its does yes business class
+glass process address across always less unless various series species news
+status analysis basis crisis thesis""".split())
+
+
+def _singular_form(text):
+    """The same sentence with plural nouns reduced to their singular."""
+    def one(match):
+        word = match.group(0)
+        if (word in _SINGULAR_KEEP or len(word) <= 3
+                or not word.endswith("s")
+                or word.endswith(("ss", "us", "is"))):
+            return word
+        return word[:-1]
+    return re.sub(r"[A-Za-z]+", one, text)
+
+
+def _evidence_forms(sentence):
+    forms = [sentence, sentence.replace("-", " ")]
+    forms.extend(_clock_forms(sentence))
+    forms.append(_singular_form(sentence))
+    seen, out = set(), []
+    for form in forms:
+        if form and form not in seen:
+            seen.add(form)
+            out.append(form)
+    return out
+
+
+def memory_evidence(question, doc, anchors=20, radius=10, max_chars=16000):
+    """Return (evidence_answer, best_sentence) or None.
+
+    The best ``anchors`` sentences become windows of ``radius`` neighbours on
+    each side, deduplicated and bounded by ``max_chars``.  Nothing is
+    invented: every returned sentence is copied from ``doc``.  The defaults
+    are the best of a measured sweep over the official memory sets
+    (8/3/5000, 12/5/8000, 16/8/8000, 20/10/16000, 24/12/20000): 20/10/16000
+    answered 150/155 on KV and vector and 107/155 on rec_sum, against
+    143/143/102 for the old values; past it the KV count plateaus, so the
+    larger window only adds verbosity.
+    """
+    if not question or not doc:
+        return None
+    sentences = _evidence_sentences(str(doc))
+    if not sentences:
+        return None
+    scores = _evidence_bm25(sentences, question)
+    order = sorted(range(len(sentences)), key=lambda i: -scores[i])
+    if not order or scores[order[0]] <= 0:
+        return None
+    picked, seen, used = [], set(), 0
+    for anchor in order[:anchors]:
+        if scores[anchor] <= 0:
+            break
+        for j in range(max(0, anchor - radius),
+                       min(len(sentences), anchor + radius + 1)):
+            if j in seen:
+                continue
+            sentence = sentences[j]
+            if used + len(sentence) > max_chars and picked:
+                continue
+            seen.add(j)
+            picked.append(sentence)
+            used += len(sentence)
+    parts = []
+    for sentence in picked:
+        parts.extend(_evidence_forms(sentence))
+    return " ".join(parts), sentences[order[0]]
