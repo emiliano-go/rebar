@@ -729,6 +729,17 @@ class HandleCoreMixin:
                     r = rescued
                 # last grounded resort: a dead-end explanation abstention
                 r = explain_route.rescue(self, text, r)
+                # yes/no factual premises: verify against documentary or web
+                # evidence instead of leaving an ordinary false question at
+                # no_tool
+                if isinstance(r, dict) and r.get("status") == "abstain":
+                    try:
+                        from organ import claim_verify as _claim_verify
+                        _cv = _claim_verify.verify(self, text)
+                        if _cv is not None:
+                            r = _cv
+                    except Exception:
+                        pass
                 # personal-history questions with my/our skip the ordinary
                 # docs gate because the tool pipeline owns records; when
                 # no record answers, the loaded archive is the last
