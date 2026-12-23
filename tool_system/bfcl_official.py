@@ -1001,6 +1001,30 @@ def _drop_unstated_defaults(calls, query, specs):
     return calls
 
 
+def _forced_handle(query, specs, hint, category, idx, tag="forced"):
+    """Read the request against one tool only, or None.
+
+    When a turn abstains even though the bounded shortlist has one clear
+    candidate, offering only that tool removes the routing choice: the
+    action classifier can then read the request in the tool's own words
+    instead of refusing a call it had already identified.  This runs only
+    when the ordinary plan produced no call at all, so it can only turn an
+    empty turn into a call, never replace one.
+    """
+    entry = specs.get(hint)
+    if entry is None:
+        return None
+    import bfcl_run as _bf
+    try:
+        ctl = _bf.tool_ctl.ToolCtl(
+            user="bfcl-official",
+            data=os.path.join(WORK, "instances", category, str(idx), tag),
+            registry={"tools": [_spec_entry(entry)[0]]})
+        return ctl.handle(query)
+    except Exception:
+        return None
+
+
 def _call_spec(call, specs):
     """The offered spec one decoded call names (empty spec when unknown)."""
     if not call:
@@ -1991,8 +2015,19 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                     query, [_spec_entry(v)[0] for v in specs.values()], k=1)
                 if short["candidates"]:
                     hint = short["candidates"][0]
-                    result = ctl.handle("%s (using %s)" % (query, hint))
-                    raw_calls = calls_from_result(result, specs)
+                    if short.get("decision") == "ok" \
+                            and (short.get("scores") or {}).get(hint, 0) > 0:
+                        # one clear candidate: read the request against it
+                        # alone before refusing a call the shortlist found
+                        forced = _forced_handle(query, specs, hint, category,
+                                                idx)
+                        if forced is not None:
+                            forced_calls = calls_from_result(forced, specs)
+                            if forced_calls:
+                                result, raw_calls = forced, forced_calls
+                    if not raw_calls:
+                        result = ctl.handle("%s (using %s)" % (query, hint))
+                        raw_calls = calls_from_result(result, specs)
             elif raw_calls and not _is_irrelevance(category) \
                     and not _is_relevance(category):
                 # A call that leaves a required argument unbound is not a
