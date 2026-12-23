@@ -146,6 +146,31 @@ memory. A read always names a scope: `doc_ids`, `collections`, `tags_any`,
 collection. Nothing in the extractor knows a benchmark, a question id or an
 answer text.
 
+## Set-level tool selection
+
+`toolset.rs` scores a *set* of tools jointly instead of ranking tools one by
+one.  A tool co-invocation hypergraph is built from observed trajectories
+(a call to `{a,b,c}` is one hyperedge; every pair and triple inside it is
+counted), and a candidate set is scored as
+
+```
+score(q,S) = sum unary(q,t) + pair_w[k]*mean pair + triple_w[k]*mean triple
+           + hyper_w[k]*<q,set_repr(S)> + card_bias[k] + supp_w*ln(1+support(S))
+```
+
+`k = |S|`; every interaction weight is cardinality-specific.  Tools enter
+through a fixed hashed token space (name, description, parameters, enums), so
+a tool never seen in training is still scored from its own schema text
+(zero-shot transfer); training only re-weights interactions and cardinalities.
+
+Training is in-crate (pairwise margin + unary BCE over menu-sampled
+negatives), and the model persists as `RBSET1` (embeddings, sparse pair/
+triple support, scalar weights).  The C ABI in `ffi_toolset.rs`
+(`rb_toolset_new`/`intern_tool`/`add_hyperedge`/`add_example`/`train`/
+`rank`/`select`/`score_set`/`save`/`load`/`free`) is consumed by
+`organ/toolset_select.py`, whose pure-Python fallback reads the same saved
+model and is parity-tested against the Rust kernel.
+
 ## Verified behavior (cargo test, 195 tests)
 
 - Unicode tokenization (accents NFC/NFD unified, Cyrillic, ids), CJK bigrams.
