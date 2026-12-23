@@ -122,6 +122,33 @@ def _card_result(text, ctl, kinds=None):
     explain = _organ()
     if explain is None:
         return None
+    # With a populated archive, a concept explanation is a documentary
+    # answer, not a web lookup.  Ask the docs organ first so "explain the
+    # architecture" is grounded in the ingested manual; only fall through to
+    # organ.explain/web when the archive has no answer for the concept.
+    docs_fn = getattr(ctl, "_docs_answer", None)
+    if callable(docs_fn) and not _ERR_STRICT.search(str(text or "")):
+        concept = re.sub(r"^\s*(?:explain|outline|describe|what is|what are)\s+",
+                         "", str(text or ""), flags=re.I).strip()
+        concept = re.sub(r"[?.!]+\s*$", "", concept).strip()
+        if concept:
+            try:
+                got = docs_fn(concept)
+            except Exception:
+                got = None
+            if (isinstance(got, dict) and got.get("status") == "done"
+                    and str(got.get("value") or "").strip()
+                    and got.get("tool") in ("docs", "documents")):
+                out = {
+                    "status": "done", "tool": "explain", "action": "concept",
+                    "value": got["value"],
+                    "note": "documentary explanation: quoted from the archive",
+                }
+                if got.get("source"):
+                    out["source"] = got["source"]
+                if got.get("evidence"):
+                    out["evidence"] = got["evidence"]
+                return out
     root = workspace_root(text, ctl._archive_root())
     card = explain.answer(text, workspace_root=root)
     if card.abstained:
