@@ -378,6 +378,22 @@ class RouteMixin:
             learned_action = self._semantic_action_fallback(text, tool)
             if learned_action is not None:
                 action = learned_action
+        if action is None and declared and t.get("verbs") \
+                and _keyword_route_tool == tool:
+            # The router already chose this call-shaped tool from the
+            # request's own words: a question about what it computes
+            # ("what is the exact birthdate of ...") is that call in plain
+            # English, not chit-chat.  Without this the turn abstained with
+            # the right tool and no action, losing a call it had identified.
+            from core_py.spec_evidence import evidence as _spec_ev
+            _ev = _spec_ev(text, t)
+            strong = [k for k in (t.get("strong_keywords") or [])
+                      if "_" not in k]
+            if (strong and all(re.search(r"\b%s" % re.escape(k), low)
+                               for k in strong)) \
+                    or (_ev["name_hits"] >= 1 and _ev["hits"] >= 1):
+                action = next((a for a in declared if a in t["actions"]),
+                              None)
         # Calibrated relevance is the decision at the margin: when the verb
         # and CRUD readings produced no usable action, the contract-evidence
         # score can still ground a call - and only then. It never overrides a
