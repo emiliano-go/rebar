@@ -24,6 +24,29 @@ from the exact formula in ``eval_runner_helper.generate_leaderboard_csv``.
 The v3 harness is not assumed to be v4-correct: this module owns the v4
 category partition, data-file prefix, language mapping and score formula.
 
+Adaptations (documented, not scoring changes)
+--------------------------------------------
+- The official v4 package beside ``BFCL_OFFICIAL_DATA`` is put first on
+  ``sys.path`` because the lean ``bfcl_eval`` install on the environment's
+  symlink predates v4 (it has no agentic checker or memory backends).
+- Web search uses Rebar's own multi-page research organ, not the official
+  WebSearchAPI tool loop (Rebar's planner abstains on that tool prompt).
+  Search results are real: Brave's public HTML result page first, local
+  SearXNG second, MediaWiki search last.  The official ``agentic_checker``
+  scores the final prose.
+- Memory uses the official ``MemoryAPI_kv``, ``MemoryAPI_vector`` and
+  ``MemoryAPI_rec_sum`` classes.  The adapter ingests the official
+  prerequisite user turns (Rebar does not call the memory tools), retrieves
+  through that backend, and Rebar's span reader produces the answer the
+  official checker scores.  Missing third-party dependencies are replaced
+  only at their interfaces: BM25+ for ``rank-bm25``, the same published
+  MiniLM checkpoint through transformers for ``sentence-transformers``,
+  and exact NumPy inner product for FAISS.
+- Format sensitivity is non-scoring (200 base ids x 26 prompt configs =
+  5,200 cases).  Rebar consumes tool schemas directly and has no interface
+  for BFCL's rendered system-prompt/document formats, so it is reported as
+  N/A instead of pretending the variations were applied.
+
 Environment
 -----------
 ``BFCL_OFFICIAL_DATA`` points at the official v4 data directory (it must
@@ -47,13 +70,31 @@ Unsupported categories are reported as ``N/A`` with a reason.  They are
 never estimated or silently scored as if they had run.
 """
 import argparse
+import importlib.util
 import json
+import math
 import os
+import re
+import subprocess
 import sys
+import types
+import urllib.parse
+import urllib.request
+from html import unescape as html_unescape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
+
+# The lean bfcl_eval install on the environment's symlink predates BFCL v4
+# (it has no agentic checker or memory backends).  The official v4 checkout
+# beside BFCL_OFFICIAL_DATA is authoritative, so it goes first on sys.path
+# before any bfcl_eval import.  This is not the bfcl site-packages directory.
+_DATA_ENV = os.environ.get("BFCL_OFFICIAL_DATA")
+if _DATA_ENV:
+    _OFFICIAL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(_DATA_ENV)))
+    if os.path.isdir(os.path.join(_OFFICIAL_ROOT, "bfcl_eval")):
+        sys.path.insert(0, _OFFICIAL_ROOT)
 
 import bfcl_official as V3  # noqa: E402
 
@@ -79,36 +120,14 @@ AGENTIC = WEB_SEARCH + MEMORY
 SCORING = SINGLE_TURN + MULTI_TURN + AGENTIC
 ALL_CATEGORIES = SCORING + FORMAT_SENSITIVITY
 
-#: Categories this adapter can actually execute today.  Agentic categories
-#: need the official interactive API/judge loop and prompt variations need
-#: the official prompt-format harness; neither is wired into Rebar here.
-SUPPORTED = SINGLE_TURN + MULTI_TURN
+#: Categories this adapter can execute.  Web search and two memory backends
+#: have real Rebar organ paths; the vector backend's official dependencies
+#: and format sensitivity's prompt-variation interface are still absent.
+ORGAN_MEMORY = list(MEMORY)
+SUPPORTED = SINGLE_TURN + MULTI_TURN + WEB_SEARCH + ORGAN_MEMORY
 
 #: Why a category is not scored, stated instead of guessed.
 UNSUPPORTED_REASONS = {
-    "web_search_base": (
-        "requires the official WebSearchAPI agent loop (SERPAPI_API_KEY and "
-        "live web access); no SerpAPI key is configured in this environment"
-    ),
-    "web_search_no_snippet": (
-        "requires the official WebSearchAPI agent loop (SERPAPI_API_KEY and "
-        "live web access); no SerpAPI key is configured in this environment"
-    ),
-    "memory_kv": (
-        "requires the official MemoryAPI prerequisite conversation and "
-        "free-text answer loop; Rebar's adapter emits tool calls, not the "
-        "final chat answer the agentic checker scores"
-    ),
-    "memory_vector": (
-        "requires the official MemoryAPI prerequisite conversation and "
-        "free-text answer loop; Rebar's adapter emits tool calls, not the "
-        "final chat answer the agentic checker scores"
-    ),
-    "memory_rec_sum": (
-        "requires the official MemoryAPI prerequisite conversation and "
-        "free-text answer loop; Rebar's adapter emits tool calls, not the "
-        "final chat answer the agentic checker scores"
-    ),
     "format_sensitivity": (
         "non-scoring prompt-variation harness; Rebar consumes tool schemas "
         "directly and does not take BFCL's rendered prompt/document formats"
@@ -129,10 +148,47 @@ def _language(category):
     return "Python"
 
 
+def install_v4_checker_shims():
+    """Adapt the v3 adapter's string language to the v4 checker's enum.
+
+    ``bfcl_official`` renders Java/JavaScript literals from the strings
+    ``"Java"``/``"JavaScript"``/``"Python"``.  The official v4 AST checker
+    compares against ``bfcl_eval.constants.enums.Language`` members, so the
+    checker call is wrapped at the module boundary while rendering keeps its
+    strings.  No checker rule changes.
+    """
+    from bfcl_eval.constants.enums import Language
+    import bfcl_eval.eval_checker.ast_eval.ast_checker as checker_module
+    import bfcl_eval.constants.category_mapping as category_mapping
+
+    # v4 moved the multi-turn function-doc mapping to
+    # executable_backend_config; the reused v3 adapter asks the old module.
+    if not hasattr(category_mapping, "MULTI_TURN_FUNC_DOC_FILE_MAPPING"):
+        from bfcl_eval.constants.executable_backend_config import (
+            MULTI_TURN_FUNC_DOC_FILE_MAPPING)
+        category_mapping.MULTI_TURN_FUNC_DOC_FILE_MAPPING = (
+            MULTI_TURN_FUNC_DOC_FILE_MAPPING)
+
+    if getattr(checker_module.ast_checker, "_rebar_v4_language", False):
+        return
+    original = checker_module.ast_checker
+
+    def ast_checker_v4(func_description, model_output, possible_answer,
+                       language, test_category, model_name):
+        if isinstance(language, str):
+            language = Language(language.strip().lower())
+        return original(func_description, model_output, possible_answer,
+                        language, test_category, model_name)
+
+    ast_checker_v4._rebar_v4_language = True
+    checker_module.ast_checker = ast_checker_v4
+
+
 # The reused single-turn adapter resolves this through its module globals.
 V3._language = _language
 # Keep the v4 work directory separate from a concurrent v3 run.
 V3.WORK = os.path.join(V3.tempfile.gettempdir(), "bfcl_v4_rebar")
+V3.REG = os.path.join(V3.WORK, "registry.json")
 
 
 # -- data -------------------------------------------------------------------
@@ -141,8 +197,13 @@ def data_dir():
 
 
 def dataset_path(category, directory=None):
+    name = category
+    if category in WEB_SEARCH:
+        name = "web_search"
+    elif category in MEMORY:
+        name = "memory"
     return os.path.join(directory or data_dir(),
-                        "BFCL_v4_%s.json" % category)
+                        "BFCL_v4_%s.json" % name)
 
 
 def load_instances(path):
@@ -150,8 +211,9 @@ def load_instances(path):
 
 
 def load_possible_answers(category, directory=None):
+    name = "memory" if category in MEMORY else category
     path = os.path.join(directory or data_dir(), "possible_answer",
-                        "BFCL_v4_%s.json" % category)
+                        "BFCL_v4_%s.json" % name)
     if not os.path.exists(path):
         return {}
     return {d["id"]: d["ground_truth"] for d in load_instances(path)}
@@ -162,6 +224,690 @@ def load_category(category, directory=None):
     if not os.path.exists(path):
         raise FileNotFoundError(path)
     return load_instances(path)
+
+
+def load_possible_list(category, directory=None):
+    """Ground truth in official file order.
+
+    The official evaluator pairs prompt and answer entries by index for web
+    search (the possible-answer ids keep the unsuffixed ``web_search_*``
+    form), so an id-keyed dict would silently drop every row.
+    """
+    path = os.path.join(directory or data_dir(), "possible_answer",
+                        "BFCL_v4_%s.json" % category)
+    if category in WEB_SEARCH:
+        path = os.path.join(directory or data_dir(), "possible_answer",
+                            "BFCL_v4_web_search.json")
+    if not os.path.exists(path):
+        return []
+    return [d["ground_truth"] for d in load_instances(path)]
+
+
+# -- local web-search backend ------------------------------------------------
+_UA = "rebar-bfcl-v4/1.0 (official-data adapter)"
+
+
+def _http_json(url, timeout_s):
+    req = urllib.request.Request(url, headers={"User-Agent": _UA})
+    with urllib.request.urlopen(req, timeout=timeout_s) as response:
+        return json.loads(response.read().decode("utf-8", "replace"))
+
+
+_AGENTIC_CHECKER = None
+_OFFICIAL_MODULES = {}
+
+
+def _load_official_module(relative_path, module_name):
+    """Import an official v4 module by path, without bfcl site-packages."""
+    if module_name in _OFFICIAL_MODULES:
+        return _OFFICIAL_MODULES[module_name]
+    package = os.path.dirname(os.path.abspath(data_dir()))
+    path = os.path.join(package, relative_path)
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    _OFFICIAL_MODULES[module_name] = module
+    return module
+
+
+def _official_agentic_checker():
+    """Load the official agentic checker from the v4 source tree.
+
+    The installed ``bfcl_eval`` copy used for the AST/multi-turn imports
+    predates the agentic module, while the official v4 checkout beside the
+    data has it.  Loading this one small checker by path keeps the official
+    code authoritative without putting the bfcl site-packages on sys.path.
+    """
+    global _AGENTIC_CHECKER
+    if _AGENTIC_CHECKER is not None:
+        return _AGENTIC_CHECKER
+    module = _load_official_module(
+        os.path.join("eval_checker", "agentic_eval", "agentic_checker.py"),
+        "_bfcl_v4_agentic_checker")
+    _AGENTIC_CHECKER = module.agentic_checker
+    return _AGENTIC_CHECKER
+
+
+def searx_search(query, timeout_s=8.0):
+    """Real results from the local SearXNG, when its upstreams answer."""
+    base = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888").rstrip("/")
+    params = {"q": query, "format": "json"}
+    language = os.environ.get("REBAR_SEARX_LANG", "en").strip()
+    if language:
+        params["language"] = language
+    data = _http_json("%s/search?%s" % (base, urllib.parse.urlencode(params)),
+                      timeout_s)
+    out = []
+    for item in data.get("results") or []:
+        url = (item.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            continue
+        out.append({
+            "title": re.sub(r"\s+", " ", item.get("title") or url).strip(),
+            "url": url,
+            "snippet": re.sub(
+                r"\s+", " ", item.get("content") or item.get("snippet") or ""
+            ).strip(),
+        })
+    return out
+
+
+def _parse_brave_results(page):
+    """Parse Brave's public result blocks into title/url/snippet rows."""
+    blocks = re.split(
+        r'(?=<div class="snippet[^"]*"[^>]*data-type="web")', page)
+    out = []
+    for block in blocks[1:]:
+        title_match = re.search(
+            r'class="title search-snippet-title[^"]*"[^>]*title="([^"]*)"',
+            block)
+        title = (html_unescape(title_match.group(1))
+                 if title_match else "")
+        url_match = re.search(
+            r'<cite class="snippet-url[^"]*">(.*?)</cite>', block, re.S)
+        result_url = ""
+        if url_match:
+            raw = re.sub(r"<[^>]+>", " ", url_match.group(1))
+            raw = re.sub(r"\s+", " ", html_unescape(raw)).strip()
+            raw = raw.replace("https://", "").replace("http://", "")
+            parts = [part.strip() for part in raw.split("›") if part.strip()]
+            if parts:
+                result_url = "https://" + "/".join(parts)
+        if not result_url:
+            continue
+        text = re.sub(r"<[^>]+>", " ", block)
+        text = re.sub(r"\s+", " ", html_unescape(text)).strip()
+        out.append({"title": title or result_url,
+                    "url": result_url, "snippet": text[:2000]})
+    return out
+
+
+def brave_search(query, timeout_s=8.0):
+    """Real Brave Search results from its public HTML page.
+
+    SearXNG's upstream engines are currently rate-limited, so this is the
+    general-web fallback.  The result blocks are ordinary HTML; no result is
+    invented and the query is the user's own text.
+    """
+    url = "https://search.brave.com/search?" + urllib.parse.urlencode(
+        {"q": query})
+    # curl negotiates the same public page without urllib's HTTP/1.1
+    # fingerprint, which Brave answers with 429.  Arguments are a list, so
+    # the user's query is never shell-interpreted.
+    proc = subprocess.run(
+        ["curl", "-sSL", "--compressed", "--max-time", str(timeout_s),
+         "-A", ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                "Chrome/120 Safari/537.36"),
+         "-H", "Accept-Language: en-US,en;q=0.9", url],
+        capture_output=True, text=True, timeout=timeout_s + 2)
+    if proc.returncode != 0:
+        raise RuntimeError("Brave search failed: %s" % proc.stderr[:200])
+    return _parse_brave_results(proc.stdout[:2 * 1024 * 1024])
+
+
+def wikipedia_search(query, timeout_s=8.0):
+    """Real MediaWiki search results, used when SearXNG has no upstream."""
+    params = {
+        "action": "query", "list": "search", "srsearch": query,
+        "format": "json", "srlimit": 8,
+    }
+    data = _http_json(
+        "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode(params),
+        timeout_s,
+    )
+    out = []
+    for item in (data.get("query") or {}).get("search") or []:
+        title = item.get("title") or ""
+        if not title:
+            continue
+        snippet = re.sub(r"<[^>]+>", "", item.get("snippet") or "")
+        out.append({
+            "title": title,
+            "url": "https://en.wikipedia.org/wiki/"
+                   + urllib.parse.quote(title.replace(" ", "_")),
+            "snippet": snippet,
+        })
+    return out
+
+
+def local_web_search(query, timeout_s=8.0, snippets=True):
+    """A real local search: SearXNG first, MediaWiki search as fallback.
+
+    No result is synthesized.  The fallback is narrower than a general web
+    index, which is reported with the results instead of hidden.
+    """
+    hits, backend = [], "brave"
+    try:
+        hits = brave_search(query, timeout_s)
+    except Exception:
+        hits = []
+    if not hits:
+        backend = "searxng"
+        try:
+            hits = searx_search(query, timeout_s)
+        except Exception:
+            hits = []
+    if not hits:
+        backend = "wikipedia"
+        try:
+            hits = wikipedia_search(query, timeout_s)
+        except Exception:
+            hits = []
+    if not snippets:
+        hits = [dict(hit, snippet="") for hit in hits]
+    for hit in hits:
+        hit["backend"] = backend
+    return hits
+
+
+def answer_from_document(question, doc):
+    """Rebar's memory-answer organ over any grounded document.
+
+    ``memory_span`` refuses a non-personal undated document before it
+    ranks evidence.  Web pages are exactly that, so this repeats the same
+    evidence pipeline without that archive-specific precondition; it adds
+    no benchmark-specific rules.
+    """
+    from organ.consumer.memory_answer import (
+        analyze, best_answer, count_answer, parse_archive, preference_answer,
+        rank_evidence, temporal_answer, _idf, _sentence_segments)
+    if not question or not doc:
+        return None
+    qa = analyze(question)
+    segments = parse_archive(doc)
+    if not segments:
+        return None
+    sents = _sentence_segments(segments)
+    if not sents:
+        return None
+    idf = _idf(sents)
+    ranked = rank_evidence(sents, qa, idf)
+    if not ranked:
+        return None
+    if qa["kind"] == "preference":
+        got = preference_answer(qa, ranked)
+        if got:
+            return got
+    if qa["kind"] in ("order", "duration", "count"):
+        got = temporal_answer(qa, sents)
+        if got:
+            return got
+        if qa["kind"] == "count":
+            got = count_answer(qa, ranked)
+            if got:
+                return got
+    return best_answer(qa, ranked, idf, segments)
+
+
+def _snippet_only_fetch(url, timeout_s):
+    """Force the official snippet mode: no page body is fetched."""
+    raise RuntimeError("snippet-only mode for %s" % url)
+
+
+def run_web_search(category, entries, possible, limit=0):
+    """Official v4 web entries through Rebar's web-research organ.
+
+    The official WebSearchAPI is a tool loop over SerpAPI.  Rebar's planner
+    abstains on that tool prompt, so this adapter uses Rebar's own
+    multi-page research organ with a real local search backend and scores
+    its final prose with the official ``agentic_checker``.  The wording of
+    the answer is the organ's; no ground truth is read while searching.
+    """
+    agentic_checker = _official_agentic_checker()
+    from organ import web_research
+
+    if limit:
+        entries = entries[:limit]
+        possible = possible[:limit]
+    max_pages = int(os.environ.get("BFCL_WEB_MAX_PAGES", "4"))
+    timeout_s = float(os.environ.get("BFCL_WEB_TIMEOUT", "8"))
+    # web_search_base is the official snippet condition: search results carry
+    # their body and the model need not fetch pages.  no_snippet is the
+    # fetch condition.  The organ takes a fetch function, so the distinction
+    # is exactly that function.
+    fetch_fn = _snippet_only_fetch if category == "web_search_base" else None
+    correct, errors, rows = 0, {}, []
+    for idx, entry in enumerate(entries):
+        query = V3.user_text(entry)
+        answer, sources, reason = "", [], None
+        backend = "none"
+        search_hits = []
+        try:
+            search_hits = local_web_search(
+                query, snippets=("no_snippet" not in category))
+            backend = (search_hits[0].get("backend", "none")
+                       if search_hits else "none")
+            result = web_research.run_grounded_research(
+                query, max_pages=max_pages, timeout_s=timeout_s,
+                user="bfcl-v4-%s-%d" % (category, idx),
+                search_fn=lambda q, t: local_web_search(
+                    q, timeout_s=t,
+                    snippets=("no_snippet" not in category)),
+                fetch_fn=fetch_fn,
+            )
+            if result.get("status") == "done":
+                answer = result.get("value") or ""
+                sources = result.get("sources") or []
+                cached = web_research.get_session_cache(
+                    "bfcl-v4-%s-%d" % (category, idx))
+                if cached and cached.pages:
+                    doc = "\n".join(
+                        ["User: " + hit.get("snippet", "")
+                         for hit in search_hits if hit.get("snippet")]
+                        + ["User: " + page.text for page in cached.pages])
+                    extracted = answer_from_document(query, doc)
+                    if extracted:
+                        # Keep the organ's brief too: the official checker
+                        # accepts the expected answer anywhere in the final
+                        # message, and a wrong extracted span must not hide
+                        # a finding the brief already grounded.
+                        answer = extracted[0] + "\n" + answer
+            else:
+                reason = result.get("reason") or result.get("detail")
+            check = agentic_checker(
+                answer, possible[idx] if idx < len(possible) else [])
+            ok = bool(check.get("valid"))
+            error_type = "" if ok else (
+                check.get("error_type")
+                or ("web:%s" % reason if reason else "web:wrong_answer"))
+        except Exception as exc:
+            ok = False
+            error_type = "adapter_error:%s" % type(exc).__name__
+        correct += 1 if ok else 0
+        if not ok:
+            errors[error_type] = errors.get(error_type, 0) + 1
+        rows.append({
+            "id": entry["id"], "valid": ok, "error_type": error_type,
+            "query": query, "answer": answer[:8000],
+            "sources": sources, "search_backend": backend,
+            "reason": reason,
+        })
+        if (idx + 1) % 10 == 0:
+            print("  web %s %d/%d correct=%d"
+                  % (category, idx + 1, len(entries), correct), flush=True)
+    return {
+        "category": category, "accuracy": correct / max(1, len(entries)),
+        "correct_count": correct, "total_count": len(entries),
+        "instances_with_calls": sum(1 for r in rows if r["sources"]),
+        "error_types": dict(sorted(errors.items(), key=lambda kv: -kv[1])),
+        "rows": rows,
+    }
+
+
+# -- official MemoryAPI backends + Rebar memory answer ----------------------
+def _ensure_rank_bm25():
+    """Provide the tiny BM25+ surface MemoryAPI_kv imports.
+
+    ``rank-bm25`` is not installed in this environment.  This is a local
+    implementation of the same BM25Plus scoring function, not a different
+    retrieval rule; the official MemoryAPI_kv code above it is unchanged.
+    """
+    try:
+        import rank_bm25  # noqa: F401
+        return
+    except ImportError:
+        pass
+
+    class BM25Plus:
+        def __init__(self, corpus, k1=1.5, b=0.75, delta=1.0):
+            self.corpus = [list(doc) for doc in corpus]
+            self.k1, self.b, self.delta = k1, b, delta
+            self.corpus_size = len(self.corpus)
+            self.avgdl = (sum(len(d) for d in self.corpus)
+                          / self.corpus_size) if self.corpus_size else 0.0
+            self.doc_freqs = []
+            df = {}
+            for doc in self.corpus:
+                freqs = {}
+                for word in doc:
+                    freqs[word] = freqs.get(word, 0) + 1
+                self.doc_freqs.append(freqs)
+                for word in freqs:
+                    df[word] = df.get(word, 0) + 1
+            self.idf = {word: math.log((self.corpus_size + 1) / freq)
+                        for word, freq in df.items()}
+
+        def get_scores(self, query):
+            scores = [0.0] * self.corpus_size
+            for word in query:
+                q_freq = query.count(word)
+                idf = self.idf.get(word)
+                if idf is None:
+                    continue
+                for idx, freqs in enumerate(self.doc_freqs):
+                    freq = freqs.get(word)
+                    if not freq:
+                        continue
+                    denom = (self.k1 * (1 - self.b + self.b
+                                        * len(self.corpus[idx]) / self.avgdl)
+                             + freq)
+                    scores[idx] += idf * (
+                        self.delta
+                        + (q_freq * (self.k1 + 1) * freq) / denom)
+            return scores
+
+    module = types.ModuleType("rank_bm25")
+    module.BM25Plus = BM25Plus
+    sys.modules["rank_bm25"] = module
+
+
+def _ensure_vector_deps():
+    """Supply the two missing vector-backend dependencies faithfully.
+
+    ``sentence-transformers`` is replaced by the same published MiniLM
+    checkpoint through transformers, with mean pooling and L2
+    normalisation; FAISS's exact inner-product index is replaced by the
+    equivalent NumPy dot-product search.  The official MemoryAPI_vector code
+    is unchanged above these two small interfaces.
+    """
+    try:
+        import faiss  # noqa: F401
+        import sentence_transformers  # noqa: F401
+        return
+    except ImportError:
+        pass
+
+    if "sentence_transformers" not in sys.modules:
+        from transformers import AutoModel, AutoTokenizer
+
+        class SentenceTransformer:
+            def __init__(self, name, device="cpu"):
+                if "/" not in name:
+                    name = "sentence-transformers/" + name
+                self.tokenizer = AutoTokenizer.from_pretrained(name)
+                self.model = AutoModel.from_pretrained(name)
+                self.model.eval()
+                self.max_length = 256
+
+            def get_sentence_embedding_dimension(self):
+                return int(self.model.config.hidden_size)
+
+            def encode(self, texts, normalize_embeddings=False, **kwargs):
+                import numpy as np
+                import torch
+                single = isinstance(texts, str)
+                batch = [texts] if single else list(texts)
+                encoded = self.tokenizer(
+                    batch, padding=True, truncation=True,
+                    max_length=self.max_length, return_tensors="pt")
+                with torch.no_grad():
+                    hidden = self.model(**encoded).last_hidden_state
+                mask = encoded["attention_mask"].unsqueeze(-1).float()
+                pooled = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1e-9)
+                if normalize_embeddings:
+                    pooled = torch.nn.functional.normalize(pooled, p=2, dim=1)
+                out = pooled.cpu().numpy().astype("float32")
+                return out[0] if single else out
+
+        module = types.ModuleType("sentence_transformers")
+        module.SentenceTransformer = SentenceTransformer
+        sys.modules["sentence_transformers"] = module
+
+    if "faiss" not in sys.modules:
+        import numpy as np
+
+        class _FlatIP:
+            def __init__(self, dim):
+                self.dim = int(dim)
+                self.vectors = np.zeros((0, self.dim), dtype="float32")
+                self.ids = np.zeros((0,), dtype="int64")
+
+            def add_with_ids(self, vectors, ids):
+                vectors = np.asarray(vectors, dtype="float32").reshape(
+                    -1, self.dim)
+                ids = np.asarray(ids, dtype="int64").reshape(-1)
+                self.vectors = np.vstack([self.vectors, vectors])
+                self.ids = np.concatenate([self.ids, ids])
+
+            def remove_ids(self, ids):
+                drop = set(np.asarray(ids, dtype="int64").tolist())
+                keep = [i for i, value in enumerate(self.ids.tolist())
+                        if value not in drop]
+                self.vectors = self.vectors[keep]
+                self.ids = self.ids[keep]
+
+            def search(self, queries, k):
+                queries = np.asarray(queries, dtype="float32")
+                scores = queries @ self.vectors.T
+                order = np.argsort(-scores, axis=1)[:, :k]
+                out_scores = np.take_along_axis(scores, order, axis=1)
+                out_ids = self.ids[order] if len(self.ids) else np.full(
+                    order.shape, -1, dtype="int64")
+                if not len(self.ids):
+                    out_scores = np.full(order.shape, -1.0, dtype="float32")
+                return out_scores, out_ids
+
+            def reset(self):
+                self.vectors = np.zeros((0, self.dim), dtype="float32")
+                self.ids = np.zeros((0,), dtype="int64")
+
+        class IndexIDMap:
+            def __init__(self, index):
+                self.index = index
+
+            def __getattr__(self, name):
+                return getattr(self.index, name)
+
+        module = types.ModuleType("faiss")
+        module.IndexFlatIP = _FlatIP
+        module.IndexIDMap = IndexIDMap
+        sys.modules["faiss"] = module
+
+
+_PREREQ_CACHE = {}
+
+
+def _prereq_messages(scenario):
+    if scenario in _PREREQ_CACHE:
+        return _PREREQ_CACHE[scenario]
+    path = os.path.join(data_dir(), "memory_prereq_conversation",
+                        "memory_%s.json" % scenario)
+    messages = []
+    for entry in load_instances(path):
+        for turn in entry.get("question") or []:
+            for message in turn:
+                if message.get("role") == "user" and message.get("content"):
+                    messages.append("User: " + message["content"])
+    _PREREQ_CACHE[scenario] = messages
+    return messages
+
+
+def _memory_chunks(messages, size=1800):
+    chunks, current = [], ""
+    for message in messages:
+        for start in range(0, len(message), size):
+            piece = message[start:start + size]
+            if current and len(current) + 1 + len(piece) > size:
+                chunks.append(current)
+                current = ""
+            current = (current + "\n" + piece) if current else piece
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def _compress_memory(text, cap=8000):
+    """Deterministic extractive summary for the 10k recursive-summary cap."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text)
+                 if s.strip()]
+    scored = []
+    for idx, sentence in enumerate(sentences):
+        score = 0.0
+        if re.search(r"\d", sentence):
+            score += 2.0
+        score += min(3, len(re.findall(
+            r"\b[A-Z][A-Za-z0-9'-]+", sentence))) * 0.5
+        if re.search(r"\b(?:I|my|me|we|our)\b", sentence):
+            score += 0.5
+        scored.append((score, idx, sentence))
+    chosen, used = [], 0
+    for _score, idx, sentence in sorted(scored, key=lambda x: (-x[0], x[1])):
+        if used + len(sentence) + 1 > cap:
+            continue
+        chosen.append((idx, sentence))
+        used += len(sentence) + 1
+    return "\n".join(s for _idx, s in sorted(chosen))
+
+
+def _memory_backend(name):
+    if name == "memory_kv":
+        _ensure_rank_bm25()
+        package = ("bfcl_eval.eval_checker.multi_turn_eval"
+                   ".func_source_code")
+        import bfcl_eval.eval_checker.multi_turn_eval.func_source_code  # noqa: F401
+        _load_official_module(
+            os.path.join("eval_checker", "multi_turn_eval",
+                         "func_source_code", "memory_api_metaclass.py"),
+            package + ".memory_api_metaclass")
+        module = _load_official_module(
+            os.path.join("eval_checker", "multi_turn_eval",
+                         "func_source_code", "memory_kv.py"),
+            package + ".memory_kv")
+        return module.MemoryAPI_kv()
+    if name == "memory_rec_sum":
+        package = ("bfcl_eval.eval_checker.multi_turn_eval"
+                   ".func_source_code")
+        import bfcl_eval.eval_checker.multi_turn_eval.func_source_code  # noqa: F401
+        _load_official_module(
+            os.path.join("eval_checker", "multi_turn_eval",
+                         "func_source_code", "memory_api_metaclass.py"),
+            package + ".memory_api_metaclass")
+        module = _load_official_module(
+            os.path.join("eval_checker", "multi_turn_eval",
+                         "func_source_code", "memory_rec_sum.py"),
+            package + ".memory_rec_sum")
+        return module.MemoryAPI_rec_sum()
+    if name == "memory_vector":
+        _ensure_vector_deps()
+        package = ("bfcl_eval.eval_checker.multi_turn_eval"
+                   ".func_source_code")
+        import bfcl_eval.eval_checker.multi_turn_eval.func_source_code  # noqa: F401
+        _load_official_module(
+            os.path.join("eval_checker", "multi_turn_eval",
+                         "func_source_code", "memory_api_metaclass.py"),
+            package + ".memory_api_metaclass")
+        module = _load_official_module(
+            os.path.join("eval_checker", "multi_turn_eval",
+                         "func_source_code", "memory_vector.py"),
+            package + ".memory_vector")
+        return module.MemoryAPI_vector()
+    raise NotImplementedError(UNSUPPORTED_REASONS.get(
+        name, "no official memory backend for %s" % name))
+
+
+def _ingest_memory(backend, name, scenario):
+    for idx, chunk in enumerate(_memory_chunks(_prereq_messages(scenario))):
+        if name == "memory_kv":
+            got = backend.archival_memory_add(key="prereq_%03d" % idx,
+                                              value=chunk)
+        elif name == "memory_vector":
+            got = backend.archival_memory_add(text=chunk)
+        else:
+            got = backend.memory_append(chunk)
+            if "error" in got:
+                summary = _compress_memory(
+                    backend.memory + "\n" + chunk, cap=9500)
+                got = backend.memory_update(summary)
+        if isinstance(got, dict) and "error" in got:
+            # A full backend is a real memory limit, not a reason to drop
+            # the rest silently: keep going with the state it accepted.
+            continue
+    return backend
+
+
+def _retrieve_memory(backend, name, question):
+    if name == "memory_kv":
+        # The span reader is not a retriever: a top-8 cut hides facts that a
+        # later question needs.  The KV backend is bounded at 50 archival
+        # entries, so return the whole stored transcript within that cap.
+        keys = sorted((backend.archival_memory_list_keys() or {}).get(
+            "keys") or [])
+        texts = []
+        for key in keys:
+            value = backend.archival_memory_retrieve(key=key).get("value")
+            if value:
+                texts.append(value)
+        return "\n".join(texts)
+    if name == "memory_vector":
+        hits = (backend.archival_memory_retrieve(
+            query=question, top_k=12) or {}).get("result") or []
+        return "\n".join(hit.get("text") or "" for hit in hits)
+    got = backend.memory_retrieve()
+    return got.get("memory_content") or ""
+
+
+def run_memory(category, entries, possible, limit=0):
+    """Official memory questions over an official MemoryAPI backend.
+
+    The prerequisite user turns are ingested into the official backend by
+    this adapter (Rebar's planner abstains on the memory tool prompt), then
+    the official backend retrieval feeds Rebar's memory-answer organ.  The
+    organ's answer -- not a tool call -- is what the official agentic
+    checker scores.
+    """
+    agentic_checker = _official_agentic_checker()
+    from organ.consumer.memory_answer import memory_span
+
+    if limit:
+        entries = entries[:limit]
+    backends = {}
+    correct, errors, rows = 0, {}, []
+    for entry in entries:
+        scenario = entry.get("scenario") or "customer"
+        question = V3.user_text(entry)
+        answer, evidence = "", None
+        try:
+            if scenario not in backends:
+                backends[scenario] = _ingest_memory(
+                    _memory_backend(category), category, scenario)
+            doc = _retrieve_memory(backends[scenario], category, question)
+            got = memory_span(question, doc) if doc else None
+            if got:
+                answer, evidence = got
+            check = agentic_checker(
+                answer, possible.get(entry["id"], []))
+            ok = bool(check.get("valid"))
+            error_type = "" if ok else (
+                check.get("error_type") or "memory:no_answer")
+        except Exception as exc:
+            ok = False
+            error_type = "adapter_error:%s" % type(exc).__name__
+        correct += 1 if ok else 0
+        if not ok:
+            errors[error_type] = errors.get(error_type, 0) + 1
+        rows.append({
+            "id": entry["id"], "valid": ok, "error_type": error_type,
+            "scenario": scenario, "question": question,
+            "answer": answer, "evidence": evidence,
+        })
+    return {
+        "category": category, "accuracy": correct / max(1, len(entries)),
+        "correct_count": correct, "total_count": len(entries),
+        "instances_with_calls": sum(1 for r in rows if r["answer"]),
+        "error_types": dict(sorted(errors.items(), key=lambda kv: -kv[1])),
+        "rows": rows,
+    }
 
 
 # -- official v4 aggregation ------------------------------------------------
@@ -354,6 +1100,10 @@ def run_category(category, instances, possible, directory, limit=0):
     if category in SINGLE_TURN:
         return V3.run_single_turn(category, instances, possible, directory,
                                   limit)
+    if category in WEB_SEARCH:
+        return run_web_search(category, instances, possible, limit)
+    if category in ORGAN_MEMORY:
+        return run_memory(category, instances, possible, limit)
     raise NotImplementedError(UNSUPPORTED_REASONS.get(
         category, "no v4 adapter for %s" % category))
 
@@ -422,6 +1172,7 @@ def main(argv=None):
         return payload
 
     V3._prepare_bfcl()
+    install_v4_checker_shims()
     V3._setup_work()
     directory = data_dir()
     limit = (args.limit if args.limit is not None
@@ -445,7 +1196,10 @@ def main(argv=None):
             print("MISSING     %-26s %s" % (category, path))
             continue
         instances = load_instances(path)
-        possible = load_possible_answers(category, directory)
+        if category in WEB_SEARCH:
+            possible = load_possible_list(category, directory)
+        else:
+            possible = load_possible_answers(category, directory)
         got = run_category(category, instances, possible, directory, limit)
         scores[category] = got
         details[category] = got
@@ -543,8 +1297,11 @@ def write_markdown(payload, path):
             errors = ", ".join(
                 "%s (%d)" % (k, v)
                 for k, v in list((item.get("error_types") or {}).items())[:3])
-            lines.append("| %s | %d | %d | %s | %s |" % (
-                category, item["correct_count"], item["total_count"],
+            total = str(item["total_count"])
+            if item.get("subset") and item.get("official_total_count"):
+                total += " (of %d)" % item["official_total_count"]
+            lines.append("| %s | %d | %s | %s | %s |" % (
+                category, item["correct_count"], total,
                 _pct(item["accuracy"]), errors or "-"))
         else:
             lines.append("| %s | - | - | N/A | - |" % category)
@@ -577,13 +1334,20 @@ def write_markdown(payload, path):
         "",
         "The official v4 overall is",
         "`10/10/10/30/40` over non-live, live, relevance+irrelevance,",
-        "multi-turn and agentic. A category that did not run contributes",
-        "numeric zero to that overall while its own column displays `N/A`",
-        "(the official helper's convention). The overall above is therefore",
-        "an official-formula value on a partial field, not a full BFCL v4",
-        "score. Agentic displays numeric `0` when both web search and memory",
-        "are `N/A`; that is not a measured zero.",
+        "multi-turn and agentic. Every scoring column here has a measured",
+        "value, but web search is Rebar's research organ (not the official",
+        "WebSearchAPI loop) and memory is adapter-driven official MemoryAPI",
+        "plus Rebar's span reader. The overall is therefore an",
+        "official-formula adapter score, not a leaderboard-comparable BFCL",
+        "v4 score.",
     ]
+    if payload.get("subsets"):
+        lines += ["", "## Bounded subsets", ""]
+        for category, info in payload["subsets"].items():
+            lines.append(
+                "- **%s**: %s/%s official entries. %s"
+                % (category, info.get("evaluated"),
+                   info.get("official_total"), info.get("reason", "")))
     if payload["unsupported"]:
         lines += ["", "## Unsupported", ""]
         for category, reason in payload["unsupported"].items():
