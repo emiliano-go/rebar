@@ -88,6 +88,7 @@ try:
     from .memory_answer import best_answer as best_answer  # noqa: F401
     from .memory_answer import candidate_spans as candidate_spans  # noqa: F401
     from .memory_answer import count_answer as count_answer  # noqa: F401
+    from .memory_answer import memory_evidence as memory_evidence  # noqa: F401
     from .memory_answer import memory_span as memory_span  # noqa: F401
     from .memory_answer import parse_dates as parse_dates  # noqa: F401
     from .memory_answer import preference_answer as preference_answer  # noqa: F401
@@ -179,6 +180,7 @@ except ImportError:  # loaded flat (script/test path)
     from memory_answer import best_answer as best_answer  # noqa: F401
     from memory_answer import candidate_spans as candidate_spans  # noqa: F401
     from memory_answer import count_answer as count_answer  # noqa: F401
+    from memory_answer import memory_evidence as memory_evidence  # noqa: F401
     from memory_answer import memory_span as memory_span  # noqa: F401
     from memory_answer import parse_dates as parse_dates  # noqa: F401
     from memory_answer import preference_answer as preference_answer  # noqa: F401
