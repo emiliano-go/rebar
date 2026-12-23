@@ -442,6 +442,39 @@ gate("an index token resolves to the offered name",
 pair_view = O._DecoderCallView(("math.add", {"a": 1}), dec_specs)
 gate("a (name, args) pair reads the same way",
      pair_view.name == "math.add" and pair_view.args == {"a": 1}, pair_view)
+resolved = O._DecoderCallView({"math_add": {"a": 1}}, dec_specs)
+gate("a sanitized decoder name resolves to the offered name",
+     resolved.name == "math.add", resolved)
+reread = O._decoder_reread("<call> math_add(a=2, b=3) </call>", dec_specs)
+gate("decoder text is re-read through the name adapter",
+     reread == [{"math.add": {"a": 2, "b": 3}}], reread)
+gate("a re-read call with a missing required argument is dropped",
+     O._decoder_reread("<call> math_add(a=2) </call>", dec_specs) == [])
+gate("a re-read call with an unknown argument is dropped",
+     O._decoder_reread("<call> math_add(a=2, b=3, c=4) </call>",
+                       dec_specs) == [])
+
+
+class _FakeDecoder:
+    def __init__(self, calls=(), text=""):
+        self.calls, self.text = calls, text
+
+    def generate_with_text(self, query, specs):
+        return list(self.calls), self.text
+
+
+_saved_decoder = O._SCHEMA_CALL_DECODER
+O._SCHEMA_CALL_DECODER = _FakeDecoder(
+    text="<call> math_add(a=2, b=3) </call>")
+try:
+    gate("the schema decode re-reads text its own validation rejected",
+         O._schema_decode("add 2 and 3", dec_specs)
+         == [{"math.add": {"a": 2, "b": 3}}])
+    O._SCHEMA_CALL_DECODER = _FakeDecoder()
+    gate("an empty decoder answer is no calls",
+         O._schema_decode("add 2 and 3", dec_specs) == [])
+finally:
+    O._SCHEMA_CALL_DECODER = _saved_decoder
 
 good = O._decoder_call_checks(
     O._DecoderCallView({"math.add": {"a": 2, "b": 3}}), "add 2 and 3",

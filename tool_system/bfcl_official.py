@@ -1251,10 +1251,43 @@ def _decoder_calls_complete(calls, specs):
 
 def _schema_decode(query, specs):
     try:
-        calls = _schema_call_decoder().generate(query, specs)
+        calls, text = _schema_call_decoder().generate_with_text(query, specs)
     except Exception:
         return []
-    return calls if _decoder_calls_complete(calls, specs) else []
+    if calls and _decoder_calls_complete(calls, specs):
+        return calls
+    # The decoder validates against the catalogue's original names, but it
+    # was trained on the registry's sanitized ones ("triangle_properties_get"
+    # for "triangle_properties.get").  Its own validation therefore returns
+    # nothing while the text is a usable call: re-read that text through the
+    # same name adapter the fusion uses, and keep only schema-complete calls.
+    return _decoder_reread(text, specs)
+
+
+def _decoder_reread(text, specs):
+    """Parse decoder text, resolve tool names, keep schema-complete calls."""
+    if not text:
+        return []
+    try:
+        from model.schema_call_decoder import parse_calls_text
+        parsed = parse_calls_text(text)
+    except Exception:
+        return []
+    out = []
+    for call in parsed:
+        view = _DecoderCallView(call, specs)
+        if view.name not in specs or not isinstance(view.args, dict):
+            continue
+        fn = _spec_entry(specs[view.name])[0]
+        params = fn.get("parameters") or {}
+        props = params.get("properties") or {}
+        required = [str(x) for x in (params.get("required") or [])]
+        if any(arg not in props for arg in view.args):
+            continue
+        if any(arg not in view.args for arg in required):
+            continue
+        out.append({view.name: view.args})
+    return out if _decoder_calls_complete(out, specs) else []
 
 
 # -- decoder / planner fusion ------------------------------------------------
@@ -1349,10 +1382,37 @@ class _DecoderCallView:
             offered = list(specs)
             if 0 <= self.index < len(offered):
                 self.name = offered[self.index]
+        if self.name is not None and specs:
+            self.name = _resolve_decoder_name(self.name, specs)
 
     def __repr__(self):
         return "_DecoderCallView(name=%r, args=%r, index=%r)" % (
             self.name, self.args, self.index)
+
+
+def _name_key(name):
+    """A tool name's registry spelling: non-alphanumerics become underscores."""
+    return re.sub(r"[^a-z0-9]+", "_", str(name or "").lower()).strip("_")
+
+
+def _resolve_decoder_name(name, specs):
+    """The offered name a decoder's spelling means.
+
+    The decoder may emit the registry's sanitized name while the BFCL
+    catalogue keeps the original dotted one.  An exact name wins; otherwise
+    the sanitized spellings are compared, and a unique suffix match covers a
+    decoder that dropped a namespace prefix.  An unresolvable name is
+    returned unchanged (and then fails the schema check).
+    """
+    if name in specs:
+        return name
+    key = _name_key(name)
+    matches = [offered for offered in specs if _name_key(offered) == key]
+    if len(matches) == 1:
+        return matches[0]
+    suffix = [offered for offered in specs
+              if _name_key(offered).endswith("_" + key)]
+    return suffix[0] if len(suffix) == 1 else name
 
 
 def _value_grounded(value, query):
