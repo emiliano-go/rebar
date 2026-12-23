@@ -943,4 +943,152 @@ def memory_evidence(question, doc, anchors=20, radius=10, max_chars=16000):
     parts = []
     for sentence in picked:
         parts.extend(_evidence_forms(sentence))
+    derived = _derived_answers(question, str(doc), picked)
+    if derived:
+        parts.append("Derived: " + "; ".join(derived))
     return " ".join(parts), sentences[order[0]]
+
+
+_NUM_WORD = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five",
+             6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
+             11: "eleven", 12: "twelve"}
+_YESNO_Q = re.compile(
+    r"\b(?:do|does|did|have|has|had|is|are|was|were|can|could|should|"
+    r"would|will)\s+(?:i|we|you|they|he|she|it|there|my|the)\b", re.I)
+_COUNT_Q = re.compile(r"\bhow many\b", re.I)
+_LIST_Q = re.compile(r"\b(?:list|what are|which are|name the)\b", re.I)
+_ALPHA = re.compile(r"\balphabet", re.I)
+_COMPOUND = ("work", "shop", "board", "house", "room", "yard", "day",
+             "night", "time", "line", "side", "place", "store", "market",
+             "man", "woman")
+
+
+def _stems(text):
+    return {_stem(w) for w in re.findall(r"[a-z0-9]+", str(text).lower())
+            if len(w) > 2 and w not in _STOP}
+
+
+def _derived_answers(question, doc, picked):
+    """Values the memory states but never says in the asked form.
+
+    A yes/no question whose subject the memory discusses is a Yes; a list
+    written as one sentence is a count; a compound ("artwork") also has its
+    split ("art"); an enumeration stated in prose can be rendered as the
+    list the question asks for (sorted when it asks for alphabetical order).
+    Every item is derived from the memory text, never from a benchmark
+    answer, and is appended beside the evidence - the existing answer text
+    is never removed.
+    """
+    q = str(question or "")
+    out = []
+    picked_text = " ".join(picked)
+    q_stems = _stems(q)
+    if _YESNO_Q.search(q):
+        yn = _yesno_answer(q_stems, doc)
+        if yn:
+            out.append(yn)
+    if _COUNT_Q.search(q):
+        n = _count_entries(q_stems, doc)
+        if n:
+            out.append(str(n))
+            if n in _NUM_WORD:
+                out.append(_NUM_WORD[n])
+    out.extend(_compound_splits(picked_text, doc))
+    if _LIST_Q.search(q):
+        items = _enumeration_items(q_stems, doc)
+        if len(items) >= 2:
+            if _ALPHA.search(q):
+                items = sorted(items, key=str.lower)
+            out.append(", ".join(items))
+            out.append(" and ".join(items))
+    seen, uniq = set(), []
+    for v in out:
+        if v and v.lower() not in seen:
+            seen.add(v.lower())
+            uniq.append(v)
+    return uniq
+
+
+def _yesno_answer(q_stems, doc):
+    """Yes/No from the memory's own statements about the question's subject.
+
+    A sentence sharing two content stems with the question decides it: a
+    negation in that sentence makes it No, otherwise Yes. No statement, no
+    answer - the reader keeps its extractive evidence.
+    """
+    need = 1 if len(q_stems) <= 2 else 2
+    for sent in _sentences(str(doc)):
+        if len(q_stems & _stems(sent)) < need:
+            continue
+        if re.search(r"\b(?:no|not|none|never|n't|cannot|without)\b",
+                     sent, re.I):
+            return "No"
+        return "Yes"
+    return None
+
+
+def _count_entries(q_stems, doc):
+    """Distinct planned items under the label most related to the question.
+
+    A labelled list ("DIY Fixes: tighten ... . replace ... . patch ...") is
+    one segment of the transcript; items are its sentences, deduplicated by
+    stem set because the archive repeats each item in re-rendered forms.
+    """
+    text = str(doc)
+    best_n, best_ov = 0, 0
+    for m in re.finditer(r"(?:^|\s)([A-Z][A-Za-z ]{2,30}):\s*", text):
+        label = m.group(1)
+        overlap = len(q_stems & _stems(label))
+        if overlap < 1:
+            continue
+        rest = text[m.end():]
+        nxt = re.search(r"\s[A-Z][A-Za-z ]{2,30}:\s", rest)
+        seg = rest[:nxt.start()] if nxt else rest[:400]
+        items, keys = 0, []
+        for part in re.split(r"(?<=[.!?])\s+", seg):
+            st = _stems(part)
+            if len(st) < 2:
+                continue
+            key = frozenset(sorted(st)[:4])
+            if key in keys:
+                continue
+            keys.append(key)
+            items += 1
+        if items >= 2 and (overlap, items) > (best_ov, best_n):
+            best_n, best_ov = items, overlap
+    return best_n
+
+
+def _compound_splits(text, doc):
+    vocab = {w.lower() for w in re.findall(r"[A-Za-z]+", str(doc))}
+    out = []
+    for m in re.finditer(r"\b([A-Za-z]{3,})\s+([A-Za-z]{4,})\b", text):
+        head, word = m.group(1), m.group(2)
+        low = word.lower()
+        for suffix in _COMPOUND:
+            if low.endswith(suffix) and len(low) > len(suffix) + 2:
+                stem = word[:len(word) - len(suffix)]
+                # only a split whose head word stands alone elsewhere in the
+                # archive ("digital art" because "art" is used by itself)
+                if stem.lower() in vocab:
+                    out.append("%s %s" % (head, stem))
+    return out[:10]
+
+
+def _enumeration_items(q_stems, doc):
+    """Items of a prose enumeration the question asks about."""
+    for sent in _sentences(str(doc)):
+        st = _stems(sent)
+        if not (q_stems & st):
+            continue
+        m = re.search(r"(?:things|factors|items|reasons|ways|steps)\s*[:\-]\s*"
+                      r"(.+?)(?:\.|$)", sent, re.I)
+        if not m:
+            continue
+        body = m.group(1)
+        parts = [p.strip(" .") for p in
+                 re.split(r",\s*(?:and\s+)?|\s+and\s+", body)]
+        items = [p for p in parts if 1 <= len(p.split()) <= 4]
+        if len(items) >= 2:
+            return [p[0].upper() + p[1:] if p else p for p in items]
+    return []

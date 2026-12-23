@@ -219,5 +219,26 @@ gate("evidence windows abstain when no term overlaps",
      memory_evidence("What is my passport number?",
                      "User: My dog is named Archie.") is None)
 
+# -- derived values: stated, never said in the asked form -------------------
+hit = memory_evidence("Do I have a dog?", evidence_doc)
+gate("a yes/no question about a stated fact derives Yes",
+     hit is not None and "Derived:" in hit[0] and "Yes" in hit[0], hit)
+hit = memory_evidence("How many fixes do I have planned?",
+                      "Fixes: tighten the handle. replace the bulb. "
+                      "patch the wall.")
+gate("a labelled list derives its count",
+     hit is not None and "Derived: 3" in hit[0], hit)
+hit = memory_evidence("Which creative hobby do I combine with latte art?",
+                      "I practice art, and I have been working on my digital artwork.")
+gate("a compound word also yields its split",
+     hit is not None and "digital art" in hit[0], hit)
+hit = memory_evidence(
+    "What are the three factors? List them in alphabetical order.",
+    "Success comes down to three things: discipline, adaptability, "
+    "and relationships.")
+gate("an enumeration is rendered as the asked list",
+     hit is not None and "Adaptability, Discipline, Relationships" in hit[0],
+     hit)
+
 print("QA-MEMORY-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
