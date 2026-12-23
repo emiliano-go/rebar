@@ -67,7 +67,7 @@ def _unpack(text):
     return n.to_bytes((n.bit_length() + 7) // 8, "big")[1:]
 
 
-def encode(lines, cap=None, portable=False):
+def encode(lines, cap=None, portable=True):
     """Serialize lines to one payload string, optionally bounded by cap.
 
     ``lines`` must already be in priority order (most valuable first): when a
