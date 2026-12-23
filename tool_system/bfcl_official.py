@@ -103,6 +103,12 @@ try:
     from organ.consumer import plan_state as PS
 except ImportError:
     PS = None
+#: Relevance/irrelevance gate: decides whether a request reaches a tool at
+#: all.  Optional so the runner still starts from a checkout without organ/.
+try:
+    from organ.relevance_gate import RelevanceGate
+except ImportError:  # pragma: no cover - organ/ is part of this checkout
+    RelevanceGate = None
 WORK = os.path.join(tempfile.gettempdir(), "bfcl_official_rebar")
 REG = os.path.join(WORK, "registry.json")
 
@@ -1672,6 +1678,11 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 data=os.path.join(WORK, "instances", category, str(idx)),
                 registry={"tools": [_spec_entry(v)[0]
                                      for v in specs.values()]})
+            gate = gate_decision = None
+            if RelevanceGate is not None \
+                    and (_is_irrelevance(category) or _is_relevance(category)):
+                gate = RelevanceGate(specs)
+                gate_decision = gate.decide(query)
             result, raw_calls = None, []
             decoded = []
             fuse_decoder = (_decoder_fusion_on()
@@ -1702,8 +1713,37 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 raw_calls = decoded
                 result = {"status": "decoded"}
             elif _is_irrelevance(category) or _is_relevance(category):
-                result = ctl.handle(query)
-                raw_calls = calls_from_result(result, specs)
+                # The relevance gate owns the call/no-call edge.  On the
+                # irrelevance branch a call is the expensive error, so the
+                # gate abstains before anything executes and then judges
+                # whatever the planner still planned.  On the relevance
+                # branch silence is the expensive error, so a request the
+                # gate is positive about gets a call with only grounded
+                # arguments when the planner produced none.
+                if _is_irrelevance(category) and gate_decision is not None \
+                        and not gate_decision.should_call:
+                    result = {"status": "abstain",
+                              "reason": gate_decision.why,
+                              "tool": gate_decision.tool}
+                    raw_calls = []
+                else:
+                    result = ctl.handle(query)
+                    raw_calls = calls_from_result(result, specs)
+                    if _is_irrelevance(category) and gate is not None \
+                            and raw_calls:
+                        raw_calls, vetoed = gate.veto(query, raw_calls)
+                        if not raw_calls:
+                            result = {
+                                "status": "abstain",
+                                "reason": vetoed[0].why or "gate_veto",
+                                "tool": vetoed[0].tool}
+                    elif _is_relevance(category) and not raw_calls \
+                            and gate is not None:
+                        proposal = gate.propose(query)
+                        if proposal:
+                            raw_calls = [proposal]
+                            result = {"status": "gated",
+                                      "tool": next(iter(proposal))}
             else:
                 if planned is None:
                     planned = planned_calls(
