@@ -957,6 +957,7 @@ ENV_MEANING = {
     "REBAR_TYPED_BINDER": "1 enables the typed candidate-span argument binder; unset keeps the legacy extraction path.",
     "REBAR_FC_HEAD_WEIGHTS": "Path to the optional trained projection for the schema-conditioned function-calling head; unset uses identity or the default model path.",
     "REBAR_ARG_HEAD_WEIGHTS": "Path to the optional trained schema-argument candidate head weights; unset uses the shipped default or heuristic fallback.",
+    "REBAR_BFCL_WEB_READER": "Which reader answers the BFCL v4 web categories: web_reasoning (default, the multi-hop web-reasoning organ) or legacy (the research-brief path of web_research).",
     "REBAR_BFCL_SCHEMA_DECODER": "1 enables the schema-conditioned Pointer-Copy call decoder before the BFCL planner; unset keeps the deterministic planner.",
     "REBAR_BFCL_SCHEMA_DECODER_MODE": "BFCL decoder mode: fallback only uses it for missing/incomplete planner calls; any other value replaces the planner.",
     "REBAR_SCHEMA_CALL_CKPT": "Path to the PyTorch SchemaCallDecoder checkpoint used by the BFCL decoder path.",

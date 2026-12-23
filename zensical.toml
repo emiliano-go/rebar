@@ -98,6 +98,7 @@ Architecture = [
   {"Consumer and resolution" = "architecture/consumer.md"},
   {"Plan execution and evidence" = "architecture/plan-ledger.md"},
   {"Reasoning under tools" = "architecture/reasoning.md"},
+  {"Web reasoning" = "architecture/web-reasoning.md"},
   {"Preference profiles" = "architecture/preference.md"},
   {"Diagrams in explanations" = "architecture/diagrams.md"},
   {"Fusion defaults" = "architecture/fusion-defaults.md"},
