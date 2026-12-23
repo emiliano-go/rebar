@@ -78,6 +78,15 @@ gate("the catalogue carries the mock API tag",
 gate("required parameters are read",
      cat["cd"].required == ["folder"] and cat["cd"].params == ["folder"])
 
+# -- official executor instance naming ---------------------------------------
+env = object.__new__(A.Env)
+env.model_name = "mt_agent_multi_turn_base_0"
+env.entry = {"id": "multi_turn_base_0"}
+gate("mock-API instance names keep the official class spelling",
+     env._instance_name("TravelAPI")
+     == "mt_agent_multi_turn_base_0_multi_turn_base_0_TravelAPI_instance",
+     env._instance_name("TravelAPI"))
+
 # -- conversation ledger -----------------------------------------------------
 facts = A.Facts()
 facts.record(1, A.Call("post_tweet", {"content": "hello"}),
