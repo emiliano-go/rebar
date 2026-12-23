@@ -31,9 +31,9 @@ Adaptations (documented, not scoring changes)
   symlink predates v4 (it has no agentic checker or memory backends).
 - Web search uses Rebar's own multi-page research organ, not the official
   WebSearchAPI tool loop (Rebar's planner abstains on that tool prompt).
-  Search results are real: Brave's public HTML result page first, local
-  SearXNG second, MediaWiki search last.  The official ``agentic_checker``
-  scores the final prose.
+  Search results are real: the local search chain (FreeSearch, then
+  SearXNG) first, Brave's public HTML result page second, MediaWiki search
+  last.  The official ``agentic_checker`` scores the final prose.
 - Memory uses the official ``MemoryAPI_kv``, ``MemoryAPI_vector`` and
   ``MemoryAPI_rec_sum`` classes.  The adapter ingests the official
   prerequisite user turns (Rebar does not call the memory tools), retrieves
@@ -97,6 +97,7 @@ if _DATA_ENV:
         sys.path.insert(0, _OFFICIAL_ROOT)
 
 import bfcl_official as V3  # noqa: E402
+import search_backend  # noqa: E402  (tool_system/ is on sys.path above)
 
 # -- official v4 category inventory -----------------------------------------
 NON_LIVE = [
@@ -290,14 +291,8 @@ def _official_agentic_checker():
 
 
 def searx_search(query, timeout_s=8.0):
-    """Real results from the local SearXNG, when its upstreams answer."""
-    base = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888").rstrip("/")
-    params = {"q": query, "format": "json"}
-    language = os.environ.get("REBAR_SEARX_LANG", "en").strip()
-    if language:
-        params["language"] = language
-    data = _http_json("%s/search?%s" % (base, urllib.parse.urlencode(params)),
-                      timeout_s)
+    """Real results from the local search chain (FreeSearch, then SearXNG)."""
+    data = search_backend.search(query, timeout=timeout_s)
     out = []
     for item in data.get("results") or []:
         url = (item.get("url") or "").strip()
@@ -309,6 +304,7 @@ def searx_search(query, timeout_s=8.0):
             "snippet": re.sub(
                 r"\s+", " ", item.get("content") or item.get("snippet") or ""
             ).strip(),
+            "backend": data.get("_backend") or "search",
         })
     return out
 
@@ -392,20 +388,23 @@ def wikipedia_search(query, timeout_s=8.0):
 
 
 def local_web_search(query, timeout_s=8.0, snippets=True):
-    """A real local search: SearXNG first, MediaWiki search as fallback.
+    """A real local search: FreeSearch/SearXNG first, then Brave, then
+    MediaWiki search.
 
     No result is synthesized.  The fallback is narrower than a general web
     index, which is reported with the results instead of hidden.
     """
-    hits, backend = [], "brave"
+    hits, backend = [], "search"
     try:
-        hits = brave_search(query, timeout_s)
+        hits = searx_search(query, timeout_s)
+        if hits:
+            backend = hits[0].get("backend") or "search"
     except Exception:
         hits = []
     if not hits:
-        backend = "searxng"
+        backend = "brave"
         try:
-            hits = searx_search(query, timeout_s)
+            hits = brave_search(query, timeout_s)
         except Exception:
             hits = []
     if not hits:

@@ -5,13 +5,13 @@ extractive condensation, the same shape as the docs layer's answers:
 fixed selection rules, leading finished sentences, every line cited to
 its source URL. Nothing is recorded.
 
-The backend is the local SearXNG instance (docker dsh-searxng on :8888,
-overridable via REBAR_SEARX_URL): queries leave through the self-hosted
-proxy, not through a direct integration with any engine. When the proxy
-is down, the model abstains honestly ("web unreachable") - it never
-guesses from thin air.
+The backend is the local search chain in ``search_backend`` (FreeSearch on
+:8899 first, then the SearXNG instance on :8888, overridable via
+REBAR_SEARCH_URLS or the legacy REBAR_SEARX_URL): queries leave through the
+self-hosted services, not through a direct integration with any engine.
+When every backend is down, the model abstains honestly ("web unreachable")
+- it never guesses from thin air.
 """
-import json
 import math
 import os
 import re
@@ -25,13 +25,13 @@ import net_guard
 
 try:  # imported as a package (tool_system.web_fetch)
     from .grounding_tiers import STOPWORDS, grounded
+    from . import search_backend
 except ImportError:  # imported flat: tool_system/ is on sys.path
     from grounding_tiers import STOPWORDS, grounded
+    import search_backend
 
-SEARX = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888")
 UA = "rebar-model/1.0 (local recall engine)"
 TIMEOUT = 8
-MAX_BYTES = 512 * 1024
 TOP = 3            # results condensed into the answer
 SNIPPET_MAX = 320  # per-result snippet budget
 
@@ -43,6 +43,9 @@ MAX_UNITS = 5          # selected sentences + code blocks per answer
 MAX_PER_SOURCE = 2     # units one source may contribute
 PAGE_TIMEOUT = 5       # seconds for one page fetch
 PAGE_MAX_BYTES = 256 * 1024
+# A page whose own HTML yields less readable text than this is retried
+# through the extraction service (JavaScript shell, boilerplate-only page).
+EXTRACT_MIN_CHARS = 200
 
 # A definition should come from documentation or an encyclopedia before a
 # video or a social post. Matching is by host suffix, so en.wikipedia.org
@@ -110,21 +113,8 @@ def _first_sentences(text, budget=SNIPPET_MAX):
 
 
 def _fetch(query):
-    params = {"q": query, "format": "json"}
-    lang = os.environ.get("REBAR_SEARX_LANG", "en").strip()
-    if lang:
-        params["language"] = lang
-    url = "%s/search?%s" % (SEARX.rstrip("/"),
-                            urllib.parse.urlencode(params))
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    # the search proxy is operator configuration: allow exactly its host,
-    # not every private address, and pin the connection like any other fetch
-    host = urllib.parse.urlsplit(SEARX).hostname or ""
-    with net_guard.open_url(
-            req, timeout=TIMEOUT,
-            allow_address=lambda ip, name: name == host) as r:
-        data = r.read(MAX_BYTES)
-    return json.loads(data.decode("utf-8", "replace"))
+    """Search JSON from the backend chain (FreeSearch, then SearXNG)."""
+    return search_backend.search(query, timeout=TIMEOUT)
 
 
 SUBJECT_PREFIX = re.compile(
@@ -737,6 +727,11 @@ def _fetch_page(url):
         raw = r.read(PAGE_MAX_BYTES)
         ctype = (r.headers.get("Content-Type") or "") if getattr(
             r, "headers", None) else ""
+    if ctype and not re.match(
+            r"(?:text/(?:html|plain)|application/xhtml\+xml)\b", ctype, re.I):
+        # A PDF or an image decoded as UTF-8 is binary noise, not evidence:
+        # the caller keeps the search snippet instead.
+        return ""
     return _decode_page(raw, ctype)
 
 
@@ -800,6 +795,10 @@ def _page_text(row):
     except Exception:
         raw = ""
     text = _main_text(raw) if raw else ""
+    if raw and len(text) < EXTRACT_MIN_CHARS:
+        extracted = search_backend.extract(url)
+        if len(extracted) > len(text):
+            text = extracted
     _PAGE_CACHE[url] = text
     while len(_PAGE_CACHE) > _PAGE_CACHE_MAX:
         _PAGE_CACHE.popitem(last=False)
@@ -1652,8 +1651,17 @@ def _md_label(text, url=""):
 
 
 def _md_url(url):
-    """A link destination with the characters that would end it encoded."""
-    return urllib.parse.quote(url or "", safe=_MD_URL_SAFE)
+    """A link destination with the characters that would end it encoded.
+
+    Balanced parentheses are legal inside a Markdown destination and many
+    real URLs carry them (``Bash_(Unix_shell)``), so they stay readable.
+    An unbalanced one could close the link early and is encoded instead.
+    """
+    u = url or ""
+    if u.count("(") != u.count(")"):
+        u = u.replace("(", "%28").replace(")", "%29")
+        return urllib.parse.quote(u, safe=_MD_URL_SAFE)
+    return urllib.parse.quote(u, safe=_MD_URL_SAFE + "()")
 
 
 def _lead_sentence(snippet, title=""):
