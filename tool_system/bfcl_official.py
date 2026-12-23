@@ -63,7 +63,9 @@ Environment knobs: ``BFCL_OFFICIAL_DATA`` (data directory override),
 ``BFCL_OFFICIAL_LIMIT`` (per-category instance limit), ``BFCL_OFFICIAL_JSON``
 (summary output path; default ``$WORK/summary.json``), ``BFCL_CALL_FUSION``
 (fuses the partial calls of a single-call request into one call; on by
-default, ``0`` disables it).
+default, ``0`` disables it), ``REBAR_TYPED_BINDER`` (the typed candidate-span
+argument binder; on by default here, ``0`` restores the legacy extraction
+pass).
 
 The run needs this checkout's ``core_py`` and a built Rust fastpath: from a
 worktree, put the checkout (and its ``tool_system``) on ``PYTHONPATH`` and
@@ -181,6 +183,10 @@ def _setup_work():
         roots.append(WORK)
     os.environ["REBAR_MCP_ALLOWED_ROOTS"] = os.pathsep.join(roots)
     os.environ.setdefault("REBAR_MCP_ALLOW_BROAD", "1")
+    # The typed candidate-span binder fills arguments from the sentence's
+    # typed spans and abstains instead of inventing an optional value;
+    # REBAR_TYPED_BINDER=0 restores the legacy extraction pass.
+    os.environ.setdefault("REBAR_TYPED_BINDER", "1")
 
 
 def user_text(inst):
@@ -225,6 +231,176 @@ def calls_from_result(result, specs):
     return calls
 
 
+def _norm(text):
+    """A value's text, lowercased and stripped, for token comparisons."""
+    return str(text).strip().lower()
+
+
+def _bool_text(value):
+    """The converter's boolean spelling: exactly ``true`` or ``false``.
+
+    The official converters only parse those two words; anything else comes
+    back as a string.  A bound yes/no/on/off (or 1/0) is the same claim, so it
+    is spelled the way the converter reads it.
+    """
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    token = _norm(value)
+    if token in ("true", "yes", "on", "1"):
+        return "true"
+    if token in ("false", "no", "off", "0"):
+        return "false"
+    return str(value)
+
+
+def _int_text(value):
+    """Digits for an integer reader; an integral float is an integer."""
+    if isinstance(value, bool):
+        return "1" if value else "0"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        if value == value and value not in (float("inf"), float("-inf")) \
+                and float(value).is_integer():
+            return str(int(value))
+        return repr(value)
+    token = str(value).strip()
+    try:
+        num = float(token)
+    except (TypeError, ValueError):
+        return token
+    if num == num and num not in (float("inf"), float("-inf")) \
+            and num.is_integer():
+        return str(int(num))
+    return token
+
+
+def _float_body(value):
+    """A finite float's text that the Java float/double readers accept."""
+    if isinstance(value, bool):
+        value = 1 if value else 0
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return str(value).strip()
+    if num != num or num in (float("inf"), float("-inf")):
+        return str(num)
+    if num.is_integer():
+        return str(int(num))
+    return repr(num)
+
+
+def _js_float_text(value):
+    """A float without an exponent: the JS float reader has no exponent form."""
+    body = _float_body(value)
+    if "e" not in body.lower():
+        return body
+    try:
+        from decimal import Decimal
+        return format(Decimal(body), "f")
+    except (ArithmeticError, ValueError):
+        return body
+
+
+def _char_text(value):
+    """Java char: exactly one character between single quotes."""
+    text = str("" if value is None else value)
+    return "'%s'" % (text[:1] or " ")
+
+
+def _java_scalar(value, declared):
+    """One Java scalar in the spelling java_type_converter parses."""
+    tl = _norm(declared)
+    if tl == "boolean":
+        return _bool_text(value)
+    if tl in ("byte", "short", "integer", "int"):
+        return _int_text(value)
+    if tl == "long":
+        body = _int_text(value)
+        return body + "L" if re.fullmatch(r"-?\d+", body) else body
+    if tl == "float":
+        return _float_body(value) + "f"
+    if tl == "double":
+        return _float_body(value)
+    if tl == "char":
+        return _char_text(value)
+    return str(value)
+
+
+def _java_any_element(value):
+    """An element with no declared type: parse_java_value's own grammar."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if value is None:
+        return "null"
+    if isinstance(value, str):
+        return json.dumps(value)
+    if isinstance(value, (int, float)):
+        return _int_text(value) if isinstance(value, int) \
+            or float(value).is_integer() else repr(float(value))
+    return str(value)
+
+
+def _java_list_element(value, nested):
+    """One ArrayList element: parse_arraylist strips nested String/char quotes."""
+    tl = _norm(nested)
+    if tl == "string":
+        return json.dumps(str(value))
+    if tl == "char":
+        return _char_text(value)
+    if tl in ("boolean", "byte", "short", "integer", "int", "long",
+              "float", "double"):
+        return _java_scalar(value, nested)
+    if tl in ("array", "arraylist", "hashmap", "set", "queue", "stack"):
+        return _java_literal(value, nested)
+    return _java_any_element(value)
+
+
+def _java_array_element(value, nested):
+    """One Array element: parse_array calls the nested converter directly."""
+    tl = _norm(nested)
+    if tl in ("string", "any"):
+        # java_type_converter(x, "String") returns the text unchanged.
+        return str(value)
+    if tl == "char":
+        return _char_text(value)
+    if tl in ("boolean", "byte", "short", "integer", "int", "long",
+              "float", "double"):
+        return _java_scalar(value, nested)
+    if tl in ("array", "arraylist", "hashmap", "set", "queue", "stack"):
+        return _java_literal(value, nested)
+    return _java_any_element(value)
+
+
+def _java_literal(value, declared="any", nested=None):
+    """A bound value as the text java_type_converter reads.
+
+    The converter is the authority: ``ArrayList``/``Array``/``HashMap`` each
+    parse a specific literal syntax, ``String``/``any`` are taken verbatim,
+    and numeric types need their suffix (long ``L``, float ``f``).  Container
+    elements are rendered for the element type the schema declares, because
+    the converter's element readers differ per container (an ArrayList strips
+    quotes around String elements, an Array does not).
+    """
+    tl = _norm(declared)
+    if isinstance(value, (list, tuple)):
+        items = list(value)
+        if tl == "array":
+            return "new Object[]{%s}" % ", ".join(
+                _java_array_element(v, nested) for v in items)
+        if not items:
+            return "new ArrayList<Object>()"
+        return "new ArrayList<Object>(Arrays.asList(%s))" % ", ".join(
+            _java_list_element(v, nested) for v in items)
+    if isinstance(value, dict):
+        if not value:
+            return "new HashMap<String, Object>()"
+        return "new HashMap<String, Object>() {{ %s }}" % " ".join(
+            'put("%s", %s);' % (k, _java_any_element(v))
+            for k, v in value.items())
+    return _java_scalar(value, declared)
+
+
 def _js_element(value):
     """One element inside a JS array/object literal (quoted where safe)."""
     if isinstance(value, bool):
@@ -239,113 +415,91 @@ def _js_element(value):
         return "{%s}" % ", ".join(
             "%s: %s" % (json.dumps(k), _js_element(v))
             for k, v in value.items())
+    if isinstance(value, float):
+        return _js_float_text(value)
     return repr(value)
 
 
-def _js_literal(value, declared="any"):
+def _js_scalar(value, declared):
+    """One JS scalar in the spelling js_type_converter parses."""
+    tl = _norm(declared)
+    if tl == "boolean":
+        return _bool_text(value)
+    if tl == "integer":
+        return _int_text(value)
+    if tl == "float":
+        return _js_float_text(value)
+    if tl == "bigint":
+        try:
+            return "%dn" % int(float(value))
+        except (TypeError, ValueError):
+            return str(value)
+    if tl == "string":
+        text = str(value)
+        return json.dumps(text)
+    return str(value)
+
+
+def _js_array_element(value, nested):
+    tl = _norm(nested)
+    if tl == "string":
+        return json.dumps(str(value))
+    if tl == "bigint":
+        return _js_scalar(value, "bigint")
+    if tl in ("integer", "float", "boolean"):
+        return _js_scalar(value, nested)
+    if tl in ("array", "dict"):
+        return _js_element(value)
+    return _js_element(value)
+
+
+def _js_literal(value, declared="any", nested=None):
     """A bound value as the text js_type_converter reads.
 
     Top-level ``String``/``any`` is raw text (the converter returns it
     unchanged unless it is quoted); containers use the literal syntax the
     converter parses.  Numbers and booleans are spelled as JS.
     """
-    tl = str(declared or "any").lower()
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if value is None:
-        return "null"
-    if isinstance(value, str):
-        # the String converter strips one pair of quotes; the any converter
-        # keeps the text verbatim, so only String is quoted
-        return json.dumps(value) if tl in ("string", "str") else value
-    if isinstance(value, (int, float)):
-        if tl == "bigint":
-            return "%dn" % int(value)
-        return json.dumps(value)
+    tl = _norm(declared)
     if isinstance(value, (list, tuple)):
-        return "[%s]" % ", ".join(_js_element(v) for v in value)
+        return "[%s]" % ", ".join(_js_array_element(v, nested)
+                                 for v in value)
     if isinstance(value, dict):
         return "{%s}" % ", ".join(
             "%s: %s" % (json.dumps(k), _js_element(v))
             for k, v in value.items())
-    return repr(value)
-
-
-def _java_scalar(value, declared):
-    tl = str(declared or "any").lower()
     if isinstance(value, bool):
         return "true" if value else "false"
     if value is None:
         return "null"
-    if tl == "char":
-        return "'%s'" % str(value)[:1]
-    if tl == "long":
-        try:
-            return "%dL" % int(value)
-        except (TypeError, ValueError):
-            return str(value)
-    if tl == "float":
-        try:
-            return "%sf" % repr(float(value)).rstrip("f")
-        except (TypeError, ValueError):
-            return str(value)
-    if tl in ("double", "integer", "int", "short", "byte"):
-        return str(value)
+    if isinstance(value, (int, float)):
+        return _js_scalar(value, declared)
+    if isinstance(value, str):
+        if tl in ("string", "str"):
+            return _js_scalar(value, "string") if not (
+                value[:1] == value[-1:] and value[:1] in ("'", '"')) else value
+        if tl in ("boolean", "integer", "float", "bigint"):
+            return _js_scalar(value, declared)
+        return value
     return str(value)
 
 
-def _java_element(value, nested):
-    """One element of a Java collection, in the converter's own syntax."""
-    if isinstance(value, str):
-        # ArrayList/Map element readers strip the surrounding double quotes
-        return json.dumps(value)
-    return _java_scalar(value, nested)
-
-
-def _java_literal(value, declared="any"):
-    """A bound value as the text java_type_converter reads.
-
-    The converter is the authority: ``ArrayList``/``Array``/``HashMap`` each
-    parse a specific literal syntax, ``String``/``any`` are taken verbatim,
-    and numeric types need their suffix (long ``L``, float ``f``).
-    """
-    tl = str(declared or "any").lower()
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if value is None:
-        return "null"
-    if isinstance(value, str):
-        return value
-    if isinstance(value, (int, float)):
-        return _java_scalar(value, declared)
-    if isinstance(value, (list, tuple)):
-        items = list(value)
-        if tl.startswith("arraylist") or tl.startswith("list"):
-            return "new ArrayList<Object>(Arrays.asList(%s))" % ", ".join(
-                _java_element(v, None) for v in items)
-        return "new Object[]{%s}" % ", ".join(
-            _java_element(v, None) for v in items)
-    if isinstance(value, dict):
-        return "new HashMap<String, Object>() {{ %s }}" % " ".join(
-            'put("%s", %s);' % (k, _java_element(v, None))
-            for k, v in value.items())
-    return repr(value)
-
-
-def render_value(value, declared_type, language):
+def render_value(value, declared_type, language, nested_type=None):
     """A Rebar bound value as the literal text the official converter reads.
 
     Python keeps the typed value: the checker compares it against the
     possible answer's typed values.  Java/JavaScript checkers expect the raw
     text a model would emit and convert it themselves, so the declared
     parameter type decides the literal spelling (long ``L``, float ``f``,
-    ArrayList ``Arrays.asList``, ...).
+    ArrayList ``Arrays.asList``, ...).  ``nested_type`` is the schema's
+    element type for container parameters: the converters read container
+    elements with it, so the rendering has to follow it too.
     """
     if language == "Python":
         return value
     if language == "JavaScript":
-        return _js_literal(value, declared_type)
-    return _java_literal(value, declared_type)
+        return _js_literal(value, declared_type, nested_type)
+    return _java_literal(value, declared_type, nested_type)
 
 
 def render_call(original_name, args, spec, language):
@@ -353,8 +507,12 @@ def render_call(original_name, args, spec, language):
     rendered = {}
     props = (spec.get("parameters") or {}).get("properties") or {}
     for arg, value in args.items():
-        declared = (props.get(arg) or {}).get("type", "any")
-        rendered[arg] = render_value(value, declared, language)
+        decl = props.get(arg) or {}
+        declared = decl.get("type", "any")
+        items = decl.get("items")
+        nested = items.get("type") if isinstance(items, dict) else None
+        rendered[arg] = render_value(value, declared, language,
+                                     nested_type=nested)
     return {original_name: rendered}
 
 
@@ -618,6 +776,77 @@ def _expects_one_call(category):
             and "relevance" not in category)
 
 
+def _arg_anchor_score(arg, value, query, spec):
+    """How well one argument's value sits next to that argument's anchor.
+
+    An anchor before its value ("initial investment of $20000") is the
+    sentence naming the field; an anchor after the value is weaker evidence
+    ("8%, an initial investment"), and a nearer anchor is stronger than a
+    far one.  This is what separates two readings of the same request when
+    both values are literal mentions.
+    """
+    fields = (spec or {}).get("fields") or {}
+    decl = str(fields.get(arg) or "")
+    anchor = decl.split("@", 1)[1] if "@" in decl else str(arg)
+    text = str(value)
+    low = (query or "").lower()
+    pos = low.find(text.lower())
+    if not anchor or pos < 0:
+        return 0.0
+    best = 0.0
+    for m in re.finditer(re.escape(anchor).replace(r"\ ", "[_ ]+"), low):
+        if m.end() <= pos:
+            best = max(best, 1.0 / (1.0 + (pos - m.end()) / 20.0))
+        elif m.start() >= pos + len(text):
+            best = min(best, -0.5)
+    return best
+
+
+def _call_quality(call, query, specs):
+    """Ranking key for one call: completeness first, then evidence.
+
+    ``_missing_required`` is the schema's own count of arguments the API
+    cannot run without, so a call that leaves fewer of them unbound is the
+    more finished call.  Ties break on the number of bound arguments and on
+    how well each value is anchored by its own argument name (a grounded
+    value read from the sentence, not an invented one).
+    """
+    missing = _missing_required([call], specs)
+    args = sum(len(a) for a in call.values())
+    spec = _call_spec(call, specs)
+    anchored = sum(_arg_anchor_score(arg, value, query, spec)
+                   for a in call.values() for arg, value in a.items())
+    return (missing, -args, -anchored)
+
+
+def _one_call(calls, query, specs, fuse=None):
+    """The one call a single-call category judges, from the turn's parts.
+
+    The official checker for these categories compares exactly one call, so
+    a second call can never turn a failing row into a passing one - it can
+    only add a ``wrong_count`` error.  Same-named parts are fused (they are
+    one request stated in fragments); different names keep the most complete
+    call.  This is the checker's arity, not a benchmark value: parallel
+    categories are excluded by ``_expects_one_call``.
+    """
+    if len(calls) <= 1:
+        return calls
+    names = {name for call in calls for name in call}
+    if len(names) == 1 and fuse is not None:
+        fused, _fused = fuse(calls, query)
+        if len(fused) == 1:
+            # fusion unions the parts; the best anchored reading still wins
+            # when fusion had to choose one value over another.  A quality
+            # tie goes to the later reading: the parts are the same request
+            # refined, and the row is already failing if there was more than
+            # one call, so the tie-break can only convert, never lose.
+            pool = [fused[0]] + list(calls)
+            return [max(enumerate(pool),
+                        key=lambda iv: (_call_quality(iv[1], query, specs),
+                                        iv[0]))[1]]
+    return [max(calls, key=lambda c: _call_quality(c, query, specs))]
+
+
 def _missing_required(calls, specs):
     """How many schema-required arguments the calls leave unbound.
 
@@ -759,6 +988,11 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                         if retried \
                                 and _missing_required(retried, specs) < missing:
                             result, raw_calls = retry, retried
+            if raw_calls and _expects_one_call(category):
+                # the retry can add a call: the turn's parts are one answer.
+                raw_calls = _one_call(
+                    raw_calls, query, specs,
+                    _bf.fuse_calls if _call_fusion_on() else None)
             if raw_calls and PM.enabled("REBAR_BFCL_PTRMEM"):
                 raw_calls, ptrmeta = _apply_ptrmem_calls(
                     raw_calls, query, specs)
