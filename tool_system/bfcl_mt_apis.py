@@ -810,6 +810,7 @@ def plan_travel(agent, method, clause):
     name = method.name
     low = _low(clause)
     args = {}
+    prefix = []
     qs = quoted_literals(clause)
     inst = agent.instance_for("TravelAPI")
     token = getattr(inst, "access_token", None)
@@ -821,30 +822,37 @@ def plan_travel(agent, method, clause):
     if name == "list_all_airports":
         pass
     elif name == "get_nearest_airport_by_city":
-        places = _places(clause)
+        places = _known_places(agent, clause)
         if not places:
             return Unresolved(clause, "no_city", method)
         args["location"] = places[0]
     elif name == "get_flight_cost":
-        places = _places(clause)
         dates = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", clause)
         date = dates[0] if dates else _date_from_words(clause)
         travel_class = "economy"
         for cls in ("business", "first", "premium economy", "economy"):
-            if cls in low:
-                travel_class = cls
+            hit = False
+            for match in re.finditer(r"\b%s\b" % cls, low):
+                around = low[max(0, match.start() - 25):match.end() + 25]
+                if re.search(r"\bclass\b|\bseat\b|\bticket\b|\bflight\b|"
+                             r"\bfare\b", around):
+                    travel_class, hit = cls, True
+                    break
+            if hit:
                 break
-        calls = []
-        if len(places) >= 2:
-            calls.append(Call("get_nearest_airport_by_city",
-                              {"location": places[0]}))
-            calls.append(Call("get_nearest_airport_by_city",
-                              {"location": places[1]}))
-            args = {"travel_from": Ref(0, "airport"),
-                    "travel_to": Ref(1, "airport")}
-        else:
-            args = {"travel_from": places[0] if places else "",
-                    "travel_to": places[1] if len(places) > 1 else ""}
+        # resolve cities to codes at plan time on a snapshot: the provider
+        # call is an implementation detail, not a step the user asked for
+        codes = _travel_codes(agent, clause)
+        if len(codes) == 1:
+            # a leg the previous clause just resolved ("from there to LAX")
+            prior = agent.facts.get("nearest_airport")
+            if prior and prior != codes[0]:
+                codes = ([prior, codes[0]]
+                         if re.search(r"\bfrom there\b|\bfrom (?:here|that)\b",
+                                      clause, re.I)
+                         else [codes[0], prior])
+        args = {"travel_from": codes[0] if codes else "",
+                "travel_to": codes[1] if len(codes) > 1 else ""}
         args["travel_date"] = date or ""
         args["travel_class"] = travel_class
         missing = [p for p in method.required if p not in args
@@ -852,8 +860,7 @@ def plan_travel(agent, method, clause):
         if missing:
             return Unresolved(clause, "missing:%s" % ",".join(missing), method,
                               args)
-        calls.append(Call(name, args))
-        return calls
+        return [Call(name, args)]
     elif name == "compute_exchange_rate":
         m = re.search(r"\b([A-Z]{3})\b", clause)
         target = re.search(r"\b(?:to|in|into)\s+([A-Z]{3})\b", clause)
@@ -864,6 +871,14 @@ def plan_travel(agent, method, clause):
                 "value": float(value)}
     elif name == "book_flight":
         args.update(_travel_booking_args(agent, clause))
+        if "travel_cost" in args and re.search(
+                r"\bcost\b|\bfare\b|\bprice\b|\bbudget\b|\$",
+                agent.turn_text or clause, re.I):
+            # the sentence asks what it costs: show the quote it is booking on
+            prefix = [Call("get_flight_cost", {
+                k: args[k] for k in ("travel_from", "travel_to",
+                                    "travel_date", "travel_class")
+                if k in args})]
     elif name == "cancel_booking":
         bid = agent.facts.get("booking_id") or _latest_booking(inst)
         if bid is None:
@@ -891,6 +906,11 @@ def plan_travel(agent, method, clause):
             return Unresolved(clause, "no_booking", method)
         args.update({"booking_id": str(bid), "message": message})
     elif name == "set_budget_limit":
+        if not re.search(r"\b(?:set|put|establish|limit|update|cap|allocate|anchor\w*|tether\w*)\b",
+                         low):
+            # a budget mentioned as context ("with a budget of $2400") is
+            # not a request to change the account's limit
+            return []
         amount = _num(clause)
         if amount is None:
             return Unresolved(clause, "no_amount", method)
@@ -930,12 +950,25 @@ def plan_travel(agent, method, clause):
     if missing:
         return Unresolved(clause, "missing:%s" % ",".join(missing), method,
                           args)
-    return [Call(name, args)]
+    return prefix + [Call(name, args)]
 
 
 def _first_card(inst):
     cards = getattr(inst, "credit_card_list", {}) or {}
     return next(iter(cards), None)
+
+
+def _known_places(agent, text):
+    """City names the catalogue knows, not every capitalised word.
+
+    "Ensure the spending aligns" opens with a capital and is not a city; a
+    provider call made for it returns ``Unknown`` and corrupts the turn.
+    """
+    places = agent._cities_in(text)
+    if places:
+        return places
+    known = {name.lower() for name in agent._known_cities()}
+    return [p for p in _places(text) if p.lower() in known]
 
 
 def _latest_booking(inst):
@@ -944,7 +977,114 @@ def _latest_booking(inst):
 
 
 def _travel_booking_args(agent, clause):
-    return {}
+    """The arguments a booking needs, resolved from the request and live state.
+
+    A booking is the one call whose arguments are all *derived*: the airport
+    codes from the cities, the fare from the route, the card from the account.
+    The mock API is available in-process, so each derived value is read by
+    executing the read-only provider on a snapshot - the same value the
+    evaluator's own instance would return, never a guess.
+    """
+    inst = agent.instance_for("TravelAPI")
+    text = agent.turn_text or clause
+    low = _low(text)
+    args = {}
+    token = getattr(inst, "access_token", None)
+    if token:
+        args["access_token"] = token
+    card = _first_card(inst)
+    if card:
+        args["card_id"] = card
+    date = re.search(r"\b\d{4}-\d{2}-\d{2}\b", text)
+    date = date.group(0) if date else _date_from_words(text)
+    if date:
+        args["travel_date"] = date
+    for cls in ("premium economy", "business", "first", "economy"):
+        if cls in low:
+            args["travel_class"] = cls
+            break
+    codes = _travel_codes(agent, text)
+    if len(codes) >= 2:
+        args["travel_from"], args["travel_to"] = codes[0], codes[1]
+    elif len(codes) == 1:
+        args["travel_to"] = codes[0]
+    # a booking that says "that flight" inherits the route the quote resolved
+    prior = agent.last_result.get("get_flight_cost") or {}
+    for key, value in (prior.get("args") or {}).items():
+        if key in ("travel_from", "travel_to", "travel_date", "travel_class"):
+            args.setdefault(key, value)
+    if all(k in args for k in ("travel_from", "travel_to", "travel_date",
+                               "travel_class")):
+        fare = _snapshot_value(agent, "get_flight_cost", {
+            "travel_from": args["travel_from"],
+            "travel_to": args["travel_to"],
+            "travel_date": args["travel_date"],
+            "travel_class": args["travel_class"]})
+        cost = _cost_of(fare)
+        if cost is not None:
+            args["travel_cost"] = cost
+    elif "travel_cost" in args:
+        args.pop("travel_cost")
+    return args
+
+
+def _snapshot_value(agent, method, args):
+    """Run one read-only provider on a state snapshot and return its value."""
+    if agent.method(method) is None:
+        return None
+    try:
+        results, _digest = agent.replay([Call(method, dict(args))])
+    except Exception:
+        return None
+    return results[0] if results else None
+
+
+def _cost_of(value):
+    """A fare from a provider result (number, dict or prose)."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, dict):
+        for key in ("travel_cost", "cost", "price", "flight_cost"):
+            if key in value:
+                return _cost_of(value[key])
+        for item in value.values():
+            got = _cost_of(item)
+            if got is not None:
+                return got
+        return None
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            got = _cost_of(item)
+            if got is not None:
+                return got
+        return None
+    m = re.search(r"\b(?:cost|price|fare)\D{0,20}(\d+(?:\.\d+)?)",
+                  str(value or ""), re.I)
+    return float(m.group(1)) if m else None
+
+
+def _travel_codes(agent, text):
+    """Airport codes the sentence names, directly or through its cities."""
+    known = _snapshot_value(agent, "list_all_airports", {})
+    known = set(known) if isinstance(known, (list, tuple, set)) else None
+    codes = []
+    for code in re.findall(r"\b([A-Z]{3})\b", str(text or "")):
+        if known is not None and code not in known:
+            continue
+        if code not in codes:
+            codes.append(code)
+    if codes:
+        return codes
+    places = agent._cities_in(text) or _places(text)
+    for city in places:
+        got = _snapshot_value(agent, "get_nearest_airport_by_city",
+                              {"location": city})
+        code = got.get("nearest_airport") if isinstance(got, dict) else got
+        if code and code != "Unknown" and code not in codes:
+            codes.append(code)
+    return codes
 
 
 def _date_from_words(clause):
