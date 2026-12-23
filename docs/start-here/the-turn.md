@@ -75,6 +75,6 @@ Treating an unknown request as a best guess moves the error from the answer to t
 
 [reasons.md](../reference/reasons.md) lists every reason with the line of code that raises it.
 
-## Where the decoder enters
+## Where the neural stack enters
 
-With `REBAR_DECODER=1`, an abstain gets one more chance. A small model proposes a canonical rewrite, which is replayed through the same routing, the same grammar and the same write path. Nothing it proposes reaches a record without passing those gates, and the [copy gate](../reference/glossary.md) refuses a rewrite that drops a word you typed. The decoder changes the probability of an answer, never the rules for one.
+The engine answers first. When it abstains, the 150M stack may run: the ModernBERT core scores and selects spans, the FunctionPlanner proposes a tool and action, and the pointer-copy head fills values from the evidence. Nothing it proposes reaches a record without the contract and the [copy gate](../reference/glossary.md), and a proposal is adopted only if a replay through the same routing and write path answers. It changes the probability of an answer, never the rules for one.

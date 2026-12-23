@@ -44,7 +44,6 @@ Then the suites that constrain behaviour, from the repository root:
 REBAR_DATA_ROOT=$(mktemp -d) REBAR_TOTEM=0 \
   .venv/bin/python tool_system/learn_test.py
 REBAR_DATA_ROOT=$(mktemp -d) REBAR_TOTEM=0 \
-  REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
   .venv/bin/python tool_system/paraphrase_battery.py
 ```
 
@@ -57,7 +56,7 @@ A fresh `REBAR_DATA_ROOT` each run is not tidiness. A suite that reads the works
 PYTHONPATH=tool_system .venv/bin/python -m rebar_cli backup --keep 7
 ```
 
-The backup helper tars only `users/<user>` under the data root (records, verdict files, learned vocabulary, settings). It is not the whole install state: copy the registry file (`REBAR_REGISTRY_FILE`, by default `tools_registry.json` in the rebar-mcp checkout), the organ archive, and the checkpoint pointer (`<data_root>/intent_ckpt.json`) separately if you need them back.
+The backup helper tars only `users/<user>` under the data root (records, verdict files, learned vocabulary, settings). It is not the whole install state: copy the registry file (`REBAR_REGISTRY_FILE`, by default `tools_registry.json` in the rebar-mcp checkout), and the organ archive separately if you need them back.
 
 ## Turning the journal on
 
@@ -115,5 +114,4 @@ python3 tool_system/migrate_to_sqlite.py --data-root <data_root> \
 | Every request answers 401 | `REBAR_API_KEY` in the environment file against the caller's token |
 | The model answers nonsense for long input | the byte cap; see [limits](../architecture/limits.md) |
 | A tool never fires | routing vocabulary: `docs/reference/tools.md`, then the abstain reason |
-| The decoder never fires | `REBAR_DECODER`, then `REBAR_INTENT_CKPT` exists and loads |
 | A reference page looks wrong | it is generated; run `gen_docs.py --check` and fix the code or the map |

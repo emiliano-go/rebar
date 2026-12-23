@@ -262,17 +262,6 @@ r = c.handle("read the documents in %s" % ROOT)
 gate("docs ingest denied", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 
-# 10. decoder replay cannot bypass a denial (venv + checkpoint only)
-if os.environ.get("REBAR_DECODER") == "1" and \
-        os.path.exists(os.environ.get("REBAR_INTENT_CKPT", "")):
-    pol = rebar_access.RulePolicy({"alice": {"deny": ["expenses:create"]}})
-    c = ctl("alice", pol)
-    r = c.handle("lunch cost me 25 dollars")
-    gate("decoder replay gated", r.get("status") == "abstain"
-         and r.get("reason") == "access_denied", json.dumps(r)[:200])
-else:
-    print("decoder replay gate: skipped (no REBAR_DECODER/ckpt)")
-
 # 11. RulePolicy construction: a malformed config raises at boot
 try:
     rebar_access.RulePolicy({"alice": {"alow": ["x"]}})

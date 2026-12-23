@@ -1,4 +1,4 @@
-"""Restricted file-command engine for a 3.08M-parameter byte model.
+"""Restricted file-command engine for the agent's file commands.
 
 The model never gets a shell. It emits one line per command from a small,
 explicit DSL; this module parses that line, confines every path to a workspace

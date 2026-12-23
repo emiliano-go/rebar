@@ -7,7 +7,7 @@ Three Rust crates carry the hot paths. Python owns policy, assembly, and judgeme
 | Crate | Owns | Loaded as |
 |---|---|---|
 | `organ-rs` | Archive, ingest, sidecars, search channels, daemon (`serve`), spreadsheet ingest, `ContextPackage` | Long-lived subprocess (daemon), one-shot CLI, or `librebar_organ.so` over ctypes for the pure-text kernels |
-| `decoder-rs` | Byte decoding: KV carry, RoPE, pool experts, matvec kernels, speculative substrate | Shared library over ctypes (`REBAR_DECODER_RS_LIB`) |
+| `decoder-rs` | Neural serving: Cactus CQ kernels, pointer-copy head, vision encoder, call grammar | Shared library over ctypes (`REBAR_DECODER_SO`) |
 | `core-rs` | Routing kernels (`rb_route_core` and friends), catalogue scoring, schema binder (`rb_bind_arguments`) | Shared library over ctypes (`REBAR_FASTPATH_LIB`) |
 
 ## Archive layout on disk
@@ -175,24 +175,11 @@ releases every returned buffer. The consumer loads `librebar_organ.so` from
 the build output beside `REBAR_ORGAN_RS_BIN` (or the repo default) and falls
 back to the Python rule when it is absent or `REBAR_FASTPATH=0`.
 
-### decoder-rs (repair decode)
+### decoder-rs (CQ, pointer-copy, vision, call grammar)
 
-`organ/decoder_rs.py` loads `REBAR_DECODER_RS_LIB` (default `decoder-rs/target/release/librebar_decoder.so`). The checkpoint dump is two files beside the checkpoint: `<ckpt>.rs.bin` (RBW1 weights) and `<ckpt>.rs.json` (sidecar describing the dump). Identity is `(size, mtime_ns)` from the sidecar against a fresh `stat` of the checkpoint, plus `not meta["index"]`, the weights file existing, and the dump's recorded geometry agreeing with the sidecar's: one stat instead of hashing 12 MB, and a dump made from any other checkpoint is simply not fresh, so the torch path serves instead of a diverged stepper.
+`decoder-rs` is the zero-PyTorch serving library for the 150M stack. Its modules are the Cactus CQ kernels (`cq.rs`, `cq_encoder.rs`), the pointer-copy generative head (`pcg_decoder.rs`), the vision encoder (`vision_cq.rs`) and the schema call grammar (`call_grammar.rs`); the `abi_*` modules expose them as `rb_cq_*`, `rb_pcg_*`, `rb_vision_*` and `rb_grammar_*`.
 
-```python
-def fresh(ckpt):
-    """Whether a dump exists that belongs to exactly this checkpoint."""
-    meta = describe(ckpt)              # <ckpt>.rs.json or None
-    if not meta:
-        return False
-    st = os.stat(ckpt)
-    return (meta.get("size") == st.st_size
-            and meta.get("mtime_ns") == st.st_mtime_ns
-            and not meta.get("index")
-            and os.path.exists(weights_for(ckpt)))
-```
-
-`scripts/bootstrap.sh` builds `organ-rs` and `decoder-rs` and re-dumps decoder weights from the downloaded intent arm every run; `core-rs` is built separately for the fastpath. That is what keeps the freshness check meaningful. The loaded stepper is keyed by checkpoint identity inside the process, so a promotion or rollback cannot leave the old checkpoint's stepper serving under the new checkpoint's name.
+Three Python runtimes load it with ctypes: `organ/cq_core_backend.py` (the ModernBERT CQ encoder), `organ/pointer_copy_runtime.py` (the 5th head) and `organ/vision_cq_runtime.py` (vision). `model/call_grammar_rust.py` loads the grammar entry points. Each locates `decoder-rs/target/{release,debug}/librebar_decoder.so` unless `REBAR_DECODER_SO` names another path. The library carries no weights: an `RBCQ1` / `RBCQPCG1` file is loaded per model, and a missing or mismatched file fails loudly instead of falling back to a smaller model.
 
 ## Environment switches
 
@@ -201,9 +188,6 @@ def fresh(ckpt):
 | `REBAR_ORGAN_RS` | On by default when the `rebar-organ` binary exists; `0`/`false`/`no` opts out (ingest then refuses: there is no Python index) and `1`/`true`/`yes` forces it on. Setting `REBAR_ORGAN_RS_ARCHIVE` alone also enables it while the switch is unset. |
 | `REBAR_ORGAN_RS_BIN` | Path to the `rebar-organ` binary; default is the repo build output. |
 | `REBAR_ORGAN_RS_ARCHIVE` | Archive root; default `~/.local/share/rebar/organ`. Setting it enables the organ even without `REBAR_ORGAN_RS`. |
-| `REBAR_DECODER_RS_LIB` | Path to `librebar_decoder.so`. |
-| `REBAR_DECODER_BACKEND` | `rust` pins the port; `torch` pins the offline reference and is refused in a serving process. Unset serves Rust and, offline, auto-selects by dump freshness and checkpoint features (see [The decoder](decoder.md)). |
-| `REBAR_TORCH_PARITY` | `1` lets torch serve in a process with `REBAR_DECODER=1`, for an offline parity run only. |
 | `REBAR_FASTPATH` | `0` disables all `core-rs` kernels (routing and span candidates fall back to Python). |
 | `REBAR_FASTPATH_LIB` | Explicit path to `librebar_core.so`. |
 | `REBAR_ROUTE_DEBUG` | Re-raise Rust route-core load failures instead of degrading silently; a development switch. |
@@ -220,7 +204,6 @@ The generated [environment reference](../reference/env.md) is the full catalogue
 | Search worker thread fails | That worker's shards are lost for that query; the merge proceeds with the rest. Degraded recall, no hang. |
 | `core-rs` library unloadable | Python reference scoring serves, unless `REBAR_ROUTE_DEBUG` is set, which raises. |
 | Decoder dump stale or foreign | `fresh()` is false; torch serves. No approximate stepper ever runs. |
-| Decoder dump forced (`REBAR_DECODER_BACKEND=rust`) with no dump | Offline the Rust load fails and `backend()` may select the reference; in serving the turn raises a named error instead, because torch is not a serving fallback. Forcing is a comparison tool, not a guarantee. |
 
 ## Versioning
 
@@ -262,12 +245,12 @@ decoder.decode(text)
 
 ## Bootstrap, step by step
 
-`scripts/bootstrap.sh` is the reproducible path from a bare checkout and stops at the first failure: check Python 3.10+, create `.venv`, install CPU torch (the large download, about 812 MB), install `rebartools` from the `rebar-mcp` repo, download the published intent arm (`rebar-intent-v3d.pt`, release v0.1.0) into `models/` and verify its pinned sha256 (`fe88fad2339a96f7...2494fb`), build `organ-rs` and `decoder-rs` with cargo when present, dump decoder weights for the Rust backend (failure here only warns: the torch backend serves), and run the demo (a typo'd request repaired into a command). Re-running skips completed steps; `--force` redoes everything. Nothing installs system-wide.
+`scripts/bootstrap.sh` is the reproducible path from a bare checkout and stops at the first failure: check Python 3.10+, create `.venv`, install CPU torch (training and the offline reference only), install `rebartools` from the `rebar-mcp` repo, and build `organ-rs` and `decoder-rs` with cargo when present. Re-running skips completed steps; `--force` redoes everything. Nothing installs system-wide.
 
 Two consequences worth internalizing:
 
 - The `core-rs` library is **not** built by bootstrap. Without it (and without `REBAR_FASTPATH_LIB` pointing at a manual build), routing and span candidates use their Python reference implementations; behaviour is identical, latency is not.
-- The weight dump is regenerated from the downloaded arm on every bootstrap run (unless skipped with the completed-step logic), which is what keeps the `(size, mtime_ns)` freshness identity honest. Hand-copying a dump across checkpoints never passes `fresh()`.
+- `decoder-rs` is built but carries no weights: the exported `RBCQ1` / `RBCQPCG1` files are loaded per model at run time.
 
 ## Archive configuration file
 
@@ -331,7 +314,7 @@ Errors inside a daemon reply (`{"error": ...}`) raise in `_call` and are convert
 | `rb_route_core` | six input groups (keyword ids, slip pairs with u32/f32 weights, gram hashes, token ids) | score arrays (`f32*`, `u8*` flags), slip u32 arrays, matched-string buffers, u64 digests |
 | `rb_free_u8` / `rb_free_f32` / `rb_free_u32` | pointer + count | `None` |
 
-Return convention is `c_int` status everywhere (`1` means the call produced results the Python side may consume, following the loaders' checks); buffers cross as raw pointers with sizes, and the matching `rb_free_*` is the only correct way to release them. The decoder library follows the same conventions through `organ/decoder_rs.py` (`RustDecoder.step`, `Stepper.byte/chunk/position`, `close()` plus `__del__` safety).
+Return convention is `c_int` status everywhere (`1` means the call produced results the Python side may consume, following the loaders' checks); buffers cross as raw pointers with sizes, and the matching `rb_free_*` is the only correct way to release them. The decoder library follows the same conventions through the ctypes runtimes (`organ/cq_core_backend.py`, `organ/pointer_copy_runtime.py`, `organ/vision_cq_runtime.py`, `model/call_grammar_rust.py`).
 
 ## CLI fallback command shapes
 
@@ -358,51 +341,3 @@ cargo build --release --manifest-path core-rs/Cargo.toml
 ```
 
 Without the library, routing and span enumeration use the Python reference implementations. Behaviour is parity-tested to match; only latency differs, which is exactly the trade the tier ladder in [Inference tiers](tiers.md) prices.
-## Decoder Rust API (`organ/decoder_rs.py`)
-
-| Symbol | Shape |
-|---|---|
-| `weights_for(ckpt)` / `sidecar_for(ckpt)` | `ckpt + ".rs.bin"` / `ckpt + ".rs.json"`. |
-| `describe(ckpt)` | Parsed sidecar dict, or `None` when missing/unreadable. |
-| `fresh(ckpt)` | Sidecar `(size, mtime_ns)` equals a fresh `stat` of the checkpoint, sidecar has no `index` key, weights file exists. |
-| `load(ckpt, lib=None)` | Loads `REBAR_DECODER_RS_LIB` when `lib` is not given; returns a `RustDecoder` or falsy on failure. |
-| `RustDecoder(lib_path, weights_path)` | `reset()`, `position()`, `step(tokens)`, `close()` (plus `__del__` safety). |
-| `Stepper(decoder)` | `chunk(tokens)`, `byte(token)`, `position()`; the serving-side cursor over a loaded decoder. |
-
-`describe` returning `None` on any read failure is the load-bearing choice: a corrupt sidecar degrades to torch, never to a partially trusted dump.
-
-## Daemon loop, exactly
-
-`serve(root)` opens the archive once (`Archive::create(root)`, which writes `archive.cfg`/manifest only when absent, then opens), locks stdin/stdout, and loops: read a line, break on EOF (`n == 0`), skip blank lines, parse JSON (parse errors become `{"error": ...}` responses on the same line protocol, not process death), dispatch, write the response plus newline, flush. There is no framing beyond the newline and no pipelining contract beyond the adapter's lock; a second writer would corrupt the stream, which is why the adapter serializes and why exactly one daemon should own an archive at a time.
-
-`Archive::open` (via create) reads `shards=<n>` from `archive.cfg`, parses `manifest.tsv`, and validates: every `documents/<id>.v<n>.bin` must match its manifest length (hard error naming the file and both sizes), the manifest fingerprint covers the doc set, and sidecars from the pre-vocabulary format force a full rebuild (`force_rebuild_all`: stale sidecars without their vocabulary cannot be trusted). Surviving sidecars parse in parallel across shards; missing ones rebuild serially by streaming that shard's documents. Deleting `index/` is therefore a safe repair, and copying an archive directory needs no registration step.
-## Shard persistence, atomically
-
-`save_shard(si)` composes the new sidecar bytes with both fingerprints (manifest fingerprint and the shard's document-set fingerprint), writes them to `shard-<nn>.tmp` in the index directory, and renames over `shard-<nn>.bin`. The vocabulary sidecar (`vocab.bin`) is rewritten only when its length changed since the last save (tracked by an atomic counter), so routine shard saves do not rewrite the global term table. `persist_shard` is the deferral valve: under `defer_save` (set by the daemon `ingest` op for a whole path list) the shard is marked dirty instead of written, and `flush()` drains exactly the dirty set, saving each once. Outside a deferred batch, a finished shard persists immediately. A crash between the tmp write and the rename leaves the previous sidecar intact and the tmp file orphaned, which the next save overwrites; a crash after rename leaves a sidecar whose fingerprints the open path validates before trusting.
-## The daemon's hand-rolled JSON
-
-The serve loop parses requests with a small self-contained JSON parser (`Json` enum: Null, Bool, Num(f64), Str, Arr, Obj as an order-preserving vector of pairs), because the organ binary deliberately carries no serde dependency for one JSON object per line. `get(key)` returns the **first** matching pair, so duplicate keys resolve to the earliest value; numbers parse as `f64` and narrow through `as_usize`/`as_u32` accessors at each field. Responses are formatted by hand (`format!` templates per op), which is why field order in daemon replies is stable enough to document exactly (see the hits and package shapes in [Organ retrieval](organ-retrieval.md) and [Context package](context-package.md)). Malformed input lines return `{"error": ...}` on the same stream instead of killing the daemon; the adapter treats any `error` reply as daemon failure and falls back to the CLI, so a poisoned request costs one fallback, not the process.
-## Load-path conventions (decoder side)
-
-`decoder_rs.load(ckpt, lib=None)` resolves the library in this order: explicit `lib` argument, then `REBAR_DECODER_RS_LIB`, then the conventional build output `decoder-rs/target/release/librebar_decoder.so` relative to the repository root (derived from the `organ/` package location). It returns `None` when the library file is missing **or** the dump is not `fresh()` for that checkpoint, and construction failures (`OSError`, `RuntimeError` from `RustDecoder(lib, weights_for(ckpt))`) also return `None`. Offline that means the torch reference serves. In a serving process it does not: `organ/decoder.py:_rust_refusal()` names the reason ("no fresh Rust dump", "decoder-rs refused the load", a missing feature bit) and the turn raises instead of importing torch; only `REBAR_TORCH_PARITY=1` re-enables the reference.
-
-`Stepper` is the serving cursor over a loaded `RustDecoder`: `chunk(tokens)` prefills a token run, `byte(token)` advances one byte, `position()` reports the cursor. `close()` releases the library handle; `__del__` is the safety net, not the contract (long-lived processes should close explicitly on checkpoint promotion).
-
-## The hand-rolled JSON parser's limits
-
-The daemon's `Json` type (`organ-rs/src/main.rs`) is deliberately small: numbers are `f64` (large integers above 2^53 lose precision if ever sent; byte ranges in this protocol stay far below that), objects preserve pair order with first-match lookup, and there is no streaming or depth-bounded generic value beyond the enum itself. Responses are built with `format!` templates per op, so reply field order is part of the wire contract and is documented per op in [daemon operations](#operations). The Python adapter is the only intended client; a second writer on the same daemon pipe would interleave lines and corrupt replies, which is why the adapter serializes with a lock and exactly one daemon should own an archive.
-## CLI-only mode (no daemon)
-
-The daemon is an optimization, not a requirement. Every adapter operation has a one-shot CLI equivalent, and the adapter's fallback table is the contract:
-
-| Operation | CLI equivalent |
-|---|---|
-| `search` | `rebar-organ search <archive> <query> --k <k> --json [--doc <id>]...` |
-| `ingest` | `rebar-organ ingest <archive> <path>...` (after `ensure()` runs `init` when the manifest is absent) |
-| `py_stems` | `rebar-organ py-stems <archive>` |
-| `find_definition` | `rebar-organ find-definition <archive> <name>` |
-
-CLI-only mode costs one process spawn plus archive open (sidecar validation, shard loads) per call, which is why it is the fallback and the scripting interface, not the serving path. Benches and one-off scripts should prefer the CLI for reproducibility (no daemon state to reason about); services should prefer the daemon and treat CLI fallbacks in logs as a defect worth investigating, since a healthy daemon never falls back.
-## Archive create vs open
-
-`Archive::create(root)` is the only writer of initial state: it writes `archive.cfg` (`shards=<n>`, floored at 1) when the file is absent, creates an empty `manifest.tsv` when absent, and then delegates to `open`. `open` reads the shard count back from `archive.cfg` (a missing or unparsable line falls back through the same parser), parses the manifest, and validates document sizes against it. Re-running `init` on an existing archive is therefore a no-op for configuration: the existing shard count stands, and ingest continues into the same layout. Changing shard count means a new archive root and a re-ingest, because shard assignment is `fnv(doc_id) % nshards` and every sidecar is per-shard.

@@ -30,9 +30,9 @@ PRODUCTION = ("core_py", "organ", "model")
 # benchmark's fixtures part of the product.
 BENCH_MODULES = {
     "bfcl_run", "snips_run", "longmemeval_run", "qa_bench", "agent_bench",
-    "answer_paraphrase_bench", "personal_memory_bench", "args_battery",
-    "pair_battery", "tool_eval", "enterprise_bench", "ablation_run",
-    "bench", "bench_metrics", "extract_data",
+    "personal_memory_bench", "args_battery",
+    "tool_eval", "enterprise_bench", "ablation_run",
+    "bench", "bench_metrics",
 }
 
 # Names that only appear in production code if it was written against a

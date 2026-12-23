@@ -7,10 +7,6 @@ edition = "2021"
 name = "rebar_decoder"
 crate-type = ["cdylib", "rlib"]
 
-[[bin]]
-name = "logits"
-path = "src/bin/logits.rs"
-
 [profile.release]
 opt-level = 3
 lto = true
@@ -20,4 +16,3 @@ codegen-units = 1
 default = []
 
 [dependencies]
-gemm = "0.19.0"
