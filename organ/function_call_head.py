@@ -52,8 +52,24 @@ def _schema_text(name: str, entry: Any) -> str:
             enum = decl.get("enum")
             if isinstance(enum, list) and enum:
                 tag += "[" + "|".join(str(x) for x in enum[:12]) + "]"
+            # The argument's own prose says what it operates on ("city",
+            # "ISO-8601 date"), which is exactly the wording a request
+            # reuses.  Kept short: the tag and the name are the strong part.
+            pdesc = str(decl.get("description") or "").strip()
+            if pdesc:
+                tag += " " + pdesc[:120]
             parts.append(tag)
     return " | ".join(parts)[:2000]
+
+
+def _cosine(a: np.ndarray, b: np.ndarray) -> float:
+    """Cosine similarity, 0.0 for a zero vector or a non-finite result."""
+    na = float(np.linalg.norm(a))
+    nb = float(np.linalg.norm(b))
+    if na <= 0.0 or nb <= 0.0:
+        return 0.0
+    value = float(np.dot(a, b) / (na * nb))
+    return value if math.isfinite(value) else 0.0
 
 
 class SchemaFunctionCallHead:
@@ -113,20 +129,48 @@ class SchemaFunctionCallHead:
         specs: Dict[str, Any],
         top_k: Optional[int] = None,
     ) -> List[Tuple[str, float]]:
+        """Every offered tool, best first, with a finite score.
+
+        The CQ tool router is the evidence when it is available; when the
+        backend or the model is missing the ranking degrades to the
+        field-weighted lexical shortlist instead of returning nothing.  An
+        empty answer used to switch the whole shortlist off in callers that
+        fall back to the full catalogue, so "no model" silently meant "no
+        ranking at all".  Only an empty catalogue returns [].
+        """
         if not specs:
             return []
+        scored: List[Tuple[float, str]] = []
         try:
             q = self.embed_query(query)
-            scored = []
-            for name, entry in specs.items():
-                t = self.embed_tool(name, entry)
-                scored.append((float(np.dot(q, t)), name))
-            scored.sort(reverse=True)
-            if top_k is not None:
-                scored = scored[: max(0, int(top_k))]
-            return [(name, score) for score, name in scored]
+            scored = [(_cosine(q, self.embed_tool(name, entry)), str(name))
+                      for name, entry in specs.items()]
         except Exception:
-            return []
+            scored = []
+        if not scored or max(score for score, _name in scored) <= 0.0:
+            scored = self._lexical_ranking(query, specs)
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        if top_k is not None:
+            scored = scored[: max(0, int(top_k))]
+        return [(name, score) for score, name in scored]
+
+    @staticmethod
+    def _lexical_ranking(
+        query: str, specs: Dict[str, Any]
+    ) -> List[Tuple[float, str]]:
+        """The model-free fallback: the schema surface's field evidence."""
+        from core_py.schema_surface import bounded_shortlist
+
+        docs = []
+        doc_names: Dict[str, str] = {}
+        for key, entry in specs.items():
+            doc = _spec_dict(entry)
+            doc_names[str(key)] = str(doc.get("name") or key)
+            docs.append(doc)
+        short = bounded_shortlist(query, docs, k=len(docs), expand_to=len(docs))
+        scores = short.get("scores") or {}
+        return [(float(scores.get(doc_names[str(key)], 0.0)), str(key))
+                for key in specs]
 
     def shortlist(
         self,
