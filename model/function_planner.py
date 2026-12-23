@@ -305,18 +305,12 @@ def encode_planner_example(
 # Value location in the query (training targets) and coercion (inference).
 # ---------------------------------------------------------------------------
 
-_WORD_NUMBERS = {
-    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
-    "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
-    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
-    "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
-    "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100,
-    "thousand": 1000,
-}
 _BOOL_WORDS = {
     "true": True, "yes": True, "y": True, "on": True, "enabled": True,
+    "of course": True, "definitely": True, "absolutely": True, "sure": True,
+    "correct": True, "affirmative": True, "include": True,
     "false": False, "no": False, "n": False, "off": False, "disabled": False,
+    "nope": False, "negative": False, "incorrect": False, "exclude": False,
 }
 
 
@@ -407,25 +401,195 @@ def char_span_to_tokens(
     return first, last
 
 
+_UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+          "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+          "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
+          "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
+          "nineteen": 19}
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+         "seventy": 70, "eighty": 80, "ninety": 90}
+_MAGNITUDE_WORDS = {"thousand": 1e3, "million": 1e6, "billion": 1e9,
+                    "trillion": 1e12}
+
+
+def _words_to_number(text: str) -> float | None:
+    """Parse additive/multiplicative number words ("two hundred fifty" = 250)."""
+    tokens = re.findall(r"[a-z]+|-?\d+(?:\.\d+)?", text.lower())
+    total = current = 0.0
+    seen = False
+    for token in tokens:
+        if token in _UNITS:
+            current += _UNITS[token]
+            seen = True
+        elif token in _TENS:
+            current += _TENS[token]
+            seen = True
+        elif token == "hundred":
+            current = (current or 1.0) * 100
+            seen = True
+        elif token in _MAGNITUDE_WORDS:
+            total += (current or 1.0) * _MAGNITUDE_WORDS[token]
+            current = 0.0
+            seen = True
+        elif token == "half":
+            current += 0.5
+            seen = True
+        elif token == "quarter":
+            current += 0.25
+            seen = True
+        elif token == "dozen":
+            current += 12
+            seen = True
+        elif token == "and":
+            continue
+        elif re.fullmatch(r"-?\d+(?:\.\d+)?", token):
+            current += float(token)
+            seen = True
+        elif seen:
+            break
+    return (total + current) if seen else None
+
+
 def _first_number(text: str) -> float | None:
-    match = re.search(r"-?\d+(?:[.,]\d+)?", text.replace(",", ""))
+    norm = re.sub(r",(?=\d{3}(?!\d))", "", text)
+    match = re.search(r"-?\d+(?:\.\d+)?", norm)
     if match:
+        value = float(match.group(0))
+        tail = norm[match.end():match.end() + 16].lower()
+        for word, mult in _MAGNITUDE_WORDS.items():
+            if re.match(r"\s*" + word + r"\b", tail):
+                value *= mult
+                break
+        return value
+    return _words_to_number(norm)
+
+
+_MONTHS = {
+    "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3, "mar": 3,
+    "april": 4, "apr": 4, "may": 5, "june": 6, "jun": 6, "july": 7, "jul": 7,
+    "august": 8, "aug": 8, "september": 9, "sep": 9, "sept": 9,
+    "october": 10, "oct": 10, "november": 11, "nov": 11, "december": 12,
+    "dec": 12,
+}
+
+
+def parse_date_span(text: str) -> tuple[int, int, int] | None:
+    """Year, month, day from an unambiguous date mention, else None."""
+    m = re.search(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", text)
+    if m:
+        return int(m.group(1)), int(m.group(2)), int(m.group(3))
+    m = re.search(
+        r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b", text)
+    if m and m.group(1).lower() in _MONTHS:
+        return int(m.group(3)), _MONTHS[m.group(1).lower()], int(m.group(2))
+    m = re.search(
+        r"\b(\d{1,2})(?:st|nd|rd|th)?(?:\s+of)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b",
+        text)
+    if m and m.group(2).lower() in _MONTHS:
+        return int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1))
+    return None
+
+
+def reference_date(context: str):
+    """The date a request anchors relative expressions to ("Today is ...")."""
+    import datetime as _dt
+
+    if not context:
+        return None
+    m = re.search(r"today is[^.\n]*?(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})",
+                  context, re.IGNORECASE)
+    if m and m.group(2).lower() in _MONTHS:
         try:
-            return float(match.group(0))
+            return _dt.date(int(m.group(3)), _MONTHS[m.group(2).lower()],
+                            int(m.group(1)))
         except ValueError:
             return None
-    low = text.lower()
-    total = 0
-    seen = False
-    for word in re.findall(r"[a-z]+", low):
-        if word in _WORD_NUMBERS:
-            total += _WORD_NUMBERS[word]
-            seen = True
-    return float(total) if seen else None
+    m = re.search(r"today is[^.\n]*?([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})",
+                  context, re.IGNORECASE)
+    if m and m.group(1).lower() in _MONTHS:
+        try:
+            return _dt.date(int(m.group(3)), _MONTHS[m.group(1).lower()],
+                            int(m.group(2)))
+        except ValueError:
+            return None
+    return None
 
 
-def coerce_value(text: str, decl: Any = None) -> Any:
-    """Deterministic normalisation of a copied span to the declared type."""
+def _last_day(year: int, month: int) -> int:
+    import calendar
+    return calendar.monthrange(year, month)[1]
+
+
+def _add_months(d, months: int):
+    import datetime as _dt
+    month = d.month - 1 + months
+    year = d.year + month // 12
+    month = month % 12 + 1
+    day = min(d.day, _last_day(year, month))
+    return _dt.date(year, month, day)
+
+
+def resolve_relative_date(text: str, ref):
+    """Resolve a relative date expression against ``ref`` (a date), or None."""
+    import datetime as _dt
+
+    if ref is None:
+        return None
+    low = (text or "").lower().strip()
+    weekdays = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
+                "friday": 4, "saturday": 5, "sunday": 6}
+    if re.search(r"\btoday\b", low):
+        return ref
+    if re.search(r"\btomorrow\b", low):
+        return ref + _dt.timedelta(days=1)
+    if re.search(r"\byesterday\b", low):
+        return ref - _dt.timedelta(days=1)
+    m = re.search(r"(\d+)\s+(day|week|month|year)s?\s+(?:from now|later|after|hence)",
+                  low) or re.search(r"in\s+(\d+)\s+(day|week|month|year)s?", low)
+    if m:
+        n = int(m.group(1))
+        unit = m.group(2)
+        if unit == "day":
+            return ref + _dt.timedelta(days=n)
+        if unit == "week":
+            return ref + _dt.timedelta(weeks=n)
+        if unit == "month":
+            return _add_months(ref, n)
+        return _add_months(ref, 12 * n)
+    if re.search(r"\b(last|final)\s+day\s+of\s+(next|this|the)\s+month\b", low) \
+            or re.search(r"\bend\s+of\s+(next|this)\s+month\b", low):
+        months = 1 if "next" in low else 0
+        target = _add_months(ref.replace(day=1), months)
+        return target.replace(day=_last_day(target.year, target.month))
+    if re.search(r"\bfirst\s+day\s+of\s+(next|this)\s+month\b", low):
+        target = _add_months(ref.replace(day=1), 1 if "next" in low else 0)
+        return target
+    if re.search(r"\bnext\s+week\b", low):
+        return ref + _dt.timedelta(weeks=1)
+    m = re.search(r"\bnext\s+(%s)\b" % "|".join(weekdays), low)
+    if m:
+        target = weekdays[m.group(1)]
+        delta = (target - ref.weekday()) % 7 or 7
+        return ref + _dt.timedelta(days=delta)
+    m = re.search(r"\b(last|final)\s+day\s+of\s+([A-Za-z]+)\s+(\d{4})", low)
+    if m and m.group(2) in _MONTHS:
+        year, month = int(m.group(3)), _MONTHS[m.group(2)]
+        return _dt.date(year, month, _last_day(year, month))
+    return None
+
+
+def _decl_hint(decl: dict, *words: str) -> bool:
+    text = " ".join(str(decl.get(k) or "") for k in (
+        "description", "format", "title")).lower()
+    return any(w in text for w in words)
+
+
+def coerce_value(text: str, decl: Any = None, context: str | None = None) -> Any:
+    """Deterministic normalisation of a copied span to the declared type.
+
+    ``context`` is the full request text: relative dates ("last day of next
+    month") need the date the request anchors to ("Today is ...").
+    """
     decl = decl if isinstance(decl, dict) else {}
     raw = (text or "").strip().strip("'\"").strip()
     raw = raw.strip(" .,;:")
@@ -433,12 +597,13 @@ def coerce_value(text: str, decl: Any = None) -> Any:
         return None
     enum = decl.get("enum")
     if isinstance(enum, list) and enum:
-        low = raw.lower()
+        low = re.sub(r"[_\-\s]+", " ", raw.lower())
         for item in enum:
-            if str(item).strip().lower() == low:
+            if re.sub(r"[_\-\s]+", " ", str(item).lower()) == low:
                 return item
         for item in enum:
-            if str(item).strip().lower() in low or low in str(item).strip().lower():
+            item_low = re.sub(r"[_\-\s]+", " ", str(item).lower())
+            if item_low in low or low in item_low:
                 return item
         best = max(enum, key=lambda x: difflib.SequenceMatcher(
             None, str(x).lower(), low).ratio())
@@ -452,14 +617,20 @@ def coerce_value(text: str, decl: Any = None) -> Any:
                 return val
         return True if low in ("1", "true") else False if low in ("0", "false") else None
     if fam in ("number", "integer"):
+        if "%" in raw and _decl_hint(
+                decl, "percent", "percentage", "ratio", "fraction", "discount",
+                "rate", "probability", "share"):
+            num = _first_number(raw.rstrip("%"))
+            return None if num is None else num / 100.0
         num = _first_number(raw)
         if num is None:
             return None
         return int(round(num)) if fam == "integer" else num
     if fam == "array":
         items = decl.get("items") if isinstance(decl.get("items"), dict) else {}
-        parts = [p for p in re.split(r"\s*(?:,|;|\band\b)\s*", raw) if p]
-        out = [coerce_value(p, items) for p in parts]
+        body = raw.strip("[]()")
+        parts = [p for p in re.split(r"\s*(?:,|;|\band\b)\s*", body) if p]
+        out = [coerce_value(p, items, context) for p in parts]
         out = [v for v in out if v is not None]
         return out or None
     if fam == "object":
@@ -467,6 +638,15 @@ def coerce_value(text: str, decl: Any = None) -> Any:
             return json.loads(raw)
         except Exception:
             return None
+    if _decl_hint(decl, "date", "day", "deadline", "birthday", "yyyy",
+                  "-mm-"):
+        parsed = parse_date_span(raw)
+        if parsed is None:
+            rel = resolve_relative_date(raw, reference_date(context or ""))
+            if rel is not None:
+                parsed = (rel.year, rel.month, rel.day)
+        if parsed:
+            return "%04d-%02d-%02d" % parsed
     return raw
 
 
@@ -810,7 +990,9 @@ def decode_planner_calls(
                         if tok_e < len(offsets):
                             char_s = offsets[tok_s][0]
                             char_e = offsets[tok_e][1]
-                            value = coerce_value(query_text[char_s:char_e], decl)
+                            value = coerce_value(
+                                query_text[char_s:char_e], decl,
+                                context=query_text)
                     # Value completion when the pointer found nothing usable.
                     if value is None and enum_probs is not None \
                             and ti < len(param_enums) \
