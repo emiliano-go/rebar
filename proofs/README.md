@@ -1,0 +1,96 @@
+# REBAR proofs
+
+Lean 4 formalizations of REBAR's grounding, abstention, and cost-model
+invariants. The files are self-contained (`Init` only, no Mathlib) and contain no
+`sorry` or `axiom`.
+
+## Three assurance levels
+
+Keep these levels separate when reading any claim in this directory.
+
+| Level | What it means | What this directory establishes |
+| --- | --- | --- |
+| 1. Formal definitions and mathematical correctness | The definitions are precise and the lemmas about them are machine-checked. | Established for the modelled definitions, in all three files. |
+| 2. Abstract pipeline correctness | An end-to-end theorem about a Lean model of the pipeline. | Established by `RebarZeroHallucination.rebar_pipeline_grounded`, relative to `IsGroundedOutput`. |
+| 3. Deployed implementation correspondence | The running Python/C++/Rust system refines the Lean model. | **Not established.** Only differential tests connect some gates to Python. |
+
+**The Lean proofs do not establish production correspondence.** They prove
+properties of an abstract model. A theorem about `runRebarPipeline` says nothing
+directly about `core_py/`, `organ/`, `model/`, or the Rust crates until a
+refinement or correspondence argument connects the model to that code. The
+differential tests in `tests/test_vgd_differential.py` are an executable bridge
+for a few gates, not a proof of refinement.
+
+## Files
+
+| File | Contents |
+| --- | --- |
+| `RebarCqPerformance.lean` | CQ bit-packing arithmetic, Hadamard operation counts, attention-pair counts, and the dependent copy-span grounding verifier. These are analytical cost-model theorems, not measured hardware performance. |
+| `RebarVgdOracle.lean` | Executable oracle and proofs for the write-mutation policy, NLI polarity/year override, and the exact numeric whitelist. Supports batch differential queries with `lean --run ... --batch`. |
+| `RebarZeroHallucination.lean` | Five-head pipeline model: reranking, extractive spans, NLI gate, tool routing, pointer-copy mixing, numeric trie and evidence provenance, symbolic aggregation, and the end-to-end grounding theorem. |
+
+## What is proved
+
+- Symbolic aggregation uses a formal evaluator (`evalAgg`); an accepted
+  aggregation must report exactly `evalAgg op operands`. The result is therefore
+  determined by the operands (`evalAgg_determines`), and the old loophole (an
+  attested operand `2` reported as `999`) is rejected
+  (`bogus_aggregation_not_grounded`).
+- Numeric attestations carry archive provenance (`NumericProvenance`): allowed
+  sequences are span tokens, and every accepted sequence originates from a
+  document identity with offsets inside that document
+  (`accepted_tokens_originate_from_archive_text`). There is no independent
+  attested-number list.
+- The NLI gate rejects polarity contradictions in both directions, requires the
+  same contextual identity before treating two numbers as conflicting, and
+  applies the year check to affirmative queries only, matching
+  `RebarVgdOracle.decideVerify`.
+- Tool routing requires the same authorization and confirmation conditions as
+  `RebarVgdOracle.decideWrite` before executing a mutation
+  (`routeTool_mutation_authorized`).
+- `runRebarPipeline` composes all five heads, and every accepted output satisfies
+  `IsGroundedOutput` (`rebar_pipeline_grounded`). Pointer-copy acceptance is tied
+  to the probability-conservation constraint, and Head 4 is wired through the
+  tool-routing mode.
+
+## What is not proved
+
+- `NliSoundnessContract` is an assumption, not a theorem. Lean proves that
+  acceptance plus the contract yields semantic entailment; it cannot prove that
+  the neural NLI head's Boolean is sound for real entailment.
+- `IsGroundedOutput` is a predicate. Proving an output satisfies it does not
+  prove the predicate captures every possible hallucination.
+- Numeric provenance assumes each span's offsets and its token list describe the
+  same archived text. The tokenizer and the span extractor are a specification
+  (`scanNumbers`, `extractSpan`), not the deployed implementations.
+- The CQ performance results are consequences of the cost models in that file.
+  They say nothing measured about real kernels, latency, bandwidth, or
+  quantization error.
+- No refinement proof connects any Lean model to the deployed code.
+
+## Verifying
+
+Lean 4 (tested with 4.37.1) from an `elan` installation:
+
+```bash
+lean proofs/RebarCqPerformance.lean
+lean proofs/RebarVgdOracle.lean
+lean proofs/RebarZeroHallucination.lean
+```
+
+If `lean` is not on `PATH`, use the elan binary directly, for
+example `~/.elan/bin/lean proofs/RebarVgdOracle.lean`.
+
+Batch oracle queries:
+
+```bash
+printf 'WRITE\ttrue\ttrue\ttrue\ttrue\nNUM\t12|34\t1234\n' |
+  lean --run proofs/RebarVgdOracle.lean --batch
+```
+
+Differential tests (need the repository virtualenv, `torch`, and for the CQ
+kernel test a built `decoder-rs` library):
+
+```bash
+.venv/bin/python -m pytest tests/test_vgd_differential.py
+```

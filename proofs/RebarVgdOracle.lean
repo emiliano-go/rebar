@@ -9,8 +9,11 @@ deterministic safety & grounding gates:
    mutation confirmation/permission gating.
 2. **NLI / Negation / Year Contradiction Gate (`decideVerify`)**
    Models `organ/non_generative_pipeline.py` (`verify_nli_deterministic_override`).
-3. **Contiguous Numeric Trie Gate (`checkNumAllowed`)**
-   Models `model/pointer_copy_gen_head.py` (`AllowedNumTrie`).
+3. **Exact Numeric Whitelist Gate (`checkNumAllowedExact`)**
+   Models the acceptance test of `model/pointer_copy_gen_head.py`
+   (`AllowedNumTrie`): a completed numeric string is allowed exactly when it is
+   one of the attested source numbers. This is exact whitelist membership, not a
+   prefix-trie implementation; contiguous-token extraction happens before it.
 
 Pure `Init`-only Lean 4: zero `sorry`, zero `axiom`, zero external dependencies.
 Compiles cleanly with `lean proofs/RebarVgdOracle.lean` and executes batch
@@ -164,22 +167,26 @@ theorem decideVerify_year_mismatch_never_entails
   decide
 
 
-/-! ## 3. Contiguous Numeric Trie Gate -/
+/-! ## 3. Exact Numeric Whitelist Gate -/
 
-/-- Exact membership check for attested numeric strings. -/
-def checkNumAllowed (attested : List String) (generated : String) : Bool :=
+/-- Exact membership check for attested numeric strings. This is the whitelist
+    acceptance test, deliberately not a prefix trie: the trie's job is to keep
+    generated digits on a valid prefix, while this gate decides whether the
+    completed number is one of the attested numbers. -/
+def checkNumAllowedExact (attested : List String) (generated : String) : Bool :=
   match attested with
   | [] => false
-  | x :: xs => if x == generated then true else checkNumAllowed xs generated
+  | x :: xs => if x == generated then true else checkNumAllowedExact xs generated
 
-/-- `checkNumAllowed` returns `true` iff `generated` is an exact member of `attested`. -/
-theorem checkNumAllowed_iff_mem (attested : List String) (generated : String) :
-    checkNumAllowed attested generated = true ↔ generated ∈ attested := by
+/-- `checkNumAllowedExact` returns `true` iff `generated` is an exact member of
+    `attested`. -/
+theorem checkNumAllowedExact_iff_mem (attested : List String) (generated : String) :
+    checkNumAllowedExact attested generated = true ↔ generated ∈ attested := by
   induction attested with
   | nil =>
-    simp [checkNumAllowed]
+    simp [checkNumAllowedExact]
   | cons x xs ih =>
-    simp only [checkNumAllowed, List.mem_cons]
+    simp only [checkNumAllowedExact, List.mem_cons]
     by_cases h : x = generated
     · subst h
       simp
@@ -189,19 +196,19 @@ theorem checkNumAllowed_iff_mem (attested : List String) (generated : String) :
 
 /-- Non-attested strings (such as concatenated fake numbers like `"12" ++ "34" = "1234"`)
     are strictly rejected. -/
-theorem checkNumAllowed_rejects_unattested
+theorem checkNumAllowedExact_rejects_unattested
     (attested : List String) (generated : String) (h : generated ∉ attested) :
-    checkNumAllowed attested generated = false := by
-  cases hres : checkNumAllowed attested generated with
+    checkNumAllowedExact attested generated = false := by
+  cases hres : checkNumAllowedExact attested generated with
   | false => rfl
   | true =>
-    have hmem : generated ∈ attested := (checkNumAllowed_iff_mem attested generated).mp hres
+    have hmem : generated ∈ attested := (checkNumAllowedExact_iff_mem attested generated).mp hres
     exact False.elim (h hmem)
 
-theorem checkNumAllowed_no_concat_hallucination
+theorem checkNumAllowedExact_no_concat_hallucination
     (attested : List String) (a b : String) (h : (a ++ b) ∉ attested) :
-    checkNumAllowed attested (a ++ b) = false :=
-  checkNumAllowed_rejects_unattested attested (a ++ b) h
+    checkNumAllowedExact attested (a ++ b) = false :=
+  checkNumAllowedExact_rejects_unattested attested (a ++ b) h
 
 
 /-! ## 4. CLI / Batch Differential Oracle Runner -/
@@ -227,7 +234,7 @@ def evalLine (line : String) : String :=
       let attested :=
         if attestedCsv.isEmpty then []
         else attestedCsv.splitOn "|"
-      if checkNumAllowed attested generated then "true" else "false"
+      if checkNumAllowedExact attested generated then "true" else "false"
     | _ => "ERROR:invalid_query"
 
 end RebarVgdOracle
