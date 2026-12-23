@@ -84,6 +84,9 @@ def detection():
         "My kitchen is a mess again. Any tips for keeping it clean?",
         "How many days did I spend driving?",
         "Do I go to the gym more often than before?",
+        "What did Caroline research?",
+        "When did Melanie go camping in July?",
+        "What is Caroline's identity?",
     ]
     no = [
         "add milk to my shopping list",

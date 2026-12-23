@@ -15,12 +15,12 @@ except ImportError:  # loaded flat (script/test path inserts the package dir)
     import ledger as LED
 try:
     from .episodic_temporal import WHOLE_ARCHIVE_MAX_BYTES, _all_turns, _days_between, _dur_text, _duration_answer, _interval, _latest_value, _list_item_answer, _needs_full_evidence, _order_events, _ordinal_pick, _preference_summary, _state_question, _table_lookup, _turn_mention_date  # noqa: F401
-    from .episodic_extract import _DUR_Q, _alternatives, _duration_anchors, _extract, _in_window, _plausible, _ranked_sentences, _stated_start, _sum_money, _target_window, _temporal_choice  # noqa: F401
+    from .episodic_extract import _DUR_Q, _absolute_date, _alternatives, _duration_anchors, _extract, _in_window, _plausible, _ranked_sentences, _stated_start, _sum_money, _target_window, _temporal_choice  # noqa: F401
     from .episodic_scoring import _NOW_CUES, _PAST_CUES, _STOP, _STRICT_WANTS, _fits, _qterms, _qtype, _speaker_target, _stem_seq, _turns, _want  # noqa: F401
     from .episodic_turns import _date_key, _sections_of  # noqa: F401
 except ImportError:  # loaded flat (script/test path)
     from episodic_temporal import WHOLE_ARCHIVE_MAX_BYTES, _all_turns, _days_between, _dur_text, _duration_answer, _interval, _latest_value, _list_item_answer, _needs_full_evidence, _order_events, _ordinal_pick, _preference_summary, _state_question, _table_lookup, _turn_mention_date  # noqa: F401
-    from episodic_extract import _DUR_Q, _alternatives, _duration_anchors, _extract, _in_window, _plausible, _ranked_sentences, _stated_start, _sum_money, _target_window, _temporal_choice  # noqa: F401
+    from episodic_extract import _DUR_Q, _absolute_date, _alternatives, _duration_anchors, _extract, _in_window, _plausible, _ranked_sentences, _stated_start, _sum_money, _target_window, _temporal_choice  # noqa: F401
     from episodic_scoring import _NOW_CUES, _PAST_CUES, _STOP, _STRICT_WANTS, _fits, _qterms, _qtype, _speaker_target, _stem_seq, _turns, _want  # noqa: F401
     from episodic_turns import _date_key, _sections_of  # noqa: F401
 
@@ -766,6 +766,9 @@ def _answer_from_turns(q, turns, terms, ctx=None, whole=None):
             return ("answer", best[1], (best[2], best[3].get("file") or ""))
     return ("abstain", "no answer-shaped phrase in the retrieved turns", None)
 
+_WEEKDAY_ASK = re.compile(r"\b(?:day of the week|what day|which day)\b", re.I)
+
+
 def _best_candidate(scored, q, qtype, terms, limit=12):
     """The best-supported answer value among the top windows.
 
@@ -784,6 +787,10 @@ def _best_candidate(scored, q, qtype, terms, limit=12):
         v = _extract(window, q, qtype, terms)
         if not _plausible(v, qtype, q, terms):
             continue
+        if _want(q) == "date" and not _WEEKDAY_ASK.search(q or ""):
+            # the turn is dated, so a relative date is resolvable: answer
+            # with the day, not with the word "yesterday"
+            v = _absolute_date(v, window, turn)
         cands.append((rank, sc, v, window, turn))
     # support: a value several turns agree on is better evidence than a
     # one-off phrase, and agreement across turns (not repeated sentences in
