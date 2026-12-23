@@ -26,6 +26,7 @@ from model.function_planner import (  # noqa: E402
     FunctionPlannerConfig,
     FunctionPlannerHead,
     decode_planner_calls,
+    load_head_state,
 )
 from training.function_planner_data import (  # noqa: E402
     FunctionPlannerDataset,
@@ -52,14 +53,15 @@ def load_head(path: str, device: torch.device) -> FunctionPlannerHead:
     if not any(k.startswith("span_emb.") for k in state):
         cfg.max_spans = 1
     head = FunctionPlannerHead(cfg).to(device)
-    missing, _unexpected = head.load_state_dict(state, strict=False)
-    if missing:
-        print("partial checkpoint: %d missing keys" % len(missing), flush=True)
+    missing, _unexpected, dropped = load_head_state(head, state)
+    if missing or dropped:
+        print("partial checkpoint: %d missing, %d dropped keys"
+              % (len(missing), len(dropped)), flush=True)
     head.has_value_completion = not any(
         k.startswith(("enum_head", "bool_head")) for k in missing)
     head.has_span_gate = not any(k.startswith("span_gate") for k in missing)
     head.has_action_decode = not any(
-        k.startswith("action_") for k in missing)
+        k.startswith("action_") for k in list(missing) + dropped)
     head.eval()
     return head
 
