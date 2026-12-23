@@ -99,6 +99,7 @@ try:
     from .episodic_extract import _REL_WORD_NUM as _REL_WORD_NUM  # noqa: F401
     from .episodic_extract import _UNIT_Q as _UNIT_Q  # noqa: F401
     from .episodic_extract import _after_focus as _after_focus  # noqa: F401
+    from .episodic_extract import _absolute_date as _absolute_date  # noqa: F401
     from .episodic_extract import _alt_clean as _alt_clean  # noqa: F401
     from .episodic_extract import _alternatives as _alternatives  # noqa: F401
     from .episodic_extract import _amount as _amount  # noqa: F401
@@ -267,6 +268,7 @@ except ImportError:  # loaded flat (script/test path)
     from episodic_extract import _UNIT_Q as _UNIT_Q  # noqa: F401
     from episodic_extract import _after_focus as _after_focus  # noqa: F401
     from episodic_extract import _alt_clean as _alt_clean  # noqa: F401
+    from episodic_extract import _absolute_date as _absolute_date  # noqa: F401
     from episodic_extract import _alternatives as _alternatives  # noqa: F401
     from episodic_extract import _amount as _amount  # noqa: F401
     from episodic_extract import _date_of_mention as _date_of_mention  # noqa: F401
