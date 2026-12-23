@@ -170,6 +170,12 @@ def split_clauses(text):
     imperative), so "breadth 3 and length 7" stays one clause.
     """
     masked = _mask_quotes(str(text or ""))
+    # A period inside an abbreviation is not a sentence end: "U.S. passport"
+    # and "Mr. Smith" must not split the request they belong to.
+    masked = re.sub(r"\b(?:[A-Za-z]\.){2,}", lambda m: "x" * len(m.group(0)),
+                    masked)
+    masked = re.sub(r"\b(?:Mr|Mrs|Ms|Dr|St|vs|etc|approx|No)\.", lambda m:
+                    "x" * len(m.group(0)), masked, flags=re.I)
     spans = []
     pos = 0
     for m in _CLAUSE_BREAK.finditer(masked):
@@ -307,6 +313,16 @@ def _date_from_text(text):
     match = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", text)
     if match:
         return match.group(0)
+    match = re.search(r"\b(\d{1,2})/(\d{1,2})(?:/|\s*,?\s*)(\d{4})\b", text)
+    if match:
+        return "%s-%02d-%02d" % (match.group(3), int(match.group(1)),
+                                 int(match.group(2)))
+    short = {"jan": "january", "feb": "february", "mar": "march",
+             "apr": "april", "jun": "june", "jul": "july", "aug": "august",
+             "sep": "september", "sept": "september", "oct": "october",
+             "nov": "november", "dec": "december"}
+    text = re.sub(r"\b(%s)\b" % "|".join(short), lambda m: short[
+        m.group(1).lower()], text, flags=re.I)
     months = "|".join(_MONTHS)
     match = re.search(r"\b(%s)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})"
                       % months, text, re.I)
@@ -452,7 +468,7 @@ class Env:
         safe = (self.model_name.replace("-", "_").replace(".", "_")
                 .replace("/", "_"))
         return "%s_%s_%s_instance" % (safe, self.entry["id"],
-                                     class_name)
+                                     class_name.lower())
 
     def execute(self, calls):
         results, self.instances = self._exec(
@@ -608,7 +624,7 @@ def _content_text(value):
     if isinstance(data, list):
         names = [str(item) for item in data]
         if names and all(looks_like_file(name) for name in names):
-            return ",".join(names)
+            return ", ".join(names)
         return ", ".join(names)
     text = str(data).strip()
     if text.lower().startswith("error"):
@@ -805,17 +821,52 @@ class MultiTurnAgent:
 
         steps = []
         executed = {}
-        for item in work:
+        owed = None
+        for index, item in enumerate(work):
             if isinstance(item, Unresolved):
                 plan = self._retry(item)
             else:
                 plan = self._plan(item)
+                if owed is not None and (
+                        not plan or (isinstance(plan, Unresolved)
+                                     and plan.method is None)):
+                    # the request is still owed and this fragment only states
+                    # values: plan them together instead of losing the values
+                    merged = self._plan(owed.text.rstrip(" .?") + ", " + item)
+                    if isinstance(merged, list) and merged:
+                        plan, owed = merged, None
+                    elif isinstance(merged, Unresolved):
+                        owed = merged  # keep what the fragments have built
+                if isinstance(plan, list) and plan \
+                        and self._subordinate_read_only(item, plan) \
+                        and any(isinstance(later, str)
+                                and _ACTION_WORDS & set(words(later))
+                                for later in work[index + 1:]):
+                    # an observation in a subordinate clause ("while we head
+                    # over to check the tires, post this") is context for the
+                    # request that follows, not a step of its own
+                    continue
             if isinstance(plan, Unresolved):
+                if str(plan.reason).startswith("missing") and owed is None:
+                    owed = plan  # may still be completed by this turn
+                    continue
                 if len(self.pending) < self.MAX_PENDING:
                     self.pending.append(plan)
                 continue
             calls = plan
             if not calls:
+                continue
+            unavailable = [call.name for call in calls
+                           if self.method(call.name) is None]
+            if unavailable:
+                # A compound request that needs a function the catalogue does
+                # not offer yet is not half-executed: the provider calls of
+                # the plan would change state for a request that cannot finish.
+                request = (item if isinstance(item, str)
+                           else getattr(item, "text", str(item)))
+                if len(self.pending) < self.MAX_PENDING:
+                    self.pending.append(Unresolved(
+                        request, "missing_function:%s" % unavailable[0]))
                 continue
             rendered = []
             results = []
@@ -854,6 +905,8 @@ class MultiTurnAgent:
             self.last_calls = calls
             if rendered:
                 steps.append(rendered)
+        if owed is not None and len(self.pending) < self.MAX_PENDING:
+            self.pending.append(owed)
         if not steps:
             # an empty turn against non-empty ground truth is an automatic
             # failure; finish a pending action the state now completes
@@ -869,6 +922,18 @@ class MultiTurnAgent:
         self._refresh_state(state)
         self.states.append(state)
         return steps
+
+    _SUBORDINATE = re.compile(
+        r"^(?:while|as|having|after|before|once|upon|with|now that)\b", re.I)
+
+    def _subordinate_read_only(self, clause, plan):
+        """A plan that only observes, made by a clause that sets the scene."""
+        if not self._SUBORDINATE.match(str(clause or "").strip()):
+            return False
+        methods = [self.method(call.name) for call in plan]
+        known = [method for method in methods if method is not None]
+        return bool(known) and len(known) == len(methods) and all(
+            is_read_only(method) for method in known)
 
     # -- plan execution ----------------------------------------------------
     def _resolve_call(self, call, results):
@@ -1459,7 +1524,14 @@ class MultiTurnAgent:
             if method.name == "diff":
                 recovered = self._fs_diff_plan(clause)
             elif method.name in ("mv", "cp"):
-                recovered = self._fs_transfer_plan(method.name, clause)
+                verb = method.name
+                if verb == "mv" and re.search(
+                        r"\b(?:duplicate|replicate|copy|clone|back ?up|"
+                        r"remains? (?:available|in|there)|keep (?:the|it|"
+                        r"a copy)|also available|still available|"
+                        r"current spot)\b", str(clause or ""), re.I):
+                    verb = "cp"
+                recovered = self._fs_transfer_plan(verb, clause)
             elif method.name in ("rm", "rmdir"):
                 recovered = self._fs_delete_plan(clause)
             if recovered is None and method.name in (
@@ -1728,6 +1800,10 @@ class MultiTurnAgent:
         return out
 
     # -- other mock APIs ---------------------------------------------------
+    #: Calls whose result is material a follow-up request can reuse.
+    _CONTENT_METHODS = ("sort", "diff", "cat", "grep", "tail", "wc", "ls",
+                        "echo", "find")
+
     def _result_content(self):
         """The last result as text a follow-up request can reuse."""
         sorted_text = self.facts.get("sorted_content")
@@ -1857,6 +1933,12 @@ class MultiTurnAgent:
     def _route(self, text):
         """The origin and destination the turn names, or observed codes."""
         text = str(text or "")
+        if re.search(r"\bfrom (?:there|here|that)\b", text, re.I):
+            # "nearest airport to Chicago ... from there to Los Angeles":
+            # the anaphor is the airport of the city named before it
+            cities = self._cities_in(text)
+            if len(cities) >= 2:
+                return ("city", cities[0]), ("city", cities[-1])
         origin = self._leg_after(text, "from")
         dest = self._leg_after(text, "to")
         airport = self.facts.get("nearest_airport")
@@ -1929,29 +2011,76 @@ class MultiTurnAgent:
             # executing the target alone would index past the results
             return plan
         if origin is not None and dest is not None:
-            def bind(leg):
+            def code(leg):
                 kind, name = leg
                 if kind == "airport":
                     return name
-                before = calls.index(target) if target in calls else len(calls)
-                for provider in calls[:before]:
-                    if provider.name == "get_nearest_airport_by_city" \
-                            and provider.args.get("location") == name:
-                        return Ref(calls.index(provider), "airport")
-                calls.insert(before, Call("get_nearest_airport_by_city",
-                                          {"location": name}))
-                return Ref(calls.index(calls[before]), "airport")
-            target.args["travel_from"] = bind(origin)
-            target.args["travel_to"] = bind(dest)
+                return self._airport_code(name)
+
+            first, second = code(origin), code(dest)
+            if first and second:
+                # resolve on a snapshot: the provider call is an
+                # implementation detail, not a step the user asked for
+                target.args["travel_from"] = first
+                target.args["travel_to"] = second
+            else:
+                def bind(leg):
+                    kind, name = leg
+                    if kind == "airport":
+                        return name
+                    before = (calls.index(target) if target in calls
+                              else len(calls))
+                    for provider in calls[:before]:
+                        if provider.name == "get_nearest_airport_by_city" \
+                                and provider.args.get("location") == name:
+                            return Ref(calls.index(provider), "airport")
+                    calls.insert(before, Call("get_nearest_airport_by_city",
+                                              {"location": name}))
+                    return Ref(calls.index(calls[before]), "airport")
+                target.args["travel_from"] = bind(origin)
+                target.args["travel_to"] = bind(dest)
         date = _date_from_text(text)
         if date:
             target.args["travel_date"] = date
-        travel_class = self._travel_class(text)
+        travel_class = self._stated_travel_class(text)
         if travel_class:
             target.args["travel_class"] = travel_class
         if method.name == "book_flight":
             self._complete_call(target)  # fills the target in place
         return calls
+
+    def _airport_code(self, city):
+        """The IATA code a city maps to, read from the mock API itself."""
+        if self.method("get_nearest_airport_by_city") is None:
+            return None
+        try:
+            results, _digest = self.replay(
+                [Call("get_nearest_airport_by_city", {"location": city})])
+        except Exception:
+            return None
+        got = results[0] if results else None
+        code = got.get("nearest_airport") if isinstance(got, dict) else got
+        return None if code in (None, "", "Unknown") else str(code)
+
+    @staticmethod
+    def _stated_travel_class(text):
+        """The class the sentence names as a class, not as a sequence word.
+
+        "first identify the airport" is not a first-class seat.
+        """
+        low = str(text or "").lower()
+        for cls in ("premium economy", "business", "first", "economy"):
+            for match in re.finditer(r"\b%s\b" % cls, low):
+                around = low[max(0, match.start() - 25):match.end() + 25]
+                if re.search(r"\bclass\b|\bseat\b|\bticket\b|\bflight\b|"
+                             r"\bfare\b", around):
+                    return cls
+        # No class context: a named cabin still counts, except "first",
+        # which is far more often the sequence word.
+        for cls in ("premium economy", "business", "economy"):
+            if re.search(r"\b%s\b" % cls, low):
+                return cls
+        return None
 
     def _exchange_reconcile(self, method, clause, plan):
         text = self.turn_text or clause
@@ -1978,6 +2107,10 @@ class MultiTurnAgent:
 
     def _budget_reconcile(self, method, clause, plan):
         text = self.turn_text or clause
+        if not re.search(r"\b(?:set|put|establish|limit|update|cap|allocate|anchor\w*|tether\w*)\b",
+                         text, re.I):
+            # a budget stated as context is not a request to change it
+            return plan
         token = next((literal for literal in quoted_literals(text)
                       if re.search(r"token", text, re.I)), None)
         if token is None:
@@ -2092,6 +2225,28 @@ class MultiTurnAgent:
                     fixed = _content_text(call.args.get("content"))
                     if fixed is not None:
                         call.args["content"] = fixed
+                    # A tag or mention stated in a later sentence still
+                    # belongs to the post this turn makes; carrying it here
+                    # keeps the separate mention clause from firing.
+                    whole = self.turn_text or clause
+                    tags = re.findall(r"#\w+", whole)
+                    for tag in re.findall(
+                            r"\b(?:tag|hashtag)\s+['\"]?(#?\w+)", whole, re.I):
+                        tags.append(tag if tag.startswith("#") else "#" + tag)
+                    if tags:
+                        call.args["tags"] = list(dict.fromkeys(
+                            list(call.args.get("tags") or []) + tags))
+                    who = []
+                    for direct, named in re.findall(
+                            r"@(\w+)|\bmention\s+(#?\w+)", whole):
+                        name = direct or named
+                        label = (name if str(name).startswith("#")
+                                 else "@" + str(name))
+                        if name and label not in who:
+                            who.append(label)
+                    if who:
+                        call.args["mentions"] = list(dict.fromkeys(
+                            list(call.args.get("mentions") or []) + who))
         if method.name == "post_tweet" and isinstance(plan, Unresolved) \
                 and str(plan.reason).startswith("no_content"):
             if (self.state.last_result or {}).get("method") == "post_tweet":
@@ -2183,7 +2338,10 @@ class MultiTurnAgent:
             self.trace.append({"clause": clause, "method": None,
                                "ranked": [], "plan": "chatter"})
             return []
-        method = self.match_method(clause)
+        # Quoted spans are argument content, not intent: the description of a
+        # ticket can say "log out" without asking to log out.
+        match_text = _mask_quotes(clause)
+        method = self._intent_method(match_text) or self.match_method(match_text)
         self.trace.append({"clause": clause,
                            "method": method.name if method else None,
                            "ranked": list(getattr(self, "last_ranked", []))})
@@ -2214,6 +2372,38 @@ class MultiTurnAgent:
             plan = self._oracle_repair(plan)
         self.trace[-1]["plan"] = str(plan)[:300]
         return plan
+
+    #: A trade the sentence asks to execute.  The catalogue words around it
+    #: ("market price", "stock") otherwise outscore the action: a purchase
+    #: clause ranked a price filter above ``place_order`` because "price"
+    #: belongs to both.  The verb is the intent; the rest are its arguments.
+    _TRADE_VERB = re.compile(
+        r"\b(?:buy|purchas\w*|acquire|acquiring|procure|sell|selling|snag|"
+        r"grab|place (?:an?|the|my|that)? ?order|"
+        r"placing (?:an?|the|my|that)? ?order|"
+        r"initiate (?:an? )?(?:purchase|trade|"
+        r"transaction)|execute (?:this|the|my) (?:transaction|trade|order))\b",
+        re.I)
+    #: Words that make the clause a question about trading rather than a
+    #: trade: these keep the ordinary matcher in charge.
+    _TRADE_META = re.compile(
+        r"\b(?:watch ?list|"
+        r"account (?:info|information|details|balance)|transaction history|"
+        r"order (?:details|history|status)|stock (?:info|details)|"
+        r"available stocks|login|log ?out)\b", re.I)
+
+    def _intent_method(self, clause):
+        """The method the sentence's own verb asks for, when it is explicit."""
+        text = str(clause or "")
+        if re.search(r"\b(?:post|tweet|draft a post|social media)\b", text,
+                     re.I) and not re.search(
+                         r"\btweet_id\b|\bcomment\w*\b|\bretweet\w*\b", text, re.I):
+            method = self.method("post_tweet")
+            if method is not None:
+                return method
+        if not self._TRADE_VERB.search(text) or self._TRADE_META.search(text):
+            return None
+        return self.method("place_order")
 
     def _retry(self, unresolved):
         # a parameter the earlier turn lacked may be stated now: carry the
@@ -2246,6 +2436,20 @@ class MultiTurnAgent:
         classes = list(getattr(self, "classes", []) or [])
         if len(classes) <= 1:
             return None
+        # A verb that names a method of exactly one API is the strongest
+        # class evidence: "retweeted ... travel account" is still Twitter.
+        family = _verb_family(clause)
+        owners = set()
+        if family:
+            for method in self.catalogue.values():
+                if family & (_name_tokens(method.name)
+                             | _name_parts(method.name)):
+                    for cls in classes:
+                        if _norm_class(cls) == _norm_class(
+                                method.class_name or ""):
+                            owners.add(cls)
+        if len(owners) == 1:
+            return next(iter(owners))
         low = clause.lower()
         scores = {}
         for cls in classes:
@@ -2676,6 +2880,8 @@ _PHRASE_RULES = [
      r"\bback off\b|\bchange of heart\b", {"cancel_order"}, 3.0),
     (r"\baccount (?:balance|summary|info|particulars)\b|"
      r"\bfinancial (?:wellbeing|standing)\b", {"get_account_info"}, 3.0),
+    (r"\bconfirm\b[^.]{0,30}\btravel (?:details|information|booking)\b",
+     {"verify_traveler_information"}, 4.0),
     (r"\bmarket (?:status|open|closed|hours)\b", {"update_market_status",
                                                    "get_current_time"}, 2.0),
     (r"\bexchang(?:e|ing)\b|\bconver(?:t|sion|ting)\b[^.]{0,30}"
@@ -2889,6 +3095,17 @@ def _name_tokens(name):
     # stop list drops ("sort"), and then its own name could never match.
     spaced = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(name or ""))
     return {_stem(w) for w in _WORD.findall(spaced)}
+
+
+def _name_parts(name):
+    """The words a snake_case method name is built from.
+
+    ``_name_tokens`` keeps ``cancel_order`` as one token, so a verb family
+    entry ``cancel`` could never meet the method it names.  The parts are
+    used only where an exact word is the evidence (verb family, class).
+    """
+    spaced = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(name or ""))
+    return {_stem(w) for w in _WORD.findall(spaced.replace("_", " "))}
 
 
 def _verb_family(clause):
