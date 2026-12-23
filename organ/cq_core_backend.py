@@ -97,6 +97,29 @@ class HfTokenizerAdapter:
             offsets = offsets[:max_tokens]
         return ids, offsets
 
+    @staticmethod
+    def _split_pair_budget(n_a: int, n_b: int, budget: int) -> Tuple[int, int]:
+        """Split `budget` tokens between two non-empty segments.
+
+        A long first segment must never starve the second one: the old
+        `only_second` policy gave the hypothesis zero tokens for 63% of
+        HaluEval summaries, so correct and hallucinated pairs encoded to the
+        exact same ids. We reserve up to half of the budget for `text_b`,
+        give the rest to `text_a`, and hand any unused share back.
+        """
+        if budget <= 0:
+            return 0, 0
+        if n_a <= 0:
+            return 0, min(n_b, budget)
+        if n_b <= 0:
+            return min(n_a, budget), 0
+        b_reserve = min(n_b, max(1, budget // 2))
+        a_alloc = min(n_a, budget - b_reserve)
+        b_alloc = min(n_b, budget - a_alloc)
+        # For a one-token budget the hypothesis wins: it is the side the NLI
+        # head must read to decide entailment vs contradiction.
+        return a_alloc, b_alloc
+
     def encode_pair(
         self,
         text_a: str,
@@ -105,16 +128,20 @@ class HfTokenizerAdapter:
         prefix_b: int = CTX_ID,
         max_len: int = 512,
     ) -> Tuple[List[int], List[Tuple[int, int]], int]:
-        # Match HF `truncation="only_second"`: keep `text_a` up to budget,
-        # allocate remaining slots to `text_b`.
+        # `[CLS] A [SEP] B [SEP]` with a budget split that keeps both sides
+        # (see `_split_pair_budget`). Offsets are documented for `text_b` only;
+        # every other position, including all of `text_a`, is `(-1, -1)`.
         del prefix_a, prefix_b
         budget = max(0, max_len - 3)
-        a_ids, a_offsets = self.encode_with_offsets(text_a, max_tokens=budget)
-        b_budget = max(0, budget - len(a_ids))
-        b_ids, b_offsets = self.encode_with_offsets(text_b, max_tokens=b_budget)
+        a_full, _ = self.encode_with_offsets(text_a, max_tokens=budget)
+        b_full, b_full_offsets = self.encode_with_offsets(text_b, max_tokens=budget)
+        a_budget, b_budget = self._split_pair_budget(len(a_full), len(b_full), budget)
+        a_ids = a_full[:a_budget]
+        b_ids = b_full[:b_budget]
+        b_offsets = b_full_offsets[:b_budget]
         ids = [self.cls_id, *a_ids, self.sep_id, *b_ids, self.sep_id]
-        offsets = [(-1, -1), *a_offsets, (-1, -1), *b_offsets, (-1, -1)]
         ctx_start = 1 + len(a_ids) + 1
+        offsets = [(-1, -1)] * ctx_start + b_offsets + [(-1, -1)]
         return ids, offsets, ctx_start
 
     def encode_tool_input(self, text: str, max_len: int = 512) -> List[int]:
