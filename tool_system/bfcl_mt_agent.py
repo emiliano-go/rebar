@@ -1459,7 +1459,14 @@ class MultiTurnAgent:
             if method.name == "diff":
                 recovered = self._fs_diff_plan(clause)
             elif method.name in ("mv", "cp"):
-                recovered = self._fs_transfer_plan(method.name, clause)
+                verb = method.name
+                if verb == "mv" and re.search(
+                        r"\b(?:duplicate|replicate|copy|clone|back ?up|"
+                        r"remains? (?:available|in|there)|keep (?:the|it|"
+                        r"a copy)|also available|still available|"
+                        r"current spot)\b", str(clause or ""), re.I):
+                    verb = "cp"
+                recovered = self._fs_transfer_plan(verb, clause)
             elif method.name in ("rm", "rmdir"):
                 recovered = self._fs_delete_plan(clause)
             if recovered is None and method.name in (
