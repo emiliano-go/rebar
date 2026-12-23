@@ -1962,3 +1962,63 @@ mod simd_parity_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod shortlist_tests {
+    use super::*;
+
+    fn dummy_matrix() -> PcgMatrix {
+        PcgMatrix {
+            rows: 1,
+            cols: 1,
+            data: vec![0u16],
+            data32: None,
+            q8: None,
+            q8_scale: None,
+            q8_sum: None,
+        }
+    }
+
+    fn decoder(shortlist_ids: Vec<u32>, vocab_size: usize) -> PcgDecoder {
+        PcgDecoder {
+            cfg: PcgConfig {
+                vocab_size,
+                enc_dim: 1,
+                d_model: 1,
+                d_emb: 1,
+                n_layers: 0,
+                n_heads: 1,
+                d_ff: 1,
+                max_seq_len: 8,
+                bos_token_id: 1,
+                eos_token_id: 2,
+                pad_token_id: 0,
+                emb_bits: 2,
+                body_bits: 2,
+                shortlist_k: shortlist_ids.len(),
+            },
+            shortlist_ids,
+            tok_emb: dummy_matrix(),
+            emb_in_proj: dummy_matrix(),
+            emb_out_proj: dummy_matrix(),
+            enc_proj: dummy_matrix(),
+            enc_norm: vec![1.0],
+            layers: Vec::new(),
+            final_norm: vec![1.0],
+            copy_gate_w: vec![0.0; 3],
+            copy_gate_b: 0.0,
+            rope_cos: Vec::new(),
+            rope_sin: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn candidates_are_unique_in_order_and_drop_out_of_range_ids() {
+        let dec = decoder(vec![3, 1, 3, 9, 99], 16);
+        assert_eq!(dec.build_candidates(&[5, 1, 7], true), vec![3, 1, 9, 5, 7]);
+        assert_eq!(
+            dec.build_candidates(&[5], false),
+            (0..16).collect::<Vec<u32>>()
+        );
+    }
+}
