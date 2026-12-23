@@ -170,6 +170,12 @@ def split_clauses(text):
     imperative), so "breadth 3 and length 7" stays one clause.
     """
     masked = _mask_quotes(str(text or ""))
+    # A period inside an abbreviation is not a sentence end: "U.S. passport"
+    # and "Mr. Smith" must not split the request they belong to.
+    masked = re.sub(r"\b(?:[A-Za-z]\.){2,}", lambda m: "x" * len(m.group(0)),
+                    masked)
+    masked = re.sub(r"\b(?:Mr|Mrs|Ms|Dr|St|vs|etc|approx|No)\.", lambda m:
+                    "x" * len(m.group(0)), masked, flags=re.I)
     spans = []
     pos = 0
     for m in _CLAUSE_BREAK.finditer(masked):
@@ -2375,7 +2381,7 @@ class MultiTurnAgent:
         text = str(clause or "")
         if re.search(r"\b(?:post|tweet|draft a post|social media)\b", text,
                      re.I) and not re.search(
-                         r"\btweet_id\b|\bcomment\b|\bretweet\b", text, re.I):
+                         r"\btweet_id\b|\bcomment\w*\b|\bretweet\w*\b", text, re.I):
             method = self.method("post_tweet")
             if method is not None:
                 return method
@@ -2414,6 +2420,20 @@ class MultiTurnAgent:
         classes = list(getattr(self, "classes", []) or [])
         if len(classes) <= 1:
             return None
+        # A verb that names a method of exactly one API is the strongest
+        # class evidence: "retweeted ... travel account" is still Twitter.
+        family = _verb_family(clause)
+        owners = set()
+        if family:
+            for method in self.catalogue.values():
+                if family & (_name_tokens(method.name)
+                             | _name_parts(method.name)):
+                    for cls in classes:
+                        if _norm_class(cls) == _norm_class(
+                                method.class_name or ""):
+                            owners.add(cls)
+        if len(owners) == 1:
+            return next(iter(owners))
         low = clause.lower()
         scores = {}
         for cls in classes:
@@ -2844,6 +2864,8 @@ _PHRASE_RULES = [
      r"\bback off\b|\bchange of heart\b", {"cancel_order"}, 3.0),
     (r"\baccount (?:balance|summary|info|particulars)\b|"
      r"\bfinancial (?:wellbeing|standing)\b", {"get_account_info"}, 3.0),
+    (r"\bconfirm\b[^.]{0,30}\btravel (?:details|information|booking)\b",
+     {"verify_traveler_information"}, 4.0),
     (r"\bmarket (?:status|open|closed|hours)\b", {"update_market_status",
                                                    "get_current_time"}, 2.0),
     (r"\bexchang(?:e|ing)\b|\bconver(?:t|sion|ting)\b[^.]{0,30}"
@@ -3057,6 +3079,17 @@ def _name_tokens(name):
     # stop list drops ("sort"), and then its own name could never match.
     spaced = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(name or ""))
     return {_stem(w) for w in _WORD.findall(spaced)}
+
+
+def _name_parts(name):
+    """The words a snake_case method name is built from.
+
+    ``_name_tokens`` keeps ``cancel_order`` as one token, so a verb family
+    entry ``cancel`` could never meet the method it names.  The parts are
+    used only where an exact word is the evidence (verb family, class).
+    """
+    spaced = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(name or ""))
+    return {_stem(w) for w in _WORD.findall(spaced.replace("_", " "))}
 
 
 def _verb_family(clause):
