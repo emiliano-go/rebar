@@ -863,7 +863,7 @@ def _summarize_memory(messages, cap=10000):
         from organ.consumer.fact_payload import encode
     except ImportError:
         from fact_payload import encode
-    return encode(ordered, cap=cap)
+    return encode(ordered, cap=cap, portable=False)
 
 
 _SOCIAL = re.compile(
