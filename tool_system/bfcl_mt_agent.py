@@ -610,6 +610,25 @@ def _content_text(value):
     return text.replace("\n", " ") if text else None
 
 
+def _stable(value, depth=0):
+    """A comparable form of a state value, without object addresses."""
+    if depth > 8:
+        return "..."
+    if isinstance(value, dict):
+        return {str(key): _stable(item, depth + 1)
+                for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_stable(item, depth + 1) for item in value]
+    if isinstance(value, (str, int, float, bool, type(None))):
+        return value
+    if hasattr(value, "__dict__"):
+        return {"class": type(value).__name__,
+                **{name: _stable(item, depth + 1)
+                   for name, item in vars(value).items()
+                   if not name.startswith("_")}}
+    return repr(value)
+
+
 class Facts:
     """What the conversation has established so far.
 
@@ -850,6 +869,97 @@ class MultiTurnAgent:
                 value = value.resolve(results)
             args[key] = value
         return Call(call.name, args)
+
+    # -- mutation oracle ---------------------------------------------------
+    def replay(self, calls):
+        """Run calls against a deep copy of the instances, never the real ones.
+
+        The official mock APIs are plain in-memory objects, so a plan can be
+        executed on a snapshot first: errors, refusals and state changes are
+        observed without touching the episode's own state.  Returns the
+        results and the snapshot digest after the last call.
+        """
+        saved = self.env.instances
+        instances = copy.deepcopy(saved)
+        results = []
+        try:
+            for call in calls:
+                try:
+                    call = self._resolve_call(call, results)
+                except Exception:
+                    results.append("Error: unresolved reference")
+                    continue
+                inst = self._replay_instance(call.name, instances)
+                if inst is None:
+                    results.append("Error: no instance for %s" % call.name)
+                    continue
+                try:
+                    results.append(getattr(inst, call.name)(**call.args))
+                except Exception as exc:
+                    results.append("Error during execution: %s" % exc)
+            digest = self._state_digest(instances)
+        finally:
+            self.env.instances = saved
+        return results, digest
+
+    def _replay_instance(self, name, instances):
+        method = self.method(name)
+        cls = _norm_class(method.class_name) if method else ""
+        for key, inst in instances.items():
+            if cls and _norm_class(key) == cls:
+                return inst
+        for inst in instances.values():
+            if callable(getattr(inst, name, None)):
+                return inst
+        return None
+
+    @staticmethod
+    def _state_digest(instances):
+        return {key: _stable({name: value
+                              for name, value in vars(inst).items()
+                              if not name.startswith("_")})
+                for key, inst in instances.items()}
+
+    def _pick_effective(self, candidates, original=None):
+        """The first candidate that replays cleanly and changes state.
+
+        A plan that succeeds but leaves the public state alone is not what a
+        mutating request asked for; a plan that errors is not executable at
+        all.  The first clean candidate is kept as a fallback so an
+        intentionally idempotent call is not thrown away.
+        """
+        before = self._state_digest(self.env.instances)
+        clean = None
+        for candidate in candidates:
+            if not candidate:
+                continue
+            results, digest = self.replay(candidate)
+            if any(error_of(result) is not None for result in results):
+                continue
+            if clean is None:
+                clean = candidate
+            if digest != before:
+                return candidate
+        return clean or original
+
+    def _oracle_repair(self, plan):
+        """Insert a precondition the snapshot says the plan needs."""
+        if not any(not is_read_only(self.method(call.name))
+                   for call in plan if self.method(call.name) is not None):
+            return plan
+        results, _digest = self.replay(plan)
+        for index, (call, result) in enumerate(zip(plan, results)):
+            error = error_of(result)
+            if error is None:
+                continue
+            for fix in self._repair(call, error):
+                candidate = list(plan[:index]) + [fix] + list(plan[index:])
+                fixed, _digest = self.replay(candidate)
+                # the fix is inserted at index; the original call follows it
+                if error_of(fixed[index + 1]) is None:
+                    return candidate
+            return plan
+        return plan
 
     # -- typed state -------------------------------------------------------
     def _note_execution(self, call, result):
@@ -1314,17 +1424,21 @@ class MultiTurnAgent:
         files = self._fs_diff_files(clause)
         if len(files) < 2:
             return None
-        first, second = files[0], files[1]
-        loc_first = self._fs_locations(first, want_dir=False)
-        loc_second = self._fs_locations(second, want_dir=False)
-        if not loc_first or not loc_second:
-            return None
-        target = next((path for path in loc_first if path in loc_second),
-                      loc_first[0])
-        if target not in loc_second:
-            return None  # the two files are not readable from one directory
-        return self._fs_cd_calls(target) + [
-            Call("diff", {"file_name1": first, "file_name2": second})]
+        candidates = []
+        for index, first in enumerate(files):
+            for second in files[index + 1:]:
+                for left, right in ((first, second), (second, first)):
+                    loc_left = self._fs_locations(left, want_dir=False)
+                    loc_right = self._fs_locations(right, want_dir=False)
+                    target = next((path for path in loc_left
+                                   if path in loc_right), None)
+                    if target is None:
+                        continue
+                    candidates.append(
+                        self._fs_cd_calls(target)
+                        + [Call("diff", {"file_name1": left,
+                                         "file_name2": right})])
+        return self._pick_effective(candidates)
 
     def _fs_navigation_plan(self, clause):
         """A clause that only points at a directory still navigates there."""
@@ -1405,30 +1519,24 @@ class MultiTurnAgent:
 
         The rename shape "copy it to <dir> under the name <new>" is planned as
         an operator would do it: copy into the directory, enter it, rename the
-        copy.  Only pieces the sentence or the ledger actually names are used.
+        copy.  Each (source, destination) pair the sentence and ledger name is
+        a candidate, and the mutation oracle keeps the first one that actually
+        runs and changes state - a copy into the directory the file already
+        lives in is refused by the mock API, so guessing is not enough.
         """
-        source = next((lit for lit in quoted_literals(clause)
-                       if self._fs_locations(lit, want_dir=False)), None)
-        if source is None:
-            source = next((name for name in self.state.open_files
-                           if self._fs_locations(name, want_dir=False)), None)
-        if source is None:
+        sources = []
+        for literal in quoted_literals(clause):
+            if self._fs_locations(literal, want_dir=False) \
+                    and literal not in sources:
+                sources.append(literal)
+        for name in self.state.open_files:
+            if self._fs_locations(name, want_dir=False) and name not in sources:
+                sources.append(name)
+        if not sources:
             return None
-        src_loc = self._fs_locations(source, want_dir=False)[0]
-        mentioned = self._fs_mentioned_dirs(clause)
-        dest = None
-        for name in mentioned:
-            base = name.rstrip("s")
-            if re.search(r"\b(?:to|into|inside|within|under)\b[^.]{0,25}"
-                         r"\b%s\b" % re.escape(base), clause, re.I):
-                dest = name
-                break
-        if dest is None and mentioned:
-            dest = mentioned[-1]
-        if dest is None or dest == source:
-            return None
-        dest_loc = self._fs_locations(dest, want_dir=True)
-        if not dest_loc:
+        dests = [name for name in self._fs_mentioned_dirs(clause)
+                 if self._fs_locations(name, want_dir=True)]
+        if not dests:
             return None
         new_name = None
         match = re.search(r"(?:under the name|named|call it|"
@@ -1436,13 +1544,22 @@ class MultiTurnAgent:
                           clause, re.I)
         if match:
             new_name = match.group(1)
-        calls = self._fs_cd_calls(src_loc)
-        calls.append(Call(verb, {"source": source, "destination": dest}))
-        if new_name and new_name != source:
-            calls.extend(self._fs_cd_calls(dest_loc[0] + (dest,)))
-            calls.append(Call("mv", {"source": source,
-                                     "destination": new_name}))
-        return calls
+        candidates = []
+        for source in sources[:4]:
+            src_loc = self._fs_locations(source, want_dir=False)[0]
+            for dest in dests[:4]:
+                if dest == source:
+                    continue
+                dest_loc = self._fs_locations(dest, want_dir=True)[0]
+                calls = self._fs_cd_calls(src_loc)
+                calls.append(Call(verb, {"source": source,
+                                         "destination": dest}))
+                if new_name and new_name != source:
+                    calls.extend(self._fs_cd_calls(dest_loc + (dest,)))
+                    calls.append(Call("mv", {"source": source,
+                                             "destination": new_name}))
+                candidates.append(calls)
+        return self._pick_effective(candidates)
 
     def _fs_read_guard(self, method, clause, plan):
         """Refuse to read a file the clause names but the tree lacks."""
@@ -2006,6 +2123,8 @@ class MultiTurnAgent:
         plan = self._reconcile_api(method, clause, plan)
         if isinstance(plan, list) and plan:
             plan = self._preconditions(method) + plan
+        if isinstance(plan, list) and plan:
+            plan = self._oracle_repair(plan)
         self.trace[-1]["plan"] = str(plan)[:300]
         return plan
 
