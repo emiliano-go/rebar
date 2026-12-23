@@ -99,7 +99,7 @@ def _candidates(image: ImagePayload, ocr: OcrResult,
                                  rel.citations, reader="relational"))
 
     if intent.chart:
-        hit = answer_chart(ocr, question)
+        hit = answer_chart(ocr, question, image=image)
         if hit is not None:
             ans, why, cites = hit
             out.append(VqaAnswer(ans, 0.55, why, cites, reader="chart"))

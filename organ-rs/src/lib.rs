@@ -15,6 +15,7 @@
 //! sections and are served by the structured sheet organ instead.
 
 pub mod factstore;
+pub mod chartgeom;
 pub mod ledger;
 pub mod codeindex;
 pub mod context;
