@@ -29,6 +29,7 @@ from torch.utils.data import Dataset
 from model.function_planner import (
     _TYPE_INDEX,
     char_span_to_tokens,
+    coerce_value,
     encode_planner_example,
     locate_value_span,
     type_family,
@@ -80,6 +81,29 @@ def _functions_from_row(row: dict) -> list[dict]:
 
 def _sanitize(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", str(name).lower()).strip("_")
+
+
+def locate_span_by_normalization(
+    query_text: str,
+    decl: dict,
+    gold: Any,
+    max_words: int = 12,
+) -> tuple[int, int] | None:
+    """Char span whose text normalises to ``gold``, shortest match first.
+
+    This is what lets a row with a non-literal gold value ("last day of next
+    month", "two hundred and fifty") still supervise the pointer: the span is
+    chosen by the same deterministic normaliser used at inference.
+    """
+    words = list(re.finditer(r"\S+", query_text))
+    for length in range(1, min(max_words, len(words)) + 1):
+        for i in range(0, len(words) - length + 1):
+            a = words[i].start()
+            b = words[i + length - 1].end()
+            got = coerce_value(query_text[a:b], decl, context=query_text)
+            if got is not None and values_equal(got, gold, decl):
+                return a, b
+    return None
 
 
 def load_function_rows(
@@ -188,6 +212,7 @@ def build_example(
         [type_family(e[1]) for e in entries] for entries in entries_by_tool]
     bound_args = 0
     unbound_args = 0
+    normalized_args = 0
 
     for ti, _fn in enumerate(tools):
         entries = entries_by_tool[ti]
@@ -216,6 +241,11 @@ def build_example(
                     presence[ti, slot, pi] = 1
                     char_span = locate_value_span(query_text, args[pname], used)
                     if char_span is None:
+                        char_span = locate_span_by_normalization(
+                            query_text, decl, args[pname])
+                        if char_span is not None:
+                            normalized_args += 1
+                    if char_span is None:
                         unbound_args += 1
                         continue
                     tok_span = char_span_to_tokens(offsets, char_span)
@@ -243,7 +273,9 @@ def build_example(
         "bool_target": bool_target,
         "gold_calls": row.get("calls") or [],
         "stats": {"unmapped_calls": unmapped, "bound_args": bound_args,
-                  "unbound_args": unbound_args, "truncated": ex.pop("truncated")},
+                  "normalized_args": normalized_args,
+                  "unbound_args": unbound_args,
+                  "truncated": ex.pop("truncated")},
     })
     return ex
 
