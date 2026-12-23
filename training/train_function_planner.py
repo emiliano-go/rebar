@@ -30,6 +30,7 @@ from model.function_planner import (  # noqa: E402
     FunctionPlannerHead,
     decode_planner_calls,
     planner_loss,
+    value_action_loss,
 )
 from training.function_planner_data import (  # noqa: E402
     FunctionPlannerDataset,
@@ -79,7 +80,8 @@ def batch_to_device(batch, device):
     keys = ("input_ids", "attention_mask", "query_mask", "tool_mask",
             "param_token_mask", "param_type", "param_required", "active",
             "active_mask", "presence", "presence_mask", "span_start",
-            "span_end", "enum_target", "bool_target")
+            "span_end", "span_gate", "action_target", "enum_target",
+            "bool_target")
     return {k: (batch[k].to(device, non_blocking=True)
                 if isinstance(batch[k], torch.Tensor) else batch[k])
             for k in keys}
@@ -98,7 +100,8 @@ def head_forward(head, hidden, batch):
 
 @torch.no_grad()
 def evaluate(head, encoder, examples, device, batch_size=8, limit=0,
-             use_amp=True, call_threshold=0.5, presence_threshold=0.5):
+             use_amp=True, call_threshold=0.5, presence_threshold=0.5,
+             action_min_logprob=-0.5, use_action_decode=True):
     head.eval()
     subset = examples[:limit] if limit else examples
     loader = DataLoader(FunctionPlannerDataset(subset), batch_size=batch_size,
@@ -110,7 +113,9 @@ def evaluate(head, encoder, examples, device, batch_size=8, limit=0,
         out = head_forward(head, hidden, moved)
         preds = decode_planner_calls(
             out, batch["meta"], call_threshold=call_threshold,
-            presence_threshold=presence_threshold)
+            presence_threshold=presence_threshold,
+            head=head if use_action_decode else None,
+            action_min_logprob=action_min_logprob)
         for pred, gold, meta in zip(preds, batch["gold_calls"], batch["meta"]):
             rows.append(grade_savant(pred, gold, meta["tools"]))
     return aggregate(rows)
@@ -132,6 +137,8 @@ def main():
     ap.add_argument("--max-tools", type=int, default=8)
     ap.add_argument("--max-params", type=int, default=10)
     ap.add_argument("--max-calls", type=int, default=3)
+    ap.add_argument("--max-spans", type=int, default=4)
+    ap.add_argument("--max-actions", type=int, default=12)
     ap.add_argument("--val-ratio", type=float, default=0.1)
     ap.add_argument("--eval-samples", type=int, default=200)
     ap.add_argument("--eval-every", type=int, default=1)
@@ -144,6 +151,9 @@ def main():
     ap.add_argument("--w-active", type=float, default=1.0)
     ap.add_argument("--w-presence", type=float, default=1.0)
     ap.add_argument("--w-span", type=float, default=2.0)
+    ap.add_argument("--w-action", type=float, default=1.0)
+    ap.add_argument("--action-min-logprob", type=float, default=-0.5)
+    ap.add_argument("--no-action-decode", action="store_true")
     ap.add_argument("--call-threshold", type=float, default=0.5)
     ap.add_argument("--presence-threshold", type=float, default=0.5)
     ap.add_argument("--sweep", action="store_true",
@@ -211,7 +221,8 @@ def main():
             ex = build_example(
                 row, tokenizer, max_length=args.max_len,
                 max_tools=args.max_tools, max_params=args.max_params,
-                max_calls=args.max_calls)
+                max_calls=args.max_calls, max_spans=args.max_spans,
+                max_actions=args.max_actions)
             if ex is not None:
                 examples.append(ex)
             if (i + 1) % 500 == 0:
@@ -238,7 +249,8 @@ def main():
 
     cfg = FunctionPlannerConfig(
         enc_dim=int(encoder.config.hidden_size), max_tools=args.max_tools,
-        max_params=args.max_params, max_calls=args.max_calls)
+        max_params=args.max_params, max_calls=args.max_calls,
+        max_spans=args.max_spans, max_actions=args.max_actions)
     head = FunctionPlannerHead(cfg).to(device)
     if args.init:
         ck = torch.load(args.init, map_location="cpu", weights_only=False)
@@ -271,7 +283,7 @@ def main():
         head.train()
         sums = {"loss": 0.0, "active": 0.0, "tool": 0.0, "list": 0.0,
                 "presence": 0.0, "start": 0.0, "end": 0.0, "enum": 0.0,
-                "bool": 0.0}
+                "bool": 0.0, "gate": 0.0, "action": 0.0}
         for step, batch in enumerate(loader, 1):
             moved = batch_to_device(batch, device)
             hidden = encode_hidden(encoder, moved, device, use_amp)
@@ -282,15 +294,27 @@ def main():
                 moved["span_start"], moved["span_end"], moved["query_mask"],
                 enum_target=moved["enum_target"],
                 bool_target=moved["bool_target"],
+                span_gate=moved["span_gate"],
                 w_active=args.w_active, w_presence=args.w_presence,
                 w_span=args.w_span)
+            action_target = moved["action_target"]
+            action_in = torch.cat([
+                torch.zeros_like(action_target[..., :1]),
+                action_target[..., :-1].clamp(min=0),
+            ], dim=-1)
+            act = value_action_loss(
+                head.action_logits(out["p_state"], action_in),
+                action_target, weight=args.w_action)
+            losses["loss"] = losses["loss"] + act["loss"]
+            losses["action"] = act["action"]
             opt.zero_grad(set_to_none=True)
             losses["loss"].backward()
             torch.nn.utils.clip_grad_norm_(head.parameters(), 1.0)
             opt.step()
             sched.step()
             for k in sums:
-                sums[k] += float(losses[k].detach())
+                if k in losses:
+                    sums[k] += float(losses[k].detach())
         n = max(1, len(loader))
         elapsed = time.time() - ep_t0
         per_ep = elapsed
@@ -304,7 +328,9 @@ def main():
                 head, encoder, val_examples, device,
                 batch_size=max(1, args.batch), limit=args.eval_samples,
                 use_amp=use_amp, call_threshold=args.call_threshold,
-                presence_threshold=args.presence_threshold)
+                presence_threshold=args.presence_threshold,
+                action_min_logprob=args.action_min_logprob,
+                use_action_decode=not args.no_action_decode)
             print("  held-out %s" % json.dumps(metrics, sort_keys=True),
                   flush=True)
             history.append({"epoch": epoch, **metrics})
@@ -318,7 +344,9 @@ def main():
             m = evaluate(
                 head, encoder, val_examples, device,
                 batch_size=max(1, args.batch), limit=args.eval_samples,
-                use_amp=use_amp, call_threshold=ct, presence_threshold=pt)
+                use_amp=use_amp, call_threshold=ct, presence_threshold=pt,
+                action_min_logprob=args.action_min_logprob,
+                use_action_decode=not args.no_action_decode)
             sweep.append({"call_threshold": ct, "presence_threshold": pt, **m})
             print("  sweep ct=%.1f pt=%.1f %s"
                   % (ct, pt, json.dumps(m, sort_keys=True)), flush=True)

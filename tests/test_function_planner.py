@@ -15,9 +15,15 @@ from model.function_planner import (
     locate_value_span,
     planner_loss,
     type_family,
+    value_action_loss,
     values_equal,
 )
-from training.function_planner_data import build_example, collate_examples
+from training.function_planner_data import (
+    build_example,
+    canonical_value_text,
+    collate_examples,
+    decompose_value_actions,
+)
 from training.function_planner_eval import _container_hit, grade_bfcl, grade_savant
 
 
@@ -130,6 +136,50 @@ class CoerceTest(unittest.TestCase):
         self.assertFalse(values_equal("5", 6))
 
 
+class ValueActionTest(unittest.TestCase):
+    def test_decompose_reorders_fragments_by_query_position(self):
+        gold = "2026-12-24"
+        query = "meeting on 24 December 2026"
+        fragments, actions = decompose_value_actions(gold, query, 4, 12)
+        # Span indices are query order, so the action sequence reconstructs
+        # the canonical value by copying them back in gold order.
+        positions = [query.find(f) for f in fragments]
+        self.assertEqual(positions, sorted(positions))
+        from model.function_planner import _action_text
+        self.assertEqual(_action_text(actions, fragments, 4), gold)
+
+    def test_canonical_text(self):
+        self.assertEqual(canonical_value_text(True), "true")
+        self.assertEqual(canonical_value_text([1, 2]), "[1, 2]")
+        self.assertEqual(canonical_value_text({"a": 1}), '{"a": 1}')
+
+    def test_build_example_supervises_action_sequence(self):
+        row = {
+            "query": "add apples and bananas to the basket",
+            "functions": [{
+                "name": "add_items",
+                "parameters": {"properties": {
+                    "items": {"type": "array", "items": {"type": "string"}}}},
+            }],
+            "calls": [{"name": "add_items",
+                       "args": {"items": ["apples", "bananas"]}}],
+        }
+        ex = build_example(row, FakeTokenizer(), max_length=256,
+                           max_spans=4, max_actions=12)
+        self.assertTrue((ex["action_target"] != -100).any())
+        self.assertEqual(int((ex["span_gate"][0, 0, 0] > 0).sum()), 2)
+
+    def test_undecomposable_value_gets_no_actions(self):
+        row = {"query": "use the path for the report",
+               "functions": [{"name": "f", "parameters": {"properties": {
+                   "path": {"type": "string"}}}}],
+               "calls": [{"name": "f",
+                          "args": {"path": "/tmp/report.json"}}]}
+        ex = build_example(row, FakeTokenizer(), max_length=256,
+                           max_spans=4, max_actions=12)
+        self.assertTrue((ex["action_target"] == -100).all())
+
+
 class HeadTest(unittest.TestCase):
     def _batch(self, B=2, S=24, T=3, P=4):
         g = torch.Generator().manual_seed(0)
@@ -148,7 +198,7 @@ class HeadTest(unittest.TestCase):
 
     def test_forward_shapes(self):
         cfg = FunctionPlannerConfig(enc_dim=16, hidden=32, param_dim=8,
-                                    span_dim=16, max_calls=2)
+                                    span_dim=16, max_calls=2, max_spans=1)
         head = FunctionPlannerHead(cfg)
         enc, query, tool_mask, param_mask = self._batch()
         out = head(
@@ -265,8 +315,10 @@ class HeadTest(unittest.TestCase):
         out["presence_logits"][:, :, 0, 0] = 10.0
         out["start_logits"] = torch.zeros_like(out["start_logits"])
         out["end_logits"] = torch.zeros_like(out["end_logits"])
-        out["start_logits"][:, :, 0, 0, 3] = 10.0
-        out["end_logits"][:, :, 0, 0, 5] = 10.0
+        out["span_gate_logits"] = torch.full_like(
+            out["span_gate_logits"], 10.0)
+        out["start_logits"][:, :, 0, 0, 0, 3] = 10.0
+        out["end_logits"][:, :, 0, 0, 0, 5] = 10.0
         meta = [{
             "tools": [WEATHER], "query_start": 1, "query_end": 20,
             "query_text": "[TASK: CALL] User: weather in Paris for 2 days",
@@ -293,9 +345,9 @@ class DataTargetTest(unittest.TestCase):
         self.assertEqual(float(ex["active_mask"][0, 0]), 1.0)
         self.assertEqual(float(ex["active_mask"][0, 1]), 1.0)
         self.assertEqual(float(ex["presence"][0, 0, 0]), 1.0)
-        self.assertGreaterEqual(int(ex["span_start"][0, 0, 0]), 1)
-        self.assertGreaterEqual(int(ex["span_end"][0, 0, 0]), int(
-            ex["span_start"][0, 0, 0]))
+        self.assertGreaterEqual(int(ex["span_start"][0, 0, 0, 0]), 1)
+        self.assertGreaterEqual(int(ex["span_end"][0, 0, 0, 0]), int(
+            ex["span_start"][0, 0, 0, 0]))
         # boolean True is located through the word 'metric'? No: it must be
         # honest - the word 'please' is not a boolean mention.
         self.assertEqual(ex["stats"]["bound_args"], 2)
@@ -334,7 +386,7 @@ class DataTargetTest(unittest.TestCase):
         batch = collate_examples(examples)
         self.assertEqual(batch["active"].shape, (2, 1, 2))
         self.assertEqual(batch["param_token_mask"].shape[0:3], (2, 1, 3))
-        self.assertEqual(batch["span_start"].shape, (2, 1, 2, 3))
+        self.assertEqual(batch["span_start"].shape, (2, 1, 2, 3, 4))
         self.assertEqual(len(batch["meta"]), 2)
 
 

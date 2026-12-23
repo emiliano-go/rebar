@@ -50,6 +50,11 @@ TYPE_FAMILIES = (
     "other", "string", "number", "integer", "boolean", "array", "object", "any",
 )
 _TYPE_INDEX = {name: i for i, name in enumerate(TYPE_FAMILIES)}
+
+#: Closed literal vocabulary of the generative value decoder.  Anything a
+#: canonical value needs beyond a query copy must be one of these.
+VALUE_LITERALS = tuple("0123456789-_.:/ ,[]{}") + (
+    '"', "'", "true", "false", "null", "%", "+", "@", "(", ")")
 _STRING_TYPES = {"str", "string", "text", "char", "character", "enum", "keyword"}
 _NUMBER_TYPES = {"number", "float", "double", "decimal", "int", "integer",
                  "long", "short", "byte", "bigint", "uint", "usize", "isize",
@@ -686,6 +691,10 @@ class FunctionPlannerConfig:
     max_params: int = 10
     max_calls: int = 3
     max_enum_values: int = 8
+    max_spans: int = 4
+    max_actions: int = 12
+    value_hidden: int = 256
+    value_layers: int = 2
     dropout: float = 0.1
 
 
@@ -741,6 +750,18 @@ class FunctionPlannerHead(nn.Module):
         # classifier (last class = "no enum value") and a boolean polarity.
         self.enum_head = nn.Linear(c.hidden, c.max_enum_values + 1)
         self.bool_head = nn.Linear(c.hidden, 1)
+        # Multi-span pointer: one start/end pair per copyable mention.
+        self.span_emb = nn.Embedding(c.max_spans, c.hidden)
+        self.span_gate = nn.Linear(c.hidden, 1)
+        # Generative value decoder: actions are either "copy span k" or one
+        # literal from a closed vocabulary, ending with STOP.
+        n_actions = 1 + c.max_spans + len(VALUE_LITERALS) + 1
+        self.action_emb = nn.Embedding(n_actions, c.value_hidden)
+        self.action_cond = nn.Linear(c.hidden, c.value_hidden)
+        self.action_rnn = nn.GRU(
+            c.value_hidden, c.value_hidden, num_layers=c.value_layers,
+            batch_first=True)
+        self.action_out = nn.Linear(c.value_hidden, n_actions)
         self.start_key = nn.Linear(c.enc_dim, c.span_dim)
         self.end_key = nn.Linear(c.enc_dim, c.span_dim)
         self.start_query = nn.Linear(c.hidden, c.span_dim)
@@ -808,11 +829,23 @@ class FunctionPlannerHead(nn.Module):
 
         q_start = self.start_key(enc_hidden)
         q_end = self.end_key(enc_hidden)
-        p_start = self.start_query(p_state)
-        p_end = self.end_query(p_state)
+        p_start = self.start_query(
+            p_state.unsqueeze(4) + self.span_emb.weight.view(
+                1, 1, 1, 1, c.max_spans, c.hidden))
+        p_end = self.end_query(
+            p_state.unsqueeze(4) + self.span_emb.weight.view(
+                1, 1, 1, 1, c.max_spans, c.hidden))
         scale = math.sqrt(c.span_dim)
-        start_logits = torch.einsum("bqd,btspd->btspq", q_start, p_start) / scale
-        end_logits = torch.einsum("bqd,btspd->btspq", q_end, p_end) / scale
+        start_logits = torch.einsum(
+            "bqd,btspkd->btspkq", q_start, p_start) / scale
+        end_logits = torch.einsum(
+            "bqd,btspkd->btspkq", q_end, p_end) / scale
+        span_gate_logits = self.span_gate(
+            p_state.unsqueeze(4) + self.span_emb.weight.view(
+                1, 1, 1, 1, c.max_spans, c.hidden)).squeeze(-1)
+        if c.max_spans == 1:
+            start_logits = start_logits.squeeze(4)
+            end_logits = end_logits.squeeze(4)
         return {
             "tool_logits": tool_logits,
             "active_logits": active_logits,
@@ -821,7 +854,25 @@ class FunctionPlannerHead(nn.Module):
             "bool_logits": bool_logits,
             "start_logits": start_logits,
             "end_logits": end_logits,
+            "span_gate_logits": span_gate_logits,
+            "p_state": p_state,
         }
+
+    def action_logits(
+        self,
+        p_state: torch.Tensor,
+        action_ids: torch.Tensor,
+    ) -> torch.Tensor:
+        """Next-action logits for every parameter state.
+
+        ``p_state`` [B,T,S,P,H] and ``action_ids`` [B,T,S,P,L] (previous
+        actions, starting with BOS=0) -> [B,T,S,P,L,A].
+        """
+        cond = self.action_cond(p_state)
+        emb = self.action_emb(action_ids) + cond.unsqueeze(-2)
+        shape = emb.shape
+        out, _ = self.action_rnn(emb.reshape(-1, shape[-2], shape[-1]))
+        return self.action_out(out).reshape(*shape[:-1], self.action_out.out_features)
 
 
 def planner_loss(
@@ -835,6 +886,7 @@ def planner_loss(
     query_mask: torch.Tensor,
     enum_target: torch.Tensor | None = None,
     bool_target: torch.Tensor | None = None,
+    span_gate: torch.Tensor | None = None,
     w_active: float = 1.0,
     w_presence: float = 1.0,
     w_span: float = 2.0,
@@ -842,6 +894,7 @@ def planner_loss(
     w_list: float = 0.5,
     w_enum: float = 1.0,
     w_bool: float = 0.5,
+    w_gate: float = 0.5,
 ) -> dict[str, torch.Tensor]:
     """Multi-task loss: BCE for decisions, CE for the two pointers."""
     def _bce(logits, target, mask):
@@ -867,10 +920,27 @@ def planner_loss(
     else:
         loss_list = outputs["tool_logits"].new_zeros(())
     loss_presence = _bce(outputs["presence_logits"], presence, presence_mask)
-    qmask = query_mask.unsqueeze(1).unsqueeze(1).unsqueeze(1)
-    neg = torch.finfo(outputs["start_logits"].dtype).min
-    start = outputs["start_logits"].masked_fill(~qmask, neg)
-    end = outputs["end_logits"].masked_fill(~qmask, neg)
+    start, end = outputs["start_logits"], outputs["end_logits"]
+    if start.dim() == 5:  # single-span layout [B,T,S,P,Q]
+        start, end = start.unsqueeze(4), end.unsqueeze(4)
+    if span_start.dim() == 4:  # [B,T,S,P]: one span per parameter
+        if start.shape[-2] == 1:
+            span_start = span_start.unsqueeze(-1)
+            span_end = span_end.unsqueeze(-1)
+        else:
+            # A single-span target against a multi-span pointer trains only
+            # the first head; the other heads carry no target.
+            start_t = start.new_full(start.shape[:-1], -100, dtype=torch.long)
+            end_t = start.new_full(start.shape[:-1], -100, dtype=torch.long)
+            start_t[..., 0] = span_start
+            end_t[..., 0] = span_end
+            span_start, span_end = start_t, end_t
+    qmask = query_mask
+    for _ in range(4):
+        qmask = qmask.unsqueeze(1)
+    neg = torch.finfo(start.dtype).min
+    start = start.masked_fill(~qmask, neg)
+    end = end.masked_fill(~qmask, neg)
     qn = start.shape[-1]
     # A batch with no pointer targets contributes nothing to this branch; use
     # a plain zero rather than `masked.sum() * 0` (the huge negative mask can
@@ -885,6 +955,11 @@ def planner_loss(
     # Value completion: enum class (last class = no enum value) and boolean
     # polarity, both only where a target exists.
     n_enum = outputs["enum_logits"].shape[-1]
+    loss_gate = (_bce(outputs["span_gate_logits"], span_gate,
+                      presence_mask.unsqueeze(-1).expand_as(span_gate))
+                 if span_gate is not None
+                 and outputs.get("span_gate_logits") is not None
+                 else outputs["tool_logits"].new_zeros(()))
     loss_enum = (F.cross_entropy(
         outputs["enum_logits"].reshape(-1, n_enum), enum_target.reshape(-1),
         ignore_index=-100)
@@ -899,7 +974,8 @@ def planner_loss(
         outputs["bool_logits"].new_zeros(())
     total = (w_active * loss_active + w_presence * loss_presence
              + w_span * (loss_start + loss_end) + w_tool * loss_tool
-             + w_list * loss_list + w_enum * loss_enum + w_bool * loss_bool)
+             + w_list * loss_list + w_enum * loss_enum + w_bool * loss_bool
+             + w_gate * loss_gate)
     return {
         "loss": total,
         "active": loss_active.detach(),
@@ -910,6 +986,7 @@ def planner_loss(
         "end": loss_end.detach(),
         "enum": loss_enum.detach(),
         "bool": loss_bool.detach(),
+        "gate": loss_gate.detach(),
     }
 
 
@@ -936,6 +1013,84 @@ def _best_span(
     return best
 
 
+def _select_spans(
+    start_row: torch.Tensor,
+    end_row: torch.Tensor,
+    query_start: int,
+    query_end: int,
+    gate: torch.Tensor | None = None,
+    max_len: int = 64,
+) -> list[tuple[int, int]]:
+    """Token spans for each pointer head, skipping overlaps and gated slots."""
+    spans: list[tuple[int, int]] = []
+    for k in range(start_row.shape[0]):
+        # The first pointer head is always allowed: a gate that is still
+        # uncertain early in training must not suppress every span.
+        if k > 0 and gate is not None and float(gate[k]) < 0.5:
+            continue
+        span = _best_span(start_row[k, query_start:query_end],
+                          end_row[k, query_start:query_end], max_len=max_len)
+        if span is None:
+            continue
+        if any(not (span[1] < a or span[0] > b) for a, b in spans):
+            continue
+        spans.append(span)
+    spans.sort()
+    return spans
+
+
+def _action_text(actions, span_texts, max_spans: int) -> str | None:
+    out = []
+    for a in actions:
+        a = int(a)
+        if 1 <= a <= max_spans:
+            k = a - 1
+            if k >= len(span_texts):
+                return None
+            out.append(span_texts[k])
+        elif 1 + max_spans <= a < 1 + max_spans + len(VALUE_LITERALS):
+            out.append(VALUE_LITERALS[a - 1 - max_spans])
+    return "".join(out)
+
+
+def _decode_actions_batch(head, p_states, span_texts, max_actions):
+    """Greedy action sequences for N parameter states in parallel."""
+    N = p_states.shape[0]
+    if N == 0:
+        return []
+    K = head.cfg.max_spans
+    stop = 1 + K + len(VALUE_LITERALS)
+    device = p_states.device
+    seq = torch.zeros(N, 1, 1, 1, 1, dtype=torch.long, device=device)
+    ps = p_states.view(N, 1, 1, 1, -1)
+    done = torch.zeros(N, dtype=torch.bool, device=device)
+    out: list[list[int]] = [[] for _ in range(N)]
+    logps: list[list[float]] = [[] for _ in range(N)]
+    for step in range(max_actions):
+        logits = head.action_logits(ps, seq)[:, 0, 0, 0, -1]
+        log_probs = torch.log_softmax(logits.float(), dim=-1)
+        for i in range(N):
+            for k in range(len(span_texts[i]), K):
+                logits[i, 1 + k] = -1e9
+            if step == 0:
+                logits[i, stop] = -1e9
+        choice = logits.argmax(-1)
+        for i in range(N):
+            if bool(done[i]):
+                continue
+            a = int(choice[i])
+            if a == stop:
+                done[i] = True
+                continue
+            out[i].append(a)
+            logps[i].append(float(log_probs[i, a]))
+        if bool(done.all()):
+            break
+        seq = torch.cat([seq, choice.view(N, 1, 1, 1, 1)], dim=-1)
+    return [(acts, (sum(lp) / len(lp)) if lp else -float("inf"))
+            for acts, lp in zip(out, logps)]
+
+
 def decode_planner_calls(
     outputs: dict[str, torch.Tensor],
     meta: Sequence[dict[str, Any]],
@@ -944,24 +1099,32 @@ def decode_planner_calls(
     max_span_tokens: int = 64,
     enum_threshold: float = 0.5,
     bool_threshold: float = 0.5,
+    head=None,
+    use_gate: bool = True,
+    action_min_logprob: float = -0.5,
 ) -> list[list[dict[str, Any]]]:
-    """Turn one batch of planner logits into validated call dictionaries."""
-    results: list[list[dict[str, Any]]] = []
+    """Turn planner logits into calls: multi-span pointer + value actions."""
     active = torch.sigmoid(outputs["active_logits"]).cpu()
     presence = torch.sigmoid(outputs["presence_logits"]).cpu()
     start = outputs["start_logits"].detach().float().cpu()
     end = outputs["end_logits"].detach().float().cpu()
+    gate = (torch.sigmoid(outputs["span_gate_logits"]).cpu()
+            if use_gate and outputs.get("span_gate_logits") is not None
+            else None)
     enum_probs = (torch.softmax(outputs["enum_logits"].float(), -1).cpu()
                   if outputs.get("enum_logits") is not None else None)
     bool_prob = (torch.sigmoid(outputs["bool_logits"].float()).cpu()
                  if outputs.get("bool_logits") is not None else None)
+    p_state = outputs.get("p_state")
+
+    jobs = []
+    arg_maps: dict[tuple[int, int, int], dict[str, Any]] = {}
     for b, m in enumerate(meta):
         tools = m["tools"]
         query_start = int(m["query_start"])
         query_end = int(m["query_end"])
         offsets = m["query_offsets"]
         query_text = m["query_text"]
-        calls: list[dict[str, Any]] = []
         param_names = m.get("param_names") or []
         param_decls = m.get("param_decls") or []
         param_enums = m.get("param_enums") or []
@@ -969,11 +1132,12 @@ def decode_planner_calls(
         for ti, fn in enumerate(tools):
             props, required = _params_of(fn)
             pnames = (param_names[ti] if ti < len(param_names)
-                      else list(props)[:start.shape[3]])
+                      else list(props)[:presence.shape[3]])
             for slot in range(active.shape[2]):
                 if float(active[b, ti, slot]) < call_threshold:
                     break
-                args: dict[str, Any] = {}
+                key = (b, ti, slot)
+                arg_maps[key] = {}
                 for pi, pname in enumerate(pnames):
                     if float(presence[b, ti, slot, pi]) < presence_threshold:
                         continue
@@ -981,38 +1145,82 @@ def decode_planner_calls(
                     if decl is None and ti < len(param_decls) \
                             and pi < len(param_decls[ti]):
                         decl = param_decls[ti][pi]
-                    s = start[b, ti, slot, pi, query_start:query_end]
-                    e = end[b, ti, slot, pi, query_start:query_end]
-                    span = _best_span(s, e, max_len=max_span_tokens)
-                    value = None
-                    if span is not None:
-                        tok_s, tok_e = span
+                    sr = start[b, ti, slot, pi]
+                    er = end[b, ti, slot, pi]
+                    if sr.dim() == 1:
+                        sr, er = sr.unsqueeze(0), er.unsqueeze(0)
+                        g = None
+                    else:
+                        g = gate[b, ti, slot, pi] if gate is not None else None
+                    spans = _select_spans(sr, er, query_start, query_end, g,
+                                          max_span_tokens)
+                    texts = []
+                    for tok_s, tok_e in spans:
                         if tok_e < len(offsets):
-                            char_s = offsets[tok_s][0]
-                            char_e = offsets[tok_e][1]
-                            value = coerce_value(
-                                query_text[char_s:char_e], decl,
-                                context=query_text)
-                    # Value completion when the pointer found nothing usable.
-                    if value is None and enum_probs is not None \
-                            and ti < len(param_enums) \
-                            and pi < len(param_enums[ti]) \
-                            and param_enums[ti][pi]:
-                        probs = enum_probs[b, ti, slot, pi]
-                        idx = int(probs.argmax())
-                        choices = param_enums[ti][pi]
-                        if idx < len(choices) and \
-                                float(probs[idx]) >= enum_threshold:
-                            value = choices[idx]
-                    if value is None and bool_prob is not None \
-                            and ti < len(param_families) \
-                            and pi < len(param_families[ti]) \
-                            and param_families[ti][pi] == _TYPE_INDEX["boolean"]:
-                        p_true = float(bool_prob[b, ti, slot, pi])
-                        if max(p_true, 1.0 - p_true) >= bool_threshold:
-                            value = p_true >= 0.5
-                    if value is not None:
-                        args[pname] = value
+                            texts.append(query_text[offsets[tok_s][0]:
+                                                    offsets[tok_e][1]])
+                    jobs.append({"b": b, "ti": ti, "slot": slot, "pi": pi,
+                                 "texts": texts, "decl": decl,
+                                 "pname": pname})
+
+    action_texts: list[str | None] = [None] * len(jobs)
+    if head is not None and p_state is not None and jobs:
+        ps = torch.stack([p_state[j["b"], j["ti"], j["slot"], j["pi"]]
+                          for j in jobs])
+        actions = _decode_actions_batch(
+            head, ps, [j["texts"] for j in jobs], head.cfg.max_actions)
+        for idx, (acts, mean_logp) in enumerate(actions):
+            # A pure-literal sequence, or one the decoder is unsure about, is
+            # not a grounded composition: the pointer value stays.
+            if not any(1 <= a <= head.cfg.max_spans for a in acts):
+                continue
+            if mean_logp < action_min_logprob:
+                continue
+            action_texts[idx] = _action_text(
+                acts, jobs[idx]["texts"], head.cfg.max_spans)
+
+    for job, atext in zip(jobs, action_texts):
+        b, ti, slot, pi = job["b"], job["ti"], job["slot"], job["pi"]
+        decl = job["decl"] if isinstance(job["decl"], dict) else {}
+        query_text = meta[b]["query_text"]
+        value = (coerce_value(atext, decl, context=query_text)
+                 if atext else None)
+        if value is None and job["texts"]:
+            value = coerce_value(job["texts"][0], decl, context=query_text)
+        if value is None and TYPE_FAMILIES[type_family(decl)] == "array" \
+                and job["texts"]:
+            items = decl.get("items") if isinstance(decl.get("items"), dict) \
+                else {}
+            vals = [coerce_value(t, items, context=query_text)
+                    for t in job["texts"]]
+            vals = [v for v in vals if v is not None]
+            value = vals or None
+        if value is None and enum_probs is not None:
+            enums = (meta[b].get("param_enums") or [])
+            if ti < len(enums) and pi < len(enums[ti]) and enums[ti][pi]:
+                probs = enum_probs[b, ti, slot, pi]
+                idx = int(probs.argmax())
+                if idx < len(enums[ti][pi]) and \
+                        float(probs[idx]) >= enum_threshold:
+                    value = enums[ti][pi][idx]
+        if value is None and bool_prob is not None:
+            fams = (meta[b].get("param_families") or [])
+            if ti < len(fams) and pi < len(fams[ti]) \
+                    and fams[ti][pi] == _TYPE_INDEX["boolean"]:
+                p_true = float(bool_prob[b, ti, slot, pi])
+                if max(p_true, 1.0 - p_true) >= bool_threshold:
+                    value = p_true >= 0.5
+        if value is not None:
+            arg_maps[(b, ti, slot)][job["pname"]] = value
+
+    results: list[list[dict[str, Any]]] = []
+    for b, m in enumerate(meta):
+        calls: list[dict[str, Any]] = []
+        for ti, fn in enumerate(m["tools"]):
+            for slot in range(active.shape[2]):
+                if float(active[b, ti, slot]) < call_threshold:
+                    break
+                args = arg_maps.get((b, ti, slot), {})
                 if args or float(active[b, ti, slot]) >= 0.9:
                     calls.append({str(fn["name"]): args})
         results.append(calls)
@@ -1052,6 +1260,8 @@ class FunctionPlanner:
         self._head = None
         self._torch = None
         self._value_completion = False
+        self._span_gate = False
+        self._action_decode = False
 
     def _ensure(self) -> None:
         if self._head is not None:
@@ -1084,13 +1294,20 @@ class FunctionPlanner:
             p.requires_grad = False
         ck = torch.load(self.ckpt, map_location="cpu", weights_only=False)
         cfg = FunctionPlannerConfig(**(ck.get("config") or {}))
+        state = ck["state_dict"]
+        if not any(k.startswith("span_emb.") for k in state):
+            # Checkpoint from before the multi-span pointer: its config has no
+            # max_spans, so the dataclass default would enable random heads.
+            cfg.max_spans = 1
         self._head = FunctionPlannerHead(cfg).to(dev)
-        missing, _unexpected = self._head.load_state_dict(
-            ck["state_dict"], strict=False)
-        # A checkpoint trained before the value-completion head must not run
-        # with randomly initialised enum/boolean weights.
+        missing, _unexpected = self._head.load_state_dict(state, strict=False)
+        # A checkpoint trained before a head must not run it with random
+        # weights.
         self._value_completion = not any(
             k.startswith(("enum_head", "bool_head")) for k in missing)
+        self._span_gate = not any(k.startswith("span_gate") for k in missing)
+        self._action_decode = not any(
+            k.startswith("action_") for k in missing)
         self._head.eval()
 
     def generate(self, query: str, specs: Any) -> list[dict]:
@@ -1121,5 +1338,23 @@ class FunctionPlanner:
             out, [ex["meta"]], call_threshold=self.call_threshold,
             presence_threshold=self.presence_threshold,
             enum_threshold=0.5 if self._value_completion else 2.0,
-            bool_threshold=0.5 if self._value_completion else 2.0)
+            bool_threshold=0.5 if self._value_completion else 2.0,
+            head=self._head if self._action_decode else None,
+            use_gate=self._span_gate)
         return calls[0] if calls else []
+
+
+def value_action_loss(
+    action_logits: torch.Tensor,
+    action_target: torch.Tensor | None,
+    weight: float = 1.0,
+) -> dict[str, torch.Tensor]:
+    """Teacher-forced CE over the generative value action sequence."""
+    if action_target is None or not bool((action_target != -100).any()):
+        zero = action_logits.new_zeros(())
+        return {"action": zero, "loss": zero * weight}
+    n_actions = action_logits.shape[-1]
+    ce = F.cross_entropy(
+        action_logits.reshape(-1, n_actions), action_target.reshape(-1),
+        ignore_index=-100)
+    return {"action": ce.detach(), "loss": ce * weight}
