@@ -117,6 +117,28 @@ got = S.bounded_shortlist("zzz qqq", reg, k=3)
 gate("no shared evidence means no_tool_fits",
      got["decision"] == "no_tool_fits" and got["candidates"] == [], got)
 
+# -- identifiers split into words, and plurals fold ----------------------
+reg = [fn("getWeather", "weather forecast"),
+       fn("sendEmail", "mail a message")]
+got, best = top("get the weather", reg, k=2)
+gate("camelCase tool names match the request's words",
+     best == "getWeather", got)
+
+reg = [fn("list_cities", "", {"cityNames": {"type": "array"}}),
+       fn("list_users", "", {"userIds": {"type": "array"}})]
+got, best = top("which city names are known", reg, k=2)
+gate("camelCase argument names are evidence", best == "list_cities", got)
+
+reg = [fn("resolve_place", "resolve a location",
+          {"cityName": {"type": "string"}}),
+       fn("resolve_person", "resolve a person",
+          {"personName": {"type": "string"}})]
+got, best = top("resolve the cities I mention", reg, k=2)
+gate("a plural request matches a singular schema word",
+     best == "resolve_place", got)
+gate("the exact token survives next to its fold",
+     S.match_tokens("cities") == ["cities", "city"], S.match_tokens("cities"))
+
 # -- Rust kernel and Python fallback agree --------------------------------
 cases = [
     ("what is the weather in Paris", reg),
