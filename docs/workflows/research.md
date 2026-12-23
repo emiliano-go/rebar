@@ -12,7 +12,7 @@ Triggers: the word `report` anywhere in the turn, or text starting with `researc
 | Topics | The imperative tail is cut first (`and give me/write/produce/compose ...`), then the lead verb (`research about/on`), then trailing size/report words. Remaining text splits on ` and ` into topics. |
 | Per-topic budget | `max(50, target // number_of_topics)` words each. |
 | Local first | Each topic fills its budget from your documents first; the first local pick is always included even if it alone exceeds the budget. |
-| Web second | Only when local material covers less than half the topic budget does web research run (and only when the web policy check passes): SearXNG search (`REBAR_SEARX_URL`, default `http://localhost:8888`) plus page text, claims keeping their URLs. |
+| Web second | Only when local material covers less than half the topic budget does web research run (and only when the web policy check passes): the local search chain (`tool_system/search_backend.py`: FreeSearch on `127.0.0.1:8899`, then SearXNG on `localhost:8888`; override with `REBAR_SEARCH_URLS`) plus page text, claims keeping their URLs. |
 | Gaps | A topic with no picks records a gap line (`no local material ... and research unavailable (<reason>)` or `found nothing usable`), never filler. |
 | Policy | Both the docs query and the web query go through the access policy; a denied web check is reported as `web research denied by the access policy` in the gap, and a denied docs check abstains. |
 | Output | `<workspace>/reports/<slug>-<target>.md`: a header with sought words, pages at 500 words/page, and the local-versus-research word split, then composed or per-topic sections with `[citation]` URLs after each claim. |

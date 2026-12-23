@@ -55,6 +55,14 @@ except Exception:  # pragma: no cover - fallback when imported standalone
             return 0.0
         return len(a & b) / len(a | b)
 
+try:  # the shared search chain; absent only in a standalone import
+    from tool_system import search_backend  # type: ignore
+except Exception:  # pragma: no cover - fallback for a flat import
+    try:
+        import search_backend  # type: ignore
+    except Exception:
+        search_backend = None  # type: ignore
+
 
 UA = "rebar-model/1.0 (local research engine)"
 PAGE_MAX_BYTES = 256 * 1024
@@ -213,7 +221,7 @@ def _extract_date_hint(text: str) -> Optional[str]:
 
 
 def _search_searx(query: str, timeout_s: float = 8.0) -> List[Dict[str, str]]:
-    """Query local SearXNG reusing ``tool_system/web_fetch.py``."""
+    """Query the local search chain (FreeSearch, then SearXNG)."""
     os.environ.setdefault("REBAR_SEARX_LANG", "en")
     try:
         from tool_system import web_fetch  # type: ignore
@@ -225,18 +233,10 @@ def _search_searx(query: str, timeout_s: float = 8.0) -> List[Dict[str, str]]:
         finally:
             web_fetch.TIMEOUT = old_timeout
     except Exception:
-        # Fallback direct SearXNG HTTP call if web_fetch import fails
-        searx = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888").rstrip("/")
-        params = {"q": query, "format": "json"}
-        lang = os.environ.get("REBAR_SEARX_LANG", "en").strip()
-        if lang:
-            params["language"] = lang
-        url = f"{searx}/search?{urllib.parse.urlencode(params)}"
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            import json
-
-            data = json.loads(resp.read(512 * 1024).decode("utf-8", "replace"))
+        # Fallback direct call if web_fetch cannot be imported.
+        if search_backend is None:
+            raise
+        data = search_backend.search(query, timeout=timeout_s)
 
     raw_results = (data or {}).get("results") or []
     out: List[Dict[str, str]] = []
@@ -259,14 +259,23 @@ def _search_searx(query: str, timeout_s: float = 8.0) -> List[Dict[str, str]]:
 def _fetch_page_html(url: str, timeout_s: float = 8.0) -> str:
     """Fetch raw HTML for a single URL using ``net_guard`` when available."""
     req = urllib.request.Request(url, headers={"User-Agent": UA})
+    ctype = ""
     try:
         import net_guard  # type: ignore
 
         with net_guard.open_url(req, timeout=timeout_s) as resp:
+            ctype = (resp.headers.get("Content-Type") or "") if getattr(
+                resp, "headers", None) else ""
             raw = resp.read(PAGE_MAX_BYTES)
     except ImportError:
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            ctype = resp.headers.get("Content-Type") or ""
             raw = resp.read(PAGE_MAX_BYTES)
+    if ctype and not re.match(
+            r"(?:text/(?:html|plain)|application/xhtml\+xml)\b", ctype, re.I):
+        # Binary bodies (PDF, images) are not readable prose; the caller
+        # falls back to the search snippet or the extraction service.
+        return ""
     return raw.decode("utf-8", "replace")
 
 
@@ -498,6 +507,12 @@ def run_grounded_research(
         try:
             html = _fetch(url, timeout_s)
             cleaned = clean_html_to_text(html)
+            if html and len(cleaned) < 200 and search_backend is not None:
+                # The page answered but its HTML is a shell: ask the
+                # extraction service for readable Markdown instead.
+                extracted = search_backend.extract(url, timeout=timeout_s)
+                if len(extracted) > len(cleaned):
+                    cleaned = extracted
         except Exception:
             cleaned = ""
         if not cleaned and snippet:
