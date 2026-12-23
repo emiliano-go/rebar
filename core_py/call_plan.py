@@ -1019,7 +1019,8 @@ def repeat_call(previous, tail, spec):
 # is still the call the author specified.
 
 def bind_candidates(candidates, fields, accept, required=(), min_score=1.0,
-                    optional_min=2.0, anchor_ok=None, compatible=None):
+                    optional_min=2.0, anchor_ok=None, compatible=None,
+                    strong=None, optional_requires_evidence=False):
     """Bind typed spans to declared fields, abstaining on weak evidence.
 
     ``accept`` maps a field to the candidate kinds it may take, in priority
@@ -1046,26 +1047,44 @@ def bind_candidates(candidates, fields, accept, required=(), min_score=1.0,
         kinds = list(accept.get(field) or ())
         if not kinds:
             continue
+        # a span already bound to another field is spoken for: it is not a
+        # rival reading of this field, it is the previous field's answer.
         pool = [c for c in cands if c.get("kind") in kinds
+                and key(c) not in used
                 and (compatible is None or compatible(field, c))]
         if not pool:
             abstained.append({"field": field, "reason": "no_typed_candidate",
                               "required": field in required})
             continue
-        pool.sort(key=lambda c: (kinds.index(c["kind"]),
-                                 -float(c.get("score") or 0.0),
-                                 c.get("start") or 0,
-                                 c.get("end") or 0))
+        def rank(c):
+            """Order by kind, then evidence: score plus anchor proximity.
+
+            Two spans of the same kind and score are not a tie when only one
+            of them sits next to the field's own anchor word - the sentence
+            said which field that span is for, so the anchored one is first.
+            """
+            bonus = (float(anchor_ok(field, c) or 0.0)
+                     if anchor_ok is not None else 0.0)
+            return (kinds.index(c["kind"]),
+                    -(float(c.get("score") or 0.0) + bonus),
+                    c.get("start") or 0, c.get("end") or 0)
+
+        pool.sort(key=rank)
         best = pool[0]
         rival = next((c for c in pool[1:]
                       if c.get("kind") == best["kind"]
                       and key(c) != key(best)
-                      and float(c.get("score") or 0.0)
-                      == float(best.get("score") or 0.0)), None)
+                      and rank(c)[:2] == rank(best)[:2]), None)
         threshold = min_score
-        if field not in required and not (
-                anchor_ok is not None and anchor_ok(field, best)):
-            threshold = optional_min
+        if field not in required \
+                and not (anchor_ok is not None and anchor_ok(field, best)) \
+                and not (strong is not None and strong(best)):
+            # an optional argument is only bound when the sentence names it
+            # (its anchor is beside the span) or the span is self-evidently
+            # that argument (a declared enum member, an explicit quotation):
+            # otherwise an omission is the honest answer.
+            threshold = (float("inf") if optional_requires_evidence
+                         else optional_min)
         if float(best.get("score") or 0.0) < threshold:
             abstained.append({"field": field, "reason": "low_confidence",
                               "required": field in required,

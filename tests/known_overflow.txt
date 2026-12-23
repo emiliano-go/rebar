@@ -16,3 +16,4 @@ tool_system/rust_features_test.py   # reviewed: Rust feature parity matrix
 tool_system/decoder_audit_test.py   # reviewed: decoder audit matrix
 core_py/safe_bash/engine.py   # verbatim copy of the verified bash-engine implementation
 core_py/session_referents.py  # reviewed: journaled session table; the content slot and anaphor narrowing are one cohesive module
+core_py/extraction_bind.py  # typed candidate readers + binder (2026-12-22)

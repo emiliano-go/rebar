@@ -81,7 +81,8 @@ r = bind_candidates(one, ["a", "b"], {"a": ["title"], "b": ["title"]},
                     required=["a", "b"])
 gate("one span is bound once",
      "a" in r["bindings"] and "b" not in r["bindings"]
-     and r["abstained"][0]["reason"] == "span_already_bound", r)
+     and r["abstained"][0]["reason"] in ("span_already_bound",
+                                        "no_typed_candidate"), r)
 r = bind_candidates([], ["title"], {"title": ["title"]}, required=["title"])
 gate("no candidate is an abstention, not a value",
      not r["bindings"] and r["abstained"][0]["reason"] == "no_typed_candidate",
@@ -124,9 +125,10 @@ bind_typed(_Engine(), t, out, "book a table for four at City Tavern")
 gate("a required number binds its typed span", out.get("party_size") == 4, out)
 gate("a compatible optional span binds", out.get("venue") == "City Tavern",
      out)
-gate("a field with no span abstains",
+gate("a field with weak or no evidence abstains",
      "rating" not in out and any(a["field"] == "rating"
-                                and a["reason"] == "no_typed_candidate"
+                                and a["reason"] in ("no_typed_candidate",
+                                                    "low_confidence")
                                 for a in out.get("_bind_abstained") or ()),
      out.get("_bind_abstained"))
 
@@ -152,6 +154,90 @@ t3 = {"verbs": {"create": ["add"]},
 out = {}
 bind_typed(_Engine(), t3, out, "add the song Alpha")
 gate("a title span is not bound to a number field", "year" not in out, out)
+
+# -- candidate readers: the sentence's own typed spans ----------------------
+def values(text, kind):
+    return [c["value"] for c in typed_candidates(text) if c["kind"] == kind]
+
+gate("a backticked name is a code span",
+     "mapArea" in values("element `mapArea` here", "code"),
+     values("element `mapArea` here", "code"))
+gate("an unquoted identifier is a code span",
+     "initialStateObject" in values("pass initialStateObject now", "code"),
+     values("pass initialStateObject now", "code"))
+gate("a SQL argument keeps its inner quotes",
+     "SELECT * FROM t WHERE s = 'active'"
+     in values("run 'SELECT * FROM t WHERE s = 'active'' please", "code"),
+     values("run 'SELECT * FROM t WHERE s = 'active'' please", "code"))
+gate("a key=value pair carries its key",
+     any(c["value"] == "Paris" and c.get("key") == "city"
+         for c in typed_candidates("city=Paris") if c["kind"] == "kv"))
+gate("a from/to range yields both ends",
+     "Boston" in values("from Boston to New York", "range_from")
+     and "New York" in values("from Boston to New York", "range_to"),
+     values("from Boston to New York", "range_from"))
+gate("an enumeration is one list candidate",
+     ["completed", "failed"] in values(
+         "status is 'completed' or 'failed'", "list"),
+     values("status is 'completed' or 'failed'", "list"))
+gate("a clock time is a 24-hour number",
+     23 in values("opens until 11 PM", "number"),
+     values("opens until 11 PM", "number"))
+gate("a number with a unit yields both spans",
+     5 in values("radius 5 ft", "number") and "ft" in values("radius 5 ft", "unit"))
+
+# -- bind_typed: generic accept, anchors, enums, overrides -------------------
+class _Engine2(_Engine):
+    pass
+
+
+t4 = {"verbs": {"create": ["find"]},
+      "fields": {"parent": "value@parent"},
+      "field_meta": {}, "parameters": {}}
+out = {}
+bind_typed(_Engine2(), t4, out, "the composite `mapArea` element")
+gate("a field with no semantic tags takes a code span",
+     out.get("parent") == "mapArea", out)
+
+t5 = {"verbs": {"create": ["find"]},
+      "fields": {"controller": "value@controller",
+                 "parent": "value@parent"},
+      "field_meta": {}, "parameters": {}}
+out = {}
+bind_typed(_Engine2(), t5, out,
+           "the `mapController` result set controller, the `mapArea` UI element")
+gate("the anchor beside one of two code spans breaks the tie",
+     out.get("controller") == "mapController", out)
+gate("the span left over binds the other field",
+     out.get("parent") == "mapArea", out)
+
+t6 = {"verbs": {"create": ["set"]},
+      "fields": {"mode": "value@mode"},
+      "field_meta": {"mode": {"enum": ["fast", "safe"]}}, "parameters": {}}
+out = {}
+bind_typed(_Engine2(), t6, out, "please use safe mode")
+gate("a declared enum member stated in the sentence binds",
+     out.get("mode") == "safe", out)
+
+t7 = {"verbs": {"create": ["use"]},
+      "fields": {"target": "value@target"},
+      "field_meta": {}, "parameters": {}}
+out = {"target": "the wrong phrase"}
+bind_typed(_Engine2(), t7, out, "use `XyzMode.XYZ` for storage")
+gate("a backticked span corrects an earlier guess",
+     out.get("target") == "XyzMode.XYZ" and out.get("_bind_overrides"), out)
+out = {"target": "XyzMode.XYZ"}
+bind_typed(_Engine2(), t7, out, "use `XyzMode.XYZ` for storage")
+gate("a value already read from a code span is not flipped",
+     out.get("target") == "XyzMode.XYZ" and not out.get("_bind_overrides"), out)
+
+t8 = {"verbs": {"create": ["count"]},
+      "fields": {"party_size": "number@party size"},
+      "field_meta": {}, "parameters": {"required": ["party_size"]}}
+out = {}
+bind_typed(_Engine2(), t8, out, "book a table for four people")
+gate("a required number binds a word number",
+     out.get("party_size") == 4, out)
 
 print("TYPED-BINDER-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

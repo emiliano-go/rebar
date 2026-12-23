@@ -747,11 +747,177 @@ def type_value(field, text):
     return None
 
 
+def _code_spans(text):
+    """Code-like spans: backticked text and bare identifiers.
+
+    BFCL-style requests name their arguments as code (``mapController``,
+    ``user_input_field``, ``React.createContext()``).  A backticked span is
+    the sentence's own quotation and scores highest; a bare identifier is
+    weaker but still a typed span (camelCase, dotted path, snake_case with a
+    digit, or a call with parentheses).
+    """
+    out = []
+    for m in re.finditer(r"`([^`\n]{1,120})`", text):
+        v = _clean(m.group(1))
+        if v:
+            out.append(("code", v, m.start(1), m.end(1),
+                        4.0 + min(len(v.split()), 3),
+                        {"src": "backtick"}))
+    # single-quoted spans, read as a scanner rather than a regex: a SQL
+    # argument quotes a word inside itself ('... WHERE s = 'active''), and
+    # a doubled quote is an escaped one ('O''Brien').  A plain regex stops
+    # at the inner quote and loses the tail of the value.
+    for m in re.finditer(r"'", text):
+        start = m.start()
+        if start and not (text[start - 1].isspace()
+                          or text[start - 1] in "([{:=,"):
+            continue  # an apostrophe in a word, or the close of a span
+        end = start + 1
+        while end < len(text):
+            q = text.find("'", end)
+            if q < 0:
+                break
+            if q + 1 < len(text) and text[q + 1] == "'":
+                end = q + 2
+                continue
+            inner = re.match(r"[A-Za-z0-9_][\w .:/-]{0,40}'", text[q + 1:])
+            if inner:
+                end = q + 1 + inner.end()
+                continue
+            end = q + 1
+            break
+        v = _clean(text[start + 1:end - 1].replace("''", "'")) \
+            if end > start + 1 else ""
+        if v:
+            out.append(("code", v, start + 1, end - 1,
+                        4.0 + min(len(v.split()), 3), {"src": "quote"}))
+    ident = re.compile(
+        r"\b[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+"
+        r"(?:\(\))?\b"
+        r"|\b[a-z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*\b"
+        r"|\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b"
+        r"|\b[A-Za-z_][A-Za-z0-9_]*\(\)")
+    for m in ident.finditer(text):
+        v = m.group(0)
+        out.append(("code", v, m.start(), m.end(), 2.0))
+    # one span per text: an inner quoted fragment is part of the longer span
+    # the scanner already read, and an identifier inside quotes is the same
+    # value twice.
+    uniq, seen = [], set()
+    for cand in out:
+        sig = (cand[0], cand[1], cand[2], cand[3], cand[4])
+        if sig in seen:
+            continue
+        seen.add(sig)
+        uniq.append(cand)
+    kept = []
+    for cand in sorted(uniq, key=lambda c: (-(c[3] - c[2]), c[2])):
+        if any(k[2] <= cand[2] and cand[3] <= k[3] and k != cand
+               for k in kept):
+            continue
+        kept.append(cand)
+    return sorted(kept, key=lambda c: (c[2], c[3]))
+
+
+def _kv_spans(text):
+    """``key=value`` / ``key: value`` pairs: the key is the field's own name."""
+    out = []
+    for m in re.finditer(
+            r"\b([A-Za-z_][\w .-]{0,30}?)\s*(?:=|:)\s*"
+            r"([^\s,;]+|\"[^\"]*\"|'[^']*')", text):
+        key = m.group(1).strip()
+        val = m.group(2).strip().strip("'\"")
+        if not key or not val:
+            continue
+        out.append(("kv", val, m.start(2), m.end(2),
+                    2.0 + min(len(key.split()), 3), key))
+    return out
+
+
+def _range_spans(text):
+    """The two ends of "from X to Y" / "between X and Y" as typed spans."""
+    out = []
+    for m in re.finditer(
+            r"\bfrom\s+([^,;.!?\n]{1,60}?)\s+to\s+([^,;.!?\n]{1,60})",
+            text, re.I):
+        out.append(("range_from", _clean(m.group(1)), m.start(1),
+                    m.end(1), 3.0))
+        out.append(("range_to", _clean(m.group(2)), m.start(2),
+                    m.end(2), 3.0))
+    for m in re.finditer(
+            r"\bbetween\s+([^,;.!?\n]{1,60}?)\s+and\s+([^,;.!?\n]{1,60})",
+            text, re.I):
+        out.append(("range_from", _clean(m.group(1)), m.start(1),
+                    m.end(1), 3.0))
+        out.append(("range_to", _clean(m.group(2)), m.start(2),
+                    m.end(2), 3.0))
+    return out
+
+
+def _list_spans(text):
+    """Enumerations stated in the sentence: "completed or failed", "a, b, c".
+
+    A list is one candidate whose value is the sequence of items, so an
+    array field binds the whole enumeration instead of one member of it.
+    Only clearly delimited runs are read: quoted items joined by a
+    conjunction, or a colon-introduced comma list.
+    """
+    out = []
+    for m in re.finditer(
+            r"(?:'([^'\n]{1,60})'|\"([^\"\n]{1,60})\"|\b([\w.-]{1,40})\b)"
+            r"(?:\s*(?:,|/|or|and)\s*"
+            r"(?:'([^'\n]{1,60})'|\"([^\"\n]{1,60})\"|\b([\w.-]{1,40})\b))+",
+            text):
+        items = []
+        for part in re.finditer(
+                r"'([^'\n]{1,60})'|\"([^\"\n]{1,60})\"|([\w.-]{1,40})",
+                m.group(0)):
+            item = next(g for g in part.groups() if g is not None)
+            if item.lower() not in ("and", "or"):
+                items.append(item)
+        if len(items) >= 2:
+            out.append(("list", items, m.start(), m.end(), 2.0 + len(items)))
+    for m in re.finditer(r":\s*([^.;!?\n]{3,120})", text):
+        chunk = m.group(1)
+        items = [p.strip(" '\"") for p in re.split(r",\s*|\s+and\s+|\s+or\s+",
+                                                    chunk) if p.strip(" '\"")]
+        if len(items) >= 2 and all(len(p.split()) <= 4 for p in items):
+            out.append(("list", items, m.start(1), m.end(1), 2.0 + len(items)))
+    return out
+
+
+def _number_spans(text):
+    """Every figure with its unit, plus clock times as 24-hour numbers.
+
+    "11 PM" is the number 23 for an hours field, and "5 ft" is the number 5
+    with the unit candidate "ft" beside it; the binder's base-type filter
+    decides which field may take which.
+    """
+    out = []
+    for m in re.finditer(r"(?<![\w.])-?(\d+(?:\.\d+)?)\s*"
+                         r"([A-Za-z%\u00b0\u00b5]{0,12})\b", text):
+        raw = m.group(1)
+        num = float(raw) if "." in raw else int(raw)
+        sign = -1 if m.group(0).lstrip().startswith("-") else 1
+        num = num * sign
+        unit = (m.group(2) or "").strip()
+        out.append(("number", num, m.start(1), m.end(1), 1.0))
+        if unit:
+            out.append(("unit", unit, m.end(1), m.end(2), 1.0))
+    for m in re.finditer(r"\b(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)\b",
+                         text, re.I):
+        hour = int(m.group(1)) % 12
+        if m.group(3).lower().startswith("p"):
+            hour += 12
+        out.append(("number", hour, m.start(), m.end(), 2.0))
+    return out
+
 _READERS = (_title_spans, _type_spans, _select_spans, _artist_spans,
             _service_spans, _playlist_spans, _party_spans, _rating_spans,
             _temporal_spans, _place_spans, _spatial_spans, _venue_spans,
             _sort_spans, _year_spans, _condition_spans, _money_spans,
-            _series_spans, _bool_spans, _topic_spans)
+            _series_spans, _bool_spans, _topic_spans, _code_spans,
+            _kv_spans, _range_spans, _list_spans, _number_spans)
 
 
 # ---------------------------------------------------------------------------
@@ -919,45 +1085,200 @@ def _span_candidates(text):
 
 def typed_candidates(text):
     """The sentence's spans as typed candidate dicts for the binder."""
-    return [{"kind": k, "value": v, "start": int(s), "end": int(e),
-             "score": float(sc)} for k, v, s, e, sc in _span_candidates(text)
-            if v not in (None, "", [], {})]
+    out = []
+    for span in _span_candidates(text):
+        k, v, s, e, sc = span[:5]
+        if v in (None, "", [], {}):
+            continue
+        cand = {"kind": k, "value": v, "start": int(s), "end": int(e),
+                "score": float(sc)}
+        if len(span) > 5 and span[5]:
+            if isinstance(span[5], dict):
+                cand.update(span[5])
+            else:
+                cand["key"] = span[5]
+        out.append(cand)
+    # the same value twice from one reader ("four" and "four people") is
+    # one reading: keep the longer span, which carries more of the sentence.
+    kept = []
+    for cand in sorted(out, key=lambda c: (-(c["end"] - c["start"]),
+                                          c["start"])):
+        if any(k["kind"] == cand["kind"] and k["value"] == cand["value"]
+               and k["start"] <= cand["start"] and cand["end"] <= k["end"]
+               for k in kept):
+            continue
+        kept.append(cand)
+    return sorted(kept, key=lambda c: (c["start"], c["end"]))
+
+
+#: Spans any string field may take when its own name says nothing about the
+#: value.  A field with no semantic tag would otherwise never bind at all,
+#: which is the common case for a general API's argument names
+#: ("controller", "parent", "monitor"): the sentence still states a value.
+_GENERIC_ACCEPT = {
+    "value": ("code", "title", "enum", "kv", "list", "number", "bool"),
+    "number": ("number", "year", "unit"),
+    "boolean": ("bool", "enum"),
+    "keyword": ("code", "title", "enum"),
+}
+
+#: Kinds a typed reader produced for a meaning, not just a shape: they can
+#: stand for an optional argument without the argument's anchor in the text.
+_SEMANTIC_KINDS = frozenset({
+    "place", "place_city", "place_state", "temporal", "date", "time",
+    "party_num", "money", "year", "rating_num", "rating_den", "condition",
+    "temperature", "spatial", "cuisine", "venue", "service",
+    "series", "topic", "hobby", "artist", "playlist", "owner", "unit",
+    "bool", "type", "select",
+})
+
+#: Field-name words that name one end of a range.
+_FROM_WORDS = frozenset({"start", "from", "origin", "source", "begin", "first",
+                        "min", "minimum", "lower", "left", "src", "input"})
+_TO_WORDS = frozenset({"end", "to", "destination", "target", "last", "finish",
+                      "max", "maximum", "upper", "right", "dst", "output"})
+
+
+def _dedupe(seq):
+    out = []
+    for item in seq:
+        if item not in out:
+            out.append(item)
+    return out
 
 
 def bind_typed(engine, t, out, text):
     """Fill empty fields from typed spans, recording refusals as abstentions."""
     fields = [(f, ft) for f, ft in (t.get("fields") or {}).items()
-              if f not in out and "@" in ft]
+              if "@" in ft]
     if not fields:
         return None
     meta = t.get("field_meta") or {}
     has_schema = isinstance(t.get("parameters"), dict)
     params = (t.get("parameters") or {}) if has_schema else {}
+    props = params.get("properties") or {}
     required = {str(x) for x in (params.get("required") or [])}
     if not has_schema:
         # a registry tool with no JSON Schema declares every field it reads.
         required = {f for f, _ft in fields}
+
+    def prop_meta(field):
+        """The JSON Schema property behind a field ("arg_x" is reserved x)."""
+        m = props.get(field)
+        if m is None and str(field).startswith("arg_"):
+            m = props.get(str(field)[4:])
+        own = meta.get(field) if isinstance(meta, dict) else None
+        merged = dict(m or {})
+        if isinstance(own, dict):
+            merged.update(own)
+        return merged
+
     accept, anchor_of, base_of = {}, {}, {}
     for f, ft in fields:
         base, anchor = ft.split("@", 1)
-        m = meta.get(f) if isinstance(meta, dict) else None
-        accept[f] = _accept_kinds(_field_tags(f, base, anchor, m))
+        pm = prop_meta(f)
+        # an explicit quotation or a declared enum member is what the
+        # sentence said, so it is read before a shape-based guess.
+        accept[f] = _dedupe(
+            ("enum", "code")
+            + tuple(_accept_kinds(_field_tags(f, base, anchor, pm)))
+            + tuple(_GENERIC_ACCEPT.get(base, ())))
+        ntok = set(re.findall(r"[a-z]+", f.lower().replace("_", " ")))
+        if ntok & _FROM_WORDS:
+            accept[f] = _dedupe(("range_from",) + tuple(accept[f]))
+        if ntok & _TO_WORDS:
+            accept[f] = _dedupe(("range_to",) + tuple(accept[f]))
+        if pm.get("enum"):
+            accept[f] = _dedupe(("enum",) + tuple(accept[f]))
         anchor_of[f] = anchor
         base_of[f] = base
+
+    cands = typed_candidates(text)
+    # A declared enum value stated in the sentence is the strongest possible
+    # evidence for that field: it is the field's own closed set.
+    for f, _ft in fields:
+        pm = prop_meta(f)
+        for value in pm.get("enum") or ():
+            for m in re.finditer(r"(?<![\w])%s(?![\w])"
+                                 % re.escape(str(value)), text, re.I):
+                cands.append({"kind": "enum", "value": value,
+                              "start": m.start(), "end": m.end(),
+                              "score": 3.0, "field": f})
+
     def compatible(field, cand):
-        return _value_fits_base(cand.get("value"), base_of.get(field),
-                                meta.get(field) if isinstance(meta, dict)
-                                else None)
+        pm = prop_meta(field)
+        if cand.get("kind") == "enum":
+            owner = cand.get("field")
+            return owner in (None, field) and _value_fits_base(
+                cand.get("value"), base_of.get(field), pm)
+        if cand.get("kind") == "kv":
+            key = set(re.findall(r"[a-z]+", str(cand.get("key") or "").lower()))
+            words = set(re.findall(
+                r"[a-z]+", (field + " " + anchor_of.get(field, "")).lower()))
+            if key and not (key & words):
+                return False
+        declared = str(pm.get("type") or "").lower()
+        if declared in ("array", "list", "tuple", "object", "dict"):
+            # a structured parameter takes the literal/list candidate
+            return isinstance(cand.get("value"), (list, dict)) \
+                or base_of.get(field) == "value"
+        return _value_fits_base(cand.get("value"), base_of.get(field), pm)
+
     def anchor_ok(field, cand):
         evidence = getattr(engine, "_anchor_evidence", None)
-        return bool(evidence) and evidence(
-            anchor_of.get(field, ""), text, cand.get("start") or 0,
-            cand.get("end") or 0)
+        if not evidence:
+            return 0.0
+        return evidence(anchor_of.get(field, ""), text,
+                        cand.get("start") or 0, cand.get("end") or 0)
+
+    def strong(cand):
+        """Evidence strong enough to correct an earlier guess.
+
+        A declared enum member is the field's own closed set, and a quoted
+        or backticked span is the sentence's explicit quotation.  A bare
+        capitalized run is not: it is as likely to be another argument's
+        value as this field's.
+        """
+        return (cand.get("kind") == "enum"
+                or (cand.get("kind") == "code"
+                    and cand.get("src") in ("backtick", "quote")))
+
+    def strong_optional(cand):
+        """Evidence that may bind an optional field without its anchor.
+
+        The semantic readers are typed: a venue span is a venue, a party
+        number is a party size.  A bare capitalized run or identifier is not
+        typed - it is any name - so it needs the field's anchor beside it.
+        """
+        return strong(cand) or cand.get("kind") in _SEMANTIC_KINDS
+
     decisions = bind_candidates(
-        typed_candidates(text), [f for f, _ft in fields], accept,
-        required=required, anchor_ok=anchor_ok, compatible=compatible)
+        cands, [f for f, _ft in fields], accept,
+        required={r for r in required if r not in out},
+        anchor_ok=anchor_ok, compatible=compatible, strong=strong_optional,
+        optional_requires_evidence=True)
+
+    def already_strong(field, value):
+        return any(c.get("value") == value and strong(c) for c in cands
+                   if c.get("kind") != "kv")
+
     for field, cand in (decisions.get("bindings") or {}).items():
-        out[field] = cand.get("value")
+        if field not in out:
+            out[field] = cand.get("value")
+        elif strong(cand) and not already_strong(field, out.get(field)) \
+                and not (str(prop_meta(field).get("type") or "").lower()
+                         in ("array", "list", "tuple", "object", "dict")
+                         and not isinstance(cand.get("value"), (list, dict))):
+            # The early heuristics fill a value before the typed pass runs.
+            # A quoted/code span (or a declared enum member) is the
+            # sentence's own statement of the value, so it corrects a guess
+            # that was not itself one; a value read from a code span is
+            # never flipped.
+            out.setdefault("_bind_overrides", []).append({
+                "field": field, "from": out.get(field),
+                "to": cand.get("value"), "kind": cand.get("kind"),
+                "score": cand.get("score")})
+            out[field] = cand.get("value")
     abstained = decisions.get("abstained") or []
     if abstained:
         out.setdefault("_bind_abstained", []).extend(abstained)
@@ -987,7 +1308,7 @@ def bind_missing(engine, t, out, text):
         if not kinds:
             continue
         best = None
-        for k, v, s, e, sc in cands:
+        for k, v, s, e, sc, *_extra in cands:
             if k not in kinds:
                 continue
             key = (str(v).lower(), s, e)
