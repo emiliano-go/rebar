@@ -860,6 +860,10 @@ class MultiTurnAgent:
             resumed = self._resume_state_action()
             if resumed:
                 steps.append(resumed)
+            elif not injected:
+                learned = self._mt_turn_plan(text)
+                if learned:
+                    steps.append(learned)
         state.steps = steps
         state.pending_after = list(self.pending)
         self._refresh_state(state)
@@ -1123,6 +1127,83 @@ class MultiTurnAgent:
         if isinstance(plan, list) and plan:
             return plan
         return None
+
+    # -- learned multi-turn fallback --------------------------------------
+    def _mt_planner_on(self):
+        return os.environ.get("REBAR_MT_PLANNER", "0").strip() == "1"
+
+    def _mt_query(self, text):
+        """The multi-turn prompt for this turn: last result, then the request.
+
+        The shape is the one the head was trained on
+        (``training/mt_planner_data.normalise_query``): one previous tool
+        result followed by the user turn.
+        """
+        from organ.mt_plan import compose_query
+
+        previous = []
+        last = self.state.last_result or {}
+        if last.get("result") is not None:
+            previous.append(last.get("result"))
+        return compose_query(text, previous=previous)
+
+    def _mt_turn_plan(self, text):
+        """One learned call for a turn the symbolic planner left empty.
+
+        The organ proposes; this method decides.  A proposal is only kept
+        when every call names an offered method, the required arguments are
+        present, and a replay on a snapshot of the mock APIs runs cleanly -
+        the real instances are never touched by a rejected proposal.
+
+        It is deliberately conservative: it only runs when the turn planned
+        nothing, no request with a known method is pending (a pending
+        argument retry is the agent's own contract), and the flag is on.
+        Returns the rendered calls.
+        """
+        if not text or not self._mt_planner_on():
+            return None
+        if any(isinstance(item, Unresolved) and item.method is not None
+               for item in self.pending):
+            return None
+        try:
+            from organ.mt_plan import get_mt_planner, specs_from_catalogue
+
+            organ = get_mt_planner()
+            if not organ.available():
+                return None
+            query = self._mt_query(text)
+            calls = organ.calls(query, specs_from_catalogue(self.catalogue))
+        except Exception:  # an unwired organ declines, never raises
+            return None
+        plan = []
+        for raw in calls:
+            if not isinstance(raw, dict) or len(raw) != 1:
+                continue
+            name, args = next(iter(raw.items()))
+            method = self.method(name)
+            if method is None:
+                continue
+            args = {key: value for key, value in (args or {}).items()
+                    if key in method.properties}
+            if any(param not in args for param in method.required):
+                continue
+            plan.append(Call(name, args))
+        if not plan:
+            return None
+        results, _digest = self.replay(plan)
+        if any(error_of(result) is not None for result in results):
+            return None
+        rendered = []
+        executed = []
+        for call in plan:
+            call = self._resolve_call(call, executed)
+            text_call = call.render()
+            if not queue_once(rendered, text_call):
+                continue
+            result = self.env.execute([text_call])[0]
+            executed.append(result)
+            self._note_execution(call, result)
+        return rendered or None
 
     def _bind_with_organ(self, method, text, partial=None):
         """Fill argument slots through the call-binder organ, when present.
