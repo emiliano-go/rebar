@@ -40,6 +40,22 @@ class EngineMixin:
         stripped = self._extract_structural(t, out, stripped)
         stripped = self._extract_number_binding(t, text, out, stripped)
         self._extract_finalize(t, text, tool, out, stripped)
+        # Additive identifier pass: a value written beside the entity rather
+        # than beside the parameter ("order #W2378156") is still that
+        # argument. It only fills fields left empty, and only for fields that
+        # hold text, so it can never rewrite an extracted value or put a
+        # string into a number.
+        import os as _os
+        from core_py.argument_binding import bind_identifiers
+        if _os.environ.get("REBAR_IDENT_BIND", "1") == "0":
+            return out
+        text_fields = {f: ft for f, ft in (t.get("fields") or {}).items()
+                       if str(ft).split("@")[0] in ("value", "keyword")}
+        if text_fields:
+            names = set()
+            for tool_name in self.tools:
+                names.update(tool_name.split("_"))
+            bind_identifiers(text_fields, out, text, exclude=names)
         return out
     def _extract_anchored(self, t, text, out, stripped):
         """Anchored/meta/date/year/unit readers; returns the stripped text."""
