@@ -118,6 +118,14 @@ def handle(ctl, text):
     view, overrides = _shape_view(payload, text)
     paths = _named_paths(payload, text)
     root, outside = _resolve_root(paths, ctl)
+    # A what-is question about a concept ("What is In the Wild?") is a
+    # definition lookup, not a request to list a folder.  Only let the file
+    # lane claim question-shaped text when it names an existing path or an
+    # explicit file verb.
+    if (re.match(r"^\s*(?:what|who|where|when|why|how)\b", text or "",
+                 re.I) and not _FILE_VERB.search(text or "")
+            and not any(os.path.exists(p) for p in paths)):
+        return None
     if root is None:
         if outside is not None and _FILE_VERB.search(view or ""):
             return _abstain(

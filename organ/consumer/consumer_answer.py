@@ -1322,9 +1322,36 @@ def definition_answer(q, ctx):
     caller keeps the ordinary pipeline (and the web fallback) for questions
     the corpus genuinely cannot answer.
     """
-    if definition_subject(q) is None or not isinstance(ctx, dict):
+    if not isinstance(ctx, dict) or ctx.get("doc") is None:
         return None
-    if ctx.get("doc") is None:
+    # A question whose content words name a document file is a request
+    # about that document, even when another page repeats the same section
+    # heading.  Prefer an exact eponymous basename (schemas.md for
+    # "Schemas"), then a unique owner; keep this ahead of the heading scan.
+    try:
+        toks = [w for w in re.findall(r"[A-Za-z][A-Za-z0-9]{1,}", q)
+                if w.lower() not in STOPQ and w.lower() not in STRIP]
+        wstems = {stem5(w) for w in toks
+                  if not any(c.isdigit() for c in w)}
+        filemap = ctx.get("rust_filemap") or {}
+        owners = [fn for fn in filemap.values()
+                  if wstems and all(st in str(fn).lower() for st in wstems)]
+        topic_slug = "-".join(re.findall(r"[a-z0-9]+", q.lower()
+                                         .replace("what is", " ")))
+        exact = [fn for fn in owners
+                 if str(fn).rsplit("/", 1)[-1].lower().rsplit(".", 1)[0]
+                 == topic_slug]
+        owner = exact[0] if len(exact) == 1 else (
+            owners[0] if len(owners) == 1 else None)
+        if owner is not None:
+            for s0, s1, hdr in ctx.get("spans") or []:
+                if hdr == owner:
+                    tx = ctx["doc"][s0:s1].decode("latin-1", "replace").strip()
+                    if tx:
+                        return ("answer", tx[:1600], (owner, owner))
+    except Exception:
+        pass
+    if definition_subject(q) is None:
         return None
     pick = _defn_scan(ctx, q)
     if pick is None:
