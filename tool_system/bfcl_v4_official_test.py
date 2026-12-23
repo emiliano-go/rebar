@@ -207,10 +207,17 @@ chunks = V4._memory_chunks(["User: " + ("x" * 1200),
 gate("memory chunks stay inside the backend entry limit",
      all(len(chunk) <= 1800 for chunk in chunks) and len(chunks) == 2,
      [len(chunk) for chunk in chunks])
-summary = V4._compress_memory("Fact %d has value %d." % (1, 1) * 1
-                              + " filler. " * 2000, cap=500)
-gate("recursive-summary compression respects its cap",
-     len(summary) <= 500, len(summary))
+prose = " ".join("Sentence %d states fact %d." % (i, i) for i in range(400))
+sentence_chunks = V4._memory_chunks([prose], size=200)
+gate("memory chunks break between sentences, not inside one",
+     all(len(chunk) <= 200 and chunk.endswith(".")
+         for chunk in sentence_chunks), [len(c) for c in sentence_chunks[:3]])
+facts = ["Fact %04d has value %d." % (i, i) for i in range(2000)]
+summary = V4._summarize_memory(facts, cap=500)
+gate("recursive-summary selection respects its cap",
+     bool(summary) and len(summary) <= 500, len(summary))
+gate("recursive-summary selection only keeps input sentences",
+     all(line in set(facts) for line in summary.split("\n")), summary[:80])
 
 brave_html = (
     '<div class="snippet x" data-pos="0" data-type="web">'
