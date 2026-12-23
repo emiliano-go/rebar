@@ -121,6 +121,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point named in the code gate's usage text for its level four run; no code in this repository reads it, so setting it changes nothing. |
 | `REBAR_EXACT_ARITH` | `1` | `tools/calculator_cmd.py` | 1 (the default) checks every arithmetic answer with a second, exact rational evaluation and prints a terminating exact value instead of decimal noise; 0 keeps the decimal display only. |
 | `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/docs_env.py` | Path to expansions.json (default tool_system/expansions.json). |
+| `REBAR_EXTRACT_TIMEOUT` | `10` | `tool_system/search_backend.py` | Seconds the extraction service may take for one page (default 10). |
+| `REBAR_EXTRACT_URL` | `-` | `tool_system/search_backend.py` | Base URL of the FreeSearch extraction service used when a fetched page has no readable text; unset uses the FreeSearch backend in the chain. |
 | `REBAR_FACTS_CHAIN` | `1` | `tools/routines_answers.py` | 1 (the default) walks possessive relation chains over the facts store ("Solar's provider's provider"), capped at four hops; 0 answers the flat first match only. |
 | `REBAR_FASTAPI` | `-` | `tool_system/codegen_eval.py` | Path to a local FastAPI docs_src checkout for the public codegen adaptation corpus; unset uses the cached shallow clone or network. |
 | `REBAR_FASTPATH` | `1` | `organ/consumer/consumer_text.py` | 1 (the default) uses the Rust anchor/stem/match kernels when `librebar_organ.so` is loadable; 0 keeps the Python rule for parity checks and fallback. |
@@ -129,6 +131,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FIXTURES` | `-` | `tool_system/skeleton_test.py` | Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have. |
 | `REBAR_FOLDER_WATCH` | `-` | `organ/consumer/folder_watch.py` | 1 starts the opt-in silent local folder watcher with the configured REBAR_WATCH_ROOTS; unset keeps the watcher off. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
+| `REBAR_FREESEARCH_URL` | `-` | `tool_system/search_backend.py` | FreeSearch base URL for the default search chain (default http://127.0.0.1:8899). |
 | `REBAR_FUSED_CORE` | `-` | `tool_system/fused_core_eval.py` | Comma list of fused-core modes `slots,grammar,select,verify,all`; unset or empty keeps the shipped deterministic path (all modes opt-in). |
 | `REBAR_FUSED_MARGIN` | `-` | `organ/fused_core_bundle.py` | Margin threshold for prior value selection in fused-core `select`; default 0.0. |
 | `REBAR_FUSED_PROMPT` | `-` | `organ/fused_core_bundle.py` | Character cap for the fused slots prompt tail; default 240. |
@@ -349,8 +352,11 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SCIM_ACTOR` | `-` | `tool_system/api_http.py` | Workspace user group provisioning acts as; its organisation roles decide what may change. |
 | `REBAR_SCIM_TOKEN` | `-` | `tool_system/api_http.py` | Bearer an IdP provisioning agent presents to /scim/v2; unset turns the SCIM surface off (404). |
 | `REBAR_SCOPE` | `_dec.decode` | `organ/decoder_decode.py` | Scope identity component hashed into the prefix cache namespace; default `decode` (cache entries never dedup across identities). |
-| `REBAR_SEARX_LANG` | `en` | `organ/web_research.py` | Language filter forwarded to SearXNG web search; unset lets the engine decide. |
-| `REBAR_SEARX_URL` | `http://localhost:8888` | `organ/web_research.py` | Search endpoint the web tools call. |
+| `REBAR_SEARCH_TIMEOUT` | `8` | `tool_system/search_backend.py` | Seconds allowed for one search backend request (default 8). |
+| `REBAR_SEARCH_TIME_RANGE` | `-` | `tool_system/search_backend.py` | Recency window forced for every web query: `day`, `month` or `year`; an empty value disables the inference from wording like "latest". |
+| `REBAR_SEARCH_URLS` | `-` | `tool_system/search_backend.py` | Comma-separated SearXNG-compatible search backends tried in order; unset uses FreeSearch then SearXNG. |
+| `REBAR_SEARX_LANG` | `en` | `organ/web_research.py` | Language forwarded to the search backend; unset lets the engine decide. |
+| `REBAR_SEARX_URL` | `http://localhost:8888` | `organ/web_research.py` | Legacy single SearXNG base; when set it is the first backend in the search chain. |
 | `REBAR_SEMANTIC_AUTOROUTE` | `-` | `rebar_mcp_server/engine_tool_ctl.py` | 1 allows the gated background retrain of the semantic-router head after registry changes; off by default. A failed gate keeps the existing artifact byte-identical. |
 | `REBAR_SEMANTIC_AUTOTRAIN_DIR` | `-` | `organ/semantic_runtime.py` | Directory for the semantic auto-retrain status, lock and rollback copies; unset uses the auto-train default under the workspace. |
 | `REBAR_SEMANTIC_CKPT` | `-` | `organ/semantic_route.py` | Checkpoint the semantic router embeds text with; unset uses the built-in intent checkpoint. |

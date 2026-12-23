@@ -1,0 +1,25 @@
+# User unit for the FreeSearch backend.
+#
+# This is a template, not an installed service: copy it to
+# ~/.config/systemd/user/, put freesearch.env in ~/.config/rebar/, then
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now rebar-search.service
+#
+# WorkingDirectory is the checkout this unit was installed from; edit it if
+# the checkout lives elsewhere.
+[Unit]
+Description=FreeSearch web index for Rebar
+Documentation=file:%h/rebar/deploy/freesearch/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/rebar
+EnvironmentFile=-%h/.config/rebar/freesearch.env
+ExecStart=%h/rebar/deploy/freesearch/start.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
