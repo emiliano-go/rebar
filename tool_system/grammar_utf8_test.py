@@ -36,7 +36,8 @@ def feed_bytes(fsm, bs):
 
 
 # --- battery grammar ---------------------------------------------------
-bg = grammar.Grammar(grammar.battery_templates())
+bg = grammar.Grammar(["add {item} to my shopping list",
+                      "remember that {fact}"])
 chk("battery: utf8 item accepted",
     bg.feed("add Beyoncé's café to my shopping list"))
 chk("battery: utf8 fact value accepted",

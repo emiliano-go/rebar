@@ -8,10 +8,7 @@
 #   2. create .venv next to this repo
 #   3. install torch, CPU build (the large download, about 200 MB)
 #   4. install rebar-tools (the tool package + MCP server) from GitHub
-#   5. download the intent arm into models/
-#   6. verify its sha256
-#   7. build the Rust organ and decoder (cargo, if present) and dump decoder weights
-#   8. run the demo: a typo'd request repaired into a command
+#   5. build the Rust organ and decoder (cargo, if present)
 #
 # Nothing goes system-wide. Re-running skips whatever already worked; pass
 # --force to redo every step.
@@ -21,10 +18,6 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-ARM_VERSION="v0.1.0"
-ARM_FILE="rebar-intent-v3d.pt"
-ARM_URL="https://github.com/emiliano-go/rebar/releases/download/${ARM_VERSION}/${ARM_FILE}"
-ARM_SHA256="fe88fad2339a96f78661b7c51db7167a629b8c4c3c03e425e3428feeb12494fb"
 VENV=".venv"
 FORCE=0
 
@@ -92,62 +85,24 @@ else
   ok "installed rebar-tools from github.com/emiliano-go/rebar-mcp@${REBARTOOLS_COMMIT}"
 fi
 
-# ------------------------------------------------------------------ 5. arm
-say "the intent arm, $ARM_FILE"
-mkdir -p models
-if [ -f "models/$ARM_FILE" ] && [ "$FORCE" = 0 ]; then
-  ok "already downloaded"
-else
-  command -v curl >/dev/null 2>&1 || die "curl is needed to download the arm"
-  curl -fL --retry 3 --progress-bar -o "models/$ARM_FILE" "$ARM_URL" \
-    || die "download failed; fetch $ARM_FILE by hand from the release page"
-  ok "downloaded to models/$ARM_FILE"
-fi
-
-# ------------------------------------------------------------- 6. checksum
-say "checksum"
-"$VPY" - "$ARM_FILE" "$ARM_SHA256" <<'PY' || die "checksum mismatch; delete models/$ARM_FILE and re-run"
-import hashlib, sys
-name, want = sys.argv[1], sys.argv[2]
-h = hashlib.sha256()
-with open("models/" + name, "rb") as fh:
-    for chunk in iter(lambda: fh.read(1 << 20), b""):
-        h.update(chunk)
-got = h.hexdigest()
-print("   sha256 " + got)
-sys.exit(0 if got == want else 1)
-PY
-ok "matches the published hash"
-
-# ---------------------------------------------------------------- 7. rust
+# ---------------------------------------------------------------- 5. rust
 say "rust organ + decoder"
 if command -v cargo >/dev/null 2>&1; then
   cargo build --release --quiet --manifest-path organ-rs/Cargo.toml \
     && ok "organ-rs built (required to serve documents)" \
     || die "organ-rs build failed"
   cargo build --release --quiet --manifest-path decoder-rs/Cargo.toml \
-    && ok "decoder-rs built" \
+    && ok "decoder-rs built (CQ, pointer-copy, vision and grammar ABI)" \
     || die "decoder-rs build failed"
-  if "$VPY" tool_system/dump_decoder_weights.py "models/$ARM_FILE" >/dev/null 2>&1; then
-    ok "decoder weights dumped for the Rust backend"
-  else
-    say "weight dump failed; the torch backend will serve"
-  fi
 else
   say "no cargo on PATH: install Rust (https://rustup.rs); the Rust organ is required to serve documents"
 fi
 
-# ---------------------------------------------------------------- 8. demo
-say "demo"
-REBAR_DECODER=1 REBAR_INTENT_CKPT="models/$ARM_FILE" "$VPY" scripts/demo.py
-
 cat <<'DONE'
 
-Ready. The two commands worth remembering:
+Ready. The command worth remembering:
 
-  .venv/bin/python scripts/demo.py "add mlik to my shopping list"
-  REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
-    .venv/bin/python run_suites.py
+  .venv/bin/python run_suites.py
 
 Docs: docs/start-here/quickstart.md and docs/architecture/model.md
 DONE

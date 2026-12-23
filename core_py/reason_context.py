@@ -1028,21 +1028,6 @@ def _organ_items(query=""):
         source_id="organ:date", kind="organ",
         text="today is " + time.strftime("%Y-%m-%d"), key="date",
         meta={"always": True}))
-    words = set(tokens(query))
-    if words & {"semantic", "router", "route", "routing", "head"}:
-        try:
-            from organ import semantic_route
-            head = "present" if os.path.exists(
-                semantic_route.DEFAULT_HEAD) else "absent"
-            ckpt = "present" if os.path.exists(
-                semantic_route.DEFAULT_CKPT) else "absent"
-            out.append(ContextItem(
-                source_id="organ:semantic", kind="organ",
-                text="semantic router head %s, checkpoint %s"
-                     % (head, ckpt), key="semantic",
-                meta={"always": True}))
-        except Exception:
-            pass
     return out
 
 

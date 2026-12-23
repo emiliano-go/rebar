@@ -1,6 +1,6 @@
 """Deterministic NL -> restricted-DSL template compiler.
 
-This is arm (b) of the experiment: instead of asking a 3.08M byte model to
+This is the deterministic arm: instead of asking a generative model to
 invent shell text, map the request through a small ordered table of
 templates. The output is the same DSL the engine parses, so the safety
 properties are the engine's, not the compiler's: the compiler can only be

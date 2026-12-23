@@ -186,42 +186,6 @@ def cmd_doctor(args):
     else:
         line(True, "port %d" % port, "free")
 
-    ck = envv("REBAR_INTENT_CKPT", "")
-    if ck:
-        line(os.path.exists(ck), "intent checkpoint", ck)
-    else:
-        line(True, "intent checkpoint", "not set (rules-only, decoder off)",
-             warn=True)
-
-    # The decoder's own state. A cache that stays empty across a live service
-    # means the decoder is never reached, which is worth knowing before
-    # wondering why repairs stopped happening.
-    if envv("REBAR_DECODER") == "1":
-        line(True, "decoder", "on, cache %s entries"
-             % envv("REBAR_DECODE_CACHE", "512"))
-        if busy:
-            try:
-                req = urllib.request.Request(
-                    "http://127.0.0.1:%d/metrics" % port)
-                if key:
-                    req.add_header("Authorization", "Bearer %s" % key)
-                with urllib.request.urlopen(req, timeout=1.5) as resp:
-                    text = resp.read().decode("utf-8", "replace")
-                got = {}
-                for row in text.splitlines():
-                    if row.startswith("rebar_decoder_"):
-                        nm, _, val = row.partition(" ")
-                        got[nm] = val.strip()
-                line(True, "decoder cache (live)",
-                     "cached %s, hits %s, misses %s, loaded %s"
-                     % (got.get("rebar_decoder_cached", "0"),
-                        got.get("rebar_decoder_hits", "0"),
-                        got.get("rebar_decoder_misses", "0"),
-                        got.get("rebar_decoder_loaded", "0")))
-            except Exception as e:
-                line(False, "decoder cache (live)", str(e)[:90], warn=True)
-    else:
-        line(True, "decoder", "off (rules-only)", warn=True)
 
     try:
         du = shutil.disk_usage(root)
@@ -615,10 +579,6 @@ def cmd_check(args):
         return 0
     rep = c.moment_score(moments)
     rep["moments"] = len(moments)
-    rep["decoder"] = os.environ.get("REBAR_INTENT_CKPT") or "default"
-    if not os.environ.get("REBAR_DECODER"):
-        rep["note"] = ("REBAR_DECODER is not set, so the candidate is the "
-                       "rules path alone")
     print(json.dumps(rep, indent=2))
     return 0
 

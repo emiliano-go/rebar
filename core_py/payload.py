@@ -38,8 +38,8 @@ import re
 from dataclasses import dataclass
 from typing import Dict, Iterator, List, Sequence, Tuple
 
-# The decoder carries [EOT] + text + b"\ntool> " in a 128-byte window, so a
-# request it can read is at most 120 text bytes (organ/semantic_route.py).
+# A routing view stays short: it carries the command with pasted payload
+# detached, so a router reads the request instead of a 32 KB paste.
 MAX_ROUTING_BYTES = 120
 
 URL = "url"

@@ -641,8 +641,8 @@ def qtype(q):
 # below the harness and may not import it (see the layering gate). So the
 # budget arrives as data: the caller puts it on ctx, the deployment may set
 # the environment, and the default below is the smallest honest fallback.
-# 32k bytes = 32k tokens in this byte-level model, the shipping default;
-# 16k stays selectable explicitly for low-memory machines.
+# 32k bytes of document context, the shipping default; 16k stays
+# selectable explicitly for low-memory machines.
 DOCUMENT_CONTEXT_DEFAULT = 32768
 
 

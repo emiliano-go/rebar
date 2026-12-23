@@ -54,12 +54,8 @@ gate("shared specs are the engine's specs (same object, one source)",
 gate("the sentinel is shared, not copied",
      tool_ctl._ABSENT is shared._ABSENT)
 
-from constants import EOT  # noqa: E402
-import intent_decoder  # noqa: E402
-import slot_extractor  # noqa: E402
-gate("the vocabulary boundary has one definition",
-     intent_decoder.EOT == EOT == slot_extractor.EOT == 256,
-     (intent_decoder.EOT, slot_extractor.EOT))
+from organ.vocab import EOT  # noqa: E402
+gate("the vocabulary boundary has one definition", EOT == 256, EOT)
 
 import rebar_api  # noqa: E402
 helpers = [n for n in dir(rebar_api) if n.startswith("_render_b")]
