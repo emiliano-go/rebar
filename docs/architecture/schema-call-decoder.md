@@ -1,0 +1,72 @@
+# Schema-Conditioned Call Decoder
+
+The BFCL harness can use `PointerCopyGenHead v2` as a call decoder in front of
+the deterministic planner. The decoder reads a compact tool catalogue and the
+user request, then emits canonical `<call> name(arg=value) </call>` blocks.
+
+## Pipeline
+
+1. `model/schema_call_decoder.py::build_source` serializes up to five offered
+   schemas into a compact `[TOOLS]` block after `[TASK: CALL] User: ...`.
+2. The frozen ModernBERT encoder produces token states for the prompt.
+3. `PointerCopyGenHead` decodes the call string with the copy gate and numeric
+   trie.
+4. `parse_calls_text` parses the blocks with `ast`; `_valid_calls` requires
+   offered function names and declared argument keys.
+5. The BFCL harness uses valid, complete calls before it calls the planner.
+   Missing/invalid decoder output falls back to the deterministic planner.
+
+## Training
+
+Training data is schema-grounded function-calling JSONL:
+
+```json
+{"query": "...", "functions": [...], "calls": [{"name": "...", "args": {}}]}
+```
+
+Open datasets and Savant-generated schema examples are kept under
+`/data/agent-work/tmp/`; no BFCL `question` or `possible_answer` files are used.
+
+Commands:
+
+```bash
+# PyTorch encoder training
+.venv-cuda/bin/python training/train_schema_call_decoder.py \
+  --data /data/agent-work/tmp/savant_fc/*.jsonl \
+  --out /data/agent-work/tmp/schema_call_head.pt
+
+# Adapt to the CQ encoder used by Rust serving
+.venv-cuda/bin/python training/train_schema_call_decoder_cq.py \
+  --data /data/agent-work/tmp/savant_fc_10k/*.jsonl \
+  --out /data/agent-work/tmp/schema_call_head_cq.pt
+
+# Export the head for Rust serving
+.venv-cuda/bin/python training/export_pointer_copy_cq.py \
+  --in /data/agent-work/tmp/schema_call_head_cq.pt \
+  --out /data/agent-work/tmp/schema_call_head_cq_full.rbcq \
+  --shortlist-k 60000
+```
+
+## BFCL Wiring
+
+```bash
+REBAR_BFCL_SCHEMA_DECODER=1 \
+REBAR_SCHEMA_CALL_BACKEND=rust \
+REBAR_GEN_HEAD_BACKEND=rust \
+REBAR_GEN_HEAD_RBCQ=/data/agent-work/tmp/schema_call_head_cq_full.rbcq \
+REBAR_GEN_HEAD_ENCODER_RBCQ=/data/agent-work/tmp/modernbert_4head_cq4.rbcq \
+BFCL_OFFICIAL_CATEGORIES=simple \
+BFCL_OFFICIAL_DATA=... \
+BFCL_OFFICIAL_JSON=/data/agent-work/tmp/schema-decoder-simple.json \
+/data/agent-work/bfcl-venv/bin/python tool_system/bfcl_official.py
+```
+
+## Known Constraints
+
+- The head must be adapted to the same CQ encoder used by Rust serving;
+  `encode_states` (post-final-norm) is required, not `encode_unorm_states`.
+- The full token shortlist is required for `<call>` and dotted function names;
+  the default 4096-token shortlist omits some prompt tokens and corrupts calls.
+- With only 3k training pairs the decoder is still below the deterministic
+  planner on single-turn BFCL. It is default-off until the full Savant corpus
+  and retraining produce a measured gain.

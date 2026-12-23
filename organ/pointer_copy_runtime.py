@@ -192,8 +192,6 @@ class _PointerCopyRuntime:
         if not ptr:
             raise RuntimeError("rb_pcg_load failed")
         encoder = CqCoreBackend(encoder_path, tokenizer_path, lib_path=so)
-        if not hasattr(encoder.lib, "rb_cq_encode_unorm_states"):
-            raise RuntimeError("CQ encoder lacks rb_cq_encode_unorm_states")
         self._rust = {
             "lib": lib,
             "ptr": ptr,
@@ -286,19 +284,24 @@ class _PointerCopyRuntime:
                 self._failed = True
                 return False
 
-    def _realize_rust(self, src: str, max_new_tokens: int) -> Optional[str]:
+    def _realize_rust(self, src: str, max_new_tokens: int,
+                      max_src_tokens: int = 158) -> Optional[str]:
         rust = self._rust
         if not rust:
             return None
         encoder = rust["encoder"]
         tokenizer = rust["tokenizer"]
-        ids, _offsets = tokenizer.encode_with_offsets(src, max_tokens=158)
+        ids, _offsets = tokenizer.encode_with_offsets(
+            src, max_tokens=max(8, int(max_src_tokens)))
         if not ids:
             return None
         ids = [int(getattr(tokenizer, "cls_id", 50281))] + list(ids) + [
             int(getattr(tokenizer, "sep_id", 50282))
         ]
-        states = encoder.encode_unorm_states(ids)
+        # PointerCopyGenHead was trained on ModernBERT's post-final-norm
+        # `last_hidden_state`; `encode_unorm_states` is the pre-final-norm
+        # tensor and has a much larger scale, so use `encode_states` here.
+        states = encoder.encode_states(ids)
         t = len(ids)
         d = encoder.d_model
         if len(states) != t * d:
@@ -333,7 +336,8 @@ class _PointerCopyRuntime:
         tokens = [int(out_ids[i]) for i in range(out_len.value)]
         return tokenizer._tok.decode(tokens, skip_special_tokens=True).strip()
 
-    def _realize_torch(self, src: str, max_new_tokens: int) -> Optional[str]:
+    def _realize_torch(self, src: str, max_new_tokens: int,
+                       max_src_tokens: int = 160) -> Optional[str]:
         import torch
         from model.pointer_copy_gen_head import AllowedNumTrie
 
@@ -342,7 +346,7 @@ class _PointerCopyRuntime:
             src,
             return_tensors="pt",
             truncation=True,
-            max_length=160,
+            max_length=max(8, int(max_src_tokens)),
         ).to(device)
         trie = AllowedNumTrie(self._vocab_num_idx, source_text=src)
         use_amp = device.type == "cuda"
@@ -365,6 +369,7 @@ class _PointerCopyRuntime:
             gen["token_ids"][0].tolist(), skip_special_tokens=True).strip()
 
     def realize(
+
         self,
         query: str,
         verified_span: str,
@@ -408,6 +413,18 @@ class _PointerCopyRuntime:
                 if num not in src_nums:
                     return None
             return text
+        except Exception:
+            return None
+
+    def generate_text(self, src: str, max_new_tokens: int = 160,
+                      max_src_tokens: int = 240) -> Optional[str]:
+        """Raw grounded generation for non-realization prompts (e.g. calls)."""
+        if not (src or "").strip() or not self.ensure_loaded():
+            return None
+        try:
+            if self._backend == "rust_cq":
+                return self._realize_rust(src, max_new_tokens, max_src_tokens)
+            return self._realize_torch(src, max_new_tokens, max_src_tokens)
         except Exception:
             return None
 
@@ -461,4 +478,17 @@ def realize_with_pointer_copy(
         evidence=evidence,
         task=task,
         max_new_tokens=max_new_tokens,
+    )
+
+
+def generate_with_pointer_copy(
+    src: str,
+    max_new_tokens: int = 160,
+    max_src_tokens: int = 240,
+) -> Optional[str]:
+    """Generate raw text from a PointerCopyGenHead prompt."""
+    return _RUNTIME.generate_text(
+        src=src,
+        max_new_tokens=max_new_tokens,
+        max_src_tokens=max_src_tokens,
     )
