@@ -608,7 +608,7 @@ def _content_text(value):
     if isinstance(data, list):
         names = [str(item) for item in data]
         if names and all(looks_like_file(name) for name in names):
-            return ",".join(names)
+            return ", ".join(names)
         return ", ".join(names)
     text = str(data).strip()
     if text.lower().startswith("error"):
@@ -805,11 +805,20 @@ class MultiTurnAgent:
 
         steps = []
         executed = {}
-        for item in work:
+        for index, item in enumerate(work):
             if isinstance(item, Unresolved):
                 plan = self._retry(item)
             else:
                 plan = self._plan(item)
+                if isinstance(plan, list) and plan \
+                        and self._subordinate_read_only(item, plan) \
+                        and any(isinstance(later, str)
+                                and _ACTION_WORDS & set(words(later))
+                                for later in work[index + 1:]):
+                    # an observation in a subordinate clause ("while we head
+                    # over to check the tires, post this") is context for the
+                    # request that follows, not a step of its own
+                    continue
             if isinstance(plan, Unresolved):
                 if len(self.pending) < self.MAX_PENDING:
                     self.pending.append(plan)
@@ -869,6 +878,18 @@ class MultiTurnAgent:
         self._refresh_state(state)
         self.states.append(state)
         return steps
+
+    _SUBORDINATE = re.compile(
+        r"^(?:while|as|having|after|before|once|upon|with|now that)\b", re.I)
+
+    def _subordinate_read_only(self, clause, plan):
+        """A plan that only observes, made by a clause that sets the scene."""
+        if not self._SUBORDINATE.match(str(clause or "").strip()):
+            return False
+        methods = [self.method(call.name) for call in plan]
+        known = [method for method in methods if method is not None]
+        return bool(known) and len(known) == len(methods) and all(
+            is_read_only(method) for method in known)
 
     # -- plan execution ----------------------------------------------------
     def _resolve_call(self, call, results):
@@ -2099,6 +2120,28 @@ class MultiTurnAgent:
                     fixed = _content_text(call.args.get("content"))
                     if fixed is not None:
                         call.args["content"] = fixed
+                    # A tag or mention stated in a later sentence still
+                    # belongs to the post this turn makes; carrying it here
+                    # keeps the separate mention clause from firing.
+                    whole = self.turn_text or clause
+                    tags = re.findall(r"#\w+", whole)
+                    for tag in re.findall(
+                            r"\b(?:tag|hashtag)\s+['\"]?(#?\w+)", whole, re.I):
+                        tags.append(tag if tag.startswith("#") else "#" + tag)
+                    if tags:
+                        call.args["tags"] = list(dict.fromkeys(
+                            list(call.args.get("tags") or []) + tags))
+                    who = []
+                    for direct, named in re.findall(
+                            r"@(\w+)|\bmention\s+(#?\w+)", whole):
+                        name = direct or named
+                        label = (name if str(name).startswith("#")
+                                 else "@" + str(name))
+                        if name and label not in who:
+                            who.append(label)
+                    if who:
+                        call.args["mentions"] = list(dict.fromkeys(
+                            list(call.args.get("mentions") or []) + who))
         if method.name == "post_tweet" and isinstance(plan, Unresolved) \
                 and str(plan.reason).startswith("no_content"):
             if (self.state.last_result or {}).get("method") == "post_tweet":
@@ -2247,6 +2290,12 @@ class MultiTurnAgent:
     def _intent_method(self, clause):
         """The method the sentence's own verb asks for, when it is explicit."""
         text = str(clause or "")
+        if re.search(r"\b(?:post|tweet|draft a post|social media)\b", text,
+                     re.I) and not re.search(
+                         r"\btweet_id\b|\bcomment\b|\bretweet\b", text, re.I):
+            method = self.method("post_tweet")
+            if method is not None:
+                return method
         if not self._TRADE_VERB.search(text) or self._TRADE_META.search(text):
             return None
         return self.method("place_order")
