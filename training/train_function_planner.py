@@ -242,8 +242,14 @@ def main():
     head = FunctionPlannerHead(cfg).to(device)
     if args.init:
         ck = torch.load(args.init, map_location="cpu", weights_only=False)
-        head.load_state_dict(ck["state_dict"])
-        print("init from", args.init, flush=True)
+        # A checkpoint trained before the value-completion head is still a
+        # valid initialization: the runtime loads it the same way (the new
+        # enum/bool heads start from their own init instead of refusing the
+        # whole checkpoint).
+        missing, unexpected = head.load_state_dict(ck["state_dict"],
+                                                  strict=False)
+        print("init from", args.init, "missing", len(missing),
+              "unexpected", len(unexpected), flush=True)
     n_params = sum(p.numel() for p in head.parameters())
     print("head params %.2fM" % (n_params / 1e6), flush=True)
 
