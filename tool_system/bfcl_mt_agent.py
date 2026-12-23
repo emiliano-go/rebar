@@ -30,6 +30,7 @@ the environment returned, never from the ground truth.
 import copy
 import json
 import re
+from dataclasses import dataclass, field
 
 # ---------------------------------------------------------------------------
 # text helpers
@@ -547,6 +548,23 @@ class Facts:
 # ---------------------------------------------------------------------------
 # the agent
 
+@dataclass
+class TurnState:
+    """Typed OODA state for one user turn.
+
+    Observe: the user text, offered methods, and prior pending work.
+    Orient: what remains pending after this turn's planning loop.
+    Decide: the planned/executed steps (calls are the decisions).
+    Act: pending_after is the state handed to the next turn.
+    """
+    turn: int
+    text: str
+    offered: list = field(default_factory=list)
+    pending_before: list = field(default_factory=list)
+    steps: list = field(default_factory=list)
+    pending_after: list = field(default_factory=list)
+
+
 class MultiTurnAgent:
     MAX_PENDING = 8
     MAX_STEPS_PER_CLAUSE = 12
@@ -567,6 +585,7 @@ class MultiTurnAgent:
         self.turn_text = ""      # the current user turn, for cross-clause context
         self.turn_literals = []  # quoted spans seen so far in this turn
         self.turn_entities = []  # capitalised names seen so far in this turn
+        self.states = []         # typed per-turn OODA state
 
     # -- catalogue ---------------------------------------------------------
     def available(self):
@@ -592,6 +611,12 @@ class MultiTurnAgent:
         self.turn_literals = []
         self.turn_entities = []
         self.trace = []
+        state = TurnState(
+            turn=self.turn_no,
+            text=text,
+            offered=list(self.catalogue),
+            pending_before=list(self.pending),
+        )
         work = list(self.pending)
         self.pending = []
         if text:
@@ -648,6 +673,9 @@ class MultiTurnAgent:
             self.last_calls = calls
             if rendered:
                 steps.append(rendered)
+        state.steps = steps
+        state.pending_after = list(self.pending)
+        self.states.append(state)
         return steps
 
     # -- plan execution ----------------------------------------------------

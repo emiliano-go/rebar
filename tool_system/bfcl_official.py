@@ -918,6 +918,7 @@ def _neural_tool_shortlist(query, specs, category):
         return None
     try:
         from organ.function_call_head import get_function_call_head
+        from core_py.schema_surface import bounded_shortlist
 
         head = get_function_call_head()
         names = list(specs)
@@ -926,6 +927,25 @@ def _neural_tool_shortlist(query, specs, category):
         ranked = head.rank(query, specs)
         if not ranked:
             return None
+        # Retrieve with the field-weighted lexical shortlist, then rerank with
+        # the neural tool head.  Pure neural top-1 loses to lexical when the
+        # catalogue is large; pure lexical misses paraphrases.  The hybrid is
+        # the same retrieval-then-rank shape used by the tool-menu lever.
+        lex = bounded_shortlist(
+            query, [entry[0] for entry in specs.values()], k=min(20, len(names))
+        )
+        lex_scores = {k: max(0.0, float(v)) for k, v in (lex.get("scores") or {}).items()}
+        lmax = max(lex_scores.values() or [0.0])
+        nmax = max([score for _name, score in ranked] or [0.0])
+        combined = {}
+        for score, name in ranked:
+            n_score = (score / nmax) if nmax else 0.0
+            l_score = (lex_scores.get(name, 0.0) / lmax) if lmax else 0.0
+            combined[name] = 0.4 * l_score + 0.6 * n_score
+        ranked = sorted(
+            ((combined[n], n) for n in names), key=lambda item: item[0],
+            reverse=True,
+        )
         if "parallel" in category:
             k = 6
         elif "live_multiple" in category:
@@ -955,6 +975,48 @@ def _missing_required(calls, specs):
             required = ((spec.get("parameters") or {}).get("required") or [])
             missing += sum(1 for arg in required if arg not in args)
     return missing
+
+
+def _argument_head_on():
+    return os.environ.get("BFCL_ARG_HEAD", "0").strip() not in (
+        "", "0", "off", "false", "no"
+    )
+
+
+def _fill_missing_with_argument_head(query, raw_calls, specs):
+    """Copy-supervised argument fallback for unresolved required fields.
+
+    Only fills a required field the planner left empty.  The head scores
+    typed candidate spans from the query and refuses a weak or near-tied
+    span, so it cannot replace a value the planner already bound.
+    """
+    if not raw_calls or not _argument_head_on():
+        return raw_calls
+    try:
+        from core_py.extraction_bind import typed_candidates
+        from organ.function_call_head import get_argument_head
+
+        head = get_argument_head()
+        candidates = typed_candidates(query)
+        if not candidates:
+            return raw_calls
+        for call in raw_calls:
+            for name, args in call.items():
+                spec = (specs.get(name) or (None,))[0] or {}
+                params = spec.get("parameters") or {}
+                props = params.get("properties") or {}
+                required = params.get("required") or []
+                for field in required:
+                    if field in args:
+                        continue
+                    got = head.best(
+                        query, field, props.get(field) or {}, candidates, True
+                    )
+                    if got is not None:
+                        args[field] = got.get("value")
+        return raw_calls
+    except Exception:
+        return raw_calls
 
 
 def _ptrmem_store(query, specs):
@@ -1102,6 +1164,9 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 raw_calls = _one_call(
                     raw_calls, query, specs,
                     _bf.fuse_calls if _call_fusion_on() else None)
+            if raw_calls and _argument_head_on():
+                raw_calls = _fill_missing_with_argument_head(
+                    query, raw_calls, specs)
             if raw_calls and PM.enabled("REBAR_BFCL_PTRMEM"):
                 raw_calls, ptrmeta = _apply_ptrmem_calls(
                     raw_calls, query, specs)
