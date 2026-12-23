@@ -281,11 +281,17 @@ theorem dot_matvec_symmetric (n : Nat) (H : Nat → Nat → Int) (q x : Nat → 
     _ = dot n q (matvec n H x) := rfl
 
 /-- Operation count for rotating `M` weight rows of dimension `K` with `logG`
-    butterfly stages, in the operation-count cost model. -/
+    butterfly stages, in the operation-count cost model.
+
+    The unit is one butterfly-stage element operation (an add/subtract), so
+    `K * logG` per row is the FWHT add count when `logG = log2 group_size` and
+    `K` is a multiple of `group_size`. These are modelled counts, not FLOPs
+    measured on hardware. -/
 def weightSideHadamardOps (M K logG : Nat) : Nat :=
   M * (K * logG)
 
-/-- Operation count for rotating the single input activation vector `x` once. -/
+/-- Operation count for rotating the single input activation vector `x` once,
+    in the same butterfly-stage element-operation unit. -/
 def activationSideHadamardOps (K logG : Nat) : Nat :=
   1 * (K * logG)
 
@@ -310,7 +316,8 @@ theorem hadamard_activation_side_strict_lt (M K logG : Nat)
   have hPos : 0 < (M - 1) * (K * logG) := mul_pos_of_pos (by omega) (mul_pos_of_pos hK hLog)
   omega
 
-/-- Concrete `cq.rs` instantiations (`group_size = 128 = 2^7`, `K = 768`, `M = 768` or `2048`). -/
+/-- Concrete `cqbench.rs` instantiations (`group_size = 128 = 2^7`, `K = 768`,
+    `M = 768` or `2048`; the shapes are `768x768` and `2048x768`). -/
 theorem hadamard_savings_M768 :
     weightSideHadamardOps 768 768 7 - activationSideHadamardOps 768 7 = 767 * (768 * 7) := by
   decide
@@ -321,7 +328,9 @@ theorem hadamard_savings_M2048 :
 
 /-- Operation-count ratio for `M = 768`: the weight-side model performs `768`
     times the activation-side model. A ratio of modelled operations, not a
-    measured speedup. -/
+    measured speedup. Production weights are rotated once when quantized
+    (`CqMatrix::quantize`), so this compares cost models rather than two
+    per-inference workloads. -/
 theorem hadamard_speedup_factor_M768 :
     768 * activationSideHadamardOps 768 7 = weightSideHadamardOps 768 768 7 := by
   decide
