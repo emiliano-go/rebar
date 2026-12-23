@@ -305,6 +305,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/scaffold_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - clone them there to run | - |
 | `tool_system/schedule_migration_test.py` | 0 failure(s) | Hermetic tests for scripts/migrate_schedule_zones.py. |
 | `tool_system/schema_bind_test.py` | not recorded | Schema-guided container argument binding. |
+| `tool_system/schema_shortlist_test.py` | not recorded | Registry-bounded shortlist: field evidence, domain context, Rust parity. |
 | `tool_system/semantic_autotrain_hookup_test.py` | changed since it was recorded: SEMANTIC-AUTOTRAIN-HOOKUP-SKIPPED | Gate suite for the opt-in auto-retrain hook on tool registration. |
 | `tool_system/semantic_autotrain_test.py` | changed since it was recorded: SEMANTIC-AUTOTRAIN-OK | Gate suite for organ/semantic_autotrain.py (gated background auto-retrain). |
 | `tool_system/semantic_contract_test.py` | changed since it was recorded: 22 checks, 0 failed | Regression tests for the deterministic semantic proposal contract. |
@@ -454,7 +455,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-439 files: 22 clean, 0 not clean, 0 skipped, 190 changed since recorded, 167 never recorded, 60 recorded by the sibling package.
+440 files: 22 clean, 0 not clean, 0 skipped, 190 changed since recorded, 168 never recorded, 60 recorded by the sibling package.
 
 4 of the 22 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
