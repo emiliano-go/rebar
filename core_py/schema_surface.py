@@ -15,6 +15,8 @@ No tool names are special-cased; everything is derived from the spec.
 """
 from __future__ import annotations
 
+import math
+import os
 import re
 
 from core_py.shared import CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS
@@ -136,24 +138,266 @@ def resolve(name, aliases):
     return (aliases or {}).get(low, name)
 
 
-def _evidence_tokens(spec):
-    """Distinctive words for one tool: name, alias forms and description."""
-    fn = (spec or {}).get("function") or spec or {}
+#: The evidence fields one tool contributes to the shortlist.  ``name`` is the
+#: tool's own name and aliases, ``desc`` its prose, ``params``/``pdesc`` the
+#: argument names and their descriptions, ``enum`` closed value sets and
+#: ``examples`` any example values the spec publishes.  The canonical name
+#: tuple is kept apart: it is not an overlap field but the phrase the request
+#: has to contain for the phrase bonus.
+_EVIDENCE_FIELDS = ("name", "desc", "params", "pdesc", "enum", "examples")
+
+#: How much one shared token in a field is worth.  A name token is the
+#: strongest evidence; a description word is context, and an argument name or
+#: example value is between the two because it says what the tool operates on.
+_FIELD_WEIGHTS = {"name": 1.0, "desc": 0.35, "params": 0.8, "pdesc": 0.5,
+                  "enum": 0.4, "examples": 0.5}
+
+#: A request that says most of a tool's name is about that tool even when the
+#: schema overlap is thin; a request that repeats the whole name as a phrase
+#: is stronger still.
+_NAME_COVERAGE = 0.6
+_PHRASE_BONUS = 0.8
+#: IDF is computed over the offered catalogue (the domain context of this
+#: turn) and softened: with a handful of tools the raw log is noisy, and a
+#: token every tool has must still count for something.
+_IDF_EXPONENT = 0.5
+
+
+def _spec_function(spec):
+    return (spec or {}).get("function") or spec or {}
+
+
+def _evidence_fields(spec):
+    """One tool's evidence as token sets per field plus its name phrase."""
+    fn = _spec_function(spec)
     name = str(fn.get("name") or "")
-    words = set()
+    name_words = set()
     for alias in alias_candidates(name):
-        words |= set(name_tokens(alias))
-    return words, set(name_tokens(fn.get("description")))
+        name_words |= set(name_tokens(alias))
+    params = fn.get("parameters") or {}
+    props = params.get("properties") or {}
+    param_words, param_desc, enum, examples = set(), set(), set(), set()
+    for pname, meta in props.items():
+        param_words |= set(name_tokens(pname))
+        if isinstance(meta, dict):
+            param_desc |= set(name_tokens(meta.get("description")))
+            for value in meta.get("enum") or []:
+                enum |= set(name_tokens(value))
+            for value in meta.get("examples") or []:
+                examples |= set(name_tokens(value))
+    for source in (fn.get("examples") or [], params.get("examples") or []):
+        for value in source:
+            examples |= set(name_tokens(value))
+    # registry-spec shape: fields name -> "type@anchor", field_meta the
+    # original JSON Schema descriptions and enums
+    for pname in (fn.get("fields") or {}):
+        if not str(pname).startswith("_"):
+            param_words |= set(name_tokens(pname))
+    for meta in (fn.get("field_meta") or {}).values():
+        if isinstance(meta, dict):
+            param_desc |= set(name_tokens(meta.get("description")))
+            for value in meta.get("enum") or []:
+                enum |= set(name_tokens(value))
+    fields = {
+        "name": name_words,
+        "desc": set(name_tokens(fn.get("description"))),
+        "params": param_words,
+        "pdesc": param_desc,
+        "enum": enum,
+        "examples": examples,
+    }
+    phrase = tuple(t for t in name_tokens(name) if t)
+    return fields, phrase
+
+
+def _contains_phrase(tokens, phrase):
+    """Whether ``phrase`` appears contiguously in ``tokens``."""
+    phrase = tuple(phrase or ())
+    if not phrase:
+        return False
+    n = len(phrase)
+    return any(tuple(tokens[i:i + n]) == phrase
+               for i in range(len(tokens) - n + 1))
+
+
+def _field_weights(field_sets):
+    """IDF- and specificity-weighted token values per field.
+
+    ``field_sets`` is one mapping per tool.  A token every offered tool has
+    carries no distinguishing power, so its IDF is low; a field whose
+    average tool carries few tokens is more specific per match, so its
+    values are scaled up.  Derived only from the offered catalogue.
+    """
+    n = max(1, len(field_sets))
+    weights = {}
+    for field in _EVIDENCE_FIELDS:
+        docs = [set(f.get(field) or ()) for f in field_sets]
+        df = {}
+        for doc in docs:
+            for token in doc:
+                df[token] = df.get(token, 0) + 1
+        avg = sum(len(doc) for doc in docs) / n
+        scale = (1.0 / math.sqrt(avg)) if avg else 1.0
+        weights[field] = {
+            token: (math.log(1.0 + (n - count + 0.5) / (count + 0.5))
+                    ** _IDF_EXPONENT) * scale
+            for token, count in df.items()}
+    return weights
+
+
+_SHORTLIST_LIB = None
+_SHORTLIST_TRIED = False
+
+
+def _shortlist_lib():
+    """``librebar_organ.so`` for the shortlist kernel, or None.
+
+    The scoring loop is the hot part of ranking a large live tool catalogue,
+    so it lives in Rust (``organ-rs/src/shortlist.rs``); this only marshals.
+    Absent library or ``REBAR_FASTPATH=0`` -> the Python rule below, which the
+    Rust rule is parity-tested against.
+    """
+    global _SHORTLIST_LIB, _SHORTLIST_TRIED
+    if _SHORTLIST_TRIED:
+        return _SHORTLIST_LIB
+    _SHORTLIST_TRIED = True
+    if os.environ.get("REBAR_FASTPATH", "1").strip() == "0":
+        return None
+    import ctypes
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cands = [os.path.join(root, "organ-rs", "target", "release",
+                          "librebar_organ.so")]
+    bin_env = os.environ.get("REBAR_ORGAN_RS_BIN", "").strip()
+    if bin_env:
+        cands.insert(0, os.path.join(os.path.dirname(os.path.abspath(bin_env)),
+                                    "librebar_organ.so"))
+    u32 = ctypes.POINTER(ctypes.c_uint32)
+    for cand in cands:
+        if not cand or not os.path.exists(cand):
+            continue
+        try:
+            lib = ctypes.CDLL(cand)
+            fn = lib.rb_shortlist_score
+            fn.restype = ctypes.c_int
+            fn.argtypes = [
+                ctypes.c_size_t,
+                u32, ctypes.c_size_t,
+                u32, ctypes.c_size_t,
+                u32, ctypes.c_size_t,
+                u32, ctypes.c_size_t,
+                u32, ctypes.c_size_t,
+                u32, ctypes.c_size_t,
+                u32, ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_float),
+                u32,
+            ]
+            _SHORTLIST_LIB = lib
+            return lib
+        except Exception:
+            continue
+    return None
+
+
+def _shortlist_arrays(items, text):
+    """Token-id arrays shared by the Rust kernel and the Python fallback."""
+    vocab = {}
+
+    def ids(seq):
+        out = []
+        for token in seq:
+            tid = vocab.get(token)
+            if tid is None:
+                tid = len(vocab)
+                vocab[token] = tid
+            out.append(tid)
+        return out
+
+    fields, covers, phrases = [], [], []
+    for name, spec in items:
+        evidence, phrase = _evidence_fields(spec)
+        fields.append([ids(sorted(evidence[f])) for f in _EVIDENCE_FIELDS])
+        covers.append(ids([w for w in name_tokens(name) if len(w) >= 3]))
+        phrases.append(ids(list(phrase)))
+    return fields, covers, phrases, ids(name_tokens(text))
+
+
+def _rust_shortlist_scores(fields, covers, phrases, q_ids):
+    """Scores from the Rust kernel, or None when the library is absent."""
+    lib = _shortlist_lib()
+    if lib is None or not fields:
+        return None
+    import ctypes
+    n = len(fields)
+
+    def flat(groups):
+        values, offs = [], [0]
+        for group in groups:
+            values.extend(group)
+            offs.append(len(values))
+        return values, offs
+
+    def arr(values):
+        a = (ctypes.c_uint32 * max(1, len(values)))()
+        for i, value in enumerate(values):
+            a[i] = value
+        return a
+
+    field_tokens, field_off = flat([f for tool in fields for f in tool])
+    cover_tokens, cover_off = flat(covers)
+    phrase_tokens, phrase_off = flat(phrases)
+    out = (ctypes.c_float * n)()
+    hits = (ctypes.c_uint32 * n)()
+    try:
+        rc = lib.rb_shortlist_score(
+            n, arr(q_ids), len(q_ids),
+            arr(field_tokens), len(field_tokens),
+            arr(field_off), len(field_off),
+            arr(cover_tokens), len(cover_tokens),
+            arr(cover_off), len(cover_off),
+            arr(phrase_tokens), len(phrase_tokens),
+            arr(phrase_off), len(phrase_off),
+            out, hits)
+    except Exception:
+        return None
+    if rc != 0:
+        return None
+    return [out[i] for i in range(n)]
+
+
+def _python_shortlist_scores(fields, covers, phrases, q_ids):
+    """The parity fallback: the same weights and sums as the Rust kernel."""
+    field_sets = [{f: set(vals) for f, vals in zip(_EVIDENCE_FIELDS, tool)}
+                  for tool in fields]
+    weights = _field_weights(field_sets)
+    asked = set(q_ids)
+    scores = []
+    for tool, cover, phrase in zip(fields, covers, phrases):
+        score = 0.0
+        for field, values in zip(_EVIDENCE_FIELDS, tool):
+            weight = _FIELD_WEIGHTS[field]
+            for token in values:
+                if token in asked:
+                    score += weight * weights[field].get(token, 0.0)
+        if cover:
+            score += _NAME_COVERAGE * (
+                sum(1 for t in cover if t in asked) / len(cover))
+        if _contains_phrase(q_ids, phrase):
+            score += _PHRASE_BONUS
+        scores.append(score)
+    return scores
 
 
 def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5):
     """A deterministic, registry-bounded candidate set for one request.
 
-    Ranks tools by how much of their distinctive name/alias vocabulary the
-    request uses (a description word counts less), keeps the top ``k``, and
-    expands once to ``expand_to`` when the best candidate is below
-    ``floor`` - the adaptive-depth rule: a weak top match means the first
-    depth was too shallow, not that nothing fits.
+    Ranks tools by field-weighted evidence: the request's overlap with the
+    tool's name/aliases, description, argument names and descriptions, enum
+    values and examples, each token weighted by how distinctive it is in the
+    offered catalogue (the domain context of this turn).  A request that
+    says most of a tool's name, or repeats it as a phrase, gets an extra
+    bonus.  Keeps the top ``k``, and expands once to ``expand_to`` when the
+    best candidate is below ``floor`` - the adaptive-depth rule: a weak top
+    match means the first depth was too shallow, not that nothing fits.
 
     Returns ``{"candidates", "depth", "decision", "reason", "scores"}`` where
     ``decision`` is ``ok``, ``ambiguous`` (tied top) or ``no_tool_fits``
@@ -162,28 +406,18 @@ def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5):
     """
     items = []
     for spec in specs or []:
-        fn = (spec or {}).get("function") or spec or {}
+        fn = _spec_function(spec)
         name = str(fn.get("name") or "")
         if name:
             items.append((name, spec))
     if not items:
         return {"candidates": [], "depth": 0, "decision": "no_tool_fits",
                 "reason": "empty_registry", "scores": {}}
-    tok_counts = {}
-    per_tool = {}
-    for name, spec in items:
-        name_words, desc_words = _evidence_tokens(spec)
-        per_tool[name] = (name_words, desc_words)
-        for word in name_words:
-            tok_counts[word] = tok_counts.get(word, 0) + 1
-    limit = max(2, len(items) // 2)
-    asked = set(name_tokens(text))
-    scores = {}
-    for name, (name_words, desc_words) in per_tool.items():
-        distinctive = {w for w in name_words
-                       if len(w) >= 3 and tok_counts.get(w, 0) <= limit}
-        scores[name] = (len(asked & distinctive)
-                        + 0.25 * len(asked & desc_words))
+    fields, covers, phrases, q_ids = _shortlist_arrays(items, text)
+    raw = _rust_shortlist_scores(fields, covers, phrases, q_ids)
+    if raw is None:
+        raw = _python_shortlist_scores(fields, covers, phrases, q_ids)
+    scores = {name: float(value) for (name, _spec), value in zip(items, raw)}
     ranked = sorted(((score, name) for name, score in scores.items()
                      if score > 0), key=lambda r: (-r[0], r[1]))
     if not ranked:

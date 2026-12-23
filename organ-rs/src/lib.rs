@@ -26,6 +26,7 @@ pub mod learned;
 pub mod reader;
 pub mod sheet;
 pub mod segment;
+pub mod shortlist;
 pub mod sparse;
 pub mod token;
 
