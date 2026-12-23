@@ -34,6 +34,7 @@ from tau2.data_model.message import (
 )
 
 from engine import Plan, get_engine
+from core_py.value_memory import ValueMemory
 
 
 @dataclass
@@ -45,7 +46,7 @@ class RebarAgentState:
     calls: list = dc_field(default_factory=list)
     pending: dict | None = None
     done: dict = dc_field(default_factory=dict)
-    values: dict = dc_field(default_factory=dict)
+    memory: ValueMemory = dc_field(default_factory=ValueMemory)
     request: str = ""
     request_log: list = dc_field(default_factory=list)
     goal: str = ""
@@ -128,62 +129,13 @@ class RebarAgent(HalfDuplexAgent[RebarAgentState]):
             "error": error,
         })
         if not error:
-            self._remember(content, state)
-
-    @staticmethod
-    def _remember(content: str, state: RebarAgentState) -> None:
-        """Record every scalar a tool result printed under its own key.
-
-        This is a value memory, not an answer table: only values the
-        environment itself returned are kept, keyed by the name the
-        environment used for them, so a later call can fill ``reservation_id``
-        with the reservation id this conversation already saw.
-        """
-        try:
-            data = json.loads(content) if isinstance(content, str) else content
-        except ValueError:
-            return
-
-        def walk(node):
-            if isinstance(node, dict):
-                for k, v in node.items():
-                    if isinstance(v, (dict, list)):
-                        walk(v)
-                    elif v is not None and not isinstance(v, bool):
-                        state.values.setdefault(str(k), []).append(v)
-            elif isinstance(node, list):
-                for v in node[:20]:
-                    walk(v)
-
-        walk(data)
+            state.memory.remember(content)
 
     @staticmethod
     def _fill_from_memory(call, state: RebarAgentState) -> None:
-        """Bind a missing required argument from values already observed."""
-        if not call.missing:
-            return
-        still = []
-        for arg in call.missing:
-            pool = list(state.values.get(arg) or [])
-            if not pool:
-                # Same value under the parameter's own anchor spelling
-                # (the environment may print "id" where the schema says
-                # "reservation_id").
-                parts = [p for p in arg.split("_") if p]
-                for key, vals in state.values.items():
-                    kp = [p for p in str(key).lower().split("_") if p]
-                    if kp and parts and kp[-1] == parts[-1] \
-                            and len(kp) <= len(parts):
-                        pool.extend(vals)
-            seen = []
-            for v in pool:
-                if v not in seen:
-                    seen.append(v)
-            if len(seen) == 1:
-                call.args[arg] = seen[0]
-            else:
-                still.append(arg)
-        call.missing = still
+        """Bind missing required arguments from values already observed."""
+        if getattr(call, "missing", None):
+            call.missing = state.memory.fill(call.args, call.missing)
 
     def _restricted(self, tool: str) -> bool:
         """A tool whose own description says it needs an explicit request."""
@@ -285,7 +237,7 @@ class RebarAgent(HalfDuplexAgent[RebarAgentState]):
         """
         if state.await_identity is not None:
             return None
-        if any(k in state.values for k in self.IDENTITY_PARAMS):
+        if any(k in state.memory.values for k in self.IDENTITY_PARAMS):
             return None
         found = self._identity_tool()
         if found is None:

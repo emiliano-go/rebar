@@ -25,8 +25,8 @@ user role and evaluator.
 | step | Rebar surface |
 |---|---|
 | tool selection | `ToolCtl.handle(request)` route, bounded to the offered tau2 tools by `schema_surface.bounded_shortlist` |
-| argument binding | `ToolCtl.handle` record + `ToolCtl.extract(text, tool)` + identifier-shape binding |
-| state | conversation ledger: tool results and the user's own words are kept as a value memory |
+| argument binding | `ToolCtl.handle` record + `ToolCtl.extract(text, tool)` + `core_py.argument_binding.bind_identifiers` |
+| state | conversation ledger: tool results and the user's own words, held in `core_py.value_memory.ValueMemory` |
 | multi-step | a read is followed through: the standing goal is re-planned with the observation in scope |
 | repair | a failed call retries the next catalogue-bounded candidate; a missing id first tries a read helper |
 | replies | composed from the tool result and the policy, never from the task's evaluation criteria |
@@ -35,27 +35,55 @@ user role and evaluator.
 (`tool_system/engine_inproc.py`), using the worktree's own `core_py` and
 `core-rs`. No external LLM is used for the agent.
 
-## Substitutions (no API keys in this environment)
+## Which Rebar components run (audit)
 
-The benchmark's non-agent roles normally call hosted models. Here they run on
-the only local chat model, `<local llama.cpp server>`:
+The agent is the engine's ordinary `ToolCtl.handle` / `ToolCtl.extract`
+surface. In this environment the neural decoder is **not available**, and the
+engine falls back to its rule and organ pipeline:
 
+- the deployed Rebar API reports
+  `"decoder": "unavailable"`, `"decoder_detail": "no fresh Rust dump for
+  /data/ornith-byte/xctx/s2r32k/s2r32k-ptraux.pt"` (`/health` on 127.0.0.1);
+- the only Rust dump on disk belongs to a different, older checkpoint
+  (`models/rebar-intent-v3d.pt.rs.json`), and enabling the decoder against it
+  fails in this environment;
+- the FunctionPlannerHead has source and training scripts but no trained
+  checkpoint on disk, and this venv has no `torch`.
+
+So the measured path is: routing (Rust fast path), schema surface and
+shortlist, extraction and field binding, argument binding, the organ layer
+(abstain, relevance gate, call planning), and the rule guards. It is not the
+neural 5-head decoder. `REBAR_DECODER` is left at the engine default by
+`bench/tau2/engine.py`; nothing is forced off.
+
+## Substitutions
+
+The benchmark's non-agent roles normally call hosted models. No API keys
+exist in this environment, so two protocols are used and reported apart:
+
+**P1 - local-model protocol (reported separately, not a Rebar measurement)**
 | role | released default | used here |
 |---|---|---|
-| user simulator | `gpt-5.5` | `bench/tau2/local_user.py`, a compact customer prompt over a local 0.8B model |
+| user simulator | `gpt-5.5` | `bench/tau2/local_user.py` over a local 0.8B model |
 | communicate / NL judge | `gpt-5.5` / `gpt-5.4-mini` | the same local model through `OPENAI_API_BASE` |
 
-The local user simulator re-states the task's own `user_scenario` (reason for
-the call, known info, unknown info, behavior) and keeps the model in the
-customer role. It is a documented adaptation, not part of the Rebar
-measurement.
+**P2 - deterministic protocol (no model in the loop except Rebar)**
+`bench/tau2/scripted_user.py`, a deterministic customer driven only by the
+task's `user_scenario` (reason for call, known info, unknown info), and
+tau2's ENV evaluation only (DB state). This is the protocol used for the
+before/after numbers.
 
 ## Running
 
 ```bash
-# one domain per invocation
+# P2: deterministic, no local model
 TAU2_DATA_DIR=/data/tau2-bench/data .venv/bin/python bench/tau2/run.py \
-  --domain airline --num-tasks 8 --eval all --max-steps 24 \
+  --domain airline --num-tasks 50 --eval env --user scripted \
+  --tag after --out /data/agent-work/tmp/tau2_full/after
+
+# P1: local user simulator (separate protocol)
+TAU2_DATA_DIR=/data/tau2-bench/data .venv/bin/python bench/tau2/run.py \
+  --domain airline --num-tasks 8 --eval all --user local \
   --tag v8 --out /data/agent-work/tmp/tau2_v8
 
 # the table
@@ -65,11 +93,10 @@ TAU2_DATA_DIR=/data/tau2-bench/data .venv/bin/python bench/tau2/run.py \
   --out /data/agent-work/tmp/tau2_rebar_results.md
 ```
 
-A local OpenAI-compatible server must be listening on `127.0.0.1:8899`
-(`--user-llm`/`--judge-llm` select the model name).
-
 ## Tests
 
 ```bash
 .venv/bin/python -m pytest bench/tau2/test_tau2_adapter.py -q
+.venv/bin/python core_py/argument_binding_test.py
+.venv/bin/python core_py/value_memory_test.py
 ```
