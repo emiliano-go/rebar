@@ -1,6 +1,11 @@
 """memory submodule: memory_answer (split of consumer_memory.py)."""
 import math
+import os
 import re
+try:
+    from .fact_store import fact_order, fact_ranked, supplement
+except ImportError:  # loaded flat (script/test path)
+    from fact_store import fact_order, fact_ranked, supplement
 try:
     from .memory_evidence import MIN_OVERLAP, _BAD_TAIL, _CAP_RE, _COPULA, _DATE_RE, _MONTHS, _MONTH_RE, _NAME_VERB, _NP_JOIN, _NUM_RE, _NUM_WORDS, _PRONOUNS, _REL_DAY, _STOP, _TYPE_RX, _classify, _clauses, _content, _idf, _sentence_segments, _sentence_stems, _span_quality, _span_text, _stem, _stem_sets, _toks, analyze, parse_archive, rank_evidence  # noqa: F401
 except ImportError:  # loaded flat (script/test path)
@@ -725,7 +730,12 @@ def memory_span(question, doc, min_overlap=MIN_OVERLAP):
     idf = _idf(sents, stem_sets)
     ranked = rank_evidence(sents, qa, idf, stem_sets=stem_sets)
     if not ranked:
-        return None
+        ranked = fact_ranked(question, sents)
+        if not ranked:
+            return None
+    elif os.environ.get("REBAR_FACTSTORE_MODE", "fallback") == "supplement" \
+            and qa["kind"] not in ("count", "order", "duration", "preference"):
+        ranked = supplement(ranked, fact_ranked(question, sents))
     if qa["kind"] == "preference":
         p = preference_answer(qa, ranked)
         if p:
@@ -756,6 +766,13 @@ def memory_span(question, doc, min_overlap=MIN_OVERLAP):
         rare = {st for st in qa["stems"]
                 if idf.get(st, max(idf.values()) if idf else 1.0) >= cut}
         if rare and not (rare & _sentence_stems(best[4])):
+            # The rarest question words are absent from the best BM25 row.
+            # Before refusing, let the fact store look for an object whose
+            # canonical entity/relation is the asked one even when the
+            # surface words differ.
+            fallback = fact_ranked(question, sents)
+            if fallback:
+                return best_answer(qa, fallback, idf, segments)
             return None
     return best_answer(qa, ranked, idf, segments)
 
@@ -961,7 +978,17 @@ def memory_evidence(question, doc, anchors=8, radius=3, max_chars=5000,
         scores = _evidence_bm25(sentences, question, stem=True)
     order = sorted(range(len(sentences)), key=lambda i: -scores[i])
     if not order or scores[order[0]] <= 0:
-        return None
+        # No literal term in common. The fact store can still reach the
+        # sentence through its canonical entity/relation objects ("sister"
+        # answers "where does my sibling live" when the words differ), so
+        # it is tried here, where the old path abstained. When it is
+        # unavailable or finds nothing the answer is still abstention.
+        fallback = fact_order(question, sentences)
+        if not fallback:
+            return None
+        order = fallback
+        for rank, i in enumerate(order):
+            scores[i] = max(scores[i], 1.0 / (rank + 1))
     picked, seen, used = [], set(), 0
     for anchor in order[:anchors]:
         if scores[anchor] <= 0:
