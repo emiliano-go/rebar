@@ -1,9 +1,6 @@
-# Suites failing at baseline (2026-12-14 sweep: 171 suites, 156 pass, 6 skip, 9 fail).
-# CI fails only on failures OUTSIDE this list. Remove a name when its suite
-# passes; the meta-test (test_known_failures_are_real_suites) keeps it honest.
-oov_edit_test.py          # pre-existing data gate ('olive oil' control)
-oov_rows_test.py          # pre-existing data gate
-pair_join_test.py         # scorer limitation: 5 trap joins (B3 zero-trap gate)
+# Suites failing at baseline. CI fails only on failures OUTSIDE this list.
+# Remove a name when its suite passes; the meta-test
+# (test_known_failures_are_real_suites) keeps it honest.
 gen_docs_test.py          # banner (glossary/index) and em-dash style gates fail
 docs_test.py              # whatis rename/removal/zero-pad story gates fail (also at HEAD)
 docs_save_test.py         # invoice content query abstains (also at HEAD)

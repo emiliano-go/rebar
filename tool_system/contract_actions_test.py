@@ -42,9 +42,7 @@ sys.path.insert(0, ROOT)
 WORK = tempfile.mkdtemp(prefix="contract_actions_")
 os.environ["REBAR_DATA_ROOT"] = WORK
 os.environ["REBAR_TOTEM"] = "0"
-os.environ["REBAR_DECODER"] = "1"
-
-from organ import contract, decoder  # noqa: E402
+from organ import contract  # noqa: E402
 from organ.hybrid import templates_from_specs  # noqa: E402
 
 checks = 0
@@ -65,7 +63,11 @@ from rebartools.mcp_client import mcp_home
 with open(os.path.join(mcp_home(), "tools_registry.json")) as _fh:
     SPECS = json.load(_fh)["tools"]
 REGISTRY_TEMPLATES = templates_from_specs(SPECS)
-ALL_TEMPLATES = decoder.battery_templates() + REGISTRY_TEMPLATES
+# The battery template this gate is about, stated here: the byte-level arm
+# that used to ship the battery is gone, and the registry derives the rest.
+BATTERY_TEMPLATES = ["add {item} to my shopping list",
+                     "what is on my shopping list"]
+ALL_TEMPLATES = BATTERY_TEMPLATES + REGISTRY_TEMPLATES
 
 ADD_LEADS = ("add", "put", "grab", "note", "toss", "pick")
 QUERY_LEADS = ("what", "how much", "how many", "show", "list", "read",
@@ -109,45 +111,6 @@ allowed = contract.allowed_templates(
 gate("the shipped shopping add template survives the family gate",
      allowed is not None and "add {item} to my shopping list" in allowed,
      allowed)
-
-# d. end to end: one repair, one lesson, and the second turn costs no decoder
-import intent_decoder  # noqa: E402
-import rebartools.tool_ctl as tool_ctl  # noqa: E402
-
-DECODED = []
-ANSWER = {}
-
-
-def fake_decode(text, max_new=200, constrain=None):
-    DECODED.append(text)
-    return ANSWER.get(text.lower().strip(), text)  # identity = no proposal
-
-
-intent_decoder.decode = fake_decode
-intent_decoder.available = lambda: True
-
-CTL_ROOT = tempfile.mkdtemp(prefix="contract_actions_ctl_")
-ctl = tool_ctl.ToolCtl(user="probe", data=CTL_ROOT)
-TEXT = "add mlik to my lst"
-ANSWER[TEXT] = "add milk to my shopping list"
-ABSTAIN = {"status": "abstain", "reason": "no_action", "tool": "shopping"}
-
-first = ctl._intent_fallback(TEXT, dict(ABSTAIN))
-gate("the typo'd add sentence reaches a shopping answer",
-     first.get("status") == "done" and first.get("tool") == "shopping",
-     first)
-gate("the decoder is asked exactly once for it", DECODED == [TEXT], DECODED)
-gate("the accepted repair is kept as a lesson",
-     ctl._learned_repair(TEXT) == "add milk to my shopping list",
-     ctl.learned_repairs())
-
-DECODED.clear()
-second = ctl._intent_fallback(TEXT, dict(ABSTAIN))
-gate("the same words answer again without the decoder", DECODED == [],
-     DECODED)
-gate("the second answer is the learned repair",
-     second.get("proposed_by") == "learned repair"
-     and second.get("tool") == "shopping", second)
 
 # e. the battery templates keep the tools and actions the contract declares
 battery = list(contract._BATTERY)

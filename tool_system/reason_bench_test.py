@@ -2,7 +2,7 @@
 """Reasoning bench: a fixed task set through the real pipeline, A/B measured.
 
 The question is not "can the model reason" but "which reasoning method, added
-around the 3.08M byte network and the deterministic organ, actually improves
+around the 150M neural stack and the deterministic organ, actually improves
 the answers this product gives". Every case runs through ToolCtl - the same
 MCP server, routing, gates, archives and tools a person's turn runs through -
 so a win here is a win on the product path, not on a harness that reimplements

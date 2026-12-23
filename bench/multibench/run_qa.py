@@ -200,7 +200,7 @@ def _provenance():
             ["git", "-C", here, "status", "--porcelain"], text=True).strip())
     except Exception:
         pass
-    keys = ("REBAR_ORGAN_RS_BIN", "REBAR_DECODER_RS_LIB", "REBAR_FASTPATH_LIB",
+    keys = ("REBAR_ORGAN_RS_BIN", "REBAR_DECODER_SO", "REBAR_FASTPATH_LIB",
             "REBAR_ANSWER_ARB", "REBAR_PROSE_TAU", "REBAR_PROSE_READER",
             "PYTHONHASHSEED")
     return {"commit": rev, "dirty": dirty,

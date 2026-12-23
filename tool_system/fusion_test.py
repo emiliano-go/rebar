@@ -311,38 +311,5 @@ gate("verified evidence ranks before unverified at the same score",
      [f.name for f in ranked.fields])
 
 
-# -- the decoder hook: the fused context rides the one-shot decode ----------
-from organ import decoder as dec  # noqa: E402
-
-_calls = []
-
-
-def _fake_decode(text, max_new=200, constrain=None, templates=None,
-                 emit=None, fused=None):
-    _calls.append(None if fused is None else fused.fingerprint())
-    return "proposal %d" % len(_calls)
-
-
-_orig_decode = dec._decode
-dec._decode = _fake_decode
-try:
-    dec._CACHE.clear()
-    out = dec.decode("where did Ana work", fused=doc_ctx)
-    gate("the fused context rides the decode",
-         _calls == [doc_ctx.fingerprint()], _calls)
-    gate("the decode returns the proposal", out == "proposal 1", out)
-    base_key = dec._fused_key(doc_ctx)
-    os.environ[fd.STRICT_ENV] = "0"
-    gate("the cache key follows strict narrowing",
-         dec._fused_key(doc_ctx) != base_key)
-    os.environ.pop(fd.STRICT_ENV, None)
-    gate("a different context is a different key",
-         dec._fused_key(doc_ctx) != dec._fused_key(
-             fc.FusedContext(query="other", fields=doc_ctx.fields)))
-finally:
-    dec._decode = _orig_decode
-    clear_env()
-
-
 print("FUSION-%s (%d failed)" % ("OK" if not fails else "FAILED", fails))
 sys.exit(1 if fails else 0)

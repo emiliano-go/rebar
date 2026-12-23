@@ -11,8 +11,7 @@ Each chat turn maps to one handle() call: the last user message is the
 request, the response is rendered to readable text. Pending confirms flow
 naturally ("confirm" / "decline" as the next message). Multi-turn context is
 not replayed - the model's state is its records, pendings and Totem memory,
-not a chat transcript (this is the byte-level LM design: facts live in
-retrieval, not in weights).
+not a chat transcript (facts live in retrieval, not in weights).
 
 Env:
   REBAR_TOTEM=1            mirror facts into dsh-totem (set by the profile)
@@ -481,9 +480,9 @@ def _sync_pipeline_schedule(controller, pipeline, paused=None):
 
 # What a turn costs, measured where the answer is made.
 #
-# REBAR's model is byte-level: one token is one byte, so the usage block on the
-# wire is already a byte count. What it does not say is whether a model was
-# involved, and there are two different questions there:
+# The wire counts bytes, so the usage block is already a byte count. What it
+# does not say is whether a model was involved, and there are two different
+# questions there:
 #
 #   did a model run      the decoder's own hit and miss counters moved across
 #                        the turn; on a machine with a checkpoint they move

@@ -29,10 +29,17 @@ def gate(name, ok, detail=""):
         print("FAIL %s | %s" % (name, detail))
 
 
-from organ.decoder import battery_templates  # noqa: E402
 from organ.hybrid import align, repair  # noqa: E402
 
-TMPLS = battery_templates()
+# The registry canonicals this suite exercises, stated here instead of read
+# from a decoder battery: the byte-level arm that used to ship them is gone.
+TMPLS = [
+    "add {item} to my shopping list",
+    "remove {item} from my shopping list",
+    "mark {item} as bought",
+    "i spent {amount} dollars on {item}",
+    "schedule a meeting with {person} on {day} at {time}",
+]
 
 
 def tmpl_with(*subs):
@@ -136,15 +143,12 @@ gate("an invented registry amount is re-picked verbatim",
      and fixes == [("999", "2400")], (new, fixes))
 
 # ---- caller-supplied grammar templates (benchmarks step 3) ----------------
-from organ.decoder import _fsm as _decoder_fsm  # noqa: E402
+from organ.grammar import Grammar  # noqa: E402
 
-_g = _decoder_fsm(True, ["create an order for {item} amount {amount} dollars"])
+_g = Grammar(["create an order for {item} amount {amount} dollars"])
 gate("a caller-supplied grammar accepts a registry canonical",
      _g is not None
      and _g.feed("create an order for tuna amount 2400 dollars") is True)
-gate("the battery-only grammar refuses that same canonical",
-     _decoder_fsm(True).feed("create an order for tuna amount 2400 dollars")
-     is False)
 
 # ---- replay trust: hybrid values survive _novel_noun -----------------------
 os.environ.setdefault("REBAR_TOTEM", "0")

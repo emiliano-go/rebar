@@ -1,9 +1,8 @@
 """Composition contracts between layers (structural, not enforced by
-registration): a byte model the organ can decode with, and a grammar
-the picker can step. Implementations: model.v6.Rebar6 (forward path),
-organ.kvcache.SlowStepper (stepped path), organ.grammar.Grammar and
-BenchGrammar (pick-time masking). Anything satisfying these shapes
-composes with organ.decoder without modification.
+registration): a model the organ can decode with, and a grammar the picker
+can step. Implementations: the 150M core and pointer-copy head, and
+organ.grammar.Grammar. Anything satisfying these shapes composes with the
+decode helpers without modification.
 """
 from typing import Protocol, runtime_checkable
 
