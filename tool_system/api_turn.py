@@ -342,9 +342,9 @@ class TurnRoutes:
                         if os.path.basename(str(f)) == str(it["path"]):
                             it["path"] = f
                             break
-        # REBAR is a byte-level LM: one token is one byte. usage reports the
-        # bytes the model actually processed this turn (the user's text and
-        # the reply), not the wire size of the re-sent conversation history.
+        # The wire counts bytes. usage reports the bytes the model actually
+        # processed this turn (the user's text and the reply), not the wire
+        # size of the re-sent conversation history.
         ctok = len(out.encode("utf-8", "replace"))
         # engine or decoder, decided by whether the decoder's counters moved;
         # whether the answer was shaped by the decoder is a separate fact it

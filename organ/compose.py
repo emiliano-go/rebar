@@ -11,7 +11,6 @@ there is no Python composition path.
 import os
 from array import array
 
-_EOT = 256
 _LIB = None
 _LIB_TRIED = False
 
@@ -85,27 +84,19 @@ def _unpack(lib, buf_ptr, offs_ptr, n_strings):
 
 
 def _default_generate_many(prompt_texts):
-    """Draft every merge paragraph through one shared-prefix decode.
+    """No default generator: the legacy byte-level decoder is retired.
 
-    The merge prompts differ only after the common instruction head, so the
-    decoder prefills that head once (decode_prompts) instead of once per
-    section.
+    Callers pass `generate` explicitly; without one every merge paragraph
+    is left to the deterministic assembly below.
     """
-    try:
-        from .decoder import available, decode_prompts, runnable
-        if not available() or not runnable():
-            return [None] * len(prompt_texts)
-        ids = [[_EOT] + list(bytes(t, "utf-8")) for t in prompt_texts]
-        return decode_prompts(ids, max_new=220)
-    except Exception:
-        return [None] * len(prompt_texts)
+    return [None] * len(prompt_texts)
 
 
 def compose_sections(sections, generate=None):
     """[(heading, [paragraph, ...]), ...] -> composed document.
 
     `generate(prompt_text) -> str | None` drafts each merge paragraph;
-    defaults to the intent decoder when runnable."""
+    without one the merge is deterministic."""
     topics = []
     for heading, paras in sections:
         keep = [p for p in paras if p and p.strip()]

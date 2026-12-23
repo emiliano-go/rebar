@@ -48,7 +48,6 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "organ", "consumer"))
 os.environ.setdefault("REBAR_TOTEM", "0")
-os.environ["REBAR_DECODER"] = "0"
 
 BIN = os.environ.get("REBAR_ORGAN_RS_BIN",
                     os.path.join(ROOT, "organ-rs", "target", "release", "rebar-organ"))

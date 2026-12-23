@@ -38,14 +38,6 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
-# The deterministic QA track is the default. A measurement that wants the
-# neural decoder opts in with REBAR_LME_DECODER=1 (qa_bench --decoder 1) or by
-# setting REBAR_DECODER itself; an explicit value is never overwritten, which
-# matters to the runners that import this module after setting it (LoCoMo,
-# MemoryAgentBench) - they used to lose their whole-model setting here.
-os.environ.setdefault("REBAR_DECODER",
-                      os.environ.get("REBAR_LME_DECODER") or "0")
-
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import ptr_memory as PM  # noqa: E402
@@ -1054,8 +1046,6 @@ def main(argv=None):
                     default="baseline", help="counterfactual case variant")
     ap.add_argument("--seed", type=int, default=0,
                     help="variant seed offset")
-    ap.add_argument("--decoder", choices=("0", "1"), default=None,
-                    help="override REBAR_DECODER for this run")
     ap.add_argument("--fusion", default=None,
                     help="override REBAR_FUSION for this run (adds optional "
                          "modes; grammar,trace always run)")
@@ -1063,8 +1053,6 @@ def main(argv=None):
                     help="override REBAR_FUSION_ANSWER for this run (adds "
                          "optional modes; verify,render,trace always run)")
     args = ap.parse_args(argv)
-    if args.decoder is not None:
-        os.environ["REBAR_DECODER"] = args.decoder
     if args.fusion is not None:
         os.environ["REBAR_FUSION"] = args.fusion
     if args.answer is not None:
@@ -1086,9 +1074,8 @@ def main(argv=None):
     work = args.work or tempfile.mkdtemp(
         prefix="lme_serial_", dir=os.environ.get("TMPDIR"))
     os.makedirs(work, exist_ok=True)
-    print("RUN split=%s variant=%s n=%d decoder=%s fusion=%s answer=%s work=%s"
+    print("RUN split=%s variant=%s n=%d fusion=%s answer=%s work=%s"
           % (args.split, args.variant, len(cases),
-             os.environ.get("REBAR_DECODER"),
              os.environ.get("REBAR_FUSION", "<default>"),
              os.environ.get("REBAR_FUSION_ANSWER", "<default>"), work))
     rows = []

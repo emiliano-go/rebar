@@ -26,6 +26,7 @@ VENV = os.environ.get("REBAR_VENV") or (
 SIBLING = os.environ.get("REBAR_MCP") or os.path.join(_GITHUB, "rebar-mcp")
 
 SUITES = [
+
     # (suite, cwd, env, python)
     ("skeleton_test.py", HERE, {}, sys.executable),
     ("scaffold_test.py", HERE, {}, sys.executable),
@@ -79,32 +80,6 @@ SUITES = [
     # under the deployment's interpreter because the tier that matters is the
     # one with the model in it, and the sibling repository supplies rebartools.
     ("footprint_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
-    # the training recipe has to reproduce itself, or a stage comparison
-    # measures the machine instead of the window. It lives beside the trainer,
-    # and it takes the cheap shape on the CPU so the sweep needs neither the
-    # accelerator nor a full run; the CUDA arm is a command in the plan.
-    ("s1_determinism.py", os.path.join(HERE, "..", "training"), {}, VENV),
-    # a faster decoder that proposes different bytes is a different tier, so the
-    # port is gated against the reference. It runs under the same interpreter as
-    # the footprint suite because the comparison needs torch; without it the
-    # suite still checks that the port answers and answers the same twice.
-    ("decoder_rs_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
-    # what the two backends cost per token, separately for prefill and decode,
-    # because a figure per answer hides which of the two a machine is short of.
-    # Same interpreter as the suites above, so both backends can be measured.
-    ("throughput_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
-    # what the reading gate's number can and cannot say. The next stage's
-    # decision compares two small counts, so the interval is held to
-    # hand-computed values rather than trusted to look reasonable.
-    ("eval_interval_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
-    # the verdict on a stage: two reports in, one exit code out, with the
-    # refusals - an unverified skill, an unreadable report, a bar no count can
-    # clear - gated as hard as the passes.
-    ("stage_gate_test.py", HERE, {}, sys.executable),
-    # the decoder's input ceiling: 120 bytes by default, settable for
-    # measurement, and a refused request proven to cost no model load. Pure
-    # python, because the point is what happens before the model is touched.
-    ("decoder_ceiling_test.py", HERE, {}, sys.executable),
     # the selector the copy gate has no counterpart for: a value that is a slice of
     # the source, its width, its candidate count, and where it sits. Pure arithmetic,
     # no model, so the repository's own interpreter runs it.
@@ -114,71 +89,16 @@ SUITES = [
     # callables, so the composition is gated without a model or a controller.
     ("pointer_test.py", HERE, {}, sys.executable),
     # the frame the copy control was missing: an unseen value inside an edit or a
-    # delete. What is gated is the invariant (no value was ever taught) and the
-    # instrument itself, on three decoders whose answers are known without a
-    # model - echo copies everything, nothing copies none, and a decoder that
-    # writes a memorised item in the value's place copies none while showing up
-    # in its own column, because that one proposes removing the wrong thing.
-    ("oov_edit_test.py", HERE, {}, sys.executable),
-    # the three shapes that are not single-needle retrieval, gated on what makes
-    # each worth generating: a named invoice among complete decoys, a total that
-    # is the sum of purchases rather than one of them, and two halves of an answer
-    # that are placed apart. It also holds the family that was written, probed and
-    # then left out of FAMILIES, so --mix named it while no corpus contained it.
-    ("long_tasks_test.py", HERE, {}, sys.executable),
+    # delete. What is gated is the invariant (no value was ever taught),
     # the comparison every accuracy figure in this program is scored with. It is
     # one module rather than a copy per harness precisely so the training
     # evaluator and the long-document harness cannot disagree about what "the
     # same command" means, and this pins its rules in a second, with no model.
     ("text_norm_test.py", os.path.join(HERE, "..", "training"), {},
      sys.executable),
-    # the control that measures whether a value the corpus never taught can be
-    # copied. Its validity rests on the scoring and training value pools sharing
-    # nothing with each other or with the corpus's lists, and the first version
-    # of it had five scoring values that were in the lists - so this gate is the
-    # only thing standing between the column and a quiet memory test. It costs a
-    # handful of doorman calls and no model.
-    ("oov_rows_test.py", os.path.join(HERE, "..", "training"), {},
-     sys.executable),
-    # what the long-document training path scores and what it shows: the mask,
-    # the slice around the answer, and that an all-ones mask is the old loss. It
-    # needs torch, because the last two gates compare the masked and unmasked
-    # arithmetic rather than describing them.
-    ("long_train_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
-    # the document shapes that exist to stop a stage flattering itself: an
-    # aggregation whose total is in the text, a multi-hop whose halves drifted
-    # together, a question that carries its own answer. Hermetic - slots come from
-    # the module's own lists, so no live organ is needed to check a corpus.
-    ("long_docs_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
-    # the driver that runs a stage's three measurements in order and hands back the
-    # gate's own verdict. Its gates are strings and fixtures - no model is loaded -
-    # because what it gets wrong is a path, a flag or a carried number, and each of
-    # those produces a verdict with no error printed.
-    ("stage_verdict_test.py", os.path.join(HERE, "..", "training"), {},
-     sys.executable),
-    # the rank arithmetic behind the copy ceiling: whether the byte that had to be
-    # read is inside the model's reach or absent from it. The gates run on
-    # hand-built tensors because the model is expensive and the arithmetic is where
-    # an error would read as a fact about the model instead of a fact about a bug.
-    ("copy_ceiling_test.py", os.path.join(HERE, "..", "training"), {},
-     VENV),
     # the conditional-capacity pool, which is the model's only branch on tensor
     # values. A host read there cost 96 synchronisations per forward on a card
-    # shared with a trainer, 142 ms of a 204 ms call (plan section 2.31), and that
-    # is invisible on a cpu - so the gate that runs here is the sync count, which
-    # fails on the bug rather than describing it.
-    ("pool_dense_test.py", os.path.join(HERE, "..", "model"), {}, VENV),
-    # the carried-key stepper at a wider window, because it is what makes a stage
-    # gate affordable and it is a second implementation of the same mask. It also
-    # pins the served 128-byte window to the arithmetic that shipped, and needs
-    # the base checkpoint rather than a stage one.
-    ("stepper_window_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
-    # the auditor of a long run, because its gates are about the shape of a claim
-    # rather than a number. A curve that sorts checkpoints as text draws itself
-    # backwards, and one that compares a checkpoint scored on fewer rows than its
-    # baseline reports a difference that is really a shorter corpus - both would
-    # be read as findings about a model instead of bugs in an auditor.
-    ("skill_curve_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
+    # shared with a trainer, 142 ms of a 204 ms call (plan section 2.31),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 

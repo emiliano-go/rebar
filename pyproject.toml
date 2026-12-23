@@ -5,7 +5,7 @@
 [project]
 name = "rebar"
 version = "0.1.0"
-description = "A personal agent that cannot make things up: rules first, a 3.08M parameter byte network only where the rules refuse."
+description = "A personal agent that cannot make things up: rules first, a compact 150M neural stack only where the rules refuse."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"

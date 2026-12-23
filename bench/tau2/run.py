@@ -174,12 +174,6 @@ def main() -> int:
     summary = os.path.join(args.out, "%s_%s_summary.json" % (args.tag, args.domain))
     with open(summary, "w") as fh:
         json.dump(rows, fh, indent=1)
-    if os.environ.get("TAU2_DECODER_MODE", "off") != "off":
-        from engine import RebarEngine
-        with open(os.path.join(args.out, "%s_%s_decoder_stats.json"
-                               % (args.tag, args.domain)), "w") as fh:
-            json.dump(RebarEngine.DECODER_STATS, fh, indent=1)
-        print("decoder stats:", RebarEngine.DECODER_STATS)
     ok = [r for r in rows if r["reward"]]
     print("%s %s: %d/%d passed, mean reward %.3f" % (
         args.tag, args.domain, len(ok), len(rows),

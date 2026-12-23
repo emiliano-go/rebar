@@ -38,23 +38,18 @@ user role and evaluator.
 ## Which Rebar components run (audit)
 
 The agent is the engine's ordinary `ToolCtl.handle` / `ToolCtl.extract`
-surface. In this environment the neural decoder is **not available**, and the
+surface. In this environment the neural stack is **not available**, and the
 engine falls back to its rule and organ pipeline:
 
-- the deployed Rebar API reports
-  `"decoder": "unavailable"`, `"decoder_detail": "no fresh Rust dump for
-  /data/ornith-byte/xctx/s2r32k/s2r32k-ptraux.pt"` (`/health` on 127.0.0.1);
-- the only Rust dump on disk belongs to a different, older checkpoint
-  (`models/rebar-intent-v3d.pt.rs.json`), and enabling the decoder against it
-  fails in this environment;
-- the FunctionPlannerHead has source and training scripts but no trained
-  checkpoint on disk, and this venv has no `torch`.
+- no exported CQ / pointer-copy / planner weights are installed for this
+  checkout, and this venv has no `torch`;
+- the deployed Rebar API reports `"decoder": "unavailable"` (`/health` on
+  127.0.0.1).
 
 So the measured path is: routing (Rust fast path), schema surface and
 shortlist, extraction and field binding, argument binding, the organ layer
 (abstain, relevance gate, call planning), and the rule guards. It is not the
-neural 5-head decoder. `REBAR_DECODER` is left at the engine default by
-`bench/tau2/engine.py`; nothing is forced off.
+neural 5-head stack.
 
 ## Substitutions
 

@@ -52,7 +52,6 @@ def configure_env(workdir: str) -> None:
     """Seed the process environment the engine reads at import time."""
     os.environ.setdefault("REBAR_MCP_HOME", _mcp_home())
     os.environ.setdefault("REBAR_TOTEM", "0")
-    os.environ.setdefault("REBAR_DECODER", "0")
     lib = os.path.join(ROOT, "core-rs", "target", "release",
                        "librebar_core.so")
     if os.path.exists(lib):
@@ -229,36 +228,6 @@ class RebarEngine:
             self.specs[spec["name"]] = spec
             self.arg_maps[spec["name"]] = arg_map
             self.schemas[spec["name"]] = fn
-        self._write_grammar()
-
-    def _write_grammar(self) -> None:
-        """Give the neural decoder this catalogue's call templates.
-
-        Without them the decoder is constrained to the bundled registry's
-        grammar, so on a tau2 turn it can only say "none" or a call to a
-        tool that is not offered - the fire rate measured before this was
-        1 in 13 turns.  The descriptor is the same shape the BFCL adapter
-        exports: verb, tool name, the tool's own claimed keywords as the
-        route handle, and its field anchors.
-        """
-        if (os.environ.get("TAU2_DECODER_MODE") or "off").strip() == "off":
-            return
-        desc = []
-        for name, spec in self.specs.items():
-            toks = [t for t in name.split("_") if t]
-            desc.append({
-                "verb": toks[0] if toks else "call",
-                "name": name,
-                "handle": " ".join(k for k in spec.get("keywords", [])
-                                   if len(k) >= 4)[:120],
-                "anchors": {f: ft.split("@", 1)[1]
-                            for f, ft in (spec.get("fields") or {}).items()
-                            if "@" in ft},
-            })
-        path = os.path.join(self.workdir, "grammar.json")
-        with open(path, "w") as fh:
-            json.dump({"bench": desc}, fh)
-        os.environ["REBAR_GRAMMAR_TEMPLATES"] = path
 
     # -- neural fallback ---------------------------------------------------
     def planner(self):
@@ -459,72 +428,9 @@ class RebarEngine:
             return None
         return best
 
-    #: Decoder activation counters, shared by every engine in the process:
-    #: attempts, non-empty proposals, proposals that parsed to a call, and
-    #: ones the agent actually used.
-    DECODER_STATS = {"attempts": 0, "proposals": 0, "valid": 0, "used": 0,
-                     "errors": 0}
-
     def plan(self, request: str, context: str = "") -> Plan:
-        """Plan a turn, optionally letting the neural decoder speak first.
-
-        TAU2_DECODER_MODE selects the policy:
-
-          off   - rules only (the control);
-          fill  - the decoder is consulted every turn and its call replaces
-                  the rule one when the rules have no call or lack arguments;
-          first - the decoder's valid call wins even over a complete rule call.
-
-        It is consulted on every turn in both modes - not only after a
-        refusal - which is exactly the gating this measures.
-        """
-        mode = (os.environ.get("TAU2_DECODER_MODE") or "off").strip().lower()
-        rule = self._plan_rules(request, context)
-        if mode not in ("fill", "first"):
-            return rule
-        prop = self._decoder_proposal(request)
-        if prop is None:
-            return rule
-        _prop_text, prop_plan = prop
-        if mode == "first" or rule.call is None or rule.call.missing:
-            self.DECODER_STATS["used"] += 1
-            prop_plan.how = ("decoder" if mode == "first"
-                             else prop_plan.how + "+decoder")
-            if rule.call is not None and prop_plan.call is not None:
-                for k, v in rule.call.args.items():
-                    prop_plan.call.args.setdefault(k, v)
-                prop_plan.call.missing = [
-                    a for a in prop_plan.call.missing
-                    if a not in prop_plan.call.args]
-            return prop_plan
-        return rule
-
-    def _decoder_proposal(self, request: str):
-        """The neural decoder's proposal for this turn, as a plan or None."""
-        from organ import decoder
-        self.DECODER_STATS["attempts"] += 1
-        try:
-            if (os.environ.get("TAU2_DECODER_PROMPT") or "0") == "1":
-                # Schema-conditioned v2 path: the prompt carries the rendered
-                # tau2 specs, so the decoder reads the offered catalogue
-                # instead of guessing it from the grammar alone.
-                from organ.render import build_prompt
-                prompt = build_prompt(
-                    request, [self.specs[n] for n in self.specs])
-                prop = decoder.decode_prompt(prompt)
-            else:
-                prop = decoder.decode(request)
-        except Exception:
-            self.DECODER_STATS["errors"] += 1
-            return None
-        if not prop:
-            return None
-        self.DECODER_STATS["proposals"] += 1
-        plan = self._plan_rules(prop, "")
-        if plan.call is None:
-            return None
-        self.DECODER_STATS["valid"] += 1
-        return prop, plan
+        """Plan a turn with the deterministic engine."""
+        return self._plan_rules(request, context)
 
     def _plan_rules(self, request: str, context: str = "") -> Plan:
         """One ``handle`` turn: route, bind, and report what is missing.

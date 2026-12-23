@@ -1,6 +1,6 @@
 """4-Head Non-Generative Discriminative Core for Rebar (opt-in, CQ-ready).
 
-Instead of forcing a tiny autoregressive byte model to generate prose or
+Instead of forcing a single autoregressive model to generate prose or
 relying on brittle hand-coded grammar rules, this bidirectional encoder
 produces all four non-generative primitives in a single forward pass:
 
