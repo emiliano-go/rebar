@@ -11,6 +11,8 @@ schema-conditioned tool-selection decision and exposes the ranked shortlist.
 from __future__ import annotations
 
 import os
+import math
+import re
 import threading
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -20,6 +22,7 @@ import numpy as np
 from organ.cq_core_backend import Q_ID, TOOL_ID, get_cq_backend
 
 DEFAULT_WEIGHTS = "models/function_call_head/function_call_head.npz"
+DEFAULT_ARGUMENT_WEIGHTS = "models/function_call_head/argument_head.npz"
 
 
 def _spec_dict(entry: Any) -> Dict[str, Any]:
@@ -170,3 +173,189 @@ def reset_function_call_head() -> None:
     global _SINGLETON
     with _SINGLETON_LOCK:
         _SINGLETON = None
+
+
+_ARG_KIND_BUCKETS = 16
+
+
+def _tokens(text: str) -> List[str]:
+    return re.findall(r"[a-z0-9_]+", (text or "").lower())
+
+
+def _value_norm(value: Any) -> str:
+    text = str(value).strip().strip("'\"").lower()
+    try:
+        num = float(text.replace(",", ""))
+        if num.is_integer():
+            return str(int(num))
+        return str(num)
+    except Exception:
+        return re.sub(r"\s+", " ", text)
+
+
+def argument_features(
+    query: str,
+    field: str,
+    decl: Any,
+    candidate: Dict[str, Any],
+    required: bool,
+) -> List[float]:
+    """Stable feature vector for one (field, candidate) pair."""
+    decl = decl if isinstance(decl, dict) else {}
+    q = query or ""
+    qlow = q.lower()
+    text = str(candidate.get("value", ""))
+    start = int(candidate.get("start") or 0)
+    end = int(candidate.get("end") or start + len(text))
+    qlen = max(1, len(q))
+    score = float(candidate.get("score") or 0.0)
+    kind = str(candidate.get("kind") or "")
+    field_text = ("%s %s" % (field, decl.get("description") or "")).strip()
+    ftoks = set(_tokens(field_text))
+    vtoks = set(_tokens(text))
+    overlap = len(ftoks & vtoks) / max(1, len(vtoks))
+    before = 0.0
+    after = 0.0
+    for tok in _tokens(field):
+        for m in re.finditer(re.escape(tok), qlow):
+            if m.end() <= start:
+                before = max(before, 1.0 / (1.0 + (start - m.end()) / 20.0))
+            elif m.start() >= end:
+                after = max(after, 1.0 / (1.0 + (m.start() - end) / 20.0))
+    typ = str(decl.get("type") or "any").lower()
+    if typ in ("integer", "int", "number", "float"):
+        type_match = 1.0 if kind in (
+            "number", "year", "money", "unit", "temperature", "rating_num",
+            "party_num", "rating_den"
+        ) else 0.0
+    elif typ in ("boolean", "bool"):
+        type_match = 1.0 if kind == "bool" else 0.0
+    elif typ in ("array", "list", "tuple"):
+        type_match = 1.0 if kind in ("list", "kv") else 0.0
+    else:
+        type_match = 1.0 if kind in (
+            "code", "title", "enum", "place", "person", "temporal", "date",
+            "time", "topic", "owner", "type", "service", "cuisine", "venue",
+            "condition", "hobby", "artist", "playlist", "series", "code"
+        ) else 0.0
+    enum = decl.get("enum")
+    enum_match = 1.0 if isinstance(enum, list) and any(
+        _value_norm(x) == _value_norm(text) for x in enum
+    ) else 0.0
+    bucket = abs(hash(kind)) % _ARG_KIND_BUCKETS
+    base = [
+        1.0,
+        score / 5.0,
+        math.log1p(abs(score)),
+        min(1.0, len(text) / 40.0),
+        start / qlen,
+        end / qlen,
+        type_match,
+        1.0 if required else 0.0,
+        before,
+        after,
+        overlap,
+        1.0 if any(ch.isdigit() for ch in text) else 0.0,
+        1.0 if any(ch.isdigit() for ch in field_text) else 0.0,
+        enum_match,
+    ]
+    base.extend(1.0 if i == bucket else 0.0 for i in range(_ARG_KIND_BUCKETS))
+    return base
+
+
+class SchemaArgumentHead:
+    """Logistic candidate scorer for schema-declared argument fields."""
+
+    def __init__(self, w: Optional[np.ndarray] = None, b: float = 0.0,
+                 mean: Optional[np.ndarray] = None,
+                 std: Optional[np.ndarray] = None, threshold: float = 0.7):
+        self.w = None if w is None else np.asarray(w, dtype=np.float32)
+        self.b = float(b)
+        self.mean = None if mean is None else np.asarray(mean, dtype=np.float32)
+        self.std = None if std is None else np.asarray(std, dtype=np.float32)
+        self.threshold = float(threshold)
+
+    def _prob(self, x: List[float]) -> float:
+        if self.w is None:
+            # conservative fallback: prefer anchored, high-reader-score spans
+            return 1.0 / (1.0 + math.exp(-min(20.0, max(-20.0,
+                0.5 * x[1] + 0.4 * x[2] + x[7] + 0.7 * x[8] + 0.5 * x[13]))))
+        arr = np.asarray(x, dtype=np.float32)
+        if self.mean is not None:
+            arr = arr - self.mean
+        if self.std is not None:
+            arr = arr / np.maximum(self.std, 1e-6)
+        z = float(np.dot(self.w, arr) + self.b)
+        return 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, z))))
+
+    def rank(
+        self,
+        query: str,
+        field: str,
+        decl: Any,
+        candidates: Sequence[Dict[str, Any]],
+        required: bool,
+    ) -> List[Tuple[float, Dict[str, Any]]]:
+        out = []
+        for cand in candidates:
+            out.append((
+                self._prob(argument_features(query, field, decl, cand, required)),
+                cand,
+            ))
+        out.sort(key=lambda item: item[0], reverse=True)
+        return out
+
+    def best(
+        self,
+        query: str,
+        field: str,
+        decl: Any,
+        candidates: Sequence[Dict[str, Any]],
+        required: bool,
+    ) -> Optional[Dict[str, Any]]:
+        ranked = self.rank(query, field, decl, candidates, required)
+        if not ranked:
+            return None
+        score, cand = ranked[0]
+        if score < self.threshold:
+            return None
+        # refuse a near tie: two candidates that the model cannot separate
+        if len(ranked) > 1 and score - ranked[1][0] < 0.08:
+            return None
+        return cand
+
+    @classmethod
+    def from_weights(cls, path: Optional[Path] = None) -> "SchemaArgumentHead":
+        if path is None:
+            raw = os.environ.get("REBAR_ARG_HEAD_WEIGHTS", "").strip()
+            path = Path(raw) if raw else Path(DEFAULT_ARGUMENT_WEIGHTS)
+        try:
+            if Path(path).is_file():
+                data = np.load(path)
+                return cls(
+                    w=data.get("w"), b=float(data.get("b", 0.0)),
+                    mean=data.get("mean"), std=data.get("std"),
+                    threshold=float(data.get("threshold", 0.7)),
+                )
+        except Exception:
+            pass
+        return cls()
+
+
+_ARG_SINGLETON: Optional[SchemaArgumentHead] = None
+_ARG_LOCK = threading.Lock()
+
+
+def get_argument_head() -> SchemaArgumentHead:
+    global _ARG_SINGLETON
+    if _ARG_SINGLETON is None:
+        with _ARG_LOCK:
+            if _ARG_SINGLETON is None:
+                _ARG_SINGLETON = SchemaArgumentHead.from_weights()
+    return _ARG_SINGLETON
+
+
+def reset_argument_head() -> None:
+    global _ARG_SINGLETON
+    with _ARG_LOCK:
+        _ARG_SINGLETON = None

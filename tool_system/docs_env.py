@@ -1056,4 +1056,5 @@ ENV_MEANING = {
     "REBAR_WEB_RESEARCH_DISABLE_POINTER_COPY": "1 disables the Pointer-Copy lead generator in web research.",
     "REBAR_TYPED_BINDER": "1 enables the typed candidate-span argument binder; unset keeps the legacy extraction path.",
     "REBAR_FC_HEAD_WEIGHTS": "Path to the optional trained projection for the schema-conditioned function-calling head; unset uses identity or the default model path.",
+    "REBAR_ARG_HEAD_WEIGHTS": "Path to the optional trained schema-argument candidate head weights; unset uses the shipped default or heuristic fallback.",
 }
