@@ -55,3 +55,7 @@ data/open_real_80k/
 models/*.pt
 models/*/*.pt
 models/*/*.rbcq
+
+# HTR organ: Rust build output and the fetched ONNX weights (250 MB).
+/htr-rs/target/
+/htr-rs/models/

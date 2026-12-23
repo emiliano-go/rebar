@@ -415,12 +415,28 @@ def extract_ocr(
         if payload is not None:
             cached = _ocr_from_payload(payload, safe_lang)
             if cached is not None:
-                return cached
+                return _maybe_htr(image, cached, lang)
     result = _extract_ocr_uncached(image, lang=lang, user=user,
                                    apply_personal=apply_personal)
     if path and result.available and not result.error:
         _ocr_cache_store(path, _ocr_payload(result))
-    return result
+    return _maybe_htr(image, result, lang)
+
+
+def _maybe_htr(image: ImagePayload, base: OcrResult, lang: str) -> OcrResult:
+    """Optional HTR enhancement, enabled with REBAR_OCR_HTR=1.
+
+    The base Tesseract result is what gets cached; the handwritten head runs
+    on top of it and is skipped entirely when its binary or model is absent.
+    """
+    if os.environ.get("REBAR_OCR_HTR", "").lower() not in ("1", "true", "on", "yes"):
+        return base
+    try:
+        from organ.htr_organ import enhance_ocr_with_htr
+
+        return enhance_ocr_with_htr(image, base, lang=lang)
+    except Exception:
+        return base
 
 
 def _extract_ocr_uncached(
