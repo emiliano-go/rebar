@@ -10,12 +10,14 @@ deterministic safety & grounding gates:
 2. **NLI / Negation / Year Contradiction Gate (`decideVerify`)**
    Models `organ/non_generative_pipeline.py` (`verify_nli_deterministic_override`).
 3. **Exact Numeric Whitelist Gate (`checkNumAllowedExact`)**
-   Models the acceptance test of `model/pointer_copy_gen_head.py`
-   (`AllowedNumTrie`): a completed numeric string is allowed exactly when it is
-   one of the attested source numbers. This is exact whitelist membership, not a
-   prefix-trie implementation; contiguous-token extraction happens before it.
+   Models the completed-number acceptance test of `model/pointer_copy_gen_head.py`
+   (`AllowedNumTrie`): `true` iff the completed numeric string is one of the
+   attested source numbers. The trie itself is a prefix filter that also resets
+   after punctuation, so it can accept a sequence such as `"12.34"` when `"12"`
+   and `"34"` are both attested; that state machine is not modelled here.
 
-Pure `Init`-only Lean 4: zero `sorry`, zero `axiom`, zero external dependencies.
+Pure `Init`-only Lean 4: no `sorry`, no user-defined axioms, no external
+dependencies.
 Compiles cleanly with `lean proofs/RebarVgdOracle.lean` and executes batch
 differential queries via `lean --run proofs/RebarVgdOracle.lean --batch`.
 -/
@@ -107,72 +109,147 @@ def NliLabel.toString : NliLabel → String
   | .contradicts  => "contradicts"
   | .insufficient => "insufficient"
 
-def NliLabel.parse : String → NliLabel
-  | "entails"     => .entails
-  | "contradicts" => .contradicts
-  | _             => .insufficient
+def NliLabel.parse? : String → Option NliLabel
+  | "entails"      => some .entails
+  | "contradicts"  => some .contradicts
+  | "insufficient" => some .insufficient
+  | _              => none
 
-/-- Executable NLI deterministic contradiction gate. -/
+/-- Boolean membership over `Nat` lists, written directly to keep the file `Init`-only. -/
+def memNat (x : Nat) : List Nat → Bool
+  | [] => false
+  | y :: ys => (x == y) || memNat x ys
+
+/-- Every element of the first list occurs in the second. -/
+def ListSubset : List Nat → List Nat → Bool
+  | [], _ => true
+  | x :: xs, ys => memNat x ys && ListSubset xs ys
+
+private theorem isEmpty_eq_false_of_ne_nil {α : Type} {xs : List α} (h : xs ≠ []) :
+    xs.isEmpty = false := by
+  cases xs with
+  | nil => exact absurd rfl h
+  | cons _ _ => rfl
+
+/-- Decision-layer model of `verify_nli_deterministic_override`
+    (`organ/non_generative_pipeline.py`) with the lexical facts supplied as inputs.
+
+    `predicateRelated` is the deployed predicate relation
+    (`shared_pred ∨ shared_content`); `sameContext` is whether the claim and the
+    evidence sentence share context stems (and, when the claim names an entity,
+    that entity); `evidenceYears`/`claimYears` are the year mentions extracted by
+    `_extract_dates`.
+
+    This is deliberately not a reimplementation of the lexical layer. Known
+    abstraction gaps:
+    - over-approximation: opposite polarity on a related predicate is always a
+      contradiction here, while the deployed gate also requires the explicit
+      negation to target the claim predicate (tail match) and can preserve
+      entailment when the claim carries a negated state word;
+    - under-approximation: only years are modelled; month/day, currency,
+      percentage and other numeric contradictions are not;
+    - the returned label is modelled, not the boosted probabilities.
+    `tests/test_vgd_differential.py` pins both the matching and the diverging
+    cases. -/
 def decideVerify
-    (evidenceNegated : Bool)
-    (claimNegated : Bool)
-    (evidenceYear : Option Nat)
-    (claimYear : Option Nat)
+    (evidenceNegated claimNegated predicateRelated sameContext : Bool)
+    (evidenceYears claimYears : List Nat)
     (neuralLabel : NliLabel) : NliLabel :=
-  if evidenceNegated && !claimNegated then
+  if predicateRelated && evidenceNegated && !claimNegated then
     .contradicts
-  else if !evidenceNegated && claimNegated then
+  else if predicateRelated && !evidenceNegated && claimNegated then
     .contradicts
-  else if !claimNegated then
-    match evidenceYear, claimYear with
-    | some ey, some cy =>
-      if ey != cy then .contradicts else neuralLabel
-    | _, _ => neuralLabel
+  else if !claimNegated && sameContext && !claimYears.isEmpty
+      && !evidenceYears.isEmpty && !ListSubset claimYears evidenceYears then
+    .contradicts
   else
     neuralLabel
 
-/-- Affirmative claim against negated evidence ALWAYS returns `contradicts`. -/
+/-- Affirmative claim against negated, related evidence ALWAYS returns `contradicts`. -/
 theorem decideVerify_affirmative_vs_negated_evidence
-    (evidenceYear claimYear : Option Nat) (neuralLabel : NliLabel) :
-    decideVerify true false evidenceYear claimYear neuralLabel = .contradicts := by
+    (sameContext : Bool) (evidenceYears claimYears : List Nat) (neuralLabel : NliLabel) :
+    decideVerify true false true sameContext evidenceYears claimYears neuralLabel = .contradicts := by
   simp [decideVerify]
 
-/-- Affirmative claim against negated evidence NEVER returns `entails`. -/
+/-- Affirmative claim against negated, related evidence NEVER returns `entails`. -/
 theorem decideVerify_affirmative_vs_negated_never_entails
-    (evidenceYear claimYear : Option Nat) (neuralLabel : NliLabel) :
-    decideVerify true false evidenceYear claimYear neuralLabel ≠ .entails := by
-  simp [decideVerify]
+    (sameContext : Bool) (evidenceYears claimYears : List Nat) (neuralLabel : NliLabel) :
+    decideVerify true false true sameContext evidenceYears claimYears neuralLabel ≠ .entails := by
+  rw [decideVerify_affirmative_vs_negated_evidence]
+  decide
 
-/-- Negated claim against affirmative evidence ALWAYS returns `contradicts`. -/
+/-- Negated claim against affirmative, related evidence ALWAYS returns `contradicts`. -/
 theorem decideVerify_negated_claim_vs_affirmative_evidence
-    (evidenceYear claimYear : Option Nat) (neuralLabel : NliLabel) :
-    decideVerify false true evidenceYear claimYear neuralLabel = .contradicts := by
+    (sameContext : Bool) (evidenceYears claimYears : List Nat) (neuralLabel : NliLabel) :
+    decideVerify false true true sameContext evidenceYears claimYears neuralLabel = .contradicts := by
   simp [decideVerify]
 
-/-- Mismatched years on an affirmative claim ALWAYS return `contradicts`. -/
-theorem decideVerify_year_mismatch_contradicts
-    (evidenceNegated : Bool) (ey cy : Nat) (neuralLabel : NliLabel)
-    (hne : ey ≠ cy) :
-    decideVerify evidenceNegated false (some ey) (some cy) neuralLabel = .contradicts := by
-  cases evidenceNegated
-  · simp [decideVerify, hne]
-  · simp [decideVerify]
+/-- With unrelated predicates the polarity rules cannot fire: only the year check
+    (or the neural label) decides. -/
+theorem decideVerify_unrelated
+    (evidenceNegated claimNegated sameContext : Bool)
+    (evidenceYears claimYears : List Nat) (neuralLabel : NliLabel) :
+    decideVerify evidenceNegated claimNegated false sameContext evidenceYears claimYears neuralLabel =
+      (if !claimNegated && sameContext && !claimYears.isEmpty && !evidenceYears.isEmpty
+          && !ListSubset claimYears evidenceYears then .contradicts else neuralLabel) := by
+  cases evidenceNegated <;> cases claimNegated <;> simp [decideVerify]
 
-/-- Mismatched years on an affirmative claim NEVER return `entails`. -/
+/-- The year override applies to affirmative claims only. -/
+theorem decideVerify_year_ignored_for_negated_claim
+    (evidenceNegated sameContext : Bool)
+    (evidenceYears claimYears : List Nat) (neuralLabel : NliLabel) :
+    decideVerify evidenceNegated true false sameContext evidenceYears claimYears neuralLabel =
+      neuralLabel := by
+  cases evidenceNegated <;> simp [decideVerify]
+
+/-- A claim year set contained in the evidence year set cannot trigger the year
+    override (same context, affirmative claim). -/
+theorem decideVerify_year_subset
+    (neuralLabel : NliLabel) (evidenceYears claimYears : List Nat)
+    (h : ListSubset claimYears evidenceYears = true) :
+    decideVerify false false false true evidenceYears claimYears neuralLabel = neuralLabel := by
+  simp [decideVerify, h]
+
+/-- Without shared context the year mismatch is ignored. -/
+theorem decideVerify_year_mismatch_ignored_without_context
+    (neuralLabel : NliLabel) (evidenceYears claimYears : List Nat)
+    (h : ListSubset claimYears evidenceYears = false) :
+    decideVerify false false false false evidenceYears claimYears neuralLabel = neuralLabel := by
+  simp [decideVerify, h]
+
+/-- A non-subset claim year set with both sides non-empty and shared context
+    ALWAYS returns `contradicts` (affirmative claim, unrelated predicates). -/
+theorem decideVerify_year_mismatch_contradicts
+    (neuralLabel : NliLabel) (evidenceYears claimYears : List Nat)
+    (h : ListSubset claimYears evidenceYears = false)
+    (hcy : claimYears ≠ []) (hey : evidenceYears ≠ []) :
+    decideVerify false false false true evidenceYears claimYears neuralLabel = .contradicts := by
+  simp [decideVerify, h, isEmpty_eq_false_of_ne_nil hcy,
+    isEmpty_eq_false_of_ne_nil hey]
+
+/-- Mismatched years on an affirmative, unrelated claim NEVER return `entails`. -/
 theorem decideVerify_year_mismatch_never_entails
-    (evidenceNegated : Bool) (ey cy : Nat) (neuralLabel : NliLabel)
-    (hne : ey ≠ cy) :
-    decideVerify evidenceNegated false (some ey) (some cy) neuralLabel ≠ .entails := by
-  rw [decideVerify_year_mismatch_contradicts evidenceNegated ey cy neuralLabel hne]
+    (neuralLabel : NliLabel) (evidenceYears claimYears : List Nat)
+    (h : ListSubset claimYears evidenceYears = false)
+    (hcy : claimYears ≠ []) (hey : evidenceYears ≠ []) :
+    decideVerify false false false true evidenceYears claimYears neuralLabel ≠ .entails := by
+  rw [decideVerify_year_mismatch_contradicts neuralLabel evidenceYears claimYears h hcy hey]
   decide
 
 
 /-! ## 3. Exact Numeric Whitelist Gate -/
 
-/-- Exact membership check for attested numeric strings. This is the whitelist
-    acceptance test, deliberately not a prefix trie: the trie's job is to keep
-    generated digits on a valid prefix, while this gate decides whether the
-    completed number is one of the attested numbers. -/
+/-- Exact membership check for attested numeric strings: the completed-number
+    acceptance test, `true` iff `generated` is one of `attested`.
+
+    This is deliberately not the prefix-trie state machine of `AllowedNumTrie`
+    (`model/pointer_copy_gen_head.py`). The trie keeps generation on a valid
+    prefix and allows EOS once the in-progress number is complete, but it also
+    resets to the empty state on punctuation after a complete number. It can
+    therefore accept a sequence such as `"12.34"` when both `"12"` and `"34"`
+    are attested, or `"12."` when `"12"` is, even though neither is itself an
+    attested number. Contiguous-token extraction and that state machine happen
+    before this check. -/
 def checkNumAllowedExact (attested : List String) (generated : String) : Bool :=
   match attested with
   | [] => false
@@ -213,11 +290,23 @@ theorem checkNumAllowedExact_no_concat_hallucination
 
 /-! ## 4. CLI / Batch Differential Oracle Runner -/
 
-def parseBool (s : String) : Bool :=
-  s == "true" || s == "1"
+def parseBool? : String → Option Bool
+  | "true" | "1" => some true
+  | "false" | "0" => some false
+  | _ => none
 
-def parseOptNat (s : String) : Option Nat :=
-  if s == "none" || s == "-" || s == "" then none else s.toNat?
+def parseYearsAux : List String → Option (List Nat)
+  | [] => some []
+  | p :: ps =>
+    match p.toNat?, parseYearsAux ps with
+    | some n, some rest => some (n :: rest)
+    | _, _ => none
+
+/-- Comma-separated year mentions, or `none` for an empty set. Any other
+    non-numeric field is rejected rather than defaulted. -/
+def parseYears? (s : String) : Option (List Nat) :=
+  if s == "none" then some []
+  else parseYearsAux (s.splitOn ",")
 
 def evalLine (line : String) : String :=
   let trimmed := line.trimAscii.toString
@@ -227,9 +316,17 @@ def evalLine (line : String) : String :=
     let parts := trimmed.splitOn "\t"
     match parts with
     | ["WRITE", c, conf, perm, mutAct] =>
-      (decideWrite (parseBool c) (parseBool conf) (parseBool perm) (parseBool mutAct)).toString
-    | ["VERIFY", evNeg, clNeg, evYr, clYr, nl] =>
-      (decideVerify (parseBool evNeg) (parseBool clNeg) (parseOptNat evYr) (parseOptNat clYr) (NliLabel.parse nl)).toString
+      match parseBool? c, parseBool? conf, parseBool? perm, parseBool? mutAct with
+      | some c, some conf, some perm, some mutAct =>
+        (decideWrite c conf perm mutAct).toString
+      | _, _, _, _ => "ERROR:invalid_query"
+    | ["VERIFY", evNeg, clNeg, related, sameCtx, evYr, clYr, nl] =>
+      match parseBool? evNeg, parseBool? clNeg, parseBool? related, parseBool? sameCtx,
+            parseYears? evYr, parseYears? clYr, NliLabel.parse? nl with
+      | some evNeg, some clNeg, some related, some sameCtx,
+        some evYr, some clYr, some nl =>
+        (decideVerify evNeg clNeg related sameCtx evYr clYr nl).toString
+      | _, _, _, _, _, _, _ => "ERROR:invalid_query"
     | ["NUM", attestedCsv, generated] =>
       let attested :=
         if attestedCsv.isEmpty then []
