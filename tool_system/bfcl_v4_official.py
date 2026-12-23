@@ -798,21 +798,41 @@ def _summarize_memory(messages, cap=10000):
 
     The backend keeps one string of at most 10k characters, so the choice of
     what to keep *is* the memory system.  Rank sentences by fact density and
-    keep the best ones in their original order, up to the cap.
+    keep the best ones in their original order, up to the cap.  The string is
+    the memory system's own serialization: the kept facts are written as a
+    compact payload (``organ.consumer.fact_payload``) and the reader decodes
+    them, so 10k characters carry roughly twice as much fact text as prose.
     """
     sentences = [s.strip() for s in
                  re.split(r"(?<=[.!?])\s+|\n+", "\n".join(messages))
                  if s.strip()]
-    scored = sorted(((_summary_score(s), idx) for idx, s in enumerate(sentences)),
+    kept = [_compress_fact(s) for s in sentences if not _SOCIAL.match(s)]
+    kept = [s for s in kept if len(s) >= 12]
+    scored = sorted(((_summary_score(s), idx) for idx, s in enumerate(kept)),
                     key=lambda item: (-item[0], item[1]))
-    chosen, used = [], 0
-    for _score, idx in scored:
-        sentence = sentences[idx]
-        if used + len(sentence) + 1 > cap:
-            continue
-        chosen.append(idx)
-        used += len(sentence) + 1
-    return "\n".join(sentences[idx] for idx in sorted(chosen))
+    ordered = [kept[idx] for _score, idx in scored]
+    try:
+        from organ.consumer.fact_payload import encode
+    except ImportError:
+        from fact_payload import encode
+    return encode(ordered, cap=cap)
+
+
+_SOCIAL = re.compile(
+    r"^(?:hey|hi|hello|thanks|thank you|hope|good (?:morning|afternoon|evening)|"
+    r"cheers|wow|oh|yeah|great|sounds good|nice|cool)\b", re.I)
+_FILLER_HEAD = re.compile(
+    r"^(?:oh|well|so|actually|honestly|basically|anyway|also|plus|and|but|"
+    r"i mean|to be honest|of course|by the way)[,\s]+", re.I)
+_FILLER_TAIL = re.compile(
+    r"[,\s]+(?:you know|right\?|i guess|though|anyway|honestly)\s*$", re.I)
+
+
+def _compress_fact(sentence):
+    """The sentence without discourse filler; its facts stay verbatim."""
+    t = _FILLER_HEAD.sub("", sentence)
+    t = _FILLER_TAIL.sub("", t)
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def _memory_backend(name):
