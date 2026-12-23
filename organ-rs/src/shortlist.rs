@@ -25,12 +25,39 @@ const NAME_COVERAGE: f32 = 0.6;
 const PHRASE_BONUS: f32 = 0.8;
 const IDF_EXPONENT: f32 = 0.5;
 
-unsafe fn as_slice<'a>(ptr: *const u32, len: usize) -> &'a [u32] {
-    if len == 0 || ptr.is_null() {
-        &[]
-    } else {
-        unsafe { std::slice::from_raw_parts(ptr, len) }
+/// A caller slice, or `None` when the caller lied about it.
+///
+/// A null pointer with a non-zero length used to be read as an empty slice:
+/// the kernel then scored every tool against nothing and returned success,
+/// which hides a marshalling bug instead of reporting it.
+unsafe fn checked_slice<'a>(ptr: *const u32, len: usize) -> Option<&'a [u32]> {
+    if len == 0 {
+        return Some(&[]);
     }
+    if ptr.is_null() {
+        return None;
+    }
+    Some(unsafe { std::slice::from_raw_parts(ptr, len) })
+}
+
+/// Whether `off` is a well-formed offset table over `total` tokens.
+///
+/// Offsets must be non-decreasing and end inside the token array.  The old
+/// kernel checked only the upper bound of the groups it happened to read,
+/// so an inverted pair silently skipped a cover or phrase group.
+fn offsets_ok(off: &[u32], groups: usize, total: usize) -> bool {
+    if off.len() != groups + 1 {
+        return false;
+    }
+    let mut prev = 0usize;
+    for &value in off {
+        let value = value as usize;
+        if value < prev || value > total {
+            return false;
+        }
+        prev = value;
+    }
+    true
 }
 
 fn contains_phrase(haystack: &[u32], phrase: &[u32]) -> bool {
@@ -84,13 +111,28 @@ pub unsafe extern "C" fn rb_shortlist_score(
     {
         return -1;
     }
-    let q = as_slice(q_ids, n_q);
-    let fields = as_slice(field_tokens, n_field_tokens);
-    let foff = as_slice(field_off, n_field_off);
-    let cover = as_slice(cover_tokens, n_cover);
-    let coff = as_slice(cover_off, n_cover_off);
-    let phrase = as_slice(phrase_tokens, n_phrase);
-    let poff = as_slice(phrase_off, n_phrase_off);
+    let (q, fields, foff, cover, coff, phrase, poff) = unsafe {
+        match (
+            checked_slice(q_ids, n_q),
+            checked_slice(field_tokens, n_field_tokens),
+            checked_slice(field_off, n_field_off),
+            checked_slice(cover_tokens, n_cover),
+            checked_slice(cover_off, n_cover_off),
+            checked_slice(phrase_tokens, n_phrase),
+            checked_slice(phrase_off, n_phrase_off),
+        ) {
+            (Some(q), Some(fields), Some(foff), Some(cover), Some(coff),
+             Some(phrase), Some(poff)) => (q, fields, foff, cover, coff,
+                                           phrase, poff),
+            _ => return -1,
+        }
+    };
+    if !offsets_ok(foff, n_tools * FIELDS, fields.len())
+        || !offsets_ok(coff, n_tools, cover.len())
+        || !offsets_ok(poff, n_tools, phrase.len())
+    {
+        return -1;
+    }
     let qset: std::collections::HashSet<u32> = q.iter().copied().collect();
 
     // Per-field IDF over the offered catalogue, scaled by field specificity.
@@ -101,9 +143,6 @@ pub unsafe extern "C" fn rb_shortlist_score(
         for i in 0..n_tools {
             let a = foff[i * FIELDS + f] as usize;
             let b = foff[i * FIELDS + f + 1] as usize;
-            if a > b || b > fields.len() {
-                return -1;
-            }
             for &t in &fields[a..b] {
                 *df.entry(t).or_insert(0) += 1;
                 total += 1;
@@ -139,18 +178,12 @@ pub unsafe extern "C" fn rb_shortlist_score(
         let ca = coff[i] as usize;
         let cb = coff[i + 1] as usize;
         if cb > ca {
-            if cb > cover.len() {
-                return -1;
-            }
             let hit = cover[ca..cb].iter().filter(|t| qset.contains(t)).count();
             score += NAME_COVERAGE * hit as f32 / (cb - ca) as f32;
         }
         let pa = poff[i] as usize;
         let pb = poff[i + 1] as usize;
         if pb > pa {
-            if pb > phrase.len() {
-                return -1;
-            }
             if contains_phrase(q, &phrase[pa..pb]) {
                 score += PHRASE_BONUS;
             }
@@ -248,5 +281,44 @@ mod tests {
                                 std::ptr::null_mut())
         };
         assert_eq!(rc, -1);
+    }
+
+    fn one_tool_rc(q_ptr: *const u32, n_q: usize, field_off: &[u32],
+                   n_field_tokens: usize) -> i32 {
+        let mut out = vec![0f32; 1];
+        let cover_off = [0u32, 0];
+        let phrase_off = [0u32, 0];
+        unsafe {
+            rb_shortlist_score(1, q_ptr, n_q,
+                                std::ptr::null(), n_field_tokens,
+                                field_off.as_ptr(), field_off.len(),
+                                std::ptr::null(), 0, cover_off.as_ptr(),
+                                cover_off.len(), std::ptr::null(), 0,
+                                phrase_off.as_ptr(), phrase_off.len(),
+                                out.as_mut_ptr(), std::ptr::null_mut())
+        }
+    }
+
+    #[test]
+    fn null_query_with_length_is_refused() {
+        // one tool, six empty fields
+        let off = [0u32; FIELDS + 1];
+        assert_eq!(one_tool_rc(std::ptr::null(), 1, &off, 0), -1);
+        assert_eq!(one_tool_rc(std::ptr::null(), 0, &off, 0), 0);
+    }
+
+    #[test]
+    fn inverted_offsets_are_refused() {
+        // second field ends before it starts
+        let off = [0u32, 0, 1, 1, 1, 1, 1];
+        let q = [1u32];
+        assert_eq!(one_tool_rc(q.as_ptr(), 1, &off, 1), -1);
+    }
+
+    #[test]
+    fn offsets_past_the_token_array_are_refused() {
+        let off = [0u32, 0, 0, 0, 0, 0, 3];
+        let q = [1u32];
+        assert_eq!(one_tool_rc(q.as_ptr(), 1, &off, 1), -1);
     }
 }
