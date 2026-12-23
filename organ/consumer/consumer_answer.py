@@ -578,7 +578,7 @@ def _answer_ident(q, L, ctx, depth, t):
 
 def _answer_doc(q, L, ctx):
     topic = " ".join(w for w in re.findall(r"[a-z]+", q.lower()) if w not in FILLER)
-    spans = ranked_spans(topic, L, ctx)
+    spans = ranked_spans(topic, L, ctx, k=20)
     if not spans:
         return ("abstain", "no document retrieved", None)
     # code navigation: a question naming an identifier ("which file
@@ -643,9 +643,32 @@ def _answer_doc(q, L, ctx):
     # strength, not file identity. Only reorders when a name matches;
     # questions whose answer is not the eponymous file keep their ranking.
     tstems = {w[:5] for w in topic.split() if len(w) > 3}
+    # Eponymous document: when the question's content words name exactly one
+    # file in the archive, that file is the subject, not whichever section
+    # repeated the words most often.  This is a general navigation rule for
+    # manuals and repository docs (e.g. "What is Fire Rates?" ->
+    # reports/fire-rates.md), and stays inert when the name is ambiguous.
+    try:
+        filemap = ctx.get("rust_filemap") or {}
+        owners = [fn for fn in filemap.values()
+                  if tstems and all(st in str(fn).lower() for st in tstems)]
+        if len(owners) == 1:
+            owner = owners[0]
+            for a, b, hdr in ctx.get("spans") or []:
+                if hdr == owner:
+                    tx = ctx["doc"][a:b].decode("latin-1", "replace")
+                    return ("answer", owner, (tx, owner))
+    except Exception:
+        pass
     def _hdr_hits(s):
         hdr = (s[1] or "").lower()
-        return sum(1 for st in tstems if st in hdr)
+        # Prefer the file that owns the name: a section heading copied on
+        # many pages (e.g. "Fire Rates") should not tie an eponymous file
+        # whose path itself names the topic.  Score filename matches above
+        # section-title matches; ties keep retrieval order.
+        filepart = hdr.split(" > ", 1)[0]
+        return (2 * sum(1 for st in tstems if st in filepart)
+                + sum(1 for st in tstems if st in hdr))
     if any(_hdr_hits(s) for s in spans):
         spans = [t[2] for t in sorted(
             ((-_hdr_hits(s), i, s) for i, s in enumerate(spans)),
@@ -889,6 +912,21 @@ def _answer_whatis(q, ctx, depth, stems, spans):
     idents = [w for w in toks if any(c.isdigit() for c in w)]
     wstems = {stem5(w) for w in toks if not any(c.isdigit() for c in w)}
     d = ctx["doc"].decode("latin-1")
+    # Eponymous document first: "What is Fire Rates?" names a file whose
+    # path carries both content stems.  Retrieval otherwise prefers a
+    # longer page that merely repeats the section title.
+    try:
+        filemap = ctx.get("rust_filemap") or {}
+        owners = [fn for fn in filemap.values()
+                  if wstems and all(st in str(fn).lower() for st in wstems)]
+        if len(owners) == 1:
+            owner = owners[0]
+            for s0, s1, hdr in ctx.get("spans") or []:
+                if hdr == owner:
+                    tx = d[s0:s1]
+                    return ("answer", tx.strip(), (tx, owner))
+    except Exception:
+        pass
     if idents:
         # h59 and h059 must resolve to the same rule: the archive pads
         # ids to fixed width, users don't - widen every ident to its
