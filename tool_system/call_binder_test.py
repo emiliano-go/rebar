@@ -108,8 +108,9 @@ gate("a unit field keeps only the unit",
      normalize_value("unit", "10cm", "value") == "cm")
 gate("a fraction field reads a percent as a fraction",
      normalize_value("confidence_level", "95%", "number") == 0.95)
-gate("a date field renders an ISO date",
-     normalize_value("date", "December 13, 2019", "value") == "2019-12-13")
+gate("a date field keeps the request's own surface",
+     normalize_value("date", "December 13, 2019", "value")
+     == "December 13, 2019")
 gate("an array field parses a literal string",
      normalize_value("interval", "[1, 3]", "value",
                      meta={"type": "array"}) == [1, 3])
@@ -182,3 +183,24 @@ gate("an unmentioned optional figure is pruned when asked",
 
 print("CALL-BINDER-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
+
+# -- reconciliation rules measured on the BFCL full suite -------------------
+gate("a figure is not a place, whatever span shape it has",
+     affinity("location", "value", "location", {},
+              cand("code", "67813", 0, 5, 5.0), tags={"place"}) == 0.0)
+r = bind_fields(
+    [cand("temporal", "January 1, 2021", 10, 26, 4.0)],
+    ["start_date"], {"start_date": ["temporal"]}, required=["start_date"],
+    existing={"start_date": "01-01-2021"},
+    base_of={"start_date": "value"}, anchor_of={"start_date": "start_date"})
+gate("a stated date is not replaced by another spelling of it",
+     "start_date" not in r["bindings"], r)
+r = bind_fields(
+    [cand("place", "Alpha", 0, 5, 3.0),
+     cand("place", "Beta", 35, 40, 3.0),
+     cand("number", 100, 30, 33, 1.0)],
+    ["city", "amount"], {"city": ["place"], "amount": ["number"]},
+    required=["city", "amount"], existing={"amount": 100},
+    base_of={"city": "value", "amount": "number"})
+gate("the value nearest the call's other values wins",
+     r["bindings"].get("city", {}).get("value") == "Beta", r)
