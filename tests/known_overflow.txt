@@ -58,3 +58,5 @@ tool_system/proactive_jobs.py   # modularization backlog: 1224 lines
 tool_system/session_context.py   # modularization backlog: 1125 lines
 tool_system/web_fetch.py   # modularization backlog: 2298 lines
 training/songe_sleep_cycle.py   # modularization backlog: 1100 lines
+model/function_planner.py   # modularization backlog: 1125 lines
+tool_system/bfcl_v4_official.py   # modularization backlog: 1360 lines
