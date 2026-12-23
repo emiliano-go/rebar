@@ -821,11 +821,22 @@ class MultiTurnAgent:
 
         steps = []
         executed = {}
+        owed = None
         for index, item in enumerate(work):
             if isinstance(item, Unresolved):
                 plan = self._retry(item)
             else:
                 plan = self._plan(item)
+                if owed is not None and (
+                        not plan or (isinstance(plan, Unresolved)
+                                     and plan.method is None)):
+                    # the request is still owed and this fragment only states
+                    # values: plan them together instead of losing the values
+                    merged = self._plan(owed.text.rstrip(" .?") + ", " + item)
+                    if isinstance(merged, list) and merged:
+                        plan, owed = merged, None
+                    elif isinstance(merged, Unresolved):
+                        owed = merged  # keep what the fragments have built
                 if isinstance(plan, list) and plan \
                         and self._subordinate_read_only(item, plan) \
                         and any(isinstance(later, str)
@@ -836,6 +847,9 @@ class MultiTurnAgent:
                     # request that follows, not a step of its own
                     continue
             if isinstance(plan, Unresolved):
+                if str(plan.reason).startswith("missing") and owed is None:
+                    owed = plan  # may still be completed by this turn
+                    continue
                 if len(self.pending) < self.MAX_PENDING:
                     self.pending.append(plan)
                 continue
@@ -891,6 +905,8 @@ class MultiTurnAgent:
             self.last_calls = calls
             if rendered:
                 steps.append(rendered)
+        if owed is not None and len(self.pending) < self.MAX_PENDING:
+            self.pending.append(owed)
         if not steps:
             # an empty turn against non-empty ground truth is an automatic
             # failure; finish a pending action the state now completes

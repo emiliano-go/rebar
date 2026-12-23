@@ -1032,7 +1032,7 @@ def _travel_booking_args(agent, clause):
             "travel_to": args["travel_to"],
             "travel_date": args["travel_date"],
             "travel_class": args["travel_class"]})
-        cost = _cost_of(fare)
+        cost = _cost_of(fare, args["travel_from"], args["travel_to"])
         if cost is not None:
             args["travel_cost"] = cost
     elif "travel_cost" in args:
@@ -1051,7 +1051,7 @@ def _snapshot_value(agent, method, args):
     return results[0] if results else None
 
 
-def _cost_of(value):
+def _cost_of(value, travel_from=None, travel_to=None):
     """A fare from a provider result (number, dict or prose)."""
     if isinstance(value, bool):
         return None
@@ -1062,13 +1062,21 @@ def _cost_of(value):
             if key in value:
                 return _cost_of(value[key])
         for item in value.values():
-            got = _cost_of(item)
+            got = _cost_of(item, travel_from, travel_to)
             if got is not None:
                 return got
         return None
     if isinstance(value, (list, tuple)):
+        if travel_from and travel_to:
+            # a full route table: keep the row for this leg
+            for item in value:
+                if re.search(r"From:\s*%s\s+To:\s*%s"
+                             % (re.escape(str(travel_from)),
+                                re.escape(str(travel_to))),
+                             str(item), re.I):
+                    return _cost_of(item)
         for item in value:
-            got = _cost_of(item)
+            got = _cost_of(item, travel_from, travel_to)
             if got is not None:
                 return got
         return None
