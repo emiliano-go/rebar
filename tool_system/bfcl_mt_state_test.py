@@ -25,6 +25,7 @@ Without mpmath the MathAPI mock cannot import and 25 episodes per category
 are reported as adapter errors instead of being measured.
 """
 import ast
+import json
 import os
 import sys
 
@@ -527,6 +528,27 @@ try:
                          "last_name='Lovelace')"], flat(steps))
 finally:
     A.Env = saved
+
+# -- mutation oracle --------------------------------------------------------
+agent = new_agent({"a.txt": "x", "backup": {}})
+inst = agent.env.instances["GorillaFileSystem"]
+results, digest = agent.replay([A.Call("mkdir", {"dir_name": "ghost"})])
+gate("replay runs on a snapshot, not the real tree",
+     "ghost" not in inst.root.contents
+     and not A.error_of(results[0]), (inst.root.contents, results))
+gate("replay reports the state the calls produced",
+     "ghost" in json.dumps(digest), str(digest)[:120])
+chosen = agent._pick_effective([
+    [A.Call("cp", {"source": "missing.txt", "destination": "backup"})],
+    [A.Call("cp", {"source": "a.txt", "destination": "backup"})],
+])
+gate("the oracle picks the candidate the environment accepts",
+     chosen and chosen[0].args.get("source") == "a.txt", chosen)
+clean = agent._oracle_repair(
+    [A.Call("cp", {"source": "a.txt", "destination": "backup"})])
+gate("a clean plan passes the oracle unchanged",
+     [call.render() for call in clean] ==
+     ["cp(source='a.txt', destination='backup')"], clean)
 
 # -- directory deletion ordering --------------------------------------------
 agent = new_agent({"documents": {"Drafts": {"a.txt": "a", "b.txt": "b"}}})
