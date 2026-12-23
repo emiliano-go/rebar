@@ -33,15 +33,12 @@ _DEC_SEEN = [None]  # the decoder's counter total at the end of the last turn
 
 
 def _decoder_counts():
-    """The decoder's counter total, without importing or loading it."""
-    dec = sys.modules.get("intent_decoder")
-    if dec is None:
-        return None
-    try:
-        st = dec.stats()
-    except Exception:
-        return None
-    return int(st.get("hits") or 0) + int(st.get("misses") or 0)
+    """The neural stack's counter total, or None.
+
+    The byte-level intent decoder is retired; the 150M runtimes do not keep
+    a shared hit/miss counter, so there is nothing to add up.
+    """
+    return None
 
 
 
@@ -49,9 +46,9 @@ def _cost_payload():
     """What answers have cost, and what they did not.
 
     The figure that matters is `modelFreeShare`: how often a turn was answered
-    with no model at all. It is stated in the same units the wire uses, and the
-    counters behind it are the decoder's own, so the number cannot drift away
-    from what the process did.
+    with no model at all. It is stated in the same units the wire uses, and a
+    turn is charged to the decoder path only when a model runtime reports it,
+    so the number cannot drift away from what the process did.
     """
     with _COST_LOCK:
         paths = {name: dict(bucket) for name, bucket in COST.items()}
@@ -67,14 +64,13 @@ def _cost_payload():
         "decoderProposed": paths["decoder"]["proposedTurns"],
         "modelFreeTurns": free,
         "modelFreeShare": round(free / float(turns), 3) if turns else None,
-        "basis": ("one token is one byte. A turn is charged to the decoder when "
-                  "its counters moved, which says a model ran, not that it "
-                  "wrote the answer; decoderProposed counts the turns where a "
-                  "decoder repair was adopted and did shape it. Only a turn "
-                  "with no model run costs no model tokens, and modelFreeShare "
-                  "is that share. Harness turns are tool decisions and carry "
-                  "no wall time. Nothing is cached: neither path keeps a "
-                  "prompt cache, so every byte is charged once and no figure "
+        "basis": ("the wire counts bytes. A turn is charged to the decoder "
+                  "path only when a model runtime reports it; the retired "
+                  "byte-level arm never does, so today every turn is charged "
+                  "to the engine or the harness. Only a turn with no model run "
+                  "costs no model tokens, and modelFreeShare is that share. "
+                  "Harness turns are tool decisions and carry no wall time. "
+                  "Nothing is cached: every byte is charged once and no figure "
                   "here is a discounted one."),
         "reset": "kept in memory, cleared by a restart",
     }
@@ -140,23 +136,18 @@ def _learning_payload(limit=10, user=None, controller=None):
 def _tier_payload():
     """Which tier of inference this process can use, and whether it loaded.
 
-    Tier 0 is the engine alone. Tier 1 adds the optional intent decoder, asked
-    only when the engine cannot read a sentence. It is reported from the process
-    rather than from the unit file: a checkpoint named and a checkpoint loaded
-    are different states, and only the second one can answer anything.
+    Tier 0 is the engine alone. Tier 1 adds the 150M neural stack, loaded by
+    its own organ runtimes. It is reported from the process rather than from
+    the unit file: a weight file named and a runtime loaded are different
+    states, and only the second one can answer anything.
     """
-    # Either import name is the same module object: the tool pipeline loads
-    # organ.decoder, older callers the intent_decoder alias. Reading one
-    # name only reported "not imported" for a process that had served turns.
-    dec = (sys.modules.get("intent_decoder")
-           or sys.modules.get("organ.decoder"))
+    dec = None
     counters = None
-    if dec is not None:
-        try:
-            counters = dec.stats()
-        except Exception as e:
-            counters = {"error": "%s: %s" % (type(e).__name__, e)}
-    ckpt = (os.environ.get("REBAR_INTENT_CKPT") or "").strip()
+    ckpt = ""
+    # Imported is not loaded, and these runtimes load weights per model: there
+    # is no process-wide state to report, so the honest answer is "no neural
+    # runtime is known to be loaded". Their own endpoints report the rest.
+    loaded_any = False
     # The two windows are reported as two records, never one number: a
     # deployment that sets a 32k document budget has not widened attention, and
     # a health payload that prints one "window" invites exactly that reading.
@@ -166,13 +157,13 @@ def _tier_payload():
         document = rebar_window.document()
     except Exception as why:
         attention = document = {"error": "%s: %s" % (type(why).__name__, why)}
-    loaded = counters.get("loadedWindow") if isinstance(counters, dict) else None
+    loaded = None
     return {
-        "declared": 1 if os.environ.get("REBAR_DECODER") == "1" else 0,
-        "checkpoint": ckpt or None,
-        "checkpointPresent": bool(ckpt) and os.path.exists(ckpt),
-        "decoderImported": dec is not None,
-        "backend": _backend_of(dec),
+        "declared": 1 if loaded_any else 0,
+        "checkpoint": None,
+        "checkpointPresent": False,
+        "decoderImported": loaded_any,
+        "backend": "rust" if loaded_any else None,
         "decoderCounters": counters,
         "window": {
             "attention": attention,
@@ -348,9 +339,9 @@ def _ctl_evict(user):
 
 # What a turn costs, measured where the answer is made.
 #
-# REBAR's model is byte-level: one token is one byte, so the usage block on the
-# wire is already a byte count. What it does not say is whether a model was
-# involved, and there are two different questions there:
+# The wire counts bytes, so the usage block is already a byte count. What it
+# does not say is whether a model was involved, and there are two different
+# questions there:
 #
 #   did a model run      the decoder's own hit and miss counters moved across
 #                        the turn; on a machine with a checkpoint they move

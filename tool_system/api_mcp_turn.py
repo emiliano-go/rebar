@@ -11,8 +11,8 @@ import sys
 
 # Harness-provided MCP tools. The harness sends its `tools` array on every
 # turn; the model used to read only the user's text and drop the array, so no
-# harness tool was reachable by construction. Off by default - a 3M router over
-# a foreign catalogue is a different product from the one that ships - and a
+# harness tool was reachable by construction. Off by default - routing a
+# foreign catalogue with the local planner is a different product - and a
 # missing module must never take the model down with it.
 MCP_TOOLS = os.environ.get("REBAR_MCP_TOOLS", "").strip().lower() in (
     "1", "true", "on", "yes")

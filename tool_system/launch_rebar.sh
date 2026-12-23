@@ -15,8 +15,6 @@ export REBAR_API_PORT="${REBAR_API_PORT:-8791}"
 export REBAR_DATA_ROOT="${REBAR_DATA_ROOT:-$ROOT/tool_system/rebartools/tool_data}"
 export REBAR_TOTEM="${REBAR_TOTEM:-1}"
 # memory lives in ~/.rebar/memory by default; set REBAR_TOTEM_PROJECT to move it
-export REBAR_DECODER="${REBAR_DECODER:-1}"
-export REBAR_INTENT_CKPT="${REBAR_INTENT_CKPT:-$ROOT/models/rebar-intent-v3d.pt}"
 PY="${REBAR_PYTHON:-$ROOT/.venv/bin/python}"
 if [ ! -x "$PY" ]; then
   PY="${PYTHON:-python3}"

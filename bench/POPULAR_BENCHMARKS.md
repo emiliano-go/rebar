@@ -8,9 +8,9 @@ earlier run.
 
 The system under test is Rebar as shipped: the deterministic rules layer,
 the typed record tools, and the Rust retrieval organ, driven through the
-user-facing turn surface `ToolCtl.handle`, decoder off (`REBAR_DECODER=0`).
-Rebar is a 3.08M-parameter byte-level network plus rules and retrieval -
-not a generative LLM - so the benchmark selection is split into what it can
+user-facing turn surface `ToolCtl.handle`, neural stack not loaded.
+Rebar is a compact 150M neural stack plus rules and retrieval -
+not a general-purpose generative LLM - so the benchmark selection is split into what it can
 honestly answer (memory over documents, tool calling, retrieval) and what it
 cannot (closed-book knowledge, free-form generation), and the second group
 is measured or named rather than skipped silently.

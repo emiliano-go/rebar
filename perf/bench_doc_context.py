@@ -37,7 +37,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 os.environ.setdefault("REBAR_TOTEM", "0")
-os.environ["REBAR_DECODER"] = "0"
 
 BIN = os.environ.get("REBAR_ORGAN_RS_BIN",
                     os.path.join(ROOT, "organ-rs", "target", "release", "rebar-organ"))

@@ -74,7 +74,7 @@ flowchart TD
 
 - [The model](model.md): `ModernBERT-base` 4-head core, 5th Head pointer-copy v2, and `SigLIP 2` visual organ.
 - [Organ retrieval](organ-retrieval.md): `organ-rs` archive format, channels, BM25 prefilter, and RRF fusion.
-- [The decoder](decoder.md): Gate funnel, constrained decoding, and Rust serving backend.
+- [Decoding and serving](decoder.md): CQ, pointer-copy, vision and call-grammar ABI, and how a turn is served.
 - [Schema-conditioned call decoder](schema-call-decoder.md): Pointer-Copy call generation for BFCL.
 - [The Rust boundary](rust-boundary.md): Crates, FFI contracts, and freshness rules.
 - [Memory and records](memory.md): Runtime memory stores, journals, and provenance.

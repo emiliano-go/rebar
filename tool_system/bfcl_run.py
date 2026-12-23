@@ -72,13 +72,13 @@ def _setup_work():
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import bench_metrics as _bm  # noqa: E402
 
-# extract_data is imported at module level for its spec-derivation
-# helpers. Its own `import bfcl_run` executes a second copy of this
-# module; since the WORK wipe now lives in _setup_work(), that second
-# copy is harmless (no side effects at import).
-sys.path.insert(0, os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "training"))
-import extract_data as _ed  # noqa: E402
+def _route_handle(spec, n=5):
+    """The tool's own claimed keywords, for the grammar prefix.
+
+    The raw spec name is not included: shared name tokens substring-feed a
+    sibling's claimed keywords and can tie or win the route.
+    """
+    return " ".join([k for k in spec.get("keywords", []) if len(k) >= 4][:n])
 
 DATA = os.environ.get("BFCL_DATA") or "/data/bfcl_v3"
 
@@ -790,7 +790,7 @@ def main():
     # byte-identical to the canonical format the decoder was trained on.
     if os.environ.get("REBAR_CONSTRAIN") == "1":
         _desc = [{"verb": "calculate", "name": spec["name"],
-                  "handle": _ed._route_handle(spec),
+                  "handle": _route_handle(spec),
                   "anchors": {f: ft.split("@", 1)[1]
                               for f, ft in spec["fields"].items()
                               if "@" in ft}}

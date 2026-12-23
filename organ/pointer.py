@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The reading path: a template from the model, a value from the document, a gate.
 
-The three parts exist and are gated apart. A decoder proposes a command
-(`intent_decoder.py`), a selector picks a span out of a document (`spanselect.py`), and
+The three parts exist and are gated apart. A planner proposes a command
+(`model/function_planner.py`), a selector picks a span out of a document (`spanselect.py`), and
 the copy gate refuses a command carrying values the person did not write (`_copy_ok` in
 `rebartools/tool_ctl.py`). None of them reads: five checkpoints through two different
 training levers returned 0 of 177 rows where a constant template cannot answer (plan

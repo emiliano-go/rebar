@@ -49,7 +49,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 
-import longmemeval_run as L  # noqa: E402  (sets REBAR_DECODER=0)
+import longmemeval_run as L  # noqa: E402
 import lme_judge as J  # noqa: E402
 import lme_report as R  # noqa: E402
 
@@ -320,21 +320,12 @@ def main(argv=None):
                     help="override REBAR_FUSION_ANSWER for this run "
                          "(adds optional modes; verify,render,trace always "
                          "run)")
-    ap.add_argument("--decoder", choices=("0", "1"), default=None,
-                    help="override REBAR_DECODER for this run (the neural "
-                         "intent decoder; needs a checkpoint and the Rust "
-                         "library in the server's environment)")
     ap.add_argument("--fusion", default=None,
                     help="override REBAR_FUSION for this run (fused decode "
                          "modes; grammar,trace always run)")
     args = ap.parse_args(argv)
     if args.answer is not None:
         os.environ["REBAR_FUSION_ANSWER"] = args.answer
-    # The runner pins REBAR_DECODER to 0 at import; REBAR_LME_DECODER is the
-    # opt-in every worker reads after that pin, so it must be set before the
-    # pool is spawned.
-    if args.decoder is not None:
-        os.environ["REBAR_LME_DECODER"] = args.decoder
     if args.fusion is not None:
         os.environ["REBAR_FUSION"] = args.fusion
     backend = J.make_backend(args.judge, model=args.judge_model,

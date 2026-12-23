@@ -1,6 +1,6 @@
 """File ingestion for the consumer controller: read_file(path) -> plain text bytes.
 
-The byte-level model reads anything whose text is literal bytes (markdown, csv, json,
+The consumer reads anything whose text is literal bytes (markdown, csv, json,
 plain notes): those pass through unchanged. Formats that HIDE text behind a container
 (pdf: usually zlib streams inside a binary object graph; docx/xlsx/pptx: zip-wrapped
 xml; html: markup around visible text; gz: gzip) are decoded HERE, once at ingest, by

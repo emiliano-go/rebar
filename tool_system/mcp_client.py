@@ -15,8 +15,9 @@ cannot be found in the user's text is left out, and a call missing a required
 argument is refused rather than guessed. That is the same rule the record
 tools already obey, applied to a catalogue the model did not write.
 
-Off unless REBAR_MCP_TOOLS is set, because a 3M router over a hundred foreign
-functions is a different product from the one that ships today.
+Off unless REBAR_MCP_TOOLS is set, because routing a hundred foreign
+functions with the local planner is a different product from the one that
+ships today.
 
 The routing here is the doorman's: word evidence over the offered descriptions,
 never the intent decoder. The decoder is trained on the record tools'

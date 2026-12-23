@@ -1,11 +1,10 @@
-"""The serving organ: generic byte-model decode, grammar-constrained
-picking, KV stepping, span selection and the document consumer -
-everything between the base architecture (model/) and a particular
-tool set (tool_system/). The organ knows models, grammars and spans;
-it never imports tool implementations, registries or training data
-builders. Tool-specific deployments (tool_system/intent_decoder's
-shim, the rebartools engine) compose the organ; a different usecase
-composes it with different grammars, templates and checkpoints.
+"""The serving organ: grammar-constrained picking, span selection, the
+pointer-copy and CQ runtimes and the document consumer - everything
+between the base architecture (model/) and a particular tool set
+(tool_system/). The organ knows models, grammars and spans; it never
+imports tool implementations, registries or training data builders.
+The rebartools engine composes the organ; a different usecase composes it
+with different grammars, templates and weights.
 
 Transitional bootstrap: the moved modules historically imported their
 siblings flat (model/ and tool_system/ were on sys.path). Until every

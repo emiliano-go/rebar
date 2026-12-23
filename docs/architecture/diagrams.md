@@ -103,8 +103,8 @@ jsdom) over every emitted diagram when a Node install is pointed at with
 with no Node dependencies. The latency columns are descriptive, not a gate:
 both paths were warmed and their order alternated per case, but a single run
 on one machine is a rough figure. The model-assisted row measures the repair
-loop through a scripted generator, not a checkpoint: the shipped intent arm is
-a router/repair model, and no torch job was run for this measurement.
+loop through a scripted generator, not a checkpoint: no torch job was run for
+this measurement.
 
 The engine row's real workflow is this repository's
 [consumer](consumer.md) page: "walk me through how the consumer dispatcher

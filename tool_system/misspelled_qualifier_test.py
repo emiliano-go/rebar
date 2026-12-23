@@ -4,8 +4,8 @@
 one letter from one it does. The refusal that answered it was honest and
 useless: the person doubled a letter and the figure they wanted was one query
 away. Handing the word to the repairer was the previous round's fix, and the
-repairer declined it, because a byte-level model trained on canonical sentences
-has no reason to know this ledger's items.
+repairer declined it, because a model trained on canonical sentences has no
+reason to know this ledger's items.
 
 So the word is read to a value it is one slip from, with the tolerance the
 subject reader already uses for "meetinggs". Reading a word to a value is a

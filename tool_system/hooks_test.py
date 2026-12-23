@@ -23,7 +23,6 @@ os.environ["REBAR_DECODER"] = "1"
 # the engine in this process: hooks are callables and are installed on the
 # controller, so they cannot be exercised through the MCP proxy
 import engine_inproc as tool_ctl  # noqa: E402
-import intent_decoder  # noqa: E402
 from core_py.hooks import BaseHook  # noqa: E402
 from core_py import sqlite_store  # noqa: E402
 
@@ -223,55 +222,6 @@ gate("scoped exit removes only its copy", len(hits) == 4, hits)
 gate("remove_hook by identity", ctl8.remove_hook(counter) is True)
 ctl8.handle("add honey to my shopping list")
 gate("removed hook no longer fires", len(hits) == 4, hits)
-
-# 9. repair hook (decoder stubbed like trace_test)
-# the fallback only consults the decoder when REBAR_DECODER=1 (fallback.py);
-# without it the stub below is never called and on_repair never fires
-_prev_decoder_env = os.environ.get("REBAR_DECODER")
-os.environ["REBAR_DECODER"] = "1"
-intent_decoder.available = lambda: True
-intent_decoder.decode = lambda t, templates=None: \
-    "add milk and eggs to my shopping list"
-intent_decoder.last_confidence = lambda: 0.99  # stub decode sets no score
-
-
-class Repairer(BaseHook):
-    def __init__(self):
-        self.seen = []
-
-    def on_repair(self, ctx):
-        self.seen.append((ctx.proposal, ctx.confidence))
-        ctx.proposal = "add milk to my shopping list"
-
-
-rep = Repairer()
-_iso = tempfile.mkdtemp(prefix="hooks_repair_")
-r = tool_ctl.ToolCtl(user="hooks", data=_iso, hooks=[rep]).handle(
-    "add mlik to my shopping list")
-gate("repair hook rewrites proposal to a grounded one",
-     r.get("status") in ("done", "pending_confirm")
-     and rep.seen and rep.seen[0][0] == "add milk and eggs to my shopping list",
-     (r.get("status"), rep.seen))
-
-
-class BadRepair(BaseHook):
-    def on_repair(self, ctx):
-        ctx.proposal = "add unicorn to my shopping list"
-
-
-r = tool_ctl.ToolCtl(user="hooks",
-                       data=tempfile.mkdtemp(prefix="hooks_repair2_"),
-                       hooks=[BadRepair()]).handle(
-    "add mlik to my shopping list")
-gate("rewritten proposal is re-validated by the copy gate",
-     # the unicorn rewrite is rejected, so nothing executes: either a
-     # plain abstain, or the guess gate asking about the slipped name
-     r.get("status") in ("abstain", "pending_confirm"),
-     (r.get("status"), r.get("tool")))
-if _prev_decoder_env is None:
-    os.environ.pop("REBAR_DECODER", None)
-else:
-    os.environ["REBAR_DECODER"] = _prev_decoder_env
 
 # 10. register/unregister lifecycle
 life = []

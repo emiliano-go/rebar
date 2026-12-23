@@ -20,20 +20,13 @@ after the call and refuses to promote work that overran (a Python callable
 cannot be interrupted safely in-process), so a worker that respects the
 deadline is what makes the budget real; one that ignores it cannot promote.
 
-Two workers ship here:
+One worker ships here:
 
 ``fixture_worker``
     Deterministic and dependency-free. It writes a small JSON artifact whose
     score improves with the number of rows it was given, and reports metrics in
     the gate's shape. It exists to prove the plumbing end to end in a live
     scenario and in tests - it is not a model.
-
-``semantic_head_worker``
-    The real one for the learned semantic routing head: it retrains
-    ``organ/semantic_head.npz`` in the run directory with the existing gated
-    autotrain path (checkpoint binding, validation gates, atomic swap) and maps
-    that report onto the loop gate. Missing torch or a missing registry is an
-    honest ``ok: False``, not a crash.
 """
 
 import json
@@ -94,84 +87,8 @@ def fixture_worker(proposal, workdir, deadline):
     }
 
 
-def _registry_tools():
-    from organ import semantic_spec
-    return semantic_spec.load_tools()
-
-
-def semantic_head_worker(proposal, workdir, deadline):
-    """Retrain the semantic routing head in the run directory, gated.
-
-    The existing autotrain path is reused rather than reimplemented: it binds
-    the checkpoint, calibrates on train-only grouped CV, refuses to swap when a
-    validation gate fails, and keeps the old artifact byte-identical on a
-    rejection. This worker only supplies the isolated directory and translates
-    the report into the loop gate's fields.
-    """
-    os.makedirs(workdir, exist_ok=True)
-    base = ((proposal.get("base") or {}).get("artifact") or "")
-    if not base or not os.path.exists(base):
-        return {"ok": False, "reason": "base artifact missing: %r" % base}
-    try:
-        from organ import semantic_retrain
-    except Exception as exc:                  # pragma: no cover - env dependent
-        return {"ok": False, "reason": "unavailable: %s: %s"
-                % (type(exc).__name__, exc)}
-    candidate = os.path.join(workdir, os.path.basename(base))
-    try:
-        with open(base, "rb") as src, open(candidate, "wb") as dst:
-            dst.write(src.read())
-        tools = _registry_tools()
-        report = semantic_retrain.retrain(
-            tools, artifact_path=candidate, out_dir=workdir)
-    except Exception as exc:                 # noqa: BLE001 - reported, not raised
-        return {"ok": False, "reason": "%s: %s" % (type(exc).__name__, exc)}
-    status = report.get("status") or report.get("state")
-    if status != "swapped":
-        return {"ok": False,
-                "reason": "semantic retrain %s: %s"
-                          % (status, "; ".join(report.get("reasons") or [])[:300]),
-                "notes": {"report": {k: report.get(k) for k in
-                                     ("status", "reasons", "gates", "cv")}}}
-    cv = report.get("cv") or {}
-    candidate_val = report.get("candidate_val") or {}
-    baseline_val = report.get("baseline_val") or {}
-    after = cv.get("accuracy")
-    if after is None and isinstance(candidate_val, dict):
-        after = candidate_val.get("accuracy")
-    before = None
-    if isinstance(baseline_val, dict):
-        before = baseline_val.get("accuracy")
-    if before is None:
-        before = _baseline_rate(proposal)
-    n = cv.get("n") or cv.get("rows") or report.get("n_holdout") or 0
-    try:
-        n = int(n)
-    except (TypeError, ValueError):
-        n = 0
-    gate_summary = {"gates": report.get("gates"), "cv": cv,
-                    "new_sha256": report.get("new_sha256")}
-    run_digest = digest(gate_summary)
-    metrics = {
-        "target": {"n": n, "before": before, "after": after},
-        "suites": {"new_red": 0,
-                   "canary_pass_rate": 1.0 if not (report.get("reasons") or [])
-                   else 0.0},
-        "leakage": 0,
-        "cost_ms_p50": 1.0,
-        "runs": [run_digest, run_digest],
-    }
-    return {"ok": True, "reason": "semantic head swapped in the run directory",
-            "artifact": candidate, "metrics": metrics,
-            "notes": {"tau": report.get("tau"),
-                      "train_backend": report.get("train_backend"),
-                      "old_sha256": report.get("old_sha256"),
-                      "new_sha256": report.get("new_sha256")}}
-
-
 WORKERS = {
     "fixture_worker": fixture_worker,
-    "semantic_head_worker": semantic_head_worker,
 }
 
 

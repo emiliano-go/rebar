@@ -61,7 +61,6 @@ HEAVY = {
     "snips_run.py",
     "longmemeval_run.py",
     "enterprise_bench.py",
-    "pair_battery.py",
     "args_battery.py",
     "tool_eval.py",
 }
@@ -69,8 +68,6 @@ HEAVY = {
 # Not suites: helpers, data generators, servers.
 SKIP = {
     "isolate_suites.py",
-    "pair_scorer.py",
-    "pair_data.py",
     "add_smalltalk.py",
     "jobs_tick.py",
     "launch_rebar.sh",
@@ -90,9 +87,9 @@ SLOW = {"bash_test.py": 900, "mathbooks_test.py": 900}
 # Modules a suite may need that are not in the interpreter this runs under. The
 # runner asks which interpreter it used and reads the module a failing suite says
 # it is missing, so "torch is not installed here" is reported as SKIP instead of
-# as a broken suite: the tenth-round audit counted pair_join_test and
-# loop_measure_test as failures for exactly that, and both pass under the
-# interpreter the service runs.
+# as a broken suite: a torch-only suite run under a torch-less interpreter
+# is a skip, not a failure, and it passes under the interpreter the service
+# runs.
 OPTIONAL_MODULES = {"torch"}
 MISSING_MODULE = re.compile(r"No module named '([^']+)'")
 

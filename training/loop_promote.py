@@ -298,8 +298,8 @@ def _promote_artifact(root, proposal, candidate, decision_id, verdict):
                     "since": serving.get("since")}
     else:
         # The first promotion must record what was serving before any pointer
-        # existed, or a promoted arm has no rollback at all - the same bug
-        # distill.promote had.
+        # existed, or a promoted artifact has no rollback at all - a bug this
+        # code has had before.
         base = proposal.get("base") or {}
         if base.get("artifact") and os.path.exists(base["artifact"]):
             previous = {"artifact": base["artifact"],

@@ -162,8 +162,8 @@ def _control_char_response(text):
     Tabs, newlines and carriage returns stay legal: the harness sends
     newline-delimited plan/JSON documents through handle(). Every other
     control byte is junk or an attempt to smuggle bytes past routing;
-    semantic_route's normalize_text would strip them, so doing the same
-    here would silently reinterpret an action the user did not type.
+    a normalizer would strip them, so doing the same here would silently
+    reinterpret an action the user did not type.
     """
     for ch in text or "":
         code = ord(ch)

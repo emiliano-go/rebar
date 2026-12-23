@@ -90,26 +90,3 @@ def parse_proposal(raw):
     if " >> " in text:
         text = text.rsplit(" >> ", 1)[1].strip()
     return text
-
-
-def decode_reranked(text, k=5, temp=0.7, max_new=120, templates=None,
-                    copy_ok=None):
-    """Sample k proposals, strip traces, and return (best, reports).
-
-    Sampling is delegated to `organ.decoder.sample_decode`; a checkpoint that
-    cannot sample (think config, copy gate, index) yields no candidates and a
-    None result rather than a silently different decode path.
-    """
-    from .decoder import sample_decode, battery_templates
-    if templates is None:
-        templates = battery_templates()
-    raws = sample_decode(text, k=k, temp=temp, max_new=max_new)
-    proposals = [parse_proposal(raw) for raw in raws]
-    reports = [evaluate(text, proposal, templates, copy_ok)
-               for proposal in proposals]
-    ranked = sorted(
-        (report for report in reports if report["ok"]),
-        key=lambda report: (report["evidence"], -len(report["proposal"])),
-        reverse=True)
-    chosen = ranked[0]["proposal"] if ranked else None
-    return chosen, reports
