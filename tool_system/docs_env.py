@@ -949,6 +949,7 @@ ENV_MEANING = {
     "REBAR_MODERNBERT_CACHE": "Directory holding the cached ModernBERT tokenizer and config.",
     "REBAR_OCR_TIMEOUT_S": "Seconds allowed for one Tesseract OCR call (default 15).",
     "REBAR_SEARX_LANG": "Language forwarded to the search backend; unset lets the engine decide.",
+    "REBAR_CHART_GEOM": "1 enables the Rust chart-geometry reader (axis/frame/colour/bar-line-pie geometry) for chart images; unset keeps OCR-text pairing.",
     "REBAR_VISION_CQ": "1 routes image embeddings through the pure-Rust SigLIP2 CQ encoder; unset keeps the existing visual path.",
     "REBAR_VISION_CQ_PATH": "Path to the SigLIP2 vision CQ file used by the Rust vision encoder.",
     "REBAR_VISION_MODEL": "Path to the local CLIP/SigLIP vision model directory.",

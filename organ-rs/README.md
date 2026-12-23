@@ -167,6 +167,28 @@ answer text.
 - Engram admission/selection, sparse masked attention ≡ dense restricted,
   KV sizing (32768×8×2×128×2 B = 128 MiB).
 
+## Chart geometry organ
+
+`chartgeom.rs` reads a chart image instead of only its OCR text. The Python
+visual organ passes a decoded RGB buffer plus Tesseract word boxes through
+`rb_chart_analyze` (JSON out, freed with `rb_free_u8`); the Rust side does the
+per-pixel work:
+
+- preprocess: content crop (OCR boxes included), box downscale, skew estimate
+  from thin horizontal structure, bilinear deskew;
+- axis and tick detection from long runs, then the plot frame;
+- colour clustering over quantized RGB, connected components, and OCR-box
+  filtering so text is never mistaken for a mark;
+- bar / line / pie recovery, y and x calibration from tick labels or, when the
+  axis is unreadable, from data labels (with plausibility gates);
+- category/legend/series pairing (swatch colour, end-of-line labels, literal
+  colour words) and numeric reasoning (max/min/difference/ratio/median/
+  sum/average/count/value-of-named).
+
+The organ is behind `REBAR_CHART_GEOM=1` and the old OCR pairing in
+`organ/visual_chart.py` stays the fallback when the library, the flag or a
+grounded answer is missing.
+
 ## Limits
 
 - Fingerprint is FNV-1a (damage detection), not a cryptographic hash;

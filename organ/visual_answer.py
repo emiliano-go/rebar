@@ -495,6 +495,34 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
             matched_records=matched_records,
         )
 
+    # Last resort before abstaining: chart geometry. It only speaks when the
+    # OCR readers found nothing, so a correct text answer can never be
+    # replaced by a geometric guess; a grounded geometry answer can only add.
+    if os.environ.get("REBAR_CHART_GEOM", "0").strip().lower() not in ("0", "false", "off", "no", ""):
+        try:
+            from organ.visual_chart_geom import answer_chart_geometry, looks_like_chart
+
+            if looks_like_chart(q, ocr, classification):
+                hit = answer_chart_geometry(image, ocr, q)
+                if hit:
+                    ans, why, cites = hit
+                    md = f"{header}\n\n**Grounded answer:** {ans}"
+                    if cites:
+                        md += "\n\n**Citations:**\n" + "\n".join(
+                            f"- `{c.get('source', '')}` {c.get('text', '')}"
+                            for c in cites[:5])
+                    return VisualAnswer(
+                        answered=True,
+                        abstained=False,
+                        answer=ans,
+                        markdown=md,
+                        reason=why,
+                        citations=cites,
+                        matched_records=matched_records,
+                    )
+        except Exception:
+            pass
+
     # Abstain honestly when nothing in OCR supports the question
     ans = (
         f"I cannot verify an answer to \"{q}\" from the extracted image text "
