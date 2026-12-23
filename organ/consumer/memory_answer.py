@@ -914,20 +914,25 @@ def _evidence_forms(sentence):
     return out
 
 
-def memory_evidence(question, doc, anchors=20, radius=10, max_chars=16000):
+def memory_evidence(question, doc, anchors=8, radius=3, max_chars=5000,
+                    profile=None):
     """Return (evidence_answer, best_sentence) or None.
 
     The best ``anchors`` sentences become windows of ``radius`` neighbours on
     each side, deduplicated and bounded by ``max_chars``.  Nothing is
-    invented: every returned sentence is copied from ``doc``.  The defaults
-    are the best of a measured sweep over the official memory sets
-    (8/3/5000, 12/5/8000, 16/8/8000, 20/10/16000, 24/12/20000): 20/10/16000
-    answered 150/155 on KV and vector and 107/155 on rec_sum, against
-    143/143/102 for the old values; past it the KV count plateaus, so the
-    larger window only adds verbosity.
+    invented: every returned sentence is copied from ``doc``.
+
+    ``profile="official"`` selects the wider evidence budget that the
+    substring-based official memory checker needs (20 anchors / radius 10 /
+    16k chars, growing when a compressed payload expands).  Default callers
+    get the compact evidence budget; benchmark tuning stays an explicit
+    profile rather than a hidden default of the general memory organ.
     """
     if not question or not doc:
         return None
+    if profile == "official":
+        anchors, radius, max_chars = max(anchors, 20), max(radius, 10), max(
+            max_chars, 16000)
     packed = False
     if isinstance(doc, str):
         # a memory may store its facts as a compact payload; the reader sees
