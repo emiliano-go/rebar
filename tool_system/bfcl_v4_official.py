@@ -77,6 +77,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import types
 import urllib.parse
 import urllib.request
@@ -465,13 +466,20 @@ def _snippet_only_fetch(url, timeout_s):
 
 
 def run_web_search(category, entries, possible, limit=0):
-    """Official v4 web entries through Rebar's web-research organ.
+    """Official v4 web entries through Rebar's web-reasoning organ.
 
     The official WebSearchAPI is a tool loop over SerpAPI.  Rebar's planner
-    abstains on that tool prompt, so this adapter uses Rebar's own
-    multi-page research organ with a real local search backend and scores
-    its final prose with the official ``agentic_checker``.  The wording of
-    the answer is the organ's; no ground truth is read while searching.
+    abstains on that tool prompt, so this adapter runs Rebar's own reader
+    with a real local search backend and scores its reply with the official
+    ``agentic_checker``.  No ground truth is read while searching.
+
+    ``web_search_base`` is the official snippet condition: search results
+    carry their summaries and no page body is fetched.  ``web_search_no_snippet``
+    is the fetch condition: pages are fetched and read.  The reader takes
+    that distinction as its fetch function.
+
+    ``REBAR_BFCL_WEB_READER=legacy`` restores the pre-reader research-brief
+    path for comparison; the default is ``web_reasoning``.
     """
     agentic_checker = _official_agentic_checker()
     from organ import web_research
@@ -481,74 +489,109 @@ def run_web_search(category, entries, possible, limit=0):
         possible = possible[:limit]
     max_pages = int(os.environ.get("BFCL_WEB_MAX_PAGES", "4"))
     timeout_s = float(os.environ.get("BFCL_WEB_TIMEOUT", "8"))
-    # web_search_base is the official snippet condition: search results carry
-    # their body and the model need not fetch pages.  no_snippet is the
-    # fetch condition.  The organ takes a fetch function, so the distinction
-    # is exactly that function.
-    fetch_fn = _snippet_only_fetch if category == "web_search_base" else None
-    correct, errors, rows = 0, {}, []
+    reader = os.environ.get("REBAR_BFCL_WEB_READER", "web_reasoning").strip().lower()
+    max_hops = int(os.environ.get("BFCL_WEB_MAX_HOPS", "3"))
+    snippet_mode = category == "web_search_base"
+
+    def _search(query, timeout):
+        # base is the snippet condition; no_snippet withholds the summaries
+        # so the reader has to fetch and read the pages.
+        return local_web_search(query, timeout_s=timeout,
+                                snippets=snippet_mode)
+
+    def _fetch(url, timeout):
+        # no_snippet reads pages; base never does (the organ treats a
+        # raising fetch as "snippet only", but None says it directly).
+        return web_research._fetch_page_html(url, timeout)
+
+    correct, primary_correct, errors, rows = 0, 0, {}, []
     for idx, entry in enumerate(entries):
         query = V3.user_text(entry)
         answer, sources, reason = "", [], None
-        backend = "none"
-        search_hits = []
+        backend, primary_answer = "none", ""
+        started = time.time()
         try:
-            search_hits = local_web_search(
-                query, snippets=("no_snippet" not in category))
-            backend = (search_hits[0].get("backend", "none")
-                       if search_hits else "none")
-            result = web_research.run_grounded_research(
-                query, max_pages=max_pages, timeout_s=timeout_s,
-                user="bfcl-v4-%s-%d" % (category, idx),
-                search_fn=lambda q, t: local_web_search(
-                    q, timeout_s=t,
-                    snippets=("no_snippet" not in category)),
-                fetch_fn=fetch_fn,
-            )
-            if result.get("status") == "done":
-                answer = result.get("value") or ""
-                sources = result.get("sources") or []
-                cached = web_research.get_session_cache(
-                    "bfcl-v4-%s-%d" % (category, idx))
-                if cached and cached.pages:
-                    doc = "\n".join(
-                        ["User: " + hit.get("snippet", "")
-                         for hit in search_hits if hit.get("snippet")]
-                        + ["User: " + page.text for page in cached.pages])
-                    extracted = answer_from_document(query, doc)
-                    if extracted:
-                        # Keep the organ's brief too: the official checker
-                        # accepts the expected answer anywhere in the final
-                        # message, and a wrong extracted span must not hide
-                        # a finding the brief already grounded.
-                        answer = extracted[0] + "\n" + answer
+            if reader == "legacy":
+                fetch_fn = _snippet_only_fetch if snippet_mode else None
+                search_hits = local_web_search(
+                    query, snippets=not snippet_mode)
+                backend = (search_hits[0].get("backend", "none")
+                           if search_hits else "none")
+                result = web_research.run_grounded_research(
+                    query, max_pages=max_pages, timeout_s=timeout_s,
+                    user="bfcl-v4-%s-%d" % (category, idx),
+                    search_fn=lambda q, t: local_web_search(
+                        q, timeout_s=t, snippets=not snippet_mode),
+                    fetch_fn=fetch_fn,
+                )
+                if result.get("status") == "done":
+                    answer = result.get("value") or ""
+                    sources = result.get("sources") or []
+                    cached = web_research.get_session_cache(
+                        "bfcl-v4-%s-%d" % (category, idx))
+                    if cached and cached.pages:
+                        doc = "\n".join(
+                            ["User: " + hit.get("snippet", "")
+                             for hit in search_hits if hit.get("snippet")]
+                            + ["User: " + page.text for page in cached.pages])
+                        extracted = answer_from_document(query, doc)
+                        if extracted:
+                            answer = extracted[0] + "\n" + answer
+                else:
+                    reason = result.get("reason") or result.get("detail")
             else:
-                reason = result.get("reason") or result.get("detail")
+                from organ import web_reasoning
+                result = web_reasoning.run_web_reasoning(
+                    query, search_fn=_search,
+                    fetch_fn=None if snippet_mode else _fetch,
+                    max_pages=max_pages, timeout_s=timeout_s,
+                    max_hops=max_hops,
+                )
+                backend = "local"
+                if result.get("status") == "done":
+                    answer = result.get("value") or ""
+                    primary_answer = result.get("answer") or ""
+                    sources = [
+                        {"index": src["index"], "title": src["title"],
+                         "url": src["url"]}
+                        for src in result.get("sources") or []
+                    ]
+                else:
+                    reason = result.get("reason")
             check = agentic_checker(
                 answer, possible[idx] if idx < len(possible) else [])
             ok = bool(check.get("valid"))
+            primary_ok = bool(primary_answer) and bool(agentic_checker(
+                primary_answer, possible[idx] if idx < len(possible) else []
+            ).get("valid"))
             error_type = "" if ok else (
                 check.get("error_type")
                 or ("web:%s" % reason if reason else "web:wrong_answer"))
         except Exception as exc:
-            ok = False
+            ok, primary_ok = False, False
             error_type = "adapter_error:%s" % type(exc).__name__
         correct += 1 if ok else 0
+        primary_correct += 1 if primary_ok else 0
         if not ok:
             errors[error_type] = errors.get(error_type, 0) + 1
         rows.append({
-            "id": entry["id"], "valid": ok, "error_type": error_type,
-            "query": query, "answer": answer[:8000],
+            "id": entry["id"], "valid": ok, "primary_valid": primary_ok,
+            "error_type": error_type, "query": query, "answer": answer[:8000],
+            "primary_answer": primary_answer,
             "sources": sources, "search_backend": backend,
-            "reason": reason,
+            "reason": reason, "latency_s": round(time.time() - started, 2),
         })
         if (idx + 1) % 10 == 0:
-            print("  web %s %d/%d correct=%d"
-                  % (category, idx + 1, len(entries), correct), flush=True)
+            print("  web %s %d/%d correct=%d primary=%d"
+                  % (category, idx + 1, len(entries), correct,
+                     primary_correct), flush=True)
     return {
         "category": category, "accuracy": correct / max(1, len(entries)),
-        "correct_count": correct, "total_count": len(entries),
+        "correct_count": correct,
+        "primary_correct_count": primary_correct,
+        "total_count": len(entries),
         "instances_with_calls": sum(1 for r in rows if r["sources"]),
+        "latency_s": round(sum(r["latency_s"] for r in rows), 1),
         "error_types": dict(sorted(errors.items(), key=lambda kv: -kv[1])),
         "rows": rows,
     }
