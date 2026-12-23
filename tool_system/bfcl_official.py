@@ -905,9 +905,6 @@ def _one_call(calls, query, specs, fuse=None):
                         key=lambda iv: (_call_quality(iv[1], query, specs),
                                         iv[0]))[1]]
     return [max(calls, key=lambda c: _call_quality(c, query, specs))]
-_NEURAL_TOOL_CACHE = {}
-
-
 def _neural_tool_shortlist(query, specs, category):
     """Use the frozen tool/intent head to order the offered functions.
 
@@ -920,35 +917,15 @@ def _neural_tool_shortlist(query, specs, category):
     if os.environ.get("BFCL_NEURAL_ROUTE", "1").strip() in ("0", "off", "false"):
         return None
     try:
-        from organ.cq_core_backend import Q_ID, TOOL_ID, get_cq_backend
+        from organ.function_call_head import get_function_call_head
 
-        backend = get_cq_backend()
-        if backend is None:
-            return None
+        head = get_function_call_head()
         names = list(specs)
         if len(names) <= 1:
             return names
-        query_vec = backend.embed_tool_text(query, prefix_id=Q_ID)
-        scored = []
-        for name in names:
-            spec = specs[name][0]
-            params = spec.get("parameters")
-            props = ""
-            if isinstance(params, dict):
-                props = ", ".join((params.get("properties") or {}).keys())
-            desc = "%s: %s params: %s" % (
-                spec.get("name") or name,
-                spec.get("description") or "",
-                props,
-            )
-            tool_vec = _NEURAL_TOOL_CACHE.get(desc)
-            if tool_vec is None:
-                tool_vec = backend.embed_tool_text(desc, prefix_id=TOOL_ID)
-                if len(_NEURAL_TOOL_CACHE) >= 20000:
-                    _NEURAL_TOOL_CACHE.clear()
-                _NEURAL_TOOL_CACHE[desc] = tool_vec
-            scored.append((sum(a * b for a, b in zip(query_vec, tool_vec)), name))
-        scored.sort(reverse=True)
+        ranked = head.rank(query, specs)
+        if not ranked:
+            return None
         if "parallel" in category:
             k = 6
         elif "live_multiple" in category:
@@ -959,7 +936,7 @@ def _neural_tool_shortlist(query, specs, category):
             k = 1
         else:
             k = 1
-        return [name for _, name in scored[:k]]
+        return [name for name, _score in ranked[:k]]
     except Exception:
         return None
 
@@ -978,31 +955,6 @@ def _missing_required(calls, specs):
             required = ((spec.get("parameters") or {}).get("required") or [])
             missing += sum(1 for arg in required if arg not in args)
     return missing
-
-
-def _one_call(raw_calls, specs, query):
-    """Keep the single call a one-call category can accept.
-
-    Fusion already folds the partial calls of one request; when distinct
-    calls survive, the checker rejects the turn for its count whatever they
-    say.  Keeping the call whose function the bounded shortlist ranks best
-    (then the one that binds more required arguments, then the first) is the
-    most evidence the turn can carry into one call.  Parallel categories
-    never reach this: they are judged as a multiset.
-    """
-    if len(raw_calls) <= 1:
-        return raw_calls
-    from core_py.schema_surface import bounded_shortlist
-    short = bounded_shortlist(query, [v[0] for v in specs.values()],
-                              k=len(specs))
-    rank = {name: i for i, name in enumerate(short["candidates"])}
-    by_tool = {v[0]["name"]: k for k, v in specs.items()}
-    order = sorted(
-        range(len(raw_calls)),
-        key=lambda i: (rank.get(by_tool.get(list(raw_calls[i])[0], ""),
-                              len(rank)),
-                       _missing_required([raw_calls[i]], specs), i))
-    return [raw_calls[order[0]]]
 
 
 def _ptrmem_store(query, specs):
@@ -1103,7 +1055,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                     # One request, several partial calls: the fragments are
                     # one call (union of arguments, grounded value wins).
                     raw_calls, _fused = _bf.fuse_calls(raw_calls, query)
-                    raw_calls = _one_call(raw_calls, specs, query)
+                    raw_calls = _one_call(raw_calls, query, specs)
                 result = {"status": "planned" if raw_calls else "empty"}
             if not raw_calls and not _is_irrelevance(category) \
                     and not _is_relevance(category):
@@ -1141,7 +1093,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                             # the retry is still one request: a fan-out that
                             # survived fusion must not turn it into several
                             # calls the checker will reject for their count
-                            retried = _one_call(retried, specs, query)
+                            retried = _one_call(retried, query, specs)
                         if retried \
                                 and _missing_required(retried, specs) < missing:
                             result, raw_calls = retry, retried
