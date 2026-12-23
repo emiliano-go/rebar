@@ -187,13 +187,24 @@ def build_call_grammar(
                 required=str(pname) in required,
             ))
         tools.append(ToolSpec(name=str(fn["name"]), params=tuple(tps)))
-    return CallGrammar(CallGrammarSpec(
+    spec = CallGrammarSpec(
         tools=tools,
         pieces=pieces,
         query_text=query,
         allow_exact_names=allow_exact_names,
         eos_token_id=eos_token_id,
-    ))
+    )
+    backend = os.environ.get("REBAR_GRAMMAR_BACKEND", "auto").strip().lower()
+    if backend not in ("python", "py"):
+        try:
+            from model.call_grammar_rust import RustCallGrammar, rust_grammar_available
+
+            if rust_grammar_available():
+                return RustCallGrammar(spec)
+        except Exception:
+            if backend in ("rust", "rust_cq"):
+                raise
+    return CallGrammar(spec)
 
 
 def _expand_index_call(block: str) -> str:
