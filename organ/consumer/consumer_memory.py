@@ -43,6 +43,7 @@ try:
     from .memory_evidence import _qtype as _qtype  # noqa: F401
     from .memory_evidence import _sentence_segments as _sentence_segments  # noqa: F401
     from .memory_evidence import _sentence_stems as _sentence_stems  # noqa: F401
+    from .memory_evidence import _stem_sets as _stem_sets  # noqa: F401
     from .memory_evidence import _span_quality as _span_quality  # noqa: F401
     from .memory_evidence import _span_text as _span_text  # noqa: F401
     from .memory_evidence import _stem as _stem  # noqa: F401
@@ -135,6 +136,7 @@ except ImportError:  # loaded flat (script/test path)
     from memory_evidence import _qtype as _qtype  # noqa: F401
     from memory_evidence import _sentence_segments as _sentence_segments  # noqa: F401
     from memory_evidence import _sentence_stems as _sentence_stems  # noqa: F401
+    from memory_evidence import _stem_sets as _stem_sets  # noqa: F401
     from memory_evidence import _span_quality as _span_quality  # noqa: F401
     from memory_evidence import _span_text as _span_text  # noqa: F401
     from memory_evidence import _stem as _stem  # noqa: F401
