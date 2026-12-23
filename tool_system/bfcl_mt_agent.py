@@ -223,7 +223,7 @@ def is_statement(clause):
                 r"remembers?|noted|mentioned)\b", text):
         return True
     return bool(re.match(
-        r"^(?:i|we|you)\s+(?:have|'ve|has|had|just|already|recently)\b",
+        r"^(?:i|we|you)(?:\s+(?:have|has|had|just|already|recently)\b|'ve\b)",
         text, re.I) or re.match(r"^(?:it|this|that|there)\s+(?:is|was|has)\b",
                                 text, re.I))
 
@@ -277,6 +277,10 @@ _MONTHS = {name: "%02d" % (index + 1) for index, name in enumerate(
     ("january", "february", "march", "april", "may", "june", "july",
      "august", "september", "october", "november", "december"))}
 
+_MONTH_ORDINALS = {name: index + 1 for index, name in enumerate(
+    ("first", "second", "third", "fourth", "fifth", "sixth", "seventh",
+     "eighth", "ninth", "tenth", "eleventh", "twelfth"))}
+
 #: Ways a request names a parameter without saying its schema name.
 _PARAM_ALIASES = {
     "first_name": (r"first[_ ]name", r"\bgiven name\b"),
@@ -308,6 +312,12 @@ def _date_from_text(text):
     if match:
         return "%s-%s-%02d" % (match.group(3), _MONTHS[match.group(2).lower()],
                                int(match.group(1)))
+    match = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+of\s+the\s+year\s+"
+                      r"(\d{4})'s\s+(\w+)\s+month", text, re.I)
+    if match and _MONTH_ORDINALS.get(match.group(3).lower()):
+        return "%s-%02d-%02d" % (match.group(2),
+                                 _MONTH_ORDINALS[match.group(3).lower()],
+                                 int(match.group(1)))
     return None
 
 
@@ -348,7 +358,8 @@ def quoted_literals(text):
 
 def numbers(text):
     out = []
-    for m in _NUMBER.finditer(str(text or "")):
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", str(text or ""))
+    for m in _NUMBER.finditer(text):
         raw = m.group(0)
         out.append(float(raw) if "." in raw else int(raw))
     return out
@@ -997,6 +1008,29 @@ class MultiTurnAgent:
             return plan
         return None
 
+    def _bind_with_organ(self, method, text, partial=None):
+        """Fill argument slots through the call-binder organ, when present.
+
+        The organ owns the decision of which typed span belongs to which
+        declared argument; this method only hands it the schema and the
+        values already planned.  A missing organ or a binder refusal leaves
+        the caller's values exactly as they were.
+        """
+        partial = dict(partial or {})
+        try:
+            from organ.call_binder import bind_arguments
+        except Exception:  # the agent still works without the organ
+            return partial
+        params = {"type": "dict",
+                  "properties": dict(method.properties or {}),
+                  "required": list(method.required)}
+        try:
+            bound = bind_arguments(str(text or ""), _binder_fields(method),
+                                   params, partial=partial)
+        except Exception:
+            return partial
+        return bound if isinstance(bound, dict) else partial
+
     def _named_values(self, method, text):
         """Required slots the text states by name ("first name is Michael")."""
         text = str(text or "")
@@ -1062,6 +1096,14 @@ class MultiTurnAgent:
                 value = (self.state.last_result.get("args") or {}).get(param)
             if value not in (None, "", [], {}):
                 args[param] = value
+        leftover = [param for param in method.required
+                    if param not in args and _resumable(param)]
+        if leftover and self.turn_text:
+            bound = self._bind_with_organ(method, self.turn_text, args)
+            for param in leftover:
+                value = bound.get(param)
+                if value not in (None, "", [], {}):
+                    args[param] = value
         if any(isinstance(value, Ref) for value in args.values()):
             return None  # the calls these Refs point at were never planned
         if method.name in ("mv", "cp") \
@@ -1569,6 +1611,16 @@ class MultiTurnAgent:
 
     def _travel_reconcile(self, method, clause, plan):
         """Reconcile a travel plan with the turn's own route and money."""
+        if method.name == "authenticate_travel":
+            text = self.turn_text or clause
+            token = next((literal for literal in quoted_literals(text)
+                          if re.search(r"token", text, re.I)), None)
+            inst = self.instance_for("TravelAPI")
+            if (token is not None and inst is not None
+                    and token == getattr(inst, "access_token", None)
+                    and getattr(inst, "token_expires_in", 0) != 0):
+                return []  # the token in hand is already valid
+            return plan
         if method.name in ("get_flight_cost", "book_flight"):
             return self._flight_reconcile(method, clause, plan)
         if method.name == "compute_exchange_rate":
@@ -1589,12 +1641,14 @@ class MultiTurnAgent:
         return ("airport", match.group(1)) if match else None
 
     def _leg_after(self, text, word):
-        match = re.search(r"\b%s\s+(.{0,60})" % word, text, re.I)
-        if not match:
-            return None
-        span = re.split(r"\s+\b(?:to|from|on|for|in|at|with|and|using)\b"
-                        r"|[,.;!?]", match.group(1), maxsplit=1, flags=re.I)[0]
-        return self._leg_value(span)
+        for match in re.finditer(r"\b%s\s+(.{0,60})" % word, text, re.I):
+            span = re.split(r"\s+\b(?:to|from|on|for|in|at|with|and|using)\b"
+                            r"|[,.;!?]", match.group(1), maxsplit=1,
+                            flags=re.I)[0]
+            value = self._leg_value(span)
+            if value is not None:
+                return value
+        return None
 
     def _route(self, text):
         """The origin and destination the turn names, or observed codes."""
@@ -1627,7 +1681,9 @@ class MultiTurnAgent:
             return None
         args = {key: value for key, value in call.args.items()
                 if value not in (None, "", [], {})}
-        bound = bind_generic(method, self.turn_text or "", self)
+        bound = self._bind_with_organ(method, self.turn_text or "",
+                                      bind_generic(method, self.turn_text or "",
+                                                   self))
         for param in method.required:
             if param in args:
                 continue
@@ -1722,6 +1778,19 @@ class MultiTurnAgent:
                       if re.search(r"token", text, re.I)), None)
         if token is None:
             token = self.state_attr("TravelAPI", "access_token")
+        money = re.search(r"(\d[\d,]*(?:\.\d+)?)\s*(%s)\b"
+                          % "|".join(self._CURRENCIES), text)
+        if money and money.group(2) != "USD" \
+                and self.method("compute_exchange_rate") is not None:
+            # the budget is set in USD, so a foreign amount is converted first
+            args = {"base_currency": money.group(2),
+                    "target_currency": "USD",
+                    "value": float(money.group(1).replace(",", ""))}
+            budget = {"budget_limit": Ref(0, "exchanged_value")}
+            if token:
+                budget["access_token"] = token
+            return [Call("compute_exchange_rate", args),
+                    Call("set_budget_limit", budget)]
         value = self.facts.get("exchanged_value")
         if value is None:
             if isinstance(plan, list) and plan:
@@ -2093,6 +2162,14 @@ class MultiTurnAgent:
             return value if value is not None else self._latest_state_id(entity)
         if p in ("amount", "price", "cost", "value", "travel_cost",
                  "insurance_cost", "budget_limit"):
+            if p in ("travel_cost", "insurance_cost"):
+                # the flight cost is what the fare call returned, even when
+                # another number was observed after it
+                observed = f.get("travel_cost_list")
+                if isinstance(observed, list) and observed:
+                    return observed[0]
+                if observed is not None:
+                    return observed
             value = f.get("price", "amount", "cost", "balance", "value",
                           "count", "result")
             if value is None:
@@ -2274,6 +2351,24 @@ _RESUMABLE = re.compile(
 def _resumable(param):
     """Whether a missing parameter is an identity the ledger can carry."""
     return bool(_RESUMABLE.search(str(param or "").lower()))
+
+
+def _anchor(param):
+    """The word a sentence uses to introduce a parameter's value."""
+    parts = re.findall(r"[a-z0-9]+", str(param or "").lower())
+    return parts[-1] if parts else "value"
+
+
+def _binder_fields(method):
+    """Registry-shaped field map for the call-binder organ."""
+    fields = {}
+    for name in method.params:
+        kind = str(method.param_type(name) or "").lower()
+        family = {"integer": "number", "float": "number", "number": "number",
+                  "boolean": "boolean", "array": "list",
+                  "object": "object"}.get(kind, "value")
+        fields[name] = "%s@%s" % (family, _anchor(name))
+    return fields
 
 
 #: General language -> operation patterns.  Each rule is (regex, method
@@ -2471,6 +2566,8 @@ _VERB_FAMILY = {
     # auth / accounts
     "login": {"login", "authenticate"}, "log": {"login", "logout"},
     "authenticate": {"authenticate", "login"},
+    "authentication": {"authenticate", "login"},
+    "registration": {"register"},
     "logout": {"logout"},
     # messaging / social
     "send": {"send"}, "message": {"send", "message"},
@@ -2485,6 +2582,7 @@ _VERB_FAMILY = {
     "update": {"update", "edit"},
     # trading
     "book": {"book"}, "reserve": {"book"}, "cancel": {"cancel"},
+    "cancellation": {"cancel"},
     "annul": {"cancel"}, "rescind": {"cancel"}, "revoke": {"cancel"},
     "purchase": {"purchase"}, "buy": {"purchase", "place", "order"},
     "sell": {"place", "order"}, "place": {"place"}, "fund": {"fund"},
