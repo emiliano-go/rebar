@@ -84,6 +84,8 @@ def main():
     ap.add_argument("--max-truncated-ratio", type=float, default=0.5)
     ap.add_argument("--allow-truncation", action="store_true")
     ap.add_argument("--eval-samples", type=int, default=100)
+    ap.add_argument("--encode-batch", type=int, default=32,
+                    help="sources per batched CQ encode call (1 = per-source loop)")
     args = ap.parse_args()
     t0 = time.time()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -104,19 +106,36 @@ def main():
     print("pairs", len(pairs), "train", len(train_pairs), "val", len(val_pairs), flush=True)
     enc = CqCoreBackend(Path(args.encoder), Path(str(TOKENIZER)), lib_path=SO)
 
-    def prep_one(p):
-        ids, qmask, _trunc = encode_pair(tok, p, args.max_src)
-        states = enc.encode_states(ids)
-        d = enc.d_model
-        h = torch.tensor(states, dtype=torch.float32).reshape(len(ids), d)
-        tgt_core = tok.encode(p["tgt"], add_special_tokens=False,
-                              truncation=True, max_length=args.max_tgt - 1)
-        return {"src_ids": ids, "src_query_mask": qmask, "hidden": h,
-                "dec_in": [tok.cls_token_id] + tgt_core,
-                "labels": tgt_core + [tok.sep_token_id]}
-
     def prep(pairs_):
-        return [prep_one(p) for p in pairs_]
+        """Encode sources in chunks, one Rust call per chunk.
+
+        `rb_cq_encode_batch` shares the pool dispatch across the chunk and
+        `encode_states_batch` returns numpy arrays instead of Python float
+        lists, so both time and peak memory stay bounded by the chunk size.
+        """
+        d = enc.d_model
+        encoded = [encode_pair(tok, p, args.max_src) for p in pairs_]
+        chunk = max(1, int(args.encode_batch))
+        items = []
+        for start in range(0, len(encoded), chunk):
+            part = encoded[start:start + chunk]
+            seqs = [ids for ids, _qmask, _trunc in part]
+            try:
+                states_batch = enc.encode_states_batch(seqs)
+            except RuntimeError:
+                # Shared library predates rb_cq_encode_batch.
+                states_batch = [enc.encode_states(ids) for ids in seqs]
+            for j, ((ids, qmask, _trunc), states) in enumerate(zip(part, states_batch)):
+                h = torch.tensor(states, dtype=torch.float32).reshape(len(ids), d)
+                p = pairs_[start + j]
+                tgt_core = tok.encode(p["tgt"], add_special_tokens=False,
+                                      truncation=True, max_length=args.max_tgt - 1)
+                items.append({
+                    "src_ids": ids, "src_query_mask": qmask, "hidden": h,
+                    "dec_in": [tok.cls_token_id] + tgt_core,
+                    "labels": tgt_core + [tok.sep_token_id],
+                })
+        return items
 
     print("precomputing CQ states...", flush=True)
     train_items = prep(train_pairs)

@@ -64,6 +64,24 @@ BFCL_OFFICIAL_JSON=/data/agent-work/tmp/schema-decoder-simple.json \
 /data/agent-work/bfcl-venv/bin/python tool_system/bfcl_official.py
 ```
 
+## Grammar Mask Fast Path
+
+`CallGrammar.get_blocked_mask` walks every vocabulary piece on every decode
+step, which costs 0.15-1.3 s per step on a 50k vocabulary in Python.
+`decoder-rs` now implements the same five-phase FSM in Rust
+(`call_grammar.rs`, `abi_grammar.rs`) and `model/call_grammar_rust.py` exposes
+it as a drop-in `RustCallGrammar`. `build_call_grammar` selects it when
+`librebar_decoder.so` is loadable, or always with
+`REBAR_GRAMMAR_BACKEND=rust`; `REBAR_GRAMMAR_BACKEND=python` forces the
+reference FSM. Both implementations are checked against each other by
+`tests/test_call_grammar_rust.py`.
+
+The CQ precompute in `training/train_schema_call_decoder_cq.py` encodes
+sources in chunks through `CqCoreBackend.encode_states_batch`
+(`--encode-batch`, default 32) instead of one `rb_cq_encode_states` call per
+source. `perf/bench_call_grammar_mask.py` and `perf/bench_cq_precompute.py`
+reproduce the measurements.
+
 ## Known Constraints
 
 - The head must be adapted to the same CQ encoder used by Rust serving;

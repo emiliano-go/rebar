@@ -910,6 +910,40 @@ class CallGrammarSpec:
     eos_token_id: Optional[int] = None
 
 
+def param_value_kind(param: Optional[ToolParam]) -> str:
+    """Value kind of one parameter: any / literal / number / string."""
+    if param is None:
+        return "any"
+    types = set(param.types)
+    if param.enum:
+        return "literal"
+    if types and types <= {"boolean", "null"}:
+        return "literal"
+    if types and types <= {"integer", "number"}:
+        return "number"
+    if "string" in types and types <= {"string", "null"}:
+        return "string"
+    return "any"
+
+
+def param_literal_set(param: Optional[ToolParam]) -> set[str]:
+    """Accepted literal spellings for one parameter (repr and quoted str)."""
+    if param is None:
+        return set()
+    values: tuple = param.enum
+    types = set(param.types)
+    if not values and types <= {"boolean", "null"}:
+        values = ((True, False, None) if "null" in types else (True, False))
+    elif not values and types <= {"null"}:
+        values = (None,)
+    lits: set[str] = set()
+    for value in values:
+        lits.add(repr(value))
+        if isinstance(value, str):
+            lits.add('"%s"' % value.replace("\\", "\\\\").replace('"', '\\"'))
+    return lits
+
+
 @dataclass(frozen=True)
 class _GState:
     """Immutable grammar state; a transition returns a new state or None."""
@@ -1052,34 +1086,10 @@ class CallGrammar:
 
     @staticmethod
     def _value_kind(param: Optional[ToolParam]) -> str:
-        if param is None:
-            return "any"
-        types = set(param.types)
-        if param.enum:
-            return "literal"
-        if types and types <= {"boolean", "null"}:
-            return "literal"
-        if types and types <= {"integer", "number"}:
-            return "number"
-        if "string" in types and types <= {"string", "null"}:
-            return "string"
-        return "any"
+        return param_value_kind(param)
 
     def _literal_set(self, param: Optional[ToolParam]) -> set[str]:
-        if param is None:
-            return set()
-        values: tuple = param.enum
-        types = set(param.types)
-        if not values and types <= {"boolean", "null"}:
-            values = ((True, False, None) if "null" in types else (True, False))
-        elif not values and types <= {"null"}:
-            values = (None,)
-        lits: set[str] = set()
-        for value in values:
-            lits.add(repr(value))
-            if isinstance(value, str):
-                lits.add('"%s"' % value.replace("\\", "\\\\").replace('"', '\\"'))
-        return lits
+        return param_literal_set(param)
 
     def _consume(self, st: _GState, text: str) -> Optional[_GState]:
         cur: Optional[_GState] = st
