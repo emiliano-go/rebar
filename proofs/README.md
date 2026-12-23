@@ -26,7 +26,7 @@ for a few gates, not a proof of refinement.
 | File | Contents |
 | --- | --- |
 | `RebarCqPerformance.lean` | CQ bit-packing arithmetic, Hadamard operation counts, attention-pair counts, and the dependent copy-span grounding verifier. These are analytical cost-model theorems, not measured hardware performance. |
-| `RebarVgdOracle.lean` | Executable oracle and proofs for the write-mutation policy, NLI polarity/year override, and the exact numeric whitelist. Supports batch differential queries with `lean --run ... --batch`. |
+| `RebarVgdOracle.lean` | Executable oracle and proofs for the write-mutation policy, the NLI polarity/year decision layer, and the exact numeric whitelist, with strict batch parsing. The NLI model consumes lexical facts (predicate relation, context overlap, negation cues, year sets) documented at `decideVerify`; it is not a reimplementation of the tokenizer/stemmer. Supports batch differential queries with `lean --run ... --batch`. |
 | `RebarZeroHallucination.lean` | Five-head pipeline model: reranking, extractive spans, NLI gate, tool routing, pointer-copy mixing with labelled entries and a generation witness, numeric trie and evidence provenance, quantity-aware symbolic aggregation, and the end-to-end grounding theorem. |
 
 ## Evidence, quantity and generation model
@@ -82,8 +82,9 @@ for a few gates, not a proof of refinement.
   reported `numericTokens`.
 - **NLI gate.** It rejects polarity contradictions in both directions, requires
   the same quantity identity before treating two numbers as conflicting, and
-  applies the year check to affirmative queries only, matching
-  `RebarVgdOracle.decideVerify`.
+  applies the year check to affirmative queries only. `RebarVgdOracle.decideVerify`
+  models the same decision shape with explicit predicate-relatedness, context,
+  and year-set inputs; lexical facts come from deployed helpers.
 - **Tool routing.** It requires the same authorization and confirmation
   conditions as `RebarVgdOracle.decideWrite` before executing a mutation
   (`routeTool_mutation_authorized`).
@@ -121,6 +122,17 @@ for a few gates, not a proof of refinement.
 - The CQ performance results are consequences of the cost models in that file.
   They say nothing measured about real kernels, latency, bandwidth, or
   quantization error.
+- `RebarVgdOracle.decideVerify` is a decision-layer model, not the lexical
+  pipeline. It matches the deployed function for unrelated predicates and for
+  year-set/subset checks; it over-approximates when a related predicate has
+  opposite polarity but the negation does not target the claim (or the claim
+  carries a negated state word), and it under-approximates month/day, currency,
+  percentage, and other numeric contradictions. `tests/test_vgd_differential.py`
+  pins both the matching and the diverging cases.
+- `checkNumAllowedExact` is exact membership for a completed numeric string.
+  `AllowedNumTrie` is a prefix filter that resets after punctuation, so it can
+  accept `"12.34"` when `"12"` and `"34"` are attested; the Lean model does not
+  claim to reproduce that state machine.
 - No refinement proof connects any Lean model to the deployed code.
 
 ## Verifying
@@ -139,9 +151,14 @@ example `~/.elan/bin/lean proofs/RebarVgdOracle.lean`.
 Batch oracle queries:
 
 ```bash
-printf 'WRITE\ttrue\ttrue\ttrue\ttrue\nNUM\t12|34\t1234\n' |
+printf 'WRITE\ttrue\ttrue\ttrue\ttrue\nVERIFY\tfalse\tfalse\ttrue\ttrue\t2024\t2025\tinsufficient\nNUM\t12|34\t1234\n' |
   lean --run proofs/RebarVgdOracle.lean --batch
 ```
+
+`VERIFY` takes `evNeg clNeg predicateRelated sameContext evidenceYears claimYears
+neuralLabel`; year fields are comma-separated or `none`. Malformed booleans,
+labels, or year fields return `ERROR:invalid_query` instead of silently
+defaulting.
 
 Differential tests (need the repository virtualenv, `torch`, and for the CQ
 kernel test a built `decoder-rs` library):
