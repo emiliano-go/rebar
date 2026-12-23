@@ -69,5 +69,27 @@ check("the resolver can be switched off",
                     os.environ.__setitem__("REBAR_CHAIN", old))[1])(
           os.environ.get("REBAR_CHAIN", "1")), False)
 
+EMBEDDED = """
+Here is a list of facts:
+0. Steve Sax is associated with the sport of baseball.
+1. association football was created in the country of England.
+2. Steve Sax is associated with the sport of association football.
+3. association football was created in the country of Italy.
+"""
+
+check("a relation embedded before the anchor is walked first",
+      RC.chain_answer("Which country is the birthplace of the sport "
+                      "associated with Steve Sax?", EMBEDDED), "Italy")
+
+IGOR = """
+Here is a list of facts:
+0. Igor of Kiev is married to Olga of Kiev.
+1. Olga of Kiev died in the city of Rodez.
+"""
+
+check("a multiword anchor keeps its internal 'of'",
+      RC.chain_answer("In which location did the spouse of Igor of Kiev "
+                      "pass away?", IGOR), "Rodez")
+
 print("RELATION-CHAIN %s" % ("PASS" if not fail else "FAIL (%d)" % fail))
 sys.exit(1 if fail else 0)

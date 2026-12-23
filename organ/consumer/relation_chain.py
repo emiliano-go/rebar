@@ -26,7 +26,8 @@ _SYNONYMS = {
     "spouse": ("spouse", "married", "husband", "wife", "partner"),
     "citizenship": ("citizen", "citizenship", "nationality"),
     "country": ("country", "citizen", "nation"),
-    "birthplace": ("born", "birthplace", "birth"),
+    "birthplace": ("born", "birthplace", "birth", "created", "founded",
+                   "originated", "established", "made", "comes from"),
     "born": ("born", "birthplace", "birth"),
     "sport": ("sport", "plays", "played", "athlete"),
     "position": ("position", "plays", "player"),
@@ -56,12 +57,30 @@ _SYNONYMS = {
     "award": ("award", "won"),
     "party": ("party", "member of"),
     "team": ("team", "plays for"),
+    "origin": ("created", "founded", "originated", "established",
+               "comes from", "born", "made"),
+    "official": ("official",),
+    "faith": ("religion", "religious", "faith", "believes", "worships"),
+    "affiliation": ("affiliated", "religion", "member", "follows", "believes"),
+    "partner": ("partner", "spouse", "married", "husband", "wife"),
+    "significant": ("partner", "spouse", "married", "husband", "wife"),
 }
+
+#: Answer-type nouns: the "country" in "which country ...".  They name the
+#: kind of value the question wants, not a relation to walk, so a segment
+#: that only carries one of them is dropped from the hop list.
+_QTYPE = frozenset("""
+country city state province region continent position sport religion
+language capital location headquarters town village name person number
+many much time date year month day week kind type place
+""".split())
 
 _STOP = frozenset("""
 a an the of in to at by from with on for and or is was are were be been
 what which who whom whose where when how why did does do has have had
 country city person name
+i my me you your he him his she her it its they them their we our us
+current currently now also still
 """.split())
 
 _GENERIC = frozenset("""
@@ -199,7 +218,7 @@ def chain_answer(question, text, max_hops=4):
     return got[0] if got else None
 
 
-def chain_answer_with_source(question, text, max_hops=4):
+def _chain_v1(question, text, max_hops=4):
     """Follow the question's relation chain over the archive text.
 
     Returns (final entity, the statement it was read from) or None: a hop
@@ -233,6 +252,261 @@ def chain_answer_with_source(question, text, max_hops=4):
             return None
         source = next(line for v, line in chosen if v == value)
     return value, source
+
+
+def _content_words(text):
+    """Lowercased content words, pronouns and question furniture removed."""
+    return [w for w in re.findall(r"[^\W_]+(?:['&.\-][^\W_]+)*",
+                                 str(text).lower(), re.UNICODE)
+            if w not in _STOP]
+
+
+def _predicates_v2(rel):
+    """Predicate words for one relation phrase, with per-word paraphrase.
+
+    The original ``_predicates`` expands only the whole phrase, so "pass
+    away" never reaches "died" and "sport associated" never reaches "plays".
+    Expanding every content word keeps the mapping compositional.
+    """
+    words = [rel]
+    for word in _content_words(rel):
+        words.extend(_SYNONYMS.get(word, ()))
+    out = []
+    for word in words:
+        for piece in re.findall(r"[a-z]+", word.lower()):
+            if piece not in _STOP and len(piece) > 2 and piece not in out:
+                out.append(piece)
+    return out
+
+
+def _drop_type(words):
+    """Drop an answer-type noun ("the country" in "which country")."""
+    return [w for w in words if w not in _QTYPE]
+
+
+def _clean_entity2(text):
+    """A candidate anchor with leading/trailing connectives removed."""
+    s = str(text or "").strip(" .?!,;:\"'`*")
+    for _ in range(3):
+        s = re.sub(r"^(?:the|a|an|of|in|on|at|from|to|by|with)\s+", "",
+                   s, flags=re.I)
+    s = re.sub(r"\s+(?:of|in|on|at|from|to|by|with|the)$", "", s, flags=re.I)
+    return s
+
+
+_CAPS = re.compile(r"^[A-Z0-9]")
+_CONNECTIVE = frozenset(
+    "of the and de van von du da for in on".split())
+
+
+def _entity_candidates(question, text):
+    """Phrases of the question that occur in the archive, longest first.
+
+    Capitalised runs (joined over lowercase connectives) and quoted titles
+    are the anchor source.  Suffixes of a run are kept too: in "the sport
+    associated with Steve Sax" the run starts at "Steve" but the archive
+    names the person "Steve Sax", while in "the Tunisia national football
+    team" the archive names the whole phrase.
+    """
+    q = str(question or "")
+    low = str(text or "").lower()
+    cands = []
+    for m in re.finditer(r"[\"“]([^\"”]{2,60})[\"”]", q):
+        cands.append(m.group(1).strip())
+    toks = re.findall(r"[^\W_]+(?:['&.\-][^\W_]+)*", q, re.UNICODE)
+    run = []
+    for tok in toks + ["."]:
+        if run and tok.lower() in _CONNECTIVE:
+            run.append(tok)
+        elif _CAPS.match(tok):
+            run.append(tok)
+        else:
+            while run and run[-1].lower() in _CONNECTIVE:
+                run.pop()
+            if run:
+                cands.append(" ".join(run))
+                for i in range(1, len(run)):
+                    cands.append(" ".join(run[i:]))
+            run = []
+    out, seen = [], set()
+    for cand in sorted(cands, key=len, reverse=True):
+        cand = _clean_entity2(cand)
+        key = cand.lower()
+        if len(cand) < 2 or key in seen:
+            continue
+        seen.add(key)
+        if key in low:
+            out.append(cand)
+    return out
+
+
+def _segments_v2(question, text):
+    """(anchor, [relation phrases innermost first]) or None.
+
+    The anchor is the longest question phrase the archive actually names.
+    Relations come from the two sides of the anchor: the "of"-chain to its
+    left (nearest first) and the predicate phrase to its right.  Left
+    relations apply first because they are the subject the right-hand verb
+    is said of ("the spouse of Igor ... passed away").
+    """
+    q = str(question or "").strip().rstrip("?").strip()
+    ents = _entity_candidates(q, text)
+    if not ents:
+        return None
+    anchor = ents[0]
+    i = q.lower().rfind(anchor.lower())
+    if i < 0:
+        i = q.lower().find(anchor.lower())
+    low = str(text or "").lower()
+    tail = q[i + len(anchor):]
+    for word in re.findall(r"[^\W_]+(?:['&.\-][^\W_]+)*", tail, re.UNICODE):
+        longer = anchor + " " + word
+        if longer.lower() in low:
+            anchor = longer
+        else:
+            break
+    left, right = q[:i], q[i + len(anchor):]
+    rels = []
+    for part in reversed(re.split(r"\s+of\s+", left, flags=re.I)):
+        words = _drop_type(_content_words(part))
+        if words:
+            rels.append(" ".join(words))
+    words = _drop_type(_content_words(right))
+    if words:
+        rels.append(" ".join(words))
+    return (anchor, rels) if rels else None
+
+
+_V2_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9'&.\-]*")
+
+
+def _clean_value2(text):
+    """Strip leading determiners, prepositions and generic nouns."""
+    s = str(text or "").strip()
+    s = re.split(r"(?<=[a-z0-9])[.;]\s*$", s)[0].strip()
+    for _ in range(6):
+        m = _V2_TOKEN.match(s)
+        if not m:
+            break
+        w = m.group(0).lower().strip(".")
+        if w in ("a", "an", "the", "of", "to", "in", "at", "by", "from",
+                 "with", "on", "for", "as", "and", "is", "was", "are",
+                 "were") or w in _GENERIC:
+            s = s[m.end():].lstrip()
+            continue
+        break
+    s = s.strip(" .;:,\"'`")
+    return s if len(s) >= 2 else None
+
+
+_QUOTED = re.compile(r"[\"“']([^\"”']{2,80})[\"”']")
+
+
+def _quoted_fragment(value, line):
+    """True when ``value`` is a fragment of a quoted title in ``line``.
+
+    A reader that cuts a value out of '"The Body Scan Meditation"' returns
+    'Meditation', which is capitalised and short - entity-like - but is not
+    an entity the archive names.  A real answer may be quoted as a whole
+    ('"Mindful.org"'), so only containment inside a longer quoted span is
+    rejected.
+    """
+    v = str(value or "").lower()
+    if not v:
+        return False
+    for m in _QUOTED.finditer(str(line or "")):
+        inner = m.group(1).strip().lower()
+        if inner == v:
+            return False
+        if v in inner:
+            return True
+    return False
+
+
+def _object_from2(line, entity, preds):
+    """The value the statement gives for ``entity`` under one predicate."""
+    low = line.lower()
+    ent = entity.lower()
+    if ent not in low:
+        return None
+    pos, hit = -1, ""
+    for p in preds:
+        j = low.rfind(p)
+        if j > pos:
+            pos, hit = j, p
+    if pos < 0:
+        return None
+    tail = line[pos + len(hit):]
+    if ent in tail.lower():
+        # "The author of X is Y": the entity sits inside the subject, so the
+        # value is what follows the copula after it.
+        rest = tail[tail.lower().rfind(ent) + len(ent):]
+        m = re.search(r"\b(?:is|was|are|were)\b(.*)", rest)
+        return _clean_value2(m.group(1)) if m else None
+    if ent in line[:pos].lower():
+        # entity before the predicate: the value follows it
+        return _clean_value2(tail)
+    return _clean_value2(tail) or _clean_value2(line[:pos])
+
+
+def _chain_v2(question, text, max_hops=4):
+    """Chain walk with a data-driven anchor and paraphrase-aware hops."""
+    parsed = _segments_v2(question, text)
+    if not parsed:
+        return None
+    value, rels = parsed
+    stmts = _statements(text)
+    if not stmts:
+        return None
+    source = ""
+    for rel in rels[:max_hops]:
+        preds = _predicates_v2(rel)
+        hits = []
+        for order, line in stmts:
+            obj = _object_from2(line, value, preds)
+            if obj:
+                hits.append((order, obj, line))
+        if not hits:
+            return None
+        latest = max(order for order, _v, _l in hits)
+        values = {}
+        for _o, val, line in hits:
+            if _o == latest:
+                values.setdefault(val, line)
+        if len(values) != 1:
+            # A later statement restates the relation in several lines: keep
+            # the value the archive itself uses as an entity elsewhere, and
+            # refuse when that does not decide.
+            known = {v: sum(1 for _o, ln in stmts if v.lower() in ln.lower())
+                     for v in values}
+            ranked = sorted(values, key=lambda v: -known[v])
+            if len(ranked) > 1 and known[ranked[0]] == known[ranked[1]]:
+                return None
+            value = ranked[0]
+            source = values[value]
+            continue
+        value, source = next(iter(values.items()))
+        if not value:
+            return None
+    if source and _quoted_fragment(value, source):
+        return None
+    return value, source
+
+
+def chain_answer_with_source(question, text, max_hops=4):
+    """Follow the question's relation chain over the archive text.
+
+    The paraphrase-aware walk runs first.  It answers whenever it resolves,
+    even with a value a caller may later reject with ``entity_like``: on a
+    paired measurement over a conflicting fact archive, falling back to the
+    original walk after a resolved-but-unshaped value cost more correct
+    answers than it recovered.  Only a walk that did not resolve hands the
+    question to the original single-word-predicate walk.
+    """
+    got = _chain_v2(question, text, max_hops=max_hops)
+    if got is not None:
+        return got
+    return _chain_v1(question, text, max_hops=max_hops)
 
 
 def entity_like(value):
