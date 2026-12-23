@@ -20,6 +20,7 @@ pub mod context;
 pub mod engram;
 pub mod journal;
 pub mod ffi;
+pub mod ffi_toolset;
 pub mod lang;
 pub mod events;
 pub mod learned;
@@ -29,6 +30,7 @@ pub mod segment;
 pub mod shortlist;
 pub mod sparse;
 pub mod token;
+pub mod toolset;
 
 pub use token::{extract_dates, stem, tokenize, tokenize_case};
 
