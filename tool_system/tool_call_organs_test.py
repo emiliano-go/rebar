@@ -68,7 +68,82 @@ guard2.check({"tool": "x", "args": {}})
 gate("the call budget stops the loop",
      guard2.check({"tool": "y", "args": {}}) == "budget_exhausted")
 
+# -- positional pairing of stated values ------------------------------------
+gate("a run of figures is one group",
+     [g["values"] for g in P.occurrence_groups(
+         "Calculate the value for 10, 20 and 30 years.")]
+     == [[10.0, 20.0, 30.0]],
+     P.occurrence_groups("Calculate the value for 10, 20 and 30 years."))
+gate("figures sharing a unit are one field's list",
+     [g["values"] for g in P.occurrence_groups(
+         "6 feet tall and 80 kg, also 5.6 feet and 60 kg")][:2]
+     == [[6.0, 5.6], [80.0, 60.0]],
+     [g["values"] for g in P.occurrence_groups(
+         "6 feet tall and 80 kg, also 5.6 feet and 60 kg")])
+gate("a comma list is items, a comma decimal is one value",
+     [len(P.occurrence_groups(t)) for t in
+      ("factorial of 5,10 and 15", "a mass of 1,5 kg")] == [1, 1]
+     and [v for g in P.occurrence_groups("factorial of 5,10 and 15")
+          for v in g["values"]] == [5.0, 10.0, 15.0],
+     P.occurrence_groups("factorial of 5,10 and 15"))
+paired = P.pair_call_sets(
+    [{"bmi": {"height": 6, "weight": 80}},
+     {"bmi": {"height": 5.6, "weight": 80}}],
+    "Calculate the body mass index for 6 feet and 80 kg, also for 5.6 feet and 60 kg.")
+gate("a repeated figure is re-paired by position",
+     [c["bmi"]["weight"] for c in paired] == [80, 60], paired)
+expanded = P.pair_call_sets(
+    [{"pv": {"payment": 1000, "years": 30}}],
+    "Pay $1000 per year at 5% for 10, 20 and 30 years.")
+gate("a longer stated list expands one call",
+     [c["pv"]["years"] for c in expanded] == [10, 20, 30], expanded)
+shared = P.pair_call_sets(
+    [{"pv": {"payment": 1000, "years": 10}},
+     {"pv": {"payment": 10, "years": 20}},
+     {"pv": {"payment": 20, "years": 30}}],
+    "Pay $1000 per year at 5% for 10, 20 and 30 years.")
+gate("the one stated shared value is broadcast",
+     [c["pv"]["payment"] for c in shared] == [1000, 1000, 1000], shared)
+untouched = P.pair_call_sets(
+    [{"l": {"year": 2019}}, {"l": {"year": 2018}}],
+    "List cases filed in 2019, also list cases filed in 2018.")
+gate("single values of one field are not collapsed",
+     [c["l"]["year"] for c in untouched] == [2019, 2018], untouched)
+own = P.pair_call_sets(
+    [{"gcd": {"num1": 96, "num2": 128}}],
+    "Calculate the greatest common divisor of 96 and 128.")
+gate("one call's own argument list is not read as repeats",
+     own == [{"gcd": {"num1": 96, "num2": 128}}], own)
+repeated = P.repeat_call(
+    {"em": {"b_field": 5, "area": 2, "d_time": 4}},
+    "with a change in time of 10 seconds", {})
+gate("a continuation restates one field and keeps the rest",
+     repeated == {"em": {"b_field": 5, "area": 2, "d_time": 10}}, repeated)
+gate("a continuation with nothing attributable is not a call",
+     P.repeat_call({"em": {"d_time": 4}}, "and more of the same", {}) is None)
+resp = P.respectively_calls(
+    "Play songs from the artists Taylor Swift and Maroon 5, with a play time "
+    "of 20 minutes and 15 minutes respectively, on Spotify.",
+    {"name": "spotify_play", "fields": {"artist": "value@artist",
+                                       "duration": "number@duration"}},
+    {"artist": "artist", "duration": "duration"}, "spotify.play")
+gate("respectively pairs lists by position and keeps a digit-bearing name",
+     [(c["spotify.play"]["artist"], c["spotify.play"]["duration"])
+      for c in resp] == [("Taylor Swift", 20), ("Maroon 5", 15)], resp)
+filled = P.numeric_order_fill(
+    "Compute the Pythagorean Theorem of two side lengths: 3 and 4, 5 and 12.",
+    {"fields": {"a": "number@a", "b": "number@b"},
+     "parameters": {"type": "object",
+                    "properties": {"a": {"type": "integer"},
+                                   "b": {"type": "integer"}},
+                    "required": ["a", "b"]}},
+    {"a": "a", "b": "b"}, "math.pythagoras")
+gate("an unbound request is filled by schema order",
+     [list(c["math.pythagoras"].values()) for c in filled]
+     == [[3, 4], [5, 12]], filled)
+
 # -- pre-call gate ---------------------------------------------------------
+
 led = G.Ledger()
 led.record("city", "Paris", "user", turn=0)
 gate("a user value is fresh", led.is_fresh("city", 0))

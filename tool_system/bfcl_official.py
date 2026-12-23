@@ -549,17 +549,22 @@ def _dedupe_calls(calls):
     return out
 
 
-def planned_calls(ctl, query, specs):
+def planned_calls(ctl, query, specs, pair=True):
     """Every call one request states, in order, with continuation sets.
 
     Each clause of the request is handled once; a clause that states a
     further argument set after a continuation marker is handled again for
     that tail, and the tail inherits the required arguments it did not
-    restate.  The result is the request's call sequence, not one call.
+    restate.  The clause's calls are then re-paired by position (the stated
+    figures of one argument list assigned to the calls that hold them), and
+    the result is the request's call sequence, not one call.
     """
+    from core_py.call_plan import pair_call_sets, repeat_call
     calls = []
     for clause in request_clauses(query, specs):
-        part = calls_from_result(ctl.handle(clause), specs)
+        start = len(calls)
+        part = (_respectively(clause, specs) if pair else []) \
+            or calls_from_result(ctl.handle(clause), specs)
         for call in part:
             inherit_required(call, calls[-1] if calls else None,
                              _call_spec(call, specs))
@@ -570,12 +575,23 @@ def planned_calls(ctl, query, specs):
             if not tail_calls:
                 tail_calls = calls_from_result(
                     ctl.handle("also " + tail), specs)
+            if not tail_calls and previous:
+                # The tail alone routed nothing, but it names what changed
+                # ("then repeat with a change in time of 10 seconds"): the
+                # next call is the previous one with those fields restated.
+                repeated = repeat_call(previous, tail,
+                                       _call_spec(previous, specs))
+                tail_calls = [repeated] if repeated else []
             for call in tail_calls:
                 inherit_required(call, previous,
                                  _call_spec(call, specs))
             calls.extend(tail_calls)
             if tail_calls:
                 previous = tail_calls[-1]
+        if pair:
+            if len(calls) == start:
+                calls.extend(_numeric_fill(clause, specs))
+            calls[start:] = pair_call_sets(calls[start:], clause)
     return _dedupe_calls(calls)
 
 
@@ -586,6 +602,50 @@ def _call_spec(call, specs):
     name = list(call.keys())[0]
     entry = specs.get(name)
     return entry[0] if entry else {}
+
+
+def _respectively(query, specs):
+    """Positionally paired calls for a "respectively" request, or [].
+
+    Only a pairing that completes every required argument is returned: a
+    half-read list is worse than the ordinary extraction it would replace.
+    """
+    from core_py.call_plan import respectively_calls
+    score, name = _name_evidence(query, specs)
+    if not name or score <= 0:
+        if len(specs) != 1:
+            return []
+        name = next(iter(specs))
+    spec, arg_map, _dropped = specs[name]
+    calls = respectively_calls(query, spec, arg_map, name)
+    if len(calls) < 2:
+        return []
+    required = ((spec.get("parameters") or {}).get("required") or [])
+    for call in calls:
+        (call_name, args), = call.items()
+        if not all(arg in args for arg in required):
+            return []
+        if call_name != name:
+            return []
+    return calls
+
+
+def _numeric_fill(query, specs):
+    """Last-resort calls when a request was not bound at all.
+
+    The function is chosen by name evidence (or the only offered one), and
+    its numeric arguments are filled from the figures the sentence states
+    in order.  Nothing is invented: the fill stops at the first set the
+    sentence does not complete.
+    """
+    from core_py.call_plan import numeric_order_fill
+    score, name = _name_evidence(query, specs)
+    if not name or score <= 0:
+        if len(specs) != 1:
+            return []
+        name = next(iter(specs))
+    spec, arg_map, _dropped = specs[name]
+    return numeric_order_fill(query, spec, arg_map, name)
 
 
 # -- single-turn categories --------------------------------------------------
@@ -718,7 +778,9 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 result = ctl.handle(query)
                 raw_calls = calls_from_result(result, specs)
             else:
-                raw_calls = planned_calls(ctl, query, specs)
+                raw_calls = planned_calls(
+                    ctl, query, specs,
+                    pair=("parallel" in category))
                 if _call_fusion_on() and _expects_one_call(category):
                     # One request, several partial calls: the fragments are
                     # one call (union of arguments, grounded value wins).
