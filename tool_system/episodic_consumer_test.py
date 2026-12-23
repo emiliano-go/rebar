@@ -172,6 +172,9 @@ check("_mention_date: weeks ago",
       (2023, 2, 17))
 check("_mention_date: past month is last year",
       E._mention_date("back in December", (2023, 3, 10)), (2022, 12, 15))
+check("_absolute_date: a relative date resolves against the turn",
+      E._absolute_date("yesterday", "I went yesterday", {"date": (2023, 5, 8)}),
+      "7 May 2023")
 
 _turns_mention = [
     turn("user", "2023/03/10 (Fri) 10:00",
@@ -205,6 +208,9 @@ check("_plausible: question echo",
 check("_plausible: a number",
       E._plausible("4", "count", "How many bikes?",
                    E._qterms("How many bikes?")), True)
+check("_plausible: a relative date is a date",
+      E._plausible("yesterday", "when", "When did I go to the group?",
+                   E._qterms("When did I go to the group?")), True)
 
 # ---- attribute focus ------------------------------------------------------
 check("_read_place: proper venue",
