@@ -22,8 +22,56 @@ from core_py.shared import (NUM_WORDS, WEEKDAY_NAMES, CREATE_VERBS,
 from core_py.shared_words import DATE_WORDS
 from core_py.extraction_values import (_WORD_NUM_START, _cap_spans,
                                        _unit_factor, word_number)
-from core_py.call_plan import (TYPED_BINDER_ENV, _value_fits_base,  # noqa: F401
+from core_py.call_plan import (TYPED_BINDER_ENV,
+                               _value_fits_base as _base_value_fits,
                                bind_candidates, typed_binder_on)
+
+
+# A figure the sentence writes with its unit ("10cm", "5 Tesla", "3 meters")
+# is still the number an int/float parameter declares.  The unit is the
+# sentence's, not the value's: keeping it turns a numeric argument into a
+# string the API cannot use, and dropping the whole span loses the number.
+_NUMERIC_WITH_UNIT = re.compile(
+    r"^\s*([-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?)\s*"
+    r"(?:[A-Za-z%°µ]+(?:/[A-Za-z0-9²³^]+)?)?\s*$")
+
+
+def numeric_value(value):
+    """The number a value states, or None.
+
+    Ints/floats pass through; a string is read only when it is a figure with
+    an optional trailing unit ("10cm" -> 10, "2.5 kg" -> 2.5).  A string that
+    carries anything else ("3x^2", "Boston") is not a number.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return value
+    m = _NUMERIC_WITH_UNIT.match(str(value))
+    if not m:
+        return None
+    raw = m.group(1)
+    if "," in raw and "." not in raw and "e" not in raw.lower() \
+            and len(raw.rsplit(",", 1)[-1]) == 3:
+        raw = raw.replace(",", "")
+    else:
+        raw = raw.replace(",", ".")
+    num = float(raw)
+    return int(num) if num.is_integer() else num
+
+
+def _value_fits_base(value, base, meta=None):
+    """``_base_value_fits`` plus the numeric-with-unit reading.
+
+    The base-type filter is the binder's type contract; a numeric string with
+    a trailing unit is a number for that contract (the unit is stripped when
+    the value is bound), so it must not be refused here and then silently
+    dropped by the caller.
+    """
+    if base == "number" and not ((meta or {}).get("enum")) \
+            and numeric_value(value) is not None:
+        return True
+    return _base_value_fits(value, base, meta)
 
 # ---------------------------------------------------------------------------
 # general lexicons
@@ -526,38 +574,159 @@ def _temporal_spans(text):
     return out
 
 
-def _place_spans(text):
+#: Full state names as phrases.  ``_US_STATES`` is a set of words (it was
+#: built with ``split()``), so "new hampshire" is stored there as two entries
+#: and matching it would read "New" as a state.  The phrase list is the unit
+#: a place actually uses.
+_US_STATE_PHRASES = tuple(sorted("""
+alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware
+|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana
+|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana
+|nebraska|nevada|new hampshire|new jersey|new mexico|new york
+|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island
+|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington
+|west virginia|wisconsin|wyoming
+""".replace("\n", "").split("|"), key=len, reverse=True))
+_STATE_NAME_RE = "|".join(re.escape(s) for s in _US_STATE_PHRASES)
+_STATE_ABBR_RE = "|".join(sorted(
+    ("".join(re.escape(ch.upper()) + r"\.?" for ch in a)
+     for a in _US_STATE_ABBR),
+    key=len, reverse=True))
+#: State names match in any case; two-letter abbreviations only uppercase.
+#: Lowercase "in"/"me" are words, not Indiana and Maine.
+_STATE_NAME_WORD_RE = re.compile(
+    r"(?<![A-Za-z])(?:%s)(?![A-Za-z])" % _STATE_NAME_RE, re.I)
+_STATE_ABBR_WORD_RE = re.compile(
+    r"(?<![A-Za-z])(?:%s)(?![A-Za-z])" % _STATE_ABBR_RE)
+
+
+def _state_matches(text):
+    """(start, end, spelling) of every state name or abbreviation, in order."""
+    spans = [(m.start(), m.end(), m.group(0))
+             for m in _STATE_NAME_WORD_RE.finditer(text)]
+    spans += [(m.start(), m.end(), m.group(0))
+              for m in _STATE_ABBR_WORD_RE.finditer(text)]
+    return sorted(set(spans))
+
+#: Words that end the name run before a state: the place is what follows
+#: them ("between Boston, MA"), never the sentence machinery before it.
+_PLACE_STOP = set(_NP_BREAK) | set(_DETERMINERS) | set(_NAME_CONNECT) | {
+    "between", "also", "both", "please", "what", "which", "where", "who",
+    "how", "is", "are", "was", "were", "has", "have", "that", "this",
+    "these", "those", "for", "with", "without", "distance",
+} | {str(w).lower() for w in _TITLE_LEAD}
+
+
+def _city_state_spans(text):
+    """Contiguous city/state places: "Boston, MA", "Washington, D.C.".
+
+    The full place is one span, and its city and state are separate typed
+    spans over the same text - a city field must never be handed the bare
+    state ("MA") just because the state was the last capitalized token.
+    """
     out = []
-    for m in re.finditer(r"\b(?:in|at|near|from|to|of|around|outside|inside"
-                         r"|across|toward|towards)\s+", text, re.I):
-        v, s, e = _cap_run_at(text, m.end())
-        if not v:
+    for start, end, _spelling in _state_matches(text):
+        # walk back over the city: up to four capitalized words, across the
+        # comma the place writes between city and state.
+        j = start
+        while j > 0 and text[j - 1] in " \t":
+            j -= 1
+        if j > 0 and text[j - 1] == ",":
+            j -= 1
+            while j > 0 and text[j - 1] in " \t":
+                j -= 1
+        words, k = [], j
+        while len(words) < 4:
+            wm = re.search(r"([A-Z][\w.'-]*)\s*$", text[:k])
+            if not wm or wm.group(1).lower() in _PLACE_STOP:
+                break
+            words.insert(0, wm.group(1))
+            k = wm.start()
+        if not words:
             continue
+        city = " ".join(words)
+        state = text[start:end]
+        trim = 1 if state.endswith(".") and "." not in state[:-1] else 0
+        state = state[:len(state) - trim]
+        full_end = end - trim
+        full = text[k:full_end].strip()
+        out.append(("place", full, k, full_end, 3.0))
+        out.append(("place_city", city, k, k + len(city), 2.5))
+        out.append(("place_state", state, start, start + len(state), 2.5))
+    return out
+
+
+def _place_spans(text):
+    out = _city_state_spans(text)
+    paired = [(s, e) for kind, _v, s, e, _sc in out if kind == "place"]
+    for m in re.finditer(r"\b(?:in|at|near|from|to|of|around|outside|inside"
+                         r"|across|toward|towards|between)\s+", text, re.I):
         prep = text[m.start():m.end()].strip().lower()
         score = 3.0 if prep in ("in", "near", "from", "outside") else 2.0
-        out.append(("place", v, s, e, score))
-        out.extend(_split_place(text, v, s))
-    for v, s, e in _cap_spans(text):
-        low = v.lower()
-        if low in _US_STATES or low.split()[-1] in _US_STATES:
-            out.append(("place", v, s, e, 1.0))
+        # Every name the preposition governs, not just the first: "between
+        # Boston, MA, and Washington, D.C." names two places, and a run that
+        # stops at the first leaves the second to a weaker reader.
+        last_end = 0
+        for v, s, e in _cap_spans(text[m.end():], source_spelling=True):
+            gap = text[m.end() + last_end:m.end() + s]
+            if last_end and not re.fullmatch(
+                    r"[\s,]*(?:and|&)?[\s,]*", gap, re.I):
+                break
+            v = v.strip(" .,;:!?")
+            if not v:
+                continue
+            if any(ps <= m.end() + s
+                   and m.end() + s + len(v) <= pe for ps, pe in paired):
+                continue  # already read as a city/state pair
+            out.append(("place", v, m.end() + s, m.end() + s + len(v), score))
+            out.extend(_split_place(text, v, m.end() + s))
+            last_end = e
+    # A state named on its own is a place too, unless it is the state of a
+    # city/state pair already read above ("Washington" in "Washington, D.C."
+    # is the city, not the state of Washington).
+    for start, end, _spelling in _state_matches(text):
+        if any(s <= start and end <= e for s, e in paired):
+            continue
+        v = text[start:end].rstrip(".")
+        out.append(("place", v, start, start + len(v), 1.0))
+        out.append(("place_state", v, start, start + len(v), 1.5))
     for m in re.finditer(r"\bhere\b", text, re.I):
         out.append(("place", "here", m.start(), m.end(), 2.0))
     return out
 
 
 def _split_place(text, v, s):
-    """City/state pieces of one place span: "Olvey New Hampshire"."""
+    """City/state pieces of one place span: "Boston, MA", "Olvey New Hampshire".
+
+    The state is the longest suffix the place names (a two-word state such as
+    New Hampshire is one state, not a city called New), and the city keeps
+    everything before it - never just the last token of a longer name.
+    """
     out = []
-    words = v.split()
+    words = [(m.group(0), m.start(), m.end())
+             for m in re.finditer(r"[^\W_]+\.?", v)]
     if len(words) < 2:
         return out
-    last = words[-1].lower()
-    if last in _US_STATES or last in _US_STATE_ABBR:
-        city = " ".join(words[:-1])
-        out.append(("place_city", city, s, s + len(city), 2.5))
-        out.append(("place_state", words[-1], s + len(city) + 1,
-                    s + len(v), 2.5))
+    state_start = None
+    for i in range(len(words)):
+        suffix = " ".join(w[0].strip(".").lower() for w in words[i:])
+        if suffix in _US_STATE_PHRASES:
+            state_start = i
+            break
+    if state_start is None:
+        last = words[-1][0]
+        if re.sub(r"[^a-z]", "", last.lower()) in _US_STATE_ABBR:
+            state_start = len(words) - 1
+    if state_start is None or state_start == 0:
+        return out
+    city = v[:words[state_start][1]].strip(" ,")
+    state = v[words[state_start][1]:].strip(" ,.")
+    if city:
+        start = s + v.find(city)
+        out.append(("place_city", city, start, start + len(city), 2.5))
+    if state:
+        start = s + v.find(state, words[state_start][1])
+        out.append(("place_state", state, start, start + len(state), 2.5))
     return out
 
 
@@ -1117,7 +1286,7 @@ def typed_candidates(text):
 #: ("controller", "parent", "monitor"): the sentence still states a value.
 _GENERIC_ACCEPT = {
     "value": ("code", "title", "enum", "kv", "list", "number", "bool"),
-    "number": ("number", "year", "unit"),
+    "number": ("number", "year", "unit", "kv"),
     "boolean": ("bool", "enum"),
     "keyword": ("code", "title", "enum"),
 }
@@ -1128,7 +1297,7 @@ _SEMANTIC_KINDS = frozenset({
     "place", "place_city", "place_state", "temporal", "date", "time",
     "party_num", "money", "year", "rating_num", "rating_den", "condition",
     "temperature", "spatial", "cuisine", "venue", "service",
-    "series", "topic", "hobby", "artist", "playlist", "owner", "unit",
+    "series", "topic", "hobby", "artist", "playlist", "owner",
     "bool", "type", "select",
 })
 
@@ -1177,11 +1346,18 @@ def bind_typed(engine, t, out, text):
     for f, ft in fields:
         base, anchor = ft.split("@", 1)
         pm = prop_meta(f)
+        tags = _field_tags(f, base, anchor, pm)
         # an explicit quotation or a declared enum member is what the
         # sentence said, so it is read before a shape-based guess.
+        lead = ("enum",)
+        if "place" in tags:
+            # a typed place ("Boston, MA") is a better location reading than
+            # a bare identifier the code reader found inside it ("D.C").
+            lead += ("place", "place_city", "place_state")
+        lead += ("code",)
         accept[f] = _dedupe(
-            ("enum", "code")
-            + tuple(_accept_kinds(_field_tags(f, base, anchor, pm)))
+            lead
+            + tuple(_accept_kinds(tags))
             + tuple(_GENERIC_ACCEPT.get(base, ())))
         ntok = set(re.findall(r"[a-z]+", f.lower().replace("_", " ")))
         if ntok & _FROM_WORDS:
@@ -1222,14 +1398,47 @@ def bind_typed(engine, t, out, text):
             # a structured parameter takes the literal/list candidate
             return isinstance(cand.get("value"), (list, dict)) \
                 or base_of.get(field) == "value"
-        return _value_fits_base(cand.get("value"), base_of.get(field), pm)
+        if not _value_fits_base(cand.get("value"), base_of.get(field), pm):
+            return False
+        if field not in required and base_of.get(field) == "number" \
+                and not strong(cand) and not anchor_ok(field, cand):
+            # A bare figure is the easiest argument to invent: it is evidence
+            # for no parameter in particular.  A numeric optional argument is
+            # therefore bound only when the request names it (its anchor or
+            # its own name words) or states it as an enum/quotation.
+            return False
+        return True
+
+    def mentioned(field):
+        """Whether the request names this argument or its anchor."""
+        words = {w for w in re.findall(r"[a-z]+", field.lower())
+                 if len(w) >= 3}
+        words |= {w for w in re.findall(
+            r"[a-z]+", str(anchor_of.get(field) or "").lower()) if len(w) >= 3}
+        return any(re.search(r"\b%s\b" % re.escape(w), text, re.I)
+                   for w in words)
 
     def anchor_ok(field, cand):
         evidence = getattr(engine, "_anchor_evidence", None)
-        if not evidence:
-            return 0.0
-        return evidence(anchor_of.get(field, ""), text,
-                        cand.get("start") or 0, cand.get("end") or 0)
+        got = 0.0
+        if evidence:
+            got = evidence(anchor_of.get(field, ""), text,
+                           cand.get("start") or 0, cand.get("end") or 0)
+        if got:
+            return got
+        if mentioned(field):
+            # the field's own name is the argument's other spelling
+            return 0.5
+        # For a field that names one end of a range, the sentence's order is
+        # evidence: the first stated value is the source, the last the
+        # destination.  It only breaks ties; it never invents a value.
+        ntok = set(re.findall(r"[a-z]+", field.lower()))
+        pos = (cand.get("start") or 0) / max(1, len(text))
+        if ntok & _FROM_WORDS:
+            return 0.4 * (1.0 - pos)
+        if ntok & _TO_WORDS:
+            return 0.4 * pos
+        return 0.0
 
     def strong(cand):
         """Evidence strong enough to correct an earlier guess.
@@ -1262,9 +1471,18 @@ def bind_typed(engine, t, out, text):
         return any(c.get("value") == value and strong(c) for c in cands
                    if c.get("kind") != "kv")
 
+    def bound_value(field, value):
+        """The value as the parameter's base type: "10cm" is 10 for an int."""
+        if base_of.get(field) == "number":
+            num = numeric_value(value)
+            if num is not None:
+                return num
+        return value
+
     for field, cand in (decisions.get("bindings") or {}).items():
+        value = bound_value(field, cand.get("value"))
         if field not in out:
-            out[field] = cand.get("value")
+            out[field] = value
         elif strong(cand) and not already_strong(field, out.get(field)) \
                 and not (str(prop_meta(field).get("type") or "").lower()
                          in ("array", "list", "tuple", "object", "dict")
@@ -1276,9 +1494,9 @@ def bind_typed(engine, t, out, text):
             # never flipped.
             out.setdefault("_bind_overrides", []).append({
                 "field": field, "from": out.get(field),
-                "to": cand.get("value"), "kind": cand.get("kind"),
+                "to": value, "kind": cand.get("kind"),
                 "score": cand.get("score")})
-            out[field] = cand.get("value")
+            out[field] = value
     abstained = decisions.get("abstained") or []
     if abstained:
         out.setdefault("_bind_abstained", []).extend(abstained)
