@@ -21,7 +21,6 @@ model/pointer_copy_gen_head.py  # reviewed: pointer-copy decoder, copy gate, num
 # Legacy files above the 1000-line cap; modularization backlog (2026-12-23).
 core_py/call_plan.py   # modularization backlog: 1689 lines
 core_py/code_index.py   # modularization backlog: 1616 lines
-core_py/extraction_parts/engine.py   # modularization backlog: 1229 lines
 core_py/handle_core.py   # modularization backlog: 1202 lines
 core_py/handle_gates.py   # modularization backlog: 1210 lines
 core_py/memory_imprint.py   # modularization backlog: 1523 lines
@@ -44,7 +43,6 @@ organ/decoder_rs_runtime.py   # modularization backlog: 1153 lines
 organ/latent_context.py   # modularization backlog: 1156 lines
 organ/non_generative_pipeline.py   # modularization backlog: 1800 lines
 organ/value_completion.py   # modularization backlog: 1820 lines
-organ/visual_organ.py   # modularization backlog: 3879 lines
 tool_system/bfcl_mt_agent.py   # modularization backlog: 2905 lines
 tool_system/bfcl_official.py   # modularization backlog: 2628 lines
 tool_system/code_review.py   # modularization backlog: 2822 lines
