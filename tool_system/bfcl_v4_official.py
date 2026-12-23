@@ -635,6 +635,10 @@ def _ensure_vector_deps():
             def __init__(self, name, device="cpu"):
                 if "/" not in name:
                     name = "sentence-transformers/" + name
+                import torch
+                # The 6-layer MiniLM runs on short strings; the default
+                # intra-op pool costs more in synchronization than it saves.
+                torch.set_num_threads(1)
                 self.tokenizer = AutoTokenizer.from_pretrained(name)
                 self.model = AutoModel.from_pretrained(name)
                 self.model.eval()
