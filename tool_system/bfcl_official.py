@@ -983,6 +983,10 @@ def _argument_head_on():
     )
 
 
+def _argument_head_all():
+    return os.environ.get("BFCL_ARG_HEAD_MODE", "").strip().lower() == "all"
+
+
 def _fill_missing_with_argument_head(query, raw_calls, specs):
     """Copy-supervised argument fallback for unresolved required fields.
 
@@ -1006,8 +1010,9 @@ def _fill_missing_with_argument_head(query, raw_calls, specs):
                 params = spec.get("parameters") or {}
                 props = params.get("properties") or {}
                 required = params.get("required") or []
-                for field in required:
-                    if field in args:
+                fields = list(props) if _argument_head_all() else list(required)
+                for field in fields:
+                    if field in args and not _argument_head_all():
                         continue
                     got = head.best(
                         query, field, props.get(field) or {}, candidates, True
