@@ -150,6 +150,8 @@ def run_conversation(index, conv, qas, work, timeout=None):
                 row["status"] = result.get("status") if isinstance(result, dict) else None
                 row["reason"] = result.get("reason") if isinstance(result, dict) else None
                 row["tool"] = result.get("tool") if isinstance(result, dict) else None
+                row["fused_answer"] = (result.get("fused_answer")
+                                       if isinstance(result, dict) else None)
                 row["pred"] = L.extract_pred(result)
                 row["refusal"] = int(L.is_refusal(row["pred"]))
                 gold = qa.get("answer")
