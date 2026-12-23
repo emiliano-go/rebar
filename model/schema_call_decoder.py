@@ -14,7 +14,10 @@ from pathlib import Path
 from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CKPT = Path("/data/agent-work/tmp/schema_call_head.pt")
+DEFAULT_CKPT = Path(os.environ.get(
+    "REBAR_SCHEMA_CALL_CKPT",
+    str(ROOT / "models" / "schema_call_decoder" / "schema_call_head.pt"),
+))
 DEFAULT_CACHE = ROOT / ".cache" / "modernbert-base"
 DEFAULT_ENCODER_CKPT = ROOT / "models" / "modernbert_4head" / "modernbert_4head.pt"
 

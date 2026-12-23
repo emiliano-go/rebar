@@ -848,12 +848,18 @@ class FunctionPlanner:
 
     def __init__(
         self,
-        ckpt: str | Path = "/data/agent-work/tmp/function_planner_gpu2.pt",
+        ckpt: str | Path | None = None,
         device: str | None = None,
         max_length: int = 512,
         call_threshold: float = 0.5,
         presence_threshold: float = 0.5,
     ) -> None:
+        if ckpt is None:
+            ckpt = os.environ.get(
+                "REBAR_FUNCTION_PLANNER_CKPT",
+                str(Path(__file__).resolve().parents[1] / "models"
+                    / "function_planner" / "function_planner.pt"),
+            )
         self.ckpt = str(ckpt)
         self.device = device
         self.max_length = int(max_length)

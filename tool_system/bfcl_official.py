@@ -1474,7 +1474,8 @@ def _function_planner():
         from model.function_planner import FunctionPlanner
         ckpt = os.environ.get(
             "REBAR_FUNCTION_PLANNER_CKPT",
-            "/data/agent-work/tmp/function_planner_gpu2.pt")
+            os.path.join(os.path.dirname(HERE), "models",
+                         "function_planner", "function_planner.pt"))
         _FUNCTION_PLANNER = FunctionPlanner(
             ckpt,
             device=os.environ.get("REBAR_FUNCTION_PLANNER_DEVICE") or None,
@@ -1510,7 +1511,9 @@ def _schema_call_decoder():
     if _SCHEMA_CALL_DECODER is None:
         from model.schema_call_decoder import SchemaCallDecoder
         ckpt = os.environ.get(
-            "REBAR_SCHEMA_CALL_CKPT", "/data/agent-work/tmp/schema_call_head.pt")
+            "REBAR_SCHEMA_CALL_CKPT",
+            os.path.join(os.path.dirname(HERE), "models",
+                         "schema_call_decoder", "schema_call_head.pt"))
         _SCHEMA_CALL_DECODER = SchemaCallDecoder(ckpt)
     return _SCHEMA_CALL_DECODER
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import random
 import sys
 import time
@@ -27,7 +28,10 @@ from training.train_schema_call_decoder import (
 
 CACHE_DIR = ROOT / ".cache" / "modernbert-base"
 BASE_HEAD = ROOT / "models" / "pointer_copy_gen_head" / "pointer_copy_head_v2.pt"
-CQ_ENCODER = Path("/data/agent-work/tmp/modernbert_4head_cq4.rbcq")
+CQ_ENCODER = Path(os.environ.get(
+    "REBAR_CQ_ENCODER",
+    str(ROOT / "models" / "modernbert_4head" / "modernbert_4head_cq4.rbcq"),
+))
 TOKENIZER = CACHE_DIR / "tokenizer.json"
 SO = ROOT / "decoder-rs" / "target" / "release" / "librebar_decoder.so"
 
@@ -71,8 +75,10 @@ def collate(batch, pad):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", nargs="+", required=True)
-    ap.add_argument("--out", default="/data/agent-work/tmp/schema_call_head_cq.pt")
-    ap.add_argument("--init", default="/data/agent-work/tmp/schema_call_head.pt")
+    ap.add_argument("--out", default=str(
+        ROOT / "models" / "schema_call_decoder" / "schema_call_head_cq.pt"))
+    ap.add_argument("--init", default=str(
+        ROOT / "models" / "schema_call_decoder" / "schema_call_head.pt"))
     ap.add_argument("--encoder", default=str(CQ_ENCODER))
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--batch", type=int, default=8)

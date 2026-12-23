@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -37,13 +38,15 @@ def _specs(functions):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/agent-work/tmp/schema_call_head.pt")
+    ap.add_argument("--ckpt", default=os.environ.get(
+        "REBAR_SCHEMA_CALL_CKPT",
+        str(ROOT / "models" / "schema_call_decoder" / "schema_call_head.pt")))
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--savant-data", nargs="*", default=[])
     ap.add_argument("--savant-limit", type=int, default=100)
-    ap.add_argument("--bfcl-dir", default="/data/bfcl_v3")
+    ap.add_argument("--bfcl-dir", default=os.environ.get("BFCL_V3_DIR", ""))
     ap.add_argument("--v4-dir",
-                    default="/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data")
+                    default=os.environ.get("BFCL_V4_DATA", ""))
     ap.add_argument("--bfcl-splits", nargs="*", default=[])
     ap.add_argument("--bfcl-limit", type=int, default=50)
     ap.add_argument("--max-new-tokens", type=int, default=160)

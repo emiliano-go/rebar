@@ -10,6 +10,7 @@ planner, and grades against the accepted-answer files.
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 from pathlib import Path
@@ -98,9 +99,9 @@ def run_split(head, encoder, tokenizer, rows, device, batch_size, use_amp,
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
-    ap.add_argument("--bfcl-dir", default="/data/bfcl_v3")
+    ap.add_argument("--bfcl-dir", default=os.environ.get("BFCL_V3_DIR", ""))
     ap.add_argument("--v4-dir",
-                    default="/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data")
+                    default=os.environ.get("BFCL_V4_DATA", ""))
     ap.add_argument("--splits", nargs="+", default=["simple"])
     ap.add_argument("--limit", type=int, default=50)
     ap.add_argument("--batch", type=int, default=4)
