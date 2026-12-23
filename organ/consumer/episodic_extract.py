@@ -198,17 +198,26 @@ def _plausible(value, qtype, q="", terms=None):
         return False
     if _META_VALUE.match(v):
         return False
-    words = [w for w in re.findall(r"[a-z0-9]+", v.lower())
-             if w not in _STOP]
-    if not words or not any(len(w) > 1 or w.isdigit() for w in words):
-        return False
-    if terms:
-        stems = {token_stem(w) for w in words}
-        if stems and stems <= set(terms):
-            return False
     want = _want(q) if q else ""
-    if want in _STRICT_WANTS and not _fits(v, want):
+    # A value of the kind the question asked for is an answer even when it is
+    # built from words the stopword list removes: "yesterday" and "next month"
+    # are dates, and the content-word test below would empty them to nothing
+    # and let a lower-ranked sentence with a wrong-but-wordy date win.
+    typed = want in _STRICT_WANTS and _fits(v, want)
+    if want in _STRICT_WANTS and not typed:
         return False
+    # A date can be built only from words the stoplist removes ("yesterday",
+    # "next month"). Other kinds have no such excuse: an all-stopword count or
+    # name is chrome, so only the date keeps the exemption.
+    if not (typed and want == "date"):
+        words = [w for w in re.findall(r"[a-z0-9]+", v.lower())
+                 if w not in _STOP]
+        if not words or not any(len(w) > 1 or w.isdigit() for w in words):
+            return False
+        if terms:
+            stems = {token_stem(w) for w in words}
+            if stems and stems <= set(terms):
+                return False
     return True
 
 def _ranked_sentences(turns, q, qtype, terms):
@@ -259,6 +268,40 @@ def _ranked_sentences(turns, q, qtype, terms):
         scored.append((sc, window, t))
     scored.sort(key=lambda x: -x[0])
     return scored, target
+
+
+_MONTH_NAMES = ("January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November",
+                "December")
+
+
+def _absolute_date(value, window, turn):
+    """Resolve a relative date answer against the dated turn it came from.
+
+    A transcript dates every turn, so "yesterday" in a turn is a fact about a
+    calendar day, not a floating word: the reader that repeats it leaves the
+    person to guess which day the conversation happened. ``_mention_date``
+    already reads the archive's date vocabulary against an anchor, so the
+    answer is rendered in the long form ("7 May 2023") when it resolves and
+    left exactly as read when it does not.
+    """
+    raw = str(value or "").strip()
+    if not raw:
+        return value
+    stamp = (turn or {}).get("date")
+    try:
+        if isinstance(stamp, (tuple, list)) and len(stamp) == 3:
+            anchor = tuple(int(x) for x in stamp)
+        else:
+            anchor = tuple(int(x) for x in str(stamp or "")[:10].split("-"))
+        if len(anchor) != 3:
+            return value
+    except ValueError:
+        return value
+    got = _mention_date(window, anchor)
+    if not got:
+        return value
+    return "%d %s %d" % (got[2], _MONTH_NAMES[got[1] - 1], got[0])
 
 _MONEY_RX = re.compile(r"\$\s?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s*(?:dollars|USD|euros?|EUR)\b", re.I)
 
@@ -794,4 +837,3 @@ def _enumeration(sent, q):
     if body.count(",") < 2:
         return None
     return body
-
