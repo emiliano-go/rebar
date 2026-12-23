@@ -7,6 +7,7 @@ allocation, spec derivation, value memory, call repetition, the policy
 chunker and result summaries.
 """
 import os
+import random
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -142,3 +143,23 @@ def test_identifier_binds_to_the_entity_named_beside_it():
                                   "order #W2378156 please")
     assert args == {"order_id": "#W2378156"}
     assert missing == ["product_id"]
+
+
+def test_synth_rows_are_schema_valid_and_schema_only():
+    from synth_data import generate_row
+
+    fns = [_fn("cancel_reservation", "Cancel the whole reservation.",
+               {"reservation_id": {"type": "string"}}, ["reservation_id"]),
+           _fn("get_user_details", "Get the details of a user.",
+               {"user_id": {"type": "string"}}, ["user_id"])]
+    rng = random.Random(0)
+    rows = [generate_row(fns, rng) for _ in range(5)]
+    for row in rows:
+        assert row["query"]
+        name, args = next(iter(row["calls"][0].items()))
+        fn = next(f for f in fns if f["name"] == name)
+        props = fn["parameters"]["properties"]
+        assert set(args) <= set(props), (name, args)
+        # the sentence states every value it asks the planner to point at
+        for value in args.values():
+            assert str(value) in row["query"], (value, row["query"])
