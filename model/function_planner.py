@@ -34,6 +34,7 @@ import json
 import math
 import os
 import re
+import string
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Sequence
@@ -52,9 +53,12 @@ TYPE_FAMILIES = (
 _TYPE_INDEX = {name: i for i, name in enumerate(TYPE_FAMILIES)}
 
 #: Closed literal vocabulary of the generative value decoder.  Anything a
-#: canonical value needs beyond a query copy must be one of these.
-VALUE_LITERALS = tuple("0123456789-_.:/ ,[]{}") + (
-    '"', "'", "true", "false", "null", "%", "+", "@", "(", ")")
+#: canonical value needs beyond a query copy must be one of these.  Every
+#: printable ASCII punctuation mark is included so JSON containers, paths and
+#: escaped strings are not blocked by a missing bracket.
+VALUE_LITERALS = tuple("0123456789") + tuple(
+    dict.fromkeys(string.punctuation)) + (
+    " ", "\t", "true", "false", "null")
 _STRING_TYPES = {"str", "string", "text", "char", "character", "enum", "keyword"}
 _NUMBER_TYPES = {"number", "float", "double", "decimal", "int", "integer",
                  "long", "short", "byte", "bigint", "uint", "usize", "isize",
@@ -296,6 +300,16 @@ def encode_planner_example(
             "tools": tools,
             "param_names": [[e[0] for e in entries]
                             for entries in entries_by_tool],
+            # The completion heads read these at runtime as well as in
+            # training: a head whose features are absent from the runtime meta
+            # can never fire, however well it was trained.
+            "param_decls": [[e[1] for e in entries]
+                            for entries in entries_by_tool],
+            "param_enums": [[list(e[1].get("enum") or [])
+                             if isinstance(e[1], dict) else [] for e in entries]
+                            for entries in entries_by_tool],
+            "param_families": [[type_family(e[1]) for e in entries]
+                               for entries in entries_by_tool],
             "query_start": enc["query_start"],
             "query_end": enc["query_end"],
             "query_text": enc["query_text"],
@@ -691,11 +705,26 @@ class FunctionPlannerConfig:
     max_params: int = 10
     max_calls: int = 3
     max_enum_values: int = 8
-    max_spans: int = 4
-    max_actions: int = 12
+    max_spans: int = 8
+    max_actions: int = 16
     value_hidden: int = 256
     value_layers: int = 2
     dropout: float = 0.1
+
+
+def load_head_state(head: nn.Module, state: dict) -> tuple[list[str], list[str], list[str]]:
+    """Load a planner checkpoint, dropping shape-mismatched tensors.
+
+    ``strict=False`` still raises on a size mismatch (an old checkpoint whose
+    action vocabulary was shorter, or a pointer with a different span count).
+    Such a tensor is dropped, reported, and the caller disables that path.
+    """
+    own = head.state_dict()
+    keep = {k: v for k, v in state.items()
+            if k not in own or tuple(own[k].shape) == tuple(v.shape)}
+    dropped = sorted(k for k in state if k not in keep)
+    missing, unexpected = head.load_state_dict(keep, strict=False)
+    return list(missing), list(unexpected), dropped
 
 
 def _masked_mean(x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
@@ -1020,22 +1049,30 @@ def _select_spans(
     query_end: int,
     gate: torch.Tensor | None = None,
     max_len: int = 64,
-) -> list[tuple[int, int]]:
-    """Token spans for each pointer head, skipping overlaps and gated slots."""
-    spans: list[tuple[int, int]] = []
+) -> list[tuple[int, int] | None]:
+    """Token span for each pointer head, indexed by head.
+
+    The result is never compacted or sorted: ``COPY k`` in the action
+    vocabulary means "what head k selected", which is exactly what the
+    training targets taught.  A head that was gated off or overlapped keeps
+    its slot as ``None`` so later copy indices do not shift.  The first head
+    is always allowed: a gate that is still uncertain early in training must
+    not suppress every span.
+    """
+    spans: list[tuple[int, int] | None] = []
+    used: list[tuple[int, int]] = []
     for k in range(start_row.shape[0]):
-        # The first pointer head is always allowed: a gate that is still
-        # uncertain early in training must not suppress every span.
-        if k > 0 and gate is not None and float(gate[k]) < 0.5:
+        if k > 0 and gate is not None and float(gate[k].detach()) < 0.5:
+            spans.append(None)
             continue
         span = _best_span(start_row[k, query_start:query_end],
                           end_row[k, query_start:query_end], max_len=max_len)
-        if span is None:
-            continue
-        if any(not (span[1] < a or span[0] > b) for a, b in spans):
+        if span is None or any(
+                not (span[1] < a or span[0] > b) for a, b in used):
+            spans.append(None)
             continue
         spans.append(span)
-    spans.sort()
+        used.append(span)
     return spans
 
 
@@ -1045,7 +1082,7 @@ def _action_text(actions, span_texts, max_spans: int) -> str | None:
         a = int(a)
         if 1 <= a <= max_spans:
             k = a - 1
-            if k >= len(span_texts):
+            if k >= len(span_texts) or span_texts[k] is None:
                 return None
             out.append(span_texts[k])
         elif 1 + max_spans <= a < 1 + max_spans + len(VALUE_LITERALS):
@@ -1054,7 +1091,12 @@ def _action_text(actions, span_texts, max_spans: int) -> str | None:
 
 
 def _decode_actions_batch(head, p_states, span_texts, max_actions):
-    """Greedy action sequences for N parameter states in parallel."""
+    """Greedy action sequences for N parameter states in parallel.
+
+    ``span_texts[i][k]`` is head k's copied text (or None): copy actions are
+    masked exactly where the pointer produced nothing, so an action can never
+    silently refer to a different span.
+    """
     N = p_states.shape[0]
     if N == 0:
         return []
@@ -1067,13 +1109,16 @@ def _decode_actions_batch(head, p_states, span_texts, max_actions):
     out: list[list[int]] = [[] for _ in range(N)]
     logps: list[list[float]] = [[] for _ in range(N)]
     for step in range(max_actions):
-        logits = head.action_logits(ps, seq)[:, 0, 0, 0, -1]
-        log_probs = torch.log_softmax(logits.float(), dim=-1)
+        logits = head.action_logits(ps, seq)[:, 0, 0, 0, -1].float()
         for i in range(N):
-            for k in range(len(span_texts[i]), K):
-                logits[i, 1 + k] = -1e9
+            for k in range(K):
+                if k >= len(span_texts[i]) or span_texts[i][k] is None:
+                    logits[i, 1 + k] = -1e9
             if step == 0:
                 logits[i, stop] = -1e9
+        # Mask before normalising: a masked action must not contribute
+        # probability mass to the reported sequence confidence.
+        log_probs = torch.log_softmax(logits, dim=-1)
         choice = logits.argmax(-1)
         for i in range(N):
             if bool(done[i]):
@@ -1083,12 +1128,99 @@ def _decode_actions_batch(head, p_states, span_texts, max_actions):
                 done[i] = True
                 continue
             out[i].append(a)
-            logps[i].append(float(log_probs[i, a]))
+            logps[i].append(float(log_probs[i, a].detach()))
         if bool(done.all()):
             break
         seq = torch.cat([seq, choice.view(N, 1, 1, 1, 1)], dim=-1)
-    return [(acts, (sum(lp) / len(lp)) if lp else -float("inf"))
-            for acts, lp in zip(out, logps)]
+    return [
+        (acts, (sum(lp) / len(lp)) if (lp and bool(done[i]))
+         else -float("inf"))
+        for i, (acts, lp) in enumerate(zip(out, logps))
+    ]
+
+
+def _value_matches_type(value: Any, decl: Any) -> bool:
+    """Whether ``value`` has the family the declaration promises."""
+    fam = TYPE_FAMILIES[type_family(decl)]
+    if value is None:
+        return False
+    if fam == "array":
+        return isinstance(value, list)
+    if fam == "object":
+        return isinstance(value, dict)
+    if fam == "boolean":
+        return isinstance(value, bool)
+    if fam in ("number", "integer"):
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if fam == "string":
+        return isinstance(value, str)
+    return True
+
+
+def _assemble_array(texts: Sequence[str], decl: dict, context: str) -> list | None:
+    """Reassemble one array from several copied spans.
+
+    A span may hold the whole list ("1, 2 and 3") or a single item ("2"); try
+    the array declaration first so a full-list span is not reduced to its
+    first item, then the item declaration.
+    """
+    items_decl = decl.get("items") if isinstance(decl.get("items"), dict) else {}
+    vals: list[Any] = []
+    for text in texts:
+        whole = coerce_value(text, decl, context=context)
+        if isinstance(whole, list) and len(whole) > 1:
+            vals.extend(whole)
+            continue
+        item = coerce_value(text, items_decl, context=context)
+        if isinstance(item, list):
+            vals.extend(item)
+        elif item is not None:
+            vals.append(item)
+    return vals or None
+
+
+def _choose_argument_value(
+    action_text: str | None,
+    span_texts: Sequence[str | None],
+    decl: dict,
+    context: str,
+    actions: Sequence[int] | None = None,
+) -> Any:
+    """Pick the value for one parameter from the decoder and pointer paths.
+
+    Order is deliberate: for an array the decoder's own span selection is
+    assembled first (it chose which mentions compose the value); then a
+    grounded action sequence that coerces to the declared type; then a
+    multi-span array from every pointer span; then the first pointer span.
+    An action sequence of the wrong shape can never displace a value the
+    pointer actually copied.
+    """
+    texts = [t for t in span_texts if t]
+    fam = TYPE_FAMILIES[type_family(decl)]
+    if fam == "array" and actions:
+        chosen = [span_texts[a - 1] for a in actions
+                  if 1 <= a <= len(span_texts) and span_texts[a - 1]]
+        if len(chosen) > 1:
+            value = _assemble_array(chosen, decl, context)
+            if value is not None:
+                return value
+    if action_text:
+        value = coerce_value(action_text, decl, context=context)
+        if value is not None and _value_matches_type(value, decl):
+            return value
+    if fam == "array" and len(texts) > 1:
+        value = _assemble_array(texts, decl, context)
+        if value is not None:
+            return value
+    if texts:
+        value = coerce_value(texts[0], decl, context=context)
+        if value is not None:
+            return value
+    if action_text:
+        value = coerce_value(action_text, decl, context=context)
+        if value is not None:
+            return value
+    return None
 
 
 def decode_planner_calls(
@@ -1154,16 +1286,22 @@ def decode_planner_calls(
                         g = gate[b, ti, slot, pi] if gate is not None else None
                     spans = _select_spans(sr, er, query_start, query_end, g,
                                           max_span_tokens)
-                    texts = []
-                    for tok_s, tok_e in spans:
+                    # Head-indexed, with None for a gated/overlapping head:
+                    # the action vocabulary's COPY k refers to head k.
+                    texts: list[str | None] = [None] * len(spans)
+                    for k, span in enumerate(spans):
+                        if span is None:
+                            continue
+                        tok_s, tok_e = span
                         if tok_e < len(offsets):
-                            texts.append(query_text[offsets[tok_s][0]:
-                                                    offsets[tok_e][1]])
+                            texts[k] = query_text[offsets[tok_s][0]:
+                                                  offsets[tok_e][1]]
                     jobs.append({"b": b, "ti": ti, "slot": slot, "pi": pi,
                                  "texts": texts, "decl": decl,
                                  "pname": pname})
 
     action_texts: list[str | None] = [None] * len(jobs)
+    action_seqs: list[list[int] | None] = [None] * len(jobs)
     if head is not None and p_state is not None and jobs:
         ps = torch.stack([p_state[j["b"], j["ti"], j["slot"], j["pi"]]
                           for j in jobs])
@@ -1176,31 +1314,25 @@ def decode_planner_calls(
                 continue
             if mean_logp < action_min_logprob:
                 continue
+            action_seqs[idx] = acts
             action_texts[idx] = _action_text(
                 acts, jobs[idx]["texts"], head.cfg.max_spans)
 
-    for job, atext in zip(jobs, action_texts):
+    for job, atext, aseq in zip(jobs, action_texts, action_seqs):
         b, ti, slot, pi = job["b"], job["ti"], job["slot"], job["pi"]
         decl = job["decl"] if isinstance(job["decl"], dict) else {}
         query_text = meta[b]["query_text"]
-        value = (coerce_value(atext, decl, context=query_text)
-                 if atext else None)
-        if value is None and job["texts"]:
-            value = coerce_value(job["texts"][0], decl, context=query_text)
-        if value is None and TYPE_FAMILIES[type_family(decl)] == "array" \
-                and job["texts"]:
-            items = decl.get("items") if isinstance(decl.get("items"), dict) \
-                else {}
-            vals = [coerce_value(t, items, context=query_text)
-                    for t in job["texts"]]
-            vals = [v for v in vals if v is not None]
-            value = vals or None
+        value = _choose_argument_value(
+            atext, job["texts"], decl, query_text, actions=aseq)
         if value is None and enum_probs is not None:
             enums = (meta[b].get("param_enums") or [])
             if ti < len(enums) and pi < len(enums[ti]) and enums[ti][pi]:
                 probs = enum_probs[b, ti, slot, pi]
                 idx = int(probs.argmax())
-                if idx < len(enums[ti][pi]) and \
+                # The last class means "no enum value": never index the enum
+                # list with it, even when the schema lists more values than
+                # the head has classes.
+                if idx < min(len(enums[ti][pi]), probs.shape[0] - 1) and \
                         float(probs[idx]) >= enum_threshold:
                     value = enums[ti][pi][idx]
         if value is None and bool_prob is not None:
@@ -1300,14 +1432,15 @@ class FunctionPlanner:
             # max_spans, so the dataclass default would enable random heads.
             cfg.max_spans = 1
         self._head = FunctionPlannerHead(cfg).to(dev)
-        missing, _unexpected = self._head.load_state_dict(state, strict=False)
+        missing, _unexpected, dropped = load_head_state(self._head, state)
         # A checkpoint trained before a head must not run it with random
-        # weights.
+        # weights.  A head whose vocabulary changed (the action decoder's
+        # literal set) is dropped rather than loaded at shifted indices.
         self._value_completion = not any(
             k.startswith(("enum_head", "bool_head")) for k in missing)
         self._span_gate = not any(k.startswith("span_gate") for k in missing)
         self._action_decode = not any(
-            k.startswith("action_") for k in missing)
+            k.startswith("action_") for k in list(missing) + dropped)
         self._head.eval()
 
     def generate(self, query: str, specs: Any) -> list[dict]:
