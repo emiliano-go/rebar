@@ -919,14 +919,25 @@ def memory_evidence(question, doc, anchors=20, radius=10, max_chars=16000):
     """
     if not question or not doc:
         return None
+    packed = False
     if isinstance(doc, str):
         # a memory may store its facts as a compact payload; the reader sees
         # the facts, not the serialization
         try:
             from .fact_payload import decode as _decode_payload
+            from .fact_payload import is_payload as _is_payload
         except ImportError:
             from fact_payload import decode as _decode_payload
+            from fact_payload import is_payload as _is_payload
+        packed = _is_payload(doc)
         doc = _decode_payload(doc)
+    if packed and len(str(doc)) > 20000:
+        # A compressed archive expands to a long memory: the evidence budget
+        # that fits one conversation turn cannot cover it, and the windows it
+        # does keep are chosen by the same ranking either way.
+        anchors = max(anchors, 40)
+        radius = max(radius, 20)
+        max_chars = max(max_chars, 64000)
     sentences = _evidence_sentences(str(doc))
     if not sentences:
         return None
