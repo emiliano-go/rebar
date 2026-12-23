@@ -1,0 +1,704 @@
+"""Schema-conditioned function planner: a non-autoregressive call organ.
+
+Why this exists
+---------------
+``SchemaCallDecoder`` (the PointerCopyGenHead / PCG head) generates the whole
+call as text: ``<call> @0(name=value, ...) </call>``.  Exact-match therefore
+requires the head to learn call syntax, quoting/repr, tool indexing *and*
+argument content in one small decoder.  Argument values that are not a literal
+copy of the query span (numbers written as words, booleans, enum spellings,
+dates, defaults, containers) have to come from the factorised vocabulary
+branch, which is the measured bottleneck.
+
+This organ factorises the decision into the three things the task actually
+asks for, each with its own supervised objective:
+
+1. method selection - one multi-label logit per offered tool, conditioned on
+   the query and on that tool's schema tokens;
+2. call multiplicity - an active logit per (tool, call-slot);
+3. argument binding - per (tool, slot, parameter) a presence logit and a
+   start/end pointer over the query tokens, followed by deterministic type
+   coercion.
+
+There is no call syntax to generate and no vocabulary bottleneck for values:
+every argument value is either copied from the query or normalised by rules.
+The encoder stays frozen; only this head is trained.
+
+Only Savant/open schema pairs are training data.  BFCL evaluation files are
+never read here.
+"""
+from __future__ import annotations
+
+import difflib
+import json
+import math
+import re
+from dataclasses import dataclass, field
+from typing import Any, Iterable, Sequence
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+QUERY_PREFIX = "[TASK: CALL] User: "
+TOOL_MARK = "[TOOL @%d] "
+
+#: Parameter type families the head embeds.  Unknown spellings fold to other.
+TYPE_FAMILIES = (
+    "other", "string", "number", "integer", "boolean", "array", "object", "any",
+)
+_TYPE_INDEX = {name: i for i, name in enumerate(TYPE_FAMILIES)}
+_STRING_TYPES = {"str", "string", "text", "char", "character", "enum", "keyword"}
+_NUMBER_TYPES = {"number", "float", "double", "decimal", "int", "integer",
+                 "long", "short", "byte", "bigint", "uint", "usize", "isize",
+                 "i32", "i64", "u32", "u64", "f32", "f64"}
+_BOOL_TYPES = {"bool", "boolean"}
+_ARRAY_TYPES = {"array", "list", "tuple", "set", "arraylist", "sequence"}
+_OBJECT_TYPES = {"object", "dict", "map", "hashmap", "json", "record"}
+
+
+def _family_key(typ: Any) -> str:
+    if isinstance(typ, (list, tuple)):
+        typ = typ[0] if typ else ""
+    return str(typ or "").strip().lower()
+
+
+def type_family(decl: Any) -> int:
+    """Index into :data:`TYPE_FAMILIES` for one JSON-schema declaration."""
+    decl = decl if isinstance(decl, dict) else {}
+    typ = _family_key(decl.get("type"))
+    if typ in _BOOL_TYPES:
+        return _TYPE_INDEX["boolean"]
+    if typ in _NUMBER_TYPES:
+        return _TYPE_INDEX["integer"] if "int" in typ or typ in (
+            "long", "short", "byte", "usize", "isize", "i32", "i64", "u32",
+            "u64") else _TYPE_INDEX["number"]
+    if typ in _ARRAY_TYPES:
+        return _TYPE_INDEX["array"]
+    if typ in _OBJECT_TYPES:
+        return _TYPE_INDEX["object"]
+    if typ in _STRING_TYPES:
+        return _TYPE_INDEX["string"]
+    if typ:
+        return _TYPE_INDEX["other"]
+    return _TYPE_INDEX["any"]
+
+
+def _short(value: Any, limit: int = 24) -> str:
+    text = str(value).replace("\n", " ")
+    return text if len(text) <= limit else text[:limit - 1] + "~"
+
+
+def param_decl_text(name: str, decl: Any, required: bool) -> str:
+    """Compact one parameter declaration for the encoder prompt."""
+    decl = decl if isinstance(decl, dict) else {}
+    typ = decl.get("type") or "any"
+    if isinstance(typ, (list, tuple)):
+        typ = "|".join(str(t) for t in typ)
+    tag = "%s:%s%s" % (name, typ, "*" if required else "")
+    enum = decl.get("enum")
+    if isinstance(enum, list) and enum:
+        tag += "[" + "|".join(_short(x, 16) for x in enum[:6]) + "]"
+    default = decl.get("default")
+    if default is not None and not isinstance(default, (dict, list)):
+        tag += "=" + _short(default, 12)
+    return tag + " "
+
+
+def _tool_desc(fn: dict) -> str:
+    desc = str(fn.get("description") or "").replace("\n", " ")
+    return desc[:110]
+
+
+def _tokenize_with_offsets(tokenizer, text: str) -> tuple[list[int], list[tuple[int, int]]]:
+    enc = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
+    ids = [int(x) for x in enc["input_ids"]]
+    offsets = [(int(a), int(b)) for a, b in enc["offset_mapping"]]
+    if len(offsets) != len(ids):
+        raise ValueError("tokenizer offsets do not align with ids")
+    return ids, offsets
+
+
+def _normalize_tools(tools: Iterable[Any]) -> list[dict]:
+    out = []
+    for fn in tools or []:
+        if isinstance(fn, (tuple, list)) and fn:
+            fn = fn[0]
+        if isinstance(fn, dict) and fn.get("name"):
+            out.append(fn)
+    return out
+
+
+def _params_of(fn: dict) -> tuple[dict, set]:
+    params = fn.get("parameters") or {}
+    if not isinstance(params, dict):
+        params = {}
+    props = params.get("properties") or {}
+    if not isinstance(props, dict):
+        props = {}
+    required = set(params.get("required") or [])
+    return props, required
+
+
+def encode_planner_source(
+    tokenizer,
+    query: str,
+    tools: Iterable[Any],
+    max_length: int = 512,
+    max_tools: int = 8,
+    max_params: int = 10,
+) -> dict[str, Any]:
+    """Tokenise ``[CLS] query [SEP] tool0 [SEP] tool1 [SEP] ...``.
+
+    The query is tokenised on its own so the pointer's copy span is exact.
+    Each tool block records the token span of the tool and of every parameter
+    declaration, which is what the pooling heads consume.
+    """
+    tools = _normalize_tools(tools)[:max_tools]
+    query_text = QUERY_PREFIX + (query or "")
+    q_ids, q_off = _tokenize_with_offsets(tokenizer, query_text)
+    cls_id = tokenizer.cls_token_id
+    sep_id = tokenizer.sep_token_id
+
+    # Keep the query intact up to half the window: the pointer can only copy
+    # what is actually present.
+    q_cap = max(8, max_length // 2)
+    q_full_len = len(q_ids)
+    q_ids, q_off = q_ids[:q_cap], q_off[:q_cap]
+
+    n_tools = len(tools)
+    n_special = 1 + 1 + n_tools  # CLS, SEP after query, one SEP per tool
+    budget = max(0, max_length - n_special - len(q_ids))
+    per_tool = max(0, budget // max(1, n_tools)) if n_tools else 0
+
+    # Tokenise every piece first so truncation is a pure length decision.
+    blocks: list[list[tuple[str, int, list[int]]]] = []
+    for i, fn in enumerate(tools):
+        pieces: list[tuple[str, int, list[int]]] = []
+        head = TOOL_MARK % i + str(fn["name"]) + "("
+        pieces.append(("tool", -1, list(tokenizer.encode(head, add_special_tokens=False))))
+        props, required = _params_of(fn)
+        for p, (pname, decl) in enumerate(list(props.items())[:max_params]):
+            text = param_decl_text(pname, decl, pname in required)
+            pieces.append(("param", p, list(tokenizer.encode(text, add_special_tokens=False))))
+        desc = _tool_desc(fn)
+        tail = (") - " + desc) if desc else ")"
+        pieces.append(("tool", -1, list(tokenizer.encode(tail, add_special_tokens=False))))
+        blocks.append(pieces)
+
+    input_ids: list[int] = [cls_id] + q_ids + [sep_id]
+    query_start = 1
+    query_end = 1 + len(q_ids)
+    tool_spans: list[tuple[int, int] | None] = []
+    param_spans: list[list[tuple[int, int] | None]] = []
+    truncated = q_full_len > len(q_ids)
+    for pieces in blocks:
+        start = len(input_ids)
+        spans: list[tuple[int, int] | None] = []
+        used = 0
+        for kind, index, ids in pieces:
+            room = max(0, per_tool - used)
+            keep = ids[:room]
+            if kind == "param":
+                while len(spans) <= index:
+                    spans.append(None)
+                if keep:
+                    spans[index] = (len(input_ids), len(input_ids) + len(keep))
+            input_ids.extend(keep)
+            used += len(keep)
+            if used >= per_tool:
+                break
+        input_ids.append(sep_id)
+        tool_spans.append((start, start + used) if used else None)
+        param_spans.append(spans)
+        if used < sum(len(ids) for _k, _i, ids in pieces):
+            truncated = True
+
+    return {
+        "input_ids": input_ids,
+        "attention_mask": [1] * len(input_ids),
+        "query_start": query_start,
+        "query_end": query_end,
+        "query_text": query_text,
+        "query_offsets": q_off,
+        "tools": tools,
+        "tool_spans": tool_spans,
+        "param_spans": param_spans,
+        "truncated": truncated,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Value location in the query (training targets) and coercion (inference).
+# ---------------------------------------------------------------------------
+
+_WORD_NUMBERS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+    "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+    "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+    "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100,
+    "thousand": 1000,
+}
+_BOOL_WORDS = {
+    "true": True, "yes": True, "y": True, "on": True, "enabled": True,
+    "false": False, "no": False, "n": False, "off": False, "disabled": False,
+}
+
+
+def _number_pattern(value: Any) -> str | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    text = ("%d" % value) if float(value).is_integer() else repr(float(value))
+    if text.startswith("-"):
+        sign, text = r"-\s*", text[1:]
+    else:
+        sign = ""
+    body = r"[\s,]?".join(re.escape(ch) if ch != "." else r"\." for ch in text)
+    return sign + body
+
+
+def _candidate_patterns(value: Any) -> list[str]:
+    """Regexes (case-insensitive) that could mention ``value`` in the query."""
+    if isinstance(value, bool):
+        words = [w for w, v in _BOOL_WORDS.items() if v is value]
+        return [r"\b%s\b" % re.escape(w) for w in words]
+    num = _number_pattern(value)
+    if num is not None:
+        return [num]
+    if isinstance(value, (list, tuple)):
+        out = []
+        items = [str(x) for x in value if str(x).strip()]
+        if len(items) >= 2:
+            # Prefer the whole list region over its first element: a pointer to
+            # "1" alone would coerce to a one-item array.
+            out.append(r"\W*(?:,|and|;)?\W*".join(re.escape(x) for x in items))
+            out.append(re.escape(items[0]) + r".{0,60}?" + re.escape(items[-1]))
+        out.append(re.escape(", ".join(items)))
+        out.append(r"\s*(?:,|and)\s*".join(re.escape(x) for x in items))
+        for x in value:
+            out.extend(_candidate_patterns(x))
+        return [p for p in out if p]
+    if isinstance(value, dict):
+        out = [re.escape(json.dumps(value, sort_keys=True))]
+        for x in value.values():
+            out.extend(_candidate_patterns(x))
+        return [p for p in out if p]
+    text = str(value)
+    out = [re.escape(text)]
+    stripped = text.strip().strip("'\"")
+    if stripped and stripped != text:
+        out.append(re.escape(stripped))
+    words = [w for w in re.split(r"\s+", stripped) if w]
+    if len(words) > 1:
+        out.append(r"\W+".join(re.escape(w) for w in words))
+    return out
+
+
+def locate_value_span(
+    text: str,
+    value: Any,
+    used: set[tuple[int, int]] | None = None,
+) -> tuple[int, int] | None:
+    """Character span of ``value`` inside ``text``, skipping used spans."""
+    if value is None or text is None:
+        return None
+    used = used or set()
+    for pattern in _candidate_patterns(value):
+        try:
+            matches = list(re.finditer(pattern, text, flags=re.IGNORECASE))
+        except re.error:
+            continue
+        for match in matches:
+            span = (match.start(), match.end())
+            if match.end() > match.start() and span not in used:
+                return span
+    return None
+
+
+def char_span_to_tokens(
+    offsets: Sequence[tuple[int, int]],
+    span: tuple[int, int],
+) -> tuple[int, int] | None:
+    """Inclusive token index range covering a character span."""
+    start, end = span
+    first = last = None
+    for i, (a, b) in enumerate(offsets):
+        if b <= start or a >= end:
+            continue
+        first = i if first is None else first
+        last = i
+    if first is None or last is None:
+        return None
+    return first, last
+
+
+def _first_number(text: str) -> float | None:
+    match = re.search(r"-?\d+(?:[.,]\d+)?", text.replace(",", ""))
+    if match:
+        try:
+            return float(match.group(0))
+        except ValueError:
+            return None
+    low = text.lower()
+    total = 0
+    seen = False
+    for word in re.findall(r"[a-z]+", low):
+        if word in _WORD_NUMBERS:
+            total += _WORD_NUMBERS[word]
+            seen = True
+    return float(total) if seen else None
+
+
+def coerce_value(text: str, decl: Any = None) -> Any:
+    """Deterministic normalisation of a copied span to the declared type."""
+    decl = decl if isinstance(decl, dict) else {}
+    raw = (text or "").strip().strip("'\"").strip()
+    raw = raw.strip(" .,;:")
+    if not raw:
+        return None
+    enum = decl.get("enum")
+    if isinstance(enum, list) and enum:
+        low = raw.lower()
+        for item in enum:
+            if str(item).strip().lower() == low:
+                return item
+        for item in enum:
+            if str(item).strip().lower() in low or low in str(item).strip().lower():
+                return item
+        best = max(enum, key=lambda x: difflib.SequenceMatcher(
+            None, str(x).lower(), low).ratio())
+        if difflib.SequenceMatcher(None, str(best).lower(), low).ratio() >= 0.6:
+            return best
+    fam = TYPE_FAMILIES[type_family(decl)]
+    if fam == "boolean":
+        low = raw.lower()
+        for word, val in _BOOL_WORDS.items():
+            if re.search(r"\b%s\b" % re.escape(word), low):
+                return val
+        return True if low in ("1", "true") else False if low in ("0", "false") else None
+    if fam in ("number", "integer"):
+        num = _first_number(raw)
+        if num is None:
+            return None
+        return int(round(num)) if fam == "integer" else num
+    if fam == "array":
+        items = decl.get("items") if isinstance(decl.get("items"), dict) else {}
+        parts = [p for p in re.split(r"\s*(?:,|;|\band\b)\s*", raw) if p]
+        out = [coerce_value(p, items) for p in parts]
+        out = [v for v in out if v is not None]
+        return out or None
+    if fam == "object":
+        try:
+            return json.loads(raw)
+        except Exception:
+            return None
+    return raw
+
+
+def values_equal(got: Any, gold: Any, decl: Any = None) -> bool:
+    """Type-aware equality used by both held-out and BFCL metrics."""
+    if got is None:
+        return gold is None or gold == ""
+    if isinstance(gold, bool):
+        return isinstance(got, bool) and got == gold
+    if isinstance(gold, (int, float)) and not isinstance(gold, bool):
+        try:
+            return abs(float(got) - float(gold)) < 1e-6
+        except (TypeError, ValueError):
+            return False
+    if isinstance(gold, (list, tuple)):
+        if not isinstance(got, (list, tuple)) or len(got) != len(gold):
+            return False
+        return all(values_equal(a, b) for a, b in zip(got, gold))
+    if isinstance(gold, dict):
+        if not isinstance(got, dict) or set(got) != set(gold):
+            return False
+        return all(values_equal(got[k], gold[k]) for k in gold)
+    return str(got).strip().lower() == str(gold).strip().lower()
+
+
+# ---------------------------------------------------------------------------
+# The head.
+# ---------------------------------------------------------------------------
+
+@dataclass
+class FunctionPlannerConfig:
+    enc_dim: int = 768
+    hidden: int = 384
+    param_dim: int = 128
+    span_dim: int = 256
+    max_tools: int = 8
+    max_params: int = 10
+    max_calls: int = 3
+    dropout: float = 0.1
+
+
+def _masked_mean(x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    """Mean of ``x`` [B, S, H] over ``mask`` [B, S] (or [B, T, S])."""
+    if mask.dim() == 2:
+        w = mask.to(x.dtype).unsqueeze(-1)
+        return (x * w).sum(1) / w.sum(1).clamp(min=1.0)
+    w = mask.to(x.dtype)
+    return torch.einsum("bsh,bts->bth", x, w) / w.sum(-1).clamp(min=1.0).unsqueeze(-1)
+
+
+def _masked_max(x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    """Max of ``x`` [B, S, H] over ``mask`` [B, T, S] -> [B, T, H].
+
+    Empty rows are zeroed rather than left at a huge negative sentinel: the
+    sentinel would overflow the following linear layer and poison the loss.
+    """
+    keep = mask.to(torch.bool).unsqueeze(-1)  # [B,T,S,1]
+    scores = x.unsqueeze(1).masked_fill(~keep, -1e4)
+    out = scores.max(dim=2).values
+    return out * keep.any(dim=2).to(out.dtype)
+
+
+class FunctionPlannerHead(nn.Module):
+    """Selection + multiplicity + argument pointer heads over frozen encoder states."""
+
+    def __init__(self, cfg: FunctionPlannerConfig | None = None) -> None:
+        super().__init__()
+        self.cfg = cfg or FunctionPlannerConfig()
+        c = self.cfg
+        self.q_proj = nn.Linear(c.enc_dim, c.hidden)
+        # Mean + max pooling keeps both the gist and the single most
+        # discriminative schema token (often the tool name).
+        self.t_proj = nn.Linear(2 * c.enc_dim, c.hidden)
+        self.tool_mlp = nn.Sequential(
+            nn.Linear(3 * c.hidden, c.hidden), nn.GELU(),
+            nn.Dropout(c.dropout), nn.Linear(c.hidden, 1))
+        self.slot_emb = nn.Embedding(c.max_calls, c.hidden)
+        self.slot_mlp = nn.Sequential(
+            nn.Linear(3 * c.hidden, c.hidden), nn.GELU(),
+            nn.Dropout(c.dropout))
+        self.active_head = nn.Linear(c.hidden, 1, bias=True)
+        self.param_proj = nn.Linear(c.enc_dim, c.param_dim)
+        self.type_emb = nn.Embedding(len(TYPE_FAMILIES), c.param_dim)
+        self.req_emb = nn.Embedding(2, c.param_dim)
+        self.param_to_hidden = nn.Linear(c.param_dim, c.hidden)
+        self.pair_mlp = nn.Sequential(
+            nn.Linear(2 * c.hidden + 3 * c.param_dim, c.hidden), nn.GELU(),
+            nn.Dropout(c.dropout))
+        self.presence_head = nn.Linear(c.hidden, 1, bias=True)
+        self.start_key = nn.Linear(c.enc_dim, c.span_dim)
+        self.end_key = nn.Linear(c.enc_dim, c.span_dim)
+        self.start_query = nn.Linear(c.hidden, c.span_dim)
+        self.end_query = nn.Linear(c.hidden, c.span_dim)
+
+    def forward(
+        self,
+        enc_hidden: torch.Tensor,
+        query_mask: torch.Tensor,
+        tool_mask: torch.Tensor,
+        param_token_mask: torch.Tensor,
+        param_type: torch.Tensor,
+        param_required: torch.Tensor,
+    ) -> dict[str, torch.Tensor]:
+        """Return selection, multiplicity, presence and pointer logits.
+
+        Shapes: ``enc_hidden`` [B,S,H], ``query_mask`` [B,S],
+        ``tool_mask`` [B,T,S], ``param_token_mask`` [B,T,P,S],
+        ``param_type``/``param_required`` [B,T,P].
+        """
+        c = self.cfg
+        q_vec = _masked_mean(enc_hidden, query_mask)
+        th = self.t_proj(torch.cat([
+            _masked_mean(enc_hidden, tool_mask),
+            _masked_max(enc_hidden, tool_mask),
+        ], dim=-1))
+        qh = self.q_proj(q_vec)
+
+        tool_logits = self.tool_mlp(torch.cat(
+            [qh.unsqueeze(1).expand(-1, th.shape[1], -1), th,
+             qh.unsqueeze(1).expand(-1, th.shape[1], -1) * th],
+            dim=-1)).squeeze(-1)
+
+        slot = self.slot_emb.weight.view(1, 1, c.max_calls, c.hidden)
+        slot_in = torch.cat([
+            th.unsqueeze(2).expand(-1, -1, c.max_calls, -1),
+            qh.unsqueeze(1).unsqueeze(1).expand(
+                -1, th.shape[1], c.max_calls, -1),
+            slot.expand(th.shape[0], th.shape[1], -1, -1),
+        ], dim=-1)
+        slot_state = self.slot_mlp(slot_in)  # [B,T,S,Hd]
+        active_logits = self.active_head(slot_state).squeeze(-1)
+
+        # Pool parameter spans directly: [B,T,P,S] x [B,S,H] -> [B,T,P,H].
+        p_mask = param_token_mask
+        p_vec = torch.einsum("bsh,btps->btph", enc_hidden,
+                             p_mask.to(enc_hidden.dtype))
+        p_vec = p_vec / p_mask.to(enc_hidden.dtype).sum(-1,
+                                                        keepdim=True).clamp(min=1.0)
+        ph = self.param_proj(p_vec)  # [B,T,P,Pd]
+        type_e = self.type_emb(param_type.clamp(min=0))
+        req_e = self.req_emb(param_required.clamp(min=0).long())
+
+        slot_e = slot_state.unsqueeze(3).expand(-1, -1, -1, ph.shape[2], -1)
+        ph_e = ph.unsqueeze(2).expand(-1, -1, c.max_calls, -1, -1)
+        type_e = type_e.unsqueeze(2).expand(-1, -1, c.max_calls, -1, -1)
+        req_e = req_e.unsqueeze(2).expand(-1, -1, c.max_calls, -1, -1)
+        pair_in = torch.cat([
+            slot_e, ph_e, slot_e * self.param_to_hidden(ph_e), type_e, req_e,
+        ], dim=-1)
+        p_state = self.pair_mlp(pair_in)
+        presence_logits = self.presence_head(p_state).squeeze(-1)
+
+        q_start = self.start_key(enc_hidden)
+        q_end = self.end_key(enc_hidden)
+        p_start = self.start_query(p_state)
+        p_end = self.end_query(p_state)
+        scale = math.sqrt(c.span_dim)
+        start_logits = torch.einsum("bqd,btspd->btspq", q_start, p_start) / scale
+        end_logits = torch.einsum("bqd,btspd->btspq", q_end, p_end) / scale
+        return {
+            "tool_logits": tool_logits,
+            "active_logits": active_logits,
+            "presence_logits": presence_logits,
+            "start_logits": start_logits,
+            "end_logits": end_logits,
+        }
+
+
+def planner_loss(
+    outputs: dict[str, torch.Tensor],
+    active: torch.Tensor,
+    active_mask: torch.Tensor,
+    presence: torch.Tensor,
+    presence_mask: torch.Tensor,
+    span_start: torch.Tensor,
+    span_end: torch.Tensor,
+    query_mask: torch.Tensor,
+    w_active: float = 1.0,
+    w_presence: float = 1.0,
+    w_span: float = 2.0,
+    w_tool: float = 0.5,
+    w_list: float = 0.5,
+) -> dict[str, torch.Tensor]:
+    """Multi-task loss: BCE for decisions, CE for the two pointers."""
+    def _bce(logits, target, mask):
+        raw = F.binary_cross_entropy_with_logits(
+            logits, target, reduction="none") * mask
+        return raw.sum() / mask.sum().clamp(min=1.0)
+
+    loss_active = _bce(outputs["active_logits"], active, active_mask)
+    loss_tool = _bce(
+        outputs["tool_logits"],
+        ((active * active_mask).sum(-1) > 0).to(active.dtype),
+        active_mask.any(-1).to(active.dtype))
+    # Listwise term: when exactly one tool is called, the offered set is a
+    # softmax competition and a wrong sibling must lose mass, not just fail a
+    # per-tool threshold.
+    tool_present = (active * active_mask).sum(-1) > 0  # [B,T]
+    valid_tool = active_mask.any(-1)  # [B,T]
+    single = tool_present.sum(-1) == 1  # [B]
+    if bool(single.any()):
+        logits = outputs["tool_logits"].masked_fill(~valid_tool, -1e9)
+        target = tool_present.float().argmax(-1)
+        loss_list = F.cross_entropy(logits[single], target[single])
+    else:
+        loss_list = outputs["tool_logits"].new_zeros(())
+    loss_presence = _bce(outputs["presence_logits"], presence, presence_mask)
+    qmask = query_mask.unsqueeze(1).unsqueeze(1).unsqueeze(1)
+    neg = torch.finfo(outputs["start_logits"].dtype).min
+    start = outputs["start_logits"].masked_fill(~qmask, neg)
+    end = outputs["end_logits"].masked_fill(~qmask, neg)
+    qn = start.shape[-1]
+    # A batch with no pointer targets contributes nothing to this branch; use
+    # a plain zero rather than `masked.sum() * 0` (the huge negative mask can
+    # overflow to -inf and make -inf * 0 a NaN forward value).
+    zero = start.new_zeros(())
+    loss_start = (F.cross_entropy(
+        start.reshape(-1, qn), span_start.reshape(-1), ignore_index=-100)
+        if bool((span_start != -100).any()) else zero)
+    loss_end = (F.cross_entropy(
+        end.reshape(-1, qn), span_end.reshape(-1), ignore_index=-100)
+        if bool((span_end != -100).any()) else zero)
+    total = (w_active * loss_active + w_presence * loss_presence
+             + w_span * (loss_start + loss_end) + w_tool * loss_tool
+             + w_list * loss_list)
+    return {
+        "loss": total,
+        "active": loss_active.detach(),
+        "tool": loss_tool.detach(),
+        "list": loss_list.detach(),
+        "presence": loss_presence.detach(),
+        "start": loss_start.detach(),
+        "end": loss_end.detach(),
+    }
+
+
+def _best_span(
+    start_logits: torch.Tensor,
+    end_logits: torch.Tensor,
+    max_len: int = 64,
+    top: int = 5,
+) -> tuple[int, int] | None:
+    n = start_logits.shape[-1]
+    if n == 0:
+        return None
+    s_vals, s_idx = torch.topk(start_logits, k=min(top, n))
+    e_vals, e_idx = torch.topk(end_logits, k=min(top, n))
+    best = None
+    best_score = -float("inf")
+    for si, sv in zip(s_idx.tolist(), s_vals.tolist()):
+        for ei, ev in zip(e_idx.tolist(), e_vals.tolist()):
+            if ei < si or ei - si + 1 > max_len:
+                continue
+            if sv + ev > best_score:
+                best_score = sv + ev
+                best = (si, ei)
+    return best
+
+
+def decode_planner_calls(
+    outputs: dict[str, torch.Tensor],
+    meta: Sequence[dict[str, Any]],
+    call_threshold: float = 0.5,
+    presence_threshold: float = 0.5,
+    max_span_tokens: int = 64,
+) -> list[list[dict[str, Any]]]:
+    """Turn one batch of planner logits into validated call dictionaries."""
+    results: list[list[dict[str, Any]]] = []
+    active = torch.sigmoid(outputs["active_logits"]).cpu()
+    presence = torch.sigmoid(outputs["presence_logits"]).cpu()
+    start = outputs["start_logits"].detach().float().cpu()
+    end = outputs["end_logits"].detach().float().cpu()
+    for b, m in enumerate(meta):
+        tools = m["tools"]
+        query_start = int(m["query_start"])
+        query_end = int(m["query_end"])
+        offsets = m["query_offsets"]
+        query_text = m["query_text"]
+        calls: list[dict[str, Any]] = []
+        param_names = m.get("param_names") or []
+        for ti, fn in enumerate(tools):
+            props, required = _params_of(fn)
+            pnames = (param_names[ti] if ti < len(param_names)
+                      else list(props)[:start.shape[3]])
+            for slot in range(active.shape[2]):
+                if float(active[b, ti, slot]) < call_threshold:
+                    break
+                args: dict[str, Any] = {}
+                for pi, pname in enumerate(pnames):
+                    if float(presence[b, ti, slot, pi]) < presence_threshold:
+                        continue
+                    s = start[b, ti, slot, pi, query_start:query_end]
+                    e = end[b, ti, slot, pi, query_start:query_end]
+                    span = _best_span(s, e, max_len=max_span_tokens)
+                    if span is None:
+                        continue
+                    tok_s, tok_e = span
+                    if tok_e >= len(offsets):
+                        continue
+                    char_s = offsets[tok_s][0]
+                    char_e = offsets[tok_e][1]
+                    value = coerce_value(query_text[char_s:char_e], props[pname])
+                    if value is not None:
+                        args[pname] = value
+                if args or float(active[b, ti, slot]) >= 0.9:
+                    calls.append({str(fn["name"]): args})
+        results.append(calls)
+    return results
