@@ -15,6 +15,7 @@ checkpoint or the real checkout.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -544,6 +545,141 @@ def test_rebar_http_worker():
 
 
 # --------------------------------------------------------------------------
+# research mode: lanes, evidence aggregation, multi-round worker
+# --------------------------------------------------------------------------
+def _lane_query(prompt):
+    return prompt.split("Question for this lane:", 1)[1].splitlines()[0].strip()
+
+
+def _research_reply(prompt, body):
+    query = _lane_query(prompt)
+    round_no = int(re.search(r"Round (\d+) of", prompt).group(1))
+    if round_no > 1:
+        return {"claims": [], "sources": [],
+                "notes": {"done": "no new claims this round"}}
+    return {
+        "claims": [
+            {"text": "shared finding across lanes",
+             "citations": [{"source": "https://example.org/shared",
+                            "quote": "shared"}]},
+            {"text": "lane finding for " + query,
+             "citations": [{"source": "https://example.org/"
+                                     + query.replace(" ", "-"),
+                            "quote": query}]},
+        ],
+        "sources": [{"url": "https://example.org/shared",
+                     "title": "shared"}],
+        "notes": {"lane": query},
+    }
+
+
+def test_research_end_to_end():
+    key = "REBAR_SUBAGENT_RESEARCH_KEY"
+    os.environ[key] = "research-secret"
+    fake = FakeRebar(_research_reply)
+    try:
+        _base, repo, root = sandbox("subagent-research-")
+        worker = rs.rebar_worker(fake.endpoint, api_key_env=key,
+                                 mode="research", rounds=2, timeout_s=60)
+        out = rs.research("Compare alpha and beta", repo,
+                          lanes=["alpha", "beta"], worker=worker,
+                          output_dir="research/out", root=root,
+                          limits={"max_crates": 2, "max_concurrency": 2,
+                                  "max_seconds": 120})
+        check("research returns a verified pack", out["ok"] is True, out)
+        evidence = out["evidence"]
+        check("a claim repeated in two lanes is one claim",
+              len(evidence["claims"]) == 3, evidence["claims"])
+        shared = [claim for claim in evidence["claims"]
+                  if "shared" in claim["text"]]
+        check("the shared claim carries both lanes",
+              shared and set(shared[0]["lanes"])
+              == {"lane-01-alpha", "lane-02-beta"}, shared)
+        check("sources are deduped", len(evidence["sources"]) == 3,
+              evidence["sources"])
+        check("every lane produced evidence",
+              all(lane["state"] == "evidence"
+                  for lane in evidence["lanes"]), evidence["lanes"])
+        check("no lane is a gap", evidence["gaps"] == [], evidence["gaps"])
+        check("the research worker ran two rounds per lane",
+              len(fake.requests) == 4, len(fake.requests))
+        check("round two is told what was already collected",
+              any("Already collected" in row["prompt"]
+                  for row in fake.requests))
+        check("the evidence file reaches the integration worktree",
+              os.path.exists(os.path.join(
+                  out["merged"]["worktree"],
+                  "research/out/lane-01-alpha/evidence.json")))
+        check("the pack is written next to the run",
+              os.path.exists(out["pack_path"]))
+        check("the router is consulted and the lanes override it",
+              out["assessment"]["decision"] == "research_lanes"
+              and out["assessment_overridden"] is True, out["assessment"])
+        check("the source checkout is untouched",
+              not sh("git", "-C", repo, "status", "--porcelain").strip())
+    finally:
+        fake.close()
+        os.environ.pop(key, None)
+
+
+def test_research_evidence_veto():
+    _base, repo, root = sandbox("subagent-research-veto-")
+    worker = rs.command_worker(py(
+        "import json, os;"
+        "task=json.load(open(os.environ['CRATE_TASK']));"
+        "lease=task['allowed_paths'][0];"
+        "os.makedirs(lease, exist_ok=True);"
+        "open(os.path.join(lease,'evidence.json'),'w').write("
+        "json.dumps({'claims':[{'text':''}]}))"), timeout_s=30)
+    out = rs.research("what is x", repo, lanes=["alpha"], worker=worker,
+                      output_dir="research/out", root=root,
+                      limits={"max_crates": 1, "max_seconds": 120})
+    check("malformed evidence is a veto", out["ok"] is False, out)
+    check("the pack records the missing lane as a gap",
+          bool(out["evidence"]["gaps"]), out["evidence"])
+    run_dir = out["dir"]
+    crate_id = read_json(os.path.join(run_dir, "run.json"))["crates"][0]
+    gate = read_json(os.path.join(run_dir, "crates", crate_id, "gate.json"))
+    check("the evidence check names the malformed claim",
+          "claims[0].text" in json.dumps(gate["checks"]["commands"]),
+          gate["checks"]["commands"])
+
+
+def test_router():
+    comparison = rs.assess("Compare SQLite and PostgreSQL for analytics")
+    check("a comparison routes to research lanes",
+          comparison["decision"] == "research_lanes", comparison)
+    check("small talk needs no subagents",
+          rs.assess("hi")["decision"] == "no_subagents")
+    multi = rs.assess("Update docs and changelog",
+                      targets=["docs", "CHANGELOG.md"])
+    check("a multi-tree edit routes to parallel subagents",
+          multi["decision"] == "parallel_subagents", multi)
+    check("the assessment is deterministic",
+          comparison["digest"] == rs.assess(
+              "Compare SQLite and PostgreSQL for analytics")["digest"])
+    check("cost is workers, turns and seconds",
+          comparison["cost"]["workers"]
+          == comparison["suggested"]["subtasks"]
+          and comparison["cost"]["turns"]
+          == comparison["cost"]["workers"] * 2
+          and comparison["cost"]["est_usd"] is None,
+          comparison["cost"])
+    check("confidence is a probability",
+          0.0 <= comparison["confidence"] <= 1.0,
+          comparison["confidence"])
+    check("a negative context size is refused",
+          raises(lambda: rs.assess("x", context_chars=-1), ValueError))
+    _base, repo, root = sandbox("subagent-assess-")
+    refused = rs.execute(
+        "Research the state of the art in local-first databases", repo,
+        root=root)
+    check("execute without paths reports the assessment instead of guessing",
+          refused["ok"] is False and refused["stage"] == "assess"
+          and refused["assessment"]["decision"] == "research_lanes", refused)
+
+
+# --------------------------------------------------------------------------
 # the MCP surface
 # --------------------------------------------------------------------------
 def test_mcp_surface():
@@ -555,10 +691,17 @@ def test_mcp_surface():
     schema = tools["rebar_subagents"]["inputSchema"]
     check("the tool schema has the bounded operations",
           set(schema["properties"]["operation"]["enum"])
-          == {"plan", "run", "status", "merge", "cleanup"}, schema)
+          == {"assess", "plan", "run", "research", "status", "merge",
+              "cleanup"}, schema)
     check("the tool schema offers no allow_overlap switch",
           "allow_overlap" not in schema["properties"], schema["properties"])
     _base, repo, root = sandbox("subagent-mcp-")
+    routed = rebar_mcp.call_rebar_subagents({
+        "operation": "assess", "request": "Compare SQLite and PostgreSQL"})
+    check("the MCP surface routes a request",
+          routed["isError"] is False
+          and routed["structuredContent"]["decision"] == "research_lanes",
+          routed)
     out = rebar_mcp.call_rebar_subagents({
         "operation": "plan", "repo": repo, "request": "plan only",
         "targets": ["docs"], "limits": {"max_crates": 1}, "root": root,
@@ -593,6 +736,30 @@ def test_mcp_surface():
     check("an operator can allow an explicit command worker",
           allowed["isError"] is False
           and allowed["structuredContent"]["ok"] is True, allowed)
+    os.environ[rs.ALLOW_COMMAND_ENV] = "1"
+    try:
+        ran = rebar_mcp.call_rebar_subagents({
+            "operation": "research", "question": "mcp research",
+            "repo": repo, "lanes": ["a"], "output_dir": "research/mcp",
+            "root": root,
+            "limits": {"max_crates": 1, "max_seconds": 120},
+            "worker": {"argv": py(
+                "import json, os;"
+                "task=json.load(open(os.environ['CRATE_TASK']));"
+                "lease=task['allowed_paths'][0];"
+                "os.makedirs(lease, exist_ok=True);"
+                "json.dump({'lane':task['provenance']['lane'],"
+                "'claims':[{'text':'mcp finding',"
+                "'citations':[{'source':'https://example.org/mcp',"
+                "'quote':'q'}]}], 'sources':[]},"
+                "open(os.path.join(lease,'evidence.json'),'w'))")}})
+    finally:
+        os.environ.pop(rs.ALLOW_COMMAND_ENV, None)
+    check("the MCP research operation runs a lane and aggregates it",
+          ran["isError"] is False
+          and ran["structuredContent"]["ok"] is True
+          and ran["structuredContent"]["evidence"]["claims"][0]["text"]
+          == "mcp finding", ran.get("structuredContent"))
 
     # One real stdio round trip: the tool is on the wire, not just in a list.
     env = dict(os.environ)
@@ -634,6 +801,9 @@ def main():
         test_integration_rollback()
         test_merge_and_provenance()
         test_rebar_http_worker()
+        test_research_end_to_end()
+        test_research_evidence_veto()
+        test_router()
         test_mcp_surface()
     finally:
         for path in TEMP_DIRS:

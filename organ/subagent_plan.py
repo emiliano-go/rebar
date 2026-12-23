@@ -70,6 +70,15 @@ def _slug(text, limit=24):
     return (out or "task")[:limit].strip("-") or "task"
 
 
+#: Public aliases for the two helpers research_plan shares with this module.
+def slug(text, limit=24):
+    return _slug(text, limit)
+
+
+def path_errors(path, label="path"):
+    return _path_errors(path, label)
+
+
 def _text_path(path):
     """One relative path as the lease matcher sees it: forward slashes."""
     return str(path or "").strip().replace("\\", "/").lstrip("./")
@@ -99,16 +108,23 @@ def lease_prefix(path):
     return text.split("/")[0] if "/" in text else text
 
 
+def _literal_prefix(path):
+    text = _text_path(path)
+    match = re.search(r"[*?\[]", text)
+    return (text[:match.start()] if match else text).rstrip("/")
+
+
 def leases_overlap(left, right):
-    """Conservative overlap: a shared literal prefix means a shared file.
+    """Conservative overlap: one literal prefix contains the other.
 
     The same rule crate_contract uses: two globs under one directory are
     treated as overlapping even when their suffixes are disjoint, because a
     false refusal costs one plan edit while a false allow costs two workers
-    editing one file.
+    editing one file.  Sibling directories under a shared parent do not
+    overlap - ``out/a`` and ``out/b`` are different files - so the comparison
+    is on the whole literal prefix, not the top-level tree.
     """
-    a = lease_prefix(left).rstrip("/")
-    b = lease_prefix(right).rstrip("/")
+    a, b = _literal_prefix(left), _literal_prefix(right)
     if a == b:
         return True
     return a.startswith(b + "/") or b.startswith(a + "/")
