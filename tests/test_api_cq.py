@@ -69,6 +69,49 @@ class TestCqCoreBackend(unittest.TestCase):
         self.assertEqual(tool_ids[-1], HF_MODERNBERT_SEP_ID)
         self.assertGreater(len(tool_ids), 2)
 
+    @unittest.skipUnless(
+        HAS_HF_TOKENIZERS and MODERNBERT_TOK_PATH.exists(),
+        "requires `tokenizers` package and .cache/modernbert-base/tokenizer.json",
+    )
+    def test_hf_encode_pair_reserves_budget_for_hypothesis(self):
+        tok = HfTokenizerAdapter(MODERNBERT_TOK_PATH)
+        premise = "The API server listens on port 8791. " * 200
+        hypothesis = "The server uses port 8791."
+        max_len = 128
+        ids, offsets, ctx_start = tok.encode_pair(
+            premise, hypothesis, max_len=max_len)
+
+        self.assertLessEqual(len(ids), max_len)
+        hyp_ids, hyp_offsets = tok.encode_with_offsets(hypothesis)
+        n_hyp = len(ids) - ctx_start - 1
+        self.assertGreater(n_hyp, 0, "hypothesis was truncated away")
+        self.assertEqual(ids[ctx_start:-1], hyp_ids[:n_hyp])
+        self.assertEqual(offsets[ctx_start:-1], hyp_offsets[:n_hyp])
+        # Hypothesis offsets index the hypothesis, not the premise.
+        for start, end in offsets[ctx_start:-1]:
+            self.assertGreaterEqual(start, 0)
+            self.assertGreater(end, start)
+            self.assertTrue(hypothesis[start:end])
+        # Premise offsets are masked: they index a different text.
+        self.assertTrue(all(o == (-1, -1) for o in offsets[:ctx_start]))
+        self.assertEqual(offsets[-1], (-1, -1))
+
+    @unittest.skipUnless(
+        HAS_HF_TOKENIZERS and MODERNBERT_TOK_PATH.exists(),
+        "requires `tokenizers` package and .cache/modernbert-base/tokenizer.json",
+    )
+    def test_hf_encode_pair_matches_manual_encoding_when_it_fits(self):
+        tok = HfTokenizerAdapter(MODERNBERT_TOK_PATH)
+        text_a = "first short text"
+        text_b = "second short text"
+        ids, offsets, ctx_start = tok.encode_pair(text_a, text_b, max_len=64)
+
+        a_ids, _ = tok.encode_with_offsets(text_a)
+        b_ids, b_offsets = tok.encode_with_offsets(text_b)
+        self.assertEqual(ids, [tok.cls_id, *a_ids, tok.sep_id, *b_ids, tok.sep_id])
+        self.assertEqual(ctx_start, 1 + len(a_ids) + 1)
+        self.assertEqual(offsets[ctx_start:-1], b_offsets)
+
     def test_load_default_cq_backend_env_disable_and_missing(self):
         old = os.environ.get("REBAR_CQ_MODEL")
         try:
@@ -126,6 +169,26 @@ class TestCqCoreBackend(unittest.TestCase):
                 backend.close()
             if old is not None:
                 os.environ["REBAR_CQ_MODEL"] = old
+
+
+class TestHfPairBudget(unittest.TestCase):
+    """Pure budget-split tests; no tokenizer files or model needed."""
+
+    def test_split_pair_budget_keeps_both_sides(self):
+        split = HfTokenizerAdapter._split_pair_budget
+        # Long premise, short hypothesis: hypothesis is fully kept.
+        self.assertEqual(split(1000, 50, 509), (459, 50))
+        # Short premise, long hypothesis: premise is kept, remainder goes to b.
+        self.assertEqual(split(10, 1000, 509), (10, 499))
+        # Both long: balanced split, no token wasted.
+        self.assertEqual(split(1000, 1000, 509), (255, 254))
+        self.assertEqual(sum(split(1000, 1000, 509)), 509)
+        # Empty sides and degenerate budgets.
+        self.assertEqual(split(0, 10, 5), (0, 5))
+        self.assertEqual(split(10, 0, 5), (5, 0))
+        self.assertEqual(split(1, 1, 1), (0, 1))
+        self.assertEqual(split(1, 1, 0), (0, 0))
+        self.assertEqual(split(3, 4, 2), (1, 1))
 
 
 class TestApiCqUnit(unittest.TestCase):

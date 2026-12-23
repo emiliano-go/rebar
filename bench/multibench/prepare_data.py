@@ -73,25 +73,38 @@ def prep_faitheval():
         save(name, {"dataset": cfg, "split": "test", "rows": rows})
 
 
+_FEVER_LABEL_MAP = {"SUPPORTS": "entailment",
+                    "REFUTES": "contradiction",
+                    "NOT ENOUGH INFO": "neutral"}
+
+
+def canonical_fever_row(x):
+    """Map one `pietrolesci/nli_fever` row to the benchmark NLI contract.
+
+    That dataset stores the FEVER *claim* in `premise` and the Wikipedia
+    *evidence* in `hypothesis`. Every other slice here follows
+    premise=evidence, hypothesis=claim, so swap them: feeding the claim as
+    evidence reverses the pair and destroys the verifier's signal.
+    """
+    gold = str(x.get("fever_gold_label"))
+    if gold not in _FEVER_LABEL_MAP:
+        gold = ["entailment", "neutral", "contradiction"][int(x["label"])]
+    return {
+        "id": str(x.get("cid")),
+        "premise": x["hypothesis"],
+        "hypothesis": x["premise"],
+        "label": _FEVER_LABEL_MAP.get(gold, gold),
+    }
+
+
 def prep_fever():
     from datasets import load_dataset
     ds = load_dataset("pietrolesci/nli_fever", split="dev")
-    map_label = {"SUPPORTS": "entailment",
-                 "REFUTES": "contradiction",
-                 "NOT ENOUGH INFO": "neutral"}
     rows = []
     for i, x in enumerate(ds):
         if i >= 1000:
             break
-        gold = str(x.get("fever_gold_label"))
-        if gold not in map_label:
-            gold = ["entailment", "neutral", "contradiction"][int(x["label"])]
-        rows.append({
-            "id": str(x.get("cid")),
-            "premise": x["premise"],
-            "hypothesis": x["hypothesis"],
-            "label": map_label.get(gold, gold),
-        })
+        rows.append(canonical_fever_row(x))
     save("fever_1k.json", {"dataset": "pietrolesci/nli_fever", "split": "dev",
                            "source": "fever/fever", "rows": rows})
 
@@ -135,6 +148,27 @@ def prep_anli():
                          "hypothesis": x["hypothesis"], "label": label})
     save("anli_r3_1k.json", {"dataset": "facebook/anli", "split": "R3 test",
                              "rows": rows})
+
+
+def prep_anli_dev(n_per_round=500):
+    """ANLI R1/R2 dev rows: calibration only, never a reported eval slice.
+
+    R3 test is the reported ANLI slice, so R1/R2 dev is the separate split the
+    NLI prior/abstain guard is fitted on.
+    """
+    rows = []
+    for rnd in ("R1", "R2"):
+        path = os.path.join(DATA, "anli_v1.0", rnd, "dev.jsonl")
+        with open(path, encoding="utf-8") as fh:
+            for i, line in enumerate(fh):
+                if i >= n_per_round:
+                    break
+                x = json.loads(line)
+                label = {"e": "entailment", "n": "neutral", "c": "contradiction"}[x["label"]]
+                rows.append({"id": x["uid"], "round": rnd, "premise": x["context"],
+                             "hypothesis": x["hypothesis"], "label": label})
+    save("anli_dev_1k.json", {"dataset": "facebook/anli",
+                              "split": "R1+R2 dev (calibration only)", "rows": rows})
 
 
 def _drop_golds(answer):

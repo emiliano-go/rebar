@@ -24,6 +24,26 @@ provenance are in `baselines_online.json`; the assembled result is in
   first 1,000 zero-shot images. ImageNet-1k is gated/not local.
 - Pillar 9: unified 100-turn Daily-100 replay plus the model/engine microbench.
 
+## NLI protocol (Pillar 2)
+
+- HaluEval is binary: for each item the `correct` response is non-hallucinated
+  and the `hallucinated` response is hallucinated.
+- `neutral` is **not** hallucination. The independent rule only flags a
+  response when the verifier predicts `contradiction`.
+- The primary HaluEval number is pairwise: both responses of an item are
+  scored and the lower-support one is flagged (a tie flags neither, and scores
+  0.5). For short QA answers, token/entity containment decides before the NLI
+  margin; longer answers use entailment minus contradiction.
+- FEVER: `pietrolesci/nli_fever` stores the claim in `premise` and the
+  Wikipedia evidence in `hypothesis`; `prepare_data.py` swaps them to the NLI
+  contract (premise = evidence, hypothesis = claim).
+- Pair encoding splits the `[CLS] A [SEP] B [SEP]` budget so a long first side
+  cannot truncate the second one away.
+- The OOD prior / abstain guard in `nli_calibration.json` is fitted by
+  `fit_nli_calibration.py` on ANLI R1+R2 dev **only**. It is never fitted on the
+  reported FEVER dev, ANLI R3 test or HaluEval slices; `--calibration none`
+  disables it. Per-item probabilities are written to the `.rows.jsonl` sidecar.
+
 ## Run
 
 The large upstream data is under `/data/agent-work/tmp/multibench-data`; the
