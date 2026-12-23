@@ -393,6 +393,9 @@ def answer(q, L, ctx, depth=False):
     """
     base = canonical_result(_answer(q, L, ctx, depth))
     base = _chain_override(q, ctx, base)
+    # the rules answer, before any optional neural arm may change it: the
+    # calibration gate below decides whether a change is kept
+    _rules = base
     # Multi-view generation (opt-in, REBAR_MULTIVIEW=1): the same evidence
     # package is read by several independent views, their values are pooled
     # and verified, and one is selected under a demand-typed gate.  It is a
@@ -409,7 +412,8 @@ def answer(q, L, ctx, depth=False):
     except Exception:
         pass
     res = _abstain_checked(q, ctx, _event_checked(q, ctx, base))
-    return _pcg_shadow(q, _controlled(q, L, ctx, _realized(q, res)))
+    out = _pcg_shadow(q, _controlled(q, L, ctx, _realized(q, res)))
+    return _neural_gate(_rules, out, ctx)
 
 
 def _chain_override(q, ctx, result):
@@ -543,11 +547,44 @@ def _pcg_shadow(q, result):
         _note("pcg", outcome="ran" if got else "none",
               realized=str(got)[:160] if got else "")
         if got and os.environ.get("REBAR_PCG_APPLY", "0") == "1":
-            return (result[0], got) + tuple(result[2:])
+            # the head's template is not part of the answer: apply its slot
+            return (result[0], _strip_realization(got)) + tuple(result[2:])
         return result
     except Exception as e:
         _note("pcg", outcome="error", error=str(e)[:200])
         return result
+
+
+def _strip_realization(text):
+    try:
+        from .neural_gate import strip_realization
+    except ImportError:
+        from neural_gate import strip_realization
+    return strip_realization(text)
+
+
+def _neural_gate(base, final, ctx=None):
+    """Keep a neural answer change only when the calibration gate supports it.
+
+    The rules answer is the fallback, so a change the gate rejects can only
+    restore what the deterministic path said. With the default ``agree`` mode
+    a change is kept only when it is a surface repair of the same value, or a
+    grounded fill of an abstention - never a semantically different value on
+    the strength of an uncalibrated head.
+    """
+    try:
+        from . import neural_gate as G
+    except ImportError:
+        import neural_gate as G
+    if not G.enabled() or not isinstance(final, tuple) or len(final) < 2 \
+            or not isinstance(base, tuple) or len(base) < 2:
+        return final
+    span = final[2] if len(final) > 2 else (base[2] if len(base) > 2 else None)
+    span_text = str(span[0]) if isinstance(span, tuple) and span else ""
+    keep, why = G.decide(base[1], final[1], span_text=span_text,
+                         base_abstained=(base[0] != "answer"))
+    _note("neural_gate", keep=keep, reason=why)
+    return final if keep else base
 
 
 _RETRY_FILL = re.compile(
