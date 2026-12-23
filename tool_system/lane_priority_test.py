@@ -64,6 +64,12 @@ gate("a pipe is shell-shaped", _shell_shaped("git log | head -5"))
 gate("a file word is shell-shaped", _shell_shaped("delete the notes file"))
 gate("a shell verb is shell-shaped", _shell_shaped("ls -la"))
 gate("a relative path is shell-shaped", _shell_shaped("show ./config"))
+gate("natural-language find is not shell-shaped",
+     not _shell_shaped("Find a nearby restaurant in New York"))
+gate("find with a flag is shell-shaped", _shell_shaped("find -name report.txt"))
+gate("find with a path is shell-shaped", _shell_shaped("find /tmp -name report.txt"))
+gate("find with a relative dir and flag is shell-shaped",
+     _shell_shaped("find src -name report.txt"))
 
 # -- shortlist leader (pure mixin method over a tools map) -------------------
 class _Engine:

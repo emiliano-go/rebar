@@ -82,23 +82,25 @@ _SHELL_META = re.compile(r"[|><;&`]|\$\(|\$\{|\|\|")
 _SHELL_PATH = re.compile(r"(?:^|\s)[~.]{0,2}/[\w.@+-]+|(?:^|\s)\.\.?(?:/|\s|$)|\\")
 _SHELL_LEAD = re.compile(
     r"^\s*(?:please\s+)?(?:sudo\s+)?(?:run\s+)?(?:the\s+)?"
-    r"(?:ls|cat|grep|rg|find|git|cd|pwd|chmod|chown|mkdir|rmdir|rm|mv|cp|"
+    r"(?:ls|cat|grep|rg|git|cd|pwd|chmod|chown|mkdir|rmdir|rm|mv|cp|"
     r"touch|head|tail|wc|sed|awk|bash|sh|zsh|fish|python3?|pip3?|npm|pnpm|"
     r"yarn|cargo|make|docker|kubectl|curl|wget|ssh|scp|tar|zip|unzip|du|df|"
     r"ps|kill|exec|execute)\b", re.I)
 _SHELL_WORDS = re.compile(
     r"\b(?:file|files|folder|folders|directory|directories|dir|workspace|"
     r"repo|repository|disk|path|bash|shell|terminal|command|commands|script|"
-    r"scripts|git|grep|find|ls|cat|head|tail|wc|chmod|mkdir|rm|mv|cp|"
+    r"scripts|git|grep|ls|cat|head|tail|wc|chmod|mkdir|rm|mv|cp|"
     r"delete|remove|wipe|erase|overwrite|truncate|rename|move|copy|lines?|"
     r"bytes?|stdout|stderr|exit\s+code|process|pid|port)\b", re.I)
+_SHELL_FIND = re.compile(
+    r"^\s*(?:please\s+)?(?:sudo\s+)?find(?:\s+-|\s+\S+\s+-)", re.I)
 
 
 def _shell_shaped(text):
     """Whether a turn addresses the shell/filesystem rather than a tool."""
     text = text or ""
     if _SHELL_META.search(text) or _SHELL_PATH.search(text) \
-            or _SHELL_LEAD.match(text):
+            or _SHELL_LEAD.match(text) or _SHELL_FIND.match(text):
         return True
     return bool(_SHELL_WORDS.search(text))
 
