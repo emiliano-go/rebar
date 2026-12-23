@@ -792,7 +792,10 @@ class MultiTurnAgent:
         the parameter types.  A clause whose two best candidates are close
         is left unresolved instead of guessed.
         """
-        toks = stems(clause)
+        # Method names are evidence even when the prose stop list drops the
+        # word (the filesystem method literally named `sort`).  Keep the
+        # content stems and add every raw clause token for name matching.
+        toks = stems(clause) | {_stem(w) for w in _WORD.findall(str(clause or ""))}
         family = _verb_family(clause)
         ev = _literal_evidence(clause)
         wants_action = _ACTION_WORDS & set(words(clause))
