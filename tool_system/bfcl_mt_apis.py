@@ -842,7 +842,7 @@ def plan_travel(agent, method, clause):
                 break
         # resolve cities to codes at plan time on a snapshot: the provider
         # call is an implementation detail, not a step the user asked for
-        codes = _travel_codes(agent, clause)
+        codes = _travel_codes(agent, agent.turn_text or clause)
         if len(codes) == 1:
             # a leg the previous clause just resolved ("from there to LAX")
             prior = agent.facts.get("nearest_airport")
@@ -932,10 +932,22 @@ def plan_travel(agent, method, clause):
                          if re.search(r"\b\d{3,4}\b", nums[-1]) else 123)})
     elif name == "verify_traveler_information":
         nums = re.findall(r"\b\d[\d -]{6,}\d\b|\b[A-Z]\w+\d\w*\b", clause)
-        if len(qs) < 2 or not nums:
+        names = list(qs[:2])
+        if len(names) < 2:
+            m = re.search(r"(?:my name is|i am|name is)\s+"
+                          r"([A-Z][a-z]+)\s+([A-Z][a-z]+)", clause, re.I)
+            if m:
+                names = [m.group(1), m.group(2)]
+        passport = nums[-1] if nums else None
+        if passport is None:
+            m = re.search(r"passport[^']{0,40}'([^']+)'", clause, re.I) \
+                or re.search(r"passport\D{0,30}([A-Z]{1,3}\d[\w-]*)",
+                             clause, re.I)
+            passport = m.group(1) if m else None
+        if len(names) < 2 or not passport:
             return Unresolved(clause, "missing:traveler", method)
-        args.update({"first_name": qs[0], "last_name": qs[1],
-                     "passport_number": nums[-1],
+        args.update({"first_name": names[0], "last_name": names[1],
+                     "passport_number": passport,
                      "date_of_birth": (_date_from_words(clause) or "")})
     elif name == "authenticate_travel":
         inst = agent.instance_for("TravelAPI")
