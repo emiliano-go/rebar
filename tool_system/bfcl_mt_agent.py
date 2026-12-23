@@ -462,7 +462,20 @@ class Env:
         from bfcl_eval.eval_checker.multi_turn_eval import multi_turn_utils
         for class_name in entry["involved_classes"]:
             inst_name = self._instance_name(class_name)
-            self.instances[class_name] = multi_turn_utils.__dict__[inst_name]
+            namespace = multi_turn_utils.__dict__
+            inst = namespace.get(inst_name)
+            if inst is None:
+                # BFCL v3's executor lowercases the class suffix; v4 keeps
+                # the official CamelCase spelling. Accept either without
+                # changing the public _instance_name() contract.
+                inst = namespace.get(
+                    "%s_%s_%s_instance" % (
+                        self.model_name.replace("-", "_").replace(".", "_")
+                        .replace("/", "_"),
+                        self.entry["id"], class_name.lower()))
+            if inst is None:
+                raise KeyError(inst_name)
+            self.instances[class_name] = inst
 
     def _instance_name(self, class_name):
         safe = (self.model_name.replace("-", "_").replace(".", "_")
