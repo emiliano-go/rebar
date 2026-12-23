@@ -38,6 +38,36 @@ import longmemeval_run as L  # noqa: E402
 DATA = os.environ.get("REBAR_MAB_DATA", "/data/agent-work/tmp/datasets/mab")
 SPLITS = ("Accurate_Retrieval", "Conflict_Resolution", "Long_Range_Understanding",
           "Test_Time_Learning")
+# One haystack row is a single string of hundreds of thousands of characters.
+# Written as one document it is one archive SECTION, so retrieval can only
+# rank the whole haystack and hand the reader a giant window: the sentence
+# that answers is a needle inside it. Splitting on line boundaries keeps the
+# same bytes in the archive while giving the section index real granularity.
+CONTEXT_CHUNK = int(os.environ.get("REBAR_MAB_CHUNK") or 12000)
+
+
+def write_context(docs_dir, context):
+    """Write one haystack as line-aligned documents of CONTEXT_CHUNK chars."""
+    if CONTEXT_CHUNK <= 0 or len(context) <= CONTEXT_CHUNK:
+        with open(os.path.join(docs_dir, "context.md"), "w",
+                  encoding="utf-8") as fh:
+            fh.write(context)
+        return 1
+    parts, cur = [], []
+    size = 0
+    for line in context.splitlines(True):
+        if cur and size + len(line) > CONTEXT_CHUNK:
+            parts.append("".join(cur))
+            cur, size = [], 0
+        cur.append(line)
+        size += len(line)
+    if cur:
+        parts.append("".join(cur))
+    for i, part in enumerate(parts):
+        with open(os.path.join(docs_dir, "context_%03d.md" % i), "w",
+                  encoding="utf-8") as fh:
+            fh.write(part)
+    return len(parts)
 
 
 def load_rows(split, limit):
@@ -75,8 +105,7 @@ def run_row(index, row, work, max_questions=0, timeout=900):
     docs_dir = os.path.join(folder, "docs")
     archive = os.path.join(folder, "organ")
     os.makedirs(docs_dir, exist_ok=True)
-    with open(os.path.join(docs_dir, "context.md"), "w", encoding="utf-8") as fh:
-        fh.write(row["context"])
+    n_docs = write_context(docs_dir, row["context"])
     saved = {k: os.environ.get(k) for k in
              ("REBAR_ORGAN_RS_ARCHIVE", "REBAR_DATA_ROOT", "REBAR_BASE_DATE")}
     os.environ["REBAR_ORGAN_RS_ARCHIVE"] = archive
@@ -117,6 +146,7 @@ def run_row(index, row, work, max_questions=0, timeout=900):
             else:
                 os.environ[k] = v
     return {"row": index, "ingest": ingest, "context_chars": len(row["context"]),
+            "context_docs": n_docs,
             "n_questions": len(out), "elapsed_s": round(time.time() - started, 1),
             "rows": out}
 

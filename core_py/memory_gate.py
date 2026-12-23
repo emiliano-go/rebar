@@ -57,6 +57,22 @@ _STORE_READ = re.compile(
     r"^\s*(?:show|list|display|print|open|read)\s+(?:me\s+)?(?:my|our|the)\b",
     re.IGNORECASE)
 
+# A shared conversation is about its participants, and a question names them
+# in the third person ("What did Caroline research?"). A proper name in the
+# grammatical SUBJECT slot - after an auxiliary, or as a possessive - is the
+# third-person form of "I": it asks about a person the archive can hold. A
+# name in an object position ("the capital of France") is the world's
+# business, not the archive's, so it stays a plain routing question.
+_SUBJECT_NAME = re.compile(
+    r"\b(?:did|does|do|has|have|had|is|was|were|would|could|can|will|"
+    r"should|might|must)\s+([A-Z][a-z]+)\b")
+_POSSESSIVE_NAME = re.compile(r"\b([A-Z][a-z]+)'s\b")
+
+
+def _named_subject(text):
+    """True when a proper name fills the subject slot of the turn."""
+    return bool(_SUBJECT_NAME.search(text) or _POSSESSIVE_NAME.search(text))
+
 
 def personal_history(text):
     """True when the turn is a question about the owner's own history.
@@ -68,10 +84,13 @@ def personal_history(text):
     list") is a command to a store, not a question about a life, and is
     deliberately excluded.
     """
-    low = " ".join(str(text or "").lower().split())
-    if not low or not _FIRST_PERSON.search(low):
+    raw = str(text or "")
+    low = " ".join(raw.lower().split())
+    if not low:
         return False
     if _STORE_READ.match(low):
+        return False
+    if not (_FIRST_PERSON.search(low) or _named_subject(raw)):
         return False
     if _question_shape(low) or _AUX_LEAD.match(low) or low.endswith("?"):
         return True
