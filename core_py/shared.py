@@ -536,7 +536,7 @@ WEB_RE = re.compile(
     # "net" is a web word only in the lookup frame ("the net for X"):
     # "net present value" and "net income" are finance, not a search
     r"(?:web|internet|online|net(?=\s+for\b))\s+"
-    r"(?:for\s+|about\s+|on\s+)?(.+?)\s*"
+    r"(?:for\s*:?\s+|about\s*:?\s+|on\s*:?\s+)?(.+?)\s*"
     r"[.?!]*$"
     r"|\b(?:search|check|find|look\s*up)\s+(.+?)\s+"
     r"(?:on\s+the\s+|on\s+|in\s+the\s+)?(?:web|internet|online|net)\b"

@@ -452,6 +452,11 @@ def _rows(data):
     competes with the snippets instead of being dropped."""
     rows = []
     for r in (data or {}).get("results") or []:
+        title = r.get("title") or ""
+        snippet = r.get("content") or ""
+        url = r.get("url") or ""
+        if _is_eval_scaffold(title, snippet, url):
+            continue
         rows.append({"title": r.get("title") or "",
                      "snippet": r.get("content") or "",
                      "url": r.get("url") or ""})
@@ -460,6 +465,26 @@ def _rows(data):
                      "snippet": ib.get("content") or "",
                      "url": ib.get("id") or ib.get("url") or ""})
     return rows
+
+
+_EVAL_FIELD = re.compile(
+    r'"(?:question|answer|file_name|file_path|task_id|ground_truth)"\s*:',
+    re.I)
+_EVAL_INSTRUCTION = re.compile(
+    r"\b(?:the answer should be a single, short string|"
+    r"reliability_reasoning|give the short final answer)\b", re.I)
+
+
+def _is_eval_scaffold(title, snippet, url=""):
+    """Serialized QA/scaffold records are not web evidence for a question.
+
+    Search indexes sometimes surface dataset mirrors and copied eval rows.
+    Their snippets contain the question/answer record itself rather than a
+    source that states the answer, so they would poison the extractive read.
+    This is shape-based, not a host or benchmark allowlist.
+    """
+    text = " ".join(str(x or "") for x in (title, snippet, url))
+    return bool(_EVAL_FIELD.search(text) or _EVAL_INSTRUCTION.search(text))
 
 
 def _hostname(url):

@@ -738,6 +738,16 @@ class HandleCoreMixin:
                 if files:
                     kept = self._docs_receive(files)
                     self._pending_files = kept
+                # A turn that supplies its own passage and question is a
+                # copy task: use the passage as evidence instead of treating
+                # its citations as unresolved referents or searching again.
+                try:
+                    from core_py.context_answer import answer_from_context
+                    _ctx_answer = answer_from_context(text)
+                    if _ctx_answer is not None:
+                        return _ctx_answer
+                except Exception:
+                    pass
                 # a question-shaped turn is remembered so a bare pronoun
                 # can bind to it later: after "who won the world cup in
                 # 2022?", "search the web for it" means the question -

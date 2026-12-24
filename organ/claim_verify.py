@@ -23,8 +23,9 @@ _YESNO = re.compile(
     r"^\s*(?:is|are|was|were|does|do|did|can|could|will|would|has|have|had|"
     r"should|cannot|can't)\s+.+\?*\s*$", re.I)
 _ARITH = re.compile(
-    r"\b(-?\d+)\s*([+\-*/xX])\s*(-?\d+)\s*"
-    r"(?:=|equals?|equal|is|are|makes?|gives?)?\s*(-?\d+)\b", re.I)
+    r"(?<![\w./-])(-?\d+)\s*([+\-*/xX])\s*(-?\d+)\s*"
+    r"(?:=|equals?|equal|is|are|makes?|gives?)\s*(-?\d+)"
+    r"(?![\w./-])", re.I)
 _WORD_OP = {"plus": "+", "minus": "-", "times": "*", "multiplied by": "*",
             "divided by": "/"}
 _NEG = re.compile(
