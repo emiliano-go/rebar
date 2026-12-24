@@ -3,6 +3,7 @@ from core_py.extraction_parts.common import *  # noqa: F401,F403
 from core_py.extraction_parts.number_binding import NumberBinding, _slot_order_rank  # noqa: F401
 from core_py.extraction_parts.common import (_ALIAS_STOP, _ALNUM_RX, _AMOUNT, _FIGURE_RX, _NOT_A_PERSON, _NUMBER_RX, _UNIT_RE, _VALUE_STOP, _VALUE_STOP_START, _WORD_NUM_START, _measure_at, _noun_rx, _number_of, _one_slip, _target_unit, _title_tokens, _unit_factor)  # noqa: F401
 from core_py.extraction_roles import currency_roles
+from core_py.extraction_values import NON_VALUE_WORDS
 
 
 
@@ -602,6 +603,12 @@ class EngineMixin:
             from core_py import schema_bind as _sb
             want = set(_sb.container_props({"parameters": params}))
             if want:
+                # A property declared "any" accepts a scalar: the binder's
+                # span is not more typed than what the grammar already read,
+                # and it used to replace a good scalar with a prose tail.
+                props = params.get("properties") or {}
+                loose = {k for k in want
+                         if str((props.get(k) or {}).get("type")) == "any"}
                 ir = _sb.bind_ir({"name": t.get("name") or tool,
                                   "parameters": params}, text)
                 if ir:
@@ -611,6 +618,9 @@ class EngineMixin:
                         if meta is not None and key not in invalid \
                                 and isinstance(meta, dict) \
                                 and "value" in meta:
+                            if key in loose and not isinstance(
+                                    meta["value"], (list, dict)):
+                                continue
                             out[key] = meta["value"]
                         else:
                             # A container argument is never a scalar: a
@@ -644,7 +654,98 @@ class EngineMixin:
             # turn can ask about instead of an argument invented later.
             bind_missing(self, t, out, text)
             self._clean_string_values(text, out)
+        self._explicit_token_fill(t, text, out)
         self._canonicalize_fields(tool, t, out)
+        self._tidy_values(t, out)
+
+    def _tidy_values(self, t, out):
+        """One clean value per field: no wrapping quotes, declared type kept."""
+        for field, ftype in t["fields"].items():
+            v = out.get(field)
+            if not isinstance(v, str):
+                continue
+            s = v.strip()
+            if len(s) >= 2 and s[0] == s[-1] and s[0] in "'\"":
+                s = s[1:-1].strip()
+            base = ftype.split("@", 1)[0]
+            declared = (((t.get("parameters") or {}).get("properties")
+                         or {}).get(field) or {})
+            dtype = str(declared.get("type") or "").lower()
+            if base == "number" and re.fullmatch(r"[-+]?\d+(?:\.\d+)?", s):
+                num = float(s)
+                out[field] = int(num) if num.is_integer() else num
+                continue
+            if base == "boolean" and s.lower() in (
+                    "true", "false", "yes", "no", "on", "off"):
+                out[field] = s.lower() in ("true", "yes", "on")
+                continue
+            if dtype in ("integer", "number", "float") \
+                    and re.fullmatch(r"[-+]?\d+(?:\.\d+)?", s):
+                num = float(s)
+                out[field] = int(num) if num.is_integer() else num
+                continue
+            if dtype in ("boolean", "bool") and s.lower() in (
+                    "true", "false", "yes", "no", "on", "off"):
+                out[field] = s.lower() in ("true", "yes", "on")
+                continue
+            out[field] = s
+
+    #: A span the sentence marks as a value rather than describing it: quoted,
+    #: dotted, camelCase, or an ALL-CAPS identifier.
+    _EXPLICIT_RX = None
+
+    def _explicit_token_fill(self, t, text, out):
+        """Bind exact-looking spans left over after the anchor grammar."""
+        if not t.get("verbs"):
+            return
+        if self._EXPLICIT_RX is None:
+            type(self)._EXPLICIT_RX = re.compile(
+                r"`([^`]+)`|'([^']+)'|\"([^\"]+)\""
+                r"|\b[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+\b"
+                r"|\b[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+\b"
+                r"|\b(?:[A-Z][a-z0-9]+){2,}[A-Za-z0-9]*\b"
+                r"|\b[A-Z][A-Z0-9_]{2,}\b")
+        vocab = set(re.findall(
+            r"[a-z0-9]+",
+            " ".join([str(t.get("name") or ""),
+                      str(t.get("description") or "")]
+                     + list(t.get("fields") or {})
+                     + [str(v) for v in
+                        (t.get("field_meta") or {}).values()]).lower()))
+        bound = [str(v).lower() for k, v in out.items()
+                 if not k.startswith("_") and v not in (None, "", [], {})]
+        cands = []
+        for m in self._EXPLICIT_RX.finditer(text):
+            v = next((g for g in m.groups() if g is not None),
+                     m.group(0)).strip()
+            if len(v) < 2:
+                continue
+            low = v.lower()
+            if low in vocab:
+                continue
+            if any(low in b for b in bound) or low in cands:
+                continue
+            cands.append(v)
+        for field, ftype in t["fields"].items():
+            if not cands:
+                break
+            base = ftype.split("@", 1)[0]
+            if base not in ("value", "person", "keyword"):
+                continue
+            cur = out.get(field)
+            junk = isinstance(cur, str) and (
+                cur.strip().lower() in _VALUE_STOP_START
+                or cur.strip().lower() in NON_VALUE_WORDS)
+            if cur not in (None, "", [], {}) and not junk:
+                continue
+            anchor = ftype.split("@", 1)[1] if "@" in ftype else field
+            key = anchor.replace("_", "").lower()
+            pick = next((c for c in cands
+                         if key and key in c.replace("_", "").lower()), None)
+            if pick is None:
+                pick = cands[0]
+            cands.remove(pick)
+            out[field] = pick
 
     @staticmethod
     def _clean_string_values(text, out):

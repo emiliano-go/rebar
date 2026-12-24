@@ -477,6 +477,9 @@ class CreateMixin:
         r = self._create_multi(text, tool, t, fields, since)
         if r is not None:
             return r
+        r = self._create_repeated_call(text, tool, t, fields, since)
+        if r is not None:
+            return r
         self._join_persons(t, fields)
         r = self._create_precheck(text, tool, t, fields)
         if r is not None:
@@ -1003,3 +1006,118 @@ class CreateMixin:
         return self._repeated_slots(text, tool, t, fields, since)
     _MULTI_CAP = 32
     _MULTI_CREATE_CAP = 8
+    _REPEATED_CALL_CAP = 4
+
+    def _create_repeated_call(self, text, tool, t, fields, since):
+        """One request that states the same call several times -> calls.
+
+        "factorial of 5, 10 and 15", "BMI for 6 ft / 80 kg, also for 5.6
+        ft / 60 kg" are one function invoked N times.  The splitter finds
+        the partition where every span is a complete argument set; the
+        largest such partition wins because a coarser one drops a value.
+        """
+        if getattr(self, "_multi_depth", 0) or t.get("confirm_create") \
+                or not t.get("verbs"):
+            return None
+        req = [f for f in ((t.get("parameters") or {}).get("required") or [])
+               if f in t["fields"]]
+        if not req:
+            return None
+        # A repeated call repeats scalar arguments; a list/object argument
+        # holds several values in one call, so the container binder owns it.
+        props = (t.get("parameters") or {}).get("properties") or {}
+        if any(str((props.get(f) or {}).get("type") or "").lower()
+               not in ("integer", "number", "float", "boolean", "bool",
+                       "string", "int") for f in req):
+            return None
+        if len(req) == 1 and not t["fields"][req[0]].startswith("number"):
+            return None
+        num_req = [f for f in req if t["fields"][f].startswith("number")]
+        # One call may state several numeric arguments (atmospheric and gauge
+        # pressure, net income/equity/dividends).  Repeated invocations only
+        # start when the sentence carries more numeric values than the schema
+        # has numeric properties, or enough explicit quoted values to fill
+        # every string slot of at least two calls.
+        num_props = sum(
+            1 for meta in props.values()
+            if str((meta or {}).get("type") or "").lower() in (
+                "integer", "number", "float", "double", "int"))
+        num_vals = len(re.findall(r"\d[\d,]*(?:\.\d+)?", text))
+        str_req = [f for f in req
+                   if not t["fields"][f].startswith(("number", "boolean"))
+                   and not str((props.get(f) or {}).get("type") or ""
+                               ).lower().startswith(("array", "list"))]
+        quoted_n = len(re.findall(r"['\"][^'\"]+['\"]", text))
+        if num_vals <= num_props and quoted_n < 2 * max(1, len(str_req)):
+            return None
+        bounds = sorted({m.end() for m in re.finditer(
+            r"(?<!\d),(?!\d)|;|\band\b|\bthen\b|\balso\b|\brespectively\b",
+            text, re.I)})
+        bounds = [b for b in bounds if 0 < b < len(text)]
+        if len(bounds) < 1:
+            return None
+        best = None
+        from itertools import combinations
+        k_max = min(self._REPEATED_CALL_CAP, len(bounds) + 1)
+        for k in range(k_max, 1, -1):
+            for cuts in combinations(bounds, k - 1):
+                spans, start = [], 0
+                for cut in cuts:
+                    spans.append(text[start:cut].strip(" ,;."))
+                    start = cut
+                spans.append(text[start:].strip(" ,;."))
+                if any(not s for s in spans):
+                    continue
+                if any(len(re.findall(r"\d+(?:\.\d+)?", s)) < len(num_req)
+                       for s in spans):
+                    continue
+                reads = [self.extract(s, tool) for s in spans]
+                if any(any(r.get(f) in (None, "", [], {}) for f in req)
+                       for r in reads):
+                    continue
+                bad = False
+                for span, read in zip(spans, reads):
+                    for f in req:
+                        v = read.get(f)
+                        if not isinstance(v, str):
+                            continue
+                        s_low = span.lower()
+                        low = v.lower()
+                        if low not in s_low:
+                            bad = True
+                            break
+                        if '"%s"' % low not in s_low \
+                                and "'%s'" % low not in s_low \
+                                and re.search(r"\b(?:a|an|the|me|my|with|"
+                                              r"for|of|to|and|is|in|on|at)\b",
+                                              v, re.I):
+                            bad = True
+                            break
+                        p0 = s_low.find(low)
+                        for f2 in req:
+                            if f2 == f or not isinstance(read.get(f2), str):
+                                continue
+                            low2 = read[f2].lower()
+                            p1 = s_low.find(low2)
+                            if p0 < p1 + len(low2) and p1 < p0 + len(low):
+                                bad = True
+                                break
+                        if bad:
+                            break
+                    if bad:
+                        break
+                if bad:
+                    continue
+                keys = {json.dumps({f: r.get(f) for f in t["fields"]},
+                                   sort_keys=True, default=str)
+                        for r in reads}
+                if len(keys) < 2:
+                    continue
+                best = (spans, reads)
+                break
+            if best is not None:
+                break
+        if best is None:
+            return None
+        spans, reads = best
+        return self._run_many(spans, reads, tool, t, since)

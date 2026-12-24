@@ -275,6 +275,15 @@ class AnchorMixin:
             first = re.match(r"[A-Za-z]+", lstripped)
             if first and first.group(0).lower() in _VALUE_STOP_START:
                 continue
+            # A naming lead is not the value: "reference named 'USERSPACE1'"
+            # states the argument's value after the word that introduces it.
+            lead = re.match(r"(?:named|called|titled|labelled|labeled|"
+                            r"known as|as)\s+", lstripped, re.I)
+            if lead:
+                off += lead.end()
+                lstripped = text[off:]
+                if not lstripped:
+                    continue
             if lstripped[0] in "'\"`":
                 q = lstripped[0]
                 end = lstripped.find(q, 1)
