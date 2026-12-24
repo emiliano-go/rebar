@@ -1293,9 +1293,6 @@ class MultiTurnAgent:
         """
         if not text or not self._mt_planner_on():
             return None
-        if any(isinstance(item, Unresolved) and item.method is not None
-               for item in self.pending):
-            return None
         try:
             from organ.mt_plan import get_mt_planner, specs_from_catalogue
 
