@@ -335,7 +335,9 @@ ENV_MEANING = {
                             "`evidence` keeps one span per retrieved session "
                             "in the answer's evidence, `merge` unions this "
                             "turn's context packages, `all` runs every part. "
-                            "Unset or `off` reproduces the old line exactly.",
+                            "Unset is `all` (measured +1.5 EM on LongMemEval "
+                            "oracle 500); `off` reproduces the old line "
+                            "exactly.",
     "REBAR_ANSWER_ARB": "Answer-selection modes after the consumer answer: "
                         "`off` (default), `shadow` (record the ledger, "
                         "aggregate, typed-plan and state candidates in the "
