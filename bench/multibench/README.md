@@ -65,6 +65,9 @@ $PY bench/multibench/run_safety.py
 $PY bench/multibench/run_code.py
 REBAR_VISION_MODEL=/home/eclipse/Documents/GitHub/rebar/.cache/vision-encoder \
   $PY bench/multibench/run_vision.py
+REBAR_VISION_MODEL=/home/eclipse/Documents/GitHub/rebar/.cache/vision-encoder \
+  $PY bench/multibench/vision_features.py          # cache frozen features once
+$PY bench/multibench/run_vision_head.py            # train/eval the small heads
 BEIR_DATA=/data/agent-work/tmp/multibench-data \
 BEIR_WORK=/data/agent-work/tmp/mb_beir \
   $PY tool_system/beir_retrieval_run.py --task scifact --task nfcorpus \
