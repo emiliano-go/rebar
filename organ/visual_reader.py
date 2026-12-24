@@ -12,6 +12,7 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from organ.non_generative_pipeline import EvidenceSpan
+from organ.visual_classify import wants_chart_reader
 from organ.visual_core import (
     OcrLine,
     OcrResult,
@@ -357,6 +358,9 @@ def _typed_spans(text: str, answer_type: str,
 def _answer_primary(
     ocr: OcrResult,
     question: str,
+    image: Optional[Any] = None,
+    page_kind: Optional[str] = None,
+    classification: Any = None,
 ) -> Tuple[str, bool, str, List[Dict[str, Any]]]:
     """(answer, abstained, reason, citations) from ranked OCR evidence.
 
@@ -371,16 +375,37 @@ def _answer_primary(
     # A page laid out as a grid is read as one: the answer is the cell where
     # the row the question names meets the column it names, which line-level
     # ranking cannot express.
-    # Chart wording is a strong signal that the page is a plot: numbers are
-    # data labels there, not prose, and the chart reader pairs them with the
-    # legend/category text they sit beside.
-    if (os.environ.get("REBAR_VISION_CHART", "1") not in ("0", "false", "off")
-            and re.search(r"\b(?:graph|chart|line|bar|axis|legend|plotted?|series)\b",
-                          question or "", re.I)):
+    # The page kind is the primary route: a chart page sends every data
+    # question to the chart reader, whether or not the wording names a graph.
+    # Label/yes-no questions stay with the text reader. Callers that do not
+    # supply a page kind keep the chart-reader layout heuristic plus the
+    # explicit chart-term fallback, so an old direct call still works. The
+    # image is passed through so chart geometry can recover values OCR cannot
+    # pair.
+    chart_like = False
+    if os.environ.get("REBAR_VISION_CHART", "1") not in ("0", "false", "off"):
+        if page_kind is not None:
+            chart_like = wants_chart_reader(question, page_kind)
+        if not chart_like and wants_chart_reader(question, "chart"):
+            if re.search(r"\b(?:graph|chart|line|bar|axis|legend|plotted?|series)\b",
+                         question or "", re.I):
+                chart_like = True
+            else:
+                # The chart reader's own layout heuristic still gets its say:
+                # a plot our page classifier called a document (or a caller
+                # that supplied no page kind) must not lose the route the
+                # chart reader would have taken.
+                try:
+                    from organ.visual_chart_geom import looks_like_chart
+
+                    chart_like = looks_like_chart(question, ocr, classification)
+                except Exception:
+                    chart_like = False
+    if chart_like:
         try:
             from organ.visual_chart import answer_chart
 
-            hit = answer_chart(ocr, question)
+            hit = answer_chart(ocr, question, image=image)
             if hit:
                 answer, reason, citations = hit
                 return answer, False, reason, citations
@@ -550,6 +575,9 @@ def _best_clause(text: str, q_toks: Sequence[str], question: str) -> str:
 def _answer_from_ocr_units(
     ocr: OcrResult,
     question: str,
+    image: Optional[Any] = None,
+    page_kind: Optional[str] = None,
+    classification: Any = None,
 ) -> Tuple[str, bool, str, List[Dict[str, Any]]]:
     """Answer from the primary OCR, consulting the alternate pass only on failure.
 
@@ -557,7 +585,8 @@ def _answer_from_ocr_units(
     segmentation may rescue a page the first pass could not ground at all,
     but it never competes with a grounded primary answer.
     """
-    result = _answer_primary(ocr, question)
+    result = _answer_primary(ocr, question, image=image, page_kind=page_kind,
+                             classification=classification)
     if not ocr.alt_lines:
         return result
     # A full-line dump is not a grounded answer either: the page was read but
@@ -573,7 +602,8 @@ def _answer_from_ocr_units(
         words=list(ocr.words) + list(ocr.alt_words),
         word_count=ocr.word_count + sum(ln.word_count for ln in ocr.alt_lines),
         mean_confidence=ocr.mean_confidence)
-    alt = _answer_primary(combined, question)
+    alt = _answer_primary(combined, question, image=image, page_kind=page_kind,
+                          classification=classification)
     if not alt[1]:
         return alt[0], False, "alt_" + alt[2], alt[3]
     return result

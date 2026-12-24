@@ -11,6 +11,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from organ.non_generative_pipeline import NonGenerativePipeline
+from organ.visual_classify import route_visual_intent
 from organ.visual_concepts import describe_spatial_regions, lookup_visual_concepts
 from organ.visual_core import (
     _AMOUNT_LINE_RE,
@@ -68,7 +69,12 @@ def _answer_metadata_question(image, q_low, header, matched_records):
 
 def _answer_classification_question(classification, q_low, header, matched_records):
     # 2. Explicit classification / category question
-    if re.search(r"\b(?:what kind|what type|classify|category|is this a)\b", q_low):
+    if (re.search(r"\b(?:what kind|what type|classify|category|is this a)\b", q_low)
+            # "The value is 40.49, find the category?" asks for the label at
+            # a data mark, not for the image's document class.
+            and not (re.search(r"\d", q_low)
+                     and re.search(r"\b(?:value|find|chart|graph|bar|percent)\b",
+                                   q_low))):
         top3 = ", ".join(f"`{s['label']}` ({s['score']:.0%})" for s in classification.scores[:3])
         cues_str = ", ".join(classification.cues) if classification.cues else "image metadata"
         ans = f"Classified as `{classification.top_label}` ({classification.confidence:.0%}). Top scores: {top3}. Grounded cues: {cues_str}."
@@ -451,11 +457,17 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         except Exception:
             pass
 
+    # Route on the page kind (chart/document/photo) plus the question, not on
+    # question keywords alone: a plot page sends value questions to the chart
+    # reader even when the wording never says "chart"/"line"/"bar".
+    route = route_visual_intent(image, ocr, classification, q)
     # Deterministic reader: rank OCR row windows by IDF-weighted question
     # overlap and return the minimal typed span. It abstains only when no
     # content word of the question occurs in the OCR at all; otherwise the
     # best grounded span is the answer (an empty one scores as nothing).
-    ans, did_abstain, why, cites = _answer_from_ocr_units(ocr, q)
+    ans, did_abstain, why, cites = _answer_from_ocr_units(
+        ocr, q, image=image, page_kind=route["page_kind"],
+        classification=classification)
     if not did_abstain and ans:
         cite_md = "\n".join(f"- `{c['source']}` {c['text']}" for c in cites)
         md = f"{header}\n\n**Grounded answer:** {ans}"
