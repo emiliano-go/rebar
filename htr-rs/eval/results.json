@@ -1,0 +1,207 @@
+{
+  "date": "2026-12-23",
+  "branch": "opt/organ-htr",
+  "model": "Xenova/trocr-small-handwritten (DeiT-small encoder + 6-layer decoder, 61M params)",
+  "runtime": "rebar-htr (Rust, tract-onnx); no Python/torch/onnxruntime in the inference path",
+  "latency_note": "Baseline rows are sequential single-process runs. HTR rows were measured during sharded runs (OCRBench 16 processes, DocVQA 4, SROIE 4), so they include shard contention; direct single-process latency is lower.",
+  "ocrbench_full": {
+    "baseline": {
+      "n": 1000,
+      "accuracy": 0.086,
+      "line_recall": 0.256,
+      "abstain_rate": 0.402,
+      "latency_ms": {
+        "mean": 11.3,
+        "p50": 2.8,
+        "p95": 40.2
+      },
+      "by_dataset": {
+        "IAM": {
+          "n": 50,
+          "exact": 0.04,
+          "line_recall": 0.04,
+          "abstain_rate": 0.6
+        },
+        "FUNSD": {
+          "n": 66,
+          "exact": 0.0758,
+          "line_recall": 0.4091,
+          "abstain_rate": 0.3182
+        },
+        "SROIE": {
+          "n": 67,
+          "exact": 0.194,
+          "line_recall": 0.6269,
+          "abstain_rate": 0.1194
+        },
+        "docVQA": {
+          "n": 50,
+          "exact": 0.02,
+          "line_recall": 0.64,
+          "abstain_rate": 0.16
+        },
+        "WordArt": {
+          "n": 50,
+          "exact": 0.06,
+          "line_recall": 0.06,
+          "abstain_rate": 0.74
+        },
+        "HME100k": {
+          "n": 100,
+          "exact": 0.0,
+          "line_recall": 0.0,
+          "abstain_rate": 0.0
+        }
+      }
+    },
+    "htr": {
+      "n": 1000,
+      "accuracy": 0.127,
+      "line_recall": 0.309,
+      "abstain_rate": 0.232,
+      "latency_ms": {
+        "mean": 15020.8,
+        "p50": 5024.1,
+        "p95": 65472.1
+      },
+      "by_dataset": {
+        "IAM": {
+          "n": 50,
+          "exact": 0.5,
+          "line_recall": 0.52,
+          "abstain_rate": 0.06
+        },
+        "FUNSD": {
+          "n": 66,
+          "exact": 0.0758,
+          "line_recall": 0.4091,
+          "abstain_rate": 0.303
+        },
+        "SROIE": {
+          "n": 67,
+          "exact": 0.194,
+          "line_recall": 0.6567,
+          "abstain_rate": 0.1045
+        },
+        "docVQA": {
+          "n": 50,
+          "exact": 0.02,
+          "line_recall": 0.64,
+          "abstain_rate": 0.16
+        },
+        "WordArt": {
+          "n": 50,
+          "exact": 0.2,
+          "line_recall": 0.2,
+          "abstain_rate": 0.0
+        },
+        "HME100k": {
+          "n": 100,
+          "exact": 0.0,
+          "line_recall": 0.0,
+          "abstain_rate": 0.0
+        }
+      }
+    }
+  },
+  "docvqa_val0": {
+    "n": 892,
+    "baseline": {
+      "anls": 0.1536,
+      "line_recall": 0.7175,
+      "abstain_rate": 0.1357,
+      "latency_ms": {
+        "mean": 50.2,
+        "p50": 38.0,
+        "p95": 73.8
+      },
+      "handwritten": {
+        "n": 32,
+        "anls": 0.0,
+        "line_recall": 0.0312,
+        "abstain_rate": 0.4062
+      }
+    },
+    "htr": {
+      "anls": 0.1545,
+      "line_recall": 0.7141,
+      "abstain_rate": 0.1312,
+      "latency_ms": {
+        "mean": 4898.7,
+        "p50": 2354.4,
+        "p95": 20726.0
+      },
+      "handwritten": {
+        "n": 32,
+        "anls": 0.0197,
+        "line_recall": 0.0938,
+        "abstain_rate": 0.25
+      }
+    }
+  },
+  "sroie_67": {
+    "baseline": {
+      "n": 67,
+      "field_exact": {
+        "company": 0.3134,
+        "date": 0.4925,
+        "address": 0.0299,
+        "total": 0.4328
+      },
+      "mean_field_exact": 0.3171,
+      "all_four_exact": 0.0149,
+      "latency_ms": {
+        "mean": 60.7,
+        "p50": 45.0,
+        "p95": 137.6
+      }
+    },
+    "htr": {
+      "n": 67,
+      "field_exact": {
+        "company": 0.3284,
+        "date": 0.4179,
+        "address": 0.0299,
+        "total": 0.3881
+      },
+      "mean_field_exact": 0.2911,
+      "all_four_exact": 0.0149,
+      "latency_ms": {
+        "mean": 13482.4,
+        "p50": 11476.5,
+        "p95": 32731.1
+      }
+    }
+  },
+  "iam_test_lines_300": {
+    "source": "committed htr commit 3ca00ab3 measurement",
+    "baseline": {
+      "cer": 0.5957,
+      "wer": 0.9157,
+      "exact": 0.0
+    },
+    "htr": {
+      "cer": 0.0664,
+      "wer": 0.1525,
+      "exact": 0.36
+    }
+  },
+  "funsd_pages_5": {
+    "source": "committed htr commit 3ca00ab3 measurement",
+    "gold_lines": 160,
+    "baseline": {
+      "recall": 0.2938,
+      "precision": 0.7121,
+      "mean_iou": 0.2737
+    },
+    "htr": {
+      "recall": 0.75,
+      "precision": 0.6857,
+      "mean_iou": 0.4717
+    }
+  },
+  "tests": {
+    "cargo": "cargo test --release: 23 unit + 4 model smoke tests passed (0 failed)",
+    "pytest": "tests/test_htr_organ.py: 11 passed; tests/test_visual_ocr_reader.py: 12 passed"
+  }
+}
