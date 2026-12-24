@@ -31,6 +31,7 @@ def test_sealed_record_missing_sector_abstains_not_nearest():
     assert hit is not None
     status, value, span = hit
     assert status == "abstain"
+    assert value.startswith("not_answerable_from_archive")
     assert "ZEPHYR-9990" in value
     assert "VAULT-" not in value
     assert span is None
