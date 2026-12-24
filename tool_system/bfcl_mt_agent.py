@@ -234,10 +234,58 @@ def is_statement(clause):
     if re.match(r"^(?:simona|alex|[A-Z][a-z]+)\s+(?:thinks|said|says|"
                 r"remembers?|noted|mentioned)\b", text):
         return True
+    if _looks_like_chatter(text):
+        return True
     return bool(re.match(
         r"^(?:i|we|you)(?:\s+(?:have|has|had|just|already|recently)\b|'ve\b)",
         text, re.I) or re.match(r"^(?:it|this|that|there)\s+(?:is|was|has)\b",
                                 text, re.I))
+
+
+#: Phatic openers and closers the scripted user interleaves between real
+#: requests.  They carry no request, so planning them as an unresolved
+#: pending clause only manufactures a wrong call a later turn can replay.
+_CHATTER_PATTERNS = (
+    r"^(?:hey|hi|hello|greetings|good (?:morning|afternoon|evening)|"
+    r"thanks|thank you|thanks so much|thank you very much|much appreciated|"
+    r"appreciate it|sounds good|great|perfect|awesome|excellent|cool|"
+    r"okay|ok|alright|sure|sure thing|of course|no problem|please go ahead|"
+    r"go ahead|that would be (?:great|helpful|wonderful|nice)|"
+    r"that works|works for me|got it|understood|noted)"
+    r"(?:\s+(?:there|everyone|folks|all))?\b[.!?,]*$",
+    r"^(?:it's|it is|that's|that is)\s+(?:getting late|been a (?:long|great)"
+    r"\s*(?:day|week|adventure)|good|great|wonderful)\b",
+    r"^(?:i'm|i am|we're|we are)\s+(?:wrapping up|finishing up|embarking on|"
+    r"gearing up|getting ready|heading out|logging|signing|checking|"
+    r"settling)\b",
+    r"^(?:before|after)\s+(?:embarking|starting|we start|we begin)\b",
+    r"^(?:this|that|it)\s+(?:could|couldn't)\s+(?:really|truly)?\s*"
+    r"(?:be|help)\b",
+    r"^(?:let me|i'll|i will)\s+(?:know|tell you|get back|check)\b",
+)
+
+
+def _looks_like_chatter(text):
+    """Whether a clause is conversational filler with no actionable request."""
+    low = str(text or "").strip().lower()
+    if not low:
+        return True
+    # explicit phatic fragments win even when they carry a polite auxiliary
+    # ("please go ahead"); the patterns are specific enough not to swallow a
+    # real request like "please find the file".
+    if any(re.search(pattern, low) for pattern in _CHATTER_PATTERNS):
+        return True
+    # any action verb or request auxiliary means it is not pure chatter
+    if _REQUEST_AUX.search(low):
+        return False
+    if _ACTION_WORDS & set(words(low)):
+        return False
+    if re.search(r"\b(?:file|folder|directory|document|message|email|"
+                 r"ticket|order|stock|flight|booking|airport|car|fuel|"
+                 r"tire|engine|password|username|account|watchlist|budget|"
+                 r"currency|exchange)\b", low):
+        return False
+    return False
 
 
 _ENTITY_STOP = set("""i the a an my your our their this that these those it
@@ -2399,6 +2447,12 @@ class MultiTurnAgent:
             if plan is None:
                 plan = self._schema_plan(clause)
             if plan is None:
+                # A clause that names no request is conversation, not work:
+                # queueing it as pending would let a later turn replay a
+                # spurious call.  Drop it instead of inventing an action.
+                if _looks_like_chatter(clause):
+                    self.trace[-1]["plan"] = "chatter"
+                    return []
                 return Unresolved(clause, "no_method")
             self.trace[-1]["plan"] = str(plan)[:300]
             return plan
@@ -3269,11 +3323,28 @@ def bind_generic(method, clause, agent):
     for string slots, numbers for numeric slots, a yes/no word for booleans,
     and a comma list for list slots.  State and provider calls are the
     domain experts' job; this keeps the fallback honest.
+
+    A long free-form literal (a sentence worth of text) is the body of a
+    message/content/post, never an identity slot.  Before the positional
+    fallback, those literals are bound to the method's content-like
+    parameters so a "send ... 'hello world, this is my note'" request puts
+    the text in ``message`` rather than in the first string parameter.
     """
     args = {}
     qs = quoted_literals(clause)
     nums = numbers(clause)
     used_q, used_n = set(), set()
+    # content-like slots receive the long quoted spans first, in order
+    content_params = [p for p in method.params
+                      if _is_content_param(p, method.param_desc(p))]
+    for i, q in enumerate(qs):
+        if i in used_q or len(q.split()) <= _CONTENT_WORD_MIN:
+            continue
+        slot = next((p for p in content_params if p not in args), None)
+        if slot is not None and method.param_type(slot) in (
+                "string", "str", None, ""):
+            args[slot] = q
+            used_q.add(i)
     for param in method.params:
         low = param.lower()
         ptype = method.param_type(param)
@@ -3299,9 +3370,32 @@ def bind_generic(method, clause, agent):
             elif re.search(r"\block", clause, re.I):
                 args[param] = "unlock" not in low
         else:
+            if param in args:
+                continue
             for i, q in enumerate(qs):
                 if i not in used_q:
                     args[param] = q
                     used_q.add(i)
                     break
     return args
+
+
+#: A quoted span this many words or more is treated as free text, not a
+#: short identity like a file name or user id.
+_CONTENT_WORD_MIN = 5
+
+#: Parameter names (and their descriptions) that hold a free-form body.
+_CONTENT_PARAM_NAMES = ("content", "message", "body", "text", "description",
+                        "comment", "comment_content", "resolution", "note",
+                        "notes", "summary", "bio", "tweet_content")
+
+
+def _is_content_param(name, desc=""):
+    low = str(name or "").lower()
+    if low in _CONTENT_PARAM_NAMES:
+        return True
+    if any(key in low for key in ("content", "message", "description",
+                                  "comment", "summary", "body", "text")):
+        return True
+    return any(key in str(desc or "").lower()
+               for key in ("message", "content", "body of", "text of"))
