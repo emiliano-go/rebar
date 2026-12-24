@@ -46,11 +46,14 @@ def restore(saved):
 
 def test_mode():
     saved = env(REBAR_ANSWER_ARB=None)
-    gate("unset is off", AS.mode() == "off" and not AS.enabled())
+    gate("unset is on (the organ is enabled)",
+         AS.mode() == "on" and AS.enabled())
+    os.environ["REBAR_ANSWER_ARB"] = "off"
+    gate("off disables the organ", AS.mode() == "off" and not AS.enabled())
     os.environ["REBAR_ANSWER_ARB"] = "shadow"
     gate("shadow is enabled but not on", AS.enabled() and AS.mode() == "shadow")
     os.environ["REBAR_ANSWER_ARB"] = "nonsense"
-    gate("an unknown mode falls back to off", AS.mode() == "off")
+    gate("an unknown mode falls back to on", AS.mode() == "on")
     restore(saved)
 
 
@@ -63,7 +66,15 @@ def test_kinds():
          AS.asked_kind("How long was the trip?") == "duration")
     gate("money is a kind", AS.kind_of("$1,250") == "money")
     gate("a date is a kind", AS.kind_of("2023-05-30") == "date")
+    gate("a word-number duration is a duration",
+         AS.kind_of("nine months") == "duration"
+         and AS.kind_of("96 days") == "duration")
     gate("a passage is a kind", AS.kind_of(" ".join(["word"] * 20)) == "passage")
+    gate("how often asks for a frequency",
+         AS.asked_kind("How often do I see my therapist?") == "frequency")
+    gate("a recurrence phrase is a frequency kind",
+         AS.kind_of("every week") == "frequency"
+         and AS.kind_of("twice a month") == "frequency")
 
 
 def test_weak():
@@ -93,6 +104,11 @@ def test_choose():
     bare = cand("state", "99", date="2023-05-30", score=0.3)
     gate("a bare later number does not overrule a non-empty answer",
          AS.choose("What is my highest score?", [primary, bare]) is None)
+    months = cand("primary", "nine months", date="2023-09-01")
+    less_specific = cand("state", "nine", date="2023-10-01", score=3.0)
+    gate("a less answer-shaped later state does not replace a duration",
+         AS.choose("How long have my parents been staying with me?",
+                   [months, less_specific]) is None)
     empty = cand("primary", "")
     gate("an empty primary is filled by a strong candidate",
          AS.choose("What is my highest score?", [empty, state]) is state)
@@ -137,6 +153,124 @@ def test_refine_arbitrate():
                    [cand("primary", "2023-01-01"), date]) is None)
 
 
+def test_answer_shape_patterns():
+    where = "Where did I redeem a $5 coupon on coffee creamer?"
+    issue = "What was the first issue I had with my new car after its first service?"
+    play = "What play did I attend at the local community theater?"
+    rotation = ("I'm checking our previous chat about the shift rotation sheet "
+                "for GM social media agents. Can you remind me what the "
+                "rotation for Admon on a Sunday?")
+    last = "What is my last name?"
+    gate("a where question asks for a place",
+         AS.asked_kind(where) == "place", AS.asked_kind(where))
+    gate("a price fragment is weak for a place question",
+         AS.weak("$5", where))
+    gate("a price cannot answer a place question",
+         not AS.shape_ok(where, "$5") and AS.shape_ok(where, "Target"))
+    gate("a spoken fragment is weak",
+         AS.weak("yeah, the GPS", issue))
+    gate("a play question asks for a name",
+         AS.asked_kind(play) == "name", AS.asked_kind(play))
+    gate("a title answers a name question",
+         not AS.weak("The Glass Menagerie", play)
+         and AS.shape_ok(play, "The Glass Menagerie"))
+    gate("a question echo is weak",
+         AS.weak("Admon", rotation) and AS.echo(rotation, "Admon"))
+    gate("a descriptive phrase is weak where a name was asked",
+         AS.weak("accurate and up-to-date", last))
+    gate("a lowercase single name is not weak",
+         not AS.weak("emily", play))
+    gate("a typed value quoted by the question is not an echo",
+         not AS.echo("How many of the 5 people came?", "5"))
+    # A wrong-shaped primary is replaced when the asked kind is available.
+    place = cand("state", "Target", score=2.5)
+    gate("a listed place replaces a price primary",
+         AS.choose(where, [cand("primary", "$5"), place]) is place)
+    answer = cand("ledger", "GPS system not functioning correctly")
+    gate("a full phrase replaces a spoken fragment",
+         AS.choose(issue, [cand("primary", "yeah, the GPS"), answer])
+         is answer)
+    choice_q = ("Which vehicle did I take care of first in February, "
+                "the bike or the car?")
+    gate("a choice answer repeats an option and is not an echo",
+         not AS.echo(choice_q, "bike")
+         and not AS.weak("bike", choice_q))
+    weak_hint = cand("rust", "39", confidence=0.5)
+    messy = cand("primary", "Photo (take a clear, well-lit photo)")
+    gate("a low-confidence hint does not replace a weak primary",
+         AS.choose("How many pieces of jewelry did I acquire?",
+                   [messy, weak_hint]) is None)
+
+
+def test_select_refuses_wrong_shape():
+    from organ.consumer import consumer_extract as E
+    saved = env(REBAR_ANSWER_ARB="off")
+    ctx = {"_answer_turns": [{"text": "I redeemed a $5 coupon at Target.",
+                              "file": "s0.md", "speaker": "user",
+                              "date": "2023-05-27"}]}
+    result = ("answer", "$5", None)
+    q = "Where did I redeem a $5 coupon on coffee creamer?"
+    got = E._select(q, ctx, result)
+    gate("off keeps the old answer untouched", got == result, got)
+    os.environ["REBAR_ANSWER_ARB"] = "on"
+    ctx = {"_answer_turns": [{"text": "I redeemed a $5 coupon at Target.",
+                              "file": "s0.md", "speaker": "user",
+                              "date": "2023-05-27"}]}
+    got = E._select(q, ctx, result)
+    gate("on refuses a primary whose shape cannot answer the question",
+         got[0] == "abstain" and "shape" in str(got[1]), got)
+    ctx = {"_answer_turns": [{"text": "I redeemed a $5 coupon at Target.",
+                              "file": "s0.md", "speaker": "user",
+                              "date": "2023-05-27"}]}
+    got = E._select(q, ctx, ("answer", "Target", None))
+    gate("on keeps a primary of the asked kind", got == ("answer", "Target", None),
+         got)
+    restore(saved)
+
+
+def test_state_gating():
+    choice = "Which seeds were started first, the tomatoes or the marigolds?"
+    got = AS.choose(choice, [
+        cand("primary", "tomatoes", date="2023-03-10"),
+        cand("state", "March", date="2023-03-10", score=3.2,
+             intent="current", cued=True)])
+    gate("a state mention does not override a choice option", got is None, got)
+    total = ("How much total money have I spent on bike-related expenses "
+             "since the start of the year?")
+    got = AS.choose(total, [
+        cand("primary", "$185", date="2023-05-05"),
+        cand("state", "$40", date="2023-05-05", score=2.8,
+             intent="current", cued=True)])
+    gate("a state mention does not override a total sum", got is None, got)
+    got = AS.choose("How much did I spend on gifts for my sister?", [
+        cand("primary", "$300", date="2023-05-21"),
+        cand("state", "$200", date="2023-05-21", score=3.0,
+             intent="current", cued=True)])
+    gate("a state mention does not override a spend question", got is None, got)
+    state = cand("state", "six", date="2023-05-24", score=3.6,
+                 intent="current", cued=False)
+    got = AS.choose("How many times have I worn my new sneakers?",
+                    [cand("primary", "four", date="2023-05-24"), state])
+    gate("an exact-kind same-day state still updates a count",
+         got is state, got.as_dict() if got else None)
+    state = cand("state", "7", date="2023-08-11", score=4.1,
+                 intent="previous", cued=False)
+    got = AS.choose("How many bass did I catch on the earlier fishing trip?",
+                    [cand("primary", "2", date="2023-06-01"), state])
+    gate("an exact-kind previous state updates an earlier-trip count",
+         got is state, got.as_dict() if got else None)
+    gate("continuation fragments are weak",
+         AS.weak("It's always exciting to see", "What song?")
+         and AS.weak("Wow", "What dance?"))
+    gate("a company question asks for a name",
+         AS.asked_kind("remind me of the company you mentioned") == "name")
+    gate("a bare month or weekday is a date",
+         AS.kind_of("April") == "date" and AS.kind_of("Friday") == "date")
+    gate("frequency is a kind",
+         AS.asked_kind("How often do I see my therapist?") == "frequency"
+         and AS.kind_of("every week") == "frequency")
+
+
 def test_gate():
     saved = env(REBAR_QA_GATE=None)
     gate("the gate defaults to strict",
@@ -172,7 +306,9 @@ def test_gate():
 
 def main():
     for fn in (test_mode, test_kinds, test_weak, test_choose, test_collect,
-               test_refine_arbitrate, test_gate):
+               test_refine_arbitrate, test_answer_shape_patterns,
+               test_select_refuses_wrong_shape, test_state_gating,
+               test_gate):
         fn()
     print("\n%s" % ("ok" if not fails else "%d failed" % fails))
     return 1 if fails else 0

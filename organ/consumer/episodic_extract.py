@@ -644,6 +644,53 @@ def _phrase_stems(phrase):
     return {token_stem(w) for w in re.findall(r"[a-z0-9']+", phrase.lower())
             if w not in _STOP}
 
+
+_ACTION_GROUP_CACHE = None
+
+
+def _action_group(stem):
+    global _ACTION_GROUP_CACHE
+    if _ACTION_GROUP_CACHE is None:
+        try:
+            from . import event_organ as _eo
+        except ImportError:
+            import event_organ as _eo
+        _ACTION_GROUP_CACHE = _eo._GROUP_BY_STEM
+    return _ACTION_GROUP_CACHE.get(stem)
+
+
+def _phrase_action_ok(phrase, sent_stems):
+    """Whether the sentence is about the action the phrase names.
+
+    A bag of stems lets "rearranged my living room furniture" match a
+    sentence about a new area rug in the living room (half the stems are
+    nouns). The first content word is usually the event's verb; it must
+    match, directly or through the action-synonym groups, when it names an
+    action. Noun-first phrases ("my best friend's birthday party") have no
+    action word and are left to the stem overlap.
+    """
+    words = [w for w in re.findall(r"[a-z]+", phrase.lower())
+             if w not in _STOP]
+    if not words:
+        return True
+    first = words[0]
+    fst = token_stem(first)
+    group = _action_group(fst)
+    if group:
+        return bool(group & sent_stems)
+    # "how long had I been using X" is anchored by the acquisition that
+    # started the use ("I got X a month ago"): the period begins when the
+    # object arrived, so an acquisition verb in the sentence keeps the
+    # anchor.
+    if first in ("using", "use", "used"):
+        acquire = _action_group(token_stem("got"))
+        if acquire and acquire & sent_stems:
+            return True
+    if re.search(r"(?:ed|ing)$", first) and fst not in sent_stems:
+        return False
+    return True
+
+
 def _mentioned(turns, phrase, extra_terms=(), qdate=None, target=None):
     """Dated mentions of a phrase: [(date, lo, hi, score, sent, turn, prov)].
 
@@ -684,6 +731,8 @@ def _mentioned(turns, phrase, extra_terms=(), qdate=None, target=None):
             st = set(_stem_seq(sent))
             hit = len(pst & st)
             if not hit or (len(pst) > 1 and hit * 2 < len(pst)):
+                continue
+            if not _phrase_action_ok(phrase, st):
                 continue
             score = (2.0 * hit / len(pst) + 0.25 * len(extra & st)) * voice
             dated = CAL.mentions(sent, ref) if ref else []
@@ -889,6 +938,16 @@ def _stated_start(sent, d):
 def _stated_unit(sent):
     """The unit a sentence states a duration in ("for three months")."""
     m = _FOR_DUR.search(sent or "")
+    if m:
+        return m.group("unit").lower()
+    # "it started about 3 months ago" states the same unit as "for three
+    # months": the span from that start is naturally reported in months, not
+    # in 59 days.
+    m = re.search(
+        r"\b(?:about|around|roughly|nearly|almost|over|more than)?\s*"
+        r"(?:a|an|" + _NUM_RX.pattern + r")\s+"
+        r"(?P<unit>day|week|month|year)s?\s+ago\b",
+        sent or "", re.I)
     return m.group("unit").lower() if m else None
 
 def _since_start(mentions):

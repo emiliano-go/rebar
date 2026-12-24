@@ -93,6 +93,10 @@ def unit_scoring():
          L.gold_refs("25 minutes and 50 seconds (or 25:50)"))
     gate("an integer gold is graded as text",
          L.em_f1("5", [5])[0] == 1)
+    gate("a quantity word equals its digits",
+         L.em_f1("2 weeks", ["Two weeks"])[0] == 1)
+    gate("a compound quantity word equals its digits",
+         L.em_f1("25 minutes", ["twenty-five minutes"])[0] == 1)
     gate("contains-gold is a diagnostic, not EM",
          L.contains_gold("the answer is bike", "bike")
          and L.em_f1("the answer is bike", ["bike"])[0] == 0)

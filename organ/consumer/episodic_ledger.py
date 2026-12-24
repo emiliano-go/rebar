@@ -700,7 +700,26 @@ def _answer_from_turns(q, turns, terms, ctx=None, whole=None):
         if pick:
             return ("answer", pick, ("", ""))
     if _DUR_Q.search(q):
-        dur = _duration_answer(q, turns, terms, qdate)
+        # Spans composed from two stated durations (career minus current
+        # tenure; booking lead time plus time since the trip) are typed
+        # arithmetic on the whole log, independent of the retrieved window.
+        try:
+            from . import event_ledger as _EL
+        except ImportError:
+            import event_ledger as _EL
+        for _fn in (_EL.answer_duration_difference, _EL.answer_booking_advance):
+            try:
+                _composed = _fn(q, whole or turns)
+            except Exception:
+                _composed = None
+            if _composed:
+                return ("answer", _composed, ("", ""))
+        # A span question is arithmetic over the log: the two event dates can
+        # sit in different retrieved windows, and a missing second date
+        # silently falls back to the session date (two days off, or a month).
+        # Read the whole archive when it is available, as the interval arm
+        # already does.
+        dur = _duration_answer(q, whole or turns, terms, qdate)
         if dur:
             return ("answer", dur, ("", ""))
     order = _order_events(q, turns, terms, qdate)
@@ -753,6 +772,15 @@ def _answer_from_turns(q, turns, terms, ctx=None, whole=None):
         return ("abstain", "subject not in archive: %s"
                 % ", ".join(sorted(set(terms) - _vocab)), None)
     scored, target = _ranked_sentences(turns, q, qtype, terms)
+    try:
+        from . import coverage_first as _cf
+    except ImportError:
+        import coverage_first as _cf
+    if _cf.enabled("order"):
+        # Every session's best sentence gets into the candidate window
+        # before any session's second one; the score order inside each
+        # session is kept.
+        scored = _cf.order_candidates(scored)
     if target:
         # the preferred speaker's evidence is the archive's point of view;
         # fall back to the mixed list only when it has too little to read
