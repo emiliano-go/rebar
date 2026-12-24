@@ -52,6 +52,7 @@ REASON_MEANING = {
     "needs_user_value": "A required argument was missing and could not be bound from user text or evidence, so the gate asks or declines instead of inventing it.",
     "no_shared_evidence": "No registered tool or cited evidence can supply the missing argument, so the call is declined.",
     "no_tool_fits": "The requested action has no compatible registered tool after binding/effects checks.",
+    "not_answerable_from_archive": "The loaded structured archive is the only source the question may use and does not contain the answer, so the reply says so instead of answering from a nearby passage.",
     "ambiguous_span": "Two or more candidate argument spans matched equally well, so the binder refused to guess and recorded the field as unbound.",
     "low_confidence": "The best candidate argument span fell below the field's confidence floor, so the binder left the field unbound instead of inventing a value.",
     "no_typed_candidate": "No candidate span matched the declared type of a required argument, so the typed binder abstained for that field.",

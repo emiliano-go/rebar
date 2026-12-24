@@ -49,6 +49,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bfcl_run_test.py` | changed since it was recorded: BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
 | `tool_system/bfcl_toolset_test.py` | not recorded | Tests for the opt-in set-level shortlist lever (no BFCL runner needed). |
 | `tool_system/bfcl_v4_official_test.py` | not recorded | BFCL v4 adapter gates: the v4 inventory, language mapping, official |
+| `tool_system/bible_structured_qa_test.py` | not recorded | Offline checks for the deterministic structured QA layer. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
 | `tool_system/business_docs_test.py` | not recorded | Business documents workload: the questions a real business asks of files. |
 | `tool_system/business_workflows_test.py` | not recorded | Business workflows, end to end: the record tools as an assistant uses them. |
@@ -416,7 +417,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-401 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 166 never recorded, 60 recorded by the sibling package.
+402 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 167 never recorded, 60 recorded by the sibling package.
 
 3 of the 16 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
