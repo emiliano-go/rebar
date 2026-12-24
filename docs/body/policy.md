@@ -30,10 +30,13 @@ The table is the rule applied to current components. It is a working record, not
 | Coverage + dialogue-recall (exp/dialogue b6a8a1f7) | full-500 overall .2380 → .2580 (+2.0pp), answerable .2532 → .2745; single-session-assistant .214 → .375 (20.5% of its 44 failures removed) | Failure class clears; overall below the 10-point bar. |
 | Answer-select + state + event-ledger (b9c1cb32) | full-500 overall EM .2880, answerable .3064, F1 .3989, 144 correct (+24 vs master cf500_merge .2400/.2553); wrong non-empty non-preference answers 245 → 216 (-11.8% of the named failure class); multi-session .157 and temporal .236 recovered; default-on safe | Failure class clears the 10% bar; overall +4.8pp is below the 10-point bar; next lever is the multi-span reader/synthesis. |
 | Answer-normalisation | DocVQA ANLS 0.3148 → 0.3175 (+0.27 points) | Below the bar; the metric must not be widened to make it look larger. |
+| Combined best body (`integ/best-body`: tool-selection a0e36399 + answer-select b9c1cb32 + dialogue-recall 020c1e50 + fact-router 8a045b47 + rebar-mcp fact-router e15071f + vision/OCR branches) | BFCL v3 official full-body OVERALL 39.43% (non-live 46.62, live 60.55, multi-turn 11.12; live_multiple 35.23, wrong_func_name 209, multiple 65.0; simple 71.5); full-500 LME oracle overall EM .2940, answerable .3128 (147 correct), F1 .3929; vs answer-select alone .2860/.3043 (143 correct) dialogue-recall added single-session-assistant .2500 → .3393 (+5 correct) while multi-session .1570 → .1488 and temporal .2362 → .2283 each lost 1 | Core gains combine; BFCL +0.24pp over 39.19, LME +4 correct over paired answer-select; small multi-session/temporal losses remain. |
 | VQA head (opt/vision-heads 9e04a100) | VQAv2 val 28.47% → 37.67% (+9.2pp; 12.9% of failure class removed); CIFAR-100 71.0% → 83.0% on 200-image production slice (+12pp) | Failure class clears; +10pp absolute just short. |
 | Tool selection (lexical) | live_multiple top-1 79.39% → 82.24%, top-4 98.29% → 98.77%; multiple top-1 96.5% → 97.0% | Supports the integrated full-body row; alone below the bar. |
 | Neural gate | 0 EM delta on the paired LoCoMo and LME slices | A policy enabler, not a win; the heads still need to produce verified proposals. |
 | OCR (HTR + scene-text) | IAM exact 4% → 50% (48% of IAM failures removed); ORAND 0 → 7 (14% of scene-text failures removed); projected full OCRBench 12.7% → 13.9%; fresh full-1000 not run | Target classes clear; overall below 10. |
+
+The combined row used the rebar-mcp `opt/fact-router` tip e15071f (via `REBAR_MCP_HOME`).
 
 ## How to add a head, organ or organelle
 
