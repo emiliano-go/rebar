@@ -697,6 +697,13 @@ def _select(q, ctx, result):
     _as.record(q, cands, chosen)
     _note("selector", mode=_as.mode(), candidates=len(cands),
           chosen=bool(chosen))
+    # A primary whose surface kind cannot answer the asked kind is not an
+    # answer.  Under ``on`` the selection refuses it (the conservative
+    # no-answer behaviour of the QA gate) instead of emitting a wrong-shaped
+    # fragment such as "$5" for a "where" question.
+    if (chosen is None and _as.mode() == "on" and primary
+            and not _as.shape_ok(q, primary)):
+        return ("abstain", "answer shape does not match the asked kind", span)
     if chosen is None:
         return result
     return (result[0], chosen.value, span)
