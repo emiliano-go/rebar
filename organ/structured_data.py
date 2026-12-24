@@ -457,7 +457,7 @@ def aggregate_table(data: Any, column: str, operation: str = "sum",
     if filters:
         idxs = _apply_filter(table, filters)
     if group_by:
-        gcol = _resolve_column(table, group_by)
+        _resolve_column(table, group_by)
         groups: Dict[str, Any] = {}
         for i in idxs:
             key = str(table.rows[i].get(group_by))
@@ -563,7 +563,7 @@ def answer_structured_question(data: Any, question: str) -> QuestionResult:
                     "no matching rows for filters",
                     op, column, col.unit, (), 0, {}, True)
         if group_by:
-            gcol = _resolve_column(table, group_by)
+            _resolve_column(table, group_by)
             groups: Dict[str, Any] = {}
             for i in idxs:
                 key = str(table.rows[i].get(group_by))

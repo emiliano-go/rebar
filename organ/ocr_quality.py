@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from organ.visual_core import ImagePayload, OcrLine, OcrResult, OcrWord
+from organ.visual_core import ImagePayload, OcrLine, OcrResult
 
 
 # ---------------------------------------------------------------------------
@@ -122,7 +122,6 @@ def extract_region_candidates(
     centre. The full-page text is always kept as an additional ``page``
     candidate. Pure: no engine, no image decoding.
     """
-    w, h = image.width, image.height
     boxes = {}
     for region in regions:
         bbox = (crop_map or {}).get(region) or _region_bbox(region, image)

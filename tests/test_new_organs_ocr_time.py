@@ -30,7 +30,6 @@ from organ.ocr_quality import (  # noqa: E402
 
 from organ.time_schedule import (  # noqa: E402
     Interval,
-    TimeExpr,
     answer_time_question,
     bind_schedule,
     interval_contains,

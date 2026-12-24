@@ -5,7 +5,7 @@ import unittest
 
 from organ.structured_data import (
     Abstention, aggregate_table, answer_structured_question, cell_types,
-    infer_table_schema, parse_table,
+    infer_table_schema,
 )
 from organ.verification import (
     VERDICT_ABSTAIN, VERDICT_FAIL, VERDICT_PASS, VERDICT_UNKNOWN,
