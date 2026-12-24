@@ -275,5 +275,127 @@ class OpenAnswerSynthesisTest(unittest.TestCase):
         self.assertNotIn("**Sources**", got["value"])
 
 
+class OpenDocsFirstOrderingTest(unittest.TestCase):
+    class _DocsCtl:
+        def __init__(self, answer=None):
+            self.docs = {"ctx": {}}
+            self._docs_note = None
+            self._answer = answer
+
+        def _docs_answer(self, text):
+            return self._answer
+
+        def _route(self, text):
+            return "docs"
+
+    class _OpenCtl:
+        def __init__(self):
+            self.user = "test"
+            self.docs = None
+            self._docs_note = None
+            self.web_calls = 0
+            self._docs_answer_value = None
+
+            class _Policy:
+                @staticmethod
+                def allowed(*args, **kwargs):
+                    return True, ""
+
+            self.policy = _Policy()
+
+        def _docs_manifest_path(self):
+            return "/nonexistent/bible_qa_manifest.json"
+
+        def _docs_reload(self):
+            self.docs = None
+
+        def _surface(self, name):
+            return {"level": "external"}
+
+        def _docs_answer(self, text):
+            return self._docs_answer_value
+
+        def route(self, text):
+            return "docs"
+
+        def _web_lookup(self, q, resort=True):
+            self.web_calls += 1
+            return {"status": "done", "tool": "web", "value":
+                    "The Bible was originally written in Hebrew, Aramaic, and Greek. [1]",
+                    "source": "https://example.org/languages",
+                    "sources": [{"url": "https://example.org/languages"}]}
+
+    def test_docs_first_helper_returns_docs_answer(self):
+        import core_py.shared  # noqa: F401
+        from core_py.handle_gates import _docs_first_open_answer
+        docs = {"status": "done", "tool": "docs", "action": "query",
+                "value": "God created the heavens and the earth.",
+                "source": "Genesis 1:1", "source_text": "In the beginning God created"}
+        ctl = self._DocsCtl(docs)
+        got = _docs_first_open_answer(ctl, "Who created the heavens and the earth?")
+        self.assertIs(got, docs)
+
+    def test_docs_first_helper_reports_no_grounded_answer(self):
+        import core_py.shared  # noqa: F401
+        from core_py.handle_gates import _docs_first_open_answer
+        ctl = self._DocsCtl(None)
+        self.assertIsNone(_docs_first_open_answer(
+            ctl, "Who wrote the book of Genesis?"))
+        ctl2 = self._DocsCtl({"status": "abstain", "reason": "no_tool"})
+        self.assertIsNone(_docs_first_open_answer(
+            ctl2, "Who wrote the book of Genesis?"))
+
+    def test_structured_open_prefers_docs_and_never_calls_web(self):
+        from unittest.mock import patch
+        import core_py.shared  # noqa: F401
+        from core_py.handle_gates import HandleGatesMixin
+        ctl = self._OpenCtl()
+        docs = {"status": "done", "tool": "docs", "action": "query",
+                "value": "God created the heavens and the earth.",
+                "source": "Genesis 1:1", "source_text": "In the beginning God created"}
+        ctl.docs = {"ctx": {}}
+        ctl._docs_answer_value = docs
+        out = HandleGatesMixin._structured_open_answer(
+            ctl, "Who created the heavens and the earth?")
+        self.assertEqual(out["tool"], "docs")
+        self.assertEqual(out["value"], docs["value"])
+        self.assertEqual(ctl.web_calls, 0)
+
+    def test_structured_open_falls_back_to_web_only_after_docs_fail(self):
+        from unittest.mock import patch
+        import core_py.shared  # noqa: F401
+        from core_py.handle_gates import HandleGatesMixin
+        ctl = self._OpenCtl()
+        sync = {"value": "The Bible was originally written in Hebrew, "
+                         "Aramaic, and Greek. [1]\n\nSources: [1] "
+                         "https://example.org/languages",
+                "source": "https://example.org/languages",
+                "sources": ["https://example.org/languages"],
+                "tool": "research", "qualified": False}
+        web = {"status": "done", "tool": "web",
+               "value": "The Bible was originally written in Hebrew, Aramaic, and Greek. [1]",
+               "source": "https://example.org/languages",
+               "sources": [{"url": "https://example.org/languages"}]}
+        # docs absent (archive unavailable/load failure) -> web fallback
+        with patch("organ.web_research.run_grounded_research", return_value=web), \
+             patch("organ.consumer.open_answer.synthesize", return_value=sync):
+            out = HandleGatesMixin._structured_open_answer(
+                ctl, "How many languages was the Bible written in?")
+        self.assertIsNotNone(out)
+        self.assertIn("Hebrew, Aramaic, and Greek", out["value"])
+        self.assertGreater(ctl.web_calls, 0)
+
+        # docs loaded but no grounded answer -> web fallback
+        ctl2 = self._OpenCtl()
+        ctl2.docs = {"ctx": {}}
+        ctl2._docs_answer_value = None
+        with patch("organ.web_research.run_grounded_research", return_value=web), \
+             patch("organ.consumer.open_answer.synthesize", return_value=sync):
+            out2 = HandleGatesMixin._structured_open_answer(
+                ctl2, "How many languages was the Bible written in?")
+        self.assertIsNotNone(out2)
+        self.assertGreater(ctl2.web_calls, 0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

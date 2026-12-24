@@ -141,6 +141,52 @@ def _docs_yields_to_record(controller, text, answer):
                           r"\bwhat\b.*\bdo\s+i\s+have\b|"
                           r"\bhow\s+much\s+did\s+i\s+spend\b", low, re.I))
 
+def _docs_first_open_answer(controller, text):
+    """Try the loaded source-document archive before any web lookup.
+
+    This is the ordinary docs pipeline (`_docs_answer`, which runs the
+    consumer QA/retrieval path and the archive's own citation/evidence
+    checks).  Returns the grounded docs response, or None when the archive
+    is unavailable, loading fails, or the docs path has no grounded answer
+    (including its explicit `not_answerable_from_archive` verdicts).
+    """
+    docs = getattr(controller, "docs", None)
+    if docs is None:
+        try:
+            manifest = controller._docs_manifest_path()
+            if not os.path.exists(manifest):
+                return None
+            controller._docs_reload()
+            docs = getattr(controller, "docs", None)
+        except Exception:
+            return None
+    if not isinstance(docs, dict):
+        return None
+    fn = getattr(controller, "_docs_answer", None)
+    if not callable(fn):
+        return None
+    try:
+        ans = fn(text)
+    except Exception:
+        return None
+    if not isinstance(ans, dict):
+        return None
+    if ans.get("status") not in ("done", "conflict"):
+        return None
+    if not str(ans.get("value") or "").strip():
+        return None
+    if not (ans.get("source") or ans.get("source_text") or ans.get("evidence")):
+        return None
+    if not _docs_answer_relevant(text, ans):
+        return None
+    try:
+        if _docs_yields_to_record(controller, text, ans):
+            return None
+    except Exception:
+        return None
+    return ans
+
+
 _PICK_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
                   "fifth": 5}
 
@@ -751,13 +797,26 @@ class HandleGatesMixin:
             low = text.lower().strip()
         return text, low, _raw
     def _structured_open_answer(self, text):
-        """Answer an out-of-archive question through the existing web organs.
+        """Answer an out-of-archive question after trying the source docs.
 
-        The structured archive has already refused it honestly.  This method
-        asks the full-model web reader/web-research paths (never a generation
-        step) and returns the grounded extract with its source; subjective
-        questions carry an explicit uncertainty qualification.
+        Ordering contract: the loaded source documents/archive are always
+        attempted first through the ordinary docs pipeline.  Only when that
+        path has no grounded docs answer (or the archive is unavailable or
+        fails to load) may this method ask the full-model web reader/
+        web-research paths (never a generation step).  The web path returns
+        the grounded extract with its source; subjective questions carry an
+        explicit uncertainty qualification.
         """
+        # 1. Source documents first.  This runs before the web surface or
+        #    policy checks, so a docs-grounded answer never needs web access.
+        try:
+            _docs_ans = _docs_first_open_answer(self, text)
+            if _docs_ans is not None:
+                self._docs_note = None
+                return _docs_ans
+        except Exception:
+            pass
+        # 2. Only when source docs genuinely fail: bounded web fallback.
         try:
             from organ.consumer import open_qa as _oq
         except Exception:
