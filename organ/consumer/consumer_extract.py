@@ -1203,7 +1203,48 @@ def _value_support(question, value):
 
 def answer_memory(q, doc):
     """Personal-history fallback over the ingested archive text."""
+    # Whole-archive computation first: a sum/count/difference over every
+    # session is more complete than one memory sentence, and this fallback
+    # has the full document even when retrieval only saw a few chunks.
+    agg = None
+    op = ""
+    try:
+        try:
+            from . import event_organ as _eo
+            from . import consumer_calendar as _cal
+            from .consumer_aggregate import (aggregate_intent as _ai,
+                                             demand as _demand)
+        except ImportError:
+            import event_organ as _eo
+            import consumer_calendar as _cal
+            from consumer_aggregate import (aggregate_intent as _ai,
+                                            demand as _demand)
+        if _ai(q):
+            _unit, op, _head = _demand(q)
+            agg = _eo.aggregate_for_doc(q, doc, today=_cal.today())
+    except Exception:
+        agg = None
     hit = memory_span(q, doc)
+    if agg:
+        take = hit is None
+        if not take and op in ("sum", "diff", "avg", "min", "max", "pct",
+                               "each"):
+            take = True
+        if not take:
+            try:
+                from . import episodic_scoring as _es
+                take = not _es._fits(str(hit[0]), _es._want(q))
+            except Exception:
+                take = False
+        if take:
+            try:
+                _sentence = _eo.evidence_sentence(q, doc, str(agg))
+            except Exception:
+                _sentence = ""
+            res = canonical_result(("answer", str(agg),
+                                    (_sentence, "memory")))
+            res = _realized(q, res)
+            return _abstain_checked(q, {}, res)
     if hit is None:
         return ("abstain", "no personal-memory span", None)
     value, sentence = hit

@@ -587,7 +587,7 @@ def _combine(per, op):
     return sum(vals)
 
 
-def _fmt(value, unit):
+def _fmt(value, unit, q=""):
     if value is None:
         return None
     if unit == "money":
@@ -595,13 +595,24 @@ def _fmt(value, unit):
             return "${:,}".format(int(round(value)))
         return "${:,.2f}".format(value)
     if unit == "duration":
+        # The aggregate holds days; answer in the unit the question asked
+        # when it named one ("how many hours" -> 15 hours, not 0.62 days).
+        low = str(q or "").lower()
+        m = re.search(r"\bhow (?:many|much)\s+(hours?|minutes?|days?|weeks?|"
+                      r"months?|years?)\b", low)
+        if m:
+            word = m.group(1)
+            factor = {"hour": 24.0, "minute": 1440.0, "day": 1.0,
+                      "week": 1 / 7.0, "month": 1 / 30.0,
+                      "year": 1 / 365.0}.get(word.rstrip("s"), 1.0)
+            return "%g %s" % (round(value * factor, 2), word)
         return "%g days" % round(value, 2)
     if unit == "distance":
-        return "%d miles" % round(value)
+        return "{:,} miles".format(int(round(value)))
     if unit == "weight":
-        return "%d pounds" % round(value)
+        return "{:,} pounds".format(int(round(value)))
     if abs(value - round(value)) < 0.005:
-        return "%d" % round(value)
+        return "{:,}".format(int(round(value)))
     return "%g" % value
 
 
@@ -948,4 +959,4 @@ def _aggregate_answer(q, turns, today=None):
         if len(only) < 2 and len(only[0][3]) < 2:
             return None  # one statement is a lookup, not an aggregation
     value = _combine(per, op)
-    return _fmt(value, unit)
+    return _fmt(value, unit, q)

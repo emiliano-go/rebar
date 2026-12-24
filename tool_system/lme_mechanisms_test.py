@@ -16,6 +16,8 @@ from organ.consumer import memory_answer as MA             # noqa: E402
 from organ.consumer import episodic_scoring as S           # noqa: E402
 from organ.consumer import episodic_extract as X           # noqa: E402
 from organ import fused_answer as FA                       # noqa: E402
+from organ.consumer import event_organ as EO              # noqa: E402
+from organ.consumer.ingest import session_markdown         # noqa: E402
 
 fail = 0
 
@@ -148,6 +150,41 @@ check("fused: asked unit still enforced",
 _doc = ("## 00 User\n\nI have a cat named Luna. She is fluffy.\n")
 check("memory: missing hamster not answered with cat",
       MA.memory_span("What is the name of my hamster?", _doc), None)
+
+
+# -- whole-archive event organ ---------------------------------------------
+_doc = session_markdown(
+    "s0", "2023/05/01 (Mon) 10:00",
+    [{"role": "user",
+      "content": "I got a new silver necklace at the flea market."},
+     {"role": "user",
+      "content": "I inherited an antique music box from my aunt."}],
+).decode("latin-1")
+_turns = EO.turns_from_doc(_doc)
+check("event organ: doc turns are dated 3-tuples",
+      _turns[0]["date"], (2023, 5, 1))
+check("event organ: verb-object events extracted",
+      [(e["verb"], e["object"]) for e in EO.extract_events(_turns)],
+      [("got", "silver necklace"), ("inherited", "antique music box")])
+check("event organ: distinct event count",
+      EO.count_events("How many antique items did I inherit or acquire?",
+                      _turns), "2")
+_doc2 = session_markdown(
+    "s0", "2023/05/01 (Mon) 10:00",
+    [{"role": "user", "content": "I bought bike lights for $40."},
+     {"role": "user", "content": "I paid $145 for a bike helmet."}],
+).decode("latin-1")
+check("event organ: whole-archive money sum",
+      EO.aggregate_for_doc(
+          "How much total money have I spent on bike expenses?", _doc2,
+          today=(2023, 5, 30)), "$185")
+check("event organ: duration formatted in asked unit",
+      FA.expected_type("How many hours did I spend?"), "duration")
+check("aggregate format: hours from days",
+      A._fmt(0.625, "duration", "How many hours did I spend?"), "15 hours")
+check("aggregate format: thousands separator",
+      A._fmt(12000, "number", "What is the total number of people?"),
+      "12,000")
 
 print("FAILED %d" % fail if fail else "ALL OK")
 sys.exit(1 if fail else 0)
