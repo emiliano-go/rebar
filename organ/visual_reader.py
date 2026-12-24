@@ -29,6 +29,28 @@ def _content_tokens(text: str) -> List[str]:
         if len(m.group(0)) > 1 and m.group(0).lower() not in _STOPWORDS
     ]
 
+
+# Cardinal number words ("ten male rats", "four weeks") answer "how many"
+# questions whose value OCR states as a word, not a digit. Sorted longest
+# first so "twenty" binds before "tw" fragments.
+_CARDINALS = (
+    "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
+    "ninety", "twelve", "eleven", "zero", "one", "two", "three", "four",
+    "five", "six", "seven", "eight", "nine", "ten", "hundred", "thousand",
+    "million",
+)
+_CARDINAL_WORD_RE = re.compile(
+    r"\b(?:twenty[ -]?(?:one|two|three|four|five|six|seven|eight|nine)?|"
+    r"thirty[ -]?(?:one|two|three|four|five|six|seven|eight|nine)?|"
+    r"forty[ -]?(?:one|two|three|four|five|six|seven|eight|nine)?|"
+    r"fifty[ -]?(?:one|two|three|four|five|six|seven|eight|nine)?|"
+    r"sixty[ -]?(?:one|two|three|four|five|six|seven|eight|nine)?|"
+    r"seventy[ -]?(?:one|two|three|four|five|six|seven|eight|nine)?|"
+    r"eighty[ -]?(?:one|two|three|four|five|six|seven|eight|nine)?|"
+    r"ninety[ -]?(?:one|two|three|four|five|six|seven|eight|nine)?|"
+    r"twelve|eleven|ten|nine|eight|seven|six|five|four|three|two|one|zero)\b",
+    re.I)
+
 def _group_ocr_rows(lines: Sequence[OcrLine]) -> List[OcrLine]:
     """Group OcrLines sharing overlapping vertical Y-bands into logical horizontal rows sorted left-to-right."""
     if not lines:
@@ -305,6 +327,12 @@ def _typed_spans(text: str, answer_type: str,
             if 1900 <= int(m.group(0)) <= 2099:
                 continue  # a year is not a count
             out.append(m.group(0))
+        # A count stated as a word ("ten male rats", "four weeks") is the
+        # answer too; the number word precedes the noun it counts.
+        for m in _CARDINAL_WORD_RE.finditer(text):
+            nxt = text[m.end():m.end() + 24]
+            if re.match(r"\s+[a-z]+", nxt):
+                out.append(m.group(0).lower())
         return out
     if answer_type == "percent":
         return [m.group(0).strip() for m in
@@ -695,6 +723,48 @@ def _word_segments(words: Sequence[Any]) -> List[List[Any]]:
 def _segment_text(seg: Sequence[Any]) -> str:
     return _trim_span(" ".join(w.text for w in seg))
 
+_LABEL_PHRASE_RE = re.compile(
+    r"\b(?:total|grand\s+total|subtotal|sum|amount\s+of|cost\s+of|"
+    r"proposed\s+budget|budget|item|expense|expenses|overhead|"
+    r"exclusive|inclusive|applicable|of\s+proposed|plug|estimate|"
+    r"estimated|list\s+major|list\s+miscellaneous|in\s+groups|"
+    r"exceeding|breakdown|summary|statement|the\s+following|"
+    r"as\s+follows|description|particulars|particular)\b", re.I)
+
+
+def _looks_like_label_phrase(value: str) -> bool:
+    """Whether a candidate value is a label/header, not a value.
+
+    A form line like "TOTAL AMOUNT of proposed budget (Item 5 plug H86 8" is
+    the label that *names* the total; the value is a different cell. A value
+    that carries several label cue words and few value digits is not an answer.
+    This is a page-layout pattern, not a per-document rule, so it generalises.
+    """
+    v = (value or "").strip()
+    if not v:
+        return True
+    # A leading label cue makes the whole phrase a label even when digits
+    # trail it ("Item 5", "proposed budget (Item 5 ...").
+    if re.match(r"\s*(?:total|grand\s+total|subtotal|sum|amount|cost|proposed|"
+                r"budget|item|expense|expenses|overhead|list|description|"
+                r"particulars|estimate)\b", v, re.I):
+        return True
+    # Many label words in one phrase is a header, not a value; a real value
+    # ("$200", "11:14", "Aashirvaad") has at most one or two label cues.
+    cues = len(_LABEL_PHRASE_RE.findall(v))
+    words = v.split()
+    if cues >= 3:
+        return True
+    if cues >= 2 and len(words) > 4:
+        return True
+    # A value that is mostly label vocabulary with no clear answer token.
+    if cues >= 1 and len(words) >= 6 and not re.search(
+            r"\b(?:[A-Z][A-Za-z]+\s+){1,}[A-Z][A-Za-z]+|\$\s?\d|"
+            r"\d{1,3}(?:,\d{3})+|\d+\.\d+|\b\d{1,2}[:.]\d{2}\b", v):
+        return True
+    return False
+
+
 def _kv_value_fits(value: str, want: str) -> bool:
     v = (value or "").strip()
     if not v or not re.search(r"[A-Za-z0-9]", v):
@@ -708,6 +778,9 @@ def _kv_value_fits(value: str, want: str) -> bool:
     if want in ("count", "number"):
         return bool(re.search(r"\d", v))
     if want in ("money", "amount"):
+        # A label that names a total is not the amount itself.
+        if _looks_like_label_phrase(v):
+            return False
         return bool(re.search(r"\d", v))
     if want == "percent":
         return bool(re.search(r"\d", v))
@@ -1426,6 +1499,10 @@ def _typed_answer(rows: Sequence[OcrLine], question: str,
                 if 1900 <= int(m.group(0)) <= 2099:
                     continue
                 add(m.group(0), i, 0.6, "typed_count")
+            for m in _CARDINAL_WORD_RE.finditer(txt):
+                nxt = txt[m.end():m.end() + 24]
+                if re.match(r"\s+[a-z]+", nxt):
+                    add(m.group(0).lower(), i, 0.55, "typed_count")
         else:
             # No explicit type: only a value next to a question word can be
             # grounded, and that is the ranked path's job.

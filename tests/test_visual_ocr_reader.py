@@ -64,6 +64,17 @@ def test_count_span_is_the_number_not_the_year():
     assert answer == "2", answer
 
 
+def test_count_span_reads_a_cardinal_word():
+    # A count stated as a word answers "how many" questions: "Ten male rats
+    # were fed the control diet" -> "ten".
+    answer, abstained, reason, _cites = _answer_from_ocr_units(
+        _ocr("Ten male rats were fed the control diet",
+             "for four weeks and divided into two groups."),
+        "How many rats were fed the control diet?")
+    assert not abstained, reason
+    assert answer.lower() == "ten", answer
+
+
 def test_place_span_prefers_the_city_after_the_comma():
     answer, abstained, reason, _cites = _answer_from_ocr_units(
         _ocr("UNIVERSITY OF CALIFORNIA, SAN DIEGO"),
@@ -139,6 +150,23 @@ def test_dealer_name_comes_from_the_row_under_its_header():
         "What is the name of the Dealer?")
     assert not abstained, reason
     assert answer == "A. C. Monk", answer
+
+
+def test_total_label_is_not_returned_as_a_cost():
+    # A budget form names a total with a label line ("TOTAL AMOUNT of proposed
+    # budget (Item 5 ...)") and states the value elsewhere. The label is not
+    # the amount, so the KV reader must not return it as the cost.
+    from organ.visual_reader import _looks_like_label_phrase
+    assert _looks_like_label_phrase("TOTOTAL AMOUNT of proposed budget (Item 5 plug H86 8")
+    assert _looks_like_label_phrase("of proposed budget (Item 5 plug H86 8")
+    # A real amount is not a label.
+    assert not _looks_like_label_phrase("$200")
+    assert not _looks_like_label_phrase("975.00")
+    answer, abstained, reason, _c = _answer_from_ocr_units(
+        _ocr("Liquid Nitrogen", "$200"),
+        "What is the cost of liquid nitrogen?")
+    assert not abstained, reason
+    assert "200" in answer.replace("$", ""), answer
 
 
 def test_alt_pass_rescues_only_when_the_primary_cannot_answer():
