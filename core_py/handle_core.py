@@ -460,6 +460,45 @@ class HandleCoreMixin:
                                  "was done"}, text, low)
         return None, text, low
 
+    def _declared_call_only(self):
+        tools = getattr(self, "tools", None) or {}
+        return bool(tools) and all(
+            bool(t.get("call_only")) for t in tools.values())
+
+    def _execute_route(self, text, low, _raw, ctx=None):
+        """Route one request to a declared tool and run its action."""
+        r = self._handle_route(text, low, _raw)
+        if r is not None:
+            return r
+        tool, t, action, text, low, _stmt = self._route_state
+        if ctx is not None and self._hooks_snapshot():
+            ctx.tool, ctx.action = tool, action
+            self._fire("on_route", ctx)
+            if ctx.tool and ctx.tool != tool and ctx.tool in self.tools:
+                tool = ctx.tool
+                t = self.tools[tool]
+                if ctx.action in t.get("actions", []):
+                    action = ctx.action
+                self._route_state = (tool, t, action, text, low, _stmt)
+            elif ctx.action and ctx.action != action \
+                    and ctx.action in t.get("actions", []):
+                action = ctx.action
+                self._route_state = (tool, t, action, text, low, _stmt)
+        r = self._handle_extract(text, low, tool, t, action)
+        if r is not None:
+            return r
+        fields, ident_text, target_text, since, changes = self._extract_state
+        if action == "create":
+            return self._handle_create(text, low, tool, t, fields,
+                                       ident_text, since)
+        r = self._handle_query_tail(text, low, tool, t, action, fields,
+                                    ident_text, target_text, since)
+        if r is not None:
+            return r
+        mode, cands, _near = self._query_state
+        return self._handle_final(text, low, tool, t, action, fields,
+                                  ident_text, mode, cands, changes)
+
     def handle(self, text, files=None, on_event=None, hooks=None,
                on_turn_start=None, on_turn_end=None, hooks_raise=None,
                on_token=None):
@@ -1058,6 +1097,14 @@ class HandleCoreMixin:
         r, text, low = self._negation_screen(text, low)
         if r is not None:
             return r
+        # A registry of schema-defined function calls is a call surface, not
+        # the assistant's record store: the conversational lanes (web/currency/
+        # calculator/docs/review/safe-bash/...) must not consume a request that
+        # the offered callable schema can own.  This is the same route the
+        # normal pipeline takes, entered before those lanes.
+        if self._declared_call_only():
+            text, low, _raw = self._handle_rewrites(text, low)
+            return self._execute_route(text, low, _raw)
         # explicit read-only host inspection ("which python is on the PATH?")
         # names words the referent layer would read as a file follow-up, so
         # the fixed inspection forms run before reference carry-over.
@@ -1229,32 +1276,4 @@ class HandleCoreMixin:
         r = self._handle_models(text, low, _raw)
         if r is not None:
             return r
-        r = self._handle_route(text, low, _raw)
-        if r is not None:
-            return r
-        tool, t, action, text, low, _stmt = self._route_state
-        if ctx is not None and self._hooks_snapshot():
-            ctx.tool, ctx.action = tool, action
-            self._fire("on_route", ctx)
-            if ctx.tool and ctx.tool != tool and ctx.tool in self.tools:
-                tool = ctx.tool
-                t = self.tools[tool]
-                if ctx.action in t.get("actions", []):
-                    action = ctx.action
-                self._route_state = (tool, t, action, text, low, _stmt)
-            elif ctx.action and ctx.action != action \
-                    and ctx.action in t.get("actions", []):
-                action = ctx.action
-                self._route_state = (tool, t, action, text, low, _stmt)
-        r = self._handle_extract(text, low, tool, t, action)
-        if r is not None:
-            return r
-        fields, ident_text, target_text, since, changes = self._extract_state
-        if action == "create":
-            return self._handle_create(text, low, tool, t, fields,
-                                        ident_text, since)
-        r = self._handle_query_tail(text, low, tool, t, action, fields, ident_text, target_text, since)
-        if r is not None:
-            return r
-        mode, cands, _near = self._query_state
-        return self._handle_final(text, low, tool, t, action, fields, ident_text, mode, cands, changes)
+        return self._execute_route(text, low, _raw, ctx)

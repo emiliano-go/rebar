@@ -485,7 +485,15 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                     if short["candidates"] \
                             and short["candidates"][0] not in tried:
                         hint = short["candidates"][0]
-                        retry = ctl.handle("%s (using %s)" % (query, hint))
+                        # Re-read the request against the one candidate tool
+                        # alone.  Appending the tool name to the user text
+                        # polluted extraction: the hint itself became the
+                        # argument value ("cellbio_get_proteins" as a cell
+                        # compartment) and changed the call's grounding.
+                        retry = _forced_handle(query, specs, hint, category,
+                                               idx, tag="retry")
+                        if retry is None:
+                            retry = ctl.handle(query)
                         retried = calls_from_result(retry, specs)
                         if retried and _expects_one_call(category):
                             # the retry is still one request: a fan-out that
@@ -500,6 +508,14 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 raw_calls = _one_call(
                     raw_calls, query, specs,
                     _bf.fuse_calls if _call_fusion_on() else None)
+            if raw_calls and not _is_irrelevance(category) \
+                    and not _is_relevance(category):
+                # Schema-conditioned reconciliation: normalize the values the
+                # planner bound, replace a leaked label with a stated quoted
+                # entity, fill schema-described dates/places/text, and drop
+                # an invented optional value the request never states.
+                from core_py.argument_reconcile import reconcile_calls
+                raw_calls = reconcile_calls(query, raw_calls, specs)
             if raw_calls and _argument_head_on():
                 raw_calls = _fill_missing_with_argument_head(
                     query, raw_calls, specs)

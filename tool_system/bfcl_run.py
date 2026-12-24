@@ -526,6 +526,10 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             # argument sets for it ("factorial of 5, 10 and 15"): the create
             # path may fan one request out into one call per set.
             "multi_call": True,
+            # a schema-defined function call registry is a call surface:
+            # its requests are handled by routing/extraction, not by the
+            # assistant's conversational utility lanes
+            "call_only": True,
             "id_prefix": "b%d" % idx,
             "nouns": {"specific": name_toks[:6], "generic": []},
             "description": desc,

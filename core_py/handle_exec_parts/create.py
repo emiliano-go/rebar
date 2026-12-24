@@ -586,6 +586,11 @@ class CreateMixin:
         wrote an unrelated invoice. When none of the payload's content words
         reach any extracted value, say what the tool does hold instead.
         """
+        if t.get("call_only"):
+            # a schema-defined function holds its call arguments, not a
+            # free-text record: the colon payload is data for those fields,
+            # even when an argument could not be bound yet
+            return None
         m = re.match(r"^\s*[^:]+:\s*(.+)$", text or "", re.S)
         if not m:
             return None

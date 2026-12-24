@@ -421,8 +421,11 @@ class RouteMixin:
         if follow is not None:
             return follow
 
-        # 3.5 unsupported phrasings (parts that do not exist own these)
-        if _has_word(low, UNSUPPORTED):
+        # 3.5 unsupported phrasings (parts that do not exist own these).
+        # A call-only schema registry has no assistant parts to protect: the
+        # offered function's own contract decides whether it can run.
+        if _has_word(low, UNSUPPORTED) \
+                and not self._declared_call_only():
             return {"status": "abstain", "reason": "unsupported"}
 
         # 3. route to a tool. A correction the owner already made about this
@@ -512,6 +515,14 @@ class RouteMixin:
             return {"status": "abstain", "reason": "tool_ambiguous",
                     "candidates": tool["ambiguous_tools"]}
         t = self.tools[tool]
+
+        # A call-only schema tool with one declared action is a function:
+        # the request already routed to it, and its schema arguments are the
+        # operation.  CRUD verb classification is for record stores and must
+        # not refuse a legitimate call ("play the movie", "book a hotel").
+        if t.get("call_only") and len(t.get("actions") or []) == 1:
+            self._route_state = (tool, t, t["actions"][0], text, low, _stmt)
+            return None
 
         # 3.9 "take X off (of) my Y" is a delete in plain English: rewrite
         #     to the canonical phrasing so the classifier and the resolver
