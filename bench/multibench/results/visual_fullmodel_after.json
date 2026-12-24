@@ -1,0 +1,5043 @@
+{
+ "protocol": "production multimodal turn: handle_visual_chat_turn(images, text, ctl=ToolCtl)",
+ "path": "/data/agent-work/wt-vision-defaults",
+ "seconds": 261.6,
+ "docvqa": {
+  "n": 100,
+  "anls": 0.3148,
+  "abstain_rate": 0.03,
+  "latency_ms": {
+   "n": 100,
+   "p50": 105.63,
+   "p95": 383.33,
+   "mean": 226.53
+  },
+  "items": [
+   {
+    "id": null,
+    "question": "What is the \u2018actual\u2019 value per 1000, during the year 1975?",
+    "gold": [
+     "0.28"
+    ],
+    "pred": "\u2018\u2014 ACTUAL  === HULTIVARIATE PREDICTOR",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 7001.66
+   },
+   {
+    "id": null,
+    "question": "What is name of university?",
+    "gold": [
+     "university of california",
+     "University of California",
+     "university of california, san diego"
+    ],
+    "pred": "UNIVERSITY OF CALIFORNIA, SAN DIEGO",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 283.72
+   },
+   {
+    "id": null,
+    "question": "What is the name of the company?",
+    "gold": [
+     "itc limited",
+     "ITC Limited"
+    ],
+    "pred": "ITC Limited",
+    "abstained": false,
+    "reason": "typed_org",
+    "anls": 1.0,
+    "ms": 261.03
+   },
+   {
+    "id": null,
+    "question": "Where is the university located ?",
+    "gold": [
+     "san diego",
+     "San Diego"
+    ],
+    "pred": "SAN DIEGO",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 17.08
+   },
+   {
+    "id": null,
+    "question": "To whom is the document sent?",
+    "gold": [
+     "Paul"
+    ],
+    "pred": "UNIVERSITY",
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "anls": 0.0,
+    "ms": 18.01
+   },
+   {
+    "id": null,
+    "question": "What the location address of NSDA?",
+    "gold": [
+     "1128 SIXTEENTH ST., N. W., WASHINGTON, D. C. 20036",
+     "1128 sixteenth st., N. W., washington, D. C. 20036"
+    ],
+    "pred": "1128 SIXTEENTH ST., N.W., WASHINGTON, D. C. 20038",
+    "abstained": false,
+    "reason": "ocr_address",
+    "anls": 0.9523809523809523,
+    "ms": 185.66
+   },
+   {
+    "id": null,
+    "question": "What is ITC's brand of Atta featured in the advertisement?",
+    "gold": [
+     "aashirvaad",
+     "Aashirvaad"
+    ],
+    "pred": "ITC\u2019s Brands",
+    "abstained": false,
+    "reason": "ocr_label_value",
+    "anls": 0.0,
+    "ms": 88.26
+   },
+   {
+    "id": null,
+    "question": "What is the name of foundation?",
+    "gold": [
+     "The Robert A. Welch Foundation"
+    ],
+    "pred": "Institution Willfam Marsh Riece University",
+    "abstained": false,
+    "reason": "ocr_label_value",
+    "anls": 0.0,
+    "ms": 211.8
+   },
+   {
+    "id": null,
+    "question": "What time is the \u2018coffee break\u2019?",
+    "gold": [
+     "11:14 to 11:39 a.m.",
+     "11.14 to 11.39 a.m."
+    ],
+    "pred": "11:14a.m to 11:39 a.m",
+    "abstained": false,
+    "reason": "ocr_schedule_time",
+    "anls": 0.8823529411764706,
+    "ms": 196.12
+   },
+   {
+    "id": null,
+    "question": "According to budget request summary what is total amount of other expenses??",
+    "gold": [
+     "$975.00",
+     "975.00"
+    ],
+    "pred": "083.00",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 67.34
+   },
+   {
+    "id": null,
+    "question": "Who is \u2018presiding\u2019 TRRF GENERAL SESSION (PART 1)?",
+    "gold": [
+     "TRRF Vice President",
+     "lee a. waller"
+    ],
+    "pred": "TRRF GENERAL SESSION (PART",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 51.98
+   },
+   {
+    "id": null,
+    "question": "What is the name of the choco fills advertised?",
+    "gold": [
+     "dark fantasy",
+     "Dark fantasy"
+    ],
+    "pred": "ITC Limited",
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "anls": 0.0,
+    "ms": 101.03
+   },
+   {
+    "id": null,
+    "question": "What is the name of the fashion wear/clothing advertise",
+    "gold": [
+     "wills lifestyle",
+     "Wills Lifestyle"
+    ],
+    "pred": "ITC Limited",
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "anls": 0.0,
+    "ms": 103.52
+   },
+   {
+    "id": null,
+    "question": "How many nomination committee meetings has Y. C. Deveshwar attended?",
+    "gold": [
+     "2"
+    ],
+    "pred": "2",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 230.18
+   },
+   {
+    "id": null,
+    "question": "What time is \u2018question and answers \u2018session?",
+    "gold": [
+     "12:25 to 12:58 p.m."
+    ],
+    "pred": "12:58",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 53.39
+   },
+   {
+    "id": null,
+    "question": "How many nomination committee meetings has S. Banerjee attended?",
+    "gold": [
+     "2"
+    ],
+    "pred": "2",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 80.49
+   },
+   {
+    "id": null,
+    "question": "What is the 'no. of persons present' for the sustainability committee meeting held on 5th April, 2012?",
+    "gold": [
+     "6"
+    ],
+    "pred": "2",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 77.28
+   },
+   {
+    "id": null,
+    "question": "What is the committee strength for the sustainability committee meeting held on 5th April, 2012?",
+    "gold": [
+     "6"
+    ],
+    "pred": "2",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 79.83
+   },
+   {
+    "id": null,
+    "question": "What session is at 2.00 to 5.00p.m.?",
+    "gold": [
+     "trrf scientific advisory council meeting",
+     "TRRF Scientific Advisory Council Meeting"
+    ],
+    "pred": "TRRF Scientific Advisory",
+    "abstained": false,
+    "reason": "ocr_schedule_event",
+    "anls": 0.6,
+    "ms": 50.05
+   },
+   {
+    "id": null,
+    "question": "How many sustainability committee meetings has Y. C. Deveshwar attended?",
+    "gold": [
+     "3"
+    ],
+    "pred": "2",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 80.2
+   },
+   {
+    "id": null,
+    "question": "What is the name of the company?",
+    "gold": [
+     "cigfil limited",
+     "CIGFIL LIMITED"
+    ],
+    "pred": "CIGFIL LIMITED",
+    "abstained": false,
+    "reason": "typed_org",
+    "anls": 1.0,
+    "ms": 248.47
+   },
+   {
+    "id": null,
+    "question": "Where is the company located?",
+    "gold": [
+     "chennai",
+     "Chennai"
+    ],
+    "pred": "lakhs",
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "anls": 0.0,
+    "ms": 68.61
+   },
+   {
+    "id": null,
+    "question": "What is the % of raw material imported in the current year?",
+    "gold": [
+     "(79.23%)",
+     "79.23%",
+     "79.23"
+    ],
+    "pred": "79.23%",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 74.48
+   },
+   {
+    "id": null,
+    "question": "What time is \u201cintroductory remarks\u201d session?",
+    "gold": [
+     "11:39 to 11:44 a.m.",
+     "11.39 to 11.44 a.m."
+    ],
+    "pred": "11:39a.m to 11:44 a.m",
+    "abstained": false,
+    "reason": "ocr_schedule_time",
+    "anls": 0.8823529411764706,
+    "ms": 47.84
+   },
+   {
+    "id": null,
+    "question": "Why Taco Bell's strong consumer base decreased?",
+    "gold": [
+     "As competitor's joined the price war"
+    ],
+    "pred": "\u00a2 As competitor\u2019s joined the price war",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.9117647058823529,
+    "ms": 212.52
+   },
+   {
+    "id": null,
+    "question": "What is the % of raw material imported in the previous year?",
+    "gold": [
+     "82.85",
+     "82.85%",
+     "(82.85%)"
+    ],
+    "pred": "82.85%",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 71.04
+   },
+   {
+    "id": null,
+    "question": "What is the % value of indigenous raw material in the current year?",
+    "gold": [
+     "20.77%",
+     "20.77",
+     "(20.77%)"
+    ],
+    "pred": "20.77%",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 69.41
+   },
+   {
+    "id": null,
+    "question": "What is the % value of indigenous raw material in the previous year?",
+    "gold": [
+     "17.15",
+     "17.15%",
+     "(17.15%)"
+    ],
+    "pred": "17.15%",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 73.5
+   },
+   {
+    "id": null,
+    "question": "What is the name of the Dealer ?",
+    "gold": [
+     "A. C. Monk"
+    ],
+    "pred": "A. C. Monk",
+    "abstained": false,
+    "reason": "ocr_label_value",
+    "anls": 1.0,
+    "ms": 225.62
+   },
+   {
+    "id": null,
+    "question": "What is the page no mentioned in this document?",
+    "gold": [
+     "31"
+    ],
+    "pred": "31",
+    "abstained": false,
+    "reason": "typed_page_footer",
+    "anls": 1.0,
+    "ms": 64.84
+   },
+   {
+    "id": null,
+    "question": "What is the name of the company?",
+    "gold": [
+     "ITC Limited"
+    ],
+    "pred": "ITC Limited",
+    "abstained": false,
+    "reason": "typed_org",
+    "anls": 1.0,
+    "ms": 249.0
+   },
+   {
+    "id": null,
+    "question": "Where is the ITC Life Sciences and Technology Centre?",
+    "gold": [
+     "bengaluru",
+     "Bengaluru",
+     "in Bengaluru"
+    ],
+    "pred": "Bengaluru",
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "anls": 1.0,
+    "ms": 80.04
+   },
+   {
+    "id": null,
+    "question": "How many grass/straw pieces of matter is found in the core samples ?",
+    "gold": [
+     "2"
+    ],
+    "pred": "2",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 67.94
+   },
+   {
+    "id": null,
+    "question": "How many lint/string pieces of matter is found in the core samples ?",
+    "gold": [
+     "22"
+    ],
+    "pred": "2",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.5,
+    "ms": 71.6
+   },
+   {
+    "id": null,
+    "question": "Who was the director having the highest number of options ?",
+    "gold": [
+     "y. c. deveshwar",
+     "Y.  C. Deveshwar"
+    ],
+    "pred": "Director",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 396.12
+   },
+   {
+    "id": null,
+    "question": "What is the no. of options held by S. H. Khan?",
+    "gold": [
+     "10,000"
+    ],
+    "pred": "1",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 85.16
+   },
+   {
+    "id": null,
+    "question": "What is the no. of Ordinary shares held by Y. C. Deveshwar?",
+    "gold": [
+     "24,26,435"
+    ],
+    "pred": "1",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 77.55
+   },
+   {
+    "id": null,
+    "question": "What percentage of smokers feel the need to find more excitement and sensation in life?",
+    "gold": [
+     "70%",
+     "70"
+    ],
+    "pred": "Feel the need to find more excitement and  sensation in life  Feel the need to restore romance and mystery",
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "anls": 0.0,
+    "ms": 247.21
+   },
+   {
+    "id": null,
+    "question": "What is the no. of Ordinary shares held by N. Anand?",
+    "gold": [
+     "14,000"
+    ],
+    "pred": "1",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 80.81
+   },
+   {
+    "id": null,
+    "question": "What percentage of non-smokers feel the need to restore romance and mystery to modern life?",
+    "gold": [
+     "57",
+     "57%"
+    ],
+    "pred": "Feel the need to restore romance and mystery  to modern life  But are more materialistic than non-smokers",
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "anls": 0.0,
+    "ms": 63.95
+   },
+   {
+    "id": null,
+    "question": "What is the name of the company?",
+    "gold": [
+     "ITC LIMITED",
+     "ITC Limited"
+    ],
+    "pred": "ITC Limited",
+    "abstained": false,
+    "reason": "typed_org",
+    "anls": 1.0,
+    "ms": 304.73
+   },
+   {
+    "id": null,
+    "question": "What is the title of the document ?",
+    "gold": [
+     "The Environment"
+    ],
+    "pred": "The Environment",
+    "abstained": false,
+    "reason": "ocr_title",
+    "anls": 1.0,
+    "ms": 248.03
+   },
+   {
+    "id": null,
+    "question": "What is the year mentioned at the top of the page?",
+    "gold": [
+     "2013"
+    ],
+    "pred": "2013",
+    "abstained": false,
+    "reason": "ocr_header_year",
+    "anls": 1.0,
+    "ms": 80.99
+   },
+   {
+    "id": null,
+    "question": "How many 'energetic and popular brands' has ITC created?",
+    "gold": [
+     "50"
+    ],
+    "pred": "50",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 90.38
+   },
+   {
+    "id": null,
+    "question": "Name the 4 significant personal care brands of ITC?",
+    "gold": [
+     "Essenza Di Wills, Fiama Di Wills, Vivel and Superia"
+    ],
+    "pred": "consumers like Aashirvaad, Sunfeast, Bingo!, Yippee!, Candyman, mint-o and",
+    "abstained": false,
+    "reason": "ocr_list",
+    "anls": 0.0,
+    "ms": 80.61
+   },
+   {
+    "id": null,
+    "question": "What are the 2 educational/stationary brands of ITC?",
+    "gold": [
+     "Classmate and Paperkraft"
+    ],
+    "pred": "itchens of India in the Branded Foods space and Essenza Di Wills, Fiama Di",
+    "abstained": false,
+    "reason": "ocr_list",
+    "anls": 0.0,
+    "ms": 90.37
+   },
+   {
+    "id": null,
+    "question": "What are the 2 lifestyle & apparel brands of ITC?",
+    "gold": [
+     "Wills Lifestyle and John Players"
+    ],
+    "pred": "itchens of India in the Branded Foods space and Essenza Di Wills, Fiama Di",
+    "abstained": false,
+    "reason": "ocr_list",
+    "anls": 0.0,
+    "ms": 79.91
+   },
+   {
+    "id": null,
+    "question": "What is the name of the ITC Agarbatti brand?",
+    "gold": [
+     "Mangaldeep"
+    ],
+    "pred": "REPORT AND ACCOUNTS",
+    "abstained": false,
+    "reason": "ocr_label_value",
+    "anls": 0.0,
+    "ms": 81.87
+   },
+   {
+    "id": null,
+    "question": "What is the name of ITC's matches brand?",
+    "gold": [
+     "Aim"
+    ],
+    "pred": "REPORT AND ACCOUNTS",
+    "abstained": false,
+    "reason": "ocr_label_value",
+    "anls": 0.0,
+    "ms": 83.15
+   },
+   {
+    "id": null,
+    "question": "What is the 'credo' of ITC Hotels?",
+    "gold": [
+     "Responsible Luxury",
+     "\"Responsible Luxury\""
+    ],
+    "pred": "ITC's hotels business also contributes",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 86.38
+   },
+   {
+    "id": null,
+    "question": "What is cost of liquid nitrogen",
+    "gold": [
+     "$200",
+     "200"
+    ],
+    "pred": "3  EXPENDABLE SCISNTIFIC ITEMS AND SERVICES (List major items,  List miscellaneous items in groups up to smouats not exceeding \u00a7500.3  5. leiguid Nitrogen \u2014 g",
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "anls": 0.0,
+    "ms": 260.6
+   },
+   {
+    "id": null,
+    "question": "What is cost of chemicals and supplies?",
+    "gold": [
+     "$485",
+     "485"
+    ],
+    "pred": "I cannot verify an answer to \"What is cost of chemicals and supplies?\" from the extracted image text (144 OCR words inspected, category `receipt_invoice`). No matching evidence line was found.",
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "anls": 0.0,
+    "ms": 400.01
+   },
+   {
+    "id": null,
+    "question": "What percentage of non-smokers feel there should be less emphasis on money in our seciety?",
+    "gold": [
+     "82%",
+     "82"
+    ],
+    "pred": "having a lot of prized possessions  There should be less emphasis on money  in our society",
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "anls": 0.0,
+    "ms": 67.26
+   },
+   {
+    "id": null,
+    "question": "What is the main title of this document?",
+    "gold": [
+     "Emotional Enhancement"
+    ],
+    "pred": "Emotional Enhancement",
+    "abstained": false,
+    "reason": "ocr_title",
+    "anls": 1.0,
+    "ms": 63.72
+   },
+   {
+    "id": null,
+    "question": "What is the page no mentioned in this document?",
+    "gold": [
+     "29"
+    ],
+    "pred": "7886",
+    "abstained": false,
+    "reason": "typed_page_footer",
+    "anls": 0.0,
+    "ms": 74.96
+   },
+   {
+    "id": null,
+    "question": "Which college's name is specified in the logo?",
+    "gold": [
+     "meharry medical college",
+     "MEHARRY MEDICAL COLLEGE"
+    ],
+    "pred": "MEHARRY MEDICAL C(&LLEGE",
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "anls": 0.9565217391304348,
+    "ms": 307.55
+   },
+   {
+    "id": null,
+    "question": "Which branch of Scissors has been launched on Kerala and Tamil Nadu?",
+    "gold": [
+     "Scissors Menthol Fresh",
+     "Menthol Fresh"
+    ],
+    "pred": "I cannot verify an answer to \"Which branch of Scissors has been launched on Kerala and Tamil Nadu?\" from the extracted image text (9 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "anls": 0.0,
+    "ms": 964.69
+   },
+   {
+    "id": null,
+    "question": "What is date?",
+    "gold": [
+     "February 24",
+     "February 24 .1966",
+     "February 24 1966"
+    ],
+    "pred": "Copies: The Robert A, Welch Foundation (123 Date _February 24 .19 68  Apphicant {1}  President or Chanceilor {1",
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "anls": 0.0,
+    "ms": 213.47
+   },
+   {
+    "id": null,
+    "question": "What percentage of non-smokers feel the need to find more excitement and sensation in life?",
+    "gold": [
+     "64%",
+     "64"
+    ],
+    "pred": "Feel the need to find more excitement and  sensation in life  Feel the need to restore romance and mystery",
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "anls": 0.0,
+    "ms": 279.85
+   },
+   {
+    "id": null,
+    "question": "What is the tagline with 'Wendell Rodricks' name?",
+    "gold": [
+     "Wendell Rodricks Now At Wills Lifestyle"
+    ],
+    "pred": "N N",
+    "abstained": false,
+    "reason": "typed_named",
+    "anls": 0.0,
+    "ms": 64.44
+   },
+   {
+    "id": null,
+    "question": "What is the page no mentioned in this document?",
+    "gold": [
+     "16"
+    ],
+    "pred": "9256",
+    "abstained": false,
+    "reason": "typed_page_footer",
+    "anls": 0.0,
+    "ms": 254.51
+   },
+   {
+    "id": null,
+    "question": "Who supported the workshop?",
+    "gold": [
+     "GENERAL FOOD FUND, INC"
+    ],
+    "pred": "GENERAL FOODS FUND, INC",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.9545454545454546,
+    "ms": 85.63
+   },
+   {
+    "id": null,
+    "question": "What is written in the picture of title 'John Players Jeans'?",
+    "gold": [
+     "johnplayers jeans"
+    ],
+    "pred": "m ke Ki Royal Special",
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "anls": 0.0,
+    "ms": 59.05
+   },
+   {
+    "id": null,
+    "question": "In which states the brand 'Royal Special Filter' has been launched?",
+    "gold": [
+     "Uttar Pradesh and Kerala"
+    ],
+    "pred": "m ke Ki Royal Special  Filter",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 70.74
+   },
+   {
+    "id": null,
+    "question": "How many children were found to be unsatisfactory for study and returned ?",
+    "gold": [
+     "seven",
+     "7"
+    ],
+    "pred": "1",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 383.33
+   },
+   {
+    "id": null,
+    "question": "What was Final Wt of the child who had an initial Wt of 61.5 lbs ?",
+    "gold": [
+     "58.5"
+    ],
+    "pred": "Subject Age Initial Wt. Final Wt",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 125.17
+   },
+   {
+    "id": null,
+    "question": "How many days were the subject J.W. on baseline diet ?",
+    "gold": [
+     "40"
+    ],
+    "pred": "5",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 138.73
+   },
+   {
+    "id": null,
+    "question": "How many days were the subject J.W. on dilution ?",
+    "gold": [
+     "30"
+    ],
+    "pred": "20",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.5,
+    "ms": 132.69
+   },
+   {
+    "id": null,
+    "question": "What is the age of subject B.L. ?",
+    "gold": [
+     "5"
+    ],
+    "pred": "Subject Age Initial Wt. Final Wt. Days on Days on",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 128.06
+   },
+   {
+    "id": null,
+    "question": "What was the initial wt. of subject C.R. ?",
+    "gold": [
+     "33.0"
+    ],
+    "pred": "Subject Age Initial Wt. Final Wt. Days on Days on",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 133.83
+   },
+   {
+    "id": null,
+    "question": "What was the final wt. of subject S.D. ?",
+    "gold": [
+     "37.0"
+    ],
+    "pred": "Subject Age Initial Wt. Final Wt. Days on Days on",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 126.73
+   },
+   {
+    "id": null,
+    "question": "How many rats were were fed the control diet?",
+    "gold": [
+     "TEN",
+     "ten",
+     "ten male rats"
+    ],
+    "pred": "15",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 337.98
+   },
+   {
+    "id": null,
+    "question": "For how long were the rats on control diet ?",
+    "gold": [
+     "FOUR WEEKS",
+     "four weeks"
+    ],
+    "pred": "Ten male rats were fed the control diet (basal + cholesterol and",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 122.94
+   },
+   {
+    "id": null,
+    "question": "From which vein was whole blood drawn for the determination of serum cholesterol ?",
+    "gold": [
+     "CAUDAL VEIN",
+     "caudal vein"
+    ],
+    "pred": "determination of serum cholesterol",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 123.6
+   },
+   {
+    "id": null,
+    "question": "What is the name of the company?",
+    "gold": [
+     "ITC Limited"
+    ],
+    "pred": "I cannot verify an answer to \"What is the name of the company?\" from the extracted image text (2 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "anls": 0.0,
+    "ms": 528.74
+   },
+   {
+    "id": null,
+    "question": "What was the diet fed to the #1 group ?",
+    "gold": [
+     "BASAL DIET",
+     "basal diet"
+    ],
+    "pred": "Ten male rats were fed the control diet (basal + cholesterol and",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 122.88
+   },
+   {
+    "id": null,
+    "question": "What was the cholesterol by the 4th wk for #1 rats?",
+    "gold": [
+     "103"
+    ],
+    "pred": "Cholesterol mg 7% 0 Wk. 96",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 120.44
+   },
+   {
+    "id": null,
+    "question": "Who has prepared the directory of services?",
+    "gold": [
+     "PLATTE COUNTY VOLUNTEERS AGAINST HUNGER",
+     "Platte county volunteers against hunger"
+    ],
+    "pred": "DIRECTORY oF SERVICES",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 267.25
+   },
+   {
+    "id": null,
+    "question": "What is the name on the building in the last picture?",
+    "gold": [
+     "itc",
+     "ITC"
+    ],
+    "pred": "Source",
+    "abstained": false,
+    "reason": "typed_named",
+    "anls": 0.0,
+    "ms": 102.66
+   },
+   {
+    "id": null,
+    "question": "What is the population in the county 'Scott' ?",
+    "gold": [
+     "34,400"
+    ],
+    "pred": "COUNTY Population  Families  Estimated  Participants In Public  Public Assistance",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 287.38
+   },
+   {
+    "id": null,
+    "question": "What % of families are in poverty in the county 'Stoddard' ?",
+    "gold": [
+     "29.9"
+    ],
+    "pred": "COUNTY Population  Families  Estimated  Participants In Public  Public Assistance  In  Population  Food Donation Assistance  Participants In Food  Poverty  In Poverty  Program Recipients  Donetion Program",
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "anls": 0.0,
+    "ms": 103.36
+   },
+   {
+    "id": null,
+    "question": "What type of financial information of ITC Ltd. is this?",
+    "gold": [
+     "report and accounts",
+     "Report and Accounts",
+     "report and accounts 2013"
+    ],
+    "pred": "Classified as `document_text` (69%). Top scores: `document_text` (69%), `diagram_chart` (14%), `code_snippet` (6%). Grounded cues: zero_shot_siglip2.",
+    "abstained": false,
+    "reason": "classification_grounded",
+    "anls": 0.0,
+    "ms": 104.79
+   },
+   {
+    "id": null,
+    "question": "What is the service provided by 'Container Services' for the frozen shipments from west coast to Hawaii ?",
+    "gold": [
+     "ltl service",
+     "LTL Service",
+     "LTL"
+    ],
+    "pred": "LTL service for frozen shipments from the west coast to Hawaii  ESEQUIEL GRANADO has succeeded WILLIAM R",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 306.89
+   },
+   {
+    "id": null,
+    "question": "How many public assistance recipients in the county Lawrence?",
+    "gold": [
+     "1,423"
+    ],
+    "pred": "5",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 102.38
+   },
+   {
+    "id": null,
+    "question": "What is the population in the 'Newton' county ?",
+    "gold": [
+     "33,600"
+    ],
+    "pred": "COUNTY Population  Families  Estimated  Participants In Public  Public Assistance",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 99.81
+   },
+   {
+    "id": null,
+    "question": "As per NIH's belief, who are the persons most capable of evaluating a scientific field?",
+    "gold": [
+     "scientists",
+     "scientists themselves"
+    ],
+    "pred": "NIH",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 368.55
+   },
+   {
+    "id": null,
+    "question": "Who was the chief of the scientific evaluation section?",
+    "gold": [
+     "Dr. Joseph C. Hwang"
+    ],
+    "pred": "Dr. Joseph C. Hwang, Chief of",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.6538461538461539,
+    "ms": 174.27
+   },
+   {
+    "id": null,
+    "question": "Who was the Associate director for research analysis and evaluation then?",
+    "gold": [
+     "Dr. Arley T. Bever"
+    ],
+    "pred": "Associate Director for Research Analysis and",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 177.23
+   },
+   {
+    "id": null,
+    "question": "how many conferences were held in the fall of 1968 ?",
+    "gold": [
+     "four",
+     "four conferences"
+    ],
+    "pred": "by the then Associate Director for Research Analysis and Evaluation,  Dr. Arley T. Bever, and four conferences were held in the fall of  1968. The conference dealing with Nutrition and Developmental Biol",
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "anls": 0.0,
+    "ms": 176.39
+   },
+   {
+    "id": null,
+    "question": "Who is the new manager for  Edinburg Ice and Cold Storage ?",
+    "gold": [
+     "esequiel granado",
+     "Esequiel Granado"
+    ],
+    "pred": "ESEQUIEL GRANADO",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 128.67
+   },
+   {
+    "id": null,
+    "question": "What is the subject of the memorandum ?",
+    "gold": [
+     "Steering Committee Meeting",
+     "Steering committee Meeting"
+    ],
+    "pred": "Steering Committee Meeting",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 277.01
+   },
+   {
+    "id": null,
+    "question": "TO whom is the memorandum addressed ?",
+    "gold": [
+     "Volunteers Against Hunger Steering Committee",
+     "Volunteers against Hunger Steering committee"
+    ],
+    "pred": "MEMORANDUM",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 101.05
+   },
+   {
+    "id": null,
+    "question": "Who has sent the memorandum ?",
+    "gold": [
+     "Bert Shulimson",
+     "Bert Shulimson , Executive Secretary"
+    ],
+    "pred": "MEMORANDUM",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 105.63
+   },
+   {
+    "id": null,
+    "question": "What is the brand name of the chips/snacks produced by ITC?",
+    "gold": [
+     "bingo",
+     "Bingo!"
+    ],
+    "pred": "Bingo",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 1.0,
+    "ms": 252.25
+   },
+   {
+    "id": null,
+    "question": "Where is the meeting of the steering committee planned at ?",
+    "gold": [
+     "Holiday Inn Downtown , Jefferson City , Missouri",
+     "Holiday Inn Downtown, Jefferson City, Missouri",
+     "Holiday Inn Downtown"
+    ],
+    "pred": "Holiday Inn Downtown, Jeffersn",
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "anls": 0.6896551724137931,
+    "ms": 99.44
+   },
+   {
+    "id": null,
+    "question": "What is the brand name of the tofee/candy confectioneries produced by ITC?",
+    "gold": [
+     "candyman",
+     "Candyman"
+    ],
+    "pred": "ITC Limited",
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "anls": 0.0,
+    "ms": 88.25
+   },
+   {
+    "id": null,
+    "question": "What is the title in the last rectangle ?",
+    "gold": [
+     "available",
+     "Available"
+    ],
+    "pred": "Individual experienced in warehouse operations",
+    "abstained": false,
+    "reason": "ocr_title",
+    "anls": 0.0,
+    "ms": 119.34
+   },
+   {
+    "id": null,
+    "question": "What is the title in the first rectangle ?",
+    "gold": [
+     "wanted",
+     "Wanted"
+    ],
+    "pred": "Individual experienced in warehouse operations",
+    "abstained": false,
+    "reason": "ocr_title",
+    "anls": 0.0,
+    "ms": 120.09
+   },
+   {
+    "id": null,
+    "question": "Which company has vacancies to the post of general manager and operating engineer?",
+    "gold": [
+     "independent ice and cold storage co.",
+     "Independent Ice and Cold Storage Co."
+    ],
+    "pred": "Lewis Refrigeration Company",
+    "abstained": false,
+    "reason": "ocr_label_value",
+    "anls": 0.0,
+    "ms": 118.24
+   },
+   {
+    "id": null,
+    "question": "What is the title of the document ?",
+    "gold": [
+     "Menopausal Health Publication Management"
+    ],
+    "pred": "Status Publication l Investigator/Author | Study/Subject",
+    "abstained": false,
+    "reason": "ocr_title",
+    "anls": 0.0,
+    "ms": 239.88
+   }
+  ],
+  "seconds": 23.7
+ },
+ "chartqa": {
+  "n": 100,
+  "exact_match": 0.03,
+  "relaxed_accuracy": 0.12,
+  "official_relaxed": 0.03,
+  "answered": 85,
+  "abstain_rate": 0.15,
+  "latency_ms": {
+   "n": 100,
+   "p50": 129.57,
+   "p95": 313.64,
+   "mean": 108.81
+  },
+  "items": [
+   {
+    "question": "What's the color of graph with 56 as the highest value?",
+    "gold": [
+     "Blue"
+    ],
+    "pred": "2005",
+    "human": false,
+    "abstained": false,
+    "reason": "rel_argmax",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 151.6
+   },
+   {
+    "question": "In which year the difference between blue and green graph 1?",
+    "gold": [
+     "2018"
+    ],
+    "pred": "I cannot verify an answer to \"In which year the difference between blue and green graph 1?\" from the extracted image text (48 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 221.97
+   },
+   {
+    "question": "What does the blue line represent?",
+    "gold": [
+     "Not too much/not at all"
+    ],
+    "pred": "I cannot verify an answer to \"What does the blue line represent?\" from the extracted image text (99 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 338.6
+   },
+   {
+    "question": "What is the max value of blue line?",
+    "gold": [
+     "0.72"
+    ],
+    "pred": "72",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 0,
+    "relaxed": 1,
+    "official": 0.0,
+    "ms": 11.81
+   },
+   {
+    "question": "What's the percentage of respondents who say Job is a top priority for the president and Congress in 2016?",
+    "gold": [
+     "68"
+    ],
+    "pred": "Congress",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 128.48
+   },
+   {
+    "question": "Which line has the lowest value of 71%?",
+    "gold": [
+     "Economy"
+    ],
+    "pred": "Economy",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_label",
+    "exact": 1,
+    "relaxed": 1,
+    "official": 1.0,
+    "ms": 6.25
+   },
+   {
+    "question": "What is the unfavourable value in 2014?",
+    "gold": [
+     "64"
+    ],
+    "pred": "2012 2013 2014",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 136.54
+   },
+   {
+    "question": "What is the median value of favourable line in the graph?",
+    "gold": [
+     "40"
+    ],
+    "pred": "I cannot verify an answer to \"What is the median value of favourable line in the graph?\" from the extracted image text (35 OCR words inspected, category `diagram_chart`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 198.48
+   },
+   {
+    "question": "Which answer response has the highest value on this graph?",
+    "gold": [
+     "Disapprove"
+    ],
+    "pred": "I cannot verify an answer to \"Which answer response has the highest value on this graph?\" from the extracted image text (42 OCR words inspected, category `diagram_chart`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 299.53
+   },
+   {
+    "question": "How many data points on the disapprove line are above 50?",
+    "gold": [
+     "2"
+    ],
+    "pred": "15",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_count",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 9.68
+   },
+   {
+    "question": "Which indicator remains all time lowest from Dec. 2008 to Sep. 2011?",
+    "gold": [
+     "Mostly good news"
+    ],
+    "pred": "2008 2009 2010 2010 2011 2011 2011",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 129.57
+   },
+   {
+    "question": "How much value of 'Mostly bad news' increased from Jan. 2011 to Sept. 2011?",
+    "gold": [
+     "37"
+    ],
+    "pred": "3",
+    "human": false,
+    "abstained": false,
+    "reason": "grid_cell",
+    "exact": 0,
+    "relaxed": 1,
+    "official": 0.0,
+    "ms": 10.99
+   },
+   {
+    "question": "When does the red line reach the peak?",
+    "gold": [
+     "44538"
+    ],
+    "pred": "2011",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 129.49
+   },
+   {
+    "question": "What's the total sum of peak points of all three lines?",
+    "gold": [
+     "155"
+    ],
+    "pred": "2008",
+    "human": false,
+    "abstained": false,
+    "reason": "rel_argmax",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 12.41
+   },
+   {
+    "question": "When does the yellow line reach the peak?",
+    "gold": [
+     "44207"
+    ],
+    "pred": "2011",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 137.51
+   },
+   {
+    "question": "What's the total sum of peak points of green and red lines?",
+    "gold": [
+     "87"
+    ],
+    "pred": "2011",
+    "human": false,
+    "abstained": false,
+    "reason": "rel_argmax",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 11.51
+   },
+   {
+    "question": "What's the lowest value of yellow line?",
+    "gold": [
+     "19"
+    ],
+    "pred": "1",
+    "human": false,
+    "abstained": false,
+    "reason": "rel_argmax",
+    "exact": 0,
+    "relaxed": 1,
+    "official": 0.0,
+    "ms": 151.65
+   },
+   {
+    "question": "What's the difference of value of highiest value of red and lowest value of green line?",
+    "gold": [
+     "79"
+    ],
+    "pred": "1",
+    "human": false,
+    "abstained": false,
+    "reason": "rel_argmax",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 19.07
+   },
+   {
+    "question": "What is the colour of oppose in the graph?",
+    "gold": [
+     "Light blue"
+    ],
+    "pred": "Most Now Oppose the Increased",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 124.98
+   },
+   {
+    "question": "How many times there is 44 value in the Favor?",
+    "gold": [
+     "3"
+    ],
+    "pred": "17",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_count",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 5.32
+   },
+   {
+    "question": "What is the percentage of people who are dissatisfied with Spain's democracy?",
+    "gold": [
+     "68"
+    ],
+    "pred": "Dissatisfied",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 136.75
+   },
+   {
+    "question": "What is the ratio of people who are dissatisfied and satisfied with Spain's democracy?",
+    "gold": [
+     "2.125"
+    ],
+    "pred": "Dissatisfied",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 6.11
+   },
+   {
+    "question": "Is the Pie chart divided into 3 segment?",
+    "gold": [
+     "Yes"
+    ],
+    "pred": "I cannot verify an answer to \"Is the Pie chart divided into 3 segment?\" from the extracted image text (21 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 332.94
+   },
+   {
+    "question": "IS the value of No more then sum of Yes and Dk?",
+    "gold": [
+     "Yes"
+    ],
+    "pred": "Yes No  10%",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 1,
+    "official": 0.0,
+    "ms": 5.4
+   },
+   {
+    "question": "What is the percentage of Iraqi dependents citizen?",
+    "gold": [
+     "0.12"
+    ],
+    "pred": "1%",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 1,
+    "official": 0.0,
+    "ms": 136.39
+   },
+   {
+    "question": "What is the total percentage of Afghan applicants and Iraqi applicants?",
+    "gold": [
+     "0.34"
+    ],
+    "pred": "1%",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 10.08
+   },
+   {
+    "question": "Is the color of 53% segment light green?",
+    "gold": [
+     "No"
+    ],
+    "pred": "53%",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 137.76
+   },
+   {
+    "question": "What's the ratio of Lean Republican segment and Republican segment?",
+    "gold": [
+     "0.7358"
+    ],
+    "pred": "Republican  PEW RESEARCH CENTER Oct. 9-13, 2013",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 5.14
+   },
+   {
+    "question": "What segment represent by dark grey color?",
+    "gold": [
+     "Both"
+    ],
+    "pred": "I cannot verify an answer to \"What segment represent by dark grey color?\" from the extracted image text (27 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 313.64
+   },
+   {
+    "question": "What is the percentage of both and don't know?",
+    "gold": [
+     "[4, 9]"
+    ],
+    "pred": "9%",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 1,
+    "official": 0.0,
+    "ms": 6.74
+   },
+   {
+    "question": "What's the value of leftmost bar in the bottom?",
+    "gold": [
+     "12"
+    ],
+    "pred": "12",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 1,
+    "relaxed": 1,
+    "official": 1.0,
+    "ms": 132.68
+   },
+   {
+    "question": "What is the largest value of dark green bar?",
+    "gold": [
+     "0.92"
+    ],
+    "pred": "14",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 8.69
+   },
+   {
+    "question": "Which country data analysed here?",
+    "gold": [
+     "cuba"
+    ],
+    "pred": "Cuba",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "exact": 1,
+    "relaxed": 1,
+    "official": 1.0,
+    "ms": 128.96
+   },
+   {
+    "question": "What is the maximum value of dark brown bar?",
+    "gold": [
+     "7"
+    ],
+    "pred": "2",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 8.36
+   },
+   {
+    "question": "What's the percentage of very important bar for healthy eating habits?",
+    "gold": [
+     "0.72"
+    ],
+    "pred": "mVery important \u00ae Somewhat important = Not too important/Not at all important  physical exercise  Getting enough  Healthy eating  =  [ Y]  habits",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 126.91
+   },
+   {
+    "question": "What's the average of green bar median and light blue bar median?",
+    "gold": [
+     "17"
+    ],
+    "pred": "6.5",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_aggregate",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 7.62
+   },
+   {
+    "question": "What does dark blue bar represents?",
+    "gold": [
+     "Very Important"
+    ],
+    "pred": "I cannot verify an answer to \"What does dark blue bar represents?\" from the extracted image text (102 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 180.78
+   },
+   {
+    "question": "What's the average value of all dark blue bars?",
+    "gold": [
+     "62.75"
+    ],
+    "pred": "mVery important \u00ae Somewhat important = Not too important/Not at all important",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 10.4
+   },
+   {
+    "question": "What does the color green indicate?",
+    "gold": [
+     "Support"
+    ],
+    "pred": "I cannot verify an answer to \"What does the color green indicate?\" from the extracted image text (43 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 278.84
+   },
+   {
+    "question": "What is the difference between the longest and the shortest green bar?",
+    "gold": [
+     "7"
+    ],
+    "pred": "I cannot verify an answer to \"What is the difference between the longest and the shortest green bar?\" from the extracted image text (43 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 190.55
+   },
+   {
+    "question": "Which country has the highest percentage value of \"a lot\"?",
+    "gold": [
+     "Kenya"
+    ],
+    "pred": "\u2014  Hungary 61  _  Question wordingin U.S.: \u201cOrdinarycitizens can do a lot to influence",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 133.43
+   },
+   {
+    "question": "What is the maximum value of \"a lot\" among countries?",
+    "gold": [
+     "0.69"
+    ],
+    "pred": "Question wordingin U.S.: \u201cOrdinarycitizens can do a lot to influence",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 8.53
+   },
+   {
+    "question": "How many bars are there in the graph?",
+    "gold": [
+     "2"
+    ],
+    "pred": "100",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_count",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 148.53
+   },
+   {
+    "question": "What is the total sum of both the bars?",
+    "gold": [
+     "7.81"
+    ],
+    "pred": "6.47",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_amount",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 20.97
+   },
+   {
+    "question": "What's the value of United States?",
+    "gold": [
+     "0.124"
+    ],
+    "pred": "United States - 12.4%  Japan - 10.3%",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 134.97
+   },
+   {
+    "question": "What's the average value of Canada, Belgium and France?",
+    "gold": [
+     "0.0277"
+    ],
+    "pred": "Belgium . 299%  Canada I 181%",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 24.34
+   },
+   {
+    "question": "What is the death rate in the age group 5-14 years old?",
+    "gold": [
+     "0.0034"
+    ],
+    "pred": "total death rate across all ages (not age-standardized) and the age-standardized death rate",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 151.31
+   },
+   {
+    "question": "Find the median value of all the bars?",
+    "gold": [
+     "0.68"
+    ],
+    "pred": "All ages  Age-standardized",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 22.37
+   },
+   {
+    "question": "Which place shows the highest death rate?",
+    "gold": [
+     "Grenada"
+    ],
+    "pred": "Death rate attributed to an unsafe water source, 2000",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 145.4
+   },
+   {
+    "question": "Is the value of death rate in Denmark more then Croatia?",
+    "gold": [
+     "No"
+    ],
+    "pred": "Age-standardized death rate attributed to exposure to unsafe water (measured per 100,000 individuals",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 20.18
+   },
+   {
+    "question": "How many categories are there in the chart?",
+    "gold": [
+     "3"
+    ],
+    "pred": "2100",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_count",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 146.27
+   },
+   {
+    "question": "What's the average of two smallest bar?",
+    "gold": [
+     "70.535"
+    ],
+    "pred": "0",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 0,
+    "relaxed": 1,
+    "official": 0.0,
+    "ms": 21.04
+   },
+   {
+    "question": "How many bars are there in the graph?",
+    "gold": [
+     "2"
+    ],
+    "pred": "0",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_count",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 123.41
+   },
+   {
+    "question": "What is the total add up value of Both the bars?",
+    "gold": [
+     "59"
+    ],
+    "pred": "100%",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_aggregate",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 56.02
+   },
+   {
+    "question": "What denotes the light blue color bar?",
+    "gold": [
+     "United States"
+    ],
+    "pred": "I cannot verify an answer to \"What denotes the light blue color bar?\" from the extracted image text (58 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 349.26
+   },
+   {
+    "question": "What's the average value of all bars in the chart?",
+    "gold": [
+     "126.41"
+    ],
+    "pred": "50.041",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_aggregate",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 20.92
+   },
+   {
+    "question": "What does the value 2122 represent?",
+    "gold": [
+     "Incidence"
+    ],
+    "pred": "Incidence 2122  Prevalence 1,030",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 1,
+    "official": 0.0,
+    "ms": 140.75
+   },
+   {
+    "question": "What is the difference in the value between Incidence and Prevalence?",
+    "gold": [
+     "1092"
+    ],
+    "pred": "Prevalence 1,030  0 500 1,000 1,500 2,000",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 19.33
+   },
+   {
+    "question": "Which age group has the highest value?",
+    "gold": [
+     "20-24 years old"
+    ],
+    "pred": "Age-standardized 0.77%",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 153.7
+   },
+   {
+    "question": "Find the average of the percentage value of bars greater than 1?",
+    "gold": [
+     "1.608"
+    ],
+    "pred": "2%",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_percent",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 24.71
+   },
+   {
+    "question": "Which state shows the highest fertility rate?",
+    "gold": [
+     "Malawi"
+    ],
+    "pred": "Shown is the Total Fertility Rate \u2014 the average number of children that would be born to a woman over her lifetime",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 148.57
+   },
+   {
+    "question": "Is the value of Malawi greater then sum of Netherlands and Africa?",
+    "gold": [
+     "Yes"
+    ],
+    "pred": "Malawi  Western Sahara",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 19.59
+   },
+   {
+    "question": "What is the value of the largest bar?",
+    "gold": [
+     "1715"
+    ],
+    "pred": "1372",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 144.88
+   },
+   {
+    "question": "What is the difference between the largest bar and the smallest bar?",
+    "gold": [
+     "1654"
+    ],
+    "pred": "1372",
+    "human": false,
+    "abstained": false,
+    "reason": "rel_argmax",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 42.99
+   },
+   {
+    "question": "Which country has its value 5.97%?",
+    "gold": [
+     "India"
+    ],
+    "pred": "597%",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_percent",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 142.18
+   },
+   {
+    "question": "Find the total percentage of the three countries having values lower than India?",
+    "gold": [
+     "0.07"
+    ],
+    "pred": "Grounded total across 1 extracted line(s): 0.17.",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_numeric_grounded",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 19.29
+   },
+   {
+    "question": "What is the value of longest bar?",
+    "gold": [
+     "96"
+    ],
+    "pred": "I cannot verify an answer to \"What is the value of longest bar?\" from the extracted image text (50 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 353.93
+   },
+   {
+    "question": "How many bars have value less then 1?",
+    "gold": [
+     "5"
+    ],
+    "pred": "1",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_count",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 23.2
+   },
+   {
+    "question": "Which country represent by pink bar?",
+    "gold": [
+     "Ethiopia"
+    ],
+    "pred": "agriculture",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 145.68
+   },
+   {
+    "question": "What is the difference between red and blue bar?",
+    "gold": [
+     "0.56"
+    ],
+    "pred": "I cannot verify an answer to \"What is the difference between red and blue bar?\" from the extracted image text (61 OCR words inspected, category `diagram_chart`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 220.85
+   },
+   {
+    "question": "How many response options are below 150 n mi?",
+    "gold": [
+     "2"
+    ],
+    "pred": "50",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 148.58
+   },
+   {
+    "question": "What is the average of '24 hours' and '48 hours'?",
+    "gold": [
+     "105.45"
+    ],
+    "pred": "Average forecasting error of the track of hurricanes and tropical cyclones from 24 hours to 120 hours in advance",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 23.05
+   },
+   {
+    "question": "Which year mentioned in the heading of the chart?",
+    "gold": [
+     "1911"
+    ],
+    "pred": "I cannot verify an answer to \"Which year mentioned in the heading of the chart?\" from the extracted image text (56 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 408.56
+   },
+   {
+    "question": "How many times political competition data bigger than political participation?",
+    "gold": [
+     "7.02"
+    ],
+    "pred": "59",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 27.0
+   },
+   {
+    "question": "Find the value of green bar?",
+    "gold": [
+     "1.45"
+    ],
+    "pred": "1",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_value",
+    "exact": 0,
+    "relaxed": 1,
+    "official": 0.0,
+    "ms": 150.98
+   },
+   {
+    "question": "How many times green bar greater than Agriculture bar?",
+    "gold": [
+     "8.53"
+    ],
+    "pred": "1",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 21.3
+   },
+   {
+    "question": "What is the value shown for Australia?",
+    "gold": [
+     "0.4368"
+    ],
+    "pred": "Australia 43.68%",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 150.66
+   },
+   {
+    "question": "What is the average of bottom three bars?",
+    "gold": [
+     "38.08"
+    ],
+    "pred": "60",
+    "human": false,
+    "abstained": false,
+    "reason": "rel_argmax",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 22.6
+   },
+   {
+    "question": "What is color of the Age-standardized?",
+    "gold": [
+     "cyan"
+    ],
+    "pred": "Age-standardized  5-14 years old | 0.07",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 153.59
+   },
+   {
+    "question": "What is the value of the 50-69 years old?",
+    "gold": [
+     "8.88"
+    ],
+    "pred": "50-69 years old  15-49 years old",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 22.7
+   },
+   {
+    "question": "The value is 40.49, find the category?",
+    "gold": [
+     "Kidney cancer"
+    ],
+    "pred": "Classified as `diagram_chart` (49%). Top scores: `diagram_chart` (49%), `table_spreadsheet` (31%), `document_text` (19%). Grounded cues: zero_shot_siglip2.",
+    "human": false,
+    "abstained": false,
+    "reason": "classification_grounded",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 154.68
+   },
+   {
+    "question": "How many times stomach cancer bigger than Kidney cancer data?",
+    "gold": [
+     "10.13"
+    ],
+    "pred": "4103",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 25.22
+   },
+   {
+    "question": "Which two places mentioned in the chart?",
+    "gold": [
+     "[Madagascar, Central Europe]"
+    ],
+    "pred": "39.1068%",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 210.95
+   },
+   {
+    "question": "How much times Madagascar greater than Central europe data?",
+    "gold": [
+     "32"
+    ],
+    "pred": "0.02",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 20.78
+   },
+   {
+    "question": "What is the average maize yield in Syria?",
+    "gold": [
+     "3.251"
+    ],
+    "pred": "Average maize (corn) yields, measured in tonnes per hectare per year",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 148.03
+   },
+   {
+    "question": "Find the ratio of highest value and average of two lowest values?",
+    "gold": [
+     "1.841359773"
+    ],
+    "pred": "Average maize (corn) yields, measured in tonnes per hectare per year",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 22.08
+   },
+   {
+    "question": "What is Female-to-male ratio to time devoted to unpaid care work in Italy?",
+    "gold": [
+     "3.37"
+    ],
+    "pred": "Female to male ratio of time devoted to unpaid care work",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 149.79
+   },
+   {
+    "question": "What is the average of the values lower than 3 and greater than 2?",
+    "gold": [
+     "2.445"
+    ],
+    "pred": "I cannot verify an answer to \"What is the average of the values lower than 3 and greater than 2?\" from the extracted image text (70 OCR words inspected, category `diagram_chart`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 213.0
+   },
+   {
+    "question": "What is the value of largest bar?",
+    "gold": [
+     "396"
+    ],
+    "pred": "100000",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 156.68
+   },
+   {
+    "question": "Is the add up value of Comoros,Nicargua,Australia,Belgium is gretaer then Laos?",
+    "gold": [
+     "No"
+    ],
+    "pred": "Comoros  Nicaragua",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 20.75
+   },
+   {
+    "question": "Which country has longest bar?",
+    "gold": [
+     "Malta"
+    ],
+    "pred": "some",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 179.09
+   },
+   {
+    "question": "What is the difference of Sweden and Malta?",
+    "gold": [
+     "7.49"
+    ],
+    "pred": "I cannot verify an answer to \"What is the difference of Sweden and Malta?\" from the extracted image text (77 OCR words inspected, category `document_text`). No matching evidence line was found.",
+    "human": false,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 193.72
+   },
+   {
+    "question": "How many colors are used in the graph?",
+    "gold": [
+     "1"
+    ],
+    "pred": "50",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 145.34
+   },
+   {
+    "question": "What is the sum of largest and smallest bar?",
+    "gold": [
+     "159.85"
+    ],
+    "pred": "137.65%",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_extreme_value",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 21.16
+   },
+   {
+    "question": "How many colors are represented in the bar??",
+    "gold": [
+     "5"
+    ],
+    "pred": "0",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_count",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 146.98
+   },
+   {
+    "question": "What is the difference between Industry employment percentage in Iran and Kenya??",
+    "gold": [
+     "26.38"
+    ],
+    "pred": "0%",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_percent",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 22.13
+   },
+   {
+    "question": "Which place shows the highest cases of guinea worm?",
+    "gold": [
+     "South Sudan"
+    ],
+    "pred": "Reported cases of guinea worm disease, 1997",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 186.95
+   },
+   {
+    "question": "Is the sum of Senegal and Central African Republic more then Chad?",
+    "gold": [
+     "No"
+    ],
+    "pred": "Central African Republic  Senegal",
+    "human": false,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 29.31
+   },
+   {
+    "question": "How many colors are represented in the bar??",
+    "gold": [
+     "8"
+    ],
+    "pred": "10",
+    "human": false,
+    "abstained": false,
+    "reason": "typed_count",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 156.51
+   },
+   {
+    "question": "What's the average value of first two bars in the chart??",
+    "gold": [
+     "0.33"
+    ],
+    "pred": "5.7175%",
+    "human": false,
+    "abstained": false,
+    "reason": "chart_aggregate",
+    "exact": 0,
+    "relaxed": 0,
+    "official": 0.0,
+    "ms": 22.11
+   }
+  ],
+  "seconds": 11.2
+ },
+ "ocrbench_slice": {
+  "n": 100,
+  "datasets": [
+   "IAM",
+   "SROIE"
+  ],
+  "accuracy": 0.32,
+  "line_recall": 0.53,
+  "abstain_rate": 0.07,
+  "latency_ms": {
+   "n": 100,
+   "p50": 1161.18,
+   "p95": 1733.57,
+   "mean": 1420.34
+  },
+  "by_dataset": {
+   "IAM": {
+    "n": 50,
+    "exact": 0.4,
+    "recall": 0.42
+   },
+   "SROIE": {
+    "n": 50,
+    "exact": 0.24,
+    "recall": 0.64
+   }
+  },
+  "items": [
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "communities"
+    ],
+    "pred": "communities",
+    "ocr_text": "communities",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1618.85
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "their"
+    ],
+    "pred": "their",
+    "ocr_text": "their",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1426.05
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "bread"
+    ],
+    "pred": "bread",
+    "ocr_text": "bread",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1386.44
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "playing"
+    ],
+    "pred": "paying",
+    "ocr_text": "paying",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 113.13
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "become"
+    ],
+    "pred": "I assume",
+    "ocr_text": "I assume",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1391.24
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "grimly"
+    ],
+    "pred": "grimly",
+    "ocr_text": "grimly",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1482.74
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "both"
+    ],
+    "pred": "both",
+    "ocr_text": "both",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1507.54
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "measure"
+    ],
+    "pred": "unmleographer",
+    "ocr_text": "unmleographer",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1550.73
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "medium"
+    ],
+    "pred": "medium",
+    "ocr_text": "medium",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1428.89
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "brought"
+    ],
+    "pred": "overweight",
+    "ocr_text": "overweight",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1523.57
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "Drugs"
+    ],
+    "pred": "drugs .",
+    "ocr_text": "drugs .",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1529.62
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "strictures"
+    ],
+    "pred": "nicotines",
+    "ocr_text": "nicotines",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1497.28
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "Lord"
+    ],
+    "pred": "hund",
+    "ocr_text": "hund",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1451.84
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "seem"
+    ],
+    "pred": "selum",
+    "ocr_text": "selum",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1519.04
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "think"
+    ],
+    "pred": "think",
+    "ocr_text": "think",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1558.14
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "corners"
+    ],
+    "pred": "playgrounds",
+    "ocr_text": "playgrounds",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1670.7
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "talk"
+    ],
+    "pred": "TALK",
+    "ocr_text": "TALK",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 150.91
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "vacuum"
+    ],
+    "pred": "is a C. U.U.M.M.",
+    "ocr_text": "is a C. U.U.M.M.",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1880.53
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "experimenta"
+    ],
+    "pred": "over \" Bigmounts -",
+    "ocr_text": "over \" Bigmounts -\njivem",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 2238.54
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "construction"
+    ],
+    "pred": "LW",
+    "ocr_text": "C\n(N\nLW",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 148.43
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "higher"
+    ],
+    "pred": "\\A",
+    "ocr_text": "\\A",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 128.14
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "absence"
+    ],
+    "pred": "a\u2018swce",
+    "ocr_text": "a\u2018swce",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 169.44
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "will"
+    ],
+    "pred": "will",
+    "ocr_text": "will",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1554.64
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "shock"
+    ],
+    "pred": "shock",
+    "ocr_text": "shock",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1584.47
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "thoroughly"
+    ],
+    "pred": "ho my%",
+    "ocr_text": "ho my%",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 170.86
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "seemed"
+    ],
+    "pred": "seemed",
+    "ocr_text": "seemed",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1593.49
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "would"
+    ],
+    "pred": "would",
+    "ocr_text": "would",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1447.03
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "beer"
+    ],
+    "pred": "Scer",
+    "ocr_text": "Scer",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 146.23
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "jump"
+    ],
+    "pred": "jump",
+    "ocr_text": "jump",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1987.03
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "quarrel"
+    ],
+    "pred": "9%!\u20187\"6/",
+    "ocr_text": "9%!\u20187\"6/",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 126.74
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "MACLEOD"
+    ],
+    "pred": "macleod",
+    "ocr_text": "macleod",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1546.56
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "planed"
+    ],
+    "pred": "No readable text was detected in this image by local OCR (`tesseract`). I cannot transcribe text that is not present or legible.",
+    "ocr_text": "",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": true,
+    "reason": "no_ocr_text",
+    "ms": 1182.64
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "news"
+    ],
+    "pred": "news",
+    "ocr_text": "news",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1441.59
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "tread"
+    ],
+    "pred": "tread",
+    "ocr_text": "tread",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 121.73
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "through"
+    ],
+    "pred": "through",
+    "ocr_text": "through",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1458.05
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "every"
+    ],
+    "pred": "No readable text was detected in this image by local OCR (`tesseract`). I cannot transcribe text that is not present or legible.",
+    "ocr_text": "",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": true,
+    "reason": "no_ocr_text",
+    "ms": 1197.94
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "service"
+    ],
+    "pred": "fervice",
+    "ocr_text": "fervice",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1460.75
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "while"
+    ],
+    "pred": "while",
+    "ocr_text": "while",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1440.99
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "most"
+    ],
+    "pred": "-",
+    "ocr_text": "-",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 176.27
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "soul"
+    ],
+    "pred": "fool",
+    "ocr_text": "fool",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1524.2
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "facts"
+    ],
+    "pred": "fact-",
+    "ocr_text": "fact-",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1639.06
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "sought"
+    ],
+    "pred": "scung lsf",
+    "ocr_text": "scung lsf",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1656.27
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "understand"
+    ],
+    "pred": "irrelevant",
+    "ocr_text": "irrelevant",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1474.11
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "knew"
+    ],
+    "pred": "homes",
+    "ocr_text": "homes",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1528.41
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "Dover"
+    ],
+    "pred": "doper",
+    "ocr_text": "doper",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1663.84
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "homage"
+    ],
+    "pred": "No readable text was detected in this image by local OCR (`tesseract`). I cannot transcribe text that is not present or legible.",
+    "ocr_text": "",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": true,
+    "reason": "no_ocr_text",
+    "ms": 1186.25
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "saturated"
+    ],
+    "pred": "return to .",
+    "ocr_text": "return to .",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1470.5
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "male"
+    ],
+    "pred": "invite",
+    "ocr_text": "invite",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1449.66
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "said"
+    ],
+    "pred": "said",
+    "ocr_text": "said",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1388.04
+   },
+   {
+    "dataset": "IAM",
+    "type": "Handwriting Recognition",
+    "question": "what is written in the image?",
+    "gold": [
+     "introduced"
+    ],
+    "pred": "introduced",
+    "ocr_text": "introduced",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_transcription",
+    "ms": 1429.72
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "SECRET RECIPE RESTAURANT"
+    ],
+    "pred": "Lot G",
+    "ocr_text": "AOU 5\u2122\nOECRET RECLPE RESTAURANT\n(Company No 559208-M)\nLot G16, Permas Jaya Jusco\nTel : 07-3889980 Fax: 07-3889981\nTABLE #11 BILL #1\nORDER #P3057498 COVERS #1\nTAX INVOICE #P1178502\n1 \"M/ROOM CHIC (RICE) 16,98\n1 SP/TI MBALL CHK 18.87 S\nRM\nSUBTOTAL RM41.81\nTOTAL | FrHd1 .81\n2 TTEMS\nCASH 42.00\nROUNDING RM-0.01\nCHANGE 0.20\nSV CHG @ 10% Sales RM35.85\nSV CHG @ 10% Amount RM3.59\nS = GST @ 6% Sales RM39.44\nS = GST @ 6% included RM2.37\n+ INDICATES TAXED ITEMS\nP1-286815 4/22/2018 08:10PM SV-Wani\nGST NO. 000260571136\nThank vou. Please come again!",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_label_value",
+    "ms": 1241.69
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "MR. D.I.Y. (M) SDN BHD"
+    ],
+    "pred": "STRICTLY NO CASH REFUND",
+    "ocr_text": "MR. D.I.Y. (M) SDN BHD\nCo-REG:B606T1-T\nLOT 1851-A & 1851-B, JALAN KPE &,\nKAWASAN PERTNDUSTRIAN BALAKONG,\n43300 SERT KEMBANGAN, SELANGOR\n{681 ID No :000306020352)\n{SELAYANG MALL)\n-TAX INVOICE-\nTOILEY PAPER HOLDER BWI-25034 x5\nW-18 - 24\n6946208425037 1 X 17.50 17.50\nCABLE TIE 100PC 408019 BLACK 200MM(8 XS\nuJ3z-4z - 10/100\n6942629215400 1X 7.50 7.50\nCABLE rIE 100PC 408013 BLACK 150MM(6 xS\nUK32 - 107100\n6942629215387 1X 5.90 5.90\nItea{s) : 3 fty(s) : 3\nTOfAL INCL. GST@4X RM 30.90\nCASH RM 50.90\nCHANGE RM 20.00\nGST @4% included in tolal RM 1.75\n21-02-16 12:43 SHO1 ZJ08 T2 ROOOS80475\nOPERATOR SLC - EALIL ARASI\nEXCHANGE ARE. ALLOWED' WITHIN\nI DAY WITH RECEIPT.\nSTRICTLY NO CASH REFUND.",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_label_value",
+    "ms": 207.45
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "04 APR 2018"
+    ],
+    "pred": "I cannot verify an answer to \"when was this receipt issued? Answer this question using the text in the image directly.\" from the extracted image text (91 OCR words inspected, category `receipt_invoice`). No matching evidence line was found.",
+    "ocr_text": "AOHO(3\nUNIHAKKA INTERNATIONAL SDN BHD\n04 Apr 2018 18:18\n(867388-U)\n12, Jalan Tampoi 7/4,Kawasan Perindustrian\nTampoi,81200 Johor Bahru,Johor\nTAXINVOICE\nInvoice # : OR18040402170361\nltem Qty Total\nSR 100100000035- 1 Meat + 3 Vege\n$7.10 1 $7.10\nSR 100100000064-Add Vegetable\n$0.50 1 $0.50\nTotal Amount: $7.60\nGST @6%: $0.43\nNett Total: $7.60\nPayment Mode Amount\nCASH $7.60\nChange $0.00\nGST Summary Amount($) Tax($)\nSR = GST @6% 7.17 0.43\nGST REG #000656195584\nBAR WANG RICE@PERMAS JAYA\n(Price Inclusive Of GST)\nThank You & Come Again!\nLike and Follow Us on Facebook!\nFacebook.com/BarWangRice",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "ms": 1733.57
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "LOT TC007 & 008, 3RD FLOOR, SG. WANG PLAZA"
+    ],
+    "pred": "Government",
+    "ocr_text": "0 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000\n0 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000\n0 0\n0 000\nHelpLearn to editCommunity portalRecent changesUpload file\n0 000\n0 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000\n0 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000\na b c d e\n0 0\n0 0\n0 000\n0 0\n0 0\n0 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000\n0 000\n2 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000\na man\n1 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000\nstill still\nillustrious\ndisplaystyle\nMissouri .\n0 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000\na b c d e f 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000 000\n1nd election in the Government\na b c d e f g h i j k / k / k l m o\na b c d e f g h i j\nCommunication\nand adolescents are the\ndisplaystyle _ 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "ms": 59842.4
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "08 JUN 2018"
+    ],
+    "pred": "I cannot verify an answer to \"when was this receipt issued? Answer this question using the text in the image directly.\" from the extracted image text (86 OCR words inspected, category `receipt_invoice`). No matching evidence line was found.",
+    "ocr_text": "Hod 5o\nUNIHAKKA INTERNATIONAL SDN BHD\n08 Jun 2018 18:41\n(867388-U)\n12, Jalan Tampoi 7/4 Kawasan Perindustrian\nTampoi,81200 Johor Bahru,Johor\nTAX INVOICE\nInvoice # : OR18060802160287\nltem Qty Total\nSR 100100000035- 1 Meat + 3 Vege\nRM6.69 1 ' RM6.69\nTotal Amount: RM6.69\nGST @0%: RMO0.00\nRounding: RM0.01\nNett Total: RM6.70\nPayment Mode Amount\nCASH RM6.70\nChange RMO0.00\nGST Summary Amount{RM) Tax(RM)\nSR=GST @0% A.69 0 00\nGST REG #000656195584\nBAR WANG RICE@PERMAS JAYA\nThank You & Come Again!\nLike and Follow Us on Facebook!\nFacebook.com/BarWangRice",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "ms": 2107.77
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "02/02/2018"
+    ],
+    "pred": "02/02/2018",
+    "ocr_text": "3\\ 02 0\\3\nLIM SENG THO HARDWARE TRADING\nNc 7. Simpdng Off Batu Village,\nJalan lpoh Batu 5, 51200 Kuala Lumpur\nMALAYSIA\nTel & Fax No : 03-6258 7191\n03-6258 7191\nCorpan; Reg No. (00222 1C61-7)\nGSi Reg No. 001269075968\nTAX INVOICE\nnvolce i CS 24146\nDate 02/02/2018 10:06\ncasner # LST\nRM Code\nBEG GUNI\n10 00 NOS x 070 7.00 SR\nSubtotal : 7.00\nTotal Incl. of GST 7.00\nPayment : 7 00\nChange Due : 0.00\nToral ltemis) . 10\nGST Suminary Amount(RM) Tax(RM)\nSR @ 6% 6.60 Q@0\n\u2014 L\n**** PLEASE COME AGAIN *****\n\"GOODS SOLD ARE NOT RETURNABLE\"\n.",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_date",
+    "ms": 181.61
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "203.00"
+    ],
+    "pred": "203.00",
+    "ocr_text": ")\nBEMED (SP) SDK. BHDL\n#4049, Jatan Oinar & U3IGE,\nSubang Perdana,\n40150 Shah Alam, Selangor 0.E.\n3-7545 G199\nGST Reg : 001734164480\nCir TO274707814 20/an/2047 BE:06:50\nGashiar : be ()\nGty Cede&Dasc Price Tetal\nALPHA LIPID LIFE LINE 4501G 450G\n1 134810 185.00 185 8%\nDR FIT VEGE HIGH FIBER 15'SK12G\n1 2682030 2300 35 @R\nZ Typ=: 2\nSubTofal\nRounding Adj : 000\nTotal inclusive GST:\nMASTER 203.00\nGST Summary: Amount T\nay\n(MYR) (MYR)\nThank you.\nPlease coime again.",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 174.94
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "NO. 12A-G, JALAN WANGSA DELIMA 11, D'WANGSA WANGSA MAJU, 53300 KUALA LUMPUR."
+    ],
+    "pred": "53300 Kuala Lumpur",
+    "ocr_text": "IMAGE FRINTEC (M) SDN BHD\nReg No: 416123-U\nGST: 001241862144\nNo. 12A-G, Jalan Wangsa Delima 11,\nD'wangsa Wangsa Maju,\n53300 Kuala Lumpur.\nT. +(603) 4141 9822 F.+603) 4141 9722\nTAX INVOICE\nCB#: 61967 23/02/2018 7:44:16\nSalesperson !\nQty Desc Pnce Total\n2 COLOR COPY A4 1 00 2 00 SR\n2 PHOTOCOPY A4 0.10 0.20 SR\n2 LAMIN/\\TE A4 z JO 5.00 SR\nSubTotal:\nGST 6%\nRounding Adj :\nNET TOTAL:\nCASH\nChange:\nThank you.\nPlease come again.",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_place",
+    "ms": 143.08
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "UNIHAKKA INTERNATIONAL SDN BHD"
+    ],
+    "pred": "Thank",
+    "ocr_text": "AOHO(3\nUNIHAKKA INTERNATIONAL SDN BHD\n04 Apr 2018 18:18\n(867388-U)\n12, Jalan Tampoi 7/4,Kawasan Perindustrian\nTampoi,81200 Johor Bahru,Johor\nTAXINVOICE\nInvoice # : OR18040402170361\nltem Qty Total\nSR 100100000035- 1 Meat + 3 Vege\n$7.10 1 $7.10\nSR 100100000064-Add Vegetable\n$0.50 1 $0.50\nTotal Amount: $7.60\nGST @6%: $0.43\nNett Total: $7.60\nPayment Mode Amount\nCASH $7.60\nChange $0.00\nGST Summary Amount($) Tax($)\nSR = GST @6% 7.17 0.43\nGST REG #000656195584\nBAR WANG RICE@PERMAS JAYA\n(Price Inclusive Of GST)\nThank You & Come Again!\nLike and Follow Us on Facebook!\nFacebook.com/BarWangRice",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "ms": 680.23
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "02/10/2017"
+    ],
+    "pred": "02/10/2017",
+    "ocr_text": "GARDENIA BAKE RII-S(kl ) SDN I'Ill)(ll')\\86 \\)\nLot 3, Jalan Pelabur 23/1,\n40300 Shah Alam, Svluugnr.\nTel: 03- 55423228 Fax:03- 55423213\nGST1D: 00038 1399040\nTAX INVOICE / ADJUSTMENT NOTE\nCash Inv No.: 7002F717\nVi ] Date: 02/10/2017\nHAKASSAR FRESH MARKET SON CHD\nGROUND FLOOR, 11, 4 & 6,\nJALAN SS 15/48,\n47500 SUBANG JAYA, SELANGOR\nVEOS: Ridzuan (11900)\nDD: 02/10/2017 12:37\nTDS\u2018E:\u2018_'E}-\u2019?}E\u2019\u201cW,VA ___U.P Iss Exc _Q_ le Anltgu )\n0.C. WHITE 27133 3. 6 0 -3 -6.39\nWHOLEMEAL 27787 3. @ i@ 3 8.34\n0.C JuMBo 2.97 4 00 4 11.88\nTotal 0% supplies: 13.83\nDELICIA-B/SCOTCH 3.72 3 \u00a9 @ 3 11.16\nCR-CHOCLT 0.72 20 0 @ 20 14.40\nCR-B' SCOTCH 0.72 [ 70 -7 -5.04\nTotal 6% supplies (excl. GST): 20.52\n(0 W\nTotal 6% supplies (Inc. GST): 2075\nTotal 0% supplies: 13.83\nTotal Payable: 35.58\nE.&.0.E.\nReceived above goods in good order condition.\nThe recipient of Gardenia's products 1s\nrequired to make necessary adjustuments to its\ninput tax claims, on the basic of the\nadjustments shown in this Tax Invoice /\nAdjustment Note",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_date",
+    "ms": 157.78
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "07/12/2017"
+    ],
+    "pred": "=  RECEIPT #: CO0OO031383 DATE: 07",
+    "ocr_text": "<\n=\nRECEIPT #: CO0OO031383 DATE: 07,\n5 E?FF\u201cSG\ufb01 : TIHE: 14:18\n'R\u2019\ufb01)\n13451 1 0.00 10.00\nSR2GODHL PATNT RF\ufb01CbEP!\ufb01 !L3 KTH\nTOTAL QUANTITY 1\nSUB-TOTAL\nLISk\nBET\nROUNDING\nG000S SOLD ARE HOT RETURMARLE,\nTHANK YOU.",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "ms": 156.81
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "12/09/2017"
+    ],
+    "pred": "12/09/2017",
+    "ocr_text": "1803031 _,d\u201c%\u2018%\nZ\n/\n/\nTSH POWER HARDWARE\nTRADING\n002458685-T\n13-1, Jalan PJU 5/10,\nDataran Sunway, Kota Damansara,\n47810, Petaling Jaya, Selangor\nTel:012-373 2096\nTAX INVOICE\nGST Reg No: 000460664832\nolce No : 01i-144366 T\ne 12/09/2017 4:42:33 PM\nDescription ______Qty _ Price Amount\n308# DRAWER i 6.00 6.00 SR*\n.OCK C 2 - HL500 /\niL502\n\u201cAXON GARDEN 1 18.00 18.00 SR*\nAP 1/2 X 3/4 FX-\n71058\nOCALSEALWHITE 1 0.50 0.50 SR*\n[APE\nSub Total 0.50\nfidco il RoundAmt: \u00a2 0.00_\n_NETTOTAL: _ 24.50\n\"\"\"\"\"\" Cash Received : 50.00\nChange : 25.50\nGST Summary Amount(RM) Tax(RM)\n3R=6.00%\n**\u00a5\u00a5\u00a5Thank You. ****\nPlease Come Again.",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_date",
+    "ms": 148.89
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "42-46, JLN SULTAN AZLAN SHAH 51200 KUALA LUMPUR"
+    ],
+    "pred": "51200 KUALA LUMPUR",
+    "ocr_text": "3180203\nWESTERN EASTERN\nSTATIONERY SDN. BHD\nCO REG NO : 210038-K\nGST 1D : 000517095424\n42- 46, JLN SULTAN AZLAN\nSHAH 51200 KUALA LUMPUR\nTEL : 03-4043 7678\nTAX| INVO 1L1CE\nREG 26-02-2018 14:27\n07 KL Q01 035857\nCLKR P.S A4/A3\nS RM7.42\n1 No\nGST TA AMT RM/7.00\nGST 6% RMO. 42\nTOTAL RM7Z . 42\nROUND ING -0.02\nCASH RM7. 40\nTAX INVOICE OF GSI\nGOODS SOLD ARE NOT\nRETURNABLE",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "typed_place",
+    "ms": 138.07
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "LOT 3, JALAN PELABUR 23/1, 40300 SHAH ALAM, SELANGOR."
+    ],
+    "pred": "good",
+    "ocr_text": "GARDENIA BAKERIES (kl ISDN BHD (139386 X)\nLot 3, Jalan Pelabur 23/1,\n40300 Shnh Alam, Selangor.\nTel: 03- 55423228 Fax:03- 55423213\nGST TD: 00038 1399040\nTAX INVOICE / *\u201cJUSTMENT NOTE\nCash Inv No.: 7921F714\nVR Date: 21/09/2017\nMAKASSAR FRESH MARKET SON BHD\nGROUND FLOOR, NC. 4 & 6,\nJALAN SS 15/48,\n47500 SUBANG JArA, SELANGOR\ni Ridzuan (11900)\n0.C. WiITE Z.13 2 2 e 2] 6.00\nWHOL EMEAL 2.78 2 9 0 V4 5.56\n0.C JUMBO 2.97 \u00a9 Qo (\u2018: 17.82\nTotal &% supplies: 23.38\nDELICTA-B/SCOTCH 3.72 2 9o 0 & 7.4\nCR-CORN 36 6 @ 24 17.28\nSQ-CHOCHLT \u00ae 7 0 -7 -5.88\nTotal 6% supolizs (excl. @n): 18.84\nG: 14\nTotal 6% supplies (Inc. GST): 19.98\nTotal O% supplies: 23,38\nTotal Payable: .36\nL. &.0.E.\nReceived above goods in good order condition.\nihe recipient of Gardenia's products is\nrequired to make necessary adjustments to its\nthput tax clawms, on the basic of the\nadjustments shown in this Tax Invoice /\nAdjustment Note\nRE-PRINT",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "ms": 141.32
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "262.20"
+    ],
+    "pred": "262.20",
+    "ocr_text": "ey T\n99 SPEED MART 5/8 (519537-X)\nLOT P.T. 33198, BATU 4\nJALAN KAPAR, WUKIN KAPAR\n42100 KLANG, SELANGOR\n1320~-THN BATU\n65T 10, MO : 000181747712\nINVOICE MO : 17563/102/T0224\nO1:43PH 559843 31-01-16\n2838 YONGCHUN LOKAM MANDARI RN262.20 z\n#7 X RN 13,80\nTotal Sales (Inclusive BST) RM 262,20\nCREDIT RM 262.20\nCHANGE RN .00\n65T Summary Amount(RN) Tax(RH)\nz=W 262.20 .00\nThank You. Please come again\nKeep the invoice for applicable returns",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 154.21
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "UNIHAKKA INTERNATIONAL SDN BHD"
+    ],
+    "pred": "Thank",
+    "ocr_text": "HOS/02\nUNIHAKKA INTERNATIONAL SDN BHD\n23 May 2018 18:33\n(867388-U)\n12, Jalan Tampoi 7/4, Kawasan Perindustrian\nTampoi,81200 Johor Bahru,Johor\nTAX INVOICE\nInvoice # : OR18052302160264\nltem Qty Total\n\"SR 100100000031- 3 Vege\n$4.40 1 $4.40\nSR 100100000009- Seafood (M)\n$4.80 1 $4.80\nTotal Amount: $9.20\nGST @6%: $0.52\nNett Total: $9.20\nPayment Mode Amount\nCASH $9.20\nChange $0.00\nGST Summary Amount($) Tax($)\nSR =GST @6% 8.68 052\nGST REG #000656195584\nBAR WANG RICE@PERMAS JAYA\n(Price Inclusive Of GST)\nThank You & Come Again!\nLike and Follow Us on Facebook!\nFacebook.com/BarWangRice",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "ms": 1161.18
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "NO 7, SIMPANG OFF BATU VILLAGE, JALAN IPOH BATU 5, 51200 KUALA LUMPUR MALAYSIA"
+    ],
+    "pred": "51200 Kuala Lumpur",
+    "ocr_text": "3\\ 02 0\\3\nLIM SENG THO HARDWARE TRADING\nNc 7. Simpdng Off Batu Village,\nJalan lpoh Batu 5, 51200 Kuala Lumpur\nMALAYSIA\nTel & Fax No : 03-6258 7191\n03-6258 7191\nCorpan; Reg No. (00222 1C61-7)\nGSi Reg No. 001269075968\nTAX INVOICE\nnvolce i CS 24146\nDate 02/02/2018 10:06\ncasner # LST\nRM Code\nBEG GUNI\n10 00 NOS x 070 7.00 SR\nSubtotal : 7.00\nTotal Incl. of GST 7.00\nPayment : 7 00\nChange Due : 0.00\nToral ltemis) . 10\nGST Suminary Amount(RM) Tax(RM)\nSR @ 6% 6.60 Q@0\n\u2014 L\n**** PLEASE COME AGAIN *****\n\"GOODS SOLD ARE NOT RETURNABLE\"\n.",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "typed_place",
+    "ms": 155.95
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "11.90"
+    ],
+    "pred": "22.00",
+    "ocr_text": "MR. D.I.Y.(KUCHAT) SDN BHD\n(CO Reg : 750441-HW)\nLOT 1851-A & 1851-B, JALAN KPB 6,\nKAWASAN PERINDUSTRIAN BALAKONG,\n43300 SERT KEMBANGAN, SELANGOR\n(GST ID No :000473792512)\n(TESCO MENJALARA KEPONG,HQ)\n- TAX INVOICE -\nLUaH[\ufb02N 45*45CM PLAIN #5\nEZ09 - 5/60\n9064525 1 X 11.90 11.90\nltem(s) | Qty( ) Bl\n10ta| 1nC] GST 06% RM 11 90\nCASH RM 22.00\nCHANGE RM 10.10\nGST Summary Amt(RM) Tax(RM)\nGST S66% 11,23 0.67\not et e, e - o -\n19-03-18 13 09 bHOl B026 TS ROU0129969\nOPERATOR THQT - AIDA NOR HAFIDZA\nEXCHANGE ARE ALLOWED WITHIN\n7 DAYS WITH RECEIPT.\nSTRICTLY NO CASH REFUND.",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_amount",
+    "ms": 167.96
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "19.00"
+    ],
+    "pred": "1.08",
+    "ocr_text": "184\nGerbang Alaf Restaurants Sdn Bhd\n(65?51 M)\nLicenses of McDonald\u2019s\nLevel 6, RBangunan TH, Damansara dptownd\nNo.3, Jalan $521/39,47400 Petaling Jaya\nSelanoor\nST 1D Ne: 000B04664064)\n5 Sheli Mahkota Cheras DT {4796\nTei No (3-9010-5849\nTAX INVOICE\n(G\nMcDonaid\u2019\nHFY Side 1\nINV# 003621300044540\nORD #64 -REG #19- 30/05/2078 16:07:06\nQTY iTEM TOTAL\n2 M McChicken 19.00\n2 1 Coke\n2 M Fries\nTakeOut Total (inci GST) 19.00\nTotal Rounded 19.00\nCash Tendered 50.00\nChange 31,60\nTOTAL INCLUDES 6% GST 1.08\nThank You and Please Come Again.\nGuest Relations Center : 1300-13-1300",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 171.44
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "2.00"
+    ],
+    "pred": "2.00",
+    "ocr_text": "SANYU STATIONERY SHOP\nNO. 31G&33G, JALAN SETIA INDAH X ,U13/X\n40170 SETIA ALAM\nMobile /Whatsapps : +6012-918 7937\nTel: +603-3362 4137\nGST ID No: 001531760640\ni TAX INVOICE\nned By :\nSANYU SUPPLY SDN BHD (1135772-K)\nCASH SALES COUNTER\nYIS T WAITE Mewo pAD 3 56T S\n3550\n2 X 1.0000\nTotal Sales Inclusive GST @6% 2.00\nDiscount\nTotal\nround Adj\nFinal Total\nCASH\nCHANGE\nGST Summary Amount(RM) Tax(RM) :\nSR @ 6% 1.89 0.11\nINV NO: CS-SA-0124981 Date: 17/11/2017\nGoods sold are not Returnable & Refundable\nTHANKYOU FOR YOUR PATRONAGE\nPLEASE COME AGAIN.\nTERIMA KASIH SILA DATANG LAG!\n*\u00a5 PLEASE KEEP THIS RECEIPT FOR PROVE OF\nPURCHASE DATE FOR L.T PRODUCT WARRANTY\nPURPOSE **\nFollow usin Facebook: Sanyu.Stationery",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 147.24
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "LOT 3, JALAN PELABUR 23/1, 40300 SHAH ALAM, SELANGOR."
+    ],
+    "pred": "good",
+    "ocr_text": "GARDENIA BAKERIES (Kl ) SDN I!Ill)(139\\86 X)\nLot 3, Jalan Pelabur 23/1,\n40300 Shah Alam, Selmlgor.\nTel: 03- 55423228 Fax:03- 55423213\nGSTID: 000381399040\nTAX INVOICE / ADJUSTMENT NOTE\nCash Inv No.: 70@6F714\nVEOS14 Date: \u00a96/10/2017\nHAKASSAR FRESH MARKET SON BHD\nGROUND FLOOR, NO. 4 & 6,\nJALAN $S 15/48,\n47500 SUBANG JAYA, SELANGOR\nVEO05: Ridzuan (11900)\nDD: 06/10/2017 11:05\nDescl 1ptmn U.P Iss Enc D Sale Amt(R\u2018l\nDL MHITE \u00a92.13 ~ 8 8 @ 5 10.65\nWHOLEMEAL 2.78 3 00 3 8.34\n0.C JuMBO 2.97 @ 1 0 S _14.85\nTotal 0% supplies: 33.84\nTotal Payable: B84\nE.&.0.E.\nReceived above goods in good order condition.\nThe wpient of Gardenia's products is\nrec d to make necessary adjustments to 1its\ninput tax clauws, on the basic of the\nadjustments shown 1n this Tax Invoice /\nAdjustment Note\nCUSTOMER'S COPY",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "ms": 138.06
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "HIGH FIVE ENTERPRISE"
+    ],
+    "pred": "Jalan Bidara",
+    "ocr_text": "HIGH FIVE ENTERPRISE\nCompany No : 1351865-X\nJalan Bidara, Taman Bidara, Selavang\n58100, Batu Caves, Selangor\nSite : 2059\nTel ephone (03-61363779\nGST No : 001215471616\nInvoice \u201cnumber: 01000683964\n43.40 litre Pump # 11\nFuelSave 95 RM 95.48 C\n200 RN / litre\nRM 95.48\nCash RM 100.00\nRounding RM 0.02-\nChange RM 4.50\nRelief GST [0 RM 0.00\notal Gross C RH 95.48\nCaghier:\nAAZMANS\nTime Num POS Cho Shift\n05/04/18 21:57 16074 01 3334 699\nDiesel & Petrol RON9S given relief\nLinder Section 56(3) (b GST Act 2014\nThark You and Please Come Again",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_label_value",
+    "ms": 234.8
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "NO. 33, JALAN HARMONIUM TAMAN DESA TEBRAU 81100 JOHOR BAHRU"
+    ],
+    "pred": "S SN (LAl Sl T Y0 S0",
+    "ocr_text": "ft0bo\u00e9 |\nTKANO HANDEL SDN BHD\n(1074617K)\nIKEA Tebrau\nNo. 33, Jalan Harmonium\nTaman Desa Tebrau\n81100 Johor Bahru\nGST No. : 000115154944\nA LA A2 VL Ut ST e \u20ac S AT S SN (LAl Sl T Y0 S0 kil By AR Tkl A, NG T SPURY LIRS D AN AR et Mt S LA, A S S ok 30\nSlip: 0000000102000120821\n06{?3/18\nTrans: 602120917 Staff: - 98052\nDescr1ption Amount TX\n598314504 Soft Bun\n2 pc @0,90 1,80 SR-0\n599912000 Mushroom 3.90 SR-0\nh98314524 Add-On C 4,20 SR-0\n59991:3h01 Chicken 4.20 SR-0\n999900369 15 Meatb 14,10 SR-0\n598314505 Minidish 0.40 SR-0\n999900372 Soft Drink\n2 glass @ 1.80 3.60 SR-0\n?5%51\u2019\u201c&?*1\u20195&?&3?5?&51 0% 4.0\nRounding 0.00\nTotal Rounded 46,20\nCash - SafePay -100.00\nChange 53.80\ng Pk i s SRS S s S Sl SR i MRS PRt Sk Ml i Rl AP S, AR, it s St T el LSS WA YA Bt P s i, S g\nGST SR-0 0% 46.20 0.00\nAmt. Excl. GST 46.20\nS R s S St RS ST i Bl S (5 & 7 S A g B, i ALAAL Soin SA, SP tet Am, Bosit it S o\nA \u00a2 ERE A TS DR MDA Wt YRS Pt a0 DAl oLkt At A LS b WA AT TN e (D] Gt AL T LA S S MITS DAL WIS AT NS RS ETTAL WA\nun-.-nu--u,.-tww-a-\u2014vn\u2014-umm\u2014-m\u2014mmmu\u00bbuv\u2014o\u2014-\u2014-.\u00ab-uuu-m-o\u2014w-mm\u2014nu.mmm\nThank you. Please come again.",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_explicit_place",
+    "ms": 1166.69
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "STAR GROCER SDN BHD"
+    ],
+    "pred": "Tender",
+    "ocr_text": "STAR GROCER SDN BHD (1171881-W)\nNo 4, Desa Pandan, Off kampong Pandan,\n55100 Kuala Lumpur\n(GST REG NO: 000915943424)\nTax Invoices\nTax Invoice : DSPOS201803250022 25/03/18\nCashi\u00e9r : Raja Nm 13:43: 11\nCARRQT $/M 500GM CH (PKT)\n1800001501 1.59*8 12172 2\nJAMBU BATU (GUAVA SEEDLESS/ MUTIARA) KG\n200033100148002149 \u00a9.92*0.214 1.48\nN\nMANGO HONEY (SUSU) (KG)\n200010800259005280 4,91*%0.528 2,59\nPINEAPPLE LOCAL 1S\n1810064501 8.60*2 17.20 2\nTIMUN JEPUN (JAPANESE CUCUMBER) KG\n200017100108008367 1.29%0.837 1.08\nN\nUS GREEN APPLE (175) 1CS\n1810078202 7./50*4 7.50 2\nVALENCIA SA (105) 85\n1810061602 5904 23.60 2\nItem 7 Total with GST @ 6% 66.17\nQty \u201818 Rounding -0.02\nTotal Saving 0.00 Total 66.15\n) Tender\nCash 67 G0\nChange 0.85\nGST Analysis Goods Tax Amount\nS = 6% 0.00 0.00\nZ = 0% 66.17 0.00\nConsider PTS: 66",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "ms": 189.11
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "BHPETROL PERMAS JAYA 2"
+    ],
+    "pred": "Tax Invoice",
+    "ocr_text": "?%@#@54\nBHPetral Permas Java 2\nLOT PTD 101051\nJalan Permas 10/10\n81750 Masai, Johor\nWA SUE OKM N MR YT AT AT 4RA AMm M 4 wen AT Y TS mas MK G e fme\ns A WS L8] ME WO SR lAR we\nPREPAY CHIT WUMBER\n2697\nTHIS IS NOT A RECEIRT\n& Tax Invoice will be issued upon the\ncomoletion of the sale transaction\n05-04-2018 08:15:14 Cashier: 4b5\nTransaction No: 1-481374\nItem UsPrice Gnty Amount\nwEw VAU D Mo Mmoo MaD TR W AR MR B FUL WD DAY G AN WY WYL MR GE LB T3 M6 T LeS MY W e L dne\nPPF P6 1.000 50 50.00\ne KA W i BGD P Dl\nTOTAL AMOUNT\nCASH RN 50.00\nThank You For Shopping At BHFetromart\nCustomer Service 1-300-22-2828",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 1222.92
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "UNIHAKKA INTERANTIONAL SDN BHD"
+    ],
+    "pred": "Thank",
+    "ocr_text": "Ho6 )62\nUNIHAKKA INTERNATIONAL SDN BHD\n21 Jun 2018 18:30\n(867388-U)\n12, Jalan Tampoi 7/4,Kawasan Perindustrian\nTampoi,81200 Johor Bahru,Johor\nTAXINVOICE\nInvoice # : OR18062102160440\nItem Qty ) Total\nSR 100100000035~ 1 Meat + 3 Vege |\nRM6.69 1 RM6.69\nSR 100100000015- Vegetable\nRM1.03 1 RM1.03\nTotal Amount: RM7.72\nGST @0%: RM0.00\nRounding: -RM0.02\nNett Total: RM7.70\nPayment Mode Amount\nCASH RM7.70\nChange RM0.00\nGST Summary Amount(RM) Tax(RM)\nSR =GST @0% 772 0.00\nGST REG #000656195584\nBAR WANG RICE@PERMAS JAYA\nThank You & Come Again!\n' Like and Follow Us on Facebook!\nFacebook.com/BarWangRice",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "ms": 1253.65
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "PETRON BKT LANJAN SB"
+    ],
+    "pred": "Co",
+    "ocr_text": "PETRON BKT LANJAN SB\nALSERKAM ENTERPRISE\nTel: 03-6156 8757 Co No: 001083069-M\nKM 458.4 BKT LANJAN UTARA,\nL/RAYA UTARA SELATAN,SG BULOH\n47000 SUNGAT BUL\nGST ID Ho: 001210736640\nTAX INVOICE\nTAX INVOICE NO: 19729058\nPOS: 1\nStore No.: 129077\n01/02/2018 4:43:17 PH\nA 2 double ,mint te\nA 1 sandwich venill\nGST RM:\nTotal RM inc.GST:\nCash\nChange\nGST Summary Amount (RM)\nA=\u00a3.00% 4.62\nA ITAL INCLUDES 6.00% GST\nUse 3000 Petron Miles\npoints to pay for\nRM45 Fuel\nTa\n0.2\nBabu\n3.00\n1.90\n0.28\n4,90\n5.00\n0.10\nx(RM)\n8",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_org",
+    "ms": 166.61
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "14/03/2018"
+    ],
+    "pred": "14/03/2016",
+    "ocr_text": "o\nAEON CG. (M) BHD (126926-H)\n3RD FLR, AEON TAMAN MALURT 5C\nJLN JEJAKA, TAMAN MALURI\nCHERAS, 55100 KUALA LUMPUR\nGST ID @ 002017394688\nSHOPPING HOURS\nMON-SUN: 1000 HRS - 2200 HRS\nVALUED CUSTOMER: 1130307913\n1% 000005469765 6.655k\nTOPVALU FLOOR C\n1x 000001101575 5.605R\nCIF REGULAR 50\nSub-total 12.25\nTotal Sales Incl GST 12.25\nTotal After Adj Incl GST 1725\nCASH 50.00\nItei Count 2 Change Amt 3. 7h\nGST Summary Amount Tax\nSk @ 6% 11.55 0.70\nTotal 11.55 0.70\n14/03/2016 12:43 3009 006 0060035\n0284646 AMIRUL",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "typed_date",
+    "ms": 176.68
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "GARDENIA BAKERIES (KL) SDN BHD"
+    ],
+    "pred": "Inc",
+    "ocr_text": "GARDENIA BAKERIES (KL) SDN BHD (139386 X)\nLot 3, Jalan Pelabur 23/1,\n40300 Shah Ala clangor.\nFel: 03- 55423228 03- 55423213\nGSTID: 000351399040\nTAX INVOICE / ADJUSTMENT NOTE\nCash Inv No.: 7922F711\nVe Bate: 22/09/201/\nWAbnoonR FRESH MARKET SN BHD\nGROUND FLOOR, NO. 4 & 6,\nJALAN S5 15/4B,\n47500 SUBANG JAYA, SELANGOR\nVEOS: Ridzuan (11900)\n)\u2018l\ufb02\"l/ 10:52\nD Sale Amt(RM)\n0.C. WHITE\nWHOL EMEAL\n0.C JUMBO\nTotal 0% supplies:\nCR-CHOCL ] 0. 20 @ @ 20\nSQ-4% BERRY 0@ c~l 12 6 6 12\nMUFFIN CBW 1.2 10 \u00a9 @ 10\nTWG T'MISU 1:33 20 5 @ 1I5\nTotal 6% supplies (excl. GST):\n(ST\nTotal 6% supplies (Inc. GST):\nTotal 0% suppliss:\nTotal Payable:\nE.&.0.\u00a2\nReceived above goods in good order condition.\nThe recipient of Gardenia products 1s\nrequired to make necessary adjustments to its\ninput tax claims, on the basic of the\nadjustments shown in this Tax It rvee /.\nAdjustment Note\nCUSTOMER'S COPY",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_org",
+    "ms": 153.35
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "06/03/18"
+    ],
+    "pred": "31/05/18",
+    "ocr_text": "POPULAR BOOK\nCO. (M) SDN BHD\n(Co. No. 113825-W)\n(GST Reg No. 001492992000)\nNo 8, Jalan 7/118B, Desa Tun Razak\n56000 Kuala Lumpuir, Malavsia\nAEON SHAH ALAM\nTe R03=55235214\n08/03/18 18:04 Slip No.: 8010180431\nSuperv1sor Trans: 198798\nMember Card No: 1001016668814\nCard Expiry: 31/05/18\nD@%uriplion Amoun!\n[C&License Hol 3552\n30pc @ 0.45 13.50 T\nMember Dlscouut S1%35\nTotal RM Incl. of GST 12. 15\nCash -12.15\n[tem Count 30\nGST Summary Amount (RM) Tax (kM)\nT e 6% 11.46 0. 69\nlOldl Savxng =il &3\nBE A POPULAR CARD MEMBER\nAND ENJOY SPECIAL DISCOUNTS\nTHANK YOU. PLEASE COME AGAIN\nww\u00a5. popular. com. my\nBuy Chinese books online\nwwv. popularonline. com. my\ne",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "typed_date",
+    "ms": 158.45
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "165.00"
+    ],
+    "pred": "165.00",
+    "ocr_text": ". BEMED (SP) SDN. BHD.\nNo .44, Jalan Dinar G U3/G,\nSubang Perdana,\n40150 Shah Alam, Selangor D E.\n03-7845 8155\nGST Reg : 001734164480\nCASH RECEIPT\nCB#: 67978725142 01/Apr/2017 01:26:02\nCashier : hurul ()\nOty CodesDesc Price Total\nALPHA LIPID LIFE LINE SR\n1 184810 165.00 165.00\nSubTatal: \" 165.00\nRounding Adj : 0.00\nTotal Inclusive GST. 165.00\nMASTER 165.00\n\u2018ST Summary. Amount Tax\n(MYR) (MVR)\nr\u00e9ii*__'\"w_ 16666 934!\\/\nONG GUAT GHYE o\nPaintsg : \u00a725\nThank you. D\nPlease corme again. {\nZ",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 151.04
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "AA PHARMACY"
+    ],
+    "pred": "C500123488 DATE",
+    "ocr_text": "SIMPLIFIED TAX INVOICE\nPHARMALDY\n1188094-4\nGST NO: 001930047488\nNO.47, JALAN 3/34,\nBUKIT SR KINTAN P\nKEFONG 52100, KUALA LUNPUR\nTEL: 03-6243'8480 FAX: D3-4263 8480\nCASH\nRECEIPT #: C500123488 DATE 29/01/2018\nSALESPERSON : C2 IHE: 12:09:00\nCASHIER = C2\nITEH ary U/F AMOUNT\n730602 4 3.00 12.00 Z\nIBUFROFEN FILM COATEL TAB\n73564920028 4 3.00 12.00 Z\nFEBRICOL = RX 10X1C 8\n940152 3.49 20.94 \u00a7\nNUFLUX TABLET\nTOTAL QUANTITY 14\nSUR-TOTAL 44.94\nISt 0.00\nGST 1.26\nROUNDING 0.00\nTOTAL 44 .20\nMASTER 44 .20\nCHANGE .00\n600IS 5 OLBTQQE NgT RETURNAELE,\n9=5TANDARD RATED, I= =7ERD RATED",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 206.66
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "26.90"
+    ],
+    "pred": "Amount /M)  26.9C  Total Sal  LA",
+    "ocr_text": "\u2018Buy Sell Trade Sdn. Biwl.\n604812-X\nTax Invoice\nGST ID: 001869250560\n2 &2A, lalan Kasuarina 1/K5 7,\n4 Randar Botanik,\n41200 Klang, SELARNGOR\nS No.: 0007/0112423 04/02/2017 07:14PM\nAmount /M)\n26.9C\nTotal Sal\nLA",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_idf_unit",
+    "ms": 144.12
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "22/09/2017"
+    ],
+    "pred": "22/09/201",
+    "ocr_text": "GARDENIA BAKERIES (KL) SDN BHD (139386 X)\nLot 3, Jalan Pelabur 23/1,\n40300 Shah Ala clangor.\nFel: 03- 55423228 03- 55423213\nGSTID: 000351399040\nTAX INVOICE / ADJUSTMENT NOTE\nCash Inv No.: 7922F711\nVe Bate: 22/09/201/\nWAbnoonR FRESH MARKET SN BHD\nGROUND FLOOR, NO. 4 & 6,\nJALAN S5 15/4B,\n47500 SUBANG JAYA, SELANGOR\nVEOS: Ridzuan (11900)\n)\u2018l\ufb02\"l/ 10:52\nD Sale Amt(RM)\n0.C. WHITE\nWHOL EMEAL\n0.C JUMBO\nTotal 0% supplies:\nCR-CHOCL ] 0. 20 @ @ 20\nSQ-4% BERRY 0@ c~l 12 6 6 12\nMUFFIN CBW 1.2 10 \u00a9 @ 10\nTWG T'MISU 1:33 20 5 @ 1I5\nTotal 6% supplies (excl. GST):\n(ST\nTotal 6% supplies (Inc. GST):\nTotal 0% suppliss:\nTotal Payable:\nE.&.0.\u00a2\nReceived above goods in good order condition.\nThe recipient of Gardenia products 1s\nrequired to make necessary adjustments to its\ninput tax claims, on the basic of the\nadjustments shown in this Tax It rvee /.\nAdjustment Note\nCUSTOMER'S COPY",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "typed_date",
+    "ms": 153.81
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "29/12/2017"
+    ],
+    "pred": "29/12/2017",
+    "ocr_text": "\u2019 31801013 . -\nSYARIKAT PERNIAGAAN GIN KEE\n(81109-A)\nNO 290, JALAN AIR PANAS,\nSETAPAK,\n53200, KUALA LUMPUR.\nTEL : 03-40210276\nGST ID : 000750673920\nSIMPLIFIED TAX INVOICE\nCASH\nDoc No. . CS00012465 Date: 29/12/2017\nCashier USER Time: 15:32:00\nSalesperson Ref. .\nMtem Qty S/Price Amount Tax\n3015 1 10.60 1060 SR\nG.I WIRE RM10\n\"\"\"\"\" TotalQty: 1 1060\nTotal Sales (Excluding GST) 10.00\nDiscount : 0.00\nTotal GST . 0.60\nRounding : 0.00\nTotal Sales (Inclusive of GST) : 10.60\nCASH : 10.60\nChange : 0.00\nGST SUMMARY\nTaxCode % Amt(RM) Tax(RM)\nSR 6 10.00 0.60\nTotal : 10.00 0.60 (\nGOODS SOLD ARE NOT RETURNABLE, THANK YOU\nSl R",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_date",
+    "ms": 191.71
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "SYARIKAT PERNIAGAAN GIN KEE"
+    ],
+    "pred": "GOODS SOLD ARE NOT RETURNABLE, THANK",
+    "ocr_text": "ey\n- 3180l 0%,\nSYARIKAT PERNIAGAAN GIN KEE\n| (81109-A)\nNO 290, JALAN AIR PANAS,\nSETAPAK,\n53200, KUALA LUMPUR.\nTEL * 03-40210276\nGST ID : 000750673920\nSIMPLIFIED TAX INVOICE\nCASH -\nDoc No - CS00012487 Date: 30/12/2017\nCashier USER Time: 14:52:00\nSalesperson Ref.\ntem Qty S/Price Amount Tax\n| 2430 2 18 02 36.04 &R\nCEMENT (50KG)\n1699 10 530 5300 SR\nFASIR KASAR (BAG)\nT TotalQty. 12 8904\nTotal Sales (Excluding GST) 84.00\nDiscount : 0.00\nTotal GST . 504\nRounding 0.00\nTotal Sales (Inclusive of GST) 89.04\nCASH : 89.04\nChange : 0.00\nGST SUMMARY\nTax Code % Amt (RM) Tax (RM)\nSR 6 84.00 5.04\nTotal : 84.00 5.04 J/\nGOODS SOLD ARE NOT RETURNABLE, THANK YOU",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "ms": 229.88
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "26.58"
+    ],
+    "pred": "1.33",
+    "ocr_text": "GARDENIA Il\\l\\l RIES (KL )SI)'\\ mmuwm. X)\nLot X, Jalan Pelabur 23/1,\nshah Alam, Selnugur.\n55423228 Fax:03- 55423213\nGSTED: 000381399040\nTAX TRVOTCE / ADJUSTMENT NOTE\nCash Inv No.: 7723F712\nVEOS 14 Date: 23/07/2017\nHAKASSAR FRESH MARAET SON BHD\nGROUND FLOOR, NO %6,\nJALAN S5 15/4B, {\n47500 SUBANG JAYA, SELANGOR\nVEOS Ridzuant1 1900}\nDD: 23072017\nDescrptton\n0.C. WHITE 2. 12 IS5 42 0 11\nOLEMEAL 2.78 6\u00bb 1.0\nJUMED 2.9 Sv .78 @ -2\nTotal 0% suplies:\nCR-CHOCLT @.72 o 1040 -10\nTWIiG-CHOC 1.33 20\u00ab 1854 0@\nTotal 6% supplies (excl. GST):\n(ST\nTotal 6% supplies {Ing, GST):\nTotal 0% suppliss:\nfotal Payable:\nE.&.0.E\nReceived above goods in good ordesr condit:on\nThe recipient of Gardema's products s\nrequired to make necessary adju tments to its\non the ba. e of the\nem 10 this Tax Invoice\nwnput tan ol\nad)us tment\nAdjustment Note .\nCUSTOMER'S COPY",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 210.26
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "4.30"
+    ],
+    "pred": "8.24",
+    "ocr_text": "TANTONGHAS E\u2019ODI(C NTRE (FT) SDN BHD\nce. J11E65-A\nLOT Fig, EIA\u2018W BANDAR FUTERT\nJALAM PUTERT 1/i, BDR FUTERI\n47166 PUCHONG, SELANGOR\n81-8848 4233\n( N0, ID G57: B@Z147832838 )\nTAX IMNVOICE:\nBILL: 29631\nCAGH #18-82 62/84/2617 21228\nB.OODE & DESC. OFY U/PRICE AWT\n9555078986927 {230 2.3\nINK CHINESE KIN'S ASTAR\n9554920330165 {288 2.00\nDOLFHIN PURE GOAT CHINESE\nSUB-TOTAL 4.3\nTotal 857(1) 8.24 /\nrumL TEN(S\nT\nTOTAL QUANTI\nTOTAL INCL G\nFAY CAS S.88\n% o\n}: 2\nTY(S): 2\n.\no",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 152.55
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the name of the company that issued this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "UNIHAKKA INTERNATIONAL SDN BHD"
+    ],
+    "pred": "Thank",
+    "ocr_text": "UNIHAKKA INTERNATIONAL SDN BHD\n14 Jun 2018 18:27\n(867388-U)\n12, Jalan Tampoi 7/4,Kawasan Perindustrian\nTampoi,81200 Johor Bahru,Johor\nTAXINVOICE\nInvoice # : OR18061402170457\nItem Qty Total\nSR 100100000031- 3 Vege N\nRM4.15 1 RM4.15\nSR 100100000170- Imported Veggies\nRM1.50 1 RM1.50\nSR 100100000008- Seafood (M)\nRM4.52 1 RM4.52\nTotal Amount: RM10.17\nGST @0%: RMO0.00\nRounding: -RM0.02\nNett Total: RM10.15\nPayment Mode Amount\nCASH RM10.15\nChange RMO.00\nGST Summary Amount(RM) Tax(RM)\nSR = GST @0% 10.17 0.00\nGST REG #000656195584\nBAR WANG RICE@PERMAS JAYA\nThank You & Come Again!\nLike and Follow Us on Facebook!\nFacebook.com/BarWangRice",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_org_fuzzy",
+    "ms": 1193.99
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "A-G-06, DATARAN GLOMAC, JALAN SS6/5A, PUSAT BANDAR KELANA JAYA, 47301 PETALING JAYA, SELANGOR, MALAYSIA"
+    ],
+    "pred": "0 Phone 03-78870693",
+    "ocr_text": "Subway#42210-0 Phone 03-78870693\nURBAN [DEA SDN BHD (417940-M),\nA-G-06, DATARAN GLOMAC,\nJALAN S56/54, PUSAT BANDAR KELANA JAYA,\n47301 Pf1AlING JAYA, SELANGODR, Malaysia\nServed by: JOSEPH 14/02/2018 11:13:31\nTax Invoxce# 1/A-42210-138075\nGST ID: 000220493968\nQty 8178 Ltem Price\n1 (MY) EDV Meal RM11.90\n6\" -Meatball Sub\n-160z Fountain Drink\n-1 Cookies\nTotal (Eat In) o RM11.90\nCash RM11.90\nChange \\\\ - ? 2 RMo.00\nTax Info:\nGST 6% (6%) RMO.67\nTotal-Exc1-GST RM11.23\nTake our 1 Minute Survey at\nwww . tel1subway.my and get a FREE COOKTE\nwith next purchase.Redemption of 1\ncookie per transaclion",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": false,
+    "reason": "typed_place",
+    "ms": 149.82
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "07/02/17"
+    ],
+    "pred": "I cannot verify an answer to \"when was this receipt issued? Answer this question using the text in the image directly.\" from the extracted image text (81 OCR words inspected, category `receipt_invoice`). No matching evidence line was found.",
+    "ocr_text": "KING\u2019S CONFECTIONERY S/F 273300-U (BKJ)\nLOT ND. G23, BIANT KELANA JATA )\nLOT PT244, JLN FERBANDARAN 55674\nPUSAT BANDAR KELAMA JAYA, PETALING\nTEL ND: 03 - 7803 0974\n(85T ID : DOD294060032)\nTax Invoice\nInv No :6KJ3D784544 Date:07/02/i% i\u00e9iia\nCashier:FT100460 Ctr 01\nQty i 7.9C\nRounding fdj 0,00\nDue 750\nFay 36.50\nChange 35,15\n(Total Included BST @ 6% \u00a2 0.36)\n500DS SOLD NOT RETURNABLE/EXCHANGLAZLE!\nTHANK YOU PLEASE CONE AGAIN!!\nTASTY BAKING HEALTHY NATION!!!\n=={isit us online at www.kings.Zoa.ay==\n-90\ne",
+    "exact": 0,
+    "line_recall": 0,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "ms": 343.17
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "15/01/2018"
+    ],
+    "pred": "15/01/2018",
+    "ocr_text": "3\\ 0 o .,\n.\nSYARIKAT PERNIAGAAN GIN KEE\n(81109-A)\nNO 290, JALAN AIR PANAS,\nSETAPAK,\n53200, KUALA LUMPUR.\nTEL : 03-40210276\nGST ID : 000750673920\nSIMPLIFIED TAX INVOICE\nCASH\nDocNo. . CS00012751 Date. 15/01/2018\nCashier . USER Time: 142400\nSalesperson Ref.\nMem Qty S/Price Amount Tax\n2876 3 1.06 318 SR\nHOES PIN\n1937 1 7.95 795 SR\n4' HOES HANDLE\nTotal Qty 4 11.13\n' Totai Sales (Excluding GST) 10.50\nDiscount 0.00\nTotal GST 063\nRounding 0.00\nTotal Sales (Inclusive of GST) : 11.13\nCASH : 11.13\nChange : 0.00\n\u2018GST SUMMARY )\nTax Code % Amt (RM) Tax (RM)\nSR 6 10.50 0.63\nTotal : 10.50 0.63 -\nGOODS SOLD ARE NOT RETURNABLE, THANK YOU\ne",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_date",
+    "ms": 168.06
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "26-02-2018"
+    ],
+    "pred": "I cannot verify an answer to \"when was this receipt issued? Answer this question using the text in the image directly.\" from the extracted image text (72 OCR words inspected, category `receipt_invoice`). No matching evidence line was found.",
+    "ocr_text": "3180203\nWESTERN EASTERN\nSTATIONERY SDN. BHD\nCO REG NO : 210038-K\nGST 1D : 000517095424\n42- 46, JLN SULTAN AZLAN\nSHAH 51200 KUALA LUMPUR\nTEL : 03-4043 7678\nTAX| INVO 1L1CE\nREG 26-02-2018 14:27\n07 KL Q01 035857\nCLKR P.S A4/A3\nS RM7.42\n1 No\nGST TA AMT RM/7.00\nGST 6% RMO. 42\nTOTAL RM7Z . 42\nROUND ING -0.02\nCASH RM7. 40\nTAX INVOICE OF GSI\nGOODS SOLD ARE NOT\nRETURNABLE",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": true,
+    "reason": "ungrounded_visual_query",
+    "ms": 275.45
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "71.10"
+    ],
+    "pred": "0.00",
+    "ocr_text": "/\nfeur\n2 o\ni 3\nb L\u00bb\u2018 Ls\nA F \u2018u L o\nNt Mot 3 \u00bb\nc\\d\"\nTHE TCAST F&EB SN BHD (965752-T)\nLOT 211082111 JALAN PERMAS UTARA\nBANDAR BARU PERMAS\n&17560,JOHOR BAHRU JOHOR\nTel: 07-3886880\nGET No: 002059884028\nTAX INVOICE\not s o o it e s 8 b St ot ot itk 9]\n&:\u2019\u00bb41 SObbC)D\u201c) 19/05/2018\nS/P: POS Loc\u00a2: PMS\nWik In\nQty - U.Price Disc Amount\n224 CANTONESE\n1 1000 0.00 10.00 &\n204 CHICKEN SQUR ...\n1 8.50 0.00 BEQ S\n2010 MNAS| LEMAK {(OTAK)\n1 8.80 0.00 8.80 5\n431 HONEY LEMON (ICE)\n1 4.40 0.00 4.40 &\n111 TUNA MAYO\n1 3.70 Q.00 370 5\n404 HORLICKS (ICE)\n| 4.00 0.00 4.00 S\n101 BUTTER KAYA\n1 250 0.00 2505\n330 L=MON TEA - HOT\n1 4.00 0.00 4.00 &\n3017 IKORI - HOT\n1 280 0.00 2.80 5\n441 CHRYSANTHEMUM (ICE)\n1 2.90 0.00 2.90 &\n224 CANTONESE:\n1 1000 0.00 10.00 8\nFRIED....\n1 050 0.00 9.50 8\nTotal ltems: 12\nSubr Tetal: 7110\nLass Discount: 0.00\nReund: 0.00\nTeta! Due (BST Ing): 71.10\nPayi]: Cash 100.0Q0\nChange: 28.90\nGG T(8%) 67.06 4.04\nFlaase Come Again!\n190572018 06:04:65 pm",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 1165.18
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "NO 290, JALAN AIR PANAS, SETAPAK, 53200, KUALA LUMPUR."
+    ],
+    "pred": "2226 SR",
+    "ocr_text": "3190200,\nSYARIKAT PERNIAGAAN GIN KEE\n(81109-A)\nNO 290, JALAN AIR PANAS,\nSETAPAK,\n53200, KUALA LUMPUR.\nTEL 03-40210276\nGST ID : 000750673920\nSIMPLIFIED TAX INVOICE\nCASH\nDocNo. . CS00013007 Date: 27/01/2018\nCashier USER Time: 16:04 00\nSalesperson Ref. .\nftem ~~ Qty S/Price Amount Tax\n1947 30 0.74 2226 SR\nGUNI BAG\nTotalQty: 300 222\nTotal Sales (Excluding GST) 21.00\nDiscount 0.00\n' Total GST . 1.26\nRounding - 0.00\nTuital 7 23 (Inclusive of GST) : 22.26\n\"~ CASH 22.26\nChange : 0.00\nGST SUMMARY\nTax Code % Amt (RM) Tax (RM)\nSR 6 21.00 1.26\nTotal : 21.00 1.26\nGOCDS SOLD ARE NOT RETURNABLE THANK YOU",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_place",
+    "ms": 172.96
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "14.20"
+    ],
+    "pred": "14.20",
+    "ocr_text": "99 SPEED MART $/B (S19537-X)\nLOT P.T. 33198, BATU 4\nJALAN KAPAR, MUKIN KAPAR\n42100 KLANG, SELANGOR\n1558-THN PUSAT KEPONG\n65T ID. NO : 000181747712\nINVOICE NO : 17796/103/T0356\n09:46PH 561915 20-09-16\ne e e e e o e e o\nTotal Sales (Inclusive GST) RM 14.20\nCASH 15.00\nCHANGE RM .80\n65T Summary Amount(RM) Tax(RM)\ns = 6\u00a7/ 13.40 .80\nThank You. Please come again\nKeep the invoice for applicable returns",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 160.4
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "when was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "31/03/2017"
+    ],
+    "pred": "31/03/2017",
+    "ocr_text": "1 . .\nLIVES PUARHACT SDN BHD\n1030214K\nGST/TAR MO: DODCREERDEDE\n60 TALAN NOVA US/N, SRESYEN US SUBANG BE\nTBL: 03-7T34TT6% RAL: 03-TB3ZTT62\nGST NO: OONGRREENGH6\nTAT INVOICR\nB/L FOINTS : 0\nRECETET #: CS00168420 DATE: 31/03/2017\nITRH ari U/F DISCH AKOUNT\n555060603117 1 4.90 D00 4905\nF: (5\nHURIZS\n9555060603162 1 6.60 0.00 6.605\nF:HU\nHRIXS\nTOTAL QUANTITY 2z\nSUB-TOTAL (G5T) 12 19\nDISC 0. 00\n65T 9. 69\nSVC CHG 000\nFROUNDING =3 04\nTOTAL 1215\nCASH 015\nCHANGE 38. oD\n55T SUHEARY\nCODB AMOUNT % TAL/0HT\nSR 11. 50 i) 0. 62 \\/\nTAL TOTAL: 0. 69\nSk = STANDARD 6%, 7+#=ZEFO FATED\nTHANE 70U\nG5T NO: DDOSBBEBOESE\nSALES FOINTS : 0\n8/L FOINTS : D",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_date",
+    "ms": 159.71
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "20.70"
+    ],
+    "pred": "20.70",
+    "ocr_text": "SOUP & PORRIDGE\nLOT S10NB & S12NB,\nRESTORAN JEJANTAS SG. BULOH,\nARAH UTARA, PLUS BERHAD.\nTEL / FAX : 03- 6151 9014\nGST NO. 000613912576\nTax Invoice\nTable -\nINV No.: 502192 Pax(s): 0\nDate : 05-06-2018 07:24:41\nCashier: JAMAL\nDescrip Qty U.price Total TAX\nMEE GRG BERLAUK\n1x 7.00 7.00 SR\nTEH 0 AIS\n1x 1.60 1.60 SR\nTEH TARIK\n1x 1.50 1.50 SR\nTEH O AIS\n1x 1.60 1.60 SR\nMIHUN GRG BERLAUK\n5.00 5.00 SR\nMIHUN GORENG\nTotal QTY: 6\nTotal (Excluding GST): 20.70\nTotal (Inclusive of GST): 20.70\nCASH : 21.00\nCHANGE : 0.30\nGST Summary Amount(RM) Tax(RM)\nSR (\u20ac 0%) 20.70 0.00\nS\nTERIMA KASIH\nSILA DATANG LAGI",
+    "exact": 1,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 166.86
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "where was this receipt issued? Answer this question using the text in the image directly.",
+    "gold": [
+     "NO 290, JALAN AIR PANAS, SETAPAK, 53200, KUALA LUMPUR."
+    ],
+    "pred": "00 SR",
+    "ocr_text": "SYARIKAT PERNIAGAAN GIN KEE\n(81109-A)\nNO 290, JALAN AIR PANAS,\nSETAPAK,\n53200, KUALA LUMPUR.\nTEL : 03-40210276\nGST ID 000750673920\nSIMPLIFIED TAX INVOICE\n\u2018CASH\nDocNo = CS00012544 Date: 04/01/2018\nCashier USER Time: 15:46:00\nSalesperson Ref.\n} Mem Qty S/Price Amount Tax\n1840 1 40.28 4028 SR\nK10'1 X 8\n1664 2 26.50 53.00 SR\n1LT BIG TREE HIGH GLOSS PAINT\n1909 1 6.89 689 SR\n7\" ROLLER REFILL\nT TotalQtyT 4 o017\nTotal Sales (Excluding GST) 94 50\nDiscount 000\nTotal GST 567\nRounding : 0.00\nTotal Sales (Inclusive of GST) : 100.17\nCASH 100.17\nChange : 0.00\nGST SUMMARY\nTax Code % Amt (RM) Tax (RM)\nSR 6 94.50 5.67\n| Total : 94.50 5.67\nSO0DS SOLD ARE NOT RETURNABLE, THANK YOU\n.",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "typed_place",
+    "ms": 182.01
+   },
+   {
+    "dataset": "SROIE",
+    "type": "Key Information Extraction",
+    "question": "what is the total amount of this receipt? Answer this question using the text in the image directly.",
+    "gold": [
+     "10.60"
+    ],
+    "pred": "0.60",
+    "ocr_text": "\u2019 31801013 . -\nSYARIKAT PERNIAGAAN GIN KEE\n(81109-A)\nNO 290, JALAN AIR PANAS,\nSETAPAK,\n53200, KUALA LUMPUR.\nTEL : 03-40210276\nGST ID : 000750673920\nSIMPLIFIED TAX INVOICE\nCASH\nDoc No. . CS00012465 Date: 29/12/2017\nCashier USER Time: 15:32:00\nSalesperson Ref. .\nMtem Qty S/Price Amount Tax\n3015 1 10.60 1060 SR\nG.I WIRE RM10\n\"\"\"\"\" TotalQty: 1 1060\nTotal Sales (Excluding GST) 10.00\nDiscount : 0.00\nTotal GST . 0.60\nRounding : 0.00\nTotal Sales (Inclusive of GST) : 10.60\nCASH : 10.60\nChange : 0.00\nGST SUMMARY\nTaxCode % Amt(RM) Tax(RM)\nSR 6 10.00 0.60\nTotal : 10.00 0.60 (\nGOODS SOLD ARE NOT RETURNABLE, THANK YOU\nSl R",
+    "exact": 0,
+    "line_recall": 1,
+    "abstained": false,
+    "reason": "ocr_idf_typed",
+    "ms": 163.87
+   }
+  ],
+  "seconds": 142.4
+ },
+ "cifar100_vision_endpoint": {
+  "n": 100,
+  "top1": 0.73,
+  "latency_ms": {
+   "n": 100,
+   "p50": 564.96,
+   "p95": 1539.91,
+   "mean": 825.28
+  },
+  "items": [
+   {
+    "gold": "mountain",
+    "pred": "cloud",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.2269,
+    "ms": 20197.05
+   },
+   {
+    "gold": "forest",
+    "pred": "boy",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.2223,
+    "ms": 584.08
+   },
+   {
+    "gold": "seal",
+    "pred": "seal",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.6087,
+    "ms": 574.47
+   },
+   {
+    "gold": "mushroom",
+    "pred": "mushroom",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9854,
+    "ms": 570.65
+   },
+   {
+    "gold": "sea",
+    "pred": "cloud",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.4558,
+    "ms": 522.87
+   },
+   {
+    "gold": "tulip",
+    "pred": "bee",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.2877,
+    "ms": 543.87
+   },
+   {
+    "gold": "camel",
+    "pred": "wolf",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.1145,
+    "ms": 581.03
+   },
+   {
+    "gold": "butterfly",
+    "pred": "turtle",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.1213,
+    "ms": 523.9
+   },
+   {
+    "gold": "cloud",
+    "pred": "cloud",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.329,
+    "ms": 508.63
+   },
+   {
+    "gold": "apple",
+    "pred": "apple",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9817,
+    "ms": 1850.62
+   },
+   {
+    "gold": "sea",
+    "pred": "sea",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.5426,
+    "ms": 460.06
+   },
+   {
+    "gold": "skunk",
+    "pred": "skunk",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.5152,
+    "ms": 168.45
+   },
+   {
+    "gold": "streetcar",
+    "pred": "streetcar",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9388,
+    "ms": 484.61
+   },
+   {
+    "gold": "rocket",
+    "pred": "rocket",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.5524,
+    "ms": 570.55
+   },
+   {
+    "gold": "lamp",
+    "pred": "lamp",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9873,
+    "ms": 513.87
+   },
+   {
+    "gold": "lion",
+    "pred": "lion",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9838,
+    "ms": 540.16
+   },
+   {
+    "gold": "tulip",
+    "pred": "tulip",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9851,
+    "ms": 534.66
+   },
+   {
+    "gold": "wolf",
+    "pred": "wolf",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9297,
+    "ms": 542.83
+   },
+   {
+    "gold": "rose",
+    "pred": "rose",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9773,
+    "ms": 562.12
+   },
+   {
+    "gold": "orange",
+    "pred": "orange",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9685,
+    "ms": 566.75
+   },
+   {
+    "gold": "rose",
+    "pred": "rose",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9414,
+    "ms": 556.81
+   },
+   {
+    "gold": "mountain",
+    "pred": "mountain",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.594,
+    "ms": 585.36
+   },
+   {
+    "gold": "skunk",
+    "pred": "skunk",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.2015,
+    "ms": 1539.91
+   },
+   {
+    "gold": "dinosaur",
+    "pred": "dinosaur",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9775,
+    "ms": 608.15
+   },
+   {
+    "gold": "chimpanzee",
+    "pred": "chimpanzee",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.991,
+    "ms": 577.09
+   },
+   {
+    "gold": "can",
+    "pred": "can",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9259,
+    "ms": 464.28
+   },
+   {
+    "gold": "keyboard",
+    "pred": "keyboard",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9638,
+    "ms": 2518.24
+   },
+   {
+    "gold": "bicycle",
+    "pred": "bicycle",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9837,
+    "ms": 564.96
+   },
+   {
+    "gold": "bicycle",
+    "pred": "bicycle",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9745,
+    "ms": 589.99
+   },
+   {
+    "gold": "rose",
+    "pred": "rose",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.8254,
+    "ms": 576.45
+   },
+   {
+    "gold": "chair",
+    "pred": "chair",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9911,
+    "ms": 549.59
+   },
+   {
+    "gold": "plate",
+    "pred": "clock",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.3079,
+    "ms": 541.03
+   },
+   {
+    "gold": "lawn_mower",
+    "pred": "lawn_mower",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.8392,
+    "ms": 528.98
+   },
+   {
+    "gold": "turtle",
+    "pred": "turtle",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.4073,
+    "ms": 491.45
+   },
+   {
+    "gold": "palm_tree",
+    "pred": "oak_tree",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.245,
+    "ms": 396.78
+   },
+   {
+    "gold": "shark",
+    "pred": "shark",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.3864,
+    "ms": 461.6
+   },
+   {
+    "gold": "pickup_truck",
+    "pred": "pickup_truck",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9745,
+    "ms": 507.04
+   },
+   {
+    "gold": "boy",
+    "pred": "boy",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.7007,
+    "ms": 495.12
+   },
+   {
+    "gold": "couch",
+    "pred": "couch",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.8044,
+    "ms": 411.18
+   },
+   {
+    "gold": "house",
+    "pred": "house",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.8505,
+    "ms": 402.88
+   },
+   {
+    "gold": "porcupine",
+    "pred": "elephant",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.3632,
+    "ms": 512.91
+   },
+   {
+    "gold": "cockroach",
+    "pred": "girl",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.1679,
+    "ms": 521.15
+   },
+   {
+    "gold": "mountain",
+    "pred": "mountain",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.5252,
+    "ms": 553.97
+   },
+   {
+    "gold": "shark",
+    "pred": "shark",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9822,
+    "ms": 529.4
+   },
+   {
+    "gold": "palm_tree",
+    "pred": "palm_tree",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9843,
+    "ms": 541.4
+   },
+   {
+    "gold": "clock",
+    "pred": "seal",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.2814,
+    "ms": 499.99
+   },
+   {
+    "gold": "lawn_mower",
+    "pred": "tractor",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.8343,
+    "ms": 550.88
+   },
+   {
+    "gold": "pickup_truck",
+    "pred": "pickup_truck",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9845,
+    "ms": 519.28
+   },
+   {
+    "gold": "skunk",
+    "pred": "girl",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.0628,
+    "ms": 560.68
+   },
+   {
+    "gold": "castle",
+    "pred": "castle",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.2524,
+    "ms": 1444.54
+   },
+   {
+    "gold": "beaver",
+    "pred": "lion",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.1123,
+    "ms": 546.07
+   },
+   {
+    "gold": "bee",
+    "pred": "bee",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9937,
+    "ms": 197.62
+   },
+   {
+    "gold": "bottle",
+    "pred": "bottle",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9471,
+    "ms": 554.65
+   },
+   {
+    "gold": "pear",
+    "pred": "pear",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.996,
+    "ms": 615.68
+   },
+   {
+    "gold": "baby",
+    "pred": "baby",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9146,
+    "ms": 655.94
+   },
+   {
+    "gold": "flatfish",
+    "pred": "man",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.1123,
+    "ms": 630.8
+   },
+   {
+    "gold": "sea",
+    "pred": "sea",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.892,
+    "ms": 601.29
+   },
+   {
+    "gold": "oak_tree",
+    "pred": "oak_tree",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.8758,
+    "ms": 642.06
+   },
+   {
+    "gold": "leopard",
+    "pred": "leopard",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.7373,
+    "ms": 633.15
+   },
+   {
+    "gold": "rocket",
+    "pred": "rocket",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.5643,
+    "ms": 626.07
+   },
+   {
+    "gold": "snail",
+    "pred": "snail",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9439,
+    "ms": 645.65
+   },
+   {
+    "gold": "crocodile",
+    "pred": "shrew",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.1354,
+    "ms": 697.35
+   },
+   {
+    "gold": "camel",
+    "pred": "elephant",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.2623,
+    "ms": 203.67
+   },
+   {
+    "gold": "rabbit",
+    "pred": "wolf",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.359,
+    "ms": 571.3
+   },
+   {
+    "gold": "beetle",
+    "pred": "beetle",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.7271,
+    "ms": 222.56
+   },
+   {
+    "gold": "girl",
+    "pred": "girl",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.3754,
+    "ms": 587.51
+   },
+   {
+    "gold": "lion",
+    "pred": "lion",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9715,
+    "ms": 633.8
+   },
+   {
+    "gold": "sunflower",
+    "pred": "sunflower",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.7074,
+    "ms": 628.82
+   },
+   {
+    "gold": "porcupine",
+    "pred": "possum",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.8569,
+    "ms": 680.74
+   },
+   {
+    "gold": "tulip",
+    "pred": "tulip",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9673,
+    "ms": 637.21
+   },
+   {
+    "gold": "raccoon",
+    "pred": "raccoon",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.7443,
+    "ms": 619.63
+   },
+   {
+    "gold": "train",
+    "pred": "train",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.8778,
+    "ms": 681.98
+   },
+   {
+    "gold": "ray",
+    "pred": "ray",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.0844,
+    "ms": 1570.39
+   },
+   {
+    "gold": "trout",
+    "pred": "trout",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.6501,
+    "ms": 628.44
+   },
+   {
+    "gold": "flatfish",
+    "pred": "flatfish",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.2037,
+    "ms": 607.53
+   },
+   {
+    "gold": "flatfish",
+    "pred": "trout",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.0986,
+    "ms": 239.08
+   },
+   {
+    "gold": "sunflower",
+    "pred": "sunflower",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9793,
+    "ms": 564.42
+   },
+   {
+    "gold": "bowl",
+    "pred": "bowl",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.5868,
+    "ms": 626.14
+   },
+   {
+    "gold": "snail",
+    "pred": "snail",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9885,
+    "ms": 677.15
+   },
+   {
+    "gold": "clock",
+    "pred": "clock",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9933,
+    "ms": 618.93
+   },
+   {
+    "gold": "sea",
+    "pred": "sea",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.8409,
+    "ms": 687.19
+   },
+   {
+    "gold": "snake",
+    "pred": "snake",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9511,
+    "ms": 749.91
+   },
+   {
+    "gold": "orchid",
+    "pred": "orchid",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9908,
+    "ms": 749.06
+   },
+   {
+    "gold": "bee",
+    "pred": "bee",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.927,
+    "ms": 829.28
+   },
+   {
+    "gold": "dinosaur",
+    "pred": "dinosaur",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9758,
+    "ms": 718.74
+   },
+   {
+    "gold": "tractor",
+    "pred": "caterpillar",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.9871,
+    "ms": 923.01
+   },
+   {
+    "gold": "snake",
+    "pred": "worm",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.6427,
+    "ms": 645.48
+   },
+   {
+    "gold": "forest",
+    "pred": "road",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.5411,
+    "ms": 1983.6
+   },
+   {
+    "gold": "boy",
+    "pred": "boy",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.4362,
+    "ms": 496.39
+   },
+   {
+    "gold": "ray",
+    "pred": "worm",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.2417,
+    "ms": 565.26
+   },
+   {
+    "gold": "clock",
+    "pred": "clock",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9894,
+    "ms": 467.02
+   },
+   {
+    "gold": "caterpillar",
+    "pred": "lizard",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.2031,
+    "ms": 1368.02
+   },
+   {
+    "gold": "crocodile",
+    "pred": "crocodile",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.6408,
+    "ms": 472.34
+   },
+   {
+    "gold": "chimpanzee",
+    "pred": "chimpanzee",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9966,
+    "ms": 490.34
+   },
+   {
+    "gold": "bus",
+    "pred": "bus",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.9284,
+    "ms": 154.27
+   },
+   {
+    "gold": "chimpanzee",
+    "pred": "chimpanzee",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.5318,
+    "ms": 493.95
+   },
+   {
+    "gold": "mouse",
+    "pred": "possum",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.263,
+    "ms": 506.33
+   },
+   {
+    "gold": "skunk",
+    "pred": "beetle",
+    "correct": false,
+    "http": 200,
+    "confidence": 0.6475,
+    "ms": 484.3
+   },
+   {
+    "gold": "house",
+    "pred": "house",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.734,
+    "ms": 519.81
+   },
+   {
+    "gold": "girl",
+    "pred": "girl",
+    "correct": true,
+    "http": 200,
+    "confidence": 0.419,
+    "ms": 175.58
+   }
+  ],
+  "seconds": 84.3
+ }
+}
