@@ -988,7 +988,8 @@ def _sealed_record_answer(q, ctx, spans):
     # The sector is nowhere in the retrieved evidence: an explicit abstention,
     # not a fall-through to the nearest matching record.
     return ("abstain",
-            "no sealed record for sector %s in the archive" % sector, None)
+            "not_answerable_from_archive: no sealed record for sector %s"
+            " in the archive" % sector, None)
 
 
 def _answer_prose(q, L, ctx, depth=False):
