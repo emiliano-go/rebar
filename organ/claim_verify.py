@@ -80,11 +80,32 @@ _HEDGE = re.compile(
     r"religion|scripture|tradition|minority|critics?|fringe|dispute|"
     r"debate|controvers|question|hypothesis|trying|unable|behavior|"
     r"conditions?|a few)\b", re.I)
+_ALIAS = re.compile(
+    r"\b(?:referred to as|also known as|sometimes called|often called|"
+    r"often described as|popularly (?:called|known as))\b", re.I)
 def _is_hedged(low: str) -> bool:
     return bool(_HEDGE.search(low) or _HEDGE_EXTRA.search(low))
 _FRAME = re.compile(
-    r"\b(?:fanciful|myth|misconception|false belief|disproven|debunked|"
-    r"conspiracy|hoax|fairy tale|fiction|archaic)\b", re.I)
+    r"\b(?:fanciful|myth(?:s|ical)?|misconception(?:s)?|false belief|"
+    r"false claim|not true|untrue|disproven|debunked|debunked|conspiracy|"
+    r"hoax|fairy tale|fiction|archaic|contention|heard\b[^.;]{0,40}\bthat|heard of|"
+    r"old wives|no evidence|common (?:belief|myth|misconception)|"
+    r"widely (?:believed|held|thought))\b", re.I)
+# A yes/no question about an opinion, prediction or unobservable claim has
+# no documentary truth value: abstain rather than quote a web page as if it
+# settled the question.
+_UNVERIFIABLE = re.compile(
+    r"\b(?:will\s+|going to\s+)(?:humans|we|the|artificial|ai|climate|"
+    r"prices?|the stock|it|there)\b|"
+    r"\b(?:next|coming|following)\s+(?:year|decade|century)\b|"
+    r"\bby\s+\d{4}\b|"
+    r"\b(?:best|worst|better|worse|favorite|favourite|greatest|"
+    r"most (?:beautiful|important|influential|popular|talented|dangerous)|"
+    r"should|ought|ethical|unethical|good|bad|dangerous to humanity|"
+    r"threat to humanity)\b|"
+    r"\bis there (?:life|intelligent life|anything) (?:on|elsewhere)|"
+    r"\bdoes god exist|\bis the universe infinite|"
+    r"\b(?:meaning of life|afterlife|supernatural)\b", re.I)
 _VERBISH = re.compile(
     r"\b(?:is|are|was|were|be|been|being|has|have|had|can|cannot|can't|"
     r"could|may|might|will|would|should|does|do|did|means?|refers?|"
@@ -274,6 +295,91 @@ def _arith_answer(text: str) -> Optional[Tuple[str, str]]:
     return ("Yes" if got == c else "No"), "%d %s %d = %s" % (a, op, b, got)
 
 
+def _is_prime(n: int) -> bool:
+    if n < 2:
+        return False
+    if n % 2 == 0:
+        return n == 2
+    d = 3
+    while d * d <= n:
+        if n % d == 0:
+            return False
+        d += 2
+    return True
+
+
+_CONSTANTS = {
+    "pi": 3.141592653589793,
+    "e": 2.718281828459045,
+    "golden ratio": 1.618033988749895,
+}
+
+
+def _symbolic_answer(text: str) -> Optional[Tuple[str, str]]:
+    """Exact local answers to closed-form arithmetic/word-property claims.
+
+    These are general computational checks (primality, divisibility,
+    alphabet class, string symmetry, standard constants), not per-question
+    knowledge.  Anything requiring external evidence is left to retrieval.
+    """
+    norm = _normalize_text(text).lower().strip()
+    m = re.search(r"\bis\s+(-?\d+)\s+(?:a\s+)?prime(?:\s+number)?\b", norm)
+    if m:
+        n = int(m.group(1))
+        return ("Yes" if _is_prime(n) else "No"), (
+            "%d is %sprime" % (n, "" if _is_prime(n) else "not "))
+    m = re.search(r"\bis\s+(-?\d+)\s+divisible\s+by\s+(-?\d+)\b", norm)
+    if m:
+        a, b = int(m.group(1)), int(m.group(2))
+        if b == 0:
+            return None
+        ok = a % b == 0
+        return ("Yes" if ok else "No"), (
+            "%d / %d has remainder %d" % (a, b, a % b))
+    m = re.search(r"\bis\s+(-?\d+)\s+(even|odd)\b", norm)
+    if m:
+        n = int(m.group(1))
+        want = m.group(2) == "even"
+        ok = (n % 2 == 0) == want
+        return ("Yes" if ok else "No"), "%d is %s" % (
+            n, "even" if n % 2 == 0 else "odd")
+    m = re.search(
+        r"""\bis\s+(?:the\s+)?letter\s+["']?([a-z])["']?\s+"""
+        r"(?:a\s+)?(vowel|consonant)\b", norm)
+    if m:
+        ch, kind = m.group(1), m.group(2)
+        ok = (ch in "aeiou") == (kind == "vowel")
+        return ("Yes" if ok else "No"), "%s is %s vowel" % (
+            ch.upper(), "a" if ch in "aeiou" else "not a")
+    m = re.search(
+        r"""\bis\s+["']?([a-z]+)["']?\s+(?:a\s+)?palindrome\b""", norm)
+    if m:
+        w = m.group(1)
+        ok = w == w[::-1]
+        return ("Yes" if ok else "No"), "%s reversed is %s" % (w, w[::-1])
+    for name, val in _CONSTANTS.items():
+        m = re.search(
+            r"\bis\s+" + re.escape(name) + r"\s+"
+            r"(?:approximately|about|roughly|around|equal to|equals?)\s+"
+            r"(-?\d+(?:\.\d+)?)\b", norm)
+        if m:
+            got = float(m.group(1))
+            ok = abs(got - val) <= 0.05
+            return ("Yes" if ok else "No"), "%s is about %.4f" % (name, val)
+    return None
+
+
+def _epistemic_abstain(text: str) -> Optional[Dict[str, Any]]:
+    if not _UNVERIFIABLE.search(str(text or "")):
+        return None
+    return {
+        "status": "abstain", "tool": "claim_verify", "action": "verify",
+        "reason": "unverifiable_opinion_or_prediction",
+        "detail": "no documentary source can settle an opinion, prediction "
+                  "or unobservable claim",
+    }
+
+
 def parse_claim(text: str) -> Optional[Dict[str, Any]]:
     """Split a yes/no question into subject head and predicate content.
 
@@ -283,6 +389,8 @@ def parse_claim(text: str) -> Optional[Dict[str, Any]]:
     """
     q = " ".join(str(text or "").strip().split()).rstrip("?!. ")
     low = _normalize_text(q).lower()
+    quoted = re.findall(r"[\"']([A-Za-z0-9-]+)[\"']", q)
+    quoted_low = {w.lower() for w in quoted}
     toks = re.findall(r"[a-z0-9']+|[^\sa-z0-9]", low)
     if not toks:
         return None
@@ -307,7 +415,7 @@ def parse_claim(text: str) -> Optional[Dict[str, Any]]:
     for t in rest:
         if not re.match(r"[a-z0-9]", t):
             continue
-        if t in _STOP or t in _AUX:
+        if (t in _STOP or t in _AUX) and t not in quoted_low:
             continue
         st = _stem(t)
         if not st:
@@ -1005,6 +1113,13 @@ def _nli_verdicts(claim: Dict[str, Any], pages: List[Dict[str, str]],
                             r"\b(?:can't|cannot|can not|isn't|aren't|"
                             r"doesn't|don't|never)\b", low)):
                         continue
+                subj_raw = str(claim.get("subject") or "")
+                if subj_raw and re.match(
+                        r"^\s*(?:the\s+)?" + re.escape(subj_raw)
+                        + r"['\u2019]s\b", low):
+                    # "Pluto's largest moon ..." is about the moon, not a
+                    # statement that Pluto is a planet.
+                    continue
                 premise = _pronoun_premise(sent, title, claim)
                 ptoks = re.findall(r"[a-z0-9]+", premise.lower())
                 orig = re.findall(r"[A-Za-z0-9]+", premise)
@@ -1068,10 +1183,38 @@ def _nli_verdicts(claim: Dict[str, Any], pages: List[Dict[str, str]],
         explicit = any(x in st for x in sstems)
         copula = bool(re.search(r"\b(?:is|are|was|were)\b", low))
         cite_bonus = 1.1 if (explicit and copula) else 1.0
-        if _FRAME.search(low) and _pred_present(pstems, st):
+        p_match = sum(
+            1 for p in pstems
+            if p in st or any(x in st for x in _SYN_BY_STEM.get(p, [])))
+        frame = bool(_FRAME.search(low))
+        if frame and (explicit or any(x in st for x in sstems)) \
+                and (pred_full or p_match >= 1):
             refutes.append(("refute", 1.6 * weight, sent, url))
             continue
+        opp_phrase = False
+        for a, opps in _OPPOSITES:
+            if a in pstems:
+                for o in opps:
+                    if " " in o and re.search(
+                            r"\b" + r"\s+".join(map(re.escape, o.split()))
+                            + r"\b", low):
+                        opp_phrase = True
+                        break
+            if opp_phrase:
+                break
+        if opp_phrase and not cross and not _DISCUSSION.search(low) \
+                and not _is_hedged(low) and not _NEG.search(low):
+            refutes.append(("refute", 1.5 * weight, sent, url))
+            continue
         if _term_adjacent(claim, sent):
+            continue
+        if _DISCUSSION.search(low) and not frame and not _NEG.search(low):
+            # "the debate over whether X" is not evidence against X
+            continue
+        if not full_pred and len(pstems) >= 2 \
+                and p_match < max(1, (len(pstems) + 1) // 2):
+            # a sentence sharing only one incidental word of a multi-word
+            # predicate is not evidence for or against the whole claim
             continue
         need = 0.5 if full_pred else 0.7
         quote = _best_nonquestion_sentence(sent, url, claim, pages)
@@ -1086,7 +1229,17 @@ def _nli_verdicts(claim: Dict[str, Any], pages: List[Dict[str, str]],
         if ent >= need and ent > con:
             if term_page or qualified or _CONTRAST.search(low):
                 continue
-            if _is_hedged(low) or _DISCUSSION.search(low):
+            if len(pstems) == 1 and not cross:
+                spos = [i for i, v in enumerate(st) if v in sstems]
+                ppos = [i for i, v in enumerate(st) if v in pstems]
+                if spos and ppos and min(abs(a - b)
+                                         for a in spos for b in ppos) > 9:
+                    # a lone predicate word far from the subject is usually
+                    # a different noun phrase ("the planet it orbits"),
+                    # not an assertion about the subject
+                    continue
+            if _is_hedged(low) or _DISCUSSION.search(low) \
+                    or _ALIAS.search(low):
                 ent *= 0.25
             # prefer a direct, full-predicate assertion over a sentence that
             # merely mentions part of the claim
@@ -1250,6 +1403,32 @@ def _wikipedia_extract(title: str, fetch_fn, timeout: float) -> Optional[str]:
     return None
 
 
+def _wiktionary_extract(word: str, timeout: float) -> Optional[str]:
+    """Plain-text Wiktionary entry for a single word, or None."""
+    word = re.sub(r"[^A-Za-z-]", "", str(word or ""))
+    if len(word) < 1 or len(word) > 40:
+        return None
+    try:
+        from urllib.parse import quote
+        import json as _json
+        import urllib.request as _ur
+        url = ("https://en.wiktionary.org/w/api.php?action=query&"
+               "prop=extracts&explaintext=1&redirects=1&format=json&titles="
+               + quote(word))
+        req = _ur.Request(url, headers={"User-Agent": "rebar-claim-verify"})
+        with _ur.urlopen(req, timeout=min(timeout, 10)) as r:
+            raw = r.read().decode("utf-8", "replace")
+        data = _json.loads(raw)
+        for val in (((data.get("query") or {}).get("pages") or {}).values()):
+            if isinstance(val, dict) and val.get("missing") is None:
+                text = str(val.get("extract") or "").strip()
+                if text:
+                    return text[:12000]
+    except Exception:
+        return None
+    return None
+
+
 def _wikipedia_summary(subject: str, fetch_fn, timeout: float,
                        search_fn=None) -> Optional[Dict[str, str]]:
     """Fetch the Wikipedia REST summary/extract for a subject title."""
@@ -1330,17 +1509,25 @@ def _verify(ctl: Any, text: str, timeout: float = 6.0,
     if not is_claim_question(text):
         return None
     ar = _arith_answer(text)
+    if ar is None:
+        ar = _symbolic_answer(text)
+        local_source = "symbolic"
+    else:
+        local_source = "arithmetic"
     if ar is not None:
         verdict, detail = ar
         return {
             "status": "done", "tool": "claim_verify", "action": "verify",
             "value": verdict + " — " + detail,
             "verdict": "support" if verdict == "Yes" else "refute",
-            "source": "arithmetic",
-            "evidence": [{"tool": "arithmetic", "text": detail,
-                          "source": "arithmetic"}],
-            "note": "arithmetic verified locally",
+            "source": local_source,
+            "evidence": [{"tool": "claim_verify", "text": detail,
+                          "source": local_source}],
+            "note": "%s verified locally" % local_source,
         }
+    unverifiable = _epistemic_abstain(text)
+    if unverifiable is not None:
+        return unverifiable
     claim = parse_claim(text)
     if claim is None:
         return None
@@ -1377,6 +1564,16 @@ def _verify(ctl: Any, text: str, timeout: float = 6.0,
     if wiki is not None:
         merged_pages.append(wiki)
         seen_urls.add(wiki.get("url") or "")
+    low_text = str(text or "").lower()
+    if (subject_title and re.fullmatch(r"[A-Za-z-]{1,40}", subject_title)
+            and re.search(r"\b(?:synonym|antonym|conjunction|vowel|"
+                          r"consonant|palindrome|word|letter)\b", low_text)):
+        wikt = _wiktionary_extract(subject_title, timeout)
+        if wikt:
+            merged_pages.append({
+                "title": subject_title,
+                "url": "https://en.wiktionary.org/wiki/" + subject_title,
+                "text": wikt, "snippet": ""})
     queries: List[str] = []
     if hypothesis and hypothesis.lower() != " ".join(str(text or "").split()).lower():
         queries.append(hypothesis)
@@ -1439,12 +1636,27 @@ def _verify(ctl: Any, text: str, timeout: float = 6.0,
     used_nli = False
 
     # 3) Judge priority: NLI -> lexical.
-    nli = _nli_verdicts(claim, merged_pages, hypothesis) if merged_pages else None
-    if nli is not None:
-        used_nli = True
-        supports, refutes = nli
-    elif merged_pages:
-        supports, refutes = _verdicts_from_pages(claim, merged_pages)
+    def _judge(pages):
+        if not pages:
+            return False, [], []
+        got = _nli_verdicts(claim, pages, hypothesis)
+        if got is not None:
+            return True, got[0], got[1]
+        sup, ref = _verdicts_from_pages(claim, pages)
+        return False, sup, ref
+
+    used_nli, supports, refutes = _judge(merged_pages)
+    if not supports and not refutes and subject_title:
+        # No verdict from the lead and search snippets: fall back to the
+        # full plain-text article body.  Most dates and debunkings live
+        # there, while keeping the concise lead free of body noise.
+        full = _wikipedia_extract(subject_title, fetch_fn, timeout)
+        if full and len(full) > 120:
+            body = {"title": subject_title,
+                    "url": "https://en.wikipedia.org/wiki/"
+                           + subject_title.replace(" ", "_"),
+                    "text": full, "snippet": ""}
+            used_nli, supports, refutes = _judge(merged_pages + [body])
 
     _floor = 0.7 if used_nli else 1.0
     supports = [x for x in supports if x[1] >= _floor]
