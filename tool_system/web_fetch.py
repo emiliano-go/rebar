@@ -1639,14 +1639,53 @@ def _attempt_queries(query, intent, subject, question_lang):
         if q and q not in out:
             out.append(q)
 
+    focus = _focus_query(query)
+    add(focus)
     add(query)
-    add(_simplified_query(query, intent))
+    add(_fallback_query(query, intent))
     add(subject)
     if intent in (INTENT_DEFINITION, INTENT_GENERAL):
         add(_bang_query(query))
         add(_alt_bang_query(query))
         add(_sense_query(query))
     return out
+
+
+_FOCUS_LEAD = re.compile(
+    r"^\s*(?:what|who|when|where|which|why|how|according to|in|using|if|"
+    r"is|are|was|were|do|does|did|can|could|would|should)\b", re.I)
+_FOCUS_STOP = re.compile(
+    r"\s+(?:Please|Round|Report|Give|Return|Do not|Use|Include|Express|"
+    r"Answer|State|Format)\b")
+
+
+def _focus_query(query):
+    """The question-bearing sentence of a long multi-sentence request.
+
+    A research question often carries a preamble and formatting instructions
+    around the actual ask.  The first query attempt is the whole request;
+    this picks the final interrogative sentence as the deterministic fallback
+    so the index matches the question rather than the preamble.
+    """
+    q = re.sub(r"\s+", " ", str(query or "")).strip()
+    if not q:
+        return ""
+    sentences = [part.strip() for part in
+                 re.split(r"(?<=[.!?])\s+", q) if part.strip()]
+    if len(sentences) <= 1:
+        return ""
+    candidates = [s for s in sentences
+                  if "?" in s or _FOCUS_LEAD.match(s)]
+    focus = candidates[-1] if candidates else sentences[-1]
+    focus = _FOCUS_STOP.split(focus, maxsplit=1)[0].strip(" ,;:-")
+    if len(focus.split()) < 3 or focus == q:
+        return ""
+    return focus
+
+
+def _fallback_query(query, intent):
+    focus = _focus_query(query)
+    return focus or _simplified_query(query, intent)
 
 
 def condense(query, session=None):
