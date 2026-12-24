@@ -72,6 +72,7 @@ flowchart TD
 
 ## Deep Dives
 
+- [The body](../body/index.md): heads, organs, organelles, and the rule for adding them.
 - [The model](model.md): `ModernBERT-base` 4-head core, 5th Head pointer-copy v2, and `SigLIP 2` visual organ.
 - [Organ retrieval](organ-retrieval.md): `organ-rs` archive format, channels, BM25 prefilter, and RRF fusion.
 - [Decoding and serving](decoder.md): CQ, pointer-copy, vision and call-grammar ABI, and how a turn is served.

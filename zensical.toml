@@ -111,6 +111,14 @@ Architecture = [
 ]
 
 [[project.nav]]
+"The Body" = [
+  {Overview = "body/index.md"},
+  {Heads = "body/heads.md"},
+  {"Organs and organelles" = "body/organs.md"},
+  {"What counts as a win" = "body/policy.md"},
+]
+
+[[project.nav]]
 Workflows = [
   {Overview = "workflows/index.md"},
   {"Code mode" = "workflows/code-mode.md"},

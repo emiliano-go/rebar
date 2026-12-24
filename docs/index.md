@@ -47,4 +47,5 @@ flowchart LR
 - **Start Here**: [Quickstart](start-here/quickstart.md), [Why REBAR](start-here/why-rebar.md), [A turn, end to end](start-here/the-turn.md), [Runtime learning](start-here/learns-at-runtime.md), [Songe sleep cycle](start-here/songe-loop.md).
 - **Setup**: [API integration](setup/api-integration.md), [Harness integration](setup/harness-integration.md) (`rebar-code` MCP and `dsh-rebar` Concrete UI), [Configuration](setup/configuration.md), [Operations](setup/operations.md).
 - **Architecture**: [Architecture overview](architecture/index.md), [The model](architecture/model.md), [Organ retrieval](architecture/organ-retrieval.md), [The decoder](architecture/decoder.md), [The Rust boundary](architecture/rust-boundary.md), [Limits](architecture/limits.md).
+- **The Body**: [The body](body/index.md), [Heads](body/heads.md), [Organs and organelles](body/organs.md), [What counts as a win](body/policy.md).
 - **Reference**: [Reference index](reference/index.md), [HTTP API](reference/api.md), [CLI](reference/cli.md), [Environment variables](reference/env.md), [Abstain reasons](reference/reasons.md).

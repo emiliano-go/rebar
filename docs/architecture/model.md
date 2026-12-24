@@ -15,14 +15,17 @@ head or one module.
   argument-span head are optional task heads: they run only behind their
   task switches (`REBAR_BFCL_FUNCTION_PLANNER`, `BFCL_ARG_HEAD`) when their
   checkpoints are present, not in the default serving path. Experimental
-  heads that exist only in unmerged worktrees (for example the HTR head) are
-  not active in the shipped model until merged.
+  heads that exist only in unmerged worktrees are not active in the shipped
+  model until merged. The HTR head is shipped (`models/htr`) and runs in
+  `auto` mode on pages Tesseract cannot read; a line-mode extension is in
+  flight.
 - **Organs** are the latest deterministic components: Rust archive/retrieval,
   document ingest and consumer QA, memory, tools and records, symbolic
   calculation, routing, claim verification, web research, and the safety/
-  contract gates. Optional neural organs such as chart geometry, VQA, the
-  set-level toolset selector, and the multi-turn planner remain behind their
-  documented opt-in switches.
+  contract gates. The set-level toolset selector and the multi-turn planner
+  remain behind their documented opt-in switches; chart geometry and the
+  visual QA path are on by default where their models/libraries are present.
+  See [The body](../body/index.md) for the head/organ/organelle map.
 - **Tests and benchmarks** (BFCL, LongMemEval, Bible QA, fact-check, and any
   subagent benchmark) must evaluate the full model as one system. Running a
   single head or one organ in isolation is an ablation, not a product

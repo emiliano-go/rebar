@@ -1,0 +1,60 @@
+# What counts as a win
+
+The body is the unit of measurement. A new head, organ or organelle has to earn its place with a **big win** on the failure class it attacks, measured on the full body through the production path.
+
+## The bar
+
+1. **Ten points, or ten percent of the failure class.** A new component must move its target metric by at least **10 percentage points**, or remove at least **10% of the failure class it names**, compared with the same body without it. Measure the target metric and the full-body metric; report both.
+2. **Above 80%, the bar relaxes.** When the body is already above 80% on the target metric, the remaining failures are the tail. A smaller gain can be the whole remaining headroom; accept it when it is real, general and non-regressive.
+3. **Below the bar, do not ship it as a new component.** A small gain on a metric below 80% means the mechanism is too narrow. Go back and find the more general solution that fits the failure class. A patch that moves one named case is a bug fix, not a new organelle.
+4. **Never count a metric change as a win.** Normalising the scorer, widening a tolerance, taking the maximum of two scores or replacing the official metric with a friendlier one is changing the ruler, not the model. The official metric stays the floor; the model's output must improve.
+5. **No per-question or per-gold rules.** A general mechanism works on a class of requests. If the fix only works because the benchmark case is named, it is not a mechanism.
+6. **Measure the full body.** All active heads and organs, through `ToolCtl` and the production path. A single-head or single-organ run is an ablation, not a product measurement. Report the full slice; a 100-row slice is a probe, not a conclusion.
+7. **Paired runs, same data, same host, same flags.** Baseline and component run on the same inputs; report wins and losses, not just net. A gain that loses more than it gains is not a win.
+
+## What recent measurements look like
+
+The table is the rule applied to current components. It is a working record, not a leaderboard.
+
+| Component | Target and result | Verdict |
+|---|---|---|
+| Dialogue recall | 16-case recall slice EM 0.1875 → 0.5625 (+37.5 points) | Clears the bar. |
+| Event ledger | 25-case temporal slice EM 1/25 → 6/25 (+20 points); alt-gold 9/25; full 500 pending | Clears on the slice; full body still to measure. |
+| CIFAR-100 head | 74.9% → 82.6% top-1 (+7.7 points, above 80%) | Above-80% exception; acceptable. |
+| Schema-slot binder | simple 80% → 84% (above 80%); multiple 56.5% → 59% | Simple is above the threshold; multiple is below the bar and needs a more general binder. |
+| Chart reader | ChartQA first-100 exact 3% → 7%, relaxed 12% → 17% | Below 10 points; the next lever is the general chart-structure and legend reconstruction, not more wiring. |
+| Multi-call planner | parallel 16.5% → 23.0% (+6.5 points), parallel_multiple 8% → 10% (+2 points) | Below the bar; the planner is general, but the next gain needs decomposition and selection. |
+| Multi-turn agenda | 11.12% → 12.75% (+1.6 points) | Below the bar; the residual is method/argument state, not agenda ordering. |
+| Coverage-first | full-500 overall EM 0.238 → 0.252 (+1.4 points) | Below the bar as a standalone; it is a supporting organelle for a larger evidence/answer-selection win. |
+| Answer-normalisation | DocVQA ANLS 0.3148 → 0.3175 (+0.27 points) | Below the bar; the metric must not be widened to make it look larger. |
+| VQA head | 28.5% → 29.8% (+1.3 points) | Below the bar; improve the head or the general visual reader. |
+| Tool selection | live_multiple first-20 accuracy flat 3/20; `wrong_func_name` 6 → 1 | A target-class win on a tiny slice, not a full-body win yet; combine with the binder. |
+| Neural gate | 0 EM delta on the paired LoCoMo and LME slices | A policy enabler, not a win; the heads still need to produce verified proposals. |
+| OCR ensemble | gated ensemble flat on the 20-item slice; HTR 0 → 0.80 on 5+5 IAM items | The ensemble is supporting; the HTR path is the lever, and the full OCRBench run is still missing. |
+
+## How to add a head, organ or organelle
+
+1. **Name the failure class.** Count it, give three examples, and say how many requests it affects. "Wrong where-answer" is a class; "question 42 is wrong" is a bug.
+2. **Choose the layer.**
+   - A **head** if the missing thing is learned pattern recognition or judgment.
+   - An **organ** if the missing thing is a whole job with its own state, evidence and gates.
+   - An **organelle** if the missing thing is one mechanism inside an existing organ.
+3. **Build the general mechanism.** No per-question rules, no gold lookups, no benchmark names. The mechanism should read like a contract: input, output, and the invariant it enforces.
+4. **Write the unit tests** for the systematic patterns. A class that fails every time should have a deterministic test that fails without the organelle and passes with it.
+5. **Measure the ablation** on the full body: baseline vs component, paired runs, same host and flags, official metric, target class and overall, wins and losses.
+6. **Apply the bar.** If the gain is below 10 points and the metric is below 80%, go back to step 3. Do not ship a narrow patch; find the general mechanism or report why the class is already covered.
+7. **Record and integrate.** Update this page and the organ's table, update the environment docs for any switch, commit on a branch, and keep the full-body result with the branch. The body is not finished until the component is in the body.
+
+## What not to do
+
+- Do not claim a ceiling. The body is a new multi-head architecture, not a 150M-parameter model; the 150M encoder is one head.
+- Do not call a head an organelle or an organelle an organ.
+- Do not ship an opt-in head and call it active. Say which switch, which checkpoint and which organ it attaches to.
+- Do not measure a single head and call it the model.
+- Do not tune the scorer to the benchmark; the official metric is the floor.
+- Do not measure on a 100-row probe and call it a full-slice win.
+- Do not hide losses in a net number. Report wins and losses.
+
+## The full-body rule
+
+The full model is the latest checkpoint of every active neural head plus the latest implementation of every organ, run together through the production runtime. A benchmark run that leaves out the active heads, the gates or the organelles is an ablation. A new component is shipped only when the full body, not the component in isolation, shows the win.
