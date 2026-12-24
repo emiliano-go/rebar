@@ -9,6 +9,8 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from organ.visual_chart import (  # noqa: E402
+    _geometry_count_hit,
+    _parse_num,
     _prefer_geometry,
     _terms,
     answer_chart,
@@ -168,3 +170,30 @@ def test_chart_likeness_accepts_plot_classifications_but_not_forms():
     assert not looks_like_chart(
         "What is the value of 'Mostly bad news' increased from Jan 2011 to Sep 2011?",
         ocr, _C("table_spreadsheet"))
+
+
+def test_leading_zero_decimal_ocr_tokens_are_repaired():
+    assert _parse_num("003") == 0.03
+    assert _parse_num("096") == 0.96
+    assert _parse_num("01") == 0.1
+    assert _parse_num("10") == 10.0
+
+
+def test_geometry_count_uses_dominant_marks_and_drops_fragments():
+    geores = {"chart_type": "bar", "series": [
+        {"shape": "bar", "area": 10000.0},
+        {"shape": "bar", "area": 3000.0},
+        {"shape": "bar", "area": 100.0},   # anti-alias fragment
+        {"shape": "line", "area": 9000.0},  # axis/label noise
+    ]}
+    hit = _geometry_count_hit("How many bars are there in the graph?", geores)
+    assert hit and hit[0] == "2", hit
+    hit = _geometry_count_hit("Is the pie chart divided into 2 segments?",
+                              {"chart_type": "pie", "series": [
+                                  {"shape": "pie", "area": 10000.0},
+                                  {"shape": "pie", "area": 9000.0},
+                                  {"shape": "pie", "area": 20.0}]})
+    assert hit and hit[0] == "yes", hit
+    # A "how many times" question is a ratio, never a mark count.
+    assert _geometry_count_hit(
+        "How many times is green bar greater than Agriculture bar?", geores) is None
