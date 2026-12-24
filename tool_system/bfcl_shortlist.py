@@ -4,6 +4,7 @@ The frozen tool/intent head reranks the lexical shortlist; a failure is
 counted and warned about instead of silently falling back.
 """
 import os
+import re
 import sys
 
 from bfcl_support import _spec_entry
@@ -70,6 +71,15 @@ _NEURAL_TOOL_WEIGHT = 0.2
 #: share of the winner (0.3 = the winner has >3x its nearest competitor).
 _DOMINANCE_RATIO = 0.3
 
+#: A request that explicitly asks to find/search something should keep its
+#: wider candidate set when the leader is an action (reserve/book) rather
+#: than the search tool the wording names.
+_RETRIEVAL_REQUEST = re.compile(
+    r"\b(?:find|search|look(?:ing)?\s+(?:for|up)|where\s+(?:can|is|are)|"
+    r"show\s+me)\b", re.I)
+_RETRIEVAL_TOKENS = frozenset(
+    "find search look seek locate retrieve fetch discover".split())
+
 
 def _dominance_pruning():
     """Whether a confidently dominant tool should be offered alone.
@@ -122,7 +132,12 @@ def _neural_tool_shortlist(query, specs, category):
         # the same retrieval-then-rank shape used by the tool-menu lever.
         lex = bounded_shortlist(
             query, [entry[0] for entry in normalized.values()],
-            k=min(20, len(names))
+            k=min(20, len(names)),
+            # A relevance decision asks whether an offered tool matches
+            # this request, not whether some generic QA tool would answer
+            # an open-domain question; do not inject the knowledge prior.
+            knowledge_prior=not ("relevance" in category
+                                 or "irrelevance" in category),
         )
         # Scores are aligned with the input items, not keyed by the
         # sanitized function name: two offered tools can share a name after
@@ -167,7 +182,12 @@ def _neural_tool_shortlist(query, specs, category):
                 and "parallel" not in category and len(ranked) > 1 \
                 and ranked[0][0] > 0.0 \
                 and ranked[1][0] <= ranked[0][0] * _DOMINANCE_RATIO:
-            return [ranked[0][2]]
+            top_name = ranked[0][2]
+            from core_py.schema_surface import name_tokens
+            top_is_retrieval = any(
+                tok in _RETRIEVAL_TOKENS for tok in name_tokens(top_name))
+            if not (_RETRIEVAL_REQUEST.search(query) and not top_is_retrieval):
+                return [top_name]
         return [name for _score, _lex, name in ranked[:k]]
     except Exception as exc:
         _neural_shortlist_failed("%s: %s" % (type(exc).__name__,

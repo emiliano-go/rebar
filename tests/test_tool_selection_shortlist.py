@@ -171,6 +171,26 @@ class CanonicalEvidenceTest(unittest.TestCase):
         got = S.bounded_shortlist("weather in Paris tomorrow", specs, k=2)
         self.assertEqual(got["candidates"][0], "weather.current")
 
+
+    def test_long_names_do_not_lose_cover_bonus_after_five_words(self):
+        name = "get_alpha_detail_experience_and_education"
+        spec = fn(name, "x")
+        _fields, covers, _phrases, _q = S._shortlist_arrays(
+            [(name, spec)], "alpha detail")
+        self.assertEqual(len(covers[0]), 5)
+
+    def test_knowledge_prior_is_opt_out_for_relevance(self):
+        specs = [
+            fn("qa.search", "Search the web for up-to-date information."),
+            fn("cookbook.search", "Search cooking recipes by keyword."),
+        ]
+        query = "What is happening in China right now?"
+        with_prior = S.bounded_shortlist(query, specs, k=2)
+        self.assertEqual(with_prior["candidates"][0], "qa.search")
+        without = S.bounded_shortlist(query, specs, k=2,
+                                      knowledge_prior=False)
+        self.assertNotIn("qa.search", without["candidates"])
+
 class HybridShortlistTest(unittest.TestCase):
     def setUp(self):
         B._reset_neural_shortlist_stats()
@@ -201,6 +221,42 @@ class HybridShortlistTest(unittest.TestCase):
         keep = self._with_head(head, lambda: B._neural_tool_shortlist(
             "what is to", specs, "multiple"))
         self.assertEqual(keep[0], "a")
+
+    def test_retrieval_request_keeps_action_leader_unpruned(self):
+        specs = {
+            "hotel.reserve": {"name": "reserve_hotel",
+                              "description": "reserve a hotel room for a stay"},
+            "hotel.search": {"name": "search_hotel",
+                             "description": "search for hotels in a city"},
+        }
+        head = FakeHead([("hotel.reserve", 0.9), ("hotel.search", 0.1)])
+        with mock.patch.dict(os.environ, {"BFCL_SHORTLIST_DOMINANCE": "1"}):
+            keep = self._with_head(head, lambda: B._neural_tool_shortlist(
+                "Find me a hotel to reserve", specs, "multiple"))
+        self.assertIn("hotel.search", keep)
+
+    def test_toolset_gate_extends_only_above_every_kept_tool(self):
+        from tool_system import bfcl_toolset as TS
+
+        class FakeSelector:
+            def intern_spec(self, entry):
+                return {"a": 1, "b": 2, "c": 3}[entry["name"]]
+
+            def rank(self, query, menu, k=4, beam=8):
+                # selector's own order would put b ahead of a on a tie
+                return [(2, 5.0), (1, 5.0), (3, 4.0)]
+
+        specs = {
+            "a": {"name": "a", "description": "a"},
+            "b": {"name": "b", "description": "b"},
+            "c": {"name": "c", "description": "c"},
+        }
+        TS._reset_stats()
+        with mock.patch.object(TS, "_selector", return_value=FakeSelector()):
+            got = TS._toolset_shortlist("q", specs, "multiple",
+                                        ["a", "b"])
+        # tie keeps the neural order, and c=4.0 is below the ceiling a=5.0
+        self.assertEqual(got, ["a", "b"])
 
     def test_dominant_single_tool_answer_is_pruned(self):
         specs = {

@@ -585,7 +585,10 @@ def _shortlist_arrays(items, text, query_stopwords=False):
         cover = [w for w in name_toks if len(w) >= 3]
         if not cover:
             cover = name_toks
-        covers.append(ids(cover))
+        # Coverage saturates after five name words: a longer descriptive
+        # name is not weaker evidence than a short one when the request
+        # says the same distinctive words.
+        covers.append(ids(cover[:5]))
     fields = []
     for i, evidence in enumerate(evidence_list):
         elsewhere = set()
@@ -666,7 +669,8 @@ def _python_shortlist_scores(fields, covers, phrases, q_ids):
     return scores
 
 
-def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5):
+def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5,
+                      knowledge_prior=True):
     """A deterministic, registry-bounded candidate set for one request.
 
     Ranks tools by field-weighted evidence: the request's overlap with the
@@ -698,7 +702,8 @@ def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5):
     if raw is None:
         raw = _python_shortlist_scores(fields, covers, phrases, q_ids)
     weak = False
-    if (not raw or max(raw) <= 0.0) and _QUESTION_RE.search(str(text or "")):
+    if knowledge_prior and (not raw or max(raw) <= 0.0) \
+            and _QUESTION_RE.search(str(text or "")):
         # A wh-question with no evidence in the catalogue is asking for
         # knowledge; give generic information/search tools their own intent
         # words before falling back to grammar-only matches.
