@@ -169,6 +169,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/lme_equivalence_tiers_test.py` | not recorded | The tiered answer equivalence: exact, canonical, residual. |
 | `tool_system/lme_evidence_probe_test.py` | not recorded | Tests for the LongMemEval evidence probe (no pipeline, no archive). |
 | `tool_system/lme_judge_test.py` | not recorded | lme_judge gates: official prompt port, label contract, backends, report. |
+| `tool_system/lme_mechanisms_test.py` | not recorded | Unit checks for the general LongMemEval mechanisms (no benchmark rows). |
 | `tool_system/lme_report_test.py` | not recorded | Gates for lme_report: determinism flips, comparison gate, buckets, ceilings. |
 | `tool_system/lme_utilization_test.py` | not recorded | Gates for lme_utilization: the coverage x correctness 2x2 and its buckets. |
 | `tool_system/locale_scope_test.py` | not recorded | Per-session language scope: isolation, no leakage, shared retrieval. |
@@ -419,7 +420,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-404 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 169 never recorded, 60 recorded by the sibling package.
+405 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 170 never recorded, 60 recorded by the sibling package.
 
 3 of the 16 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
