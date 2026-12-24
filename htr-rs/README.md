@@ -50,7 +50,9 @@ scripts/setup_htr.sh
 
 The organ is then active by default in `extract_ocr`; set `REBAR_OCR_HTR=0`
 to opt out. `REBAR_HTR_PAGE_TIMEOUT_S` (default 30 s) and
-`REBAR_HTR_MAX_LINES` (default 16) bound per-page latency.
+`REBAR_HTR_MAX_LINES` (default 16) bound per-page latency;
+`REBAR_HTR_PAGE_MAX_PIXELS` (default 200000) keeps full-page detection off
+large scene photos and scans.
 
 ## CLI
 

@@ -41,6 +41,11 @@ _OCR_CACHE_VERSION = "4"
 # (or 0/off to disable the extra passes).
 _DEFAULT_EXTRA_PSMS = (6, 11)
 
+# Full-page HTR detection is quadratic enough that a large scene photo or
+# scan with a handful of detected words must not enter it.  Tiny line crops
+# (IAM-style handwritten lines) stay well under this area.
+_HTR_PAGE_MAX_PIXELS = int(os.environ.get("REBAR_HTR_PAGE_MAX_PIXELS", "200000"))
+
 _OCR_CONFUSION_MAP = {
     "0": ("o",), "1": ("l", "i"), "2": ("z",), "4": ("a",),
     "5": ("s",), "6": ("g",), "7": ("t",), "8": ("b",), "9": ("g",),
@@ -719,14 +724,23 @@ def _maybe_htr(image: ImagePayload, base: OcrResult, lang: str) -> OcrResult:
     # handwritten document. Running HTR page mode there hallucinates words
     # out of image texture (measured on the kittens-on-train photo), so the
     # auto path declines the page instead of fabricating text.
-    if not line_mode and base.word_count == 0 and image.pixel_stats is not None:
+    is_color_photo = False
+    if image.pixel_stats is not None:
         rgb = image.pixel_stats.mean_rgb
-        if max(rgb) - min(rgb) > 0.02:
-            return base
+        is_color_photo = max(rgb) - min(rgb) > 0.02
+    if not line_mode and base.word_count == 0 and is_color_photo:
+        return base
+    # A short colour photograph is scene text, not a handwritten page: full
+    # page detection there is slow and fabricates text out of image texture.
+    # Large pages also stay out of page mode; their low-confidence lines are
+    # already handled by the bounded line batch.
+    allow_page = (image.width * image.height <= _HTR_PAGE_MAX_PIXELS
+                  and not (is_color_photo and base.word_count < 8))
     try:
         from organ.htr_organ import enhance_ocr_with_htr
 
-        return enhance_ocr_with_htr(image, base, lang=lang, line_mode=line_mode)
+        return enhance_ocr_with_htr(
+            image, base, lang=lang, line_mode=line_mode, allow_page=allow_page)
     except Exception:
         return base
 

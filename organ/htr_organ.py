@@ -302,6 +302,7 @@ def enhance_ocr_with_htr(
     lang: str = "eng",
     force_page: bool = False,
     line_mode: bool = True,
+    allow_page: bool = True,
 ) -> OcrResult:
     """Enhance an existing Tesseract result with the HTR head.
 
@@ -316,13 +317,15 @@ def enhance_ocr_with_htr(
         # Page mode is for a page Tesseract read almost nothing on.  Its old
         # mean-confidence trigger also sent long, low-confidence receipts
         # through full-page detection (~120 s) without improving answers;
-        # those pages use the bounded line batch instead.
-        need_page = force_page or base.word_count < PAGE_MODE_WORD_FLOOR
+        # those pages use the bounded line batch instead.  Short colour
+        # photographs (scene text) are excluded by the caller.
+        need_page = force_page or (
+            allow_page and base.word_count < PAGE_MODE_WORD_FLOOR)
     else:
         # Conservative default: a page with a few confident Tesseract words is
         # already readable text, not an empty handwritten scan. Page mode on
         # such pages cost ~40 s each and changed no DocVQA answers.
-        need_page = force_page or (
+        need_page = force_page or allow_page and (
             base.word_count == 0
             or base.mean_confidence < PAGE_MODE_CONF_FLOOR
         )

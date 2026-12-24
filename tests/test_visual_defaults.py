@@ -37,7 +37,7 @@ def test_htr_auto_default_offers_low_confidence_lines(monkeypatch):
     monkeypatch.delenv("REBAR_OCR_HTR", raising=False)
     seen = {}
 
-    def fake_enhance(image, base, lang="eng", force_page=False, line_mode=True):
+    def fake_enhance(image, base, lang="eng", force_page=False, line_mode=True, allow_page=True):
         seen["line_mode"] = line_mode
         return base
 
@@ -50,7 +50,7 @@ def test_htr_explicit_on_allows_line_replacement(monkeypatch):
     monkeypatch.setenv("REBAR_OCR_HTR", "1")
     seen = {}
 
-    def fake_enhance(image, base, lang="eng", force_page=False, line_mode=True):
+    def fake_enhance(image, base, lang="eng", force_page=False, line_mode=True, allow_page=True):
         seen["line_mode"] = line_mode
         return base
 
