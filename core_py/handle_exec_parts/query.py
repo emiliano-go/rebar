@@ -224,7 +224,7 @@ class QueryMixin:
             subject = possessive_tail(text)
             if (action == "query" and t.get("unique_topic") and subject
                     and self.docs is not None):
-                da = self._docs_answer(text)
+                da = self._archive_memory_answer(text)
                 if da is not None and da.get("status") == "done":
                     da["handoff"] = {"from": tool,
                                      "why": "%s holds no record of %s"

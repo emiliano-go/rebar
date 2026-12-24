@@ -12,6 +12,7 @@ from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
 from core_py.shared_words import asks_on_hand, declares_stock
 from core_py import code_commands
 from core_py import code_ground
+from core_py import memory_gate
 from core_py.ar import ar_command
 from core_py.rebar_access import AccessDenied
 from core_py.voice import choose as _voice_choose
@@ -1197,6 +1198,24 @@ class HandleGatesMixin:
                               "tool": "code", "action": "review",
                               "note": "reviewing a code snippet is not "
                                       "available in this workspace"}
+        # A past or change question asks for a value the facts record may no
+        # longer hold: the store keeps the current value (and its own query
+        # path reads the replaced window), while the archive kept what was
+        # said before. When the archive is loaded and its memory reader
+        # answers, that evidence is preferred; otherwise the record store's
+        # own history path keeps the turn.
+        if (memory_gate.history_question(text)
+                and (self.docs is not None
+                     or os.path.exists(self._docs_manifest_path()))):
+            got = self._archive_memory_only_answer(text)
+            if memory_gate.acceptable_answer(got):
+                got = dict(got)
+                got["handoff"] = {
+                    "from": "facts",
+                    "why": ("the archive holds the earlier answer; the "
+                            "facts store keeps the current value"),
+                }
+                return got
         # A taught personal fact outranks everything below for possessive
         # what-is questions: "what is my office" is the user's own ground
         # truth, not a document lookup. It is asked of the user's store

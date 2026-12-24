@@ -99,6 +99,123 @@ def personal_history(text):
     return False
 
 
+# The attribute a possessive question asks about ("my last name before I
+# changed it" -> "last name"). A relative/temporal clause after the phrase
+# talks about the change, not the attribute, so matching stops there.
+_ATTR_CLAUSE = re.compile(
+    r"\b(?:before|after|when|whenever|since|until|till|while|once|if|"
+    r"because|although|though|that|which|who|whom|whose|where|why|how|"
+    r"i|i'm|i've|i'd|i'll|we|we're|we've|you|he|she|they|it)\b",
+    re.IGNORECASE)
+_ATTR_STOP = frozenset({
+    "a", "an", "the", "my", "our", "your", "their", "its", "this", "that",
+    "these", "those", "what", "which", "who", "whom", "whose", "when",
+    "where", "why", "how", "was", "were", "is", "are", "be", "been", "do",
+    "does", "did", "have", "has", "had", "can", "could", "would", "should",
+    "will", "shall", "may", "might", "must", "at", "in", "on", "of", "to",
+    "for", "from", "by", "with", "about", "and", "or", "so", "please",
+    "still", "now", "ever", "just", "also", "too", "not", "no",
+})
+# Words that name an aspect of a subject rather than the subject itself:
+# "my office number" is about the office, "my sister's name" about the sister.
+_ASPECT_WORDS = frozenset({
+    "name", "number", "code", "address", "phone", "email", "date", "url",
+    "id", "status", "price", "cost", "colour", "color", "size", "password",
+    "pin", "title", "model", "brand", "version", "amount", "total", "count",
+})
+
+
+def _words(text):
+    return [w for w in re.findall(r"[a-z0-9]+", (text or "").lower())
+            if len(w) > 1 and w not in _ATTR_STOP]
+
+
+def attribute_tokens(text):
+    """Content words naming the attribute a possessive question asks about."""
+    m = re.search(r"\b(?:my|our)\s+(.+)$", str(text or "").strip(),
+                  re.IGNORECASE)
+    if not m:
+        return []
+    phrase = re.split(r"[?.!,;]", m.group(1), maxsplit=1)[0]
+    phrase = _ATTR_CLAUSE.split(phrase, maxsplit=1)[0]
+    return _words(phrase)
+
+
+def title_match_score(text, title):
+    """How specifically a fact record's title names the asked attribute.
+
+    Every content word of the title has to be named in the question's
+    possessive attribute phrase ("last name" matches "last name"; "credit
+    history" does not). Matching whole words, and requiring the title to be
+    covered rather than merely sharing one token, keeps a substring like
+    "it" inside "credit" or a neighbour topic ("office wifi" for "my office")
+    from answering a different question. The title also has to contain the
+    phrase's subject head, so "my office kitchen" never falls back to the
+    bare "office" record; aspect words ("number", "name") are not the head.
+    The number of matched title words ranks a compound title above its bare
+    head ("office wifi" over "office").
+    """
+    asked_words = attribute_tokens(text)
+    if not asked_words:
+        return 0
+    asked = set(asked_words)
+    title_words = set(_words(title))
+    if not title_words or not title_words <= asked:
+        return 0
+    content = [w for w in asked_words if w not in _ASPECT_WORDS] \
+        or asked_words
+    if content[-1] not in title_words:
+        return 0
+    return len(title_words)
+
+
+def title_matches(text, title):
+    """True when a fact record's title names the asked attribute."""
+    return title_match_score(text, title) > 0
+
+
+# A past or change frame asks for a value the store may have overwritten but
+# the archive still remembers ("what was my name before I changed it"). The
+# frame has to belong to a possessive attribute question: "How old was I" and
+# "an old colleague" mention age or a noun description, not a replaced value.
+_HISTORY_LEAD = re.compile(
+    r"^\s*(?:what|which)\s+(?:was|were)\s+(?:my|our)\b", re.IGNORECASE)
+_HISTORY_CHANGE = re.compile(
+    r"\b(?:before|previously|formerly|used\s+to|changed|"
+    r"change(?:d)?\s+(?:it|my|from|to))\b", re.IGNORECASE)
+
+
+def history_question(text):
+    """True when the turn asks for an earlier or replaced value."""
+    raw = str(text or "")
+    if not attribute_tokens(raw):
+        return False
+    return bool(_HISTORY_LEAD.match(raw) or _HISTORY_CHANGE.search(raw))
+
+
+def archive_query(text):
+    """The question with the change clause removed, for the archive reader.
+
+    "What was my last name before I changed it?" asks about the attribute
+    "last name" at an earlier point. The change clause describes the event
+    that replaced it, not the attribute, and leaving it in the retrieval
+    query lets the event's words outrank the value. The past tense in "was"
+    already tells the archive reader to prefer the earlier statement.
+    """
+    raw = str(text or "").strip()
+    if not history_question(raw) or not attribute_tokens(raw):
+        return raw
+    m = re.search(
+        r"\s+(?:before|after|once|since|until|till|when)\b.*$",
+        raw, re.IGNORECASE)
+    if not m:
+        return raw
+    head = raw[:m.start()].rstrip(" ,;:")
+    if head and _question_shape(head.lower()):
+        return head
+    return raw
+
+
 def names_store(text, spec):
     """True when the turn names the record store itself.
 
@@ -140,5 +257,10 @@ def acceptable_answer(got):
         return False
     text = value.strip()
     if _HEADING.match(text) or _TURN_HEADING.search(text):
+        return False
+    if re.fullmatch(
+            r"(?:i|you|he|she|it|we|they|this|that|these|those|there|here)"
+            r"(?:'s|'re|'ve|'d|'ll|'m)?[.!?]*",
+            text.lower()):
         return False
     return True
