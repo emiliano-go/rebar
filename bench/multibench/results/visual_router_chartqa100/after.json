@@ -1,0 +1,1564 @@
+{
+ "dataset": "HuggingFaceM4/ChartQA validation",
+ "n": 100,
+ "exact_match": 0.03,
+ "relaxed_accuracy": 0.15,
+ "official_relaxed": 0.03,
+ "official_human": 0.0,
+ "official_machine": 0.03,
+ "relaxed_answered": 0.1744,
+ "answered": 86,
+ "abstain_rate": 0.14,
+ "latency_ms": {
+  "n": 100,
+  "p50": 44.99,
+  "p95": 84.24,
+  "mean": 54.81
+ },
+ "peak_rss_mb": 411.4,
+ "items": [
+  {
+   "question": "What's the color of graph with 56 as the highest value?",
+   "gold": [
+    "Blue"
+   ],
+   "pred": "2005",
+   "human": false,
+   "abstained": false,
+   "reason": "rel_argmax",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 982.45
+  },
+  {
+   "question": "In which year the difference between blue and green graph 1?",
+   "gold": [
+    "2018"
+   ],
+   "pred": "I cannot verify an answer to \"In which year the difference between blue and green graph 1?\" from the extracted image text (48 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 139.83
+  },
+  {
+   "question": "What does the blue line represent?",
+   "gold": [
+    "Not too much/not at all"
+   ],
+   "pred": "I cannot verify an answer to \"What does the blue line represent?\" from the extracted image text (99 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 88.9
+  },
+  {
+   "question": "What is the max value of blue line?",
+   "gold": [
+    "0.72"
+   ],
+   "pred": "72",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 49.4
+  },
+  {
+   "question": "What's the percentage of respondents who say Job is a top priority for the president and Congress in 2016?",
+   "gold": [
+    "68"
+   ],
+   "pred": "62",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 47.35
+  },
+  {
+   "question": "Which line has the lowest value of 71%?",
+   "gold": [
+    "Economy"
+   ],
+   "pred": "Economy",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_label",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 30.03
+  },
+  {
+   "question": "What is the unfavourable value in 2014?",
+   "gold": [
+    "64"
+   ],
+   "pred": "2012 2013 2014",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 22.71
+  },
+  {
+   "question": "What is the median value of favourable line in the graph?",
+   "gold": [
+    "40"
+   ],
+   "pred": "I cannot verify an answer to \"What is the median value of favourable line in the graph?\" from the extracted image text (35 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 42.78
+  },
+  {
+   "question": "Which answer response has the highest value on this graph?",
+   "gold": [
+    "Disapprove"
+   ],
+   "pred": "I cannot verify an answer to \"Which answer response has the highest value on this graph?\" from the extracted image text (42 OCR words inspected, category `document_text`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 44.8
+  },
+  {
+   "question": "How many data points on the disapprove line are above 50?",
+   "gold": [
+    "2"
+   ],
+   "pred": "15",
+   "human": false,
+   "abstained": false,
+   "reason": "typed_count",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 24.19
+  },
+  {
+   "question": "Which indicator remains all time lowest from Dec. 2008 to Sep. 2011?",
+   "gold": [
+    "Mostly good news"
+   ],
+   "pred": "2011",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_label",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 24.13
+  },
+  {
+   "question": "How much value of 'Mostly bad news' increased from Jan. 2011 to Sept. 2011?",
+   "gold": [
+    "37"
+   ],
+   "pred": "274",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 52.33
+  },
+  {
+   "question": "When does the red line reach the peak?",
+   "gold": [
+    "44538"
+   ],
+   "pred": "66.7513",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 25.06
+  },
+  {
+   "question": "What's the total sum of peak points of all three lines?",
+   "gold": [
+    "155"
+   ],
+   "pred": "66.7513",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 25.35
+  },
+  {
+   "question": "When does the yellow line reach the peak?",
+   "gold": [
+    "44207"
+   ],
+   "pred": "62.8779",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 26.54
+  },
+  {
+   "question": "What's the total sum of peak points of green and red lines?",
+   "gold": [
+    "87"
+   ],
+   "pred": "62.8779",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 28.0
+  },
+  {
+   "question": "What's the lowest value of yellow line?",
+   "gold": [
+    "19"
+   ],
+   "pred": "-9.2273",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 42.11
+  },
+  {
+   "question": "What's the difference of value of highiest value of red and lowest value of green line?",
+   "gold": [
+    "79"
+   ],
+   "pred": "1",
+   "human": false,
+   "abstained": false,
+   "reason": "rel_argmax",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 70.2
+  },
+  {
+   "question": "What is the colour of oppose in the graph?",
+   "gold": [
+    "Light blue"
+   ],
+   "pred": "Most Now Oppose the Increased",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 34.71
+  },
+  {
+   "question": "How many times there is 44 value in the Favor?",
+   "gold": [
+    "3"
+   ],
+   "pred": "17",
+   "human": false,
+   "abstained": false,
+   "reason": "typed_count",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 19.19
+  },
+  {
+   "question": "What is the percentage of people who are dissatisfied with Spain's democracy?",
+   "gold": [
+    "68"
+   ],
+   "pred": "21.6889",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 19.72
+  },
+  {
+   "question": "What is the ratio of people who are dissatisfied and satisfied with Spain's democracy?",
+   "gold": [
+    "2.125"
+   ],
+   "pred": "Dissatisfied",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 17.06
+  },
+  {
+   "question": "Is the Pie chart divided into 3 segment?",
+   "gold": [
+    "Yes"
+   ],
+   "pred": "I cannot verify an answer to \"Is the Pie chart divided into 3 segment?\" from the extracted image text (21 OCR words inspected, category `document_text`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 57.89
+  },
+  {
+   "question": "IS the value of No more then sum of Yes and Dk?",
+   "gold": [
+    "Yes"
+   ],
+   "pred": "Yes No  10%",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 22.55
+  },
+  {
+   "question": "What is the percentage of Iraqi dependents citizen?",
+   "gold": [
+    "0.12"
+   ],
+   "pred": "1%",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 59.65
+  },
+  {
+   "question": "What is the total percentage of Afghan applicants and Iraqi applicants?",
+   "gold": [
+    "0.34"
+   ],
+   "pred": "1%",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 29.17
+  },
+  {
+   "question": "Is the color of 53% segment light green?",
+   "gold": [
+    "No"
+   ],
+   "pred": "53%",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 10.6
+  },
+  {
+   "question": "What's the ratio of Lean Republican segment and Republican segment?",
+   "gold": [
+    "0.7358"
+   ],
+   "pred": "8%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 24.0
+  },
+  {
+   "question": "What segment represent by dark grey color?",
+   "gold": [
+    "Both"
+   ],
+   "pred": "I cannot verify an answer to \"What segment represent by dark grey color?\" from the extracted image text (27 OCR words inspected, category `document_text`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 19.29
+  },
+  {
+   "question": "What is the percentage of both and don't know?",
+   "gold": [
+    "[4, 9]"
+   ],
+   "pred": "9%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 29.69
+  },
+  {
+   "question": "What's the value of leftmost bar in the bottom?",
+   "gold": [
+    "12"
+   ],
+   "pred": "12",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 26.96
+  },
+  {
+   "question": "What is the largest value of dark green bar?",
+   "gold": [
+    "0.92"
+   ],
+   "pred": "14",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 28.72
+  },
+  {
+   "question": "Which country data analysed here?",
+   "gold": [
+    "cuba"
+   ],
+   "pred": "Cuba",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_explicit_place",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 24.31
+  },
+  {
+   "question": "What is the maximum value of dark brown bar?",
+   "gold": [
+    "7"
+   ],
+   "pred": "2",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 21.68
+  },
+  {
+   "question": "What's the percentage of very important bar for healthy eating habits?",
+   "gold": [
+    "0.72"
+   ],
+   "pred": "mVery important \u00ae Somewhat important = Not too important/Not at all important  physical exercise  Getting enough  Healthy eating  =  [ Y]  habits",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_unit",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 25.73
+  },
+  {
+   "question": "What's the average of green bar median and light blue bar median?",
+   "gold": [
+    "17"
+   ],
+   "pred": "6.5",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 20.67
+  },
+  {
+   "question": "What does dark blue bar represents?",
+   "gold": [
+    "Very Important"
+   ],
+   "pred": "I cannot verify an answer to \"What does dark blue bar represents?\" from the extracted image text (102 OCR words inspected, category `screenshot_ui`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 33.0
+  },
+  {
+   "question": "What's the average value of all dark blue bars?",
+   "gold": [
+    "62.75"
+   ],
+   "pred": "6.5",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 22.67
+  },
+  {
+   "question": "What does the color green indicate?",
+   "gold": [
+    "Support"
+   ],
+   "pred": "I cannot verify an answer to \"What does the color green indicate?\" from the extracted image text (43 OCR words inspected, category `screenshot_ui`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 16.79
+  },
+  {
+   "question": "What is the difference between the longest and the shortest green bar?",
+   "gold": [
+    "7"
+   ],
+   "pred": "I cannot verify an answer to \"What is the difference between the longest and the shortest green bar?\" from the extracted image text (43 OCR words inspected, category `screenshot_ui`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 29.62
+  },
+  {
+   "question": "Which country has the highest percentage value of \"a lot\"?",
+   "gold": [
+    "Kenya"
+   ],
+   "pred": "wordingin",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_label",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 20.23
+  },
+  {
+   "question": "What is the maximum value of \"a lot\" among countries?",
+   "gold": [
+    "0.69"
+   ],
+   "pred": "61",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 23.61
+  },
+  {
+   "question": "How many bars are there in the graph?",
+   "gold": [
+    "2"
+   ],
+   "pred": "100",
+   "human": false,
+   "abstained": false,
+   "reason": "typed_count",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 68.04
+  },
+  {
+   "question": "What is the total sum of both the bars?",
+   "gold": [
+    "7.81"
+   ],
+   "pred": "6.47",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 67.93
+  },
+  {
+   "question": "What's the value of United States?",
+   "gold": [
+    "0.124"
+   ],
+   "pred": "431%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 44.49
+  },
+  {
+   "question": "What's the average value of Canada, Belgium and France?",
+   "gold": [
+    "0.0277"
+   ],
+   "pred": "277.333%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 56.14
+  },
+  {
+   "question": "What is the death rate in the age group 5-14 years old?",
+   "gold": [
+    "0.0034"
+   ],
+   "pred": "100,000",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 59.12
+  },
+  {
+   "question": "Find the median value of all the bars?",
+   "gold": [
+    "0.68"
+   ],
+   "pred": "All ages  Age-standardized",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 61.14
+  },
+  {
+   "question": "Which place shows the highest death rate?",
+   "gold": [
+    "Grenada"
+   ],
+   "pred": "individuals).",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_label",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 44.99
+  },
+  {
+   "question": "Is the value of death rate in Denmark more then Croatia?",
+   "gold": [
+    "No"
+   ],
+   "pred": "Age-standardized death rate attributed to exposure to unsafe water (measured per 100,000 individuals",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 23.59
+  },
+  {
+   "question": "How many categories are there in the chart?",
+   "gold": [
+    "3"
+   ],
+   "pred": "2100",
+   "human": false,
+   "abstained": false,
+   "reason": "typed_count",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 53.42
+  },
+  {
+   "question": "What's the average of two smallest bar?",
+   "gold": [
+    "70.535"
+   ],
+   "pred": "0",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 49.73
+  },
+  {
+   "question": "How many bars are there in the graph?",
+   "gold": [
+    "2"
+   ],
+   "pred": "0",
+   "human": false,
+   "abstained": false,
+   "reason": "typed_count",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 74.25
+  },
+  {
+   "question": "What is the total add up value of Both the bars?",
+   "gold": [
+    "59"
+   ],
+   "pred": "100%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 60.56
+  },
+  {
+   "question": "What denotes the light blue color bar?",
+   "gold": [
+    "United States"
+   ],
+   "pred": "I cannot verify an answer to \"What denotes the light blue color bar?\" from the extracted image text (58 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 81.44
+  },
+  {
+   "question": "What's the average value of all bars in the chart?",
+   "gold": [
+    "126.41"
+   ],
+   "pred": "50.041",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 42.17
+  },
+  {
+   "question": "What does the value 2122 represent?",
+   "gold": [
+    "Incidence"
+   ],
+   "pred": "Incidence 2122  Prevalence 1,030",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 25.0
+  },
+  {
+   "question": "What is the difference in the value between Incidence and Prevalence?",
+   "gold": [
+    "1092"
+   ],
+   "pred": "Prevalence 1,030  0 500 1,000 1,500 2,000",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 63.38
+  },
+  {
+   "question": "Which age group has the highest value?",
+   "gold": [
+    "20-24 years old"
+   ],
+   "pred": "Age-standardized",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_label",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 48.88
+  },
+  {
+   "question": "Find the average of the percentage value of bars greater than 1?",
+   "gold": [
+    "1.608"
+   ],
+   "pred": "29.009%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 50.8
+  },
+  {
+   "question": "Which state shows the highest fertility rate?",
+   "gold": [
+    "Malawi"
+   ],
+   "pred": "Population",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_label",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 45.99
+  },
+  {
+   "question": "Is the value of Malawi greater then sum of Netherlands and Africa?",
+   "gold": [
+    "Yes"
+   ],
+   "pred": "Malawi  Western Sahara",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 24.34
+  },
+  {
+   "question": "What is the value of the largest bar?",
+   "gold": [
+    "1715"
+   ],
+   "pred": "1372",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 48.02
+  },
+  {
+   "question": "What is the difference between the largest bar and the smallest bar?",
+   "gold": [
+    "1654"
+   ],
+   "pred": "1372",
+   "human": false,
+   "abstained": false,
+   "reason": "rel_argmax",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 75.01
+  },
+  {
+   "question": "Which country has its value 5.97%?",
+   "gold": [
+    "India"
+   ],
+   "pred": "18.81%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 42.81
+  },
+  {
+   "question": "Find the total percentage of the three countries having values lower than India?",
+   "gold": [
+    "0.07"
+   ],
+   "pred": "Grounded total across 1 extracted line(s): 0.17.",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_numeric_grounded",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 11.32
+  },
+  {
+   "question": "What is the value of longest bar?",
+   "gold": [
+    "96"
+   ],
+   "pred": "I cannot verify an answer to \"What is the value of longest bar?\" from the extracted image text (50 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 103.21
+  },
+  {
+   "question": "How many bars have value less then 1?",
+   "gold": [
+    "5"
+   ],
+   "pred": "1",
+   "human": false,
+   "abstained": false,
+   "reason": "typed_count",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 55.85
+  },
+  {
+   "question": "Which country represent by pink bar?",
+   "gold": [
+    "Ethiopia"
+   ],
+   "pred": "agriculture",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_explicit_place",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 30.11
+  },
+  {
+   "question": "What is the difference between red and blue bar?",
+   "gold": [
+    "0.56"
+   ],
+   "pred": "I cannot verify an answer to \"What is the difference between red and blue bar?\" from the extracted image text (61 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 87.21
+  },
+  {
+   "question": "How many response options are below 150 n mi?",
+   "gold": [
+    "2"
+   ],
+   "pred": "200",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 42.55
+  },
+  {
+   "question": "What is the average of '24 hours' and '48 hours'?",
+   "gold": [
+    "105.45"
+   ],
+   "pred": "57.6",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 42.71
+  },
+  {
+   "question": "Which year mentioned in the heading of the chart?",
+   "gold": [
+    "1911"
+   ],
+   "pred": "I cannot verify an answer to \"Which year mentioned in the heading of the chart?\" from the extracted image text (56 OCR words inspected, category `document_text`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 84.24
+  },
+  {
+   "question": "How many times political competition data bigger than political participation?",
+   "gold": [
+    "7.02"
+   ],
+   "pred": "084%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 40.63
+  },
+  {
+   "question": "Find the value of green bar?",
+   "gold": [
+    "1.45"
+   ],
+   "pred": "1",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 41.85
+  },
+  {
+   "question": "How many times green bar greater than Agriculture bar?",
+   "gold": [
+    "8.53"
+   ],
+   "pred": "1",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 44.19
+  },
+  {
+   "question": "What is the value shown for Australia?",
+   "gold": [
+    "0.4368"
+   ],
+   "pred": "43.68%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 45.95
+  },
+  {
+   "question": "What is the average of bottom three bars?",
+   "gold": [
+    "38.08"
+   ],
+   "pred": "30.22%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 49.63
+  },
+  {
+   "question": "What is color of the Age-standardized?",
+   "gold": [
+    "cyan"
+   ],
+   "pred": "100,000",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 51.21
+  },
+  {
+   "question": "What is the value of the 50-69 years old?",
+   "gold": [
+    "8.88"
+   ],
+   "pred": "0.07",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 75.46
+  },
+  {
+   "question": "The value is 40.49, find the category?",
+   "gold": [
+    "Kidney cancer"
+   ],
+   "pred": "Classified as `code_snippet` (34%). Top scores: `code_snippet` (34%), `table_spreadsheet` (29%), `document_text` (19%). Grounded cues: code_tokens(2), numeric_rows(22/29).",
+   "human": false,
+   "abstained": false,
+   "reason": "classification_grounded",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 13.0
+  },
+  {
+   "question": "How many times stomach cancer bigger than Kidney cancer data?",
+   "gold": [
+    "10.13"
+   ],
+   "pred": "1.2022",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_ratio",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 64.63
+  },
+  {
+   "question": "Which two places mentioned in the chart?",
+   "gold": [
+    "[Madagascar, Central Europe]"
+   ],
+   "pred": "39.1068%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 79.03
+  },
+  {
+   "question": "How much times Madagascar greater than Central europe data?",
+   "gold": [
+    "32"
+   ],
+   "pred": "0.02",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 81.57
+  },
+  {
+   "question": "What is the average maize yield in Syria?",
+   "gold": [
+    "3.251"
+   ],
+   "pred": "Average maize (corn) yields, measured in tonnes per hectare per year",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 58.76
+  },
+  {
+   "question": "Find the ratio of highest value and average of two lowest values?",
+   "gold": [
+    "1.841359773"
+   ],
+   "pred": "Average maize (corn) yields, measured in tonnes per hectare per year",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 58.43
+  },
+  {
+   "question": "What is Female-to-male ratio to time devoted to unpaid care work in Italy?",
+   "gold": [
+    "3.37"
+   ],
+   "pred": "Female to male ratio of time devoted to unpaid care work",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 53.4
+  },
+  {
+   "question": "What is the average of the values lower than 3 and greater than 2?",
+   "gold": [
+    "2.445"
+   ],
+   "pred": "-926.5",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 49.52
+  },
+  {
+   "question": "What is the value of largest bar?",
+   "gold": [
+    "396"
+   ],
+   "pred": "100000",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 55.03
+  },
+  {
+   "question": "Is the add up value of Comoros,Nicargua,Australia,Belgium is gretaer then Laos?",
+   "gold": [
+    "No"
+   ],
+   "pred": "Comoros  Nicaragua",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 25.56
+  },
+  {
+   "question": "Which country has longest bar?",
+   "gold": [
+    "Malta"
+   ],
+   "pred": "some",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_explicit_place",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 45.1
+  },
+  {
+   "question": "What is the difference of Sweden and Malta?",
+   "gold": [
+    "7.49"
+   ],
+   "pred": "I cannot verify an answer to \"What is the difference of Sweden and Malta?\" from the extracted image text (77 OCR words inspected, category `code_snippet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 47.23
+  },
+  {
+   "question": "How many colors are used in the graph?",
+   "gold": [
+    "1"
+   ],
+   "pred": "50",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 42.35
+  },
+  {
+   "question": "What is the sum of largest and smallest bar?",
+   "gold": [
+    "159.85"
+   ],
+   "pred": "137.65%",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 44.99
+  },
+  {
+   "question": "How many colors are represented in the bar??",
+   "gold": [
+    "5"
+   ],
+   "pred": "14",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_count",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 46.57
+  },
+  {
+   "question": "What is the difference between Industry employment percentage in Iran and Kenya??",
+   "gold": [
+    "26.38"
+   ],
+   "pred": "0%",
+   "human": false,
+   "abstained": false,
+   "reason": "typed_percent",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 58.62
+  },
+  {
+   "question": "Which place shows the highest cases of guinea worm?",
+   "gold": [
+    "South Sudan"
+   ],
+   "pred": "Organisation",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_label",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 76.24
+  },
+  {
+   "question": "Is the sum of Senegal and Central African Republic more then Chad?",
+   "gold": [
+    "No"
+   ],
+   "pred": "Central African Republic  Senegal",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 32.0
+  },
+  {
+   "question": "How many colors are represented in the bar??",
+   "gold": [
+    "8"
+   ],
+   "pred": "21",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_count",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 64.88
+  },
+  {
+   "question": "What's the average value of first two bars in the chart??",
+   "gold": [
+    "0.33"
+   ],
+   "pred": "1.8966",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_aggregate",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 63.22
+  }
+ ],
+ "examples": [
+  {
+   "question": "What's the color of graph with 56 as the highest value?",
+   "gold": [
+    "Blue"
+   ],
+   "pred": "2005",
+   "human": false,
+   "abstained": false,
+   "reason": "rel_argmax",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 982.45
+  },
+  {
+   "question": "In which year the difference between blue and green graph 1?",
+   "gold": [
+    "2018"
+   ],
+   "pred": "I cannot verify an answer to \"In which year the difference between blue and green graph 1?\" from the extracted image text (48 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 139.83
+  },
+  {
+   "question": "What does the blue line represent?",
+   "gold": [
+    "Not too much/not at all"
+   ],
+   "pred": "I cannot verify an answer to \"What does the blue line represent?\" from the extracted image text (99 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 88.9
+  },
+  {
+   "question": "What is the max value of blue line?",
+   "gold": [
+    "0.72"
+   ],
+   "pred": "72",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 1,
+   "official": 0.0,
+   "ms": 49.4
+  },
+  {
+   "question": "What's the percentage of respondents who say Job is a top priority for the president and Congress in 2016?",
+   "gold": [
+    "68"
+   ],
+   "pred": "62",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_value",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 47.35
+  },
+  {
+   "question": "Which line has the lowest value of 71%?",
+   "gold": [
+    "Economy"
+   ],
+   "pred": "Economy",
+   "human": false,
+   "abstained": false,
+   "reason": "chart_extreme_label",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 30.03
+  },
+  {
+   "question": "What is the unfavourable value in 2014?",
+   "gold": [
+    "64"
+   ],
+   "pred": "2012 2013 2014",
+   "human": false,
+   "abstained": false,
+   "reason": "ocr_idf_typed",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 22.71
+  },
+  {
+   "question": "What is the median value of favourable line in the graph?",
+   "gold": [
+    "40"
+   ],
+   "pred": "I cannot verify an answer to \"What is the median value of favourable line in the graph?\" from the extracted image text (35 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 42.78
+  },
+  {
+   "question": "Which answer response has the highest value on this graph?",
+   "gold": [
+    "Disapprove"
+   ],
+   "pred": "I cannot verify an answer to \"Which answer response has the highest value on this graph?\" from the extracted image text (42 OCR words inspected, category `document_text`). No matching evidence line was found.",
+   "human": false,
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 44.8
+  },
+  {
+   "question": "How many data points on the disapprove line are above 50?",
+   "gold": [
+    "2"
+   ],
+   "pred": "15",
+   "human": false,
+   "abstained": false,
+   "reason": "typed_count",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 24.19
+  }
+ ],
+ "seconds": 7.6
+}

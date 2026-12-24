@@ -16,7 +16,10 @@ Flag: ``REBAR_CHART_GEOM=0`` turns the geometry reader off (default on); the
 reader falls back to the existing OCR chart path when the Rust library or
 image analysis is unavailable.
 Library: ``REBAR_ORGAN_RS_LIB`` overrides the path, else the release/debug
-build of ``librebar_organ`` in this checkout is used.
+build of ``librebar_organ`` in this checkout is used. Build it with
+``cd organ-rs && cargo build --release``, which writes
+``organ-rs/target/release/librebar_organ.so`` (the first path searched when
+``REBAR_ORGAN_RS_LIB`` is unset).
 """
 from __future__ import annotations
 
