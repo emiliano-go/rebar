@@ -20,6 +20,7 @@ The table is the rule applied to current components. It is a working record, not
 |---|---|---|
 | Dialogue recall | 16-case recall slice EM 0.1875 → 0.5625 (+37.5 points) | Clears the bar. |
 | Document reader | DocVQA first-100 ANLS 0.3148 → 0.4744 (+15.96 points), strict 28/100 → 43/100 | Clears the bar. |
+| DocVQA full 500 (combined body) | ANLS 0.1728; 468/500 answered (6.4% abstain); latency p50 1.78s, p95 7.55s, mean 2.47s; peak RSS 3.0GB; 30 min | Full-slice number is far below the first-100 probe; compare slices and reader behavior before treating the probe as representative. |
 | Event ledger | 25-case temporal slice EM 1/25 → 6/25 (+20 points); alt-gold 9/25; full 500 pending | Clears on the slice; full body still to measure. |
 | CIFAR-100 head | 74.9% → 82.6% top-1 (+7.7 points, above 80%) | Above-80% exception; acceptable. |
 | Schema-slot binder + tool-selection + tool-heads (full-body BFCL @ a0e36399) | overall 36.87% → 39.19% (+2.32pp); live 55.09% → 60.06%; live_multiple 25.55% → 34.47% (+8.92pp); `wrong_func_name` 263 → 213 (-19.0%); multiple 56.5% → 65.0% (-19.5% of failures); live_simple 33.3% → 40.3% (-10.5%); 141 gained / 0 lost | Target failure classes clear the 10% bar; overall +2.32pp is below the 10-point bar; zero regressions. |
