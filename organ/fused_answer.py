@@ -113,7 +113,7 @@ _BOLD_HEAD_RE = re.compile(r"^\*\*(.+?)\*\*:?\s*")
 _LEAD_ARTICLE_RE = re.compile(
     r"^(?:her|his|my|your|our|their)\s+(?:a|an|the)?\s*", re.I)
 _TYPE_OF_RE = re.compile(
-    r"\b(?:type|kind|brand|model|make) of (?:the )?"
+    r"\b(?:type|kind) of (?:the )?"
     r"([a-z][a-z0-9 ]{2,30}?)(?:\s+(?:is|do|did|have|am|was|are)\b|\?|$)",
     re.I)
 

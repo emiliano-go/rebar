@@ -44,7 +44,8 @@ _KIND_RX = (
     ("money", re.compile(r"\bhow much\b.*\b(?:pay|paid|spend|spent|cost|"
                          r"worth|raise|raised|earn|earned|save|saved)\b|"
                          r"\bhow much (?:money|did)\b|\bprice of\b", re.I)),
-    ("count", re.compile(r"\bhow many\b|\bhow often\b|\bnumber of\b", re.I)),
+    ("frequency", re.compile(r"\bhow often\b|\bhow frequently\b", re.I)),
+    ("count", re.compile(r"\bhow many\b|\bnumber of\b", re.I)),
     ("boolean", re.compile(r"^\s*(?:is|are|was|were|do|does|did|have|has|"
                            r"had|will|would|should|can|could)\b", re.I)),
     ("place", re.compile(r"^\s*where\b|\bwhat (?:city|country|state|"
@@ -90,6 +91,12 @@ _DUR = re.compile(r"\b(?:\d+(?:\.\d+)?|zero|one|two|three|four|five|six|"
                   r"seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|"
                   r"forty|fifty|hundred)\s*(?:second|minute|hour|day|week|"
                   r"month|year)s?\b", re.I)
+_FREQ = re.compile(
+    r"(?:every|each)\s+(?:single\s+)?(?:day|morning|evening|night|week|"
+    r"weekend|month|year|other\s+\w+)|\b(?:once|twice|"
+    r"(?:three|four|five|six|seven|eight|nine|ten|\d+)\s+times?)\s+"
+    r"(?:a|per|each)\s+(?:day|week|month|year)|"
+    r"\b(?:daily|weekly|monthly|yearly|annually)\b", re.I)
 _MONEY = re.compile(r"[$€£¥]\s?\d|\b\d[\d,]*(?:\.\d+)?\s*(?:dollars?|euros?|"
                     r"bucks)\b", re.I)
 
@@ -130,6 +137,8 @@ _KIND_MATCH = {
     "date": {"date": 3.0, "number": 0.5, "entity": 0.2},
     "duration": {"duration": 3.0, "number": 0.8, "entity": 0.2},
     "money": {"money": 3.0, "number": 0.8, "entity": 0.2},
+    "frequency": {"frequency": 3.0, "entity": 2.0, "number": 0.5,
+                  "passage": -0.5},
     "count": {"number": 3.0, "entity": 0.4},
     "boolean": {"boolean": 3.0, "entity": 0.3},
     "place": {"entity": 1.5, "passage": -0.5},
@@ -228,6 +237,8 @@ def kind_of(value):
         return "date"
     if _DUR.search(s):
         return "duration"
+    if _FREQ.fullmatch(s.strip(" .,;:!?")):
+        return "frequency"
     if _NUM.fullmatch(s.replace(",", "")) or _NUM_WORD.fullmatch(s):
         return "number"
     if re.match(r"^(?:yes|no)\b", s, re.I) and len(s.split()) <= 5:

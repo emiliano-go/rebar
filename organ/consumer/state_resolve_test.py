@@ -213,6 +213,31 @@ def test_latest_trip_and_assistant_filter():
          got and got["value"] == "Paris", got)
 
 
+def test_bare_number_does_not_beat_status():
+    led = FakeLedger([
+        stmt("2023-05-21", "I just hit 20,000 miles on United Airlines, "
+             "which means I'm finally eligible for Premier Silver status.",
+             turn=1),
+    ])
+    got = SR.best_state(
+        "What was my previous frequent flyer status on United Airlines "
+        "before I got the current status?", led)
+    gate("a distance-only number does not mask a non-numeric status",
+         got and got["value"] == "Premier Silver", got)
+
+
+def test_question_cue_picks_the_value():
+    led = FakeLedger([
+        stmt("2023-06-30", "I've been loving my new Weber gas grill for "
+             "quick weeknight dinners, and I'm currently obsessed with "
+             "Kansas City Masterpiece BBQ sauce.", turn=1),
+    ])
+    got = SR.best_state(
+        "What brand of BBQ sauce am I currently obsessed with?", led)
+    gate("the cue the question asks beats an earlier favourite in the sentence",
+         got and got["value"] == "Kansas City Masterpiece", got)
+
+
 
 def test_how_often_is_not_a_state_fallback():
     led = FakeLedger([
@@ -233,7 +258,9 @@ def main():
                test_claim_log_source, test_update_cues_same_sentence,
                test_previous_and_current_status, test_initial_place_and_update,
                test_latest_trip_and_assistant_filter,
-               test_how_often_is_not_a_state_fallback):
+               test_how_often_is_not_a_state_fallback,
+               test_bare_number_does_not_beat_status,
+               test_question_cue_picks_the_value):
         fn()
     print("\n%s" % ("ok" if not fails else "%d failed" % fails))
     return 1 if fails else 0

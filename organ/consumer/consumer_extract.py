@@ -707,8 +707,6 @@ def _select(q, ctx, result):
         # their existing conservative role.
         strong = [c for c in cands if c.source == "state"
                   and c.detail.get("kind") == "state"
-                  and str(c.detail.get("intent") or "current")
-                  not in ("previous", "initial")
                   and c.detail.get("cued")
                   and not re.search(r"\bhow often\b", q or "", re.I)
                   and float(c.detail.get("score") or 0) >= 2.0]

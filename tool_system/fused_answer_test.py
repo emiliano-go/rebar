@@ -110,6 +110,11 @@ gate("head-noun completion needs grounding when evidence is given",
      "Japanese short-grain rice"
      and FA.render("What type of rice is my favorite?", "Japanese short-grain",
                    evidence="I like basmati.") == "Japanese short-grain")
+gate("a brand name is not extended with the product noun",
+     FA.render("What brand of BBQ sauce am I currently obsessed with?",
+               "Kansas City Masterpiece",
+               evidence="I am obsessed with Kansas City Masterpiece BBQ sauce.")
+     == "Kansas City Masterpiece")
 gate("an answer that already ends in the asked head noun is not extended",
      FA.render("What type of camera lens did I buy?", "70-200mm zoom lens",
                evidence="I bought a 70-200mm zoom lens for the camera.") ==

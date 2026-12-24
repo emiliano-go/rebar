@@ -70,6 +70,11 @@ def test_kinds():
          AS.kind_of("nine months") == "duration"
          and AS.kind_of("96 days") == "duration")
     gate("a passage is a kind", AS.kind_of(" ".join(["word"] * 20)) == "passage")
+    gate("how often asks for a frequency",
+         AS.asked_kind("How often do I see my therapist?") == "frequency")
+    gate("a recurrence phrase is a frequency kind",
+         AS.kind_of("every week") == "frequency"
+         and AS.kind_of("twice a month") == "frequency")
 
 
 def test_weak():

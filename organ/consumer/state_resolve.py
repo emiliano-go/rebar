@@ -386,12 +386,31 @@ def _attribute_value(sent, q, intent):
                       r"((?:level\s+)?\d+)", sent, re.I)
         return m.group(1) if m else None
     if re.search(r"\b(?:brand|favorite|favourite|obsessed|prefer|love)\b", ql):
-        m = re.search(r"\b(?:obsessed with|favourite|favorite|in love with|"
-                      r"love|loving|prefer)\s+(?:is\s+|was\s+|are\s+)?"
-                      r"(?:my\s+)?(?:new\s+)?"
-                      r"([A-Z][\w&.'-]*(?:\s+[A-Z0-9][\w&.'-]*)*)", sent)
-        if m:
-            return _trim_question_words(_value_clean(m.group(1)), q)
+        # Follow the cue the question itself uses ("obsessed with" beats a
+        # stray "loving ... grill" earlier in the same sentence) and take its
+        # last mention, the speaker's current value.
+        cues = []
+        if "obsess" in ql:
+            cues.append(r"obsessed with")
+        if re.search(r"favorit|favourit", ql):
+            cues.append(r"favourite|favorite")
+        if "prefer" in ql:
+            cues.append(r"prefer")
+        if re.search(r"\blove\b", ql):
+            cues.append(r"in love with|love|loving")
+        all_cues = (r"obsessed with|favourite|favorite|in love with|"
+                    r"love|loving|prefer")
+        ms = []
+        if cues:
+            ms = list(re.finditer(r"\b(?:%s)\b" % "|".join(cues), sent, re.I))
+        if not ms:
+            ms = list(re.finditer(r"\b(?:%s)\b" % all_cues, sent, re.I))
+        if ms:
+            tail = sent[ms[-1].end():]
+            m = re.match(r"\s*(?:is\s+|was\s+|are\s+)?(?:my\s+)?(?:new\s+)?"
+                         r"([A-Z][\w&.'-]*(?:\s+[A-Z0-9][\w&.'-]*)*)", tail)
+            if m:
+                return _trim_question_words(_value_clean(m.group(1)), q)
         return None
     if re.search(r"\blens\b", ql):
         m = re.search(r"((?:[\w-]+(?:\s+|$)){0,3}lens)\b", sent)
@@ -421,6 +440,13 @@ def _state_value(sent, q, intent):
         got = _attribute_value(sent, q, intent)
         if got:
             return got
+        # A named attribute (status, company, name, brand, goal) is a typed
+        # slot: when the slot pattern does not match this sentence, the
+        # general reader's phrase is a different kind ("United Airlines" for
+        # a status), not a value for the slot.
+        if re.search(r"\b(?:name|company|employer|status|brand|favorite|"
+                     r"favourite|obsessed|goal)\b", str(q or ""), re.I):
+            return None
     # Fall back to the general reader's own extractor for shapes not named
     # above; it is the same phrase extractor the answer stage uses.  A place
     # fallback still needs a locative predicate, or a passing mention of a
@@ -553,6 +579,11 @@ def best_state(q, led):
     previous/initial question reading the earlier statement instead.
     """
     rows = state_rows(q, led)
+    # A bare number that merely sits near a question word (a mileage figure
+    # for a status question) is not a typed numeric state: only a row with
+    # the asked unit or counted noun carries score above the distance-only
+    # band, and the non-numeric value arm below may still answer.
+    rows = [r for r in rows if float(r.get("score") or 0) > 1.0]
     if rows:
         intent = _intent(q)
         if intent in ("previous", "initial"):
