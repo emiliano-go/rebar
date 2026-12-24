@@ -214,6 +214,185 @@ check(out[0]["dateDiff"]["r"] == "2023-04-01"
       and out[0]["dateDiff"]["e"] == "2023-04-15",
       "start/end date roles come from the descriptions")
 
+# -- typed slot repair: units, roles, magnitudes, multilingual --------------
+def _one(query, name, args, props, required=()):
+    fn = {"name": name, "parameters": {
+        "type": "dict", "required": list(required), "properties": props}}
+    return R.reconcile_calls(query, [{name: args}],
+                             {name: (fn, {}, [])})[0][name]
+
+
+out = _one(
+    "Calculate the area given the base and height as 6cm and 10cm.",
+    "area", {"base": 6, "height": 10, "unit": "10cm"},
+    {"base": {"type": "integer"}, "height": {"type": "integer"},
+     "unit": {"type": "string",
+              "description": "The unit of measure. Defaults to 'cm'."}},
+    ["base", "height"])
+check(out["base"] == 6 and out["height"] == 10 and out["unit"] == "cm",
+      "a numbered unit string is reduced to the unit and list order kept")
+
+out = _one(
+    "What is the temperature in celsius of Tokyo, Japan?",
+    "weather", {"city": "Tokyo", "measurement": "celsius"},
+    {"city": {"type": "string"},
+     "measurement": {"type": "string", "description":
+                     "Specify the unit: 'c' for Celsius, 'f' for Fahrenheit."}})
+check(out["measurement"] == "c",
+      "a stated measurement synonym maps to the schema's unit spelling")
+
+out = _one(
+    "What's the distance in milesfrom the Earth to the Moon?",
+    "distance", {"unit": "km"},
+    {"unit": {"type": "string",
+              "description": "The unit of distance. Default is 'km'."}})
+check(out["unit"] == "miles",
+      "a unit stated in the request outranks the described default")
+
+out = _one(
+    "Calculate the derivative of the function 2x^2 at x = 1.",
+    "derivative", {"function": "2x**2", "value": 2, "function_variable": "x"},
+    {"function": {"type": "string"},
+     "value": {"type": "integer",
+               "description": "The value where the derivative is "
+                              "calculated at."},
+     "function_variable": {"type": "string"}},
+    ["function", "value"])
+check(out["value"] == 1, "an 'at x = 1' evaluation point fills the value slot")
+
+out = _one(
+    "Calculate the Population Density for Brazil in 2022 if the population "
+    "is 213 million and the land area is 8.5 million square kilometers.",
+    "density", {"country": "5 million square", "year": "2022",
+                "population": 213000000, "land_area": 8},
+    {"country": {"type": "string"},
+     "year": {"type": "string"},
+     "population": {"type": "integer"},
+     "land_area": {"type": "integer",
+                   "description": "The land area in square kilometers."}},
+    ["country", "year", "population", "land_area"])
+check(out["country"] == "Brazil" and out["land_area"] == 8500000,
+      "a magnitude phrase binds its numeric slot and frees the place name")
+
+out = _one(
+    "Calculate the electromagnetic force between two charges of 5C and 7C "
+    "placed 3 meters apart.",
+    "force", {"charge1": 5, "charge2": 7, "distance": 3,
+              "medium_permittivity": 2},
+    {"charge1": {"type": "integer"}, "charge2": {"type": "integer"},
+     "distance": {"type": "integer"},
+     "medium_permittivity": {"type": "float", "description":
+                             "Relative permittivity. Default is 8.854e-12."}},
+    ["charge1", "charge2", "distance"])
+check("medium_permittivity" not in out,
+      "an optional scalar grounded only by an unrelated counter word is pruned")
+
+out = _one(
+    "I need a Comfort ride from 2020 Addison Street, Berkeley, CA, USA, and "
+    "I can wait up to 600 seconds for it.",
+    "ride", {"loc": "Addison Street, Berkeley", "type": "comfort",
+             "time": 2020},
+    {"loc": {"type": "string"}, "type": {"type": "string"},
+     "time": {"type": "integer",
+              "description": "Maximum wait time, specified in seconds."}},
+    ["loc", "type", "time"])
+check(out["time"] == 600,
+      "a duration in seconds replaces a street number in the time slot")
+
+out = _one(
+    "Tôi cần một chuyến Uber loại 'Plus' từ địa chỉ 123 Đường Đại học, "
+    "Berkeley, CA 94704 và tôi không muốn chờ quá 10 phút.",
+    "ride", {"loc": "Plus", "type": "plus", "time": 123},
+    {"loc": {"type": "string"}, "type": {"type": "string"},
+     "time": {"type": "integer",
+              "description": "Maximum wait time, in minutes."}},
+    ["loc", "type", "time"])
+check(out["time"] == 10,
+      "a Vietnamese duration ('10 phút') binds and converts to minutes")
+
+out = _one(
+    "Find 5 restaurants nearby my location, Manhattan, offering Thai food.",
+    "restaurants", {"location": "nearby", "food_type": "offering",
+                    "number": 5},
+    {"location": {"type": "string"}, "food_type": {"type": "string"},
+     "number": {"type": "integer"}}, ["location", "food_type", "number"])
+check(out["location"] == "Manhattan" and out["food_type"] == "Thai",
+      "a deictic location resolves to the stated place and a type to its "
+      "modifier")
+
+out = _one(
+    "Search for lawsuits related to the company 'Google' filed after "
+    "January 1, 2021 in California.",
+    "search", {"company": "Google", "location": "January 1",
+               "status": "ongoing"},
+    {"company": {"type": "string"}, "location": {"type": "string"},
+     "status": {"type": "string"}})
+check(out["location"] == "California",
+      "a date-looking phrase in a location slot becomes the stated place")
+
+out = _one(
+    "What is the official crime rate in San Francisco in 2020?",
+    "crime", {"city": "San Francisco", "state": "San Francisco, CA",
+              "year": 2020},
+    {"city": {"type": "string"}, "state": {"type": "string"},
+     "year": {"type": "integer"}}, ["city", "state", "year"])
+check(out["state"] == "CA", "a city/state value splits to the state abbr")
+
+out = _one(
+    "Predict ... with height 5ft 10in and weight 150lbs.",
+    "bmi", {"height": 5, "weight": 150},
+    {"height": {"type": "integer",
+                "description": "The height of the person in inches."},
+     "weight": {"type": "integer"}}, ["height"])
+check(out["height"] == 70,
+      "a compound imperial height (5ft 10in) converts and sums to inches")
+
+out = _one(
+    "Can I find the dimensions of a triangle if its three sides are 5 units, "
+    "4 units and 3 units long?",
+    "triangle", {"side1": 5, "side2": 5, "side3": 5},
+    {"side1": {"type": "integer"}, "side2": {"type": "integer"},
+     "side3": {"type": "integer"}}, ["side1", "side2", "side3"])
+check([out["side1"], out["side2"], out["side3"]] == [5, 4, 3],
+      "a numbered field takes its position in a coordinated run")
+
+out = _one(
+    "Calculate the future value with an annual interest rate of 5% over "
+    "10 years.",
+    "future", {"annual_interest_rate": 0.05, "years": 10},
+    {"annual_interest_rate": {"type": "float",
+                              "description": "Annual interest rate as "
+                                             "a percentage."},
+     "years": {"type": "integer"}})
+check(out["annual_interest_rate"] == 0.05,
+      "a rate already stored as a decimal fraction is not turned into 5")
+
+out = _one(
+    "Find ten major historical events related to Christianity in the 16th "
+    "century sort by importance.",
+    "history", {"religion": "Christianity", "century": 16,
+                "sort_by": "importance", "count": 10},
+    {"religion": {"type": "string"}, "century": {"type": "integer"},
+     "sort_by": {"type": "string", "enum": ["importance", "chronological"]},
+     "count": {"type": "integer", "default": 5,
+               "description": "Number of events to return. Default is 5."}},
+    ["religion", "century"])
+check(out["count"] == 10,
+      "a count stated as a word is not pruned as an unrelated counter")
+
+out = _one(
+    "What is the density of a substance with a mass of 45 kg and a volume "
+    "of 15 m³?",
+    "density", {"mass": 45, "volume": 15},
+    {"mass": {"type": "integer"}, "volume": {"type": "integer"},
+     "unit": {"type": "string",
+              "description": "The unit of density. Default is kg/m³"}},
+    ["mass", "volume"])
+check("unit" not in out,
+      "a missing unit slot is not filled when the request states two "
+      "different unit families")
+
+
 # -- call envelope preserved ------------------------------------------------
 check(R.reconcile_calls("whatever", [{"unknown_tool": {"a": 1}}], {})
       == [{"unknown_tool": {"a": 1}}],

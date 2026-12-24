@@ -14,6 +14,14 @@ import ast
 import datetime
 import re
 
+try:  # shared measurement tables; the module stays usable without them
+    from core_py.extraction_values import (
+        _TARGET_WORDS, _target_unit, _unit_factor)
+except ImportError:  # pragma: no cover - only when imported out of tree
+    _TARGET_WORDS = {}
+    _target_unit = lambda _meta: None  # noqa: E731
+    _unit_factor = lambda _unit: None  # noqa: E731
+
 _NUMBER_WORDS = {
     "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
     "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
@@ -81,7 +89,7 @@ def grounded_soft(value, query):
     if isinstance(value, (int, float)):
         s = str(int(value) if isinstance(value, float)
                 and value.is_integer() else value)
-        if re.search(r"(?<![\w.])%s(?![\w])" % re.escape(s), q):
+        if re.search(r"(?<![\w.])%s(?![\w])(?!\.\d)" % re.escape(s), q):
             return True
         for word, number in _NUMBER_WORDS.items():
             if abs(float(number) - float(value)) < 1e-9 \
@@ -199,6 +207,648 @@ def normalize_value(value, prop):
             except (SyntaxError, ValueError):
                 pass
     return value
+
+
+# -- general role / unit repair --------------------------------------------
+
+_MAGNITUDE = {"thousand": 1e3, "million": 1e6, "billion": 1e9,
+              "trillion": 1e12}
+_STATE_ABBR = {
+    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR",
+    "california": "CA", "colorado": "CO", "connecticut": "CT",
+    "delaware": "DE", "florida": "FL", "georgia": "GA", "hawaii": "HI",
+    "idaho": "ID", "illinois": "IL", "indiana": "IN", "iowa": "IA",
+    "kansas": "KS", "kentucky": "KY", "louisiana": "LA", "maine": "ME",
+    "maryland": "MD", "massachusetts": "MA", "michigan": "MI",
+    "minnesota": "MN", "mississippi": "MS", "missouri": "MO",
+    "montana": "MT", "nebraska": "NE", "nevada": "NV",
+    "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM",
+    "new york": "NY", "north carolina": "NC", "north dakota": "ND",
+    "ohio": "OH", "oklahoma": "OK", "oregon": "OR",
+    "pennsylvania": "PA", "rhode island": "RI", "south carolina": "SC",
+    "south dakota": "SD", "tennessee": "TN", "texas": "TX", "utah": "UT",
+    "vermont": "VT", "virginia": "VA", "washington": "WA",
+    "west virginia": "WV", "wisconsin": "WI", "wyoming": "WY",
+}
+_DEICTIC_PLACES = {
+    "nearby", "near me", "near here", "around me", "around here",
+    "here", "there", "local", "my location", "my area",
+}
+_CAP_LEAD = {
+    "i", "find", "get", "calculate", "what", "how", "when", "where",
+    "who", "which", "give", "tell", "please", "can", "could", "would",
+    "is", "are", "do", "does", "show", "retrieve", "search", "analyze",
+    "predict", "convert", "compute", "determine", "estimate", "measure",
+    "return", "fetch", "list", "book", "generate", "provide", "identify",
+    "mix", "solve", "check", "create", "write", "explain", "describe",
+    "compare", "evaluate", "use", "using", "also", "and", "but", "the",
+    "a", "an",
+}
+_FIELD_STOP = {
+    "the", "a", "an", "of", "to", "in", "on", "at", "for", "from", "with",
+    "and", "or", "is", "are", "was", "were", "be", "by", "as", "this",
+    "that", "it", "its", "value", "number", "return", "returns", "used",
+    "specified", "specify", "given", "required", "optional", "parameter",
+    "default", "defaults", "which", "where", "what", "if", "then",
+}
+
+
+def _safe_binder_names():
+    """Unit-family helpers from the call binder, or ``None`` without it."""
+    try:
+        from organ.call_binder import field_family, unit_family, wants_fraction
+        return field_family, unit_family, wants_fraction
+    except Exception:  # pragma: no cover - binder is part of the package
+        return None, None, None
+
+
+_UNIT_ALIASES = {
+    # Vietnamese
+    "phút": "minute", "giờ": "hour", "giây": "second", "ngày": "day",
+    "tuần": "week", "tháng": "month", "năm": "year",
+    # Spanish / Portuguese / Italian / French / German
+    "minuto": "minute", "minutos": "minute", "hora": "hour",
+    "horas": "hour", "segundo": "second", "segundos": "second",
+    "día": "day", "días": "day", "semana": "week", "semanas": "week",
+    "mes": "month", "meses": "month", "año": "year", "años": "year",
+    "heure": "hour", "heures": "hour", "seconde": "second",
+    "secondes": "second", "jour": "day", "jours": "day",
+    "stunde": "hour", "stunden": "hour", "minute": "minute",
+    "minuten": "minute", "sekunde": "second", "sekunden": "second",
+    "tag": "day", "tage": "day", "minuti": "minute", "ore": "hour",
+    "ore": "hour",
+}
+
+
+def _unit_info(word):
+    """(family, factor-to-canonical) for a written unit, or (None, None)."""
+    family_fn = _safe_binder_names()[1]
+    w = str(word or "").strip().lower().rstrip(".")
+    w = _UNIT_ALIASES.get(w, w)
+    if w in ("km/h", "kph", "mph", "m/s"):
+        return "speed", None
+    if w and w[-1] in ("²", "³"):
+        w = w[:-1]
+    family = family_fn(w) if family_fn else None
+    factor = None
+    if w in _TARGET_WORDS:
+        fam, factor = _TARGET_WORDS[w]
+        family = family or fam
+    else:
+        uf = _unit_factor(word)
+        if uf:
+            family = family or uf[0]
+            factor = uf[1]
+    return family, factor
+
+
+def _field_terms(text, stop=True):
+    words = re.findall(r"[a-z]+", str(text or "").lower().replace("_", " "))
+    return {w for w in words if len(w) >= 3 and (not stop or w not in _FIELD_STOP)}
+
+
+def _field_terms_split(arg, prop):
+    name = _field_terms(arg)
+    desc = _field_terms((prop or {}).get("description")) - name
+    return name, desc
+
+
+def _number_mentions(text):
+    """Figures with optional magnitude and unit, in source order."""
+    text = str(text or "")
+    out = []
+    rx = re.compile(
+        r"(?<![\w.])([-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)"
+        r"(?![\d])(?!\.\d)\s*"
+        r"(?:(thousand|million|billion|trillion)\b)?\s*")
+    for m in rx.finditer(text):
+        raw = m.group(1).replace(",", "")
+        try:
+            value = float(raw)
+        except ValueError:
+            continue
+        mag = (m.group(2) or "").lower()
+        if mag:
+            value *= _MAGNITUDE[mag]
+        value = int(value) if float(value).is_integer() else value
+        um = re.match(r"\s*(?:(?:square|sq\.?|cubic)\s+)?"
+                      r"([%\u00b0\u00b5\u03bc\u00b2\u00b3]|[^\W\d_]{1,12})"
+                      r"(?![^\W\d_])", text[m.end():])
+        unit = um.group(1) if um else ""
+        family, factor = _unit_info(unit) if unit else (None, None)
+        if unit and family is None and unit != "%":
+            unit = ""  # a following ordinary word ("3 bedrooms") is not a unit
+        end = m.end() + (um.end() if um and unit else 0)
+        out.append({"value": value, "unit": unit, "family": family,
+                    "factor": factor, "start": m.start(), "end": end,
+                    "surface": text[m.start():end]})
+    return out
+
+
+def _field_family(arg, prop):
+    family_fn = _safe_binder_names()[0]
+    if not family_fn:
+        return None
+    return family_fn(arg, str((prop or {}).get("description") or ""))
+
+
+def _wants_fraction(arg, prop):
+    frac_fn = _safe_binder_names()[2]
+    desc = str((prop or {}).get("description") or "")
+    if frac_fn and frac_fn(arg, desc):
+        return True
+    # an interest/discount/growth rate is written as a percent but stored
+    # as a decimal fraction
+    words = set(re.findall(r"[a-z]+", (str(arg) + " " + desc).lower()
+                           .replace("_", " ")))
+    return bool(words & {"rate", "interest", "discount", "growth", "yield",
+                         "return", "tax"}) and bool(
+        words & {"rate", "percent", "percentage", "decimal"})
+
+
+_DIM_FAMILY = {"len": "length", "mass": "mass", "time": "time"}
+
+
+def _target_info(prop):
+    """(unit family, factor) the schema says the stored value is in."""
+    target = _target_unit(prop)
+    if not target:
+        return None
+    return _DIM_FAMILY.get(target[0], target[0]), target[1]
+
+
+_GENERIC_FIELD_WORDS = {
+    "value", "values", "number", "count", "total", "amount", "name",
+    "id", "type", "result", "data", "item", "list", "input", "output",
+}
+_CONNECT_GAP = re.compile(
+    r"^[\s,;:=.\-$]*"
+    r"(?:(?:of|is|are|as|to|in|at|equals?|equal|about|approximately|"
+    r"roughly|around|approx|the|a|an|up|maximum|max|least|most|"
+    r"be|being|was|were)"
+    r"[\s,;:=.\-$]*)*$", re.I)
+
+
+def _directional_hits(query, term, mentions):
+    """Mentions a field word directly names ("height of 5", "is 8.5m")."""
+    hits = []
+    for m in re.finditer(
+            r"(?<![A-Za-z])" + re.escape(term) + r"(?:s|es)?(?![A-Za-z])",
+            query, re.I):
+        left = None
+        for mention in mentions:
+            if mention["end"] <= m.start() \
+                    and m.start() - mention["end"] <= 2 \
+                    and re.match(r"^[\s-]*$", query[mention["end"]:m.start()]):
+                left = mention
+        if left is not None:
+            hits.append(left)
+            continue
+        for mention in mentions:
+            gap = query[m.end():mention["start"]]
+            if 0 <= mention["start"] - m.end() <= 60 \
+                    and _CONNECT_GAP.match(gap):
+                hits.append(mention)
+                break
+    return hits
+
+
+def _mention_scores(query, arg, prop, mentions):
+    """Per-mention support: its local field word(s) and unit family."""
+    name, desc = _field_terms_split(arg, prop)
+    scores = {id(m): 0 for m in mentions}
+    for term in name:
+        weight = 1 if term in _GENERIC_FIELD_WORDS else 3
+        for mention in _directional_hits(query, term, mentions):
+            scores[id(mention)] += weight
+    del desc
+    family = _field_family(arg, {})
+    if family == "time" and re.search(r"_per_(?:year|second|minute|hour|day)",
+                                      str(arg).lower()):
+        family = None
+    if family:
+        for mention in mentions:
+            if mention["family"] == family:
+                scores[id(mention)] += 4
+    return scores
+
+
+def _candidate_value(mention, arg, prop):
+    value = mention["value"]
+    if mention["unit"] == "%" and _wants_fraction(arg, prop):
+        value = value / 100.0
+        return int(value) if float(value).is_integer() else value
+    target = _target_info(prop)
+    if target and mention["factor"] and mention["family"] == target[0]:
+        converted = value * mention["factor"] / target[1]
+        return int(converted) if float(converted).is_integer() else converted
+    return value
+
+
+def _same_number(current, candidate):
+    if isinstance(current, bool) or not isinstance(current, (int, float)):
+        return False
+    return abs(float(current) - float(candidate)) <= max(
+        1e-9, abs(float(candidate)) * 1e-6)
+
+
+def _compound_candidate(query, mention, mentions, arg, prop):
+    """A run of same-dimension units converts and sums ("5ft 10in")."""
+    value = _candidate_value(mention, arg, prop)
+    target = _target_info(prop)
+    if not target or mention["family"] != target[0]:
+        return value
+    end = mention["end"]
+    for nxt in mentions:
+        if nxt["start"] <= mention["start"] or nxt["start"] < end:
+            continue
+        gap = query[end:nxt["start"]]
+        if not re.match(r"^[\s,]*(?:and[\s,]*)?$", gap, re.I):
+            break
+        if nxt["family"] != target[0] or not nxt["factor"]:
+            break
+        part = nxt["value"] * nxt["factor"] / target[1]
+        value += part
+        end = nxt["end"]
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return value
+
+
+def _ordinal_index(arg):
+    """The 1-based position in a numbered field name ("side2" -> 2)."""
+    m = re.search(r"(?<![0-9])([1-9]\d?)$", str(arg))
+    return int(m.group(1)) if m else None
+
+
+def _coordinated_runs(query, mentions):
+    """Runs of figures joined by commas/units/"and" ("5 units, 4 and 3")."""
+    runs = []
+    for mention in mentions:
+        if runs:
+            prev = runs[-1][-1]
+            gap = query[prev["end"]:mention["start"]]
+            if re.match(r"^[\s,]*(?:and\s+)?(?:[A-Za-z%\u00b0\u00b5\u03bc"
+                        r"\u00b2\u00b3]+[\s,]*)?(?:and\s+)?$", gap, re.I):
+                runs[-1].append(mention)
+                continue
+        runs.append([mention])
+    return runs
+
+
+def _repair_numeric_roles(query, props, args, required=()):
+    """Bind a figure to the numeric field its words/units actually describe.
+
+    A figure is only moved when the request names the field right beside it
+    (or its unit family matches), the winning mention is unambiguous, and the
+    current value has weaker support.  That fixes magnitude/unit losses and
+    crossed roles without touching a figure already bound to its own anchor.
+    """
+    mentions = _number_mentions(query)
+    if not mentions:
+        return
+    for arg, prop in props.items():
+        ty = schema_type(prop)
+        if ty not in ("integer", "int", "long", "short", "number", "float",
+                      "double", "decimal"):
+            continue
+        ordinal = _ordinal_index(arg)
+        if ordinal:
+            head = re.sub(r"[0-9]+$", "", str(arg)).strip("_")
+            for run in _coordinated_runs(query, mentions):
+                ok = False
+                if head:
+                    for hm in re.finditer(
+                            r"(?<![A-Za-z])" + re.escape(head) + r"(?:s|es)?"
+                            r"(?![A-Za-z])",
+                            query[:run[0]["start"]], re.I):
+                        gap = query[hm.end():run[0]["start"]]
+                        if len(gap) <= 30 and re.match(
+                                r"^[\s,:]*(?:(?:are|is|of|at|equals?|to|"
+                                r"was|were)\s*)?$", gap, re.I):
+                            ok = True
+                if ok:
+                    if ordinal <= len(run):
+                        chosen = run[ordinal - 1]
+                        cand = _compound_candidate(query, chosen, mentions,
+                                                   arg, prop)
+                        if not _same_number(args.get(arg), cand):
+                            args[arg] = cand
+                    break
+            continue
+        scores = _mention_scores(query, arg, prop, mentions)
+        ranked = [(scores[id(m)], m) for m in mentions
+                  if scores[id(m)] >= 3]
+        ranked.sort(key=lambda item: item[0], reverse=True)
+        if not ranked:
+            continue
+        best_score = ranked[0][0]
+        if len(ranked) > 1 and ranked[1][0] == best_score:
+            continue  # two figures fit the field equally: stay with the plan
+        mention = ranked[0][1]
+        cand = _compound_candidate(query, mention, mentions, arg, prop)
+        current = args.get(arg)
+        cur_score = 0
+        current_mention = None
+        for m in mentions:
+            cval = _compound_candidate(query, m, mentions, arg, prop)
+            s = scores[id(m)]
+            if _same_number(current, cval):
+                cur_score = max(cur_score, s)
+                current_mention = m
+            elif m["unit"] == "%" and isinstance(current, (int, float)) \
+                    and (_same_number(current, m["value"])
+                         or _same_number(float(current) * 100, m["value"])):
+                cur_score = max(cur_score, s)
+                current_mention = m
+        if current_mention is not None and current_mention is not mention:
+            for run in _coordinated_runs(query, mentions):
+                if current_mention in run and mention in run:
+                    cand = current  # two items of one list: keep the order
+                    break
+        if current is None:
+            name_hit = any(_directional_hits(query, term, mentions)
+                           for term in _field_terms(arg))
+            reused = any(
+                _same_number(v, cand) for k, v in args.items()
+                if k != arg and isinstance(v, (int, float))
+                and not isinstance(v, bool))
+            if arg in required or (name_hit and not reused):
+                args[arg] = cand
+        elif cur_score == 0 or best_score > cur_score:
+            args[arg] = cand
+
+
+def _known_unit_words():
+    try:
+        from organ.call_binder import UNIT_FAMILIES
+        out = set()
+        for words in UNIT_FAMILIES.values():
+            out.update(w.lower() for w in words)
+        return out
+    except Exception:  # pragma: no cover
+        return set(_TARGET_WORDS)
+
+
+_UNIT_GLUE = {"from", "of", "away", "for", "to", "left", "right",
+              "apart", "distance"}
+
+
+def _unit_word_at(text, pos):
+    """A known unit word at text[pos], or ''; "milesfrom" is "miles"."""
+    tail = text[pos:].lstrip()
+    token = re.match(r"[A-Za-z%\u00b0\u00b5\u03bc\u00b2\u00b3]+", tail)
+    if not token:
+        return ""
+    raw = token.group(0)
+    low = raw.lower()
+    known = _known_unit_words()
+    if low in known:
+        return raw
+    for word in sorted(known, key=len, reverse=True):
+        if len(word) >= 3 and low.startswith(word) \
+                and low[len(word):] in _UNIT_GLUE:
+            return raw[:len(word)]
+    return ""
+
+
+def _stated_units(query):
+    """Units the request explicitly states: "600 seconds", "in miles"."""
+    out = []
+    for mention in _number_mentions(query):
+        if mention["unit"] and _unit_info(mention["unit"])[0]:
+            out.append((mention["unit"], mention["start"]))
+    for m in re.finditer(r"\b(?:in|to|into|as|using)\s+", query, re.I):
+        word = _unit_word_at(query, m.end())
+        if word:
+            out.append((word, m.end()))
+    return sorted(out, key=lambda item: item[1])
+
+
+def _canon_unit(word, choices):
+    """A declared unit spelling for a stated unit, or None."""
+    low = str(word or "").lower()
+    for choice in choices:
+        if str(choice).lower() == low:
+            return choice
+    family = _unit_info(low)[0]
+    if not family:
+        return None
+    same = [c for c in choices if _unit_info(str(c))[0] == family]
+    if len(same) == 1:
+        # a single-family choice is only a spelling canon when it keeps the
+        # stated unit's own initial ("celsius" -> "c"), not a different unit
+        if same[0].lower()[0] == low[0] if low else False:
+            return same[0]
+        return None
+    if len(same) > 1:
+        initials = [c for c in same if str(c).lower()[:1] == low[:1]]
+        if len(initials) == 1:
+            return initials[0]
+        if any(str(c).lower() == low for c in same):
+            return choice
+    return None
+
+
+def _is_unit_prop(arg, prop):
+    name = str(arg).lower()
+    desc = str((prop or {}).get("description") or "").lower()
+    if not (name in ("unit", "units", "measurement", "measure", "scale")
+            or "unit of measure" in desc or "which unit" in desc
+            or "unit to display" in desc or "unit to return" in desc
+            or "specified in" in desc and "unit" in desc):
+        return False
+    if re.search(r"\bsystem\b|metric|imperial", desc):
+        return False
+    return True
+
+
+def _repair_units(query, props, args):
+    """Canonicalise a unit/measurement slot from the schema and the request."""
+    stated = _stated_units(query)
+    # a unit slot measures something: a stated "2 hours" belongs to a
+    # duration field, not to a speed slot whose description names velocity
+    for arg, prop in props.items():
+        if schema_type(prop) != "string" or not _is_unit_prop(arg, prop):
+            continue
+        slot_family = _field_family(arg, prop)
+        relevant = stated
+        if slot_family:
+            relevant = [(w, p) for w, p in stated
+                        if _unit_info(w)[0] == slot_family]
+        choices = enum_candidates(prop)
+        cur = args.get(arg)
+        if cur is None or not str(cur).strip():
+            families = {_unit_info(w)[0] for w, _p in stated}
+            if len(families) != 1:
+                relevant = []
+        word = ""
+        if isinstance(cur, str):
+            m = re.match(r"^\s*[-+]?\d[\d,]*(?:\.\d+)?\s*"
+                         r"([A-Za-z%\u00b0\u00b5\u03bc]+)\s*$", cur)
+            if m:
+                word = m.group(1)
+            elif cur.strip():
+                word = cur.strip()
+        if relevant:
+            word = relevant[-1][0]
+        if not word:
+            continue
+        canon = _canon_unit(word, choices) if choices else None
+        value = canon if canon is not None else word
+        if value != cur:
+            args[arg] = value
+
+
+def _repair_states(query, props, args):
+    """Map a state/city-state slot to the US state abbreviation."""
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        name = str(arg).lower()
+        tokens = set(re.findall(r"[a-z]+", name.replace("_", " ")))
+        if "state" not in tokens:
+            continue
+        cur = args.get(arg)
+        if not isinstance(cur, str) or not cur.strip():
+            continue
+        low = cur.lower()
+        found = None
+        for state, abbr in _STATE_ABBR.items():
+            if re.search(r"(?<![a-z])" + re.escape(state) + r"(?![a-z])",
+                         low):
+                found = abbr
+                break
+        if not found:
+            for abbr in _STATE_ABBR.values():
+                if re.search(r"(?<![A-Za-z])" + abbr + r"(?![A-Za-z])", cur):
+                    found = abbr
+                    break
+        if not found:
+            qlow = str(query or "").lower()
+            for state, abbr in _STATE_ABBR.items():
+                if re.search(r"(?<![a-z])" + re.escape(state) + r"(?![a-z])",
+                             qlow):
+                    found = abbr
+                    break
+        if found and cur.strip().upper() != found:
+            args[arg] = found
+
+
+def _entities(text):
+    """Capitalised name runs in the request, sentence leads removed."""
+    out = []
+    for m in re.finditer(
+            r"\b([A-Z][A-Za-z'\u2019-]+"
+            r"(?:\s+(?:[A-Z][A-Za-z'\u2019-]+|of|the|de))*)\b",
+            str(text or "")):
+        words = m.group(1).split()
+        while words and (words[0].lower() in _CAP_LEAD
+                         or len(words[0]) <= 1):
+            words.pop(0)
+        if not words:
+            continue
+        value = " ".join(words)
+        if value.lower() in _CAP_LEAD:
+            continue
+        out.append((value, m.start(), m.start() + len(value)))
+    return out
+
+
+def _pick_entity(query, used):
+    best = None
+    for value, start, _end in _entities(query):
+        before = query[max(0, start - 24):start].lower()
+        score = 0
+        if re.search(r"(?:near|nearby|around|in|at|from|for|location)"
+                     r"[\s,:]*$", before):
+            score += 3
+        if re.search(r",\s*$", before):
+            score += 2
+        if " " in value:
+            score += 1
+        if value.strip().lower() in used:
+            score -= 2
+        if best is None or score > best[0]:
+            best = (score, value)
+    return best[1] if best else None
+
+
+def _is_magnitude_phrase(value):
+    text = str(value or "")
+    toks = re.findall(r"[a-z]+", text.lower())
+    if not any(ch.isdigit() for ch in text):
+        return False
+    return bool(toks) and any(t in _MAGNITUDE for t in toks)
+
+
+def _location_like(arg, prop):
+    name = str(arg).lower()
+    desc = str((prop or {}).get("description") or "").lower()
+    return (name in ("location", "place", "area", "city", "venue")
+            or "location" in name
+            or "location" in desc and "city" not in name
+            and "state" not in name and "country" not in name)
+
+
+def _repair_roles(query, props, args, required=()):
+    """Fill a type/location/country slot from the phrase the field names."""
+    used = {str(v).strip().lower() for v in args.values()
+            if isinstance(v, str)}
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        name = str(arg).lower()
+        cur = args.get(arg)
+        # food_type <- "Thai food": the modifier before the head noun
+        if name.endswith("_type") or name == "type":
+            try:
+                from core_py.extraction_bind_parts.readers_value import (
+                    type_value)
+                typed = type_value(arg, query)
+            except Exception:
+                typed = None
+            if typed and (not isinstance(cur, str)
+                          or cur.strip().lower() == "offering"
+                          or not grounded_soft(cur, query)):
+                args[arg] = typed
+                continue
+        desc = str((prop or {}).get("description") or "").lower()
+        place_like = (_location_like(arg, prop)
+                      or name in ("country", "city", "state", "place")
+                      or any(k in desc for k in ("country", "city",
+                                                 "location", "place")))
+        month_here = bool(cur) and isinstance(cur, str) \
+            and re.search(r"\b(?:" + _MONTH_RE + r")\b", cur, re.I) \
+            and "," not in cur
+        if not place_like:
+            continue
+        if isinstance(cur, str) and (
+                cur.strip().lower() in _DEICTIC_PLACES
+                or _is_magnitude_phrase(cur) or month_here):
+            pick = _pick_entity(query, used - {cur.strip().lower()})
+            if pick:
+                args[arg] = pick
+            continue
+
+
+def _repair_eval_point(query, props, args):
+    """'at x = 1' states the evaluation point of a value field."""
+    m = re.search(r"\bat\s+[A-Za-z]\w*\s*=\s*([-+]?\d+(?:\.\d+)?)",
+                  str(query or ""))
+    if not m:
+        return
+    number = float(m.group(1))
+    number = int(number) if number.is_integer() else number
+    for arg, prop in props.items():
+        if schema_type(prop) not in ("integer", "int", "number", "float",
+                                     "double", "decimal"):
+            continue
+        name = str(arg).lower()
+        desc = str((prop or {}).get("description") or "").lower()
+        if name in ("value", "x", "at") or "calculated at" in desc \
+                or "evaluated at" in desc or "where the" in desc:
+            args[arg] = number
 
 
 # -- date parsing -----------------------------------------------------------
@@ -684,21 +1334,54 @@ def _reconcile_call(name, args, fn, query):
             None)
         if hit is not None:
             args[arg] = hit
+    _repair_units(query, props, args)
+    _repair_states(query, props, args)
+    _repair_roles(query, props, args, required)
+    _repair_eval_point(query, props, args)
+    _repair_numeric_roles(query, props, args, required)
     # optional values the request never states are invented, not inferred
     for arg, value in list(args.items()):
         if arg in required:
             continue
         prop = props.get(arg) or {}
-        if schema_type(prop) != "string" or not isinstance(value, str) \
-                or not value.strip() or _is_date_like(value):
-            continue
-        if grounded_soft(value, query):
-            continue
-        choices = enum_candidates(prop)
-        if choices and str(value).strip().lower() in {
-                str(x).lower() for x in choices}:
-            continue
-        del args[arg]
+        ty = schema_type(prop)
+        if ty == "string":
+            if not isinstance(value, str) or not value.strip() \
+                    or _is_date_like(value):
+                continue
+            if grounded_soft(value, query):
+                continue
+            choices = enum_candidates(prop)
+            if choices and str(value).strip().lower() in {
+                    str(x).lower() for x in choices}:
+                continue
+            del args[arg]
+        elif ty in ("integer", "int", "long", "short", "number", "float",
+                    "double", "decimal"):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                continue
+            default = prop.get("default")
+            if default is not None and _same_number(value, default):
+                continue
+            # A word-number beside an unrelated noun is not this field's
+            # value ("two charges" is not a permittivity of 2).  Only that
+            # collision is pruned; figures derived from a stated unit/time
+            # to another field are left to the extractor.
+            name = _field_terms(arg)
+            qlow = str(query or "").lower()
+            qwords = set(re.findall(r"[a-z]+", qlow))
+            qstems = {w[:5] for w in qwords}
+            named = any(w in qwords or w[:5] in qstems for w in name)
+            family = _field_family(arg, {})
+            has_unit = any(m["family"] == family
+                           for m in _number_mentions(query)) if family else False
+            word_hit = any(abs(float(number) - float(value)) < 1e-9
+                           and re.search(r"\b%s\b" % word, qlow)
+                           for word, number in _NUMBER_WORDS.items())
+            count_like = bool(name & {"count", "number", "total", "limit",
+                                      "quantity", "amount", "num"})
+            if not named and not has_unit and word_hit and not count_like:
+                del args[arg]
     _repair_quoted(query, props, args, fn, required)
     _repair_urls(query, props, args)
     repair_places(query, props, args, required)
