@@ -24,6 +24,7 @@ import ctypes
 import io
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -42,6 +43,11 @@ def chart_geometry_enabled() -> bool:
 
 _CHART_Q = ("chart", "graph", "plot", "axis", "legend", "series", "bar",
             "line", "pie", "column", "scatter", "histogram", "diagram")
+_CHART_VALUE_Q = ("value", "percentage", "percent", "ratio", "median",
+                  "average", "mean", "difference", "total", "sum",
+                  "highest", "lowest", "maximum", "minimum", "largest",
+                  "smallest", "colour", "color")
+_NOT_CHART_TOP = ("form", "invoice", "receipt", "id_card")
 _NUM = ("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
 
 
@@ -59,9 +65,12 @@ def looks_like_chart(question: str, ocr: OcrResult, classification: Any = None) 
     top = str(getattr(classification, "top_label", "") or "")
     if top in ("diagram_chart",):
         return True
-    # A classified document/form/invoice is not a chart even when it is
-    # number-dense: a receipt total must never become a geometry guess.
-    if top:
+    # A classified form/invoice/receipt is not a chart even when it is
+    # number-dense: a receipt total must never become a geometry guess. A
+    # "table_spreadsheet" or "document_text" label does not disqualify a
+    # plotted page (ChartQA pages are often classified that way), so the
+    # layout test below still runs for them.
+    if top and any(k in top.lower() for k in _NOT_CHART_TOP):
         return False
     words = list(getattr(ocr, "words", None) or [])
     if len(words) < 5:
@@ -69,9 +78,20 @@ def looks_like_chart(question: str, ocr: OcrResult, classification: Any = None) 
     # A chart page is label-dense, not prose-dense: short OCR, a high share of
     # numeric tokens. Document pages (forms, reports) run long and wordy, and
     # geometry has no business overriding their text reader.
+    # "How much value of X increased from A to B?" is a table/grid delta
+    # question, not a chart reading: the grid reader owns it.
+    if re.search(r"\b(?:increased?|decreased?|change[sd]?)\b.*\bfrom\b", q):
+        return False
     toks = [t for w in words for t in (w.text or "").replace("-", " ").split()]
     nums = sum(1 for t in toks if any(ch.isdigit() for ch in t))
     nratio = nums / max(1, len(toks))
+    if len(words) <= 110 and nratio >= 0.06:
+        # A numeric question on a short number-dense page is chart-shaped
+        # even without the literal word "chart": "What is the unfavourable
+        # value in 2014?", "What is the difference between Incidence and
+        # Prevalence?".
+        if any(w in q for w in _CHART_VALUE_Q):
+            return True
     return len(words) <= 110 and nratio >= 0.12
 
 
@@ -196,14 +216,9 @@ def analyze_chart_image(image: ImagePayload, ocr: OcrResult,
     return result if isinstance(result, dict) else None
 
 
-def answer_chart_geometry(image: ImagePayload, ocr: OcrResult,
-                          question: str) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
-    """(answer, reason, citations) from chart geometry, or None.
-
-    Returns None whenever the geometry did not ground an answer, so the
-    caller falls back to OCR-text pairing instead of guessing.
-    """
-    result = analyze_chart_image(image, ocr, question)
+def answer_from_geometry_result(
+        result: Optional[Dict[str, Any]]) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
+    """Turn one geometry result dict into the (answer, reason, citations) tuple."""
     if not result or not result.get("ok"):
         return None
     answer = result.get("answer")
@@ -218,6 +233,20 @@ def answer_chart_geometry(image: ImagePayload, ocr: OcrResult,
         str(answer.get("reason") or "chart_geometry"),
         list(citations) if isinstance(citations, list) else [],
     )
+
+
+def answer_chart_geometry(image: ImagePayload, ocr: OcrResult,
+                          question: str,
+                          result: Optional[Dict[str, Any]] = None
+                          ) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
+    """(answer, reason, citations) from chart geometry, or None.
+
+    Returns None whenever the geometry did not ground an answer, so the
+    caller falls back to OCR-text pairing instead of guessing.
+    """
+    if result is None:
+        result = analyze_chart_image(image, ocr, question)
+    return answer_from_geometry_result(result)
 
 
 def geometry_points(result: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:

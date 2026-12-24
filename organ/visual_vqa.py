@@ -102,7 +102,12 @@ def _candidates(image: ImagePayload, ocr: OcrResult,
                                    "text": f"{pair['label']}: {pair['value']}"}],
                                  reader="layout"))
 
-    if intent.table:
+    # A chart question often carries table words ("highest", "total",
+    # "difference") and the OCR grid of a plot can look like a table. The
+    # relational/grid readers would then answer with a year or axis label
+    # ("2005") instead of the plot value, so they only compete when the
+    # question is not chart-directed.
+    if intent.table and not intent.chart:
         rel = answer_relational(ocr, question)
         if rel is not None:
             out.append(VqaAnswer(rel.answer, rel.confidence, rel.reason,
@@ -114,7 +119,7 @@ def _candidates(image: ImagePayload, ocr: OcrResult,
             ans, why, cites = hit
             out.append(VqaAnswer(ans, 0.55, why, cites, reader="chart"))
 
-    if intent.table:
+    if intent.table and not intent.chart:
         grid = build_grid(ocr)
         if grid is not None:
             hit = query_grid(grid, question)

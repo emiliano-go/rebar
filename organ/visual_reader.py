@@ -357,6 +357,8 @@ def _typed_spans(text: str, answer_type: str,
 def _answer_primary(
     ocr: OcrResult,
     question: str,
+    image: Any = None,
+    classification: Any = None,
 ) -> Tuple[str, bool, str, List[Dict[str, Any]]]:
     """(answer, abstained, reason, citations) from ranked OCR evidence.
 
@@ -374,13 +376,26 @@ def _answer_primary(
     # Chart wording is a strong signal that the page is a plot: numbers are
     # data labels there, not prose, and the chart reader pairs them with the
     # legend/category text they sit beside.
-    if (os.environ.get("REBAR_VISION_CHART", "1") not in ("0", "false", "off")
-            and re.search(r"\b(?:graph|chart|line|bar|axis|legend|plotted?|series)\b",
-                          question or "", re.I)):
+    chart_like = False
+    if os.environ.get("REBAR_VISION_CHART", "1") not in ("0", "false", "off"):
+        chart_like = bool(re.search(
+            r"\b(?:graph|chart|line|bar|axis|legend|plotted?|series)\b",
+            question or "", re.I))
+        if not chart_like:
+            # A chart question often never says "chart": "What is the
+            # unfavourable value in 2014?" names a series and a year. Use the
+            # page layout (short, number-dense, axis-like) to recognise it.
+            try:
+                from organ.visual_chart_geom import looks_like_chart
+
+                chart_like = looks_like_chart(question, ocr, classification)
+            except Exception:
+                chart_like = False
+    if chart_like:
         try:
             from organ.visual_chart import answer_chart
 
-            hit = answer_chart(ocr, question)
+            hit = answer_chart(ocr, question, image=image)
             if hit:
                 answer, reason, citations = hit
                 return answer, False, reason, citations
@@ -550,6 +565,8 @@ def _best_clause(text: str, q_toks: Sequence[str], question: str) -> str:
 def _answer_from_ocr_units(
     ocr: OcrResult,
     question: str,
+    image: Any = None,
+    classification: Any = None,
 ) -> Tuple[str, bool, str, List[Dict[str, Any]]]:
     """Answer from the primary OCR, consulting the alternate pass only on failure.
 
@@ -557,7 +574,7 @@ def _answer_from_ocr_units(
     segmentation may rescue a page the first pass could not ground at all,
     but it never competes with a grounded primary answer.
     """
-    result = _answer_primary(ocr, question)
+    result = _answer_primary(ocr, question, image=image, classification=classification)
     if not ocr.alt_lines:
         return result
     # A full-line dump is not a grounded answer either: the page was read but
@@ -573,7 +590,7 @@ def _answer_from_ocr_units(
         words=list(ocr.words) + list(ocr.alt_words),
         word_count=ocr.word_count + sum(ln.word_count for ln in ocr.alt_lines),
         mean_confidence=ocr.mean_confidence)
-    alt = _answer_primary(combined, question)
+    alt = _answer_primary(combined, question, image=image, classification=classification)
     if not alt[1]:
         return alt[0], False, "alt_" + alt[2], alt[3]
     return result
