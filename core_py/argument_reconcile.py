@@ -496,6 +496,201 @@ def _coordinated_runs(query, mentions):
     return runs
 
 
+_FIELD_ROLES = {"field", "column", "key", "attribute", "property", "name"}
+_OP_ROLES = {"operation", "operator", "op", "comparison", "condition",
+             "comparator"}
+_VALUE_ROLES = {"value", "val", "expected", "operand"}
+
+
+def _role_key(subprops, roles):
+    for key in subprops or ():
+        tokens = set(re.findall(r"[a-z]+", str(key).lower().replace("_", " ")))
+        if tokens & roles:
+            return key
+    return None
+
+
+def _clause_value(value):
+    value = str(value or "").strip().strip(".,;")
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        value = value[1:-1]
+    return value.strip()
+
+
+def _parse_where_conditions(query):
+    """(field, operation, value) clauses after a WHERE keyword."""
+    m = re.search(r"\bwhere\b(.*)$", str(query or ""), re.I)
+    if not m:
+        return []
+    parts = re.split(r"\s+(?:and|or)\s+", m.group(1), flags=re.I)
+    phrases = (
+        ("greater than or equal to", ">="), ("less than or equal to", "<="),
+        ("greater than", ">"), ("less than", "<"), ("more than", ">"),
+        ("fewer than", "<"), ("not equal to", "!="), ("equal to", "="),
+        ("equals", "="), ("at least", ">="), ("at most", "<="),
+        ("is", "="), ("are", "="),
+    )
+    out = []
+    for part in parts:
+        p = part.strip().strip(".;")
+        if not p:
+            continue
+        field = op = val = None
+        sm = re.match(r"^(.*?)\s*(>=|<=|!=|=|>|<)\s*(.+)$", p)
+        if sm:
+            field, op, val = sm.group(1), sm.group(2), sm.group(3)
+        else:
+            for phrase, symbol in phrases:
+                pm = re.match(
+                    r"^(.*?)\s+(?:(?:is|are)\s+)?"
+                    + re.escape(phrase) + r"\s+(.+)$", p, re.I)
+                if pm:
+                    field, op, val = pm.group(1), symbol, pm.group(2)
+                    break
+        if not field or not val:
+            continue
+        field = re.sub(r"^(?:the|a|an)\s+", "",
+                       field.strip().strip("'\"")).strip()
+        if not field:
+            continue
+        out.append((field, op, _clause_value(val)))
+    return out
+
+
+def _table_from_query(query):
+    text = str(query or "")
+    m = re.search(r"\b(?:from|in|into)\s+(?:the\s+)?['\"]?"
+                  r"([A-Za-z_][\w.]*)\s+table\b", text, re.I)
+    if m:
+        return m.group(1)
+    m = re.search(r"\btable\s+(?:named|called\s+)?['\"]?"
+                  r"([A-Za-z_][\w.]*)['\"]?", text, re.I)
+    if m:
+        return m.group(1)
+    m = re.search(r"\b(?:records?|rows?|data)\s+(?:for|in|from|of)\s+"
+                  r"(?:the\s+)?([a-z][\w]+)\b", text, re.I)
+    if m and m.group(1).lower() not in (
+            "database", "db", "table", "records", "the"):
+        return m.group(1)
+    return None
+
+
+def _database_from_query(query):
+    text = str(query or "")
+    m = re.search(r"\bfrom\s+(?:the\s+)?['\"]?"
+                  r"([A-Za-z_][\w.]*)['\"]?\b", text, re.I)
+    if m:
+        return m.group(1)
+    m = re.search(r"\b(?:in|using)\s+(?:the\s+)?['\"]?"
+                  r"([A-Za-z_][\w.]*)['\"]?\s+(?:database|db)\b",
+                  text, re.I)
+    return m.group(1) if m else None
+
+
+def _repair_db_roles(query, props, args):
+    """A table/database name is the noun that follows its SQL cue."""
+    table = _table_from_query(query)
+    database = _database_from_query(query)
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        tokens = set(re.findall(r"[a-z]+", str(arg).lower().replace("_", " ")))
+        if table and "table" in tokens:
+            args[arg] = table
+        if database and (tokens & {"database", "db", "schema"}
+                         or "database" in tokens):
+            args[arg] = database
+
+
+def _repair_nested_objects(query, props, args):
+    """Reassign a nested object's fields from the phrase each field names."""
+    text = str(query or "")
+    quoted = _quoted_spans(text)
+    entities = _entities(text)
+    for arg, prop in props.items():
+        if schema_type(prop) not in ("object", "dict", "map", "hashmap"):
+            continue
+        subprops = prop.get("properties") or {}
+        if not subprops:
+            continue
+        cur = args.get(arg) if isinstance(args.get(arg), dict) else {}
+        updated = dict(cur)
+        changed = False
+        for sub, sprop in subprops.items():
+            if schema_type(sprop) != "string":
+                continue
+            desc = str((sprop or {}).get("description") or "")
+            tokens = set(re.findall(
+                r"[a-z]+", (str(sub) + " " + desc).lower().replace("_", " ")))
+            cand = None
+            if tokens & {"school", "university", "college", "institute",
+                         "academy", "institution", "organization", "org"}:
+                for span in sorted(quoted, key=len, reverse=True):
+                    if re.search(r"\b(?:school|university|college|institute"
+                                 r"|academy)\b", span, re.I):
+                        cand = span
+                        break
+                if cand is None:
+                    schools = [v for v, s, _e in entities
+                               if re.search(r"\b(?:school|university|"
+                                            r"college|institute|academy)\b",
+                                            v, re.I)]
+                    if schools:
+                        cand = schools[0]
+            elif tokens & {"department", "subject", "field", "major", "course",
+                           "discipline"}:
+                m = re.search(
+                    r"\b(?:studying|study|studies|majoring in|major in|"
+                    r"specializing in|department of|subject of|field of)\s+"
+                    r"([A-Za-z][\w-]*)", text, re.I)
+                if m:
+                    rest = re.match(r"((?:\s+[A-Z][\w-]*)*)",
+                                    text[m.end():]).group(1)
+                    cand = (m.group(1) + rest).strip()
+            if cand and updated.get(sub) != cand:
+                updated[sub] = cand
+                changed = True
+        if changed:
+            args[arg] = updated
+
+
+def _repair_condition_lists(query, props, args):
+    """A WHERE clause becomes the schema's list of condition objects."""
+    clauses = _parse_where_conditions(query)
+    if not clauses:
+        return
+    for arg, prop in props.items():
+        if schema_type(prop) not in ("array", "list", "tuple", "set"):
+            continue
+        items = prop.get("items") if isinstance(prop, dict) else None
+        if not isinstance(items, dict):
+            continue
+        sub = items.get("properties")
+        if not isinstance(sub, dict) or not sub:
+            continue
+        field_key = _role_key(sub, _FIELD_ROLES) or next(iter(sub))
+        op_key = _role_key(sub, _OP_ROLES)
+        value_key = _role_key(sub, _VALUE_ROLES)
+        if not op_key or not value_key:
+            continue
+        rows = []
+        for field, op, val in clauses:
+            row = {field_key: field, op_key: op, value_key: val}
+            op_prop = sub.get(op_key) or {}
+            choices = [v for v in (op_prop.get("enum") or [])]
+            if choices:
+                hit = next((v for v in choices
+                            if str(v).lower() == str(op).lower()), None)
+                if hit is None:
+                    continue
+                row[op_key] = hit
+            val_prop = sub.get(value_key) or {}
+            row[value_key] = normalize_value(val, val_prop)
+            rows.append(row)
+        if rows:
+            args[arg] = rows
+
+
 def _repair_numeric_roles(query, props, args, required=()):
     """Bind a figure to the numeric field its words/units actually describe.
 
@@ -1337,6 +1532,9 @@ def _reconcile_call(name, args, fn, query):
     _repair_units(query, props, args)
     _repair_states(query, props, args)
     _repair_roles(query, props, args, required)
+    _repair_db_roles(query, props, args)
+    _repair_nested_objects(query, props, args)
+    _repair_condition_lists(query, props, args)
     _repair_eval_point(query, props, args)
     _repair_numeric_roles(query, props, args, required)
     # optional values the request never states are invented, not inferred

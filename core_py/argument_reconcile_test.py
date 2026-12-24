@@ -393,6 +393,49 @@ check("unit" not in out,
       "different unit families")
 
 
+# -- database role repair: table names, WHERE clauses, nested conditions ----
+out = _one(
+    "Find records in database in user table where age is greater than 25 "
+    "and job is 'engineer'.",
+    "database.query",
+    {"table": "engineer", "conditions": ["25", "job"]},
+    {"table": {"type": "string"},
+     "conditions": {"type": "array", "items": {
+         "type": "dict", "required": ["field", "operation", "value"],
+         "properties": {
+             "field": {"type": "string"},
+             "operation": {"type": "string",
+                           "enum": ["<", ">", "=", ">=", "<="]},
+             "value": {"type": "string"}}}}},
+    ["table", "conditions"])
+check(out["table"] == "user" and out["conditions"] == [
+    {"field": "age", "operation": ">", "value": "25"},
+    {"field": "job", "operation": "=", "value": "engineer"}],
+      "a WHERE clause becomes the schema's list of condition objects")
+
+out = _one(
+    "Fetch all records for students studying Science in "
+    "'Bluebird High School' from the StudentDB.",
+    "db_fetch_records",
+    {"database_name": "Bluebird High School", "table_name": "Science",
+     "conditions": {"department": "Bluebird High School",
+                    "school": "' from the StudentDB"}},
+    {"database_name": {"type": "string"},
+     "table_name": {"type": "string"},
+     "conditions": {"type": "dict", "properties": {
+         "department": {"type": "string",
+                        "description": "The department of students."},
+         "school": {"type": "string",
+                    "description": "The school students attend."}}}},
+    ["database_name", "table_name", "conditions"])
+check(out["database_name"] == "StudentDB"
+      and out["table_name"] == "students"
+      and out["conditions"] == {"department": "Science",
+                                "school": "Bluebird High School"},
+      "database/table names and nested school/department fields remap from "
+      "their own phrases")
+
+
 # -- call envelope preserved ------------------------------------------------
 check(R.reconcile_calls("whatever", [{"unknown_tool": {"a": 1}}], {})
       == [{"unknown_tool": {"a": 1}}],
