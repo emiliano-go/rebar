@@ -35,7 +35,7 @@ import math
 import os
 import re
 import string
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -1425,7 +1425,14 @@ class FunctionPlanner:
         for p in self._encoder.parameters():
             p.requires_grad = False
         ck = torch.load(self.ckpt, map_location="cpu", weights_only=False)
-        cfg = FunctionPlannerConfig(**(ck.get("config") or {}))
+        # Checkpoints trained by a newer branch may carry config fields this
+        # runtime does not know (e.g. the joint assignment head's label_dim).
+        # Keep the known configuration and let load_head_state drop the
+        # matching weights instead of failing the whole planner.
+        raw_cfg = ck.get("config") or {}
+        known = {f.name for f in fields(FunctionPlannerConfig)}
+        cfg = FunctionPlannerConfig(**{k: v for k, v in raw_cfg.items()
+                                       if k in known})
         state = ck["state_dict"]
         if not any(k.startswith("span_emb.") for k in state):
             # Checkpoint from before the multi-span pointer: its config has no

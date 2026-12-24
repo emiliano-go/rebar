@@ -154,7 +154,7 @@ _VALUE_GATE = None
 
 
 def _function_planner_on():
-    """Opt-in: the FunctionPlanner replaces the PCG decoder when switched on."""
+    """The FunctionPlanner head; main() enables it for shipped artifacts."""
     return os.environ.get(
         "REBAR_BFCL_FUNCTION_PLANNER", "").strip().lower() in (
             "1", "true", "yes", "on")
@@ -230,10 +230,10 @@ def _schema_call_decoder_on():
 
 def _schema_call_decoder_mode():
     raw = os.environ.get("REBAR_BFCL_SCHEMA_DECODER_MODE")
-    if raw is None and _function_planner_on():
-        # The planner is opt-in to be used directly; fusion/fallback stay
-        # available by setting the mode explicitly.
-        return "direct"
+    # Default to fallback even with a planner head on: the learned decoder
+    # may only fill a turn or argument the deterministic planner left
+    # incomplete, never replace a complete call.  `replace`/other values
+    # remain the explicit opt-in to the old direct behaviour.
     return (raw or "fallback").strip().lower()
 
 
@@ -606,6 +606,8 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             "rows": rows}
 
 def main():
+    from organ.head_registry import apply_defaults
+    apply_defaults()
     _prepare_bfcl()
     _setup_work()
     data_dir = _data_dir()

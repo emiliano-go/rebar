@@ -2614,7 +2614,8 @@ class MultiTurnAgent:
             if not names \
                     or not features[:, FEATURE_NAMES.index("cq_ok")].any():
                 return None
-            picked = selector.rank(query, specs, top_k=1, prior=prior)
+            picked = selector.rank(query, specs, top_k=1, prior=prior,
+                                   demote_auxiliary=True)
         except Exception:
             return None
         return self.catalogue.get(picked[0][0]) if picked else None

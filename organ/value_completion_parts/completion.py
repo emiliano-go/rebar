@@ -1,5 +1,6 @@
 """Completing calls: gate one argument at a time, never changing a call."""
 import re
+from typing import Any, Iterable
 
 from organ.call_binder import number_value
 from organ.value_completion_parts.booleans import _bool_mentions

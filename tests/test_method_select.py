@@ -11,6 +11,7 @@ from organ.method_select import (
     _BM25,
     _contains_phrase,
     _method_fields,
+    auxiliary_role,
 )
 
 
@@ -98,6 +99,40 @@ class MethodSelectorTest(unittest.TestCase):
         self.assertTrue(_contains_phrase(["show", "the", "file"], ["file"]))
         self.assertFalse(_contains_phrase(["show", "the", "file"],
                                          ["file", "show"]))
+
+    def test_auxiliary_observation_demoted_without_observation_cue(self):
+        from organ.method_select import auxiliary_role as role
+        self.assertEqual(role(fn("displayCarStatus", "show car state")),
+                         "observation")
+        self.assertEqual(role(fn("check_tire_pressure", "check tires")),
+                         "observation")
+        self.assertEqual(role(fn("get_current_time", "current time")),
+                         "observation")
+        self.assertEqual(role(fn("get_symbol_by_name", "resolve a symbol")),
+                         "provider")
+        self.assertEqual(role(fn("get_weather", "weather forecast")), "")
+        sel = MethodSelector()
+        catalogue = {
+            "displayCarStatus": fn("displayCarStatus", "show car status"),
+            "fillFuelTank": fn("fillFuelTank", "fill the tank with fuel"),
+        }
+        wide = sel.rank("car", catalogue)
+        gated = sel.rank("car", catalogue, demote_auxiliary=True)
+        self.assertEqual(wide[0][0], "displayCarStatus")
+        self.assertEqual(gated[0][0], "fillFuelTank")
+        # the observation stays near the front for shortlists, not dropped
+        self.assertEqual({name for name, _score in gated[:2]},
+                         {"fillFuelTank", "displayCarStatus"})
+        cued = sel.rank("display the car status", catalogue,
+                        demote_auxiliary=True)
+        self.assertEqual(cued[0][0], "displayCarStatus")
+
+    def test_held_out_function_not_a_candidate_before_release(self):
+        from tool_system.method_select_eval import held_out_names
+        entry = {"missed_function": {"1": ["sort"], "3": ["find"]}}
+        self.assertEqual(held_out_names(entry, 0), {"sort", "find"})
+        self.assertEqual(held_out_names(entry, 1), {"find"})
+        self.assertEqual(held_out_names(entry, 3), set())
 
     def test_method_fields_split_camel_case(self):
         fields = _method_fields(fn("getWeather", "weather",

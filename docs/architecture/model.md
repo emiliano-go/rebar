@@ -11,21 +11,28 @@ head or one module.
 
 - **Heads** include the 150M `ModernBERT-base` 4-head core (relevance, span,
   verification, abstention), the 5th pointer-copy generative head, and the
-  visual/SigLIP 2 head. The schema-conditioned FunctionPlanner and the
-  argument-span head are optional task heads: they run only behind their
-  task switches (`REBAR_BFCL_FUNCTION_PLANNER`, `BFCL_ARG_HEAD`) when their
-  checkpoints are present, not in the default serving path. Experimental
-  heads that exist only in unmerged worktrees are not active in the shipped
-  model until merged. The HTR head is shipped (`models/htr`) and runs in
-  `auto` mode on pages Tesseract cannot read; a line-mode extension is in
-  flight.
+  visual/SigLIP 2 head. The tool-use heads (schema-conditioned FunctionPlanner,
+  schema-call decoder, schema argument head, set-level toolset selector,
+  supervised method selector, multi-turn planner) ship their checkpoints under
+  `models/` and are declared in `organ/head_registry.py`: the BFCL harness
+  enables every head whose shipped artifact is present, an explicit `0`
+  disables it, and a fresh checkout without `models/` keeps the deterministic
+  defaults. The learned call decoders default to `fallback` mode (fill an
+  empty turn or an unbound required argument, never replace a complete call).
+  The argument-span head runs behind its task switch (`BFCL_ARG_HEAD`) when its
+  checkpoint is present, not in the default serving path. Experimental heads
+  that exist only in unmerged worktrees are not active in the shipped model
+  until merged. The HTR head is shipped (`models/htr`) and runs in `auto` mode
+  on pages Tesseract cannot read; a line-mode extension is in flight.
 - **Organs** are the latest deterministic components: Rust archive/retrieval,
   document ingest and consumer QA, memory, tools and records, symbolic
   calculation, routing, claim verification, web research, and the safety/
   contract gates. The set-level toolset selector and the multi-turn planner
   remain behind their documented opt-in switches; chart geometry and the
   visual QA path are on by default where their models/libraries are present.
-  See [The body](../body/index.md) for the head/organ/organelle map.
+  Optional neural organs such as chart geometry and VQA remain behind their
+  documented opt-in switches. See [The body](../body/index.md) for the
+  head/organ/organelle map.
 - **Tests and benchmarks** (BFCL, LongMemEval, Bible QA, fact-check, and any
   subagent benchmark) must evaluate the full model as one system. Running a
   single head or one organ in isolation is an ablation, not a product

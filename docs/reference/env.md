@@ -39,11 +39,11 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BASE_DATE` | `-` | `organ/answer_plan.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
 | `REBAR_BASE_URL` | `-` | `tool_system/rebar_subagent_worker.py` | Base URL of a Rebar server for the client examples and the subagent worker; the worker tries REBAR_SUBAGENT_URL first. |
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
-| `REBAR_BFCL_FUNCTION_PLANNER` | `-` | `tool_system/bfcl_official.py` | 1/true/yes/on makes the BFCL harness use the schema-conditioned FunctionPlanner instead of the PCG decoder; unset keeps PCG. |
+| `REBAR_BFCL_FUNCTION_PLANNER` | `-` | `tool_system/bfcl_official.py` | 1/true/yes/on makes the BFCL harness use the schema-conditioned FunctionPlanner; unset uses the head registry (on when its shipped checkpoint exists). |
 | `REBAR_BFCL_PLAN_STATE` | `0` | `tool_system/bfcl_runner.py` | 1 enables capability-aligned clause decomposition in BFCL multi-turn (default 0). |
 | `REBAR_BFCL_PTRMEM` | `-` | `tool_system/bfcl_official.py` | 1 enables pointer-copy memory on the BFCL harness; default off (measured regression). |
-| `REBAR_BFCL_SCHEMA_DECODER` | `-` | `tool_system/bfcl_official.py` | 1 enables the schema-conditioned Pointer-Copy call decoder before the BFCL planner; unset keeps the deterministic planner. |
-| `REBAR_BFCL_SCHEMA_DECODER_MODE` | `-` | `tool_system/bfcl_official.py` | BFCL decoder mode: fallback only uses it for missing/incomplete planner calls; any other value replaces the planner. |
+| `REBAR_BFCL_SCHEMA_DECODER` | `-` | `tool_system/bfcl_official.py` | 1 enables the schema-conditioned Pointer-Copy call decoder before the BFCL planner; unset uses the head registry (on when its shipped checkpoint exists). |
+| `REBAR_BFCL_SCHEMA_DECODER_MODE` | `-` | `tool_system/bfcl_official.py` | BFCL decoder mode: fallback (default) only uses it for missing/incomplete planner calls; replace/any other value replaces the planner. |
 | `REBAR_BFCL_WEB_READER` | `web_reasoning` | `tool_system/bfcl_v4_official.py` | Which reader answers the BFCL v4 web categories: web_reasoning (default, the multi-hop web-reasoning organ) or legacy (the research-brief path of web_research). |
 | `REBAR_BIND_HOST` | `-` | `tool_system/server_mode.py` | Alias for REBAR_API_HOST. |
 | `REBAR_BOOKS` | `-` | `tool_system/mathbooks_test.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
@@ -244,17 +244,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_TRACE` | `-` | `tool_system/api_mcp_turn.py` | 1 writes one stderr line per harness tool array offered, with the permitted subset, for debugging the MCP turn. |
 | `REBAR_MCP_TRACE_PATH` | `-` | `tool_system/mcp_trace_writer.py` | File the MCP trace writer appends one line per call to. Unset writes no trace, which is the serving default: the file is for diagnosing a client, not for reading in production. |
 | `REBAR_MEMORY_LEGACY_OWNER` | `-` | `tool_system/memory_ownership.py` | Workspace that owns memory rows written before ownership tags existed; it is an explicit claim, and unset lets REBAR_MULTI_TENANT decide. |
-| `REBAR_METHOD_SELECT` | `0` | `tool_system/bfcl_mt_agent.py` | 1 enables the supervised method-selector hook in the multi-turn agent; default 0. In current runs it is a candidate generator, not the final method choice. |
-| `REBAR_METHOD_SELECT_WEIGHTS` | `-` | `organ/method_select.py` | Path to the method-selector .npz weights; unset uses organ/method_select.npz beside the module (missing weights fall back to defaults). |
+| `REBAR_METHOD_SELECT` | `-` | `tool_system/bfcl_mt_agent.py` | 1 enables the supervised method-selector hook in the multi-turn agent; unset uses the head registry (on when shipped weights exist). In current runs it is a candidate generator, not the final method choice. |
+| `REBAR_METHOD_SELECT_WEIGHTS` | `-` | `organ/method_select.py` | Path to the method-selector .npz weights; unset prefers models/method_select/method_select.npz, then organ/method_select.npz beside the module (missing weights fall back to defaults). |
 | `REBAR_METRICS_MAX_SERIES` | `2000` | `tool_system/rebar_ops.py` | Distinct label sets one metric may hold before new ones fold into an overflow series. |
 | `REBAR_MMLU_DATA` | `/data/agent-work/tmp/datasets/mmlu/all/test-00000-of-00001.parquet` | `tool_system/mmlu_run.py` | Path to the MMLU test parquet or JSONL read by mmlu_run.py. |
 | `REBAR_MODEL_DIR` | `-` | `tool_system/mermaid_eval.py` | Directory holding the model checkpoints. |
 | `REBAR_MODERNBERT_4HEAD_CKPT` | `-` | `organ/pointer_copy_runtime.py` | Path to the four-head ModernBERT checkpoint used by the encoder and vision fallback paths. |
 | `REBAR_MODERNBERT_CACHE` | `str(root / ".cache" / "modernbert-base")` | `model/function_planner.py` | Directory holding the cached ModernBERT tokenizer and config. |
 | `REBAR_MODERNBERT_CKPT` | `str(root / "models" / "modernbert_4head" / "modernbert_4head.pt")` | `model/function_planner.py` | Encoder checkpoint for the FunctionPlanner's ModernBERT encoder; unset uses models/modernbert_4head/modernbert_4head.pt. |
-| `REBAR_MT_PLANNER` | `0` | `organ/mt_plan.py` | 1 enables the multi-turn MTPlanner organ; default 0. |
-| `REBAR_MT_PLANNER_CKPT` | `/data/agent-work/tmp/mt_planner.pt` | `organ/mt_plan.py` | Checkpoint file for the MTPlanner; unset uses /data/agent-work/tmp/mt_planner.pt, and the organ reports unavailable when the file is missing. |
-| `REBAR_MT_SELECTOR_WEIGHTS` | `os.path.join(os.path.dirname(os.path.abspath(__file__)),` | `organ/mt_plan.py` | Path to the MTPlanner method-selector weights; unset uses organ/method_select.npz. |
+| `REBAR_MT_PLANNER` | `-` | `organ/mt_plan.py` | 1 enables the multi-turn MTPlanner organ; unset uses the head registry (on when its shipped checkpoint exists). |
+| `REBAR_MT_PLANNER_CKPT` | `str(ROOT / "models" / "mt_planner" / "mt_planner.pt")` | `organ/mt_plan.py` | Checkpoint file for the MTPlanner; unset uses models/mt_planner/mt_planner.pt, and the organ reports unavailable when the file is missing. |
+| `REBAR_MT_SELECTOR_WEIGHTS` | `-` | `organ/mt_plan.py` | Path to the MTPlanner method-selector weights; unset prefers models/mt_planner/method_select.npz, then organ/method_select.npz. |
 | `REBAR_MULTIHOP` | `-` | `organ/consumer/consumer_text.py` | `1` enables conservative multi-hop retrieval repair in ranked_spans; unset leaves the original retrieval line unchanged. |
 | `REBAR_MULTIHOP_COVERAGE_FLOOR` | `-` | `organ/consumer/multihop.py` | Coverage below which `auto` mode may attempt decomposition. |
 | `REBAR_MULTIHOP_EXTRA_BUDGET` | `-` | `organ/consumer/multihop.py` | Bytes multi-hop repair may append beyond the production package; clamped to 0..6144 (6 KiB). |
@@ -432,7 +432,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_TICK_USER_LIST` | `-` | `tool_system/api_runtime.py` | Comma-separated workspaces served when REBAR_TICK_USERS=list. |
 | `REBAR_TOOLSET_LIB` | `-` | `organ/toolset_select.py` | Explicit path to the Rust organ library used by the set-level toolset selector; unset searches organ-rs/target/release/librebar_organ.so. |
 | `REBAR_TOOLSET_MODEL` | `-` | `organ/toolset_select.py` | Trained toolset-selector model file; unset prefers models/toolset/toolset.bin when present, then tool_system/fixtures/toolset_model.bin. |
-| `REBAR_TOOLSET_SELECT` | `-` | `organ/toolset_select.py` | 1/on/true/yes enables the opt-in set-level toolset shortlist; default off. |
+| `REBAR_TOOLSET_SELECT` | `-` | `organ/toolset_select.py` | 1/on/true/yes enables the set-level toolset shortlist; unset uses the head registry (on when its shipped model exists). |
 | `REBAR_TOOL_DATA` | `-` | `tool_system/api_context.py` | Data root passed to the tool layer. |
 | `REBAR_TOTEM` | `-` | `tool_system/agent_bench.py` | Totem memory integration; 0 disables it. |
 | `REBAR_TOTEM_CMD` | `totem-mcp` | `tool_system/totem_client.py` | Command used to reach totem. |

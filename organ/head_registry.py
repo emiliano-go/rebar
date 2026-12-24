@@ -1,0 +1,153 @@
+"""Registry of the optional neural tool-use heads shipped under ``models/``.
+
+The 150M core and the deterministic pipeline are the fallback for a fresh
+checkout: ``models/`` is git-ignored, so a checkout that has not received the
+shipped head artifacts must still run.  The task heads are therefore enabled
+by presence of their shipped checkpoint, not by an unconditional default:
+
+* shipped checkpoint present -> the head is on;
+* no shipped checkpoint -> the head stays off (the deterministic default);
+* explicit ``0``/``off``/``false``/``no`` always disables it;
+* explicit ``1``/``on``/``true``/``yes`` forces it on (the organ's own
+  loader then falls back to its model-free path when the file is missing).
+
+``apply_defaults`` turns that policy into the environment switches the
+harness and organs already read.  It uses ``setdefault`` semantics, so a run
+that names a switch keeps its choice.  The registry is the single list of
+which heads exist and where their shipped artifact lives; tests hold the
+switches and paths to it.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Dict, Mapping, Optional
+
+REPO = Path(__file__).resolve().parents[1]
+
+#: Explicit truthy / falsy spellings accepted by every head switch.
+ON = frozenset({"1", "true", "yes", "on"})
+OFF = frozenset({"0", "false", "no", "off"})
+
+#: name -> registry entry.  ``path`` is relative to the checkout root and is
+#: where the shipped artifact lives; ``ckpt_env`` is the path override read
+#: by the organ's loader ('' when the loader already uses the shipped path).
+HEADS: Dict[str, Dict[str, str]] = {
+    "function_planner": {
+        "env": "REBAR_BFCL_FUNCTION_PLANNER",
+        "path": "models/function_planner/function_planner.pt",
+        "ckpt_env": "REBAR_FUNCTION_PLANNER_CKPT",
+        "organ": "model/function_planner.py",
+    },
+    "schema_call_decoder": {
+        "env": "REBAR_BFCL_SCHEMA_DECODER",
+        "path": "models/schema_call_decoder/schema_call_head.pt",
+        "ckpt_env": "REBAR_SCHEMA_CALL_CKPT",
+        "organ": "model/schema_call_decoder.py",
+    },
+    "argument_head": {
+        "env": "BFCL_ARG_HEAD",
+        "path": "models/function_call_head/argument_head.npz",
+        "ckpt_env": "REBAR_ARG_HEAD_WEIGHTS",
+        "organ": "organ/function_call_head.py",
+    },
+    "function_call_head": {
+        "env": "BFCL_NEURAL_ROUTE",
+        "path": "models/function_call_head/function_call_head.npz",
+        "ckpt_env": "REBAR_FC_HEAD_WEIGHTS",
+        "organ": "organ/function_call_head.py",
+    },
+    "toolset_selector": {
+        "env": "REBAR_TOOLSET_SELECT",
+        "path": "models/toolset/toolset.bin",
+        "ckpt_env": "REBAR_TOOLSET_MODEL",
+        "organ": "organ/toolset_select.py",
+    },
+    "method_select": {
+        "env": "REBAR_METHOD_SELECT",
+        "path": "models/method_select/method_select.npz",
+        "ckpt_env": "REBAR_METHOD_SELECT_WEIGHTS",
+        "organ": "organ/method_select.py",
+    },
+    "mt_planner": {
+        "env": "REBAR_MT_PLANNER",
+        "path": "models/mt_planner/mt_planner.pt",
+        "ckpt_env": "REBAR_MT_PLANNER_CKPT",
+        "organ": "organ/mt_plan.py",
+    },
+}
+
+
+def shipped_path(name: str, root: Optional[Path] = None) -> Path:
+    """The artifact path inside the checkout, whether or not it exists."""
+    return Path(root or REPO) / HEADS[name]["path"]
+
+
+def shipped_available(name: str, root: Optional[Path] = None) -> bool:
+    """Whether the released head artifact is present in this checkout."""
+    return shipped_path(name, root).is_file()
+
+
+def checkpoint_path(name: str, root: Optional[Path] = None) -> str:
+    """The path the loader should use: env override, then shipped artifact.
+
+    The fallback is the shipped path even when missing so callers can test
+    presence and report it; organs with an additional model-free fallback
+    keep that fallback in their own loader.
+    """
+    env = HEADS[name].get("ckpt_env", "")
+    raw = os.environ.get(env, "").strip() if env else ""
+    return raw or str(shipped_path(name, root))
+
+
+def head_enabled(name: str, root: Optional[Path] = None) -> bool:
+    """Switch state: explicit env wins, otherwise the shipped artifact."""
+    raw = os.environ.get(HEADS[name]["env"], "").strip().lower()
+    if raw in OFF:
+        return False
+    if raw in ON:
+        return True
+    return shipped_available(name, root)
+
+
+def apply_defaults(
+    environ: Optional[Mapping[str, str]] = None,
+    root: Optional[Path] = None,
+) -> Dict[str, str]:
+    """Enable every shipped head the run did not explicitly configure.
+
+    Returns the switches this call set.  Existing values (including an
+    explicit ``0``) are never overwritten.  When a planner head turns on,
+    the schema decoder mode defaults to ``fallback`` so a learned decoder
+    only fills turns or arguments the deterministic planner left incomplete
+    instead of replacing complete calls.
+    """
+    env = os.environ if environ is None else environ
+    changed: Dict[str, str] = {}
+    for name, entry in HEADS.items():
+        if entry["env"] in env:
+            continue
+        if shipped_available(name, root):
+            env[entry["env"]] = "1"
+            changed[entry["env"]] = "1"
+    planner_on = str(env.get(HEADS["function_planner"]["env"], "")).strip().lower() \
+        in ON
+    decoder_on = str(env.get(HEADS["schema_call_decoder"]["env"], "")).strip().lower() \
+        in ON
+    if (planner_on or decoder_on) and "REBAR_BFCL_SCHEMA_DECODER_MODE" not in env:
+        env["REBAR_BFCL_SCHEMA_DECODER_MODE"] = "fallback"
+        changed["REBAR_BFCL_SCHEMA_DECODER_MODE"] = "fallback"
+    return changed
+
+
+def status(root: Optional[Path] = None) -> Dict[str, Dict[str, object]]:
+    """Per-head state for a report or a diagnostics command (never raises)."""
+    out: Dict[str, Dict[str, object]] = {}
+    for name, entry in HEADS.items():
+        out[name] = {
+            "env": entry["env"],
+            "path": entry["path"],
+            "shipped": shipped_available(name, root),
+            "enabled": head_enabled(name, root),
+        }
+    return out
