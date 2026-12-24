@@ -1280,6 +1280,22 @@ class HandleGatesMixin:
                         _structured_ok = False
                 if d is not None and (_docs_answer_relevant(text, d) or _structured_ok) \
                         and not _docs_yields_to_record(self, text, d):
+                    if (isinstance(d, dict)
+                            and d.get("reason") == "fused_answer"):
+                        # The fused policy refused the retrieval answer. The
+                        # whole-archive memory reader is an independent
+                        # reading; if it grounds an answer that passes the
+                        # policy, accept it instead of keeping the refusal.
+                        alt = self._archive_memory_only_answer(text)
+                        if memory_gate.acceptable_answer(alt):
+                            alt = dict(alt)
+                            alt["handoff"] = {
+                                "from": "docs",
+                                "why": ("the retrieval answer was refused, and "
+                                        "the archive memory reader grounded "
+                                        "one"),
+                            }
+                            return alt
                     return d
 
         # 3.5b registry API: "create a tool called ..." / "remove the X
