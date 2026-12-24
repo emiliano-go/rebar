@@ -17,7 +17,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ALLOW_ANONYMOUS` | `-` | `tool_system/api_core.py` | 1 accepts callers when no API key is configured. Unset refuses them: loopback is not an identity, so single-user local use opts in explicitly. |
 | `REBAR_ALLOW_EXTRAPOLATED_WINDOW` | `-` | `organ/window_profiles.py` | 1 allows an attention window no arm was trained at. Every record then labels it extrapolated, never trained. |
 | `REBAR_ALLOW_PRIVATE_CONNECTIONS` | `-` | `tool_system/net_guard.py` | 1 lets a user-supplied dashboard or Canvas URL reach a private or loopback address. Unset refuses them, which is what stops a saved URL from becoming a request into the host's own network. |
-| `REBAR_ANSWER_ARB` | `-` | `organ/consumer/answer_select.py` | Answer-selection modes after the consumer answer: `off` (default), `shadow` (record the ledger, aggregate, typed-plan and state candidates in the coverage trace without changing the answer) or `on` (apply the conservative selection: a state stated later than the answer's evidence, or a typed plan over a weak answer, may replace it). |
+| `REBAR_ANSWER_ARB` | `-` | `organ/consumer/answer_select.py` | Answer-selection modes after the consumer answer: `off`, `shadow` (record the ledger, aggregate, typed-plan and state candidates in the coverage trace without changing the answer) or `on` (default: apply the conservative selection: a state stated later than the answer's evidence or a typed plan over a weak answer may replace it, and a primary whose shape cannot answer the asked kind is refused). |
 | `REBAR_ANSWER_REALIZE` | `1` | `organ/consumer/consumer_extract.py` | 1 enables the gold-blind semantic answer realizer for asked shape/units (default 1; 0 disables). |
 | `REBAR_API_HOST` | `-` | `tool_system/server_mode.py` | Interface the API binds in server mode; default 127.0.0.1. Local mode always binds loopback, and a non-loopback bind without authentication is refused at startup. |
 | `REBAR_API_KEY` | `-` | `tool_system/rebar_cli.py` | Bearer token every guarded endpoint requires; empty means the check is off, which only the loopback bind makes tolerable. |
@@ -105,6 +105,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODER_MIN_CONFIDENCE` | `-` | `tool_system/semantic_contract_test.py` | Decode-score floor for decoder proposals: a proposal scoring below it is treated as no proposal. Default 0.98 (measured on intent val: catches 2/3 of wrong proposals at ~5% of right ones); 0 disables the floor. A malformed value falls back to the default floor. |
 | `REBAR_DECODER_SO` | `-` | `organ/vision_cq_runtime.py` | Path to the Rust decoder shared library; unset uses decoder-rs/target/release/librebar_decoder.so. |
 | `REBAR_DIAGRAM_ASSIST` | `1` | `tool_system/api_core.py` | 0 turns off appending a validated Mermaid diagram to multi-step answers at the chat render surface; unset leaves it on. |
+| `REBAR_DIALOGUE_RECALL` | `1` | `organ/consumer/dialogue_recall.py` | 1 enables the dialogue-recall reader (default 1); 0 disables it. |
 | `REBAR_DOC_CONTEXT_BUDGET` | `-` | `organ/window_profiles.py` | Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW. |
 | `REBAR_DOC_CONTEXT_WINDOW` | `-` | `core_py/harness_caps.py` | Document context window in tokens (one byte each in this byte-level model): how much document evidence, session memory and retrieval output one harness turn may carry. A reach preset of 16k or 32k (32k default, 16k stays selectable) resolved from unset or `auto`, independent of the decoder's attention window. |
 | `REBAR_DOC_PROFILE` | `-` | `organ/window_profiles.py` | Document context profile by name (`16k`, `32k`); shorthand for REBAR_DOC_CONTEXT_WINDOW. |
@@ -154,7 +155,10 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_HOME` | `-` | `rebar_mcp_server/code_nav.py` | Named in rebar-mcp's server docstring for standalone use: the rebar checkout supplying core_py. The spawned server gets this checkout on PYTHONPATH automatically. |
 | `REBAR_HOOKS` | `-` | `tool_system/rebartools/tool_ctl.py` | 'module:factory' whose return value (one hook or a sequence) is installed on the serving ToolCtl. Unset = no hooks. A factory that fails to load refuses to boot. |
 | `REBAR_HTR_BIN` | `-` | `organ/htr_organ.py` | Path to the Rust rebar-htr binary; unset uses htr-rs/target/release/rebar-htr. |
+| `REBAR_HTR_MAX_LINES` | `16` | `organ/htr_organ.py` | Maximum low-confidence lines offered to one HTR line batch; default 16. |
 | `REBAR_HTR_MODEL_DIR` | `-` | `organ/htr_organ.py` | Directory holding the TrOCR-small handwritten ONNX export and tokenizer. |
+| `REBAR_HTR_PAGE_MAX_PIXELS` | `200000` | `organ/visual_ocr.py` | Largest page area (pixels) that may enter full-page HTR; default 200000. |
+| `REBAR_HTR_PAGE_TIMEOUT_S` | `30.0` | `organ/htr_organ.py` | Seconds allowed for one full-page HTR pass; default 30.0. |
 | `REBAR_IMAGE_LABELS` | `-` | `organ/image_organ.py` | Label registry JSON the image organ maps predictions to (default organ/image_labels.json). |
 | `REBAR_IMAGE_MIN_CONF` | `-` | `organ/image_organ.py` | Top-1 probability floor for an image-organ candidate (default 0.15). |
 | `REBAR_IMAGE_MIN_MARGIN` | `-` | `organ/image_organ.py` | Top-1 minus top-2 probability floor for an image-organ candidate (default 0.03). |
@@ -244,7 +248,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_TRACE` | `-` | `tool_system/api_mcp_turn.py` | 1 writes one stderr line per harness tool array offered, with the permitted subset, for debugging the MCP turn. |
 | `REBAR_MCP_TRACE_PATH` | `-` | `tool_system/mcp_trace_writer.py` | File the MCP trace writer appends one line per call to. Unset writes no trace, which is the serving default: the file is for diagnosing a client, not for reading in production. |
 | `REBAR_MEMORY_LEGACY_OWNER` | `-` | `tool_system/memory_ownership.py` | Workspace that owns memory rows written before ownership tags existed; it is an explicit claim, and unset lets REBAR_MULTI_TENANT decide. |
-| `REBAR_METHOD_SELECT` | `-` | `tool_system/bfcl_mt_agent.py` | 1 enables the supervised method-selector hook in the multi-turn agent; unset uses the head registry (on when shipped weights exist). In current runs it is a candidate generator, not the final method choice. |
+| `REBAR_METHOD_SELECT` | `0` | `tool_system/bfcl_mt_agent.py` | 1 enables the supervised method-selector hook in the multi-turn agent; unset uses the head registry (on when shipped weights exist). In current runs it is a candidate generator, not the final method choice. |
 | `REBAR_METHOD_SELECT_WEIGHTS` | `-` | `organ/method_select.py` | Path to the method-selector .npz weights; unset prefers models/method_select/method_select.npz, then organ/method_select.npz beside the module (missing weights fall back to defaults). |
 | `REBAR_METRICS_MAX_SERIES` | `2000` | `tool_system/rebar_ops.py` | Distinct label sets one metric may hold before new ones fold into an overflow series. |
 | `REBAR_MMLU_DATA` | `/data/agent-work/tmp/datasets/mmlu/all/test-00000-of-00001.parquet` | `tool_system/mmlu_run.py` | Path to the MMLU test parquet or JSONL read by mmlu_run.py. |
@@ -252,9 +256,9 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MODERNBERT_4HEAD_CKPT` | `-` | `organ/pointer_copy_runtime.py` | Path to the four-head ModernBERT checkpoint used by the encoder and vision fallback paths. |
 | `REBAR_MODERNBERT_CACHE` | `str(root / ".cache" / "modernbert-base")` | `model/function_planner.py` | Directory holding the cached ModernBERT tokenizer and config. |
 | `REBAR_MODERNBERT_CKPT` | `str(root / "models" / "modernbert_4head" / "modernbert_4head.pt")` | `model/function_planner.py` | Encoder checkpoint for the FunctionPlanner's ModernBERT encoder; unset uses models/modernbert_4head/modernbert_4head.pt. |
-| `REBAR_MT_PLANNER` | `-` | `organ/mt_plan.py` | 1 enables the multi-turn MTPlanner organ; unset uses the head registry (on when its shipped checkpoint exists). |
-| `REBAR_MT_PLANNER_CKPT` | `str(ROOT / "models" / "mt_planner" / "mt_planner.pt")` | `organ/mt_plan.py` | Checkpoint file for the MTPlanner; unset uses models/mt_planner/mt_planner.pt, and the organ reports unavailable when the file is missing. |
-| `REBAR_MT_SELECTOR_WEIGHTS` | `-` | `organ/mt_plan.py` | Path to the MTPlanner method-selector weights; unset prefers models/mt_planner/method_select.npz, then organ/method_select.npz. |
+| `REBAR_MT_PLANNER` | `0` | `organ/mt_plan.py` | 1 enables the multi-turn MTPlanner organ; unset uses the head registry (on when its shipped checkpoint exists). |
+| `REBAR_MT_PLANNER_CKPT` | `os.path.join(_HERE, "models", "mt_planner", "mt_planner.pt")` | `organ/mt_plan.py` | Checkpoint file for the MTPlanner; unset uses models/mt_planner/mt_planner.pt, and the organ reports unavailable when the file is missing. |
+| `REBAR_MT_SELECTOR_WEIGHTS` | `_default_selector()` | `organ/mt_plan.py` | Path to the MTPlanner method-selector weights; unset prefers models/mt_planner/method_select.npz, then organ/method_select.npz. |
 | `REBAR_MULTIHOP` | `-` | `organ/consumer/consumer_text.py` | `1` enables conservative multi-hop retrieval repair in ranked_spans; unset leaves the original retrieval line unchanged. |
 | `REBAR_MULTIHOP_COVERAGE_FLOOR` | `-` | `organ/consumer/multihop.py` | Coverage below which `auto` mode may attempt decomposition. |
 | `REBAR_MULTIHOP_EXTRA_BUDGET` | `-` | `organ/consumer/multihop.py` | Bytes multi-hop repair may append beyond the production package; clamped to 0..6144 (6 KiB). |
@@ -272,6 +276,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_OCR_CACHE` | `1` | `organ/visual_ocr.py` | 0/false/off/no disables the on-disk OCR result cache; default 1 caches. |
 | `REBAR_OCR_CACHE_DIR` | `-` | `organ/visual_ocr.py` | Directory for the OCR cache; unset uses ~/.cache/rebar/ocr. |
 | `REBAR_OCR_HTR` | `-` | `organ/visual_ocr.py` | auto (default) runs the HTR head only on pages Tesseract could not read; 1 also replaces low-confidence lines; 0 disables the handwritten head. |
+| `REBAR_OCR_LEXICON` | `-` | `organ/visual_ocr.py` | Path to the OCR confidence-gated post-correction lexicon; unset uses organ/ocr_lexicon.txt. |
 | `REBAR_OCR_MULTIPASS_PSM` | `-` | `organ/visual_ocr.py` | Optional second Tesseract page-segmentation mode to merge in besides the primary pass; only 4, 6, 11 or 12 are accepted, unset disables. |
 | `REBAR_OCR_TIMEOUT_S` | `15.0` | `organ/visual_core.py` | Seconds allowed for one Tesseract OCR call (default 15). |
 | `REBAR_OIDC_ALLOWED_DOMAINS` | `-` | `tool_system/identity.py` | Comma-separated email domains an OIDC login may come from; unset allows any address the provider verified. |
@@ -492,4 +497,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-483 variables.
+488 variables.

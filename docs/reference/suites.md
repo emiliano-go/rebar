@@ -101,6 +101,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/declared_dimension_test.py` | changed since it was recorded: DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
 | `tool_system/decline_vocab_test.py` | changed since it was recorded (core_py/paths.py, core_py/shared.py): DECLINE-VOCAB-OK | Bare decline vocabulary accepts explicit refusal words. |
 | `tool_system/diagram_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
+| `tool_system/dialogue_recall_test.py` | not recorded | Unit battery for the dialogue-recall organelle (organ/consumer/dialogue_recall). |
 | `tool_system/doc_context_test.py` | not recorded | Document-context pipeline: formats, exact reach, budget, provenance, fallback. |
 | `tool_system/docplumb_test.py` | not recorded | Source-span plumbing: retrieved hits keep their exact provenance. |
 | `tool_system/docs_layer_test.py` | not recorded | Pinning suite: explain-own-code defect (16/12/2026). |
@@ -196,6 +197,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_imprint_test.py` | changed since it was recorded: MEMORY-IMPRINT-DONE | Memory imprint: what a conversation or document leaves behind, and what it must not. |
 | `tool_system/memory_ownership_test.py` | not recorded | Ownership policy for mirrored memories, and the legacy rows it decides. |
 | `tool_system/memory_paraphrase_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
+| `tool_system/memory_reader_fallback_test.py` | not recorded | Memory reader: grounded paraphrases survive, and type words do not block. |
 | `tool_system/memory_recall_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
 | `tool_system/memory_stem_rs_test.py` | not recorded | Equivalence gate for the batched memory stems (organ-rs `rb_mem_stem_sets_many`). |
 | `tool_system/memory_surface_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
@@ -252,7 +254,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/provenance_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROVENANCE-OK | Opt-in Provenance tags on ToolCtl results. |
 | `tool_system/ptr_memory_test.py` | not recorded | Unit tests for the external pointer-copy memory (no model, no data). |
 | `tool_system/qa_aggregate_test.py` | QA-AGGREGATE-OK (0 failed) | Cross-session aggregation: each case names the general mechanism it pins. |
-| `tool_system/qa_bench_test.py` | changed since it was recorded (tool_system/longmemeval_run.py, tool_system/qa_bench.py): QA-BENCH-TEST-DONE 55 pass, 0 fail | qa_bench gates: scoring math, protocol rules, isolation, determinism. |
+| `tool_system/qa_bench_test.py` | changed since it was recorded: QA-BENCH-TEST-DONE 55 pass, 0 fail | qa_bench gates: scoring math, protocol rules, isolation, determinism. |
 | `tool_system/qa_memory_test.py` | changed since it was recorded: QA-MEMORY-OK | Personal-memory reader: grounded spans, dated reasoning, abstention. |
 | `tool_system/qa_route_test.py` | changed since it was recorded (organ/consumer/consumer_text.py): QA-ROUTE-OK | Grounded-QA routing and the prose reader's coverage support gate. |
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
@@ -420,7 +422,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-405 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 170 never recorded, 60 recorded by the sibling package.
+407 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 172 never recorded, 60 recorded by the sibling package.
 
 3 of the 16 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
