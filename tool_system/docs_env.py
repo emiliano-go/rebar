@@ -337,12 +337,13 @@ ENV_MEANING = {
                             "turn's context packages, `all` runs every part. "
                             "Unset or `off` reproduces the old line exactly.",
     "REBAR_ANSWER_ARB": "Answer-selection modes after the consumer answer: "
-                        "`off` (default), `shadow` (record the ledger, "
-                        "aggregate, typed-plan and state candidates in the "
-                        "coverage trace without changing the answer) or `on` "
-                        "(apply the conservative selection: a state stated "
-                        "later than the answer's evidence, or a typed plan "
-                        "over a weak answer, may replace it).",
+                        "`off`, `shadow` (record the ledger, aggregate, "
+                        "typed-plan and state candidates in the coverage "
+                        "trace without changing the answer) or `on` (default: "
+                        "apply the conservative selection: a state stated "
+                        "later than the answer's evidence or a typed plan "
+                        "over a weak answer may replace it, and a primary "
+                        "whose shape cannot answer the asked kind is refused).",
     "REBAR_QA_GATE": "No-answer calibration for the extractive QA view: "
                      "`off` keeps every arbitrated span, `shadow` records the "
                      "confidence without acting, `balanced` (P-none ~95), "
