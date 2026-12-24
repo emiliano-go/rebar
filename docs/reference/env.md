@@ -369,6 +369,9 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SEARCH_TIMEOUT` | `8` | `tool_system/search_backend.py` | Seconds allowed for one search backend request (default 8). |
 | `REBAR_SEARCH_TIME_RANGE` | `-` | `tool_system/search_backend.py` | Recency window forced for every web query: `day`, `month` or `year`; an empty value disables the inference from wording like "latest". |
 | `REBAR_SEARCH_URLS` | `-` | `tool_system/search_backend.py` | Comma-separated SearXNG-compatible search backends tried in order; unset uses FreeSearch then SearXNG. |
+| `REBAR_SEARCH_PROVIDERS` | `-` | `tool_system/search_backend.py` | Comma-separated provider names tried in order (`searxng`, `freesearch`, `brave`, `tavily`, `url:<base>`, or a registered provider); when set, replaces the URL chain. |
+| `REBAR_BRAVE_API_KEY` | `-` | `tool_system/search_backend.py` | Brave Search API key for the `brave` provider. |
+| `REBAR_TAVILY_API_KEY` | `-` | `tool_system/search_backend.py` | Tavily API key for the `tavily` provider. |
 | `REBAR_SEARX_LANG` | `en` | `tool_system/search_backend.py` | Language forwarded to the search backend; unset lets the engine decide. |
 | `REBAR_SEARX_URL` | `-` | `tool_system/search_backend.py` | Legacy single SearXNG base; when set it is the first backend in the search chain. |
 | `REBAR_SEMANTIC_AUTOROUTE` | `-` | `rebar_mcp_server/engine_tool_ctl.py` | 1 allows the gated background retrain of the semantic-router head after registry changes; off by default. A failed gate keeps the existing artifact byte-identical. |
