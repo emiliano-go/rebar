@@ -73,6 +73,23 @@ check everything that stops a start
 
 `--help` displays command help.
 
+## `rebar image`
+
+read an attached image into a canonical command
+
+| Argument or option | Type | Default | Description |
+|---|---|---|---|
+| `image` | `str` | None | image file to read |
+| `--text` | `str` | "" | source text the verifier may copy slot values from |
+| `--labels` | `str` | None | label registry JSON |
+| `--topk` | `int` | None | - |
+| `--min-conf` | `float` | None | - |
+| `--min-margin` | `float` | None | - |
+| `--json` | `flag` | False | print the full result |
+| `--require` | `flag` | False | exit 1 when the organ does not return a command |
+
+`--help` displays command help.
+
 ## `rebar metrics`
 
 counts of what has been learned
