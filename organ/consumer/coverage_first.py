@@ -21,14 +21,17 @@ This module keeps the coverage instead of the single winner:
                   answer came from first, then one span per retrieved
                   session in rank order, deduped and bounded.  It adds no
                   text retrieval did not return and reads no answer.
+``merge_spans``   union this turn's retrieval packages so a later search
+                  cannot erase sessions an earlier one found.
 
-Both are switches (``REBAR_COVERAGE_FIRST``): ``off`` reproduces the old
-line exactly, ``order`` and ``evidence`` run one part, ``all`` runs both.
-The default is ``off`` until a paired measurement says otherwise.
+Each part is a switch (``REBAR_COVERAGE_FIRST``): ``off`` reproduces the
+old line exactly, ``order``, ``evidence`` and ``merge`` run one part, and
+``all`` runs every part.
 """
 import os
 
 MODES = ("off", "order", "evidence", "merge", "all")
+DEFAULT_MODE = "all"
 MAX_SESSIONS = 12
 MAX_BYTES = 24000
 MAX_PER_SESSION = 2
@@ -36,7 +39,8 @@ MAX_HISTORY = 8
 
 
 def mode():
-    raw = str(os.environ.get("REBAR_COVERAGE_FIRST") or "off").strip().lower()
+    raw = str(os.environ.get("REBAR_COVERAGE_FIRST", DEFAULT_MODE)
+              or "off").strip().lower()
     return raw if raw in MODES else "off"
 
 
@@ -57,7 +61,10 @@ def remember_package(ctx, pkg):
     """
     if not isinstance(ctx, dict) or not isinstance(pkg, dict):
         return
-    hist = ctx.setdefault("_pkg_history", [])
+    hist = ctx.get("_pkg_history")
+    if not isinstance(hist, list):
+        hist = []
+        ctx["_pkg_history"] = hist
     hist.append(pkg)
     del hist[:-MAX_HISTORY]
 
@@ -90,8 +97,8 @@ def merge_spans(spans, ctx, per_session=MAX_PER_SESSION,
             have[str(s[1])] = have.get(str(s[1]), 0) + 1
         except (TypeError, IndexError):
             continue
-    sessions = []
     used = sum(len(str(s[0])) for s in out)
+    added_sessions = []
     seen = set()
     for pkg in reversed(hist):
         for ev in pkg.get("evidence") or []:
@@ -103,11 +110,10 @@ def merge_spans(spans, ctx, per_session=MAX_PER_SESSION,
                 continue
             seen.add(key)
             name = str(filemap.get(did, did))
-            if name not in sessions:
-                sessions.append(name)
             if have.get(name, 0) >= int(per_session):
                 continue
-            if len(sessions) > int(max_sessions):
+            if (name not in added_sessions
+                    and len(added_sessions) >= int(max_sessions)):
                 continue
             text = ev.get("excerpt") or ""
             cost = len(text)
@@ -126,6 +132,8 @@ def merge_spans(spans, ctx, per_session=MAX_PER_SESSION,
                 from span_hit import SpanHit
             out.append(SpanHit(header + "\n" + text, name, hit))
             have[name] = have.get(name, 0) + 1
+            if name not in added_sessions:
+                added_sessions.append(name)
             used += cost
     return out
 
@@ -147,6 +155,39 @@ def order_turns(turns):
     out = []
     depth = 0
     while len(out) < len(turns or []):
+        for key in order:
+            if depth < len(groups[key]):
+                out.append(groups[key][depth])
+        depth += 1
+    return out
+
+
+def order_candidates(scored):
+    """Round-robin scored candidates by session, best candidate first.
+
+    The reader scores every sentence of every retrieved turn and reads only
+    the top ``limit``.  A session with several high-scoring sentences can
+    therefore fill the window before another retrieved session's best
+    sentence is considered, even when the turns were interleaved.  This
+    keeps each session's score order but offers every session's best
+    candidate before any session's second one.
+
+    The items are ``(score, window, turn)`` triples; anything shorter or
+    without a turn file is its own group.  The output is a permutation.
+    """
+    groups, order = {}, []
+    for i, item in enumerate(scored or []):
+        turn = item[2] if isinstance(item, (tuple, list)) and len(item) > 2 \
+            else None
+        key = str((turn or {}).get("file") or "?%d" % i) \
+            if isinstance(turn, dict) else "?%d" % i
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(item)
+    out = []
+    depth = 0
+    while len(out) < len(scored or []):
         for key in order:
             if depth < len(groups[key]):
                 out.append(groups[key][depth])

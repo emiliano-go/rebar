@@ -753,6 +753,15 @@ def _answer_from_turns(q, turns, terms, ctx=None, whole=None):
         return ("abstain", "subject not in archive: %s"
                 % ", ".join(sorted(set(terms) - _vocab)), None)
     scored, target = _ranked_sentences(turns, q, qtype, terms)
+    try:
+        from . import coverage_first as _cf
+    except ImportError:
+        import coverage_first as _cf
+    if _cf.enabled("order"):
+        # Every session's best sentence gets into the candidate window
+        # before any session's second one; the score order inside each
+        # session is kept.
+        scored = _cf.order_candidates(scored)
     if target:
         # the preferred speaker's evidence is the archive's point of view;
         # fall back to the mixed list only when it has too little to read
