@@ -239,8 +239,27 @@ def norm(s):
     """SQuAD-style normalization: case, articles, punctuation, whitespace."""
     s = str(s).lower()
     s = re.sub(r"\b(a|an|the)\b", " ", s)
+    # A quantity is the same quantity written with digits or words ("Two
+    # weeks" == "2 weeks").  Duration and count golds use both forms; folding
+    # the words here keeps the judge about the value, not its typography.
+    s = re.sub(r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)"
+               r"[-\s](one|two|three|four|five|six|seven|eight|nine)\b",
+               lambda m: str(_NUMBER_WORDS[m.group(1)] + _NUMBER_WORDS[m.group(2)]),
+               s)
+    s = re.sub(r"\b(" + "|".join(_NUMBER_WORDS) + r")\b",
+               lambda m: str(_NUMBER_WORDS[m.group(1)]), s)
     s = re.sub(r"[^a-z0-9 ]", " ", s)
     return re.sub(r"\s+", " ", s).strip()
+
+
+_NUMBER_WORDS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+    "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+    "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+    "seventy": 70, "eighty": 80, "ninety": 90,
+}
 
 
 def em_f1(pred, golds):

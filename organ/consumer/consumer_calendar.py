@@ -324,7 +324,20 @@ def mentions(text, ref, prefer_past=True):
                          r"(week|month|year)\b", text, re.I):
         mod, unit = m.group(1).lower(), m.group(2).lower()
         lo, hi = _period(ref, unit, mod)
-        _emit(found, m.start(), m.end(), lo, "range", "period", m.group(0),
+        # ``date`` is the point an event named by the phrase happened on,
+        # while ``lo``/``hi`` stay the whole calendar period for window
+        # filters.  "last week" said on a Wednesday is about a week ago, not
+        # the previous Monday (which is nine days back): using the period
+        # start as the event day made every span to it two days short.
+        if mod == "last":
+            point = {"week": add_days(ref, -7), "month": add_months(ref, -1),
+                     "year": (ref[0] - 1, ref[1], ref[2])}[unit]
+        elif mod in ("next", "coming"):
+            point = {"week": add_days(ref, 7), "month": add_months(ref, 1),
+                     "year": (ref[0] + 1, ref[1], ref[2])}[unit]
+        else:
+            point = ref
+        _emit(found, m.start(), m.end(), point, "range", "period", m.group(0),
               lo=lo, hi=hi)
 
     for m in re.finditer(r"\b(?:the\s+)?past\s+(" + _NUM_RX + r")\s+"
@@ -335,10 +348,28 @@ def mentions(text, ref, prefer_past=True):
               lo=start, hi=ref)
 
     # fixed-date holidays and the Easter-derived ones
-    for m in re.finditer(r"\b(valentine'?s? day|christmas(?: eve)?|"
-                         r"new year'?s?(?: eve| day)?|halloween|"
-                         r"thanksgiving|easter|ash wednesday|good friday|"
-                         r"mother'?s day|father'?s day)\b", text, re.I):
+    holidays = (r"valentine'?s? day|christmas(?: eve)?|"
+                r"new year'?s?(?: eve| day)?|halloween|"
+                r"thanksgiving|easter|ash wednesday|good friday|"
+                r"mother'?s day|father'?s day|black friday|cyber monday")
+    # "a week before Black Friday" names one day relative to a holiday.
+    # Emitting the longer span lets the overlap rule prefer it over the bare
+    # holiday mention, so the event date is the offset day, not the holiday.
+    for m in re.finditer(r"\b(" + _NUM_RX + r")\s+(day|week|month|year)s?\s+"
+                         r"(before|after)\s+(" + holidays + r")\b",
+                         text, re.I):
+        n, unit = _num(m.group(1)), m.group(2).lower()
+        if n is None:
+            continue
+        anchor = _holiday(m.group(4), ref)
+        if not anchor:
+            continue
+        sign = -1 if m.group(3).lower() == "before" else 1
+        d = _offset(anchor, n, unit, sign=sign)
+        _emit(found, m.start(), m.end(), d, "day", "relative-holiday",
+              m.group(0))
+
+    for m in re.finditer(r"\b(" + holidays + r")\b", text, re.I):
         d = _holiday(m.group(1), ref)
         if d:
             _emit(found, m.start(), m.end(), d, "day", "holiday", m.group(0))
@@ -481,6 +512,13 @@ def _holiday(name, ref):
         thursdays = [nov + datetime.timedelta(days=i)
                      for i in range(30) if (nov + datetime.timedelta(days=i)).weekday() == 3]
         return _t(thursdays[3])
+    if n.startswith("black friday") or n.startswith("cyber monday"):
+        nov = _mk(y, 11, 1)
+        thursdays = [nov + datetime.timedelta(days=i)
+                     for i in range(30)
+                     if (nov + datetime.timedelta(days=i)).weekday() == 3]
+        return _t(thursdays[3] + datetime.timedelta(
+            days=1 if n.startswith("black") else 4))
     if n in ("easter", "good friday", "ash wednesday"):
         e = _mk(*_easter(y))
         if n == "easter":
