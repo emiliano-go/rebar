@@ -74,9 +74,10 @@ process.
 
 ## Measured results
 
-CER is character error rate on the full reference text; line recall is the
-fraction of gold lines with a matching detected box (vertical and horizontal
-overlap >= 0.5).
+CER is character error rate on the full reference text. FUNSD line recall is
+the fraction of gold lines with a matching detected box (vertical and
+horizontal overlap >= 0.5). OCRBench and DocVQA OCR line recall is the
+normalized gold answer occurring in the OCR text.
 
 | Set | Metric | Tesseract | HTR |
 |---|---|---|---|
@@ -85,11 +86,16 @@ overlap >= 0.5).
 | FUNSD pages (5, 160 gold lines) | line recall | 29.4% | **75.0%** |
 | FUNSD pages (5) | line precision | 71.2% | 68.6% |
 | FUNSD pages (5) | matched mean IoU | 0.27 | **0.47** |
+| OCRBench full 1,000 | answer exact | 8.6% | **12.7%** |
+| OCRBench full 1,000 | OCR line recall | 25.6% | **30.9%** |
+| OCRBench full 1,000 | abstain rate | 40.2% | **23.2%** |
 | OCRBench IAM subset (50) | answer exact | 4.0% | **50.0%** |
 | OCRBench IAM subset (50) | OCR line recall | 4.0% | **54.0%** |
 | OCRBench IAM subset (50) | abstain rate | 60.0% | **6.0%** |
 | OCRBench FUNSD/SROIE/docVQA (150) | answer exact | 12.0% | 12.0% |
 | OCRBench FUNSD/SROIE/docVQA (150) | OCR line recall | 57.3% | 59.3% |
+| DocVQA val shard 0 (892) | ANLS | 15.4% | **15.5%** |
+| DocVQA handwritten (32) | ANLS | 0.0% | **2.0%** |
 | SROIE fields (67) | mean field exact | 31.7% | 29.1% |
 
 On FUNSD line crops the HTR CER is worse than Tesseract because the crops mix
@@ -99,7 +105,8 @@ better than Tesseract's, which is why the page-level path uses the Rust
 detector.
 
 The head is opt-in (`REBAR_OCR_HTR=1`): it is a large handwriting win and a
-wash (at several seconds per page) on forms, receipts and document VQA.
+wash on forms, receipts and overall document VQA, while adding seconds per item
+(full OCRBench mean 15.0 s/item under 16-way sharded evaluation).
 
 ## Boundary
 

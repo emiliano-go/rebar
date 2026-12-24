@@ -61,7 +61,26 @@ OCRBench subsets (filter by dataset before running):
 REBAR_OCR_HTR=1 python3 htr-rs/eval/ocrbench_subset.py out.json IAM,FUNSD,SROIE,docVQA 50
 ```
 
+Full OCRBench, DocVQA (overall and handwritten) and SROIE with resume and
+optional sharding:
+
+```bash
+# HTR off is the baseline; HTR_MODE=on enables the handwritten head.
+HTR_MODE=off python3 htr-rs/eval/document_eval.py --task ocrbench --out ocrbench_base.jsonl
+HTR_MODE=on  python3 htr-rs/eval/document_eval.py --task ocrbench --out ocrbench_htr.jsonl
+HTR_MODE=off python3 htr-rs/eval/document_eval.py --task docvqa  --out docvqa_base.jsonl
+HTR_MODE=on  python3 htr-rs/eval/document_eval.py --task docvqa  --out docvqa_htr.jsonl
+HTR_MODE=off python3 htr-rs/eval/document_eval.py --task sroie --limit 67 --out sroie_base.jsonl
+HTR_MODE=on  python3 htr-rs/eval/document_eval.py --task sroie --limit 67 --out sroie_htr.jsonl
+# Add --shard k/n to split items across processes; rerun to resume.
+```
+
+DocVQA's handwritten slice is the 32 items whose `question_types` contain
+`handwritten` in validation shard 0.
+
 ## Results
+
+Machine-readable summary: `htr-rs/eval/results.json`.
 
 ### Handwriting recognition (IAM test lines, 300)
 
@@ -90,8 +109,9 @@ handwritten head on top of it.
 
 | Slice | Metric | Baseline | + HTR |
 |---|---|---|---|
-| Full 1,000 | answer exact | 0.086 | running |
-| Full 1,000 | OCR line recall | 0.256 | running |
+| Full 1,000 | answer exact | 0.086 | **0.127** |
+| Full 1,000 | OCR line recall | 0.256 | **0.309** |
+| Full 1,000 | abstain rate | 0.402 | **0.232** |
 | IAM 50 | answer exact | 0.040 | **0.500** |
 | IAM 50 | OCR line recall | 0.040 | **0.540** |
 | IAM 50 | abstain rate | 0.600 | **0.060** |
@@ -99,11 +119,12 @@ handwritten head on top of it.
 | FUNSD/SROIE/docVQA 150 | OCR line recall | 0.573 | 0.593 |
 | FUNSD/SROIE/docVQA 150 | abstain rate | 0.187 | 0.167 |
 
-The HTR head is a handwriting win, not a general OCR win. On forms, receipts
-and document VQA the Tesseract organ already reads the printed text and the
-HTR replacement neither raises exact answers nor lowers them, while adding
-seconds per page. It is therefore an opt-in head (`REBAR_OCR_HTR=1`), not a
-default.
+The full-set gain is concentrated in handwriting and artistic text (IAM
+0.040 -> 0.500 exact, WordArt 0.060 -> 0.200); the FUNSD/SROIE/docVQA answer
+exact scores are flat. On forms, receipts and document VQA the Tesseract organ
+already reads the printed text, while HTR adds seconds per item (full OCRBench
+mean 15.0 s under 16-way sharded evaluation). It is therefore an opt-in head
+(`REBAR_OCR_HTR=1`), not a default.
 
 ### SROIE receipts, 67 (field exact match)
 
@@ -116,15 +137,37 @@ default.
 | mean | **0.3171** | 0.2911 |
 | all four exact | 0.0149 | 0.0149 |
 
+### DocVQA validation shard 0 (892 questions; 32 handwritten)
+
+ANLS uses the existing benchmark's normalized edit-distance score. OCR line
+recall is the same proxy as OCRBench: the normalized gold answer occurs in the
+OCR text.
+
+| Slice | Metric | Baseline | + HTR |
+|---|---|---|---|
+| Overall 892 | ANLS | 0.1536 | **0.1545** |
+| Overall 892 | OCR line recall | 0.7175 | 0.7141 |
+| Overall 892 | abstain rate | 0.1357 | **0.1312** |
+| Handwritten 32 | ANLS | 0.0000 | **0.0197** |
+| Handwritten 32 | OCR line recall | 0.0312 | **0.0938** |
+| Handwritten 32 | abstain rate | 0.4062 | **0.2500** |
+
+The overall change is small because 32 of 892 questions are handwritten; on
+that slice the HTR head roughly triples OCR line recall and cuts abstention.
+
 ### Latency
 
 | Path | p50 | Mean |
 |---|---|---|
-| Tesseract only (OCRBench 1,000) | 4.4 ms | 18.2 ms |
+| Tesseract only (OCRBench 1,000, sequential) | 2.8 ms | 11.3 ms |
+| Tesseract only (DocVQA 892, sequential) | 38.0 ms | 50.2 ms |
 | HTR line batch (IAM, per line) | ~1.4 s | ~1.4 s |
-| HTR page mode (per page, model load included) | ~1.8 s | ~2.0 s |
-| OCRBench FUNSD/SROIE/docVQA with HTR | 5.9 s | 8.3 s |
-| SROIE receipts with HTR | 11.5 s | 13.7 s |
+| HTR full OCRBench 1,000 (16 shards) | 5.0 s | 15.0 s |
+| HTR DocVQA 892 (4 shards) | 2.35 s | 4.90 s |
+| HTR SROIE 67 (4 shards) | 11.5 s | 13.5 s |
 
 Model load and tract optimization dominate short inputs; the ONNX graphs are
-loaded once per process, so batch mode amortizes them across lines.
+loaded once per process, so batch mode amortizes them across lines. HTR rows
+were measured inside sharded benchmark runs and include shard contention;
+single-process latency is lower. Dense mixed OCRBench pages can hold dozens of
+detected lines, so page mode is several seconds even without contention.
