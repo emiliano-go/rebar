@@ -305,10 +305,19 @@ def enhance_ocr_with_htr(
     if not htr_available() or not _has_pil():
         return base
 
-    need_page = force_page or (
-        base.word_count < PAGE_MODE_WORD_FLOOR
-        or base.mean_confidence < PAGE_MODE_CONF_FLOOR
-    )
+    if line_mode:
+        need_page = force_page or (
+            base.word_count < PAGE_MODE_WORD_FLOOR
+            or base.mean_confidence < PAGE_MODE_CONF_FLOOR
+        )
+    else:
+        # Conservative default: a page with a few confident Tesseract words is
+        # already readable text, not an empty handwritten scan. Page mode on
+        # such pages cost ~40 s each and changed no DocVQA answers.
+        need_page = force_page or (
+            base.word_count == 0
+            or base.mean_confidence < PAGE_MODE_CONF_FLOOR
+        )
     if need_page:
         page = recognize_page(image)
         if page and page.get("lines"):
