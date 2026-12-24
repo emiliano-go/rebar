@@ -501,6 +501,9 @@ class RouteMixin:
                 failed = answer("query") if callable(answer) else None
                 if failed is not None:
                     return failed
+            if self._docs_note and str(self._docs_note).startswith("not_answerable_from_archive"):
+                return {"status": "abstain", "reason": "not_answerable_from_archive",
+                        "detail": "documents say: %s" % self._docs_note}
             r = {"status": "abstain", "reason": "no_tool"}
             if self._docs_note:
                 r["detail"] = "documents say: %s" % self._docs_note

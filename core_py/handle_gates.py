@@ -141,6 +141,52 @@ def _docs_yields_to_record(controller, text, answer):
                           r"\bwhat\b.*\bdo\s+i\s+have\b|"
                           r"\bhow\s+much\s+did\s+i\s+spend\b", low, re.I))
 
+def _docs_first_open_answer(controller, text):
+    """Try the loaded source-document archive before any web lookup.
+
+    This is the ordinary docs pipeline (`_docs_answer`, which runs the
+    consumer QA/retrieval path and the archive's own citation/evidence
+    checks).  Returns the grounded docs response, or None when the archive
+    is unavailable, loading fails, or the docs path has no grounded answer
+    (including its explicit `not_answerable_from_archive` verdicts).
+    """
+    docs = getattr(controller, "docs", None)
+    if docs is None:
+        try:
+            manifest = controller._docs_manifest_path()
+            if not os.path.exists(manifest):
+                return None
+            controller._docs_reload()
+            docs = getattr(controller, "docs", None)
+        except Exception:
+            return None
+    if not isinstance(docs, dict):
+        return None
+    fn = getattr(controller, "_docs_answer", None)
+    if not callable(fn):
+        return None
+    try:
+        ans = fn(text)
+    except Exception:
+        return None
+    if not isinstance(ans, dict):
+        return None
+    if ans.get("status") not in ("done", "conflict"):
+        return None
+    if not str(ans.get("value") or "").strip():
+        return None
+    if not (ans.get("source") or ans.get("source_text") or ans.get("evidence")):
+        return None
+    if not _docs_answer_relevant(text, ans):
+        return None
+    try:
+        if _docs_yields_to_record(controller, text, ans):
+            return None
+    except Exception:
+        return None
+    return ans
+
+
 _PICK_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
                   "fifth": 5}
 
@@ -750,7 +796,188 @@ class HandleGatesMixin:
             text = _rt
             low = text.lower().strip()
         return text, low, _raw
+    def _structured_open_answer(self, text):
+        """Answer an out-of-archive question after trying the source docs.
+
+        Ordering contract: the loaded source documents/archive are always
+        attempted first through the ordinary docs pipeline.  Only when that
+        path has no grounded docs answer (or the archive is unavailable or
+        fails to load) may this method ask the full-model web reader/
+        web-research paths (never a generation step).  The web path returns
+        the grounded extract with its source; subjective questions carry an
+        explicit uncertainty qualification.
+        """
+        # 1. Source documents first.  This runs before the web surface or
+        #    policy checks, so a docs-grounded answer never needs web access.
+        try:
+            _docs_ans = _docs_first_open_answer(self, text)
+            if _docs_ans is not None:
+                self._docs_note = None
+                return _docs_ans
+        except Exception:
+            pass
+        # 2. Only when source docs genuinely fail: bounded web fallback.
+        try:
+            from organ.consumer import open_qa as _oq
+        except Exception:
+            return None
+        try:
+            if self._surface("web").get("level") != "external":
+                return None
+        except Exception:
+            return None
+        try:
+            from core_py.shared import BUILTIN_SPECS
+            ok, _note = self.policy.allowed(self.user, {
+                "kind": "web", "tool": "web", "action": "query",
+                "mutation": False, "spec": BUILTIN_SPECS["web"]})
+            if not ok:
+                return None
+        except Exception:
+            pass
+        from organ.web_research import run_grounded_research
+        try:
+            from organ.consumer import open_answer as _oa
+        except Exception:
+            _oa = None
+
+        def research(qv):
+            try:
+                return run_grounded_research(qv, max_pages=3, timeout_s=6.0,
+                                             user=self.user)
+            except Exception:
+                return None
+
+        def call(mode, qv):
+            return research(qv) if mode == "research" else self._web_lookup(qv, resort=True)
+
+        # Bounded multi-turn: first planned subquery through both organs;
+        # if synthesis still has no usable claim, try the next subquery.
+        candidates = []
+        calls = 0
+        sync = None
+        plan = _oq.query_plan(text)
+        for idx_plan, (qv, mode) in enumerate(plan[:3]):
+            if idx_plan > 0 and candidates and sync is None:
+                # only widen when the earlier pass did not synthesize
+                pass
+            other = "research" if mode == "web" else "web"
+            for m in (mode, other):
+                if calls >= 2 + idx_plan * 2 or calls >= 4:
+                    break
+                calls += 1
+                res = call(m, qv)
+                if isinstance(res, dict) and res.get("status") == "done":
+                    c = dict(res)
+                    c["query_mode"] = m
+                    c["query"] = qv
+                    candidates.append(c)
+            if _oa is not None and candidates:
+                try:
+                    sync = _oa.synthesize(text, candidates)
+                except Exception:
+                    sync = None
+            if sync is not None:
+                break
+            if calls >= 4:
+                break
+        if sync is not None:
+            out = {"status": "done", "tool": sync.get("tool") or "research",
+                   "action": "query", "value": sync["value"],
+                   "source": sync.get("source"),
+                   "sources": sync.get("sources") or []}
+            if sync.get("qualified") or _oq.is_subjective(text):
+                out["qualified"] = True
+            self._docs_note = None
+            return out
+        # Concise last-resort extract when strict synthesis found no claim.
+        if _oa is not None and candidates:
+            try:
+                _fb = _oa.fallback_answer(text, candidates)
+            except Exception:
+                _fb = None
+            if _fb is not None:
+                out = {"status": "done", "tool": _fb.get("tool") or "web",
+                       "action": "query", "value": _fb["value"],
+                       "source": _fb.get("source"),
+                       "sources": _fb.get("sources") or []}
+                if _fb.get("qualified") or _oq.is_subjective(text):
+                    out["qualified"] = True
+                self._docs_note = None
+                return out
+        # Fallback to a raw usable organ extract (only if even the concise
+        # fallback cannot produce a claim).  This still cites its source.
+        for c in candidates:
+            val = str(c.get("value") or "")
+            srcs = c.get("sources")
+            if isinstance(srcs, list) and srcs:
+                src = str((srcs[0] or {}).get("url") or "") if isinstance(srcs[0], dict) else str(srcs[0])
+            else:
+                src = str(c.get("source") or "")
+            if not _oq.result_usable(text, val, src, srcs):
+                continue
+            out = {"status": "done", "tool": c.get("query_mode") or c.get("tool") or "web",
+                   "action": "query", "value": _oq.qualify(text, val),
+                   "source": src}
+            if srcs:
+                out["sources"] = srcs
+            if _oq.is_subjective(text):
+                out["qualified"] = True
+            self._docs_note = None
+            return out
+        return None
+
     def _handle_early(self, text, low):
+        # Structured QA owns a question over a book/chapter/verse archive
+        # once the archive is loaded: it either returns a typed, cited answer
+        # or an explicit out-of-archive refusal. This runs before the
+        # summarize, record-tool and generic definition lanes so those lanes
+        # cannot answer a different question with a nearby passage.
+        _docs = getattr(self, "docs", None)
+        if _docs is None:
+            try:
+                if os.path.exists(self._docs_manifest_path()):
+                    self._docs_reload()
+                    _docs = self.docs
+            except Exception:
+                _docs = None
+        if isinstance(_docs, dict):
+            _ctx = (_docs.get("ctx") or {})
+            if _ctx.get("_structured_qa_index") is None:
+                try:
+                    from organ.consumer import structured_qa as _sqa
+                    _sqa.answer("", _ctx)
+                except Exception:
+                    pass
+            if _ctx.get("_structured_qa_index"):
+                try:
+                    from organ.consumer import structured_qa as _sqa
+                    _sq = _sqa.answer(text, _ctx)
+                except Exception:
+                    _sq = None
+                if _sq is not None:
+                    if _sq[0] == "answer":
+                        _span = _sq[2] if len(_sq) > 2 else None
+                        _src = None
+                        try:
+                            if isinstance(_span, tuple) and len(_span) > 1:
+                                _src = self._docs_source(_span[0], _span[1])
+                            elif _span:
+                                _src = str(_span)
+                        except Exception:
+                            _src = None
+                        self._docs_note = None
+                        self._docs_last = text
+                        return {"status": "done", "tool": "docs",
+                                "action": "query", "value": _sq[1],
+                                "source": _src}
+                    if str(_sq[1]).startswith("not_answerable_from_archive"):
+                        _open = self._structured_open_answer(text)
+                        if _open is not None:
+                            return _open
+                        self._docs_note = _sq[1]
+                        return {"status": "abstain", "reason": "not_answerable_from_archive",
+                                "detail": "documents say: %s" % _sq[1]}
         # summarize: the universal extractive summarizer owns a turn that
         # names a source it can read (a paste, a file/folder, a URL, a diff,
         # the last bash output). It runs before the docs layer, whose
@@ -1023,7 +1250,16 @@ class HandleGatesMixin:
                 if dg is not None:
                     return dg
                 d = self._docs_answer(text)
-                if d is not None and _docs_answer_relevant(text, d) \
+                _structured_ok = False
+                if d is not None and not _docs_answer_relevant(text, d):
+                    try:
+                        from organ.consumer import structured_qa as _sqa
+                        _ctx = (self.docs or {}).get("ctx") or {}
+                        _sqa_res = _sqa.answer(text, _ctx)
+                        _structured_ok = bool(_sqa_res and _sqa_res[0] == "answer")
+                    except Exception:
+                        _structured_ok = False
+                if d is not None and (_docs_answer_relevant(text, d) or _structured_ok) \
                         and not _docs_yields_to_record(self, text, d):
                     return d
 

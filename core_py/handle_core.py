@@ -722,7 +722,53 @@ class HandleCoreMixin:
                 dwin = self._docwindow_cmd(text)
                 if dwin is not None:
                     return dwin
-                r = self._handle(text)
+                # Structured QA over a loaded book/chapter/verse archive runs
+                # on the ORIGINAL wording, before pronoun/referent rewrites
+                # can replace a subject with the previous turn's content
+                # ("the message of the cross" must not become the last verse).
+                r = None
+                _docs0 = getattr(self, "docs", None)
+                if _docs0 is None:
+                    try:
+                        if os.path.exists(self._docs_manifest_path()):
+                            self._docs_reload()
+                            _docs0 = self.docs
+                    except Exception:
+                        _docs0 = None
+                if isinstance(_docs0, dict):
+                    _ctx0 = (_docs0.get("ctx") or {})
+                    try:
+                        from organ.consumer import structured_qa as _sqa0
+                        _sq0 = _sqa0.answer(text, _ctx0)
+                    except Exception:
+                        _sq0 = None
+                    if _sq0 is not None:
+                        if _sq0[0] == "answer":
+                            _span0 = _sq0[2] if len(_sq0) > 2 else None
+                            _src0 = None
+                            try:
+                                if isinstance(_span0, tuple) and len(_span0) > 1:
+                                    _src0 = self._docs_source(_span0[0], _span0[1])
+                                elif _span0:
+                                    _src0 = str(_span0)
+                            except Exception:
+                                _src0 = None
+                            self._docs_note = None
+                            self._docs_last = text
+                            r = {"status": "done", "tool": "docs",
+                                 "action": "query", "value": _sq0[1],
+                                 "source": _src0}
+                        elif str(_sq0[1]).startswith("not_answerable_from_archive"):
+                            _open0 = self._structured_open_answer(text)
+                            if _open0 is not None:
+                                r = _open0
+                            else:
+                                self._docs_note = _sq0[1]
+                                r = {"status": "abstain",
+                                     "reason": "not_answerable_from_archive",
+                                     "detail": "documents say: %s" % _sq0[1]}
+                if r is None:
+                    r = self._handle(text)
                 r = self._intent_fallback(text, r)
                 rescued = self._definition_rescue(text, r)
                 if rescued is not None:
@@ -782,7 +828,8 @@ class HandleCoreMixin:
                         if isinstance(_cq_res, dict) and _cq_res.get("status") == "done":
                             self._last_tool = _cq_res.get("tool") or "cq_semantic"
                             return _cq_res
-                        if isinstance(_cq_res, dict) and _cq_res.get("reason") == "unresolved_referent":
+                        if isinstance(_cq_res, dict) and _cq_res.get("reason") in (
+                                "unresolved_referent", "not_answerable_from_archive"):
                             return _cq_res
                     except Exception:
                         pass

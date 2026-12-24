@@ -394,6 +394,8 @@ def answer(q, L, ctx, depth=False):
     abstention is kept otherwise, so a refusal still says why.
     """
     base = canonical_result(_answer(q, L, ctx, depth))
+    if isinstance(ctx, dict) and ctx.pop("_structured_qa_result", None) is not None:
+        return base
     base = _chain_override(q, ctx, base)
     # the rules answer, before any optional neural arm may change it: the
     # calibration gate below decides whether a change is kept
@@ -777,6 +779,8 @@ def _answer_impl(q, L, ctx, depth=False):
               span_doc=_ct.span_doc(r[2] if len(r) > 2 else None))
     if r[0] != "abstain":
         return r
+    if str(r[1]).startswith("not_answerable_from_archive"):
+        return r
     # PEV is a fill-in for an abstention, never a preemption of a rule answer:
     # the specialist (or the episodic reader on a conversation) has already
     # had its say above, and a plan that does not fully verify returns None.
@@ -897,6 +901,18 @@ def _answer_prose(q, L, ctx, depth=False):
     q = _fold(q)
     q = _IDENT_FOLD_RE.sub(r"\1\2", q)
     q = " ".join(TYPO_Q.get(w, w) for w in q.split())
+    # Structured QA over markdown scripture-style archives: a typed answer
+    # with a verified verse citation, or an explicit unanswerable abstention.
+    # Only fires when the archive really has book/chapter/verse structure.
+    try:
+        from . import structured_qa as _sqa
+    except ImportError:
+        import structured_qa as _sqa
+    _sq = _sqa.answer(q, ctx)
+    if _sq is not None:
+        if isinstance(ctx, dict):
+            ctx["_structured_qa_result"] = _sq
+        return _sq
     if _arith_only(q):
         return ("abstain",
                 "arithmetic is not something the archive can do; it needs a calculator tool",
