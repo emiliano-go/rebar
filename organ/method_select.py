@@ -394,12 +394,18 @@ class MethodSelector:
         """
         scored = sorted(self.scores(query, specs, prior=prior).items(),
                         key=lambda kv: (-kv[1], kv[0]))
-        if demote_auxiliary and not _mentions_observation(query):
-            primary, auxiliary = [], []
-            for name, score in scored:
-                (auxiliary if auxiliary_role(specs.get(name)) else primary
-                 ).append((name, score))
-            scored = primary + auxiliary
+        if demote_auxiliary and not _mentions_observation(query) \
+                and scored and auxiliary_role(specs.get(scored[0][0])):
+            # Only the top pick is demoted: the auxiliary method stays near
+            # the front (rank 2) so a shortlist still offers it when the
+            # planner needs an observation like displayCarStatus.
+            first_primary = next(
+                (i for i, (name, _score) in enumerate(scored)
+                 if not auxiliary_role(specs.get(name))), None)
+            if first_primary is not None:
+                primary = scored.pop(first_primary)
+                scored.insert(1 if first_primary else 0, primary)
+                scored.insert(0, scored.pop(1))
         if top_k is not None:
             scored = scored[: max(0, int(top_k))]
         return scored
