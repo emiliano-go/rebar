@@ -31,6 +31,9 @@ _META = re.compile(
     r"^\s*(?:the answer should be|give the short final answer|"
     r"answer the original question directly|return the short final answer)\b",
     re.I)
+_ECHO = re.compile(
+    r"^\s*(?:Question\b|Your search results for\b|"
+    r"the first planning and reasoning trace\b)", re.I | re.M)
 
 
 def split_context_prompt(text: str) -> Optional[Tuple[str, str]]:
@@ -60,12 +63,23 @@ def _clean_context(context: str) -> str:
     return "\n".join(lines).strip()
 
 
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+
+
 def answer_from_context(text: str) -> Optional[dict]:
     """An extractive answer when the turn supplies its own context."""
     split = split_context_prompt(text)
     if split is None:
         return None
     question, context = split
+    if _ECHO.search(context):
+        return None
+    qnorm, cnorm = _norm(question), _norm(context)
+    if qnorm and len(qnorm) >= 24 and qnorm in cnorm:
+        # The passage is a search-result wrapper that repeats the prompt,
+        # not a source answering it.
+        return None
     context = _clean_context(context)
     if not context:
         return None
@@ -78,6 +92,10 @@ def answer_from_context(text: str) -> Optional[dict]:
     except Exception:
         answer = None
     if not answer:
+        return None
+    if re.fullmatch(r"\d{4}", str(answer)) and str(answer) in question:
+        # A date copied from the question is a restatement, not an answer to
+        # a count/quantity question.
         return None
     return {
         "status": "done",

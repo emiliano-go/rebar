@@ -59,6 +59,22 @@ class ContextAnswerTest(unittest.TestCase):
     def test_no_context_returns_none(self):
         self.assertIsNone(answer_from_context("What is the capital of France?"))
 
+    def test_query_echo_context_is_not_evidence(self):
+        text = (
+            "Based on this information:\n"
+            "Question What is the capital of France?\n\n"
+            "Question: What is the capital of France?\n"
+            "Give the short final answer.")
+        self.assertIsNone(answer_from_context(text))
+
+    def test_question_year_is_not_restated_as_count(self):
+        text = (
+            "Based on this information:\n"
+            "A list of papers published in 2020.\n\n"
+            "Question: How many papers were published in 2020?\n"
+            "Give the short final answer.")
+        self.assertIsNone(answer_from_context(text))
+
 
 class SearchScaffoldFilterTest(unittest.TestCase):
     def test_serialized_qa_record_is_rejected(self):
@@ -70,6 +86,13 @@ class SearchScaffoldFilterTest(unittest.TestCase):
         self.assertFalse(_is_eval_scaffold(
             "Constitution of the United States",
             "The Constitution was ratified in 1788.", "https://example.org"))
+
+    def test_search_result_page_is_rejected(self):
+        self.assertTrue(_is_eval_scaffold(
+            "Search: museum number 2012", "records", 
+            "https://example.org/search?q=museum"))
+        self.assertTrue(_is_eval_scaffold(
+            "Your search results for \"foo\"", "snippet", "https://example.org"))
 
 
 if __name__ == "__main__":

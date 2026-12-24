@@ -474,7 +474,11 @@ _EVAL_INSTRUCTION = re.compile(
     r"\b(?:the answer should be a single, short string|"
     r"reliability_reasoning|give the short final answer|"
     r"you are an ai assistant|you are a helpful assistant|"
+    r"first planning and reasoning trace|"
     r"file_name\\?\"|file_path\\?\")\b", re.I)
+_SEARCH_PAGE_TITLE = re.compile(
+    r"^\s*(?:Search:|Your search results for\b|Question\b)", re.I)
+_SEARCH_PAGE_URL = re.compile(r"/search\?(?:[^ ]*&)?q=", re.I)
 
 
 def _is_eval_scaffold(title, snippet, url=""):
@@ -486,7 +490,9 @@ def _is_eval_scaffold(title, snippet, url=""):
     This is shape-based, not a host or benchmark allowlist.
     """
     text = " ".join(str(x or "") for x in (title, snippet, url))
-    return bool(_EVAL_FIELD.search(text) or _EVAL_INSTRUCTION.search(text))
+    return bool(_EVAL_FIELD.search(text) or _EVAL_INSTRUCTION.search(text)
+                or _SEARCH_PAGE_TITLE.search(text)
+                or _SEARCH_PAGE_URL.search(str(url or "")))
 
 
 def _hostname(url):
