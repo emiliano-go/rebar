@@ -1,21 +1,21 @@
 {
  "dataset": "HuggingFaceM4/ChartQA validation",
  "n": 500,
- "exact_match": 0.052,
- "relaxed_accuracy": 0.11,
- "official_relaxed": 0.052,
+ "exact_match": 0.082,
+ "relaxed_accuracy": 0.128,
+ "official_relaxed": 0.082,
  "official_human": 0.0,
- "official_machine": 0.052,
- "relaxed_answered": 0.1247,
- "answered": 441,
- "abstain_rate": 0.118,
+ "official_machine": 0.082,
+ "relaxed_answered": 0.1445,
+ "answered": 443,
+ "abstain_rate": 0.114,
  "latency_ms": {
   "n": 500,
-  "p50": 716.3,
-  "p95": 1303.31,
-  "mean": 748.07
+  "p50": 328.92,
+  "p95": 832.11,
+  "mean": 382.66
  },
- "peak_rss_mb": 482.4,
+ "peak_rss_mb": 471.3,
  "items": [
   {
    "question": "What's the color of graph with 56 as the highest value?",
@@ -29,7 +29,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 787.32
+   "ms": 2585.43
   },
   {
    "question": "In which year the difference between blue and green graph 1?",
@@ -43,7 +43,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 775.13
+   "ms": 659.96
   },
   {
    "question": "What does the blue line represent?",
@@ -57,7 +57,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 793.86
+   "ms": 588.35
   },
   {
    "question": "What is the max value of blue line?",
@@ -71,7 +71,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 604.66
+   "ms": 622.2
   },
   {
    "question": "What's the percentage of respondents who say Job is a top priority for the president and Congress in 2016?",
@@ -85,7 +85,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 445.88
+   "ms": 341.76
   },
   {
    "question": "Which line has the lowest value of 71%?",
@@ -99,7 +99,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 615.17
+   "ms": 318.87
   },
   {
    "question": "What is the unfavourable value in 2014?",
@@ -113,7 +113,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 459.57
+   "ms": 321.24
   },
   {
    "question": "What is the median value of favourable line in the graph?",
@@ -127,7 +127,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 444.18
+   "ms": 314.37
   },
   {
    "question": "Which answer response has the highest value on this graph?",
@@ -141,21 +141,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 638.51
+   "ms": 424.95
   },
   {
    "question": "How many data points on the disapprove line are above 50?",
    "gold": [
     "2"
    ],
-   "pred": "15",
+   "pred": "4",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 632.17
+   "ms": 214.83
   },
   {
    "question": "Which indicator remains all time lowest from Dec. 2008 to Sep. 2011?",
@@ -169,7 +169,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 393.04
+   "ms": 296.85
   },
   {
    "question": "How much value of 'Mostly bad news' increased from Jan. 2011 to Sept. 2011?",
@@ -183,7 +183,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 213.58
+   "ms": 377.25
   },
   {
    "question": "When does the red line reach the peak?",
@@ -197,7 +197,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 183.66
+   "ms": 488.69
   },
   {
    "question": "What's the total sum of peak points of all three lines?",
@@ -211,7 +211,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 370.89
+   "ms": 402.38
   },
   {
    "question": "When does the yellow line reach the peak?",
@@ -225,7 +225,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 307.87
+   "ms": 481.02
   },
   {
    "question": "What's the total sum of peak points of green and red lines?",
@@ -239,7 +239,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 678.32
+   "ms": 457.11
   },
   {
    "question": "What's the lowest value of yellow line?",
@@ -253,7 +253,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 304.92
+   "ms": 425.53
   },
   {
    "question": "What's the difference of value of highiest value of red and lowest value of green line?",
@@ -267,7 +267,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 597.13
+   "ms": 633.83
   },
   {
    "question": "What is the colour of oppose in the graph?",
@@ -281,21 +281,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 629.07
+   "ms": 371.61
   },
   {
    "question": "How many times there is 44 value in the Favor?",
    "gold": [
     "3"
    ],
-   "pred": "17",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 424.95
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 431.65
   },
   {
    "question": "What is the percentage of people who are dissatisfied with Spain's democracy?",
@@ -309,7 +309,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 447.2
+   "ms": 642.73
   },
   {
    "question": "What is the ratio of people who are dissatisfied and satisfied with Spain's democracy?",
@@ -323,21 +323,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 446.04
+   "ms": 546.86
   },
   {
    "question": "Is the Pie chart divided into 3 segment?",
    "gold": [
     "Yes"
    ],
-   "pred": "I cannot verify an answer to \"Is the Pie chart divided into 3 segment?\" from the extracted image text (21 OCR words inspected, category `document_text`). No matching evidence line was found.",
+   "pred": "yes",
    "human": false,
-   "abstained": true,
-   "reason": "ungrounded_visual_query",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 508.13
+   "abstained": false,
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 733.5
   },
   {
    "question": "IS the value of No more then sum of Yes and Dk?",
@@ -351,7 +351,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 657.17
+   "ms": 662.9
   },
   {
    "question": "What is the percentage of Iraqi dependents citizen?",
@@ -365,7 +365,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 565.21
+   "ms": 711.18
   },
   {
    "question": "What is the total percentage of Afghan applicants and Iraqi applicants?",
@@ -379,7 +379,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 529.05
+   "ms": 832.79
   },
   {
    "question": "Is the color of 53% segment light green?",
@@ -393,7 +393,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 435.06
+   "ms": 648.44
   },
   {
    "question": "What's the ratio of Lean Republican segment and Republican segment?",
@@ -407,7 +407,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 450.92
+   "ms": 466.48
   },
   {
    "question": "What segment represent by dark grey color?",
@@ -421,7 +421,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 255.02
+   "ms": 395.97
   },
   {
    "question": "What is the percentage of both and don't know?",
@@ -435,7 +435,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 502.32
+   "ms": 436.56
   },
   {
    "question": "What's the value of leftmost bar in the bottom?",
@@ -449,7 +449,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 619.6
+   "ms": 630.29
   },
   {
    "question": "What is the largest value of dark green bar?",
@@ -463,7 +463,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 817.01
+   "ms": 594.15
   },
   {
    "question": "Which country data analysed here?",
@@ -477,7 +477,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 459.01
+   "ms": 669.78
   },
   {
    "question": "What is the maximum value of dark brown bar?",
@@ -491,7 +491,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 895.62
+   "ms": 534.27
   },
   {
    "question": "What's the percentage of very important bar for healthy eating habits?",
@@ -505,7 +505,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 713.6
+   "ms": 415.61
   },
   {
    "question": "What's the average of green bar median and light blue bar median?",
@@ -519,7 +519,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 612.96
+   "ms": 694.16
   },
   {
    "question": "What does dark blue bar represents?",
@@ -533,7 +533,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 596.19
+   "ms": 772.6
   },
   {
    "question": "What's the average value of all dark blue bars?",
@@ -547,7 +547,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 890.5
+   "ms": 463.13
   },
   {
    "question": "What does the color green indicate?",
@@ -561,7 +561,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 651.81
+   "ms": 588.41
   },
   {
    "question": "What is the difference between the longest and the shortest green bar?",
@@ -575,7 +575,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 621.41
+   "ms": 604.37
   },
   {
    "question": "Which country has the highest percentage value of \"a lot\"?",
@@ -589,7 +589,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 774.85
+   "ms": 593.14
   },
   {
    "question": "What is the maximum value of \"a lot\" among countries?",
@@ -603,21 +603,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 374.26
+   "ms": 544.31
   },
   {
    "question": "How many bars are there in the graph?",
    "gold": [
     "2"
    ],
-   "pred": "100",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 1189.65
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 560.76
   },
   {
    "question": "What is the total sum of both the bars?",
@@ -631,7 +631,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 888.54
+   "ms": 386.62
   },
   {
    "question": "What's the value of United States?",
@@ -645,7 +645,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 684.4
+   "ms": 259.83
   },
   {
    "question": "What's the average value of Canada, Belgium and France?",
@@ -659,7 +659,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 778.09
+   "ms": 498.23
   },
   {
    "question": "What is the death rate in the age group 5-14 years old?",
@@ -673,7 +673,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 810.02
+   "ms": 517.28
   },
   {
    "question": "Find the median value of all the bars?",
@@ -687,21 +687,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 718.43
+   "ms": 602.72
   },
   {
    "question": "Which place shows the highest death rate?",
    "gold": [
     "Grenada"
    ],
-   "pred": "individuals).",
+   "pred": "Age-standardized death rate attributed to exposure to unsafe water (measured per",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1088.47
+   "ms": 428.48
   },
   {
    "question": "Is the value of death rate in Denmark more then Croatia?",
@@ -715,21 +715,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 907.54
+   "ms": 578.57
   },
   {
    "question": "How many categories are there in the chart?",
    "gold": [
     "3"
    ],
-   "pred": "2100",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 904.7
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 635.0
   },
   {
    "question": "What's the average of two smallest bar?",
@@ -743,21 +743,21 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 778.78
+   "ms": 768.34
   },
   {
    "question": "How many bars are there in the graph?",
    "gold": [
     "2"
    ],
-   "pred": "0",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 1078.77
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 819.18
   },
   {
    "question": "What is the total add up value of Both the bars?",
@@ -771,7 +771,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1372.31
+   "ms": 893.48
   },
   {
    "question": "What denotes the light blue color bar?",
@@ -785,7 +785,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1185.84
+   "ms": 1023.22
   },
   {
    "question": "What's the average value of all bars in the chart?",
@@ -799,7 +799,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 764.62
+   "ms": 497.76
   },
   {
    "question": "What does the value 2122 represent?",
@@ -813,7 +813,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 695.43
+   "ms": 625.22
   },
   {
    "question": "What is the difference in the value between Incidence and Prevalence?",
@@ -827,7 +827,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 359.11
+   "ms": 413.7
   },
   {
    "question": "Which age group has the highest value?",
@@ -841,7 +841,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 432.4
+   "ms": 327.78
   },
   {
    "question": "Find the average of the percentage value of bars greater than 1?",
@@ -855,21 +855,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 681.27
+   "ms": 299.05
   },
   {
    "question": "Which state shows the highest fertility rate?",
    "gold": [
     "Malawi"
    ],
-   "pred": "Population",
+   "pred": "Source: United Nations Population Division",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 589.24
+   "ms": 365.45
   },
   {
    "question": "Is the value of Malawi greater then sum of Netherlands and Africa?",
@@ -883,7 +883,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 709.05
+   "ms": 475.86
   },
   {
    "question": "What is the value of the largest bar?",
@@ -897,7 +897,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 322.7
+   "ms": 481.69
   },
   {
    "question": "What is the difference between the largest bar and the smallest bar?",
@@ -911,7 +911,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 464.0
+   "ms": 377.25
   },
   {
    "question": "Which country has its value 5.97%?",
@@ -925,7 +925,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 440.78
+   "ms": 564.06
   },
   {
    "question": "Find the total percentage of the three countries having values lower than India?",
@@ -939,7 +939,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 584.19
+   "ms": 368.79
   },
   {
    "question": "What is the value of longest bar?",
@@ -953,21 +953,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1110.28
+   "ms": 709.47
   },
   {
    "question": "How many bars have value less then 1?",
    "gold": [
     "5"
    ],
-   "pred": "1",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 611.27
+   "ms": 613.89
   },
   {
    "question": "Which country represent by pink bar?",
@@ -981,7 +981,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 464.42
+   "ms": 494.59
   },
   {
    "question": "What is the difference between red and blue bar?",
@@ -995,21 +995,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 448.93
+   "ms": 695.53
   },
   {
    "question": "How many response options are below 150 n mi?",
    "gold": [
     "2"
    ],
-   "pred": "200",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
-   "exact": 0,
+   "reason": "chart_count_geometry",
+   "exact": 1,
    "relaxed": 1,
-   "official": 0.0,
-   "ms": 481.8
+   "official": 1.0,
+   "ms": 419.33
   },
   {
    "question": "What is the average of '24 hours' and '48 hours'?",
@@ -1023,35 +1023,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 414.53
+   "ms": 402.44
   },
   {
    "question": "Which year mentioned in the heading of the chart?",
    "gold": [
     "1911"
    ],
-   "pred": "I cannot verify an answer to \"Which year mentioned in the heading of the chart?\" from the extracted image text (56 OCR words inspected, category `document_text`). No matching evidence line was found.",
+   "pred": "1911",
    "human": false,
-   "abstained": true,
-   "reason": "ungrounded_visual_query",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 488.8
+   "abstained": false,
+   "reason": "chart_heading_year",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 576.33
   },
   {
    "question": "How many times political competition data bigger than political participation?",
    "gold": [
     "7.02"
    ],
-   "pred": "084%",
+   "pred": "0.0142373%",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
+   "reason": "chart_ratio",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 562.74
+   "ms": 605.7
   },
   {
    "question": "Find the value of green bar?",
@@ -1065,21 +1065,21 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 528.73
+   "ms": 333.73
   },
   {
    "question": "How many times green bar greater than Agriculture bar?",
    "gold": [
     "8.53"
    ],
-   "pred": "no",
+   "pred": "0.7143",
    "human": false,
    "abstained": false,
-   "reason": "chart_compare",
+   "reason": "chart_ratio",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 292.36
+   "ms": 458.48
   },
   {
    "question": "What is the value shown for Australia?",
@@ -1093,7 +1093,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 336.27
+   "ms": 691.26
   },
   {
    "question": "What is the average of bottom three bars?",
@@ -1107,7 +1107,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 415.29
+   "ms": 540.15
   },
   {
    "question": "What is color of the Age-standardized?",
@@ -1121,7 +1121,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 599.37
+   "ms": 717.73
   },
   {
    "question": "What is the value of the 50-69 years old?",
@@ -1135,21 +1135,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 543.48
+   "ms": 578.67
   },
   {
    "question": "The value is 40.49, find the category?",
    "gold": [
     "Kidney cancer"
    ],
-   "pred": "Classified as `code_snippet` (34%). Top scores: `code_snippet` (34%), `table_spreadsheet` (29%), `document_text` (19%). Grounded cues: code_tokens(2), numeric_rows(22/29).",
+   "pred": "I cannot verify an answer to \"The value is 40.49, find the category?\" from the extracted image text (177 OCR words inspected, category `code_snippet`). No matching evidence line was found.",
    "human": false,
-   "abstained": false,
-   "reason": "classification_grounded",
+   "abstained": true,
+   "reason": "ungrounded_visual_query",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 560.52
+   "ms": 315.54
   },
   {
    "question": "How many times stomach cancer bigger than Kidney cancer data?",
@@ -1163,7 +1163,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 538.35
+   "ms": 496.27
   },
   {
    "question": "Which two places mentioned in the chart?",
@@ -1177,21 +1177,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 703.5
+   "ms": 1097.87
   },
   {
    "question": "How much times Madagascar greater than Central europe data?",
    "gold": [
     "32"
    ],
-   "pred": "yes",
+   "pred": "32",
    "human": false,
    "abstained": false,
-   "reason": "chart_compare",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 522.68
+   "reason": "chart_ratio",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 755.12
   },
   {
    "question": "What is the average maize yield in Syria?",
@@ -1205,7 +1205,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 662.09
+   "ms": 633.83
   },
   {
    "question": "Find the ratio of highest value and average of two lowest values?",
@@ -1219,7 +1219,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 704.97
+   "ms": 599.91
   },
   {
    "question": "What is Female-to-male ratio to time devoted to unpaid care work in Italy?",
@@ -1233,7 +1233,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 734.48
+   "ms": 789.62
   },
   {
    "question": "What is the average of the values lower than 3 and greater than 2?",
@@ -1247,7 +1247,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 851.25
+   "ms": 848.24
   },
   {
    "question": "What is the value of largest bar?",
@@ -1261,7 +1261,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 807.17
+   "ms": 751.28
   },
   {
    "question": "Is the add up value of Comoros,Nicargua,Australia,Belgium is gretaer then Laos?",
@@ -1275,7 +1275,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 593.85
+   "ms": 606.48
   },
   {
    "question": "Which country has longest bar?",
@@ -1289,7 +1289,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 797.02
+   "ms": 347.71
   },
   {
    "question": "What is the difference of Sweden and Malta?",
@@ -1303,21 +1303,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 787.68
+   "ms": 832.11
   },
   {
    "question": "How many colors are used in the graph?",
    "gold": [
     "1"
    ],
-   "pred": "50",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 563.31
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 567.72
   },
   {
    "question": "What is the sum of largest and smallest bar?",
@@ -1331,21 +1331,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 641.08
+   "ms": 791.06
   },
   {
    "question": "How many colors are represented in the bar??",
    "gold": [
     "5"
    ],
-   "pred": "14",
+   "pred": "4",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 542.23
+   "ms": 993.32
   },
   {
    "question": "What is the difference between Industry employment percentage in Iran and Kenya??",
@@ -1359,21 +1359,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 663.12
+   "ms": 808.69
   },
   {
    "question": "Which place shows the highest cases of guinea worm?",
    "gold": [
     "South Sudan"
    ],
-   "pred": "Organisation",
+   "pred": "Source: World Health Organisation",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 358.7
+   "ms": 866.56
   },
   {
    "question": "Is the sum of Senegal and Central African Republic more then Chad?",
@@ -1387,21 +1387,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 320.79
+   "ms": 741.19
   },
   {
    "question": "How many colors are represented in the bar??",
    "gold": [
     "8"
    ],
-   "pred": "21",
+   "pred": "7",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 316.14
+   "ms": 493.47
   },
   {
    "question": "What's the average value of first two bars in the chart??",
@@ -1415,7 +1415,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 384.35
+   "ms": 566.84
   },
   {
    "question": "What group has the highest death rate?",
@@ -1429,21 +1429,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 456.24
+   "ms": 553.08
   },
   {
    "question": "What is the difference between the death rates of 5-14 ears old with the death rate of 70+ years old?",
    "gold": [
     "272.62"
    ],
-   "pred": "145",
+   "pred": "56",
    "human": false,
    "abstained": false,
    "reason": "chart_difference",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 457.01
+   "ms": 503.24
   },
   {
    "question": "Which country represented by Brown bar?",
@@ -1457,7 +1457,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 437.23
+   "ms": 511.36
   },
   {
    "question": "What is the difference of largest and smallest bar?",
@@ -1471,7 +1471,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 348.43
+   "ms": 435.0
   },
   {
    "question": "Which country is indicated by the middle bar?",
@@ -1485,7 +1485,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 389.83
+   "ms": 410.73
   },
   {
    "question": "Total values of all the three bars lower than .02?",
@@ -1499,7 +1499,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 545.2
+   "ms": 616.41
   },
   {
    "question": "Which country has longest bar?",
@@ -1513,7 +1513,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 492.04
+   "ms": 602.39
   },
   {
    "question": "Does the sum of smallest two bar is greater then the largest bar?",
@@ -1527,7 +1527,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 467.98
+   "ms": 587.63
   },
   {
    "question": "What is the color of Mexico bar?",
@@ -1541,7 +1541,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 442.22
+   "ms": 394.84
   },
   {
    "question": "What is the sum of smallest three bar?",
@@ -1555,7 +1555,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 272.01
+   "ms": 278.89
   },
   {
    "question": "What is the highest value in the bar graph?",
@@ -1569,7 +1569,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 360.64
+   "ms": 244.91
   },
   {
    "question": "Is Croatia global hunger index extremely alarminhg?",
@@ -1583,21 +1583,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 364.17
+   "ms": 290.73
   },
   {
    "question": "How many colors are used in the graph?",
    "gold": [
     "1"
    ],
-   "pred": "5",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 345.22
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 304.36
   },
   {
    "question": "What is the average of smallest two bars?",
@@ -1611,7 +1611,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 357.04
+   "ms": 472.55
   },
   {
    "question": "What denotes the green color bar ??",
@@ -1625,7 +1625,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 464.11
+   "ms": 416.23
   },
   {
    "question": "Find out the average of the bottom three countries ??",
@@ -1639,7 +1639,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 271.91
+   "ms": 360.96
   },
   {
    "question": "What country is represented by the Red bar?",
@@ -1653,7 +1653,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 367.73
+   "ms": 363.25
   },
   {
    "question": "What is the difference between the largest bar and the smallest bar?",
@@ -1667,7 +1667,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 224.95
+   "ms": 627.96
   },
   {
    "question": "Which animal is represented by longest bar?",
@@ -1681,7 +1681,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 315.85
+   "ms": 840.2
   },
   {
    "question": "What is difference of value of Paddy rice and Wheat?",
@@ -1695,21 +1695,21 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 323.23
+   "ms": 659.05
   },
   {
    "question": "How many region are shown in the chart?",
    "gold": [
     "7"
    ],
-   "pred": "58479",
+   "pred": "6",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
-   "relaxed": 1,
+   "relaxed": 0,
    "official": 0.0,
-   "ms": 237.95
+   "ms": 522.35
   },
   {
    "question": "What the difference in value between Asia and Caribbean?",
@@ -1723,7 +1723,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 229.91
+   "ms": 563.37
   },
   {
    "question": "What is the death rate from drug use disorders in Thailand?",
@@ -1737,7 +1737,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 256.83
+   "ms": 655.28
   },
   {
    "question": "Is the average value of Andean Latin America and Cambodia more than the value of Thailand?",
@@ -1751,21 +1751,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 274.36
+   "ms": 510.23
   },
   {
    "question": "What is the number of undernourished people in Southern Asia as of 2000 ( in millions)?",
    "gold": [
     "264.5"
    ],
-   "pred": "180.8",
+   "pred": "6",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
+   "reason": "chart_count_geometry",
    "exact": 0,
-   "relaxed": 0,
+   "relaxed": 1,
    "official": 0.0,
-   "ms": 242.89
+   "ms": 755.03
   },
   {
    "question": "What is the sum of undernourished people in Low Income economies and Sub-Saharan Africa combined (in millions)?",
@@ -1779,7 +1779,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 282.08
+   "ms": 459.21
   },
   {
    "question": "What is the value of Pink bar?",
@@ -1793,7 +1793,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 395.21
+   "ms": 580.36
   },
   {
    "question": "Does the Saudi Arabia and Australasia has same value ?",
@@ -1807,7 +1807,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 364.21
+   "ms": 404.56
   },
   {
    "question": "What does the color orange represent?",
@@ -1821,21 +1821,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 513.56
+   "ms": 442.63
   },
   {
    "question": "How many bar has the same value ?",
    "gold": [
     "2"
    ],
-   "pred": "1",
+   "pred": "7",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 505.67
+   "ms": 451.35
   },
   {
    "question": "What does the lowest bar represent?",
@@ -1849,7 +1849,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 858.52
+   "ms": 582.52
   },
   {
    "question": "What is the difference of value  between Malaysia and Barbados?",
@@ -1863,21 +1863,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 512.43
+   "ms": 525.65
   },
   {
    "question": "How many age group are shown the graph?",
    "gold": [
     "6"
    ],
-   "pred": "6",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
-   "exact": 1,
-   "relaxed": 1,
-   "official": 1.0,
-   "ms": 681.48
+   "reason": "chart_count_geometry",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 357.15
   },
   {
    "question": "What is the sum of lowest bar and top most bar in the grap?",
@@ -1891,7 +1891,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 745.14
+   "ms": 445.95
   },
   {
    "question": "What is the % of people who are undernourished in Southern Asia as of 2000?",
@@ -1905,7 +1905,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 854.48
+   "ms": 421.02
   },
   {
    "question": "Is the sum of the % of people who are undernourished in Southern Asia and Eastern Asia more than that in Sub-Saharan Africa?",
@@ -1919,7 +1919,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1091.07
+   "ms": 426.18
   },
   {
    "question": "What is the % of people who are worried about losing their job in Cyprus?",
@@ -1933,7 +1933,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 791.45
+   "ms": 430.3
   },
   {
    "question": "What is the difference in % between Poland and Australia for people who are worried about losing their job?",
@@ -1947,7 +1947,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 850.84
+   "ms": 309.04
   },
   {
    "question": "In which country has the smallest value?",
@@ -1961,35 +1961,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 836.44
+   "ms": 192.45
   },
   {
    "question": "How many bars with the equal value in the bar graph?",
    "gold": [
     "2"
    ],
-   "pred": "5",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 724.0
+   "ms": 392.97
   },
   {
    "question": "Which country recorded highest percentage in the chart ?",
    "gold": [
     "Tanzania"
    ],
-   "pred": "Lucia",
+   "pred": "saint Lucia",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 783.85
+   "ms": 357.5
   },
   {
    "question": "How many times Tanzania data bigger than Ethiopia data ?",
@@ -2003,7 +2003,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 754.04
+   "ms": 417.34
   },
   {
    "question": "What's the value of smallest bar?",
@@ -2017,7 +2017,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 805.88
+   "ms": 349.41
   },
   {
    "question": "Does the difference of iDA only and Upper middle income is equal to the value of smallest bar?",
@@ -2031,7 +2031,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 712.28
+   "ms": 301.4
   },
   {
    "question": "Which country has highest Pig meat yields ?",
@@ -2045,7 +2045,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 534.67
+   "ms": 314.01
   },
   {
    "question": "What is the difference in Green and Purple bar?",
@@ -2059,7 +2059,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 572.98
+   "ms": 897.89
   },
   {
    "question": "What's the value of largest bar?",
@@ -2073,7 +2073,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 720.67
+   "ms": 583.36
   },
   {
    "question": "Does the sum of smallest two bar is equal to 3rd smallest bar?",
@@ -2087,21 +2087,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 627.95
+   "ms": 696.75
   },
   {
    "question": "How many colors are there in the graph?",
    "gold": [
     "4"
    ],
-   "pred": "7",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 805.75
+   "ms": 358.37
   },
   {
    "question": "Does the sum of smallest two bar is greater then then the value of largest bar?",
@@ -2115,7 +2115,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 605.82
+   "ms": 383.19
   },
   {
    "question": "What is the value of middle bar ?",
@@ -2129,7 +2129,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1065.87
+   "ms": 568.77
   },
   {
    "question": "What is ratio between Primary school and upper secondary ?",
@@ -2143,7 +2143,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 968.47
+   "ms": 362.41
   },
   {
    "question": "what is orange bar represents ?",
@@ -2157,7 +2157,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 975.07
+   "ms": 646.15
   },
   {
    "question": "what is the sum of africa and pacific ?",
@@ -2171,7 +2171,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1262.46
+   "ms": 372.82
   },
   {
    "question": "Which color bar resembles the name of a fruit?",
@@ -2185,7 +2185,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1460.44
+   "ms": 469.39
   },
   {
    "question": "What is the value of the Child Labor bar?",
@@ -2199,7 +2199,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 1163.93
+   "ms": 745.53
   },
   {
    "question": "In chart Middle bar represents what ?",
@@ -2213,21 +2213,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1887.11
+   "ms": 1116.48
   },
   {
    "question": "What is the average of all the numbers ?",
    "gold": [
     "1.55"
    ],
-   "pred": "54.1667%",
+   "pred": "53.8667%",
    "human": false,
    "abstained": false,
    "reason": "chart_aggregate",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 498.58
+   "ms": 686.86
   },
   {
    "question": "Which is the highest percentage of the value?",
@@ -2241,7 +2241,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 683.45
+   "ms": 616.65
   },
   {
    "question": "What is the value of the United Kingdom?",
@@ -2255,7 +2255,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 304.92
+   "ms": 556.37
   },
   {
    "question": "What is the color of the shortest bar?",
@@ -2269,7 +2269,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 523.8
+   "ms": 547.53
   },
   {
    "question": "Would the combined homicide rate for the 5-14 and Under 5's be bigger than All Ages?",
@@ -2283,21 +2283,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 514.29
+   "ms": 690.01
   },
   {
    "question": "How many lines are shown in the chart?",
    "gold": [
     "6"
    ],
-   "pred": "(2011,",
+   "pred": "8",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1007.68
+   "ms": 787.82
   },
   {
    "question": "When does the gap between Nigeria and India reach the largest value?",
@@ -2311,21 +2311,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 858.74
+   "ms": 865.27
   },
   {
    "question": "Which country has the highest value in 1979?",
    "gold": [
     "Iceland"
    ],
-   "pred": "bottles",
+   "pred": "bottles of wine.",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 695.51
+   "ms": 782.85
   },
   {
    "question": "Which country has the smallest fluctuations in the chart?",
@@ -2339,7 +2339,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 824.71
+   "ms": 833.91
   },
   {
    "question": "In which year was the death rate due to unsafe water sources is lowest in the Maldives?",
@@ -2353,7 +2353,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 815.82
+   "ms": 745.8
   },
   {
    "question": "Which country saw the higher death rate due to unsafe water sources from 1990 to 2000 between Palestine and Norway?",
@@ -2367,7 +2367,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 457.43
+   "ms": 536.71
   },
   {
    "question": "The pink line in the chart belongs to which country data?",
@@ -2381,7 +2381,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 848.35
+   "ms": 703.78
   },
   {
    "question": "Find out Which country data is stable for the entire 3 years?",
@@ -2395,7 +2395,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 680.17
+   "ms": 643.58
   },
   {
    "question": "When did the line reach its peak?",
@@ -2409,7 +2409,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 783.3
+   "ms": 570.38
   },
   {
    "question": "During which period does the line have the greatest increase?",
@@ -2423,7 +2423,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 949.89
+   "ms": 806.1
   },
   {
    "question": "Which two countries are being compared in the given line graph?",
@@ -2437,7 +2437,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1124.29
+   "ms": 975.28
   },
   {
    "question": "Which of the following countries saw a higher demand in education over the given years, Africa or North America?",
@@ -2451,7 +2451,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 975.97
+   "ms": 573.98
   },
   {
    "question": "What does Orange line represents?",
@@ -2465,7 +2465,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 650.93
+   "ms": 776.58
   },
   {
    "question": "What's the difference in the value of highest percentage value given in the chart and the percentage points where two lines cross?",
@@ -2479,7 +2479,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1118.8
+   "ms": 1008.76
   },
   {
    "question": "In which year the share of youth not in education is maximum\ufffd in Laos?",
@@ -2493,21 +2493,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1443.68
+   "ms": 706.79
   },
   {
    "question": "In how many years the share of youth not in education is more than 20 %?",
    "gold": [
     "4"
    ],
-   "pred": "8",
+   "pred": "4",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 900.76
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 334.97
   },
   {
    "question": "In which year the commercial bank branches are maximum in Senegal?",
@@ -2521,21 +2521,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 684.48
+   "ms": 493.27
   },
   {
    "question": "In how many years does the number of commercial bank branches are greater than 30 in Montenegro?",
    "gold": [
     "3"
    ],
-   "pred": "100,000",
+   "pred": "7",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1292.65
+   "ms": 456.81
   },
   {
    "question": "What age group does the Red bar Show in the graph?",
@@ -2549,7 +2549,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 742.37
+   "ms": 767.52
   },
   {
    "question": "Which among Red and Grey bar has the highest value in the year 2000?",
@@ -2563,7 +2563,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1373.55
+   "ms": 708.32
   },
   {
    "question": "Which year saw the maximum change in the death rate due to tuberculosis in the age group 70+ years old in Seria?",
@@ -2577,7 +2577,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 845.23
+   "ms": 931.64
   },
   {
    "question": "Which age group saw the maximum change in the death rate due to tuberculosis over the years?",
@@ -2591,7 +2591,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 759.6
+   "ms": 764.66
   },
   {
    "question": "Which year recorded the least daily hempseed production in Europe?",
@@ -2605,7 +2605,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1296.54
+   "ms": 822.07
   },
   {
    "question": "Which of the following saw the higher daily hempseed production over the years, Europe or Europe, Western?",
@@ -2619,21 +2619,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 981.63
+   "ms": 884.74
   },
   {
    "question": "How many years shows the Unemployment rate in the graph?",
    "gold": [
     "9"
    ],
-   "pred": "15%",
+   "pred": "7",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 845.59
+   "ms": 946.06
   },
   {
    "question": "In which year did the color green and orange bar intersect?",
@@ -2647,63 +2647,63 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 609.82
+   "ms": 808.08
   },
   {
    "question": "Which age group recorded the highest daily rates of bipolar disorder in Argentina?",
    "gold": [
     "15-49 years old"
    ],
-   "pred": "individuals.",
+   "pred": "All ages",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 639.53
+   "ms": 857.91
   },
   {
    "question": "How many age groups are mentioned in the given graph?",
    "gold": [
     "4"
    ],
-   "pred": "8",
+   "pred": "9",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 746.74
+   "ms": 858.49
   },
   {
    "question": "How many regions have more than 60 % proportions that applied for accreditation?",
    "gold": [
     "1"
    ],
-   "pred": "55",
+   "pred": "6",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 979.91
+   "ms": 786.26
   },
   {
    "question": "Which region saw the highest proportion of accreditation over the given years?",
    "gold": [
     "Southern Asia"
    ],
-   "pred": "Eastern",
+   "pred": "Eastern Asia (excluding Japan)",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 781.51
+   "ms": 882.38
   },
   {
    "question": "In which year the share of people having access to clean fuel for cooking is maximum in Bosnia and Herzegovina?",
@@ -2717,7 +2717,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 322.64
+   "ms": 778.78
   },
   {
    "question": "Which of the following countries has had higher access to clean fuels for cooking over the years, Latvia or Belize?",
@@ -2731,7 +2731,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 346.0
+   "ms": 491.28
   },
   {
    "question": "Which year recorded the highest prevalence of Anemia in women in the Bahamas?",
@@ -2745,7 +2745,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 632.35
+   "ms": 481.0
   },
   {
    "question": "Which of the following countries recorded the higher prevalence of Anemia in women over the years, Zambia or Bahamas?",
@@ -2759,35 +2759,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 684.44
+   "ms": 665.17
   },
   {
    "question": "Which year recorded the lowest mortality rate in the Caribbean?",
    "gold": [
     "1990"
    ],
-   "pred": "years,",
+   "pred": "years, if",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 558.77
+   "ms": 194.36
   },
   {
    "question": "In how many years has the mortality rate is greater than 10% in the Caribbean?",
    "gold": [
     "3"
    ],
-   "pred": "no",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "chart_compare",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 900.49
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 221.1
   },
   {
    "question": "Which year does Czechia point?",
@@ -2801,7 +2801,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1183.62
+   "ms": 847.2
   },
   {
    "question": "Between which, two years does the bar shows the lowest value?",
@@ -2815,7 +2815,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1246.17
+   "ms": 848.47
   },
   {
    "question": "Which year recorded the maximum urban population living in slums in Kenya?",
@@ -2829,7 +2829,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 887.38
+   "ms": 894.23
   },
   {
    "question": "Which year recorded the least urban population living in slums in Kenya?",
@@ -2843,7 +2843,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1208.71
+   "ms": 614.31
   },
   {
    "question": "What does country does the orange line represent?",
@@ -2857,7 +2857,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1148.64
+   "ms": 616.46
   },
   {
    "question": "what is the difference in Alcohol and drug use disorders in Tajikistan between 2000 and 2009?",
@@ -2871,21 +2871,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1466.63
+   "ms": 522.73
   },
   {
    "question": "How many drugs are shown in the graph?",
    "gold": [
     "4"
    ],
-   "pred": "48",
+   "pred": "7",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
-   "relaxed": 1,
+   "relaxed": 0,
    "official": 0.0,
-   "ms": 953.81
+   "ms": 595.46
   },
   {
    "question": "When does the gap between Opioids and Cocaine reach the peak?",
@@ -2899,7 +2899,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 864.45
+   "ms": 542.79
   },
   {
    "question": "In which year the home production time by male age group 25-54 is minimum?",
@@ -2913,21 +2913,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1167.73
+   "ms": 515.62
   },
   {
    "question": "In how many years the weekly production time by age group 55-64 is greater than 25 hours?",
    "gold": [
     "31"
    ],
-   "pred": "no",
+   "pred": "5",
    "human": false,
    "abstained": false,
-   "reason": "chart_compare",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 666.12
+   "ms": 540.96
   },
   {
    "question": "Which country is represented by the blue color line?",
@@ -2941,7 +2941,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 585.4
+   "ms": 497.38
   },
   {
    "question": "Which country has a higher share of the population using safely managed drinking water over the years?",
@@ -2955,7 +2955,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 851.59
+   "ms": 676.53
   },
   {
    "question": "Which year recorded the highest suicide rates by males in Portugal?",
@@ -2969,7 +2969,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 726.95
+   "ms": 734.67
   },
   {
    "question": "Which of the following sex recorded the higher suicide rates over the years, male or female?",
@@ -2983,7 +2983,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 897.74
+   "ms": 585.64
   },
   {
    "question": "Which country is represented by the red color line?",
@@ -2997,49 +2997,49 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1237.66
+   "ms": 546.02
   },
   {
    "question": "In how many countries the concentration of particulate matter is found to be more than 20 micrograms?",
    "gold": [
     "2"
    ],
-   "pred": "2",
+   "pred": "6",
    "human": false,
    "abstained": false,
-   "reason": "ocr_idf_typed",
-   "exact": 1,
-   "relaxed": 1,
-   "official": 1.0,
-   "ms": 1308.9
+   "reason": "chart_count_geometry",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 547.52
   },
   {
    "question": "How many countries are represented on the graph?",
    "gold": [
     "2"
    ],
-   "pred": "33",
+   "pred": "5",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 959.78
+   "ms": 708.02
   },
   {
    "question": "How many years are Greece's population rate below 35%",
    "gold": [
     "1"
    ],
-   "pred": "40%",
+   "pred": "5",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 957.5
+   "ms": 484.13
   },
   {
    "question": "Which country is represented by the red line?",
@@ -3053,7 +3053,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 874.38
+   "ms": 508.06
   },
   {
    "question": "Which country has an all-time lower share of children younger than 5 who are underweight for their age?",
@@ -3067,7 +3067,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1048.92
+   "ms": 306.63
   },
   {
    "question": "Which country is represented by the given line graph?",
@@ -3081,7 +3081,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 977.12
+   "ms": 611.74
   },
   {
    "question": "In which year did the line graph saw its lowest dip?",
@@ -3095,7 +3095,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 626.86
+   "ms": 566.81
   },
   {
    "question": "Is the starting value of the red graph the lowest value?",
@@ -3109,7 +3109,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 537.9
+   "ms": 738.02
   },
   {
    "question": "Is the value of the blue graph constantly increasing?",
@@ -3123,21 +3123,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 851.63
+   "ms": 544.6
   },
   {
    "question": "Which country has the highest rise in the number of poultry birds from 1961 to 1990?",
    "gold": [
     "Cuba"
    ],
-   "pred": "million",
+   "pred": "6",
    "human": false,
    "abstained": false,
-   "reason": "chart_extreme_label",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1097.77
+   "ms": 412.9
   },
   {
    "question": "In which year, the middle line (Uruguay) is lowest?",
@@ -3151,7 +3151,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 788.09
+   "ms": 438.78
   },
   {
    "question": "Which area/region is represented by the upper line?",
@@ -3165,7 +3165,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1712.14
+   "ms": 525.68
   },
   {
    "question": "Which bar has the lowest value?",
@@ -3179,7 +3179,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 712.12
+   "ms": 530.64
   },
   {
    "question": "Is the National GDP value lower than 7 billion in 1955?",
@@ -3193,7 +3193,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 678.23
+   "ms": 494.8
   },
   {
    "question": "In which year National GDP value crossed 20 billion?",
@@ -3207,7 +3207,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 878.95
+   "ms": 616.13
   },
   {
    "question": "Which gender is represented by the red color line?",
@@ -3221,21 +3221,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 768.66
+   "ms": 871.1
   },
   {
    "question": "Which year recorded the highest number of cases of killing of male Journalists?",
    "gold": [
     "2018"
    ],
-   "pred": "homicide",
+   "pred": "4",
    "human": false,
    "abstained": false,
-   "reason": "chart_extreme_label",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 668.88
+   "ms": 719.21
   },
   {
    "question": "Which line has an all-time 'high share of the population with severe food insecurity than other lines?",
@@ -3249,7 +3249,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 480.49
+   "ms": 491.77
   },
   {
    "question": "Which line has the slightest change in the share of the population with severe food insecurity?",
@@ -3263,7 +3263,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 816.93
+   "ms": 547.16
   },
   {
    "question": "Is the highest value of Myanmar greater than 30000?",
@@ -3277,7 +3277,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 957.43
+   "ms": 466.53
   },
   {
    "question": "Is the Myanmar graph value in 1997 is the median value of this graph?",
@@ -3291,7 +3291,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 780.97
+   "ms": 505.5
   },
   {
    "question": "Which country is used in the line graph?",
@@ -3305,7 +3305,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 999.49
+   "ms": 478.43
   },
   {
    "question": "Which year it is in peak?",
@@ -3319,7 +3319,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 601.52
+   "ms": 519.81
   },
   {
    "question": "Which region is represented by the given line graph?",
@@ -3333,7 +3333,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 413.56
+   "ms": 535.1
   },
   {
    "question": "Which year recorded the lowest value Red List Index?",
@@ -3347,7 +3347,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 668.04
+   "ms": 642.56
   },
   {
    "question": "Which country is represented by the given line graph?",
@@ -3361,21 +3361,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 903.59
+   "ms": 606.37
   },
   {
    "question": "In how many years, the share of government expenditure is more than 10% in Jamaica?",
    "gold": [
     "4"
    ],
-   "pred": "10",
+   "pred": "4",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 1073.49
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 516.83
   },
   {
    "question": "What is the value of drug use in the year 1990?",
@@ -3389,7 +3389,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 503.47
+   "ms": 429.18
   },
   {
    "question": "What is the approximate difference of values in the year 1990?",
@@ -3403,7 +3403,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 728.72
+   "ms": 354.18
   },
   {
    "question": "Which country is featured in the graph?",
@@ -3417,7 +3417,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 942.72
+   "ms": 499.82
   },
   {
    "question": "After which year does the line have the sharpest decrease?",
@@ -3431,7 +3431,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 668.94
+   "ms": 402.61
   },
   {
    "question": "Which country is represented in this graph?",
@@ -3445,7 +3445,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 508.35
+   "ms": 184.8
   },
   {
    "question": "In what year did Australia reach its peak?",
@@ -3459,35 +3459,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 442.03
+   "ms": 345.81
   },
   {
    "question": "How many regions are represented?",
    "gold": [
     "5"
    ],
-   "pred": "28",
+   "pred": "4",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 359.25
+   "ms": 401.07
   },
   {
    "question": "How many regions saw increases?",
    "gold": [
     "5"
    ],
-   "pred": "28",
+   "pred": "4",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 692.79
+   "ms": 482.42
   },
   {
    "question": "In which year, the value of the red graph peaked?",
@@ -3501,7 +3501,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 671.94
+   "ms": 345.66
   },
   {
    "question": "In which year was the difference between the prevalence of obesity in adult males maximum in Sri Lanka and Czechia?",
@@ -3515,35 +3515,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 928.33
+   "ms": 455.58
   },
   {
    "question": "In which year, the value of Employment in the agriculture graph peaked?",
    "gold": [
     "1999"
    ],
-   "pred": "30%",
+   "pred": "10%",
    "human": false,
    "abstained": false,
    "reason": "chart_value",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 690.94
+   "ms": 382.26
   },
   {
    "question": "For how many years, the value of the \"Employment in services\" graph smaller than 60%?",
    "gold": [
     "13"
    ],
-   "pred": "yes",
+   "pred": "6",
    "human": false,
    "abstained": false,
-   "reason": "chart_compare",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 820.67
+   "ms": 276.07
   },
   {
    "question": "Which country is represented by blue color line?",
@@ -3557,49 +3557,49 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 415.54
+   "ms": 363.49
   },
   {
    "question": "Which year recorded the least number of Caesarean sections in the Czech Republic?",
    "gold": [
     "2006"
    ],
-   "pred": "Caesarean",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "chart_extreme_label",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 840.33
+   "ms": 317.2
   },
   {
    "question": "Is the crude oil import price greater than 25$/barrel in 1984?",
    "gold": [
     "Yes"
    ],
-   "pred": "1580",
+   "pred": "yes",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 320.2
+   "reason": "chart_compare",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 294.22
   },
   {
    "question": "In how many years has the crude oil import price smaller than 15$/barrel?",
    "gold": [
     "1"
    ],
-   "pred": "1580",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
-   "exact": 0,
+   "reason": "chart_count_geometry",
+   "exact": 1,
    "relaxed": 1,
-   "official": 0.0,
-   "ms": 539.33
+   "official": 1.0,
+   "ms": 319.42
   },
   {
    "question": "What's the percentage of Trump voters who are against Biden?",
@@ -3613,7 +3613,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 413.89
+   "ms": 329.58
   },
   {
    "question": "What's the ratio of Trump voters who are against Biden and Biden voters who are for Biden?",
@@ -3627,7 +3627,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 535.83
+   "ms": 188.91
   },
   {
    "question": "What's the percentage value of the topmost green bar?",
@@ -3641,7 +3641,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 579.12
+   "ms": 228.3
   },
   {
    "question": "What's the ratio of Never/Rarely and Occasionally/Frequently in Luo?",
@@ -3655,7 +3655,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 566.89
+   "ms": 226.61
   },
   {
    "question": "What's the lowest value of the light blue bar?",
@@ -3669,7 +3669,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 841.85
+   "ms": 254.39
   },
   {
    "question": "What's the average of all the bars in Germany?",
@@ -3683,7 +3683,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 825.29
+   "ms": 185.49
   },
   {
    "question": "18, 22, _, 20, find the missed data?",
@@ -3697,7 +3697,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 583.51
+   "ms": 175.65
   },
   {
    "question": "What's the ratio(A:B) of the largest value and the rightmost value in WHO category?",
@@ -3711,7 +3711,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 398.79
+   "ms": 210.32
   },
   {
    "question": "What percent of US adults who say their state governments policies to control the spread of coronavirus are influence A Fair amount by evidence from public health experts ?",
@@ -3725,7 +3725,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 806.8
+   "ms": 264.85
   },
   {
    "question": "Is the A Great deal value of the state government more than Federal government ?",
@@ -3739,7 +3739,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 761.26
+   "ms": 328.92
   },
   {
    "question": "What's the highest value of gray bar?",
@@ -3753,7 +3753,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 1419.09
+   "ms": 331.63
   },
   {
    "question": "What's the median value of the green bars?",
@@ -3767,7 +3767,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 965.92
+   "ms": 320.79
   },
   {
    "question": "What's the value of the green bar for 65+ age group?",
@@ -3781,21 +3781,21 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 521.44
+   "ms": 337.36
   },
   {
    "question": "How many values of green bar exceed 30?",
    "gold": [
     "3"
    ],
-   "pred": "8",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 997.6
+   "ms": 311.88
   },
   {
    "question": "What's the leftmost value of bar in \"All adults\" category?",
@@ -3809,7 +3809,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 955.6
+   "ms": 244.74
   },
   {
    "question": "What's the median value of all the bars in rightside?",
@@ -3823,7 +3823,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 554.29
+   "ms": 232.67
   },
   {
    "question": "What is youtube Trust data?",
@@ -3837,7 +3837,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1074.04
+   "ms": 310.23
   },
   {
    "question": "What is the average of all the Trust Data?",
@@ -3851,7 +3851,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 956.44
+   "ms": 474.28
   },
   {
    "question": "How many consumers feel A lot confident about what they are buying?",
@@ -3865,7 +3865,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 730.72
+   "ms": 425.15
   },
   {
    "question": "What\ufffds the difference between the maximum and the minimum value in the last bar?",
@@ -3879,7 +3879,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1039.92
+   "ms": 569.52
   },
   {
    "question": "What color represent Confidence in the bar?",
@@ -3893,7 +3893,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 721.51
+   "ms": 502.38
   },
   {
    "question": "Which region has the highest value that has No confidence in Mohammad bin Salman?",
@@ -3907,7 +3907,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 680.09
+   "ms": 432.9
   },
   {
    "question": "which color shows As in the bar?",
@@ -3921,7 +3921,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1101.5
+   "ms": 739.95
   },
   {
    "question": "What is the total of Jordan in More, As, and less?",
@@ -3935,7 +3935,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 593.77
+   "ms": 407.0
   },
   {
    "question": "46, 43, 41 which data is missed?",
@@ -3949,7 +3949,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 494.75
+   "ms": 250.0
   },
   {
    "question": "Is the sum of the highest value of navy blue bar and median of light blue bar greater than 100?",
@@ -3963,7 +3963,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 2952.83
+   "ms": 343.41
   },
   {
    "question": "What's the percentage of men who have \"Should NOT be made legal\" opinions?",
@@ -3977,21 +3977,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 976.05
+   "ms": 350.9
   },
   {
    "question": "Count the number of yellow bars with 30 values?",
    "gold": [
     "3"
    ],
-   "pred": "100",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1298.34
+   "ms": 800.35
   },
   {
    "question": "What percent of the Labour group shows the economic situation is Bad in Uk?",
@@ -4005,7 +4005,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 500.1
+   "ms": 292.52
   },
   {
    "question": "What is the total of Bad and Good in the Remain?",
@@ -4019,7 +4019,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1139.36
+   "ms": 223.27
   },
   {
    "question": "How many of them say in West Germany that religion is very important in their lives?",
@@ -4033,7 +4033,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1167.58
+   "ms": 154.95
   },
   {
    "question": "What is the Ration of Somewhat in West Germany and East Germany?",
@@ -4047,7 +4047,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 359.37
+   "ms": 149.44
   },
   {
    "question": "What's the value of the blue bar in France?",
@@ -4061,7 +4061,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 721.92
+   "ms": 361.14
   },
   {
    "question": "Is the median of green bars greater than the median of the blue bar?",
@@ -4075,7 +4075,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1303.31
+   "ms": 374.81
   },
   {
    "question": "What's the maximum value in the brightest yellow bar?",
@@ -4089,35 +4089,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1676.64
+   "ms": 214.18
   },
   {
    "question": "What's the difference in the value of the total number of persons who want to improve the way government works and who have not?",
    "gold": [
     "33"
    ],
-   "pred": "Improved",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "ocr_idf_typed",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 893.05
+   "ms": 200.22
   },
   {
    "question": "How many people in total think Chinese growth is a good thing for the US?",
    "gold": [
     "50"
    ],
-   "pred": "41",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "ocr_idf_typed",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 798.36
+   "ms": 265.53
   },
   {
    "question": "What's the average percentage for people between 18-49 who think Chinese growth is a good thing for the US?",
@@ -4131,21 +4131,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 420.53
+   "ms": 189.62
   },
   {
    "question": "How many rows of data are there",
    "gold": [
     "7"
    ],
-   "pred": "16",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 579.78
+   "ms": 325.95
   },
   {
    "question": "For all Dem/Lean Dem, what is the difference in opinions between supporting 50s and the oldest age studied as the best age to be a president",
@@ -4159,7 +4159,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 537.19
+   "ms": 343.32
   },
   {
    "question": "What's the percentage of white who oppose the death penalty for persons convicted of murder?",
@@ -4173,7 +4173,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 685.99
+   "ms": 324.79
   },
   {
    "question": "What's the ratio of medians of Oppose and Favor bars?",
@@ -4187,7 +4187,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 575.41
+   "ms": 218.61
   },
   {
    "question": "What's the percentage value of the blue bar in Greece?",
@@ -4201,7 +4201,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1472.79
+   "ms": 590.53
   },
   {
    "question": "Is the median of the green bar greater than the largest value of the gray bar?",
@@ -4215,7 +4215,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 939.51
+   "ms": 242.58
   },
   {
    "question": "What's the percentage of adults who are not concerned about identity theft?",
@@ -4229,7 +4229,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1014.62
+   "ms": 251.5
   },
   {
    "question": "What's the sum of all the gray bars whose value exceeds 15?",
@@ -4243,7 +4243,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 824.6
+   "ms": 233.45
   },
   {
    "question": "Which color represents Republican?",
@@ -4257,7 +4257,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 727.83
+   "ms": 199.06
   },
   {
    "question": "What is the total of Republicans and Democrats in 2010?",
@@ -4271,7 +4271,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 697.01
+   "ms": 176.18
   },
   {
    "question": "What's the lowest value of Mostly good bars?",
@@ -4285,7 +4285,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 851.63
+   "ms": 175.05
   },
   {
    "question": "What's the median of all the right-side bars?",
@@ -4299,7 +4299,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 828.96
+   "ms": 219.09
   },
   {
    "question": "What's the NET value of the All Teens bar?",
@@ -4313,21 +4313,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 710.2
+   "ms": 237.12
   },
   {
    "question": "How many bars have a Very worried value is greater than its Somewhat Worried value?",
    "gold": [
     "1"
    ],
-   "pred": "10",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
-   "relaxed": 1,
+   "relaxed": 0,
    "official": 0.0,
-   "ms": 860.77
+   "ms": 223.5
   },
   {
    "question": "How much does Italy's government's responsibility had the highest percentage?",
@@ -4341,7 +4341,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 783.45
+   "ms": 161.48
   },
   {
    "question": "What is the difference between the government's responsibility of Sweden to the UK?",
@@ -4355,7 +4355,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 469.25
+   "ms": 155.82
   },
   {
    "question": "What's the value of the 1st Longest bar in the graph?",
@@ -4369,7 +4369,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 493.46
+   "ms": 288.13
   },
   {
    "question": "What's the total sum of immigrants of South and West?",
@@ -4383,7 +4383,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 549.38
+   "ms": 447.83
   },
   {
    "question": "What does the Dark blue bar represent?",
@@ -4397,7 +4397,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 461.6
+   "ms": 232.33
   },
   {
    "question": "Is the sum of all values of \"None at all\" is greater than the largest value of the dark blue bar?",
@@ -4411,7 +4411,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 701.5
+   "ms": 187.95
   },
   {
    "question": "Which county plays the least important role in the world than it did 10 years ago?",
@@ -4425,7 +4425,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 746.09
+   "ms": 189.61
   },
   {
    "question": "What is the sum of the least and highest value in the graph?",
@@ -4439,21 +4439,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 810.91
+   "ms": 164.38
   },
   {
    "question": "How many colors are shown in the graph?",
    "gold": [
     "4"
    ],
-   "pred": "7",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 504.78
+   "ms": 152.62
   },
   {
    "question": "Is the Very value in All voters more than Somewhat in All voters?",
@@ -4467,7 +4467,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 572.69
+   "ms": 141.01
   },
   {
    "question": "What's the color of the Rightmost bar?",
@@ -4481,7 +4481,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1003.36
+   "ms": 210.25
   },
   {
    "question": "Is the add-up the value of all Green segments is greater than the sum of all Dark blue segments?",
@@ -4495,7 +4495,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 940.68
+   "ms": 157.17
   },
   {
    "question": "Is the color of the middle bars gray?",
@@ -4509,7 +4509,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 495.44
+   "ms": 147.8
   },
   {
    "question": "Is the median of green bars greater than the largest value of the gray bar?",
@@ -4523,7 +4523,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 499.31
+   "ms": 147.31
   },
   {
    "question": "What percent of White believes that race or ethnicity should be a major factor in college admission decisions?",
@@ -4537,21 +4537,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 938.01
+   "ms": 157.02
   },
   {
    "question": "How many shades of Green does a bar show?",
    "gold": [
     "2"
    ],
-   "pred": "24",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
-   "relaxed": 1,
+   "relaxed": 0,
    "official": 0.0,
-   "ms": 1739.94
+   "ms": 178.05
   },
   {
    "question": "In the chart, Too little 69 percentage refers to?",
@@ -4565,7 +4565,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 677.06
+   "ms": 149.89
   },
   {
    "question": "As per the study, if you ask 500 people,\ufffd how many will say Protect air quality- too little and Too much?",
@@ -4579,7 +4579,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 716.3
+   "ms": 150.25
   },
   {
    "question": "What's the value of the rightmost bar in the middle?",
@@ -4593,7 +4593,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 526.82
+   "ms": 203.81
   },
   {
    "question": "What's the ratio of two bars in the middle (A: B)?",
@@ -4607,7 +4607,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1129.97
+   "ms": 161.37
   },
   {
    "question": "What is the average between men and women?",
@@ -4621,7 +4621,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1032.69
+   "ms": 160.66
   },
   {
    "question": "What is the average of everyone who is winning more than they are losing?",
@@ -4635,35 +4635,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 915.88
+   "ms": 148.35
   },
   {
    "question": "How many % of respondents from Mexico have confidence in President Trump?",
    "gold": [
     "5"
    ],
-   "pred": "93%",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 757.92
+   "ms": 167.17
   },
   {
    "question": "What is the ratio of people who have confidence in President Trump and those who don't in Venezuela?",
    "gold": [
     "0.884722222"
    ],
-   "pred": "74",
+   "pred": "President Trump",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
+   "reason": "ocr_idf_typed",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 885.2
+   "ms": 169.61
   },
   {
    "question": "What percent of High school or less says the country Has been about right when it comes to giving women equal rights with men?",
@@ -4677,7 +4677,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 774.13
+   "ms": 145.59
   },
   {
    "question": "Is the sum of Bachelors more than the sum of Women?",
@@ -4691,7 +4691,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 571.48
+   "ms": 140.36
   },
   {
    "question": "Who says Good more to the question?",
@@ -4705,7 +4705,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 527.63
+   "ms": 169.96
   },
   {
    "question": "How many times good is more than bad in General Public?",
@@ -4719,7 +4719,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 754.73
+   "ms": 124.33
   },
   {
    "question": "In which country, 16% of human rights organizations are primarily dedicated to promoting the interest of foreign groups?",
@@ -4733,7 +4733,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 695.94
+   "ms": 133.44
   },
   {
    "question": "Take the median of orange bars, multiply it by 3, is the result greater than the smallest value of the green bar?",
@@ -4747,7 +4747,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 712.95
+   "ms": 201.13
   },
   {
    "question": "How many colors are in the bar??",
@@ -4761,21 +4761,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 634.77
+   "ms": 176.39
   },
   {
    "question": "What is the total distribution of adversary and serious problems??",
    "gold": [
     "65"
    ],
-   "pred": "4566",
+   "pred": "% who think of Chinaas ...  mAdversary \u00aeSeriousproblem = Nota problem  Total NCSEENNNNESINNN 310",
    "human": false,
    "abstained": false,
-   "reason": "chart_aggregate",
+   "reason": "ocr_idf_unit",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 605.97
+   "ms": 164.4
   },
   {
    "question": "What's the value of the top rightmost bar?",
@@ -4789,7 +4789,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 541.78
+   "ms": 182.26
   },
   {
    "question": "What's the ratio of the smallest Gen X bar and second smallest Silent/Greatest bar?",
@@ -4803,7 +4803,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 685.93
+   "ms": 156.92
   },
   {
    "question": "What's the percentage of U.S. adults who oppose more fracking?",
@@ -4817,7 +4817,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 970.71
+   "ms": 145.27
   },
   {
    "question": "Take the sum of the two smallest green bars, is it greater than the smallest blue bar?",
@@ -4831,7 +4831,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1001.83
+   "ms": 163.33
   },
   {
    "question": "What's the value of the rightmost first bar from the bottom?",
@@ -4845,7 +4845,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 941.27
+   "ms": 136.96
   },
   {
    "question": "What's the average of all the uppermost bars (round to one decimal place)?",
@@ -4859,7 +4859,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 652.08
+   "ms": 126.75
   },
   {
    "question": "What input situation is represented by the biggest bar",
@@ -4873,7 +4873,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 635.41
+   "ms": 146.95
   },
   {
    "question": "What is the sum of the median often opinion and the biggest net opinion",
@@ -4887,7 +4887,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 512.97
+   "ms": 143.93
   },
   {
    "question": "What represents the two bars in the chart??",
@@ -4901,7 +4901,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1157.0
+   "ms": 150.87
   },
   {
    "question": "What is the ratio between oppose and favor distribution for a ban on high-capacity ammunition clips??",
@@ -4915,7 +4915,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1062.8
+   "ms": 139.65
   },
   {
    "question": "What is the value of Very opinion in Aug 2016?",
@@ -4929,21 +4929,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 965.63
+   "ms": 131.35
   },
   {
    "question": "What's the ratio of the largest bar and the sum of the two smallest bars?",
    "gold": [
     "2.588888889"
    ],
-   "pred": "14",
+   "pred": "10.4",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_pair",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 901.28
+   "ms": 132.76
   },
   {
    "question": "What's the value of the largest bar in Total?",
@@ -4957,35 +4957,35 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 709.94
+   "ms": 140.99
   },
   {
    "question": "How many bars have a value below 40?",
    "gold": [
     "6"
    ],
-   "pred": "7",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 760.29
+   "ms": 127.96
   },
   {
    "question": "What's the percentage of the total population that favors weakening the EU?",
    "gold": [
     "65"
    ],
-   "pred": "3803",
+   "pred": "3927",
    "human": false,
    "abstained": false,
    "reason": "chart_aggregate",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 916.15
+   "ms": 134.73
   },
   {
    "question": "What are the top three groups that favor weakening the EU?",
@@ -4999,7 +4999,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 463.71
+   "ms": 120.42
   },
   {
    "question": "What's the percentage of Black saying it is very important that their children earn a college degree?",
@@ -5013,7 +5013,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 396.06
+   "ms": 136.97
   },
   {
    "question": "Take \"Extremely important\" bar median and \"Very important\" bar median, divide larger value by smaller value, what's the result(only integer value)?",
@@ -5027,21 +5027,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 808.83
+   "ms": 139.74
   },
   {
    "question": "How many colors are represented in the bar??",
    "gold": [
     "3"
    ],
-   "pred": "24",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 275.23
+   "ms": 134.11
   },
   {
    "question": "What's the average of the two smallest green bar??",
@@ -5055,21 +5055,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 360.53
+   "ms": 166.67
   },
   {
    "question": "How many categories are there in the chart??",
    "gold": [
     "8"
    ],
-   "pred": "2",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 343.87
+   "ms": 130.63
   },
   {
    "question": "What's the average of the two smallest bar??",
@@ -5083,7 +5083,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 372.56
+   "ms": 134.45
   },
   {
    "question": "Which two country is compared here?",
@@ -5097,7 +5097,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 887.26
+   "ms": 187.51
   },
   {
    "question": "How many times  New Zealand greater than Czech Republic?",
@@ -5111,7 +5111,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 820.92
+   "ms": 176.95
   },
   {
    "question": "Which country is represented by longest bar?",
@@ -5125,7 +5125,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 907.4
+   "ms": 204.76
   },
   {
    "question": "What's the total add up value of japan and Colombia?",
@@ -5139,35 +5139,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 572.75
+   "ms": 151.81
   },
   {
    "question": "Which country has the largest bar?",
    "gold": [
     "Denmark"
    ],
-   "pred": "Total",
+   "pred": "Broad money (M3) Total",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 710.37
+   "ms": 166.42
   },
   {
    "question": "How many countries have over 4 broad money?",
    "gold": [
     "2"
    ],
-   "pred": "2",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
-   "exact": 1,
-   "relaxed": 1,
-   "official": 1.0,
-   "ms": 868.06
+   "reason": "chart_count_geometry",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 156.56
   },
   {
    "question": "What is the value Exports in Hungary?",
@@ -5181,7 +5181,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 762.83
+   "ms": 154.84
   },
   {
    "question": "Is the average value of these two bars greater than 3?",
@@ -5195,21 +5195,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 771.22
+   "ms": 178.35
   },
   {
    "question": "How many colors are represented in the bar?",
    "gold": [
     "2"
    ],
-   "pred": "257",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
-   "exact": 0,
+   "reason": "chart_count_geometry",
+   "exact": 1,
    "relaxed": 1,
-   "official": 0.0,
-   "ms": 673.36
+   "official": 1.0,
+   "ms": 179.32
   },
   {
    "question": "What's the average of two smallest bar?",
@@ -5223,7 +5223,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 527.79
+   "ms": 148.2
   },
   {
    "question": "Which country represented by Blue bar?",
@@ -5237,21 +5237,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 424.77
+   "ms": 131.44
   },
   {
    "question": "What is the average of all the three bars?",
    "gold": [
     "8.3"
    ],
-   "pred": "9",
+   "pred": "1.08",
    "human": false,
    "abstained": false,
    "reason": "chart_aggregate",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 481.59
+   "ms": 139.98
   },
   {
    "question": "What's the color of smallest bar?",
@@ -5265,7 +5265,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 401.78
+   "ms": 155.04
   },
   {
    "question": "What is the average value of both the bars?",
@@ -5279,7 +5279,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 729.69
+   "ms": 151.3
   },
   {
    "question": "What is the color of the highest bar?",
@@ -5293,7 +5293,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 647.79
+   "ms": 150.08
   },
   {
    "question": "What is the difference in Inward FDI stocks between Spain and Poland?",
@@ -5307,7 +5307,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 327.13
+   "ms": 140.63
   },
   {
    "question": "What's the value of blue bar?",
@@ -5321,7 +5321,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 585.88
+   "ms": 232.32
   },
   {
    "question": "What's the add up value of Australia and France?",
@@ -5335,21 +5335,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 293.78
+   "ms": 200.37
   },
   {
    "question": "How many color bars are there in the Graph?",
    "gold": [
     "3"
    ],
-   "pred": "20",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 463.81
+   "reason": "chart_count_geometry",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 149.33
   },
   {
    "question": "Is the difference of value of Austria and Ireland bar is greater then the value of United States bar?",
@@ -5363,7 +5363,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 433.55
+   "ms": 174.88
   },
   {
    "question": "What color represent Norway?",
@@ -5377,7 +5377,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 347.93
+   "ms": 181.74
   },
   {
    "question": "How many countries have long term interest rates over 5 percent?",
@@ -5387,11 +5387,11 @@
    "pred": "5",
    "human": false,
    "abstained": false,
-   "reason": "chart_value",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 160.92
+   "ms": 161.12
   },
   {
    "question": "Which country is represented by RED bar?",
@@ -5405,21 +5405,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 318.94
+   "ms": 141.56
   },
   {
    "question": "Does the difference in the value of largest two bars is half the value of smallest bar?",
    "gold": [
     "No"
    ],
-   "pred": "110",
+   "pred": "119.85",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_pair",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 212.87
+   "ms": 139.39
   },
   {
    "question": "What is the color of the lowest value in the graph?",
@@ -5433,7 +5433,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 257.61
+   "ms": 147.53
   },
   {
    "question": "What is the difference in the value of China and Tanzania?",
@@ -5447,21 +5447,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 317.41
+   "ms": 175.93
   },
   {
    "question": "How many color are shown in the chart?",
    "gold": [
     "4"
    ],
-   "pred": "20",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 269.08
+   "ms": 131.57
   },
   {
    "question": "Is the difference value of DAC Countries is more then Sweden?",
@@ -5475,7 +5475,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 472.2
+   "ms": 169.68
   },
   {
    "question": "What does the red bar represent?",
@@ -5489,7 +5489,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 286.68
+   "ms": 192.46
   },
   {
    "question": "What's the difference between two bars?",
@@ -5503,21 +5503,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 584.06
+   "ms": 183.9
   },
   {
    "question": "Which country has the highest value of Reading performance?",
    "gold": [
     "Finland"
    ],
-   "pred": "Reading",
+   "pred": "Reading performance (PISA) Tt eanscore",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 645.16
+   "ms": 135.84
   },
   {
    "question": "Is the median value of all bars greater than 500?",
@@ -5531,7 +5531,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1077.13
+   "ms": 174.06
   },
   {
    "question": "What is the Real GDP long-term forecast for Poland?",
@@ -5545,7 +5545,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1069.2
+   "ms": 137.33
   },
   {
    "question": "Is the average of the two bar values as shown in the graph greater than 1?",
@@ -5559,7 +5559,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1258.64
+   "ms": 164.59
   },
   {
    "question": "Is there any value 50.2 in this graph?",
@@ -5573,7 +5573,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 906.15
+   "ms": 198.27
   },
   {
    "question": "Is the median value of all the bars greater than 50.2?",
@@ -5587,7 +5587,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 501.42
+   "ms": 174.89
   },
   {
    "question": "Which country has the highest interest rate?",
@@ -5601,49 +5601,49 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 650.66
+   "ms": 158.72
   },
   {
    "question": "How many countries fall below 6%?",
    "gold": [
     "2"
    ],
-   "pred": "6",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 643.01
+   "ms": 169.56
   },
   {
    "question": "Which is the top place in the chart?",
    "gold": [
     "School"
    ],
-   "pred": "friend.)",
+   "pred": "and Feb.",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 593.41
+   "ms": 138.84
   },
   {
    "question": "How many places in the chart have over 50% value?",
    "gold": [
     "3"
    ],
-   "pred": "10",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 515.28
+   "ms": 136.54
   },
   {
    "question": "What does the yellow bar represent?",
@@ -5657,7 +5657,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 670.94
+   "ms": 137.29
   },
   {
    "question": "What is the difference between maximum and minimum values of trust and distrust respectively?",
@@ -5671,7 +5671,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 508.9
+   "ms": 135.09
   },
   {
    "question": "What % of UK residents believe in the use of force to defend Allies in case they are attacked by Russia?",
@@ -5685,7 +5685,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 642.82
+   "ms": 131.15
   },
   {
    "question": "In how many countries do more than 45% of the respondents believe that their country should defend allies in case they are attacked by Russia?",
@@ -5699,7 +5699,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 546.18
+   "ms": 123.72
   },
   {
    "question": "How many support Euro in Spain?",
@@ -5713,7 +5713,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 818.2
+   "ms": 109.85
   },
   {
    "question": "What is the difference in the support of Euro between Spain and Italy?",
@@ -5727,7 +5727,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 892.06
+   "ms": 130.29
   },
   {
    "question": "What is Republican data in Feb 2015 for mostly good?",
@@ -5741,7 +5741,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 522.91
+   "ms": 122.74
   },
   {
    "question": "What is the ratio between  Mostly good and Mostly bad in Democrat Feb 2015?",
@@ -5755,7 +5755,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 736.61
+   "ms": 119.35
   },
   {
    "question": "What is total personal remittances paid by India (in million dollar)?",
@@ -5769,7 +5769,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 402.48
+   "ms": 109.84
   },
   {
    "question": "Is the sum of two smallest bar greater than largest bar?",
@@ -5783,7 +5783,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 730.52
+   "ms": 143.32
   },
   {
    "question": "Which country is represented by brown color bar?",
@@ -5797,7 +5797,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 977.05
+   "ms": 161.79
   },
   {
    "question": "What is the average of coffee yields by Congo and Cameroon?",
@@ -5811,7 +5811,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1045.5
+   "ms": 152.04
   },
   {
    "question": "What is the projected number of children per women in the Fast Track scenario?",
@@ -5825,21 +5825,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 780.59
+   "ms": 114.97
   },
   {
    "question": "What is the sum in the the projected number of children per women in all scenarios?",
    "gold": [
     "6.33"
    ],
-   "pred": "5",
+   "pred": "2",
    "human": false,
    "abstained": false,
-   "reason": "ocr_idf_typed",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 775.07
+   "ms": 140.91
   },
   {
    "question": "What country has the highest share that disagree that vaccines are important?",
@@ -5853,7 +5853,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 606.48
+   "ms": 129.9
   },
   {
    "question": "What is the average among the two contries in the share that disagree that vaccines are important?",
@@ -5867,7 +5867,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 699.48
+   "ms": 143.5
   },
   {
    "question": "What country have the loewst suicide rate?",
@@ -5881,7 +5881,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 454.21
+   "ms": 141.14
   },
   {
    "question": "Is the suicide rate in Ukraine higer then the sum of the other four countries?",
@@ -5895,7 +5895,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 636.51
+   "ms": 157.04
   },
   {
    "question": "Which country has the largest bar?",
@@ -5909,7 +5909,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 982.67
+   "ms": 146.66
   },
   {
    "question": "Is the sum of Australasia and Switzerland larger than Nepal?",
@@ -5923,21 +5923,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1266.61
+   "ms": 140.75
   },
   {
    "question": "How many color bar are shown the graph?",
    "gold": [
     "5"
    ],
-   "pred": "6",
+   "pred": "3",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1843.1
+   "ms": 149.64
   },
   {
    "question": "What is the total value of two least bar?",
@@ -5951,7 +5951,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 1125.73
+   "ms": 154.4
   },
   {
    "question": "Which price is represented by brown color bar?",
@@ -5965,7 +5965,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1181.76
+   "ms": 137.68
   },
   {
    "question": "What is the average price of Japan coking coal import cif and Japan steam spot cif?",
@@ -5979,7 +5979,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1015.88
+   "ms": 112.54
   },
   {
    "question": "What is red line represents?",
@@ -5993,7 +5993,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1617.71
+   "ms": 176.3
   },
   {
    "question": "Which country data shows a down trend?",
@@ -6007,35 +6007,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1094.75
+   "ms": 127.7
   },
   {
    "question": "In which year the percentage of daily smokers peaked in Luxembourg?",
    "gold": [
     "2019"
    ],
-   "pred": "2017",
+   "pred": "2019",
    "human": false,
    "abstained": false,
-   "reason": "ocr_idf_typed",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 1383.06
+   "reason": "chart_value",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 125.05
   },
   {
    "question": "In which year, the percentage of daily smokers in Luxembourg is greater than Ireland?",
    "gold": [
     "2019"
    ],
-   "pred": "2017",
+   "pred": "2019",
    "human": false,
    "abstained": false,
-   "reason": "ocr_idf_typed",
-   "exact": 0,
-   "relaxed": 0,
-   "official": 0.0,
-   "ms": 874.87
+   "reason": "chart_value",
+   "exact": 1,
+   "relaxed": 1,
+   "official": 1.0,
+   "ms": 133.84
   },
   {
    "question": "Which country is represented by blue color line?",
@@ -6049,35 +6049,35 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1168.37
+   "ms": 129.31
   },
   {
    "question": "How many countries have more than 40k enterprises over the given years?",
    "gold": [
     "2"
    ],
-   "pred": "4",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 953.76
+   "ms": 127.52
   },
   {
    "question": "How many countries are shown in the chart?",
    "gold": [
     "2"
    ],
-   "pred": "2",
+   "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
-   "exact": 1,
-   "relaxed": 1,
-   "official": 1.0,
-   "ms": 1181.79
+   "reason": "chart_count_geometry",
+   "exact": 0,
+   "relaxed": 0,
+   "official": 0.0,
+   "ms": 137.31
   },
   {
    "question": "When does the gap between two countries become biggest?",
@@ -6091,7 +6091,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1136.32
+   "ms": 179.14
   },
   {
    "question": "Which two countries are being compared in the given graph?",
@@ -6105,21 +6105,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1520.57
+   "ms": 185.67
   },
   {
    "question": "Which year recorded the highest fertility rate in Indonesia?",
    "gold": [
     "1976"
    ],
-   "pred": "rates",
+   "pred": "Fertility rates Toa iarensoman,",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1007.77
+   "ms": 139.38
   },
   {
    "question": "Which country is represented by blue color line?",
@@ -6133,7 +6133,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1399.61
+   "ms": 172.69
   },
   {
    "question": "Which country has highest government production costs over the given years?",
@@ -6147,7 +6147,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 608.16
+   "ms": 173.5
   },
   {
    "question": "Which country is in middle of Canad and Slovenia?",
@@ -6161,7 +6161,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 378.65
+   "ms": 162.54
   },
   {
    "question": "Is the median value of Slovenia data points greater than 40?",
@@ -6175,7 +6175,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 189.52
+   "ms": 155.86
   },
   {
    "question": "Which country has the lowest household net worth over the years?",
@@ -6189,7 +6189,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 360.43
+   "ms": 130.75
   },
   {
    "question": "In which year the value of red line is smaller than blue line?",
@@ -6203,7 +6203,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 954.51
+   "ms": 183.53
   },
   {
    "question": "Is Austria represented by purple dotted line?",
@@ -6217,21 +6217,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1347.31
+   "ms": 177.82
   },
   {
    "question": "Which country recorded smallest labour productivity value over the years?",
    "gold": [
     "Slovenia"
    ],
-   "pred": "Labour",
+   "pred": "Labour productivity forecast beczono foreast, 2015-100,",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 841.84
+   "ms": 136.3
   },
   {
    "question": "In which country has the highest peak in this bar graph?",
@@ -6245,7 +6245,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1083.75
+   "ms": 158.64
   },
   {
    "question": "What is the difference between the highest value and lowest value of switzerland?",
@@ -6259,7 +6259,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 730.78
+   "ms": 158.57
   },
   {
    "question": "What country have the lowest value in national insurance market share?",
@@ -6273,7 +6273,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1015.08
+   "ms": 168.2
   },
   {
    "question": "Between what years Netherlands had the highest change in the value of national insurance market share?",
@@ -6287,7 +6287,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 975.79
+   "ms": 170.08
   },
   {
    "question": "Which country is represented by the given line graph?",
@@ -6301,21 +6301,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 968.62
+   "ms": 159.16
   },
   {
    "question": "Which year recorded the lowest net childcare costs in Canada?",
    "gold": [
     "2019"
    ],
-   "pred": "s",
+   "pred": "Net childcare costs coupte, minimum wage, of household income,",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 781.08
+   "ms": 165.09
   },
   {
    "question": "In what year Poland achieved the highest value in pension funds' assets?",
@@ -6329,7 +6329,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 331.21
+   "ms": 154.79
   },
   {
    "question": "In what year Belgium passed Poland in the value of pension funds' assets?",
@@ -6339,11 +6339,11 @@
    "pred": "2010",
    "human": false,
    "abstained": false,
-   "reason": "ocr_idf_typed",
+   "reason": "chart_value",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 475.89
+   "ms": 148.94
   },
   {
    "question": "Which country does the blue line represent?",
@@ -6357,7 +6357,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 743.59
+   "ms": 157.18
   },
   {
    "question": "When does the gap between Poland and Denmark become smallest?",
@@ -6371,21 +6371,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1694.94
+   "ms": 174.36
   },
   {
    "question": "Which country shows highest rise in the Short term interest rates from 1995 to 2000?",
    "gold": [
     "Brazil"
    ],
-   "pred": "w00",
+   "pred": "Short-term interest rates forecast Dec2o2forecast. per annum,",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1335.65
+   "ms": 142.8
   },
   {
    "question": "Which four countries data is compared in this graph?",
@@ -6399,7 +6399,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1004.59
+   "ms": 208.25
   },
   {
    "question": "Which country is represented by blue color line?",
@@ -6413,7 +6413,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 817.43
+   "ms": 147.22
   },
   {
    "question": "Between which two years , the GDP of New Zealand is maximum?",
@@ -6427,7 +6427,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 862.5
+   "ms": 163.0
   },
   {
    "question": "Which country is represented by blue color line?",
@@ -6441,7 +6441,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 849.27
+   "ms": 146.11
   },
   {
    "question": "At how much points does lines representing Australia and France crosses each other?",
@@ -6455,7 +6455,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 897.57
+   "ms": 170.19
   },
   {
    "question": "Which country does the red line refer to?",
@@ -6469,7 +6469,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 612.82
+   "ms": 150.99
   },
   {
    "question": "When does the difference between two countries become largest?",
@@ -6483,7 +6483,7 @@
    "exact": 0,
    "relaxed": 1,
    "official": 0.0,
-   "ms": 272.99
+   "ms": 166.88
   },
   {
    "question": "Which country does the red line represent?",
@@ -6497,7 +6497,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 896.75
+   "ms": 190.94
   },
   {
    "question": "During which time did tourism receipts and spending in Netherlands decline?",
@@ -6511,7 +6511,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 568.36
+   "ms": 222.45
   },
   {
    "question": "Who has the most oscars out of the the actors listed",
@@ -6525,7 +6525,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 699.78
+   "ms": 223.74
   },
   {
    "question": "How many oscars do jack nicolson and meryl streep have combined?",
@@ -6535,25 +6535,25 @@
    "pred": "1",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 612.74
+   "ms": 166.93
   },
   {
    "question": "How many distribution are there in the pie chart?",
    "gold": [
     "8"
    ],
-   "pred": "11",
+   "pred": "6",
    "human": false,
    "abstained": false,
-   "reason": "chart_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 909.1
+   "ms": 178.15
   },
   {
    "question": "Take highest percentage and lowest percentage (leave 0), add it and divide it by 2, what is the result?",
@@ -6567,7 +6567,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 826.27
+   "ms": 147.52
   },
   {
    "question": "What is very important percentage?",
@@ -6581,7 +6581,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 879.81
+   "ms": 153.84
   },
   {
    "question": "Assume total respondent as 1000, what is the sum of person will tell 'very Important' and 'important'?",
@@ -6595,7 +6595,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 697.26
+   "ms": 148.17
   },
   {
    "question": "Find out , who is referred in blue?",
@@ -6609,7 +6609,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1077.27
+   "ms": 141.93
   },
   {
    "question": "What percentage we get , if we add red and grey color?",
@@ -6623,21 +6623,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1350.86
+   "ms": 133.73
   },
   {
    "question": "Which country has the highest distribution of coal export in 2018?",
    "gold": [
     "Indonesia"
    ],
-   "pred": "Information",
+   "pred": "Rest of the world",
    "human": false,
    "abstained": false,
    "reason": "chart_extreme_label",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 871.19
+   "ms": 148.1
   },
   {
    "question": "What is the sum total percentage of Canada and U.S country in 2018?",
@@ -6651,7 +6651,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1474.4
+   "ms": 143.92
   },
   {
    "question": "Pizza Hut : 765 ,  KFC : ?    ?",
@@ -6665,7 +6665,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1059.3
+   "ms": 149.9
   },
   {
    "question": "What is the ratio between KFC vs Taco Bell?",
@@ -6679,7 +6679,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1350.65
+   "ms": 142.46
   },
   {
    "question": "What's the percentage market share of NEXANS for offshore wind farms in Europe in 2020?",
@@ -6693,7 +6693,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 939.17
+   "ms": 147.93
   },
   {
    "question": "Are the sum of NSW Technology and TFK Group segment greater than 50%?",
@@ -6707,7 +6707,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 1058.89
+   "ms": 147.41
   },
   {
    "question": "What color represents Asia?",
@@ -6721,7 +6721,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1249.69
+   "ms": 144.8
   },
   {
    "question": "What's the sum of percentage value of top two markets?",
@@ -6735,7 +6735,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1039.46
+   "ms": 139.35
   },
   {
    "question": "Is the graph increasing or decreasing?",
@@ -6749,21 +6749,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1201.74
+   "ms": 211.49
   },
   {
    "question": "In How many days, COVID rose to 1022?",
    "gold": [
     "7"
    ],
-   "pred": "I cannot verify an answer to \"In How many days, COVID rose to 1022?\" from the extracted image text (44 OCR words inspected, category `table_spreadsheet`). No matching evidence line was found.",
+   "pred": "6",
    "human": false,
-   "abstained": true,
-   "reason": "ungrounded_visual_query",
+   "abstained": false,
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1332.36
+   "ms": 134.86
   },
   {
    "question": "In which year the ratio of government expenditure to gross domestic product peak?",
@@ -6777,21 +6777,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 825.02
+   "ms": 137.8
   },
   {
    "question": "What is the average for the last 4 years?",
    "gold": [
     "19.79"
    ],
-   "pred": "575.509%",
+   "pred": "736.563%",
    "human": false,
    "abstained": false,
    "reason": "chart_aggregate",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 922.19
+   "ms": 123.57
   },
   {
    "question": "Which Sales share of Crocs worldwide in 2020 is highest?",
@@ -6805,7 +6805,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 1221.5
+   "ms": 135.87
   },
   {
    "question": "How much percentage is the Retail sales?",
@@ -6819,7 +6819,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1051.07
+   "ms": 158.07
   },
   {
    "question": "What's the percentage share of Ladies in Ross Stores sales in the U.S. in 2020?",
@@ -6833,7 +6833,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 797.51
+   "ms": 140.19
   },
   {
    "question": "Is the sum of yellow and green segment greater than Ladies segment?",
@@ -6847,7 +6847,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 978.06
+   "ms": 145.97
   },
   {
    "question": "Which product has least percentage?",
@@ -6861,7 +6861,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1155.57
+   "ms": 121.82
   },
   {
    "question": "What is the difference between the two products?",
@@ -6875,7 +6875,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 995.12
+   "ms": 122.06
   },
   {
    "question": "What is the color of smallest segment?",
@@ -6889,7 +6889,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1083.5
+   "ms": 146.39
   },
   {
    "question": "What's the result after dividing gray segment with the smallest segment?",
@@ -6903,21 +6903,21 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 802.47
+   "ms": 184.33
   },
   {
    "question": "How many troughs are there in the data line?",
    "gold": [
     "4"
    ],
-   "pred": "5",
+   "pred": "6",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 730.35
+   "ms": 163.29
   },
   {
    "question": "Which year experienced the greatest improvement in poverty?",
@@ -6931,7 +6931,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 736.8
+   "ms": 157.14
   },
   {
    "question": "What is the percentage of sales share of Domestics merchandise of Bed Bath & Beyond worldwide in the year 2020?",
@@ -6945,7 +6945,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 1110.31
+   "ms": 158.51
   },
   {
    "question": "What is the difference between Home Furnishings and Domestics merchandise as a share of Bed Bath & Beyond sales worldwide in the year 2020?",
@@ -6959,7 +6959,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 783.1
+   "ms": 145.79
   },
   {
    "question": "What's the most popular condition in the chart?",
@@ -6973,7 +6973,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 941.12
+   "ms": 188.2
   },
   {
    "question": "What's the sum of conditions that have more weights than expected?",
@@ -6987,7 +6987,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 936.46
+   "ms": 171.71
   },
   {
    "question": "What is the sum of the middle two bars?",
@@ -7001,7 +7001,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 818.97
+   "ms": 137.87
   },
   {
    "question": "From 2010 to 2012, which year saw the biggest change in bankruptcies?",
@@ -7015,7 +7015,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 1080.89
+   "ms": 137.71
   }
  ],
  "examples": [
@@ -7031,7 +7031,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 787.32
+   "ms": 2585.43
   },
   {
    "question": "In which year the difference between blue and green graph 1?",
@@ -7045,7 +7045,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 775.13
+   "ms": 659.96
   },
   {
    "question": "What does the blue line represent?",
@@ -7059,7 +7059,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 793.86
+   "ms": 588.35
   },
   {
    "question": "What is the max value of blue line?",
@@ -7073,7 +7073,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 604.66
+   "ms": 622.2
   },
   {
    "question": "What's the percentage of respondents who say Job is a top priority for the president and Congress in 2016?",
@@ -7087,7 +7087,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 445.88
+   "ms": 341.76
   },
   {
    "question": "Which line has the lowest value of 71%?",
@@ -7101,7 +7101,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 615.17
+   "ms": 318.87
   },
   {
    "question": "What is the unfavourable value in 2014?",
@@ -7115,7 +7115,7 @@
    "exact": 1,
    "relaxed": 1,
    "official": 1.0,
-   "ms": 459.57
+   "ms": 321.24
   },
   {
    "question": "What is the median value of favourable line in the graph?",
@@ -7129,7 +7129,7 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 444.18
+   "ms": 314.37
   },
   {
    "question": "Which answer response has the highest value on this graph?",
@@ -7143,22 +7143,22 @@
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 638.51
+   "ms": 424.95
   },
   {
    "question": "How many data points on the disapprove line are above 50?",
    "gold": [
     "2"
    ],
-   "pred": "15",
+   "pred": "4",
    "human": false,
    "abstained": false,
-   "reason": "typed_count",
+   "reason": "chart_count_geometry",
    "exact": 0,
    "relaxed": 0,
    "official": 0.0,
-   "ms": 632.17
+   "ms": 214.83
   }
  ],
- "seconds": 383.5
+ "seconds": 201.5
 }

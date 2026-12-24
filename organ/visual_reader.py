@@ -386,11 +386,15 @@ def _answer_primary(
     if os.environ.get("REBAR_VISION_CHART", "1") not in ("0", "false", "off"):
         if page_kind is not None:
             chart_like = wants_chart_reader(question, page_kind)
-        elif wants_chart_reader(question, "chart"):
+        if not chart_like and wants_chart_reader(question, "chart"):
             if re.search(r"\b(?:graph|chart|line|bar|axis|legend|plotted?|series)\b",
                          question or "", re.I):
                 chart_like = True
             else:
+                # The chart reader's own layout heuristic still gets its say:
+                # a plot our page classifier called a document (or a caller
+                # that supplied no page kind) must not lose the route the
+                # chart reader would have taken.
                 try:
                     from organ.visual_chart_geom import looks_like_chart
 
