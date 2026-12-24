@@ -228,6 +228,49 @@ def test_select_refuses_wrong_shape():
     restore(saved)
 
 
+def test_state_gating():
+    choice = "Which seeds were started first, the tomatoes or the marigolds?"
+    got = AS.choose(choice, [
+        cand("primary", "tomatoes", date="2023-03-10"),
+        cand("state", "March", date="2023-03-10", score=3.2,
+             intent="current", cued=True)])
+    gate("a state mention does not override a choice option", got is None, got)
+    total = ("How much total money have I spent on bike-related expenses "
+             "since the start of the year?")
+    got = AS.choose(total, [
+        cand("primary", "$185", date="2023-05-05"),
+        cand("state", "$40", date="2023-05-05", score=2.8,
+             intent="current", cued=True)])
+    gate("a state mention does not override a total sum", got is None, got)
+    got = AS.choose("How much did I spend on gifts for my sister?", [
+        cand("primary", "$300", date="2023-05-21"),
+        cand("state", "$200", date="2023-05-21", score=3.0,
+             intent="current", cued=True)])
+    gate("a state mention does not override a spend question", got is None, got)
+    state = cand("state", "six", date="2023-05-24", score=3.6,
+                 intent="current", cued=False)
+    got = AS.choose("How many times have I worn my new sneakers?",
+                    [cand("primary", "four", date="2023-05-24"), state])
+    gate("an exact-kind same-day state still updates a count",
+         got is state, got.as_dict() if got else None)
+    state = cand("state", "7", date="2023-08-11", score=4.1,
+                 intent="previous", cued=False)
+    got = AS.choose("How many bass did I catch on the earlier fishing trip?",
+                    [cand("primary", "2", date="2023-06-01"), state])
+    gate("an exact-kind previous state updates an earlier-trip count",
+         got is state, got.as_dict() if got else None)
+    gate("continuation fragments are weak",
+         AS.weak("It's always exciting to see", "What song?")
+         and AS.weak("Wow", "What dance?"))
+    gate("a company question asks for a name",
+         AS.asked_kind("remind me of the company you mentioned") == "name")
+    gate("a bare month or weekday is a date",
+         AS.kind_of("April") == "date" and AS.kind_of("Friday") == "date")
+    gate("frequency is a kind",
+         AS.asked_kind("How often do I see my therapist?") == "frequency"
+         and AS.kind_of("every week") == "frequency")
+
+
 def test_gate():
     saved = env(REBAR_QA_GATE=None)
     gate("the gate defaults to strict",
@@ -264,7 +307,8 @@ def test_gate():
 def main():
     for fn in (test_mode, test_kinds, test_weak, test_choose, test_collect,
                test_refine_arbitrate, test_answer_shape_patterns,
-               test_select_refuses_wrong_shape, test_gate):
+               test_select_refuses_wrong_shape, test_state_gating,
+               test_gate):
         fn()
     print("\n%s" % ("ok" if not fails else "%d failed" % fails))
     return 1 if fails else 0

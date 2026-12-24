@@ -46,25 +46,31 @@ _KIND_RX = (
                          r"\bhow much (?:money|did)\b|\bprice of\b", re.I)),
     ("frequency", re.compile(r"\bhow often\b|\bhow frequently\b", re.I)),
     ("count", re.compile(r"\bhow many\b|\bnumber of\b", re.I)),
-    ("boolean", re.compile(r"^\s*(?:is|are|was|were|do|does|did|have|has|"
-                           r"had|will|would|should|can|could)\b", re.I)),
     ("place", re.compile(r"^\s*where\b|\bwhat (?:city|country|state|"
                         r"province|region|town|county|place)\b", re.I)),
     ("person", re.compile(r"^\s*who\b|\bwhom\b|\bwhose\b", re.I)),
     ("name", re.compile(r"\b(?:last|first|full|middle|nick)\s+name\b|"
-                        r"\bwhat(?:'s|\s+is|\s+was)\s+(?:the\s+)?"
-                        r"(?:name|title)\b|\bwhat\s+(?:play|song|book|"
+                        r"\b(?:name|title)\b|"
+                        r"\bwhat\s+(?:play|song|book|"
                         r"movie|film|show|series|restaurant|hotel|store|"
-                        r"shop|game|podcast|album|novel)\b|\bwhich\s+"
+                        r"shop|game|podcast|album|novel)\b|"
+                        r"\b(?:brand|company)\b|\bwhich\s+"
                         r"(?:play|song|book|movie|film|show|series|"
                         r"restaurant|hotel|store|shop|game|podcast|album)\b",
                         re.I)),
+    # "Can you remind me of the name..." is a request, not a yes/no question:
+    # the specific asked kind (name/place/person) is tested before boolean.
+    ("boolean", re.compile(r"^\s*(?:is|are|was|were|do|does|did|have|has|"
+                           r"had|will|would|should|can|could)\b", re.I)),
 )
 
 _META = re.compile(
     r"^(?:here'?s|let me|would you|feel free|i can|i'?ll|i'?m|i'?ve|"
     r"is there anything|hope (?:this|that)|sure\b|of course|certainly|"
-    r"great\b|okay\b|hmm\b|anyway\b|using\b)", re.I)
+    r"great\b|okay\b|hmm\b|anyway\b|using\b|it'?s\b|that'?s\b|"
+    r"you'?re\b|we'?re\b|they'?re\b|there'?s\b|wow\b|hey\b|"
+    r"since\b|because\b|although\b|though\b|"
+    r"what(?:'s|\s+is|\s+was|\s+are|\s+were)\b)", re.I)
 #: A leading spoken discourse marker ("yeah, the GPS"): the phrase after it
 #: may be the answer's subject, but the marker itself makes the value a
 #: fragment of the speaker's turn, not an answer.  "yes"/"no" alone are kept
@@ -84,6 +90,28 @@ _NUM_WORD = re.compile(
 _CHOICE_Q = re.compile(
     r"\bor\b|\bbetween\b|\bvs\.?\b|\bwhich\b.*\b(?:first|last)\b|"
     r"\bwhat\b.*\b(?:first|last)\b", re.I)
+_FREQ = re.compile(
+    r"\b(?:every|each)\s+(?:single\s+)?(?:day|morning|evening|night|week|"
+    r"weekend|month|year|other\s+\w+)\b|"
+    r"\b(?:once|twice|three\s+times|four\s+times|five\s+times|"
+    r"\d+\s+times)\s+(?:a|per|each)\s+(?:day|week|month|year)\b|"
+    r"\b(?:daily|weekly|monthly|yearly|annually)\b", re.I)
+_MONTH = re.compile(
+    r"^(?:january|february|march|april|may|june|july|august|september|"
+    r"october|november|december)\.?$", re.I)
+_WEEKDAY = re.compile(
+    r"^(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\.?$",
+    re.I)
+_STATE_Q = re.compile(
+    r"\b(?:now|currently|current|latest|most recent|still|changed|update|"
+    r"updated|nowadays|at the moment|these days|highest|lowest)\b", re.I)
+_AGG_Q = re.compile(
+    r"\b(?:total|altogether|combined|average|mean|most|least|fewest|"
+    r"best|worst|difference|spend|spent|cost|paid)\b", re.I)
+_ORDER_Q = re.compile(r"\b(?:first|earliest|latest|older|newer)\b", re.I)
+_DUR_DIFF_Q = re.compile(
+    r"\bhow (?:long|many (?:days?|weeks?|months?|years?|hours?|minutes?))\b"
+    r".*\b(?:before|after|since|ago)\b", re.I)
 _DATE = re.compile(r"\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b|"
                    r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
                    r"[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?\b", re.I)
@@ -139,7 +167,7 @@ _KIND_MATCH = {
     "money": {"money": 3.0, "number": 0.8, "entity": 0.2},
     "frequency": {"frequency": 3.0, "entity": 2.0, "number": 0.5,
                   "passage": -0.5},
-    "count": {"number": 3.0, "entity": 0.4},
+    "count": {"number": 3.0, "frequency": 1.5, "entity": 0.4},
     "boolean": {"boolean": 3.0, "entity": 0.3},
     "place": {"entity": 1.5, "passage": -0.5},
     "person": {"entity": 1.5, "passage": -0.5},
@@ -233,7 +261,7 @@ def kind_of(value):
         return "empty"
     if _MONEY.search(s):
         return "money"
-    if _DATE.search(s):
+    if _DATE.search(s) or _MONTH.fullmatch(s) or _WEEKDAY.fullmatch(s):
         return "date"
     if _DUR.search(s):
         return "duration"
@@ -299,6 +327,8 @@ def weak(value, q):
     if not s:
         return True
     if _META.match(s):
+        return True
+    if s.endswith("?"):
         return True
     if echo(q, s):
         return True
@@ -509,6 +539,14 @@ def choose(q, candidates):
     primary = candidates[0]
     rest = [c for c in candidates[1:] if c.value and not weak(c.value, q)]
     primary_date = str(primary.detail.get("date") or "")
+    # A state mention is a value at one point in time, not a computation.
+    # Questions that ask for a set operation (total, most, first) or a
+    # duration difference are answered by their own mechanisms; letting a
+    # single mention of the latest item replace that answer loses cases.
+    state_question = bool(_STATE_Q.search(q))
+    state_shape = not (_CHOICE_Q.search(q) or _AGG_Q.search(q)
+                       or _ORDER_Q.search(q) or _DUR_DIFF_Q.search(q))
+    want = asked_kind(q)
     for cand in rest:
         if cand.source != "state":
             continue
@@ -518,36 +556,58 @@ def choose(q, candidates):
         if (not shape_ok(q, cand.value)
                 or type_score(q, cand) < type_score(q, primary)):
             continue
-        date = str(cand.detail.get("date") or "")
-        intent = str(cand.detail.get("intent") or "current")
         typed = float(cand.detail.get("score") or 0) >= 2.0
         if not typed:
             continue
-        # A previous/initial state is not superseded by a later mention; the
-        # state resolver has already read the earlier statement, so it may
-        # replace a primary that stated the current value instead.
+        # Without an explicit state cue, only a short value of the exact
+        # asked surface kind may replace a read answer; a state mention of
+        # another shape is a prompt for the reader, not an update.
+        exact_kind = bool(want) and type_score(q, cand) >= 3.0 \
+            and len(str(cand.value).split()) <= 4
+        if not state_shape:
+            continue
+        if not (state_question or exact_kind):
+            continue
+        date = str(cand.detail.get("date") or "")
+        intent = str(cand.detail.get("intent") or "current")
         if intent in ("previous", "initial"):
             have = primary.value.strip().lower()
             if not have or cand.value.strip().lower() != have:
                 return cand
             continue
-        if not primary_date and date and cand.detail.get("cued"):
-            # The primary span did not carry a date; a cued state statement
-            # with its own day is still the dated later value.
+        if not primary_date and date:
+            # The primary span did not carry a date but the state statement
+            # does: its day is the later evidence.
             return cand
         if primary_date and date > primary_date:
-            if not primary.value.strip() or typed:
-                return cand
+            return cand
         # Same-day update: the resolver ordered statements by message order
         # and found an explicit update cue (now/currently/changed/back to/
-        # again), so the later statement is the current value even though the
-        # session date did not advance.
+        # again), or the value has the exact asked surface, so the later
+        # statement is the current value even though the session date did
+        # not advance.
         elif (primary_date and date == primary_date
-              and cand.detail.get("cued")
+              and (cand.detail.get("cued") or exact_kind)
               and cand.value.strip().lower() != primary.value.strip().lower()):
             return cand
     if weak(primary.value, q):
-        strong = [c for c in rest if reliable(c)]
+        strong = []
+        for c in rest:
+            if not reliable(c):
+                continue
+            # One mention of a state only fills a weak answer when it has
+            # the exact asked surface and the question is not a set/order
+            # computation; a loose state value would displace the reader's
+            # own later repair.
+            if c.source == "state":
+                score = type_score(q, c)
+                if not state_shape:
+                    continue
+                if not (state_question or score >= 3.0
+                        or (score >= 1.5
+                            and str(c.value)[:1].isupper())):
+                    continue
+            strong.append(c)
         if not strong:
             return None
         best = arbitrate(q, strong)

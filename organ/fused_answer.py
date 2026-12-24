@@ -539,6 +539,22 @@ def decide(query, status, value, docs=None, span_text="", user=None):
     rendered = converted or value
     if on("render") and not reason and not preference_intent(query):
         rendered = render(query, rendered, span_text)
+    # The answer-shape half of the type contract: a value whose surface kind
+    # cannot answer the asked kind (a price for a "where", an entity for a
+    # "how many", a request echo for a boolean) is refused here, after the
+    # docs reader's fallbacks have had their say.  The mandatory verify mode
+    # always runs, so this is not an optional policy.
+    if on("verify") and not reason and not preference_intent(query):
+        try:
+            try:
+                from .consumer import answer_select as _as
+            except ImportError:
+                from organ.consumer import answer_select as _as
+            if not _as.shape_ok(query, rendered):
+                reason = ("the answer does not have the shape the question "
+                          "asked (%s)" % _as.asked_kind(query))
+        except Exception:
+            pass
     plan = None
     composed_error = ""
     if on("compose") and not reason:

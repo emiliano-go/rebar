@@ -158,6 +158,16 @@ gate("verify converts an exactly convertible unit instead of refusing",
 d5 = FA.decide("How many hours did I drive?", "answer", "2 months")
 gate("verify still refuses a unit it cannot convert",
      d5.status == "abstain", (d5.status, d5.reason))
+d6 = FA.decide("Where did I redeem a $5 coupon on coffee creamer?",
+               "answer", "$5")
+gate("shape contract refuses a price for a where question",
+     d6.status == "abstain" and "shape" in str(d6.reason),
+     (d6.status, d6.reason))
+d7 = FA.decide("What is the name of the play I attended?",
+               "answer", "2023-05-30")
+gate("shape contract refuses a date for a name question",
+     d7.status == "abstain" and "shape" in str(d7.reason),
+     (d7.status, d7.reason))
 clear_env()
 
 
