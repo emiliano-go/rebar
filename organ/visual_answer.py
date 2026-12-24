@@ -11,6 +11,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from organ.non_generative_pipeline import NonGenerativePipeline
+from organ.visual_classify import route_visual_intent
 from organ.visual_concepts import describe_spatial_regions, lookup_visual_concepts
 from organ.visual_core import (
     _AMOUNT_LINE_RE,
@@ -451,11 +452,16 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         except Exception:
             pass
 
+    # Route on the page kind (chart/document/photo) plus the question, not on
+    # question keywords alone: a plot page sends value questions to the chart
+    # reader even when the wording never says "chart"/"line"/"bar".
+    route = route_visual_intent(image, ocr, classification, q)
     # Deterministic reader: rank OCR row windows by IDF-weighted question
     # overlap and return the minimal typed span. It abstains only when no
     # content word of the question occurs in the OCR at all; otherwise the
     # best grounded span is the answer (an empty one scores as nothing).
-    ans, did_abstain, why, cites = _answer_from_ocr_units(ocr, q)
+    ans, did_abstain, why, cites = _answer_from_ocr_units(
+        ocr, q, image=image, page_kind=route["page_kind"])
     if not did_abstain and ans:
         cite_md = "\n".join(f"- `{c['source']}` {c['text']}" for c in cites)
         md = f"{header}\n\n**Grounded answer:** {ans}"

@@ -28,6 +28,159 @@ from organ.visual_core import (
 )
 from organ.visual_encoding import _encode_image_features, _encode_text_prompts
 
+# The router's page classes. They are coarser than the zero-shot labels: the
+# downstream organelles only need to know whether a page is a plot, prose/
+# document text, or a photo with no readable text.
+PAGE_KINDS = ("chart", "document", "photo")
+
+# A chart page has to clear this many independent structural/visual cues.
+# One cue alone (e.g. a table full of numbers) is not enough; the threshold
+# keeps a number-dense document from being read as a plot.
+_CHART_PAGE_THRESHOLD = 5
+
+_CHART_TERM_RE = re.compile(
+    r"\b(?:graph|chart|plot|pie|histogram|scatter|axis|legend|series|bar|line|"
+    r"column|diagram)\b", re.I)
+
+# Questions that ask for a label/meaning or a yes-no judgement are not data
+# lookups. Pairing numbers on a plot cannot answer them, so a numeric chart
+# answer must not replace the text reader's answer.
+_TEXT_INTENT_RE = re.compile(
+    r"\b(?:represent|represents|representing|mean|means|meaning|"
+    r"stand for|stands for)\b"
+    r"|^\s*(?:is|are|does|do|did|has|have|had|was|were)\b", re.I)
+
+
+def _colored_ink_ratio(image: ImagePayload) -> float:
+    """Share of saturated (colour-coded) pixels, a cue for plots vs documents."""
+    try:
+        import io
+
+        import numpy as np
+        from PIL import Image
+
+        with Image.open(io.BytesIO(image.data)) as im:
+            rgb = im.convert("RGB")
+            rgb.thumbnail((256, 256))
+            arr = np.asarray(rgb, dtype=np.int16)
+        mx = arr.max(axis=2)
+        mn = arr.min(axis=2)
+        colored = ((mx - mn) > 35) & (mx > 60)
+        return round(float(colored.mean()), 4)
+    except Exception:
+        return 0.0
+
+
+def classify_visual_page(
+    image: ImagePayload,
+    ocr: OcrResult,
+    classification: Optional[ClassificationResult] = None,
+) -> Dict[str, Any]:
+    """Route-level page kind (``chart`` / ``document`` / ``photo``) with cues.
+
+    Deliberately independent of the question: "What is the unfavourable value
+    in 2014?" and "What does the blue line represent?" describe the same page
+    and must get the same page kind. A plot is recognised from its layout
+    (short label-dense lines, numbers spread over several rows, little prose)
+    plus saturated ink from its series/fills; a document is prose or a table;
+    a photo has no readable text. A ``diagram_chart`` classification is
+    accepted as a direct chart vote.
+    """
+    top = str(getattr(classification, "top_label", "") or "")
+    cues: List[str] = []
+    words = list(ocr.words or [])
+    toks = [t for w in words for t in (w.text or "").replace("-", " ").split()]
+    if not toks:
+        toks = [t for t in (ocr.full_text or "").replace("-", " ").split()]
+    n_toks = len(toks)
+    nums = sum(1 for t in toks if any(c.isdigit() for c in t))
+    n_lines = max(1, len(ocr.lines))
+    avg_words = n_toks / n_lines
+    line_nums = [
+        sum(1 for t in ln.text.replace("-", " ").split()
+            if any(c.isdigit() for c in t))
+        for ln in ocr.lines
+    ]
+    max_nums = max(line_nums or [0])
+    colored = _colored_ink_ratio(image)
+
+    if ocr.word_count < 4 or (top == "photo_or_non_text" and ocr.word_count < 12):
+        cues.append(f"low_ocr_words({ocr.word_count})")
+        if colored >= 0.03:
+            cues.append(f"colored_ink({colored:.3f})")
+        return {"kind": "photo", "score": 0, "cues": cues,
+                "colored_ink": colored}
+
+    score = 0
+    num_ratio = nums / max(1, n_toks)
+    if num_ratio >= 0.12:
+        score += 1
+        cues.append(f"numeric_tokens({num_ratio:.2f})")
+    if max_nums >= 3:
+        score += 1
+        cues.append(f"axis_like_row({max_nums}_nums)")
+    if avg_words <= 8.0:
+        score += 1
+        cues.append(f"short_lines({avg_words:.1f}_words)")
+    if ocr.word_count <= 220:
+        score += 1
+        cues.append(f"sparse_text({ocr.word_count}_words)")
+    if colored >= 0.03:
+        score += 1
+        cues.append(f"colored_ink({colored:.3f})")
+    if colored >= 0.15:
+        score += 2
+        cues.append(f"heavily_colored({colored:.3f})")
+    if top == "diagram_chart":
+        score += 3
+        cues.append("classification_diagram_chart")
+
+    kind = "chart" if score >= _CHART_PAGE_THRESHOLD else "document"
+    cues.append(f"page_score({score})")
+    return {"kind": kind, "score": score, "cues": cues,
+            "colored_ink": colored}
+
+
+def wants_chart_reader(question: str, page_kind: Optional[str]) -> bool:
+    """Whether the numeric chart reader should run for this page and question.
+
+    A chart page routes to the chart reader for every data question, not only
+    when the wording names a chart. Label/meaning and yes-no questions are the
+    exception: the text reader is their organelle even on a chart page. On a
+    non-chart page the chart reader still runs only when an explicit chart
+    term names one, which keeps the old keyword safety net without making
+    keywords the primary route.
+    """
+    q = question or ""
+    if _TEXT_INTENT_RE.search(q):
+        return False
+    if page_kind == "chart":
+        return True
+    if page_kind == "photo":
+        return False
+    return bool(_CHART_TERM_RE.search(q))
+
+
+def route_visual_intent(
+    image: ImagePayload,
+    ocr: OcrResult,
+    classification: Optional[ClassificationResult],
+    question: str = "",
+) -> Dict[str, Any]:
+    """Choose the visual organelles and the page class for one image + question."""
+    page = classify_visual_page(image, ocr, classification)
+    kind = page["kind"]
+    has_text = ocr.word_count > 0
+    return {
+        "page_kind": kind,
+        "page_score": page["score"],
+        "page_cues": page["cues"],
+        "colored_ink": page["colored_ink"],
+        "use_chart": kind != "photo" and has_text and wants_chart_reader(question, kind),
+        "use_document": kind in ("chart", "document") and has_text,
+        "use_photo_concepts": kind == "photo",
+    }
+
 def compute_visual_embedding(image: ImagePayload, ocr: OcrResult) -> Tuple[List[float], str]:
     """Compute an L2-normalized image embedding (local SigLIP2/SigLIP/CLIP if cached, else 64-d structural)."""
     try:
