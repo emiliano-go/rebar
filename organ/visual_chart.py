@@ -365,6 +365,16 @@ def _ocr_grounded(answer: str, ocr: OcrResult) -> bool:
 def _answer_chart_ocr(ocr: OcrResult, question: str
                       ) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
     """Pure OCR-text pairing and numeric reasoning over the extracted points."""
+    chart_ops = any(rx.search(question or "") for rx in (
+        _MAX_RE, _MIN_RE, _SUM_RE, _AVG_RE, _MEDIAN_RE, _DIFF_RE,
+        _RATIO_RE, _COMPARE_RE))
+    if (_COUNT_RE.search(question or "") and not chart_ops
+            and not re.search(
+                r"\b(?:bars?|slices?|segments?|lines?|points?|series|marks?|"
+                r"categories|groups?)\b", question or "", re.I)):
+        # "How many pieces are in the table?" is a table count, not a value
+        # of one chart point.
+        return None
     if re.search(r"\b(?:heading|title)\b", question, re.I) \
             and re.search(r"\b(?:year|date|when)\b", question, re.I):
         for ln in ocr.lines[:2]:
@@ -505,6 +515,10 @@ def _answer_chart_ocr(ocr: OcrResult, question: str
         return _fmt(val, picked[0]), "chart_aggregate", [
             p.to_citation() for p in picked[:6]]
     best = pick(pool)[0]
+    if not relevant or not any(
+            _point_match(p, terms) > 0 or _point_has_year(p, years)
+            for p in relevant):
+        return None
     return best.raw, "chart_value", [best.to_citation()]
 
 
@@ -533,7 +547,11 @@ def _prefer_geometry(question: str, ocr: OcrResult,
             return False
     if py_hit is None:
         return True
-    if re.search(r"\b(?:colou?r|how\s+many|number\s+of|median)\b", question, re.I):
+    if re.search(r"\bcolou?r\b", question, re.I):
+        return True
+    if re.search(r"\b(?:how\s+many|number\s+of|median)\b", question, re.I):
+        if _ocr_grounded(py_hit[0], ocr):
+            return False
         return True
     return not _ocr_grounded(py_hit[0], ocr)
 

@@ -70,14 +70,69 @@ def _answer_metadata_question(image, q_low, header, matched_records):
         )
     return None
 
-def _answer_classification_question(classification, q_low, header, matched_records):
+def _ocr_document_title(ocr):
+    """A document's own title/heading, when the OCR shows one near the top."""
+    if ocr is None:
+        return ""
+    lines = [ln.text.strip() for ln in ocr.lines[:12] if ln.text.strip()]
+    best = None
+    for idx, text in enumerate(lines):
+        words = text.split()
+        if len(words) < 2 or len(words) > 12:
+            continue
+        if re.match(r"^(?:what|which|who|when|where|how|is|are|was|were)\b",
+                    text, re.I):
+            continue
+        if (re.match(r"^\s*source\s*:", text, re.I)
+                or re.search(r"https?://|www\.", text, re.I)):
+            continue
+        score = 0
+        if text.isupper():
+            score += 2
+        if re.search(
+                r"\b(?:report|accounts?|form|correspondence|letter|invoice|"
+                r"statement|application|assignment|agreement|memorandum|memo|"
+                r"summary|budget|financial|annual|project|inter-office|policy|"
+                r"record|document)\b", text, re.I):
+            score += 3
+        if idx < 6:
+            score += 1
+        if len(words) <= 8:
+            score += 1
+        if re.search(r"\d{4}", text):
+            score += 1
+        if text.endswith((".", ",", ";")):
+            score -= 1
+        if best is None or score > best[0]:
+            best = (score, idx, text)
+    return best[2] if best is not None and best[0] >= 3 else ""
+
+def _answer_classification_question(classification, q_low, header, matched_records,
+                                    ocr=None):
     # 2. Explicit classification / category question
-    if (re.search(r"\b(?:what kind|what type|classify|category|is this a)\b", q_low)
-            # "The value is 40.49, find the category?" asks for the label at
-            # a data mark, not for the image's document class.
-            and not (re.search(r"\d", q_low)
-                     and re.search(r"\b(?:value|find|chart|graph|bar|percent)\b",
-                                   q_low))):
+    q = (q_low or "").strip()
+    asks_document_type = bool(
+        re.match(
+            r"^(?:what|which)\s+(?:type|kind)\s+(?:of\s+)?(?:a\s+|an\s+|the\s+)?"
+            r"(?:document|image|picture|photo|file|form|financial\s+information|"
+            r"communication|letter|report|page|chart|diagram|statement|invoice|"
+            r"receipt|correspondence)\b", q)
+        or re.match(r"^is\s+this\s+a\b", q)
+        or re.search(r"\bclassify\s+(?:this|the)\s+(?:document|image|photo|file)\b", q)
+    )
+    if asks_document_type:
+        title = _ocr_document_title(ocr)
+        if title:
+            md = f"{header}\n\n{title}"
+            return VisualAnswer(
+                answered=True,
+                abstained=False,
+                answer=title,
+                markdown=md,
+                reason="ocr_title",
+                citations=[{"source": "image:ocr:title", "text": title}],
+                matched_records=matched_records,
+            )
         top3 = ", ".join(f"`{s['label']}` ({s['score']:.0%})" for s in classification.scores[:3])
         cues_str = ", ".join(classification.cues) if classification.cues else "image metadata"
         ans = f"Classified as `{classification.top_label}` ({classification.confidence:.0%}). Top scores: {top3}. Grounded cues: {cues_str}."
@@ -628,7 +683,7 @@ def answer_visual_question(
     if answer is not None:
         return answer
     answer = _answer_classification_question(
-        classification, q_low, header, matched_records)
+        classification, q_low, header, matched_records, ocr=ocr)
     if answer is not None:
         return answer
     answer = _answer_transcription(ocr, q_low, header, matched_records)

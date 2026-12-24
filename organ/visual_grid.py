@@ -399,6 +399,12 @@ def _terms(text: str) -> List[str]:
 
 
 def _want(question: str) -> str:
+    ql = (question or "").lower()
+    if re.search(r"\bbrands?\b|\bbrand\s+name\b", ql):
+        return "brand"
+    if re.search(r"\bto\s+whom\b|\brecipient\b|\baddressed\s+to\b|"
+                 r"\bsent\s+to\b", ql):
+        return "person"
     try:
         from organ.consumer import episodic_scoring as ES
         return ES._want(question)
@@ -442,7 +448,7 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
             return bool(value)
 
     scored: List[Tuple[float, float, float, Record]] = []
-    text_wants = {"name", "person", "org", "place", "role", "color",
+    text_wants = {"name", "person", "org", "brand", "place", "role", "color",
                   "address", "phone", "email"}
     _DATE_WORDS = re.compile(
         r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
@@ -472,6 +478,15 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
 
     agg = (_AGG_MAX.search(question) or _AGG_MIN.search(question) or
            _AGG_SUM.search(question) or _AGG_AVG.search(question))
+    sum_across_rows = bool(re.search(
+        r"\b(?:all|combined|altogether|aggregate|sum\s+of)\b",
+        question, re.I))
+    if (agg and _AGG_SUM.search(question) and not sum_across_rows
+            and not (_AGG_MAX.search(question) or _AGG_MIN.search(question)
+                     or _AGG_AVG.search(question))):
+        # "total amount of other expenses" names a cell; only "all/combined"
+        # asks for a sum across rows.
+        agg = False
     if agg:
         col_scores: Dict[int, float] = {}
         for _score, h_frac, _r, rec in scored:

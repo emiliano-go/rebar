@@ -195,6 +195,11 @@ def _cap_phrase(text: str, start: int) -> str:
 def _answer_type(question: str) -> str:
     """The kind of value the question asks for, from its own words."""
     ql = (question or "").lower()
+    if re.search(r"\bbrands?\b|\bbrand\s+name\b", ql):
+        return "brand"
+    if re.search(r"\bto\s+whom\b|\brecipient\b|\baddressed\s+to\b|"
+                 r"\bsent\s+to\b", ql):
+        return "person"
     if re.search(r"\b(?:who|whom)\b", ql):
         return "name"
     if re.search(r"\b(?:how many|number of|no\. of|count of|how often|"
@@ -219,6 +224,9 @@ def _answer_type(question: str) -> str:
         return "place"
     if re.search(r"\b(?:name|who)\b", ql):
         return "name"
+    if re.match(r"^\s*(?:is|are|was|were|does|do|did|can|could|has|have|"
+                r"will|would|should)\b", ql):
+        return "yesno"
     return "generic"
 
 def _ocr_evidence_units(rows: Sequence[OcrLine]) -> List[Dict[str, Any]]:
@@ -299,8 +307,11 @@ def _typed_spans(text: str, answer_type: str,
             out.append(m.group(0))
         return out
     if answer_type == "percent":
-        return [m.group(0).strip() for m in
-                re.finditer(r"\d+(?:[.,]\d+)?\s*%", text)]
+        out = [m.group(0).strip() for m in
+               re.finditer(r"\d+(?:[.,]\d+)?\s*%", text)]
+        if not out:
+            out = [m.group(0) for m in re.finditer(r"\b\d+(?:[.,]\d+)?\b", text)]
+        return out
     if answer_type == "amount":
         return [m.group(0).strip() for m in _AMOUNT_LINE_RE.finditer(text)]
     if answer_type == "time":
@@ -346,6 +357,19 @@ def _typed_spans(text: str, answer_type: str,
                 phrase = " ".join(words[:6])
             out.append(_trim_span(phrase))
         return out
+    if answer_type == "brand":
+        out = []
+        for m in re.finditer(r"[A-Z][A-Za-z0-9&'’.\-]*", text):
+            phrase = _cap_phrase(text, m.start())
+            if not phrase or _ORG_TAIL_RE.search(phrase):
+                continue
+            if len(phrase.split()) > 5:
+                phrase = " ".join(phrase.split()[:5])
+            out.append(_trim_span(phrase))
+        return out
+    if answer_type == "yesno":
+        return [m.group(0) for m in re.finditer(
+            r"\b(?:yes|no|true|false)\b", text, re.I)]
     # generic: the token window covering the matched question words
     words = list(re.finditer(r"\S+", text))
     idxs = [i for i, w in enumerate(words)
@@ -372,6 +396,25 @@ def _answer_primary(
     rows = _group_ocr_rows(ocr.lines) or list(ocr.lines)
     if not rows:
         return "", True, "no_ocr_rows", []
+    q_toks: List[str] = []
+    for tok in _content_tokens(question):
+        if tok not in q_toks:
+            q_toks.append(tok)
+    if not q_toks:
+        return "", True, "no_question_content", []
+    answer_type = _answer_type(question)
+    page_top = getattr(classification, "top_label", "") or ""
+    grid_allowed = page_top not in (
+        "screenshot_ui", "photo_or_non_text", "code_snippet")
+    # Tables and forms are grids first: a cell at the row/column intersection
+    # is more reliable than a line window that repeats the header words.
+    prefer_grid = (page_kind != "chart" or page_top in (
+        "table_spreadsheet", "form_document", "document_text",
+        "receipt_invoice"))
+    if prefer_grid and grid_allowed:
+        grid = _try_grid(ocr, question)
+        if grid is not None:
+            return grid
     # A page laid out as a grid is read as one: the answer is the cell where
     # the row the question names meets the column it names, which line-level
     # ranking cannot express.
@@ -411,13 +454,10 @@ def _answer_primary(
                 return answer, False, reason, citations
         except Exception:
             pass
-    q_toks: List[str] = []
-    for tok in _content_tokens(question):
-        if tok not in q_toks:
-            q_toks.append(tok)
-    if not q_toks:
-        return "", True, "no_question_content", []
-    answer_type = _answer_type(question)
+    if not prefer_grid and grid_allowed:
+        grid = _try_grid(ocr, question)
+        if grid is not None:
+            return grid
     # Schedule pages state an event and its time in different cells: pair
     # them before ranking lines, which cannot see across a row boundary.
     if answer_type == "time":
@@ -440,6 +480,10 @@ def _answer_primary(
     special = _special_reader(rows, question, q_toks)
     if special is not None:
         return special
+    # A label/value pair is a spatial relation, not a bag of shared words.
+    kv = _spatial_kv_answer(ocr, question, q_toks)
+    if kv is not None:
+        return kv
     quoted = _quoted_label_value_answer(rows, question)
     if quoted is not None:
         span, idx = quoted
@@ -458,9 +502,10 @@ def _answer_primary(
                  "text": rows[idx].text}]
     ranked = _rank_ocr_units(_ocr_evidence_units(rows), q_toks, answer_type)
     if not ranked:
-        grid = _try_grid(ocr, question)
-        if grid is not None:
-            return grid
+        if grid_allowed:
+            grid = _try_grid(ocr, question)
+            if grid is not None:
+                return grid
         typed = _typed_answer(rows, question, q_toks)
         if typed is not None:
             return typed
@@ -497,6 +542,7 @@ def _answer_primary(
                         break
             span = _best_clause(span, q_toks, question)
             span = _strip_label(span, unit["matched"])
+            span = _compress_answer_span(span, answer_type, q_toks, question)
             key = (unit["score"], unit["coverage"], -len(span))
             if best is None or key > best[0]:
                 best = (key, span, unit, lead)
@@ -516,6 +562,7 @@ def _answer_primary(
                 if not span:
                     continue
                 span = _strip_label(span, unit["matched"])
+                span = _compress_answer_span(span, answer_type, q_toks, question)
                 quality = 1 if (answer_type == "time" and " to " in span) else 0
                 # The row's own evidence outranks the window's: a window can
                 # score high on a section title while the value it contains
@@ -525,16 +572,31 @@ def _answer_primary(
                 if best is None or key > best[0]:
                     best = (key, span, unit, ri)
     if best is None:
-        grid = _try_grid(ocr, question)
-        if grid is not None:
-            return grid
+        if grid_allowed:
+            grid = _try_grid(ocr, question)
+            if grid is not None:
+                return grid
         typed = _typed_answer(rows, question, q_toks)
         if typed is not None:
             return typed
+        if answer_type == "generic":
+            unit = ranked[0]
+            span = _compress_answer_span(
+                _trim_span(unit["text"]), answer_type, q_toks, question)
+            if span:
+                row0 = rows[unit["rows"][0]]
+                return span, False, "ocr_idf_typed", [
+                    {"source": f"image:ocr:L{row0.line_index}",
+                     "text": row0.text}]
         unit = ranked[0]
-        return (_trim_span(unit["text"]), False, "ocr_idf_unit",
-                [{"source": "image:ocr:L%d" % rows[i].line_index,
-                  "text": rows[i].text} for i in unit["rows"][:3]])
+        span = _compress_answer_span(
+            _trim_span(unit["text"]), answer_type, q_toks, question)
+        if span:
+            row0 = rows[unit["rows"][0]]
+            return span, False, "ocr_idf_unit", [
+                {"source": f"image:ocr:L{row0.line_index}",
+                 "text": row0.text}]
+        return "", True, "no_typed_span", []
     _key, span, unit, row_idx = best
     citations = [{"source": "image:ocr:L%d" % rows[row_idx].line_index,
                   "text": rows[row_idx].text}]
@@ -578,6 +640,243 @@ def _best_clause(text: str, q_toks: Sequence[str], question: str) -> str:
                                    -len(s)))
     return _trim_span(best)
 
+def _visual_want(question: str) -> str:
+    """Answer type that the generic question-type map conflates.
+
+    A brand question is not a parent-company question, and "to whom was this
+    sent?" is a person, not an organisation. These are answer-type cues from
+    the question, not per-document rules.
+    """
+    ql = (question or "").lower()
+    if re.search(r"\bbrands?\b|\bbrand\s+name\b", ql):
+        return "brand"
+    if re.search(r"\bto\s+whom\b|\brecipient\b|\baddressed\s+to\b|"
+                 r"\bsent\s+to\b", ql):
+        return "person"
+    return ""
+
+def _word_rows(ocr: OcrResult) -> List[List[Any]]:
+    """Group OCR words into visual rows by vertical centre, left to right."""
+    words = list(getattr(ocr, "words", []) or [])
+    if not words:
+        return []
+    ordered = sorted(words, key=lambda w: (w.bbox[1] + w.bbox[3] * 0.5,
+                                           w.bbox[0]))
+    rows: List[List[Any]] = []
+    current: List[Any] = []
+    ys: List[float] = []
+    hs: List[float] = []
+    for w in ordered:
+        h = float(max(1, w.bbox[3]))
+        yc = float(w.bbox[1]) + h * 0.5
+        if current and abs(yc - sum(ys) / len(ys)) <= 0.6 * max(h, max(hs)):
+            current.append(w)
+            ys.append(yc)
+            hs.append(h)
+        else:
+            if current:
+                rows.append(sorted(current, key=lambda x: x.bbox[0]))
+            current, ys, hs = [w], [yc], [h]
+    if current:
+        rows.append(sorted(current, key=lambda x: x.bbox[0]))
+    return rows
+
+def _word_segments(words: Sequence[Any]) -> List[List[Any]]:
+    """Split a visual row at column-sized gaps."""
+    if not words:
+        return []
+    segments: List[List[Any]] = [[words[0]]]
+    for w in words[1:]:
+        prev = segments[-1][-1]
+        gap = w.bbox[0] - (prev.bbox[0] + prev.bbox[2])
+        if gap > max(18, 1.8 * max(prev.bbox[3], w.bbox[3])):
+            segments.append([w])
+        else:
+            segments[-1].append(w)
+    return segments
+
+def _segment_text(seg: Sequence[Any]) -> str:
+    return _trim_span(" ".join(w.text for w in seg))
+
+def _kv_value_fits(value: str, want: str) -> bool:
+    v = (value or "").strip()
+    if not v or not re.search(r"[A-Za-z0-9]", v):
+        return False
+    if want in ("brand", "name", "org", "person", "place", "role"):
+        if re.fullmatch(r"[\d.,%$€£₹\s-]+", v):
+            return False
+        if want == "brand" and _ORG_TAIL_RE.search(v):
+            return False
+        return bool(re.search(r"[A-Za-z]", v))
+    if want in ("count", "number"):
+        return bool(re.search(r"\d", v))
+    if want in ("money", "amount"):
+        return bool(re.search(r"\d", v))
+    if want == "percent":
+        return bool(re.search(r"\d", v))
+    if want == "year":
+        return bool(_YEAR_RE.search(v))
+    if want == "date":
+        return bool(_DATE_RE.search(v))
+    if want == "time":
+        return bool(_TIME_RE.search(v))
+    return True
+
+def _spatial_kv_answer(
+    ocr: OcrResult,
+    question: str,
+    q_toks: Sequence[str],
+) -> Optional[Tuple[str, bool, str, List[Dict[str, Any]]]]:
+    """Label -> value from word geometry, not bag-of-tokens matching.
+
+    A value is read to the right of its label in the same visual row, or in
+    the next rows under the same x-band. A label that is itself part of a
+    short proper-name row ("The Robert A. Welch Foundation") is the whole
+    row; a bare heading with no value is not returned.
+    """
+    rows = _word_rows(ocr)
+    if not rows:
+        return None
+    m = re.search(r"['\"\u2018\u2019\u201c\u201d]([^'\"\u2018\u2019\u201c\u201d]{2,120})"
+                  r"['\"\u2018\u2019\u201c\u201d]", question or "")
+    quoted = _trim_span(m.group(1)) if m else ""
+    quoted_toks = [t for t in _content_tokens(quoted) if len(t) >= 2]
+    label_toks = list(quoted_toks) if quoted_toks else list(q_toks)
+    if not label_toks:
+        return None
+    if not quoted and not re.search(
+            r"\b(?:name|date|time|cost|price|amount|total|page|no\.?|number|"
+            r"address|phone|email|brand|company|foundation|university|"
+            r"recipient|sent|to\s+whom|value|credo|title|author|dealer|"
+            r"manufacturer|vendor|bank|organi[sz]ation|p\.?o\.?|id)\b",
+            question or "", re.I):
+        return None
+    ql = (question or "").lower()
+    aliases = []
+    if re.search(r"\bto\s+whom\b|\bsent\b|\brecipient\b|\baddressed\b", ql):
+        aliases += ["to", "sent", "recipient", "addressed", "attention", "attn"]
+    if re.search(r"\bpage\b", ql):
+        aliases += ["page", "pg", "p"]
+    if re.search(r"\b(?:cost|price|amount|total|fee|charge)\b", ql):
+        aliases += ["cost", "price", "amount", "total", "fee", "charge"]
+    if re.search(r"\bdate\b", ql):
+        aliases += ["date"]
+    if re.search(r"\btime\b", ql):
+        aliases += ["time"]
+    if re.search(r"\bbrand\b", ql):
+        aliases += ["brand", "brands"]
+    label_set = set(label_toks) | set(aliases)
+    want = _visual_want(question) or _fallback_type(question)
+    candidates: List[Tuple[float, str, int, List[Any]]] = []
+
+    def add(value: str, row_idx: int, base: float, seg: Sequence[Any]) -> None:
+        value = _trim_span(value)
+        if not value or len(value.split()) > 14:
+            return
+        low = value.lower()
+        if low in {t.lower() for t in label_set}:
+            return
+        if not _kv_value_fits(value, want):
+            return
+        if want == "brand" and re.search(
+                r"\b(?:limited|ltd|inc|corp|corporation|company|itc)\b", value, re.I):
+            return
+        if want in ("brand", "name", "person", "org") and len(value.split()) > 8:
+            return
+        score = base + (1.0 if _kv_value_fits(value, want) else 0.0)
+        score -= 0.04 * len(value.split())
+        candidates.append((score, value, row_idx, list(seg)))
+
+    for i, row in enumerate(rows):
+        raw_toks = {re.sub(r"[^a-z0-9]+", "", w.text.lower())
+                    for w in row if w.text}
+        row_toks = set(_content_tokens(" ".join(w.text for w in row))) | raw_toks
+        if not (row_toks & label_set):
+            continue
+        # Index of the last word that carries a label token.
+        label_idxs = [j for j, w in enumerate(row)
+                      if (re.sub(r"[^a-z0-9]+", "", w.text.lower()) in label_set
+                          or (set(_content_tokens(w.text)) & label_set))]
+        if not label_idxs:
+            continue
+        cov = len(row_toks & label_set) / max(1, len(label_set))
+        if cov < 0.34 and not (row_toks & set(aliases)):
+            continue
+        last = max(label_idxs)
+        segs = _word_segments(row)
+        # Same row: words to the right of the label, grouped by column gap.
+        tail_words = row[last + 1:]
+        tail_segs = _word_segments(tail_words)
+        for seg in tail_segs[:2]:
+            val = _segment_text(seg)
+            if val and not set(_content_tokens(val)) <= label_set:
+                add(val, i, 2.0 + cov, seg)
+        # The label is part of a short proper-name row (e.g. "... Foundation").
+        if not tail_segs and 2 <= len(row) <= 8:
+            whole = _trim_span(" ".join(w.text for w in row))
+            if not set(_content_tokens(whole)) <= label_set:
+                add(whole, i, 1.3 + cov, row)
+        # Quoted label with a quoted value in the same row.
+        if quoted:
+            qm = re.search(r"[\"\u201c]([^\"\u201c]{2,80})[\"\u201d]", " ".join(w.text for w in row))
+            if qm and qm.group(1).strip().lower() != quoted.lower():
+                add(qm.group(1), i, 2.2 + cov, row)
+        # Rows below: the value column under the label.
+        if not tail_segs:
+            x0 = row[last].bbox[0]
+            x1 = x0 + max(1, row[last].bbox[2])
+            for j in range(i + 1, min(i + 4, len(rows))):
+                below = rows[j]
+                if not below:
+                    continue
+                if set(_content_tokens(" ".join(w.text for w in below))) <= label_set:
+                    continue
+                for seg in _word_segments(below):
+                    sx0 = seg[0].bbox[0]
+                    sx1 = seg[-1].bbox[0] + seg[-1].bbox[2]
+                    if sx1 < x0 - 8 or sx0 > x1 + 8:
+                        continue
+                    val = _segment_text(seg)
+                    if val:
+                        add(val, j, 1.0 + cov - 0.1 * (j - i), seg)
+                        break
+    if not candidates:
+        return None
+    candidates.sort(key=lambda c: c[0], reverse=True)
+    _score, value, row_idx, seg = candidates[0]
+    row_text = " ".join(w.text for w in rows[row_idx])
+    line_idx = getattr(seg[0], "line_index", row_idx) if seg else row_idx
+    return value, False, "kv_spatial", [
+        {"source": f"image:ocr:L{line_idx}", "text": row_text}]
+
+def _compress_answer_span(
+    span: str,
+    answer_type: str,
+    q_toks: Sequence[str],
+    question: str,
+) -> str:
+    """Keep the minimal answer-shaped span instead of a whole OCR line."""
+    span = _trim_span(span)
+    if not span:
+        return span
+    if answer_type in ("count", "amount", "percent", "year", "date", "time"):
+        spans = _typed_spans(span, answer_type, q_toks)
+        if spans:
+            return min(spans, key=lambda s: (len(s), s != span))
+        return span
+    if answer_type in ("brand", "name", "org", "person", "place", "role"):
+        if len(span.split()) > 8:
+            phrases = _typed_spans(span, answer_type, q_toks)
+            if phrases:
+                span = max(phrases, key=lambda p: (len(set(_content_tokens(p)) & set(q_toks)),
+                                                   -len(p)))
+            else:
+                span = _best_clause(span, q_toks, question)
+        return span
+    if answer_type == "generic":
+        return _best_clause(span, q_toks, question)
+    return span
+
 def _answer_from_ocr_units(
     ocr: OcrResult,
     question: str,
@@ -616,15 +915,8 @@ def _answer_from_ocr_units(
 
 
 def _try_grid(ocr: OcrResult, question: str) -> Optional[Tuple[str, bool, str, List[Dict[str, Any]]]]:
-    """The grid's answer as a rescue, after the line reader has failed."""
+    """The grid's answer when the page has a table-like structure."""
     if os.environ.get("REBAR_VISION_GRID", "1") in ("0", "false", "off"):
-        return None
-    # The measured split on DocVQA is table/list and layout: the grid gains
-    # there and costs on free-text pages, where a prose line is the answer.
-    # A table question names a quantity or a count; a prose one does not.
-    if not re.search(r"\b(?:no\.?|number|percentage|percent|%|how many|"
-                     r"how much|total|strength|attended|held|present|"
-                     r"meetings?|value|year)\b", question or "", re.I):
         return None
     try:
         from organ.visual_grid import build_grid, query_grid
@@ -644,6 +936,9 @@ def _try_grid(ocr: OcrResult, question: str) -> Optional[Tuple[str, bool, str, L
 def _fallback_type(question: str) -> str:
     """The kind of value to look for when no question word occurs in the OCR."""
     ql = (question or "").lower()
+    visual = _visual_want(question)
+    if visual:
+        return visual
     if re.search(r"\bpage\s*(?:no|number|num)?\b", ql):
         return "page"
     if _PHONE_RE.search(question):
@@ -710,7 +1005,7 @@ def _label_value_answer(rows: Sequence[OcrLine], q_toks: Sequence[str],
                         question: str) -> Optional[Tuple[str, int]]:
     """The first value under a row that names a field, e.g. "Dealer" -> "A. C. Monk"."""
     want = _fallback_type(question)
-    if want not in ("name", "org", "person", "role"):
+    if want not in ("name", "org", "person", "role", "brand"):
         return None
     qset = set(q_toks)
     for i, row in enumerate(rows[:-1]):
@@ -1030,6 +1325,31 @@ def _typed_answer(rows: Sequence[OcrLine], question: str,
                         if not 1900 <= int(m.group(0)) <= 2099]
                 if nums:
                     add(nums[-1], i, 0.5, "typed_page_footer")
+        elif want == "brand":
+            qset_low = {t.lower() for t in q_toks}
+            for m in re.finditer(r"[A-Z][A-Za-z0-9&'’.\-]*", txt):
+                phrase = _cap_phrase(txt, m.start())
+                if not phrase or len(phrase.split()) > 5:
+                    continue
+                if re.search(r"\b(?:limited|ltd|inc|corp|corporation|company|itc)\b",
+                             phrase, re.I):
+                    continue
+                if phrase.lower() in qset_low:
+                    continue
+                base = 1.0
+                if re.search(r"\b(?:brand|brands|product|products|category|range)\b",
+                             txt, re.I):
+                    base += 0.3
+                if any(tok in phrase.lower() for tok in qset_low):
+                    base -= 0.2
+                # A sentence-initial capitalised word is usually ordinary
+                # prose ("Associated with ..."), while a product name is
+                # often followed by punctuation ("Bingo!").
+                if m.start() == 0 and re.match(r"\s+[a-z]", txt[m.end():]):
+                    base -= 0.5
+                if re.match(r"[!\"”]", txt[m.end():]):
+                    base += 0.4
+                add(phrase, i, base, "typed_brand")
         elif want == "org":
             for m in _ORG_TAIL_RE.finditer(txt):
                 add(_org_span(txt, m.end()), i, 1.0, "typed_org")
@@ -1048,9 +1368,13 @@ def _typed_answer(rows: Sequence[OcrLine], question: str,
                     add(named, i, 0.9, "typed_named")
             except Exception:
                 pass
-            fuzzy = _fuzzy_org_tail(txt)
-            if fuzzy:
-                add(fuzzy, i, 1.0, "typed_org_fuzzy")
+            if want != "person" and re.search(
+                    r"\b(?:foundation|company|university|college|institute|"
+                    r"bank|organization|organisation|corp|corporation|limited|"
+                    r"ltd|agency|committee|council)\b", question, re.I):
+                fuzzy = _fuzzy_org_tail(txt)
+                if fuzzy:
+                    add(fuzzy, i, 0.9, "typed_org_fuzzy")
         elif want == "place":
             for span in _place_spans(txt):
                 add(span, i, 0.9, "typed_place")
@@ -1084,7 +1408,7 @@ def _typed_answer(rows: Sequence[OcrLine], question: str,
             # grounded, and that is the ranked path's job.
             continue
 
-    if want in ("name", "org", "person", "role"):
+    if want in ("name", "org", "person", "role", "brand"):
         labelled = _label_value_answer(rows, q_toks, question)
         if labelled is not None:
             span, idx = labelled
