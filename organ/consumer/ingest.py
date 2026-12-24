@@ -29,6 +29,7 @@ import re
 import sqlite3
 import stat
 import subprocess
+import sys
 import tempfile
 import threading
 import unicodedata
@@ -81,6 +82,36 @@ def _sniff(head: bytes, path: str = "") -> str:
     return "text"
 
 
+_as_latin1_CACHE = {}
+
+
+def _format_chars():
+    """The set of Unicode format (Cf) characters, computed once.
+
+    ``unicodedata.category(c) == "Cf"`` is a per-character C call and the
+    hot path of ``_as_latin1`` (a document is scanned character by character).
+    The format characters are a small, fixed set, so build a frozenset once
+    and test membership instead - the same characters are dropped, but the
+    scan becomes a set lookup. Cached on the module so a second ingest of the
+    same document pays nothing.
+    """
+    cf = _as_latin1_CACHE.get("cf")
+    if cf is not None:
+        return cf
+    cf = frozenset(c for c in range(sys.maxunicode + 1)
+                   if unicodedata.category(chr(c)) == "Cf")
+    _as_latin1_CACHE["cf"] = cf
+    return cf
+
+
+def _strip_format(text):
+    """Drop invisible format characters, allocation-free unless one is present."""
+    cf = _format_chars()
+    if not any(ord(c) in cf for c in text):
+        return text
+    return "".join(c for c in text if ord(c) not in cf)
+
+
 def _as_latin1(raw: bytes) -> bytes:
     """The archive's one-byte-per-character form of a document's text.
 
@@ -118,10 +149,10 @@ def _as_latin1(raw: bytes) -> bytes:
     # variation selectors) are not visible text; left alone they become a
     # visible '?' in the middle of a word. Everything else outside latin-1
     # still becomes '?' below: one byte per character is the archive contract.
-    # The scan is allocation-free and the rebuild runs only when one is
-    # present: joining every document would double peak memory for nothing.
-    if any(unicodedata.category(c) == "Cf" for c in text):
-        text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    # The scan is a set lookup (the Cf characters are computed once) and the
+    # rebuild runs only when one is present: joining every document would
+    # double peak memory for nothing.
+    text = _strip_format(text)
     return text.encode("latin-1", errors="replace")
 
 
