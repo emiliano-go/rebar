@@ -174,6 +174,11 @@ _doc2 = session_markdown(
     [{"role": "user", "content": "I bought bike lights for $40."},
      {"role": "user", "content": "I paid $145 for a bike helmet."}],
 ).decode("latin-1")
+check("event organ: missing named subject blocks aggregate",
+      EO.aggregate_for_doc("How many days before I bought my iPad did I "
+                           "attend the market?",
+                           "I bought an iPhone and attended the market."),
+      None)
 check("event organ: whole-archive money sum",
       EO.aggregate_for_doc(
           "How much total money have I spent on bike expenses?", _doc2,

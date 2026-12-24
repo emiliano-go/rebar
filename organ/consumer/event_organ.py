@@ -237,6 +237,8 @@ def count_events(q, turns):
 
 def aggregate_for_doc(q, doc, today=None):
     """Typed whole-archive answer over the document text, or None."""
+    if subject_missing(q, doc):
+        return None
     turns = turns_from_doc(doc)
     if not turns:
         return None
@@ -277,3 +279,75 @@ def evidence_sentence(q, doc, value=""):
             if score > best_score:
                 best, best_score = sent, score
     return best[:600]
+
+
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july",
+           "august", "september", "october", "november", "december")
+_FRAME_OBJ = frozenset("""
+a an the my our your his her their its this that these those some any all
+in on at for with from since last this past over during before after
+up out back over around through down off
+""".split())
+_GENERIC_OBJ = frozenset("""
+something anything stuff things one ones item items piece pieces time times
+""".split())
+
+
+def subject_missing(q, doc):
+    """Whether a named subject/entity the question asks about is absent.
+
+    Used before a whole-archive aggregate may answer: a computation over
+    the archive must not answer a question about an entity the archive
+    never mentions ("how many days before I bought my iPad..." when only
+    the iPhone is in the log).  Only specific evidence of absence counts:
+    a mixed-case product name, a quoted title, a calendar month, a counted
+    noun's head, or the object of a "how many times did I <verb> X"
+    question.  A paraphrase the archive writes with other words is not
+    proof of absence, so only these concrete signals gate.
+    """
+    if isinstance(doc, (bytes, bytearray)):
+        try:
+            doc = doc.decode("latin-1")
+        except Exception:
+            return False
+    text = str(doc or "")
+    low = text.lower()
+    if not low:
+        return True
+    stems = set()
+    for w in re.findall(r"[a-z0-9]+", low):
+        stems.add(token_stem(w))
+    qq = str(q or "")
+    ql = qq.lower()
+    for mix in re.findall(r"\b[a-z]+[A-Z][A-Za-z0-9]+\b", qq):
+        if mix.lower() not in low:
+            return True
+    for quo in re.findall(r"[\"\u201c]([^\"\u201d]{2,40})[\"\u201d]", qq):
+        if quo.strip().lower() not in low:
+            return True
+    for mon in _MONTHS:
+        if re.search(r"\b%s\b" % mon, ql) and mon not in low:
+            return True
+    noun = A._counted_noun(qq)
+    if noun:
+        words = noun.split()
+        first = words[0].rstrip("s")
+        head = words[-1].rstrip("s")
+        if first not in ("time", "day", "week", "month", "year", "hour",
+                         "minute", "second") and head not in (
+                "time", "day", "week", "month", "year", "hour", "minute",
+                "thing", "item", "piece"):
+            if head not in low and token_stem(head) not in stems:
+                return True
+    m = re.search(
+        r"\bhow many times\b.*?\b(?:did|do|does|have|had)\s+(?:i|we)\s+"
+        r"([a-z]+)\s+([a-z][a-z -]{2,40}?)(?:\s+(?:in|on|at|for|with|from|"
+        r"since|last|this|past|over|during|before|after)\b|[?.!]|$)",
+        qq, re.I)
+    if m:
+        obj = [w for w in re.findall(r"[a-z]+", m.group(2).lower())
+               if w not in _FRAME_OBJ]
+        if obj and not all(w in _GENERIC_OBJ for w in obj):
+            if any(token_stem(w) not in stems and not re.search(r"\b%s\b" % re.escape(w), low) for w in obj):
+                return True
+    return False
