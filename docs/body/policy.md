@@ -23,10 +23,11 @@ The table is the rule applied to current components. It is a working record, not
 | Event ledger | 25-case temporal slice EM 1/25 → 6/25 (+20 points); alt-gold 9/25; full 500 pending | Clears on the slice; full body still to measure. |
 | CIFAR-100 head | 74.9% → 82.6% top-1 (+7.7 points, above 80%) | Above-80% exception; acceptable. |
 | Schema-slot binder | simple 80% → 84% (above 80%); multiple 56.5% → 59% | Simple is above the threshold; multiple is below the bar and needs a more general binder. |
-| Chart reader | ChartQA first-100 exact 3% → 7%, relaxed 12% → 17% | Below 10 points; the next lever is the general chart-structure and legend reconstruction, not more wiring. |
+| Chart reader | ChartQA first-100 exact 3% → 16%, relaxed 12% → 25%, official 3% → 16% (+13 points; 13.4% of official failures removed) | Clears the bar. |
 | Multi-call planner | parallel 16.5% → 23.0% (+6.5 points), parallel_multiple 8% → 10% (+2 points) | Below the bar; the planner is general, but the next gain needs decomposition and selection. |
 | Multi-turn agenda | 11.12% → 12.75% (+1.6 points) | Below the bar; the residual is method/argument state, not agenda ordering. |
-| Coverage-first | full-500 overall EM 0.238 → 0.252 (+1.4 points) | Below the bar as a standalone; it is a supporting organelle for a larger evidence/answer-selection win. |
+| Coverage-first | full-500 overall EM 0.238 → 0.252 (+1.4 points); gold-session evidence recall .562 → .847, but only 9 answerable cases fixed | Below the bar; evidence availability is no longer the binding constraint. Next lever: a general multi-span reader/synthesis. |
+| Answer-select + state-recency | full-500 overall EM: baseline .2380, coverage alone .2520, answer-select+state alone .2340, combined .2480; 50 prediction changes, 7 up / 9 down | Regresses the full body; do not enable `REBAR_ANSWER_ARB=on` until the losses are fixed. |
 | Answer-normalisation | DocVQA ANLS 0.3148 → 0.3175 (+0.27 points) | Below the bar; the metric must not be widened to make it look larger. |
 | VQA head | 28.5% → 29.8% (+1.3 points) | Below the bar; improve the head or the general visual reader. |
 | Tool selection | live_multiple first-20 accuracy flat 3/20; `wrong_func_name` 6 → 1 | A target-class win on a tiny slice, not a full-body win yet; combine with the binder. |
