@@ -61,6 +61,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/check_journal_test.py` | not recorded | `rebar check` resolves its journal before it clears the capture env. |
 | `tool_system/check_test.py` | changed since it was recorded: 0 FAIL | The moment check: did a candidate win where you reacted. |
 | `tool_system/cited_material_test.py` | not recorded | Cited-material memory suite. |
+| `tool_system/claim_verify_test.py` | not recorded | Offline deterministic gates for the yes/no claim-verification organ. |
 | `tool_system/claims_test.py` | not recorded | Claim extraction and claim-evidence gates. |
 | `tool_system/code_docs_test.py` | not recorded | Pinning suite: code-intent questions over the ingested docs archive. |
 | `tool_system/code_grounding_mcp_test.py` | not recorded | code_grounding_mcp_test: grounded code commands through the real MCP path. |
@@ -417,7 +418,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-402 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 167 never recorded, 60 recorded by the sibling package.
+403 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 168 never recorded, 60 recorded by the sibling package.
 
 3 of the 16 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

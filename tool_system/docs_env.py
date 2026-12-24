@@ -1020,4 +1020,5 @@ ENV_MEANING = {
     "REBAR_IMAGE_MIN_MARGIN": "Top-1 minus top-2 probability floor for an image-organ candidate (default 0.03).",
     "REBAR_IMAGE_TOPK": "Shortlist size handed from the image organ to the verifier (default 5).",
     "REBAR_ORGAN_LIB": "Path to the Rust organ shared library the vision head uses; unset searches the release/debug build paths.",
+    "REBAR_CLAIM_NLI_MODEL": "Cross-encoder model used as the optional NLI judge in claim verification (default MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli); when unavailable the organ keeps its lexical fallback.",
 }
