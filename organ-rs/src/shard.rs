@@ -82,20 +82,27 @@ impl Shard {
         let mut heading_stack: Vec<(usize, String)> = Vec::new();
         let mut at_line_start = true;
         let mut base: u64 = 0;
-        let mut tilebuf: Vec<u8> = Vec::with_capacity(TILE);
+        let mut tilebuf: Vec<u8> = Vec::with_capacity(TILE * 2);
         let mut chunk = vec![0u8; 65536];
         loop {
             let n = reader.read(&mut chunk)?;
             if n == 0 { break; }
             let mut rest = &chunk[..n];
             while !rest.is_empty() {
-                let take = (TILE - tilebuf.len()).min(rest.len());
+                let take = rest.len().min(4096);
                 tilebuf.extend_from_slice(&rest[..take]);
                 rest = &rest[take..];
-                if tilebuf.len() == TILE {
-                    self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section, &mut heading_stack, vocab);
-                    base += TILE as u64;
-                    tilebuf.clear();
+                if tilebuf.len() >= TILE {
+                    // End a tile only at a line boundary: splitting a
+                    // heading line across tiles used to register its '#'
+                    // prefix as an empty-titled heading, corrupting the
+                    // heading stack for the rest of the document.
+                    if let Some(p) = tilebuf.iter().rposition(|&b| b == b'\n') {
+                        let cut = p + 1;
+                        self.index_tile(doc_idx, &tilebuf[..cut], base, &mut at_line_start, &mut cur_section, &mut heading_stack, vocab);
+                        base += cut as u64;
+                        tilebuf.drain(..cut);
+                    }
                 }
             }
         }

@@ -52,7 +52,8 @@ try:
                                  _answer_count, _answer_name, _answer_sum,
                                  _answer_verify,
                                  _answer_whatis, preference_answer, q_list,
-                                 resolve_bare_number)
+                                 resolve_bare_number, _creation_day_answer,
+                                 _who_early_answer)
     from .consumer_arch import *  # noqa: F401,F403,F405
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from .consumer_text import *  # noqa: F401,F403,F405
@@ -68,7 +69,8 @@ except ImportError:  # loaded flat (script/test path inserts)
                                  _answer_count, _answer_name, _answer_sum,
                                  _answer_verify,
                                  _answer_whatis, preference_answer,
-                                 resolve_bare_number)
+                                 resolve_bare_number, _creation_day_answer,
+                                 _who_early_answer)
     from consumer_arch import *  # noqa: F401,F403,F405
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from consumer_text import *  # noqa: F401,F403,F405
@@ -922,6 +924,9 @@ def _answer_prose(q, L, ctx, depth=False):
         if rerr:
             return ("abstain", rerr, None)
         q = rq
+        _who = _who_early_answer(q, ctx)
+        if _who is not None:
+            return _who
     stems = anchor_stems(q)
     # a named ident (H064, R116) IS the subject for a retrieval question:
     # the span whose heading defines it outranks any topical retrieval -
@@ -935,6 +940,10 @@ def _answer_prose(q, L, ctx, depth=False):
             return r
     if t == "doc":
         return _answer_doc(q, L, ctx)
+    if t in ("unknown", "choice", "date", "count"):
+        _cd = _creation_day_answer(q, ctx)
+        if _cd is not None:
+            return _version_honest(_cd, ctx, stems)
     r = _answer_list(q, ctx, depth)
     if r is not None:
         return r

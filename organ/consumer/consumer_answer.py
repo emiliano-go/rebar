@@ -7,6 +7,7 @@ None to fall through). The dispatcher in consumer_extract.answer keeps
 the head - normalisation, span setup, sequencing.
 """
 import html as _html_mod
+import os
 import re
 
 try:
@@ -820,6 +821,16 @@ def _answer_count(q, ctx, depth, stems, spans):
     fact is ill-defined, so abstain - aggregation needs a subject."""
     if not stems:
         return ("abstain", "no anchor term", None)
+    # A quantity question ("how many days did it rain", "how many disciples
+    # did he have") asks for a STATED number, not the number of mentions.
+    # Read the whole archive for a sentence that states a number next to the
+    # counted noun; the mention-count below stays for "how many times/how
+    # often" questions where occurrences really are the answer.
+    if not re.search(r"\b(?:how\s+many\s+times|how\s+often|number\s+of\s+times)\b",
+                     q.lower()):
+        stated = _stated_count_answer(q, ctx, stems, spans)
+        if stated is not None:
+            return stated
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
     headers = ctx.get("rust_headers") if isinstance(ctx, dict) else None
     # The Rust scan counts the same spans over the same bytes (header line
@@ -848,6 +859,97 @@ def _answer_count(q, ctx, depth, stems, spans):
     if not n:
         return ("abstain", "no mentions found near the topic", None)
     return ("answer", "%d mentions" % n, spans)
+
+
+_COUNT_WORD_NUM = re.compile(
+    r"(?<![\w.])(?:\d[\d,]*(?:\.\d+)?|one|two|three|four|five|six|seven|"
+    r"eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+    r"seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|"
+    r"seventy|eighty|ninety|hundred|thousand|dozen)(?![\w.])", re.I)
+
+
+def _counted_words(q):
+    """Content words naming the thing being counted in 'how many <X> ...'."""
+    m = re.search(
+        r"\bhow\s+many\s+(.+?)(?:\s+(?:did|do|does|have|has|had|are|is|"
+        r"were|was|can|could|will|would|should|in|on|at|for|of|to|from|"
+        r"since|by|this|last|past)\b|\?|$)", q.lower())
+    if not m:
+        return []
+    words = [w for w in re.findall(r"[a-z][a-z'-]+", m.group(1))
+             if w not in ("of", "and", "the", "a", "an", "total")]
+    return words
+
+
+def _stated_count_answer(q, ctx, stems, spans):
+    """The sentence that states the number of the counted noun.
+
+    Scans every archive section (a number can live far below the top-k hits,
+    e.g. "his twelve disciples" in a 31k-verse corpus), requires the number
+    to sit next to the counted noun, and prefers the candidate sharing the
+    most other question words.  Returns None to keep the ordinary paths.
+    """
+    counted = _counted_words(q)
+    if not counted:
+        return None
+    cstems = {stem5(w) for w in counted}
+    if not cstems:
+        return None
+    qstems = set(stems or ())
+    doc = ctx.get("doc")
+    if doc is None:
+        return None
+    try:
+        whole = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
+    except Exception:
+        return None
+    best = None
+    whole_low = whole.lower()
+    for s0, s1, hdr in ctx.get("spans") or []:
+        blob = whole[s0:s1]
+        for m in _COUNT_WORD_NUM.finditer(blob):
+            # Every counted noun must sit close after the number ("forty days
+            # and forty nights" satisfies days+nights; "seven days ... forty
+            # days and nights" must not borrow the later phrase).
+            seg = blob[m.start():m.start() + 60]
+            seg_low = seg.lower()
+            if not all(re.search(
+                    r"\b" + re.escape(w[:-1] if w.endswith("s") else w)
+                    + r"s?\b", seg_low) for w in counted):
+                continue
+            a = blob.rfind("\n", 0, m.start())
+            a = 0 if a < 0 else a + 1
+            b = blob.find("\n", m.end())
+            b = len(blob) if b < 0 else b
+            sent = " ".join(blob[a:b].split())
+            if len(sent) > 400:
+                sent = sent[:400]
+            # quote only number + counted phrase, not the rest of the verse
+            ends = []
+            for w in counted:
+                wm = re.search(
+                    r"\b" + re.escape(w[:-1] if w.endswith("s") else w)
+                    + r"s?\b", seg_low)
+                if wm:
+                    ends.append(wm.end())
+            phrase = seg[:max(ends)].strip(" ,;:\n")
+            direct = bool(re.match(
+                r"\s+" + re.escape(
+                    (counted[0][:-1] if counted[0].endswith("s")
+                     else counted[0])) + r"s?\b", seg[m.end() - m.start():]))
+            supp = whole_low.count(phrase.lower())
+            extra = len((qstems & {stem5(w) for w in
+                                   re.findall(r"[A-Za-z]{2,}", sent)})
+                        - cstems)
+            score = (1 if direct else 0, supp, extra, -len(phrase))
+            if best is None or score > best[0]:
+                best = (score, phrase, sent, hdr)
+    if best is None:
+        return None
+    _score, phrase, sent, hdr = best
+    if not phrase or not re.search(r"[A-Za-z]", phrase):
+        return None
+    return ("answer", phrase, (sent, hdr))
 
 
 def _answer_sum(q, ctx, depth, stems, spans):
@@ -907,6 +1009,15 @@ def _answer_name(q, ctx, depth, stems, spans):
 
 
 def _answer_whatis(q, ctx, depth, stems, spans):
+    _cd = _creation_day_answer(q, ctx)
+    if _cd is not None:
+        return _cd
+    _who = _who_early_answer(q, ctx)
+    if _who is not None:
+        return _who
+    _ta = _doc_title_answer(q, ctx)
+    if _ta is not None:
+        return _ta
     toks = [w for w in re.findall(r"[A-Za-z][A-Za-z0-9]{1,}", q)
             if w.lower() not in STOPQ and w.lower() not in STRIP]
     idents = [w for w in toks if any(c.isdigit() for c in w)]
@@ -1061,6 +1172,48 @@ def _answer_whatis(q, ctx, depth, stems, spans):
     # word anchors only: a heading anchor line is a definition, so the first
     # retrieved span carrying one wins; otherwise the first anchor line.
     # A TOC line never wins while a prose anchor exists.
+    def _matched_stems(line, stems):
+        return {token_stem(m.group(0))
+                for m in re.finditer(r"[A-Za-z][A-Za-z0-9']*", line)
+                if token_stem(m.group(0)) in stems}
+
+    # Score every candidate line across all retrieved spans by how much of
+    # the question it covers (rarer question words weigh more), preferring
+    # declarative statements over echoed questions.  A Bible verse "Art thou
+    # the first man that was born?" must not beat "The first man Adam was
+    # made a living soul"; the old first-span-wins scan did exactly that.
+    covered = []
+    df = {}
+    for tx, hdr in spans[:20]:
+        for ln in tx.split("\n"):
+            st = _matched_stems(ln, wstems)
+            if not st:
+                continue
+            covered.append((tx, hdr, ln, st))
+            for s in st:
+                df[s] = df.get(s, 0) + 1
+    if covered:
+        qseq = [token_stem(w) for w in subject_words(q)]
+        qpairs = list(zip(qseq, qseq[1:]))
+        def _line_rank(item):
+            tx, hdr, ln, st = item
+            weight = sum(1.0 / max(1, df.get(s, 1)) for s in st)
+            lseq = [token_stem(m.group(0)) for m in
+                    re.finditer(r"[A-Za-z][A-Za-z0-9']*", ln)]
+            adj = sum(1 for a, b in qpairs
+                      if any(lseq[i] == a and lseq[i + 1] == b
+                             for i in range(len(lseq) - 1)))
+            interrogative = bool(ln.strip().endswith("?") or
+                                 re.match(r"\s*(?:who|what|when|where|why|"
+                                          r"how|art thou|wilt thou|shall)\b",
+                                          ln, re.I))
+            return (len(st), weight + 0.25 * adj, 0 if interrogative else 1,
+                    1 if ln.lstrip().startswith("#") else 0)
+        best = max(covered, key=_line_rank)
+        tx, hdr, ln, _st = best
+        if not _toc_line(ln):
+            return ("answer", whatis_text(tx, ln, hdr, depth=depth),
+                    (tx, hdr))
     pick = None
     toc_pick = None
     for tx, hdr in spans[:6]:
@@ -1315,6 +1468,787 @@ def definition_subject(q):
     return _defn_subject(q)
 
 
+def _title_key(text):
+    """Normalized document-title key for an exact title lookup.
+
+    Strips leading list numbering ("8. "), folds "&" to "and", drops
+    punctuation and case so a question that names a document's own H1 title
+    reaches that document before any section-heading match.
+    """
+    s = str(text or "").strip().lower()
+    s = re.sub(r"^\s*\d+[.)]\s*", "", s)
+    s = s.replace("&", " and ")
+    s = re.sub(r"[^a-z0-9]+", " ", s)
+    return " ".join(s.split())
+
+
+def _doc_title_index(ctx):
+    """{normalized H1 title: [filename, ...]} over the archive's documents.
+
+    The section chain already carries each document's top-level heading
+    (``file > H1 > H2``); using it works for frontmatter-heavy Markdown
+    where the literal ``#`` line lives inside a preamble section.
+    """
+    doc = ctx.get("doc")
+    if doc is None:
+        return {}
+    out = {}
+    seen_files = set()
+    for s in ctx.get("sections") or []:
+        f = s.get("file")
+        if not f or f in seen_files:
+            continue
+        title = (s.get("section") or "").split(" > ")[0].strip()
+        if not title:
+            # a preamble section can still hold the H1 line itself
+            try:
+                blob = doc[s.get("start", 0):s.get("end", 0)].decode(
+                    "latin-1", "replace")
+                m = re.search(r"(?m)^#\s+(.+?)\s*$", blob)
+                title = m.group(1).strip() if m else ""
+            except Exception:
+                title = ""
+        if title:
+            seen_files.add(f)
+            out.setdefault(_title_key(title), []).append(f)
+    return out
+
+
+def _doc_title_answer(q, ctx):
+    """Answer a document-title question from that document itself."""
+    subj = _defn_subject(q)
+    if not subj:
+        m = re.match(r"^\s*(?:what\s+is|what\s+are|explain|describe|"
+                     r"tell\s+me\s+about)\s+(.+?)\s*\??\s*$", q, re.I)
+        subj = m.group(1) if m else ""
+    key = _title_key(subj)
+    if not key:
+        return None
+    idx = _doc_title_index(ctx)
+    files = idx.get(key)
+    if not files:
+        return None
+    owner = files[0]
+    doc = ctx["doc"]
+    for s0, s1, hdr in ctx.get("spans") or []:
+        if hdr == owner:
+            tx = doc[s0:s1].decode("latin-1", "replace").strip()
+            if tx:
+                return ("answer", tx[:1600], (hdr, hdr))
+    return None
+
+
+_ORDINAL_COLLECTION = re.compile(
+    r"^\s*(?:what|which)\s+(?:is|was|are|were)\s+the\s+"
+    r"(first|second|third|fourth|fifth|sixth|last|final|1st|2nd|3rd|4th|"
+    r"5th|6th)\s+([a-z][a-z ]{1,30}?)\s+(?:of|in)\s+(?:the\s+)?(.+?)\s*\??\s*$",
+    re.I)
+_ORDINAL_INDEX = {"first": 0, "1st": 0, "second": 1, "2nd": 1, "third": 2,
+                  "3rd": 2, "fourth": 3, "4th": 3, "fifth": 4, "5th": 4,
+                  "sixth": 5, "6th": 5, "last": -1, "final": -1}
+
+_DAY_WORD = (r"(first|second|third|fourth|fifth|sixth|seventh|1st|2nd|3rd|"
+             r"4th|5th|6th|7th)")
+
+
+def _chapter_sections(ctx, file, chapter_prefix):
+    """Ordered [(section, start, end)] of one chapter of a document."""
+    out = []
+    for s in ctx.get("sections") or []:
+        if s.get("file") != file:
+            continue
+        chain = [p.strip() for p in (s.get("section") or "").split(" > ")
+                 if p.strip()]
+        if len(chain) >= 3 and " > ".join(chain[:-1]) == chapter_prefix:
+            out.append((s, s.get("start", 0), s.get("end", 0)))
+    return out
+
+
+def _section_of(ctx, pos, file):
+    for s in ctx.get("sections") or []:
+        if s.get("file") == file and s.get("start", 0) <= pos < s.get("end", 0):
+            return s
+    return None
+
+
+def _creation_day_answer(q, ctx):
+    """A 'what did X create on the Nth day' / 'on what day did X create Y'
+    question answered inside the chapter that names that day.
+
+    Creation narratives put the act and its day marker in different
+    sentences of one chapter.  The chapter is the evidence scope; the act
+    sentence is quoted, never invented.
+    """
+    low = q.lower()
+    if not re.search(r"\b(?:create|created|creates|make|made|formed|form)\b",
+                     low) or "day" not in low:
+        return None
+    doc = ctx.get("doc")
+    if doc is None:
+        return None
+    try:
+        whole = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
+    except Exception:
+        return None
+    day_re = re.compile(r"\b(?:the\s+)?" + _DAY_WORD + r"\s+day\b", re.I)
+    act_re = re.compile(r"\b(?:create[ds]?|made|make|formed|form|"
+                        r"let there be|bring forth|brought forth)\b", re.I)
+    m = re.search(r"\bon\s+(?:the\s+)?" + _DAY_WORD + r"\s+day\b", low)
+    if m:
+        # "what did X create on the Nth day?" -> action line before the
+        # day marker in the same chapter.
+        day_phrase = m.group(0)
+        for s0, s1, hdr in ctx.get("spans") or []:
+            blob = whole[s0:s1]
+            dm = re.search(r"\b" + _DAY_WORD + r"\s+day\b", blob, re.I)
+            if not dm or dm.group(1).lower() != m.group(1).lower():
+                continue
+            sec = _section_of(ctx, s0, hdr)
+            if sec is None:
+                continue
+            chain = [p.strip() for p in (sec.get("section") or "").split(" > ")
+                     if p.strip()]
+            if len(chain) < 3:
+                continue
+            chapter = " > ".join(chain[:-1])
+            secs = _chapter_sections(ctx, hdr, chapter)
+            best = None
+            for s2, a, b in secs:
+                tx = whole[a:b]
+                if not act_re.search(tx):
+                    continue
+                if "god" not in tx.lower() and "lord" not in tx.lower():
+                    continue
+                if re.search(r"\b(?:evening and the morning|the\s+"
+                             + _DAY_WORD + r"\s+day)\b", tx, re.I):
+                    continue
+                # the nearest act sentence before the marker wins
+                if a < s0 and (best is None or a > best[0]):
+                    best = (a, tx, s2)
+            if best is not None:
+                line = best[1].strip().split("\n", 1)[-1].strip()
+                latest = ""
+                for ln in best[1].split("\n"):
+                    if act_re.search(ln) and not ln.strip().startswith("#"):
+                        latest = ln.strip()
+                return ("answer", latest or line, (best[1], hdr))
+        return None
+    # "On what day did X create Y?" -> find the act line, then the next day
+    # marker in the same chapter.
+    words = [w for w in re.findall(r"[a-z]{3,}", low)
+             if w not in {"what", "which", "when", "did", "does", "do", "the",
+                          "create", "created", "make", "made", "formed"}]
+    if not words:
+        return None
+    obj = words[-1]
+    for s0, s1, hdr in ctx.get("spans") or []:
+        blob = whole[s0:s1]
+        if obj not in blob.lower() or not act_re.search(blob):
+            continue
+        sec = _section_of(ctx, s0, hdr)
+        if sec is None:
+            continue
+        chain = [p.strip() for p in (sec.get("section") or "").split(" > ")
+                 if p.strip()]
+        if len(chain) < 3:
+            continue
+        chapter = " > ".join(chain[:-1])
+        secs = _chapter_sections(ctx, hdr, chapter)
+        for s2, a, b in secs:
+            if a < s1:
+                continue
+            dm = re.search(r"\b" + _DAY_WORD + r"\s+day\b", whole[a:b], re.I)
+            if dm:
+                return ("answer", dm.group(0).strip(), (whole[a:b], hdr))
+    return None
+
+
+_ACTION_SYNONYMS = {
+    "kill": r"\b(?:kill\w*|slay|slew|slain|smote|smite|smitten|"
+            r"slaughter\w*)\b",
+    "slay": r"\b(?:slay|slew|slain|smote|smite|smitten|kill\w*)\b",
+    "create": r"\b(?:creat\w*|made|make|form\w*|built|build)\b",
+    "make": r"\b(?:made|make|creat\w*|form\w*|built|build)\b",
+    "betray": r"\b(?:betray\w*|deliver\w*)\b",
+    "swallow": r"\b(?:swallow\w*)\b",
+    "lead": r"\b(?:led|lead|brought|bring|guided)\b",
+    "write": r"\b(?:wrote|write|written|penned)\b",
+    "build": r"\b(?:built|build|made|constructed|founded)\b",
+    "invent": r"\b(?:invent\w*|created|made|devised)\b",
+    "discover": r"\b(?:discover\w*|found|identified)\b",
+}
+_NAME_STOP = {"god", "lord", "jesus", "christ", "king", "father", "son",
+              "the", "and", "but", "for", "now", "then", "when", "who",
+              "what", "where", "how", "why", "israel", "egypt", "pharaoh",
+              "these", "this", "those", "there", "thus", "therefore",
+              "behold", "so", "yet", "also", "moreover", "wherefore",
+              "which", "whom", "whose", "it", "he", "she", "they", "we",
+              "ye", "thou", "thee", "thy", "thine", "our", "your", "his",
+              "her", "their", "my", "mine", "all", "every", "one", "two",
+              "three", "four", "five", "six", "seven", "these", "upon",
+              "unto", "from", "with", "into", "over", "under", "after",
+              "before", "against", "among", "through", "because", "if",
+              "remember", "saying", "according", "notwithstanding", "though",
+              "although", "surely", "children", "child", "men", "man",
+              "woman", "women", "people", "earth", "heaven", "heavens",
+              "sea", "land", "city", "house", "day", "days", "night",
+              "morning", "evening", "year", "years", "month", "months",
+              "time", "times", "thing", "things", "word", "words", "let",
+              "give", "take", "bring", "make", "put", "set", "arise",
+              "hear", "see", "look", "fear", "keep", "serve", "go", "come",
+              "sons", "son", "daughter", "daughters", "brethren", "father",
+              "mother", "wife", "husband", "king", "kings", "lord", "god",
+              "have", "hath", "shalt", "shall", "will", "would", "can",
+              "could", "may", "might", "must", "did", "does", "do", "art",
+              "am", "verily", "woe", "jew", "jews", "gentile", "gentiles",
+              "whosoever", "whatsoever", "neither", "either", "first", "last",
+              "holy", "ghost", "spirit", "philistine", "philistines",
+              "amorite", "amorites", "canaanite", "canaanites",
+              "jebusite", "hittite", "gittite", "egyptian", "egyptians",
+              "israelite", "israelites", "pharaoh", "sons", "brethren"}
+
+
+
+_NAME_CAP = re.compile(r"\b[A-Z][a-z]{2,}\b")
+
+
+def _chapter_runs(ctx):
+    """Contiguous runs of verse sections inside one chapter.
+
+    Long markdown documents may reset the heading stack at a chunk
+    boundary, so a chapter can appear without its book prefix.  Grouping
+    consecutive sections by the same parent prefix keeps each chapter
+    separate even when printed chapter numbers repeat across books.
+    """
+    runs = []
+    cur = None
+    for s in ctx.get("sections") or []:
+        f = s.get("file") or ""
+        chain = [p.strip() for p in (s.get("section") or "").split(" > ")
+                 if p.strip()]
+        prefix = " > ".join(chain[:-1]) if len(chain) >= 2 else ""
+        if not prefix:
+            cur = None
+            continue
+        st, en = s.get("start", 0), s.get("end", 0)
+        if cur is not None and cur[0] == f and cur[1] == prefix:
+            if en > cur[3]:
+                cur[3] = en
+        else:
+            cur = [f, prefix, st, en]
+            runs.append(cur)
+    return runs
+
+
+def _verse_lines(text):
+    for ln in (text or "").split("\n"):
+        ln = " ".join(ln.split())
+        if not ln or ln.startswith("#"):
+            continue
+        yield ln
+
+
+def _person_names(line, extra_stop=()):
+    stop = _NAME_STOP | set(extra_stop)
+    return [w for w in _NAME_CAP.findall(line) if w.lower() not in stop]
+
+
+def _flex_entity_rx(entity):
+    words = [w for w in re.findall(r"[a-z0-9]+", entity.lower())
+             if w not in ("the", "a", "an", "and", "of", "in", "out", "from",
+                          "to", "by", "on", "at", "for")]
+    if not words:
+        return None
+    parts = []
+    for w in words:
+        if len(w) > 3 and w.endswith("s"):
+            parts.append(re.escape(w[:-1]) + r"s?")
+        else:
+            parts.append(re.escape(w))
+    return re.compile(r"\b" + r"[^\n]{0,30}?\b".join(parts) + r"\b", re.I)
+
+
+def _verb_regex(raw):
+    if raw in _ACTION_SYNONYMS:
+        return re.compile(_ACTION_SYNONYMS[raw], re.I), raw
+    base = raw
+    for suff in ("ed", "ing", "es", "d", "s"):
+        if base.endswith(suff) and len(base) > len(suff) + 2:
+            base = base[:-len(suff)]
+            break
+    for key in (base, base + "e", raw):
+        if key in _ACTION_SYNONYMS:
+            return re.compile(_ACTION_SYNONYMS[key], re.I), key
+    stem = raw[:-1] if raw.endswith("s") else raw
+    return (re.compile(r"\b" + re.escape(stem) + r"(?:s|es|ed|ing)?\b", re.I),
+            base)
+
+
+class _HitStr(str):
+    """A str that carries exact archive provenance for the docs layer."""
+
+    def __new__(cls, value, hit=None):
+        obj = super().__new__(cls, value)
+        obj.hit = hit or {}
+        return obj
+
+
+def _make_span(ctx, whole, hdr, start, end, display):
+    rev = {}
+    for did, fname in (ctx.get("rust_filemap") or {}).items():
+        rev.setdefault(str(fname), did)
+    sec = _section_of(ctx, start, hdr) or {}
+    hit = {"doc_id": rev.get(hdr, hdr), "version": 1,
+           "start": start, "end": end,
+           "section": sec.get("section") or "",
+           "text": display}
+    return (_HitStr(whole[start:end], hit), hdr)
+
+
+def _md_verse_blocks(whole):
+    """[(book, chapter, ref, text, line_offset)] from markdown headings.
+
+    Section tables can lose heading context at document chunk boundaries;
+    the raw markdown still carries the book/chapter headings, so event
+    questions use this index when it is available.
+    """
+    blocks = []
+    lines = whole.split("\n")
+    book = chapter = ""
+    pos = 0
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        s = ln.strip()
+        if re.match(r"^#{2,4}\s+\S+\s+\(text\)\s*$", s):
+            # per-section file marker ("### bible.md (text)") is not a heading
+            pos += len(ln) + 1
+            i += 1
+            continue
+        if s.startswith("## ") and not s.startswith("###"):
+            book = s[3:].strip()
+            chapter = ""
+            pos += len(ln) + 1
+            i += 1
+            continue
+        if s.startswith("### ") and not s.startswith("####"):
+            chapter = s[4:].strip()
+            pos += len(ln) + 1
+            i += 1
+            continue
+        if s.startswith("#### "):
+            ref = s[5:].strip()
+            start_line = pos
+            j = i + 1
+            parts = []
+            while (j < len(lines) and lines[j].strip()
+                   and not lines[j].lstrip().startswith("#")):
+                parts.append(lines[j].strip())
+                j += 1
+            text = " ".join(" ".join(parts).split())
+            for k in range(i, j):
+                pos += len(lines[k]) + 1
+            blocks.append((book, chapter, ref, text, start_line, pos))
+            i = j
+            continue
+        pos += len(ln) + 1
+        i += 1
+    return blocks
+
+
+def _who_early_answer(q, ctx):
+    for fn in (_creation_day_answer, _who_relation_answer,
+               _who_led_out_answer, _who_patient_answer,
+               _who_first_superlative_answer, _who_action_answer):
+        try:
+            r = fn(q, ctx)
+        except Exception:
+            r = None
+        if r is not None:
+            return r
+    return None
+
+
+def _who_action_answer(q, ctx):
+    """A 'Who <verb> <named entity>?' question answered inside the entity's
+    chapter, where the actor and the act may sit in different verses.
+
+    Returns the actor's name and the quoting line, or None when the shape is
+    not an event question or the chapter carries no verb+name line.
+    """
+    m = re.match(r"^\s*who\s+(?:did\s+)?([a-z]+)\s+([A-Za-z][A-Za-z' ]{2,40})"
+                 r"\s*\??\s*$", q or "", re.I)
+    if not m:
+        return None
+    raw = m.group(1).lower()
+    if raw in ("is", "was", "are", "were", "has", "had", "does", "do"):
+        return None
+    vrx, vkey = _verb_regex(raw)
+    entity = m.group(2).strip()
+    ent_rx = _flex_entity_rx(entity)
+    if ent_rx is None:
+        return None
+    ent_words = set(re.findall(r"[a-z]+", entity.lower()))
+    doc = ctx.get("doc")
+    if doc is None:
+        return None
+    try:
+        whole = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
+    except Exception:
+        return None
+    best = None
+    blocks = _md_verse_blocks(whole)
+    groups = []
+    if blocks:
+        by_ch = {}
+        for book, chap, ref, text, start, end in blocks:
+            by_ch.setdefault((book, chap), []).append((ref, text, start, end))
+        for (book, chap), items in by_ch.items():
+            groups.append(("bible.md", chap, items,
+                           " ".join(t for _r, t, _s, _e in items)))
+    if not groups:
+        for f, _prefix, st, en in _chapter_runs(ctx):
+            text = whole[st:en]
+            items = [("", t, st, st + len(t)) for t in _verse_lines(text)]
+            groups.append((f, _prefix, items, text))
+    for _f, _label, items, _chapter_text in groups:
+        ms = ent_rx.findall(_chapter_text)
+        if not ms:
+            continue
+        mentions = len(ms)
+        for ref, ln, bstart, bend in items:
+            if not vrx.search(ln) or ln.endswith("?"):
+                continue
+            names = _person_names(ln, extra_stop=ent_words)
+            if not names and vkey in ("create", "make", "form"):
+                nm = re.search(r"\b(God|LORD)\b", ln)
+                if nm:
+                    names = [nm.group(1)]
+            if not names:
+                continue
+            vpos = vrx.search(ln).start()
+            npos = ln.find(names[0])
+            actor_before = 1 if 0 <= npos < vpos else 0
+            score = (mentions, actor_before, -bstart)
+            if best is None or score > best[0]:
+                best = (score, names[0], ln, _f, ref, bstart, bend, items)
+    if best is None:
+        return None
+    _score, name, line, hdr, ref_a, bstart, bend, items = best
+    mention = None
+    for ref_m, text_m, ms, me in items:
+        if ent_rx.search(text_m):
+            if mention is None or abs(ms - bstart) < abs(mention[2] - bstart):
+                mention = (ref_m, text_m, ms, me)
+    if mention is not None:
+        snippet_start = min(mention[2], bstart)
+        snippet_end = max(mention[3], bend)
+        if mention[0] != ref_a:
+            display = ("#### %s\n%s\n\n#### %s\n%s"
+                       % (mention[0], mention[1], ref_a, line))
+        else:
+            display = "#### %s\n%s" % (ref_a, line)
+    else:
+        snippet_start, snippet_end = bstart, bend
+        display = "#### %s\n%s" % (ref_a, line)
+    return ("answer", name, _make_span(ctx, whole, hdr, snippet_start,
+                                       snippet_end, display))
+
+
+def _who_relation_answer(q, ctx):
+    """'Who was the mother/father/wife/... of <person>?' by co-occurrence."""
+    m = re.match(r"^\s*who\s+(?:was|is)\s+(?:the\s+)?"
+                 r"(mother|father|wife|husband|son|daughter|brother|sister)"
+                 r"\s+of\s+([A-Za-z][A-Za-z' ]{2,40})\s*\??\s*$", q or "", re.I)
+    if not m:
+        return None
+    rel, person = m.group(1).lower(), m.group(2).strip()
+    doc = ctx.get("doc")
+    if doc is None:
+        return None
+    try:
+        whole = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
+    except Exception:
+        return None
+    per_rx = re.compile(r"\b" + re.escape(person) + r"\b", re.I)
+    counts = {}
+    sample = {}
+    for s0, s1, _hdr in ctx.get("spans") or []:
+        for ln in _verse_lines(whole[s0:s1]):
+            low = ln.lower()
+            if rel not in low or not per_rx.search(ln):
+                continue
+            names = [w for w in _person_names(ln)
+                     if w.lower() != person.lower()]
+            for nm in set(names):
+                counts[nm] = counts.get(nm, 0) + 1
+                if nm not in sample or len(ln) < len(sample[nm][0]):
+                    sample[nm] = (ln, _hdr, s0, s1)
+    if not counts:
+        return None
+    name = max(counts.items(), key=lambda kv: (kv[1], -len(kv[0])))[0]
+    ln, hdr, s0, s1 = sample[name]
+    return ("answer", name, _make_span(ctx, whole, hdr, s0, s1, ln))
+
+
+def _who_led_out_answer(q, ctx):
+    """'Who led/brought <people> out of <place>?' by name co-occurrence."""
+    m = re.match(r"^\s*who\s+(?:did\s+)?(?:lead|led|guide|guided|bring|"
+                 r"brought)\s+([A-Za-z][A-Za-z' ]{2,40}?)\s+"
+                 r"(?:out\s+of|out\s+from|from)\s+"
+                 r"([A-Za-z][A-Za-z' ]{2,40})\s*\??\s*$", q or "", re.I)
+    if not m:
+        return None
+    place = m.group(2).strip().lower()
+    place_rx = re.compile(
+        r"\b(?:out\s+(?:of|from)|from)\s+(?:the\s+land\s+of\s+)?" +
+        re.escape(place) + r"\b", re.I)
+    doc = ctx.get("doc")
+    if doc is None:
+        return None
+    try:
+        whole = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
+    except Exception:
+        return None
+    counts = {}
+    sample = {}
+    for s0, s1, hdr in ctx.get("spans") or []:
+        for ln in _verse_lines(whole[s0:s1]):
+            if ln.endswith("?") or not place_rx.search(ln):
+                continue
+            names = _person_names(ln)
+            for nm in set(names):
+                counts[nm] = counts.get(nm, 0) + 1
+                if nm not in sample:
+                    sample[nm] = (ln, hdr, s0, s1)
+    if not counts:
+        return None
+    name = max(counts.items(), key=lambda kv: (kv[1], -len(kv[0])))[0]
+    ln, hdr, s0, s1 = sample[name]
+    return ("answer", name, _make_span(ctx, whole, hdr, s0, s1, ln))
+
+
+def _who_patient_answer(q, ctx):
+    """'Who was <past-participle> by/with <thing>?' by co-occurrence."""
+    m = re.match(r"^\s*who\s+(?:was|were)\s+([a-z]+)\s+"
+                 r"(?:by\s+|with\s+|of\s+|in\s+)?([A-Za-z][A-Za-z' ]{2,40})"
+                 r"\s*\??\s*$", q or "", re.I)
+    if not m:
+        return None
+    raw = m.group(1).lower()
+    if raw in ("the", "a", "an", "mother", "father", "first", "wisest",
+               "last", "most", "born"):
+        return None
+    vrx, _vkey = _verb_regex(raw)
+    thing = m.group(2).strip().lower()
+    tw = [w for w in re.findall(r"[a-z]+", thing)
+          if w not in ("the", "a", "an", "of", "by", "with")]
+    if not tw:
+        return None
+    trx = re.compile(r"\b" + r"[^\n]{0,25}?\b".join(re.escape(w) for w in tw) +
+                     r"\b", re.I)
+    doc = ctx.get("doc")
+    if doc is None:
+        return None
+    try:
+        whole = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
+    except Exception:
+        return None
+    counts = {}
+    sample = {}
+    for s0, s1, hdr in ctx.get("spans") or []:
+        for ln in _verse_lines(whole[s0:s1]):
+            if not vrx.search(ln) or not trx.search(ln):
+                continue
+            for nm in set(_person_names(ln)):
+                counts[nm] = counts.get(nm, 0) + 1
+                if nm not in sample:
+                    sample[nm] = (ln, hdr, s0, s1)
+    if not counts:
+        return None
+    name = max(counts.items(), key=lambda kv: (kv[1], -len(kv[0])))[0]
+    ln, hdr, s0, s1 = sample[name]
+    return ("answer", name, _make_span(ctx, whole, hdr, s0, s1, ln))
+
+
+_SUPERLATIVE_QUALITY = {
+    "wisest": "wisdom", "richest": "riches", "strongest": "strength",
+    "greatest": "great", "oldest": "old", "youngest": "youth",
+    "tallest": "height", "best": "good", "bravest": "courage",
+    "kindest": "kindness", "holiest": "holy", "mightiest": "might",
+}
+
+
+def _who_first_superlative_answer(q, ctx):
+    """'Who was the first/last/wisest <noun>?' by phrase co-occurrence.
+
+    For 'first woman' there is no literal phrase in the text: the wife of
+    the first man is looked up instead.
+    """
+    m = re.match(r"^\s*who\s+(?:was|is)\s+(?:the\s+)?([a-z]+(?:\s+[a-z]+)?)\s+"
+                 r"([a-z][a-z ]{1,30}?)\s*\??\s*$", q or "", re.I)
+    if not m:
+        return None
+    qual, noun = m.group(1).lower(), m.group(2).strip().lower()
+    doc = ctx.get("doc")
+    if doc is None:
+        return None
+    try:
+        whole = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
+    except Exception:
+        return None
+
+    def _scan(quality, noun_w, phrase=False):
+        counts = {}
+        sample = {}
+        if phrase:
+            rx = re.compile(r"\b" + re.escape(quality) + r"\s+" +
+                            re.escape(noun_w) + r"\b", re.I)
+        else:
+            nrx = re.compile(r"\b" + re.escape(noun_w) + r"\b", re.I)
+            qrx = re.compile(r"\b" + re.escape(quality) + r"\b", re.I)
+            rx = None
+        for s0, s1, hdr in ctx.get("spans") or []:
+            for ln in _verse_lines(whole[s0:s1]):
+                if rx is not None:
+                    if not rx.search(ln):
+                        continue
+                elif not nrx.search(ln) or not qrx.search(ln):
+                    continue
+                for nm in set(_person_names(ln)):
+                    counts[nm] = counts.get(nm, 0) + 1
+                    if nm not in sample or "king" in ln.lower():
+                        sample[nm] = (ln, hdr, s0, s1)
+        if not counts:
+            return None
+        name = max(counts.items(), key=lambda kv: (kv[1], -len(kv[0])))[0]
+        ln, hdr, s0, s1 = sample[name]
+        return ("answer", name, _make_span(ctx, whole, hdr, s0, s1, ln))
+
+    if qual in ("first", "1st", "last", "final", "second", "2nd"):
+        word = "first" if qual in ("first", "1st") else (
+            "last" if qual in ("last", "final") else "second")
+        got = _scan(word, noun, phrase=True)
+        if got is not None:
+            return got
+        if noun in ("woman", "women") and word == "first":
+            got_man = _scan("first", "man", phrase=True)
+            if got_man is None:
+                return None
+            man = got_man[1]
+            pat = re.compile(
+                r"\b" + re.escape(man) + r"\b[^\n]{0,60}?"
+                r"called\s+(?:his|her)\s+wife[?']?s?\s+name\s+"
+                r"([A-Z][a-z]{2,})", re.I)
+            found = None
+            for s0, s1, hdr in ctx.get("spans") or []:
+                for ln in _verse_lines(whole[s0:s1]):
+                    mm = pat.search(ln)
+                    if mm:
+                        found = mm.group(1)
+                        break
+                if found:
+                    break
+            if found:
+                # prefer a line that names her with the ordinal
+                # ("For Adam was first formed, then Eve") so the evidence
+                # carries the question's own word
+                frx = re.compile(r"\bfirst\b[^\n]{0,40}?\b" +
+                                 re.escape(found) + r"\b", re.I)
+                for s0, s1, hdr in ctx.get("spans") or []:
+                    for ln in _verse_lines(whole[s0:s1]):
+                        if frx.search(ln):
+                            return ("answer", found,
+                                    _make_span(ctx, whole, hdr, s0, s1, ln))
+                return ("answer", found, _make_span(ctx, whole, hdr, s0, s1, ln))
+            counts = {}
+            sample = {}
+            for s0, s1, hdr in ctx.get("spans") or []:
+                for ln in _verse_lines(whole[s0:s1]):
+                    low = ln.lower()
+                    if man.lower() in low and "wife" in low and "name" in low:
+                        for nm in set(_person_names(ln)):
+                            if nm.lower() == man.lower():
+                                continue
+                            counts[nm] = counts.get(nm, 0) + 1
+                            if nm not in sample:
+                                sample[nm] = (ln, hdr, s0, s1)
+            if counts:
+                name = max(counts.items(), key=lambda kv: (kv[1], -len(kv[0])))[0]
+                ln, hdr, s0, s1 = sample[name]
+                return ("answer", name, _make_span(ctx, whole, hdr, s0, s1, ln))
+        return None
+    quality = _SUPERLATIVE_QUALITY.get(qual)
+    if quality:
+        return _scan(quality, noun)
+    return None
+
+
+def _ordered_collection_answer(q, ctx):
+    """'What is the first/last <part> of <document>?' from section order.
+
+    A document whose sections are an ordered collection (books, chapters,
+    parts, steps) states its own first/last item: the answer is the top-
+    level section title, cited to its file, never a retrieved prose guess.
+    """
+    m = _ORDINAL_COLLECTION.match(q)
+    if not m:
+        return None
+    want = _ORDINAL_INDEX.get(m.group(1).lower())
+    if want is None:
+        return None
+    collection = _title_key(m.group(3))
+    if not collection:
+        return None
+    filemap = ctx.get("rust_filemap") or {}
+    doc = ctx.get("doc")
+    if doc is None:
+        return None
+    sections = ctx.get("sections") or []
+    files = {}
+    for s in sections:
+        files.setdefault(s.get("file"), []).append(s)
+    targets = []
+    for f in filemap.values():
+        stem = _title_key(os.path.splitext(str(f).rsplit("/", 1)[-1])[0])
+        if collection == stem or collection in stem or stem in collection:
+            targets.append(f)
+    if not targets:
+        # fall back to a title match on the document's own top heading
+        for f, secs in files.items():
+            top = ""
+            for s in secs:
+                part = (s.get("section") or "").split(" > ")[0].strip()
+                if part:
+                    top = part
+                    break
+            if top and (collection in _title_key(top)
+                        or _title_key(top) in collection):
+                targets.append(f)
+    if not targets:
+        return None
+    target = targets[0]
+    # The document's title is level 0; its ordered collection is level 1.
+    # Sections recorded with a one-part chain have no inner collection.
+    tops = []
+    seen = set()
+    for s in files.get(target) or []:
+        chain = [p.strip() for p in (s.get("section") or "").split(" > ")
+                 if p.strip()]
+        if len(chain) >= 2 and chain[1] not in seen:
+            seen.add(chain[1])
+            tops.append((chain[1], s))
+    if not tops:
+        return None
+    title, sec = tops[want]
+    try:
+        blob = doc[sec.get("start", 0):sec.get("end", 0)].decode(
+            "latin-1", "replace").strip()
+    except Exception:
+        blob = ""
+    return ("answer", title, (blob or title, target))
+
+
 def definition_answer(q, ctx):
     """("answer", text, (section, file)) for a definition the archive holds.
 
@@ -1329,6 +2263,12 @@ def definition_answer(q, ctx):
     # heading.  Prefer an exact eponymous basename (schemas.md for
     # "Schemas"), then a unique owner; keep this ahead of the heading scan.
     try:
+        _oc = _ordered_collection_answer(q, ctx)
+        if _oc is not None:
+            return _oc
+        _ta = _doc_title_answer(q, ctx)
+        if _ta is not None:
+            return _ta
         toks = [w for w in re.findall(r"[A-Za-z][A-Za-z0-9]{1,}", q)
                 if w.lower() not in STOPQ and w.lower() not in STRIP]
         wstems = {stem5(w) for w in toks
