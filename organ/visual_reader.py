@@ -360,6 +360,7 @@ def _answer_primary(
     question: str,
     image: Optional[Any] = None,
     page_kind: Optional[str] = None,
+    classification: Any = None,
 ) -> Tuple[str, bool, str, List[Dict[str, Any]]]:
     """(answer, abstained, reason, citations) from ranked OCR evidence.
 
@@ -376,11 +377,27 @@ def _answer_primary(
     # ranking cannot express.
     # The page kind is the primary route: a chart page sends every data
     # question to the chart reader, whether or not the wording names a graph.
-    # An explicit chart term stays a fallback for a plot the layout classifier
-    # missed, and label/yes-no questions stay with the text reader. The image
-    # is passed through so chart geometry can recover values OCR cannot pair.
-    if (os.environ.get("REBAR_VISION_CHART", "1") not in ("0", "false", "off")
-            and wants_chart_reader(question, page_kind)):
+    # Label/yes-no questions stay with the text reader. Callers that do not
+    # supply a page kind keep the chart-reader layout heuristic plus the
+    # explicit chart-term fallback, so an old direct call still works. The
+    # image is passed through so chart geometry can recover values OCR cannot
+    # pair.
+    chart_like = False
+    if os.environ.get("REBAR_VISION_CHART", "1") not in ("0", "false", "off"):
+        if page_kind is not None:
+            chart_like = wants_chart_reader(question, page_kind)
+        elif wants_chart_reader(question, "chart"):
+            if re.search(r"\b(?:graph|chart|line|bar|axis|legend|plotted?|series)\b",
+                         question or "", re.I):
+                chart_like = True
+            else:
+                try:
+                    from organ.visual_chart_geom import looks_like_chart
+
+                    chart_like = looks_like_chart(question, ocr, classification)
+                except Exception:
+                    chart_like = False
+    if chart_like:
         try:
             from organ.visual_chart import answer_chart
 
@@ -556,6 +573,7 @@ def _answer_from_ocr_units(
     question: str,
     image: Optional[Any] = None,
     page_kind: Optional[str] = None,
+    classification: Any = None,
 ) -> Tuple[str, bool, str, List[Dict[str, Any]]]:
     """Answer from the primary OCR, consulting the alternate pass only on failure.
 
@@ -563,7 +581,8 @@ def _answer_from_ocr_units(
     segmentation may rescue a page the first pass could not ground at all,
     but it never competes with a grounded primary answer.
     """
-    result = _answer_primary(ocr, question, image=image, page_kind=page_kind)
+    result = _answer_primary(ocr, question, image=image, page_kind=page_kind,
+                             classification=classification)
     if not ocr.alt_lines:
         return result
     # A full-line dump is not a grounded answer either: the page was read but
@@ -579,7 +598,8 @@ def _answer_from_ocr_units(
         words=list(ocr.words) + list(ocr.alt_words),
         word_count=ocr.word_count + sum(ln.word_count for ln in ocr.alt_lines),
         mean_confidence=ocr.mean_confidence)
-    alt = _answer_primary(combined, question, image=image, page_kind=page_kind)
+    alt = _answer_primary(combined, question, image=image, page_kind=page_kind,
+                          classification=classification)
     if not alt[1]:
         return alt[0], False, "alt_" + alt[2], alt[3]
     return result

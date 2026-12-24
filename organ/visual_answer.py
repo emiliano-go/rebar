@@ -461,7 +461,8 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
     # content word of the question occurs in the OCR at all; otherwise the
     # best grounded span is the answer (an empty one scores as nothing).
     ans, did_abstain, why, cites = _answer_from_ocr_units(
-        ocr, q, image=image, page_kind=route["page_kind"])
+        ocr, q, image=image, page_kind=route["page_kind"],
+        classification=classification)
     if not did_abstain and ans:
         cite_md = "\n".join(f"- `{c['source']}` {c['text']}" for c in cites)
         md = f"{header}\n\n**Grounded answer:** {ans}"
