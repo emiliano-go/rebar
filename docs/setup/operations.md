@@ -74,7 +74,7 @@ REBAR is local first, but loopback is not an identity: a tunnel, another local p
 - `REBAR_ADMIN_USERS` names operators explicitly. Unset means no operator in a multi-user deployment; only a single-user local install keeps its chat user as the operator.
 - Auth events append to `REBAR_AUTH_DIR/auth_audit.jsonl` (default `<data_root>/_auth`, 0600). Back it up with the data root if an incident review matters.
 
-Only `/ui`, `/ui/aliases`, `/healthz` and `/health` are unauthenticated. If you need defense against another local page, run behind your own authenticating reverse proxy. Widening the bind is not a configuration option here: the server constructs its listener on `127.0.0.1` with no host setting.
+The unauthenticated routes are `/ui`, `/ui/aliases`, `/healthz`, `/health`, `/.well-known/rebar`, and `/v1/rebar/server`; the login/logout, OIDC, and SCIM routes authenticate themselves. Every other route, including `/ui/download`, requires the key. If you need defense against another local page, run behind your own authenticating reverse proxy. Widening the bind is not a configuration option here: the server constructs its listener on `127.0.0.1` with no host setting.
 
 ## Upgrading schedules written before zones
 

@@ -10,15 +10,19 @@ implementations of every organ, run together through the production runtime
 head or one module.
 
 - **Heads** include the 150M `ModernBERT-base` 4-head core (relevance, span,
-  verification, abstention), the 5th pointer-copy generative head, the
-  visual/SigLIP 2 head, and active learned task heads (for example the
-  schema-conditioned function planner and argument-span head when present in
-  the build). Experimental heads that exist only in unmerged worktrees (for
-  example the HTR head) are not active in the shipped model until merged.
+  verification, abstention), the 5th pointer-copy generative head, and the
+  visual/SigLIP 2 head. The schema-conditioned FunctionPlanner and the
+  argument-span head are optional task heads: they run only behind their
+  task switches (`REBAR_BFCL_FUNCTION_PLANNER`, `BFCL_ARG_HEAD`) when their
+  checkpoints are present, not in the default serving path. Experimental
+  heads that exist only in unmerged worktrees (for example the HTR head) are
+  not active in the shipped model until merged.
 - **Organs** are the latest deterministic components: Rust archive/retrieval,
   document ingest and consumer QA, memory, tools and records, symbolic
   calculation, routing, claim verification, web research, and the safety/
-  contract gates.
+  contract gates. Optional neural organs such as chart geometry, VQA, the
+  set-level toolset selector, and the multi-turn planner remain behind their
+  documented opt-in switches.
 - **Tests and benchmarks** (BFCL, LongMemEval, Bible QA, fact-check, and any
   subagent benchmark) must evaluate the full model as one system. Running a
   single head or one organ in isolation is an ablation, not a product

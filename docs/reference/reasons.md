@@ -26,7 +26,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `failed` | `tools/crud_memory.py:417` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `footprint_violation` | `core_py/handle_exec_parts/route.py:628` | 1 | An argument fell outside the tool's declared effect footprint, so the call was refused before execution. |
 | `forbidden` | `tools/learning_words.py:554` | 1 | The caller's role or policy does not allow this organisation action; nothing was changed. |
-| `fused_answer` | `tools/docs_mixin_answer.py:890` | 1 | The fused docs-answer policy refused a proposed answer because its shape, unit, or grounded value did not match the archive's typed evidence. |
+| `fused_answer` | `tools/docs_mixin_answer.py:903` | 1 | The fused docs-answer policy refused a proposed answer because its shape, unit, or grounded value did not match the archive's typed evidence. |
 | `invalid_value` | `core_py/registry_api.py:266` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
 | `low_confidence` | `core_py/call_plan_parts/bind.py:83` | 1 | The best candidate argument span fell below the field's confidence floor, so the binder left the field unbound instead of inventing a value. |
 | `needs_user_value` | `core_py/call_gate.py:176` | 1 | A required argument was missing and could not be bound from user text or evidence, so the gate asks or declines instead of inventing it. |

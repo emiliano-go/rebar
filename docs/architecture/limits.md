@@ -13,7 +13,7 @@ Explicit operational, architectural, and security boundaries of REBAR by compone
 | **Retrieval (`organ-rs`)** | Out-of-core multi-channel archive with BM25 prefilter (`12.8x–15x` speedup). Retrieval misses result in named abstentions rather than parametric guesses. | [Organ retrieval](organ-retrieval.md) |
 | **Visual Organ** | Apache-2.0 `SigLIP 2` (`25 MB` CQ2 / `37 MB` CQ3, `33.9 ms` median) + `240 KB` concept bank + `0 MB` `left`/`center`/`right` spatial grid + verify-first Tesseract OCR. Not a general-purpose VLM; low-confidence OCR abstains. | [The model](model.md) |
 | **Runtime Learning & `songe`** | Live turns never update core weights. Opt-in `training/songe_sleep_cycle.py` requires secret scrubbing, REM anchor rehearsal, and passing the dual-veto gate before promotion. | [Songe sleep cycle](../start-here/songe-loop.md) |
-| **HTTP API** | Binds `127.0.0.1:8791` by default. All routes except `/health`, `/healthz`, `/.well-known/rebar`, `/ui`, and `/ui/aliases` require Bearer auth (unless `REBAR_ALLOW_ANONYMOUS=1`). | [API integration](../setup/api-integration.md) |
+| **HTTP API** | Binds `127.0.0.1:8791` by default. `/health`, `/healthz`, `/.well-known/rebar`, `/v1/rebar/server`, `/ui`, and `/ui/aliases` are unauthenticated; the login/logout, OIDC, and SCIM routes authenticate themselves before the workspace gate. All other routes require Bearer auth (unless `REBAR_ALLOW_ANONYMOUS=1`). | [API integration](../setup/api-integration.md) |
 
 ## Behavioral Invariants
 

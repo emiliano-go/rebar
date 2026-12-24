@@ -47,6 +47,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bfcl_official_test.py` | not recorded | Official BFCL v3 adapter gates: calls map back, literals match the |
 | `tool_system/bfcl_organs_test.py` | not recorded | Gates for the distributive call planner and the adapter's record fan-out. |
 | `tool_system/bfcl_run_test.py` | changed since it was recorded: BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
+| `tool_system/bfcl_toolset_test.py` | not recorded | Tests for the opt-in set-level shortlist lever (no BFCL runner needed). |
 | `tool_system/bfcl_v4_official_test.py` | not recorded | BFCL v4 adapter gates: the v4 inventory, language mapping, official |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
 | `tool_system/business_docs_test.py` | not recorded | Business documents workload: the questions a real business asks of files. |
@@ -114,6 +115,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/eval_audit_test.py` | not recorded | eval_audit gates: the audit must fail on the failures it claims to catch. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
+| `tool_system/fact_store_test.py` | not recorded | Contract and parity gate for the Rust fact-object memory store. |
 | `tool_system/fact_window_test.py` | changed since it was recorded (tool_system/totem_client.py): FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
 | `tool_system/facts_compound_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FACTS-COMPOUND-DONE | facts compound-topic gates: consecutive nouns form one topic so a bare |
 | `tool_system/facts_prio_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FACTS-PRIO-DONE | facts-vs-archive precedence gates: a taught personal fact outranks the |
@@ -191,6 +193,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_ownership_test.py` | not recorded | Ownership policy for mirrored memories, and the legacy rows it decides. |
 | `tool_system/memory_paraphrase_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
 | `tool_system/memory_recall_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
+| `tool_system/memory_stem_rs_test.py` | not recorded | Equivalence gate for the batched memory stems (organ-rs `rb_mem_stem_sets_many`). |
 | `tool_system/memory_surface_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
 | `tool_system/memory_systems_test.py` | changed since it was recorded (tool_system/totem_client.py): MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/mermaid_test.py` | not recorded | Mermaid explanation mechanism: validator, structure, assist, process route. |
@@ -207,6 +210,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/multiuser_org_api_test.py` | not recorded | Multi-user and organisation security of the HTTP/API surface. |
 | `tool_system/multiuser_test.py` | changed since it was recorded: MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
 | `tool_system/net_guard_test.py` | not recorded | The outbound URL guard: user-supplied addresses cannot reach the host. |
+| `tool_system/neural_gate_test.py` | not recorded | Neural calibration gate: template parsing, agreement and fallback. |
 | `tool_system/openapi_client_test.py` | not recorded | Contract and smoke test for the Rebar OpenAPI document and stdlib client. |
 | `tool_system/ops_test.py` | changed since it was recorded: 58 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_edge_test.py` | not recorded | Organisation edge cases over the real HTTP surface. |
@@ -253,6 +257,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/reason_chain_test.py` | not recorded | reason_chain: generated fact graphs, both phrasings, held-out by seed. |
 | `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
 | `tool_system/rebar_mcp_test.py` | changed since it was recorded: REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
+| `tool_system/rebar_subagents_test.py` | not recorded | Regression suite for the Rebar-native subagent orchestration layer. |
 | `tool_system/rebarcode_mcp_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_gates.py): 0 gate(s) failed | rebar-code MCP contract: the external server is the executor. |
 | `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/code_commands.py, core_py/shared.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | changed since it was recorded: REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
@@ -272,6 +277,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/report_test.py` | changed since it was recorded: REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
 | `tool_system/research_db_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
 | `tool_system/research_loop_test.py` | changed since it was recorded (tool_system/research_loop.py): RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
+| `tool_system/research_route_bench_test.py` | not recorded | Regression suite for the research routing benchmark. |
 | `tool_system/retrieval_battery.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 0 | Retrieval: does the store rank better than it merely matches? |
 | `tool_system/routines_test.py` | changed since it was recorded: routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
 | `tool_system/routing_names_test.py` | changed since it was recorded: ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
@@ -410,7 +416,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-395 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 160 never recorded, 60 recorded by the sibling package.
+401 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 166 never recorded, 60 recorded by the sibling package.
 
 3 of the 16 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

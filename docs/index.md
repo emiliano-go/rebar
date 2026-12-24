@@ -39,7 +39,7 @@ flowchart LR
 | High factual copy fidelity | Cross-Attention + Pointer-Copy Generative Head v2 | `p_copy = 0.9875` on factual spans |
 | Deterministic conflict, negation, and temporal safety | Negation, year, conflict, and supersession guards before synthesis | `hallucination_test.py`, `hallucination_measure_test.py` |
 | Quantized kernel bounds | Formal proofs for Cactus CQ2/CQ3/CQ4 kernels | `proofs/RebarCqPerformance.lean` |
-| Safe offline adaptation | Secret scrubbing, REM anchor rehearsal, dual-veto rollback | `training/songe_sleep_cycle.py`, `distill_test.py` |
+| Safe offline adaptation | Secret scrubbing, REM anchor rehearsal, dual-veto rollback | `training/songe_sleep_cycle.py`, `tests/test_songe_sleep_cycle.py` |
 | Policy and argument gating | `REQ_FIELDS` validation, `mcp_client.allowed`, copy gate | `access_test.py`, `injection_test.py`, `mcp_client_test.py` |
 
 ## Navigation

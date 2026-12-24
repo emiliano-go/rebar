@@ -385,7 +385,7 @@ Hook events: `on_turn_start` (rewrite text, or `ctx.skip(result)`), `on_route` (
 ## Security notes
 
 - The HTTP server assumes loopback. With no API key it refuses callers unless `REBAR_ALLOW_ANONYMOUS=1` was set deliberately; set a key for anything shared, and prefer a reverse proxy or tunnel over widening the bind.
-- Exports download is basename-only under `exports/` (a caller-supplied path can never escape the directory) and requires the key like every route except `/ui` and the health checks; do not proxy it past a host boundary without auth in front.
+- Exports download is basename-only under `exports/` (a caller-supplied path can never escape the directory) and requires the key like every route except the public discovery and UI pages listed in [Limits](../architecture/limits.md) (login/logout, OIDC, and SCIM routes authenticate themselves); do not proxy it past a host boundary without auth in front.
 - User ids are server-side only. Never derive the workspace user from message text you do not control; the MCP layer validates the id shape for exactly this reason.
 - Capture journals are user data. `REBAR_CAPTURE` writes phrasings; rotate and protect the file like a record archive, and keep it out of shared state.
 ## Client configuration shapes
@@ -446,7 +446,7 @@ Promoting a retrained arm goes through `distill.promote(path)` (records the prev
 | A harness writer is hidden and the user needs it | Default policy is reads-only for foreign catalogues | Set `REBAR_MCP_ALLOW` patterns (or `mcp_allow`) explicitly; `["*"]` is the whole catalogue and is a deliberate, reviewable choice. |
 | `register_tool` returns `access_denied` | Admin gate: policy does not grant registry mutation | Grant it in your `REBAR_POLICY` factory for trusted callers, or register from an admin context. |
 | MCP client cannot find the server | Relative paths in stdio config resolve against the client, not the repo | Absolute paths for both the interpreter and `rebar_mcp.py`. |
-| Slot filling silently inert | `REBAR_SLOT=1` with a missing `REBAR_SLOT_CKPT` file | Point at an existing checkpoint; `available()` checks existence and fails silent by design (see the slot-fill suite traps). |
+| Slot filling silently inert | `REBAR_SLOT=1` without the optional `slot_extractor` module/checkpoint | The scorer is not shipped in this checkout, so the stage fails safe to deterministic parsing; the same applies to `REBAR_PAIRS` and `pair_scorer`. |
 ## Session lifecycle and state
 
 - **HTTP:** one cached `ToolCtl` per user serves that user's turns; pending confirms, routines, and learned repairs live on that controller across requests. The turn lock serializes `handle()` per instance, so hooks and pendings observe one turn at a time. Streaming and non-streaming forms of the same turn produce the same result dict; only the transport framing differs. A pending confirmation is reachable only from the same session identity (header, session stamp, or the hash of the first user message).

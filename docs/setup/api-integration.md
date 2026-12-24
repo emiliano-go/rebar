@@ -29,7 +29,10 @@ For the full generated route table (including memory, records, pipelines, and OI
 
 ## Authentication
 
-All endpoints except `/health`, `/healthz`, `/.well-known/rebar`, `/ui`, and `/ui/aliases` require a Bearer token:
+The discovery and page routes `/health`, `/healthz`, `/.well-known/rebar`,
+`/v1/rebar/server`, `/ui`, and `/ui/aliases` are unauthenticated; the
+login/logout, OIDC, and SCIM routes authenticate themselves before the
+workspace gate. All other endpoints require a Bearer token:
 
 ```text
 Authorization: Bearer <token>
