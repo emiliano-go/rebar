@@ -69,7 +69,12 @@ def _answer_metadata_question(image, q_low, header, matched_records):
 
 def _answer_classification_question(classification, q_low, header, matched_records):
     # 2. Explicit classification / category question
-    if re.search(r"\b(?:what kind|what type|classify|category|is this a)\b", q_low):
+    if (re.search(r"\b(?:what kind|what type|classify|category|is this a)\b", q_low)
+            # "The value is 40.49, find the category?" asks for the label at
+            # a data mark, not for the image's document class.
+            and not (re.search(r"\d", q_low)
+                     and re.search(r"\b(?:value|find|chart|graph|bar|percent)\b",
+                                   q_low))):
         top3 = ", ".join(f"`{s['label']}` ({s['score']:.0%})" for s in classification.scores[:3])
         cues_str = ", ".join(classification.cues) if classification.cues else "image metadata"
         ans = f"Classified as `{classification.top_label}` ({classification.confidence:.0%}). Top scores: {top3}. Grounded cues: {cues_str}."

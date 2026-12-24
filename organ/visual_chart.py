@@ -31,7 +31,9 @@ _DIFF_RE = re.compile(r"\b(?:difference|differ|gap|more than|less than|compared)
 _SUM_RE = re.compile(r"\b(?:total|sum|combined|altogether)\b", re.I)
 _AVG_RE = re.compile(r"\b(?:average|mean)\b", re.I)
 _MEDIAN_RE = re.compile(r"\bmedian\b", re.I)
-_RATIO_RE = re.compile(r"\bratio\b|\bper\b|\bdivided by\b", re.I)
+_RATIO_RE = re.compile(
+    r"\bratio\b|\bper\b|\bdivided by\b|\b(?:many|much)\s+times\b"
+    r"|\btimes\s+(?:greater|bigger|larger|higher|more\b)", re.I)
 _INCREASE_RE = re.compile(r"\b(?:increased?|decreased?|change)\b", re.I)
 _COMPARE_RE = re.compile(
     r"\b(?:more|greater|higher|larger|less|lower|smaller)\s+th[ae]n\b", re.I)
@@ -79,6 +81,10 @@ def _parse_num(text: str) -> Optional[float]:
     cleaned = raw.replace(",", "").replace("$", "").replace("€", "")
     cleaned = cleaned.replace("£", "").replace("₹", "").replace("%", "")
     cleaned = cleaned.strip().strip("()")
+    # A chart's leading-zero decimal is often OCR'd without the point:
+    # "0.03" -> "003", "0.96" -> "096". These tokens are not integer 3/96.
+    if re.fullmatch(r"0\d+", cleaned) and "." not in raw and "," not in raw:
+        cleaned = "0." + cleaned[1:]
     try:
         val = float(cleaned)
     except ValueError:
@@ -130,6 +136,8 @@ def extract_points(ocr: OcrResult) -> List[ChartPoint]:
                          line_index=ln.line_index) for ln in ocr.lines if ln.text.strip()]
     rows = _group_rows(words)
     page_h = max((w.bbox[1] + w.bbox[3] for w in words), default=1.0) or 1.0
+    med_h = _median([max(1, w.bbox[3]) for w in words]) or 18.0
+    merge_gap = max(18.0, 1.2 * med_h)
     chrome = {"source", "sources", "note", "notes", "pew", "research", "center",
               "centre", "survey", "ourworldindata", "ccby", "ccay", "ccey",
               "copyright", "data", "www", "http"}
@@ -137,17 +145,46 @@ def extract_points(ocr: OcrResult) -> List[ChartPoint]:
     for ri, row in enumerate(rows):
         nums = [(w, _parse_num(w.text)) for w in row]
         nums = [(w, v) for w, v in nums if v is not None]
-        texts = [w for w in row if _parse_num(w.text) is None and re.search(r"[A-Za-z]", w.text)]
+        # Alphanumeric non-numbers are row labels: a category can be
+        # "20-24 years old", where "20-24" is not a parseable value.
+        texts = [w for w in row
+                 if _parse_num(w.text) is None
+                 and re.search(r"[A-Za-z0-9]", w.text)]
         if not nums:
             continue
         for w, val in nums:
             best: Optional[Tuple[float, str]] = None
             same_row: Optional[Tuple[float, str]] = None
-            for t in texts:
-                gap = max(0, max(w.bbox[0], t.bbox[0]) -
-                          min(w.bbox[0] + w.bbox[2], t.bbox[0] + t.bbox[2]))
-                if same_row is None or gap < same_row[0]:
-                    same_row = (float(gap), t.text)
+            # Merge the contiguous phrase on the same row instead of taking
+            # the single nearest token: "20-24 years old 2%" must label the
+            # point with the whole category, not just "old".
+            left = [t for t in texts if t.bbox[0] + t.bbox[2] <= w.bbox[0] + 1]
+            right = [t for t in texts if t.bbox[0] >= w.bbox[0] + w.bbox[2] - 1]
+
+            def _gl(t: OcrWord) -> float:
+                return max(0.0, w.bbox[0] - (t.bbox[0] + t.bbox[2]))
+
+            def _gr(t: OcrWord) -> float:
+                return max(0.0, t.bbox[0] - (w.bbox[0] + w.bbox[2]))
+
+            if left and (not right or _gl(left[-1]) <= _gr(right[0])):
+                chain = [left[-1]]
+                for t in reversed(left[:-1]):
+                    if chain[0].bbox[0] - (t.bbox[0] + t.bbox[2]) <= merge_gap:
+                        chain.insert(0, t)
+                    else:
+                        break
+                phrase = " ".join(t.text for t in chain)
+                same_row = (_gl(left[-1]), phrase)
+            elif right:
+                chain = [right[0]]
+                for t in right[1:]:
+                    if t.bbox[0] - (chain[-1].bbox[0] + chain[-1].bbox[2]) <= merge_gap:
+                        chain.append(t)
+                    else:
+                        break
+                phrase = " ".join(t.text for t in chain)
+                same_row = (_gr(right[0]), phrase)
             best = same_row
             # Same column in a nearby row: x ranges overlap, label is text.
             # A label on the number's own row always wins: a source/caption
@@ -328,6 +365,13 @@ def _ocr_grounded(answer: str, ocr: OcrResult) -> bool:
 def _answer_chart_ocr(ocr: OcrResult, question: str
                       ) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
     """Pure OCR-text pairing and numeric reasoning over the extracted points."""
+    if re.search(r"\b(?:heading|title)\b", question, re.I) \
+            and re.search(r"\b(?:year|date|when)\b", question, re.I):
+        for ln in ocr.lines[:2]:
+            m = re.search(r"\b(?:19|20)\d{2}\b", ln.text or "")
+            if m:
+                return m.group(0), "chart_heading_year", [
+                    {"source": f"image:ocr:L{ln.line_index}", "text": ln.text}]
     points = extract_points(ocr)
     if not re.search(r"\b(?:year|date|when)\b", question, re.I):
         points = [p for p in points if not p.is_year]
@@ -365,7 +409,24 @@ def _answer_chart_ocr(ocr: OcrResult, question: str
             if lbl and not re.fullmatch(r"[\d.,%]+", lbl):
                 return lbl, "chart_value_label", [near.to_citation()]
 
-    if _COMPARE_RE.search(question):
+    # "Which country has its value 5.97%?" names a printed value whose OCR
+    # may have lost the decimal point ("597%"); compare canonical digits and
+    # return the category label at that mark.
+    if (re.match(r"^\s*(?:which|who)\b", question, re.I)
+            and re.search(r"\bvalue\b", question, re.I)
+            and q_nums
+            and not (_MAX_RE.search(question) or _MIN_RE.search(question))):
+        target = sorted(q_nums)[0]
+        tdig = re.sub(r"\D", "", str(target))
+        matches = [p for p in points
+                   if tdig and re.sub(r"\D", "", p.raw) == tdig
+                   and re.search(r"[A-Za-z]", p.label)]
+        if len(matches) == 1:
+            return _best_label(matches[0], terms), "chart_value_lookup", [
+                matches[0].to_citation()]
+
+    if _COMPARE_RE.search(question) and re.match(
+            r"^\s*(?:is|are|does|do|was|were)\b", question, re.I):
         named: List[ChartPoint] = []
         for p in pick(points):
             if _point_match(p, terms) > 0 and p.label.lower() not in {
@@ -477,6 +538,64 @@ def _prefer_geometry(question: str, ocr: OcrResult,
     return not _ocr_grounded(py_hit[0], ocr)
 
 
+def _geometry_count_hit(question: str, geores: Optional[Dict[str, Any]]
+                        ) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
+    """Count the dominant marks of a geometry result for bar/pie questions.
+
+    A chart's main series are the marks with real area; anti-alias fragments
+    and legend swatches are an order of magnitude smaller, so a 10% of the
+    largest-area floor keeps the bars/slices and drops the fragments. This
+    is how "How many bars are there?" and "Is the pie divided into 3
+    segments?" are read from pixels rather than from OCR tokens.
+    """
+    if not geores or not isinstance(geores.get("series"), list):
+        return None
+    q = question or ""
+    ql = q.lower()
+    if re.search(r"\bhow\s+(?:many|much)\s+times\b.*"
+                 r"\b(?:greater|bigger|larger|more|higher|less|smaller)\b", ql):
+        # "How many times is X greater than Y?" is a ratio, not a count.
+        return None
+    series = [s for s in geores["series"] if isinstance(s, dict)]
+    if not series:
+        return None
+    shapes = [(s.get("shape") or "").lower() for s in series]
+    if "pie" in ql or "segment" in ql:
+        want = "pie"
+    elif "bar" in ql:
+        want = "bar"
+    elif "line" in ql:
+        want = "line"
+    else:
+        ct = str(geores.get("chart_type") or "").lower()
+        want = ct if ct in ("bar", "pie", "line") else max(
+            set(shapes), key=shapes.count) if shapes else ""
+    areas = [float(s.get("area") or 0.0)
+             for s, sh in zip(series, shapes) if sh == want]
+    if not areas:
+        # A bar-question on a chart the geometry read as pie still counts
+        # the dominant marks instead of refusing.
+        areas = [float(s.get("area") or 0.0) for s in series
+                 if (s.get("shape") or "").lower() == "pie"]
+        want = "pie"
+    if not areas:
+        return None
+    top = max(areas)
+    if top <= 0:
+        return None
+    n = sum(1 for a in areas if a >= 0.10 * top)
+    if n <= 0:
+        return None
+    cite = [{"source": "image:chart:geometry",
+             "text": f"{n} {want} mark(s) above 10% of the largest area"}]
+    m = re.search(r"\bdivided\s+into\s+(\d+)\b", ql)
+    if m:
+        return ("yes" if n == int(m.group(1)) else "no"), "chart_count_geometry", cite
+    if re.search(r"\bhow\s+many\b|\bnumber\s+of\b", ql):
+        return str(n), "chart_count_geometry", cite
+    return None
+
+
 def answer_chart(ocr: OcrResult, question: str,
                  image: Optional[Any] = None) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
     """(answer, reason, citations) for a chart question, or None.
@@ -496,9 +615,12 @@ def answer_chart(ocr: OcrResult, question: str,
                 analyze_chart_image, answer_from_geometry_result)
 
             geores = analyze_chart_image(image, ocr, question)
-            geom_hit = answer_from_geometry_result(geores)
+            geom_hit = _geometry_count_hit(question, geores) \
+                or answer_from_geometry_result(geores)
             if geores and isinstance(geores.get("answer"), dict):
                 geom_conf = float(geores["answer"].get("confidence") or 0.0)
+            if geom_hit and geom_hit[1] == "chart_count_geometry":
+                geom_conf = 0.6
         except Exception:
             geom_hit = None
     if _prefer_geometry(question, ocr, py_hit, geom_hit, geom_conf):
