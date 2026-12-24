@@ -1,0 +1,13 @@
+{
+ "task": "vision_vqa",
+ "device": "cuda",
+ "train_n": 1000,
+ "val_n": 1000,
+ "answers": 368,
+ "head_params": 1014640,
+ "epochs": 25,
+ "class_balanced": true,
+ "fit_s": 3.97,
+ "vqa_accuracy": 0.2977,
+ "top1_vs_first_gold": 0.228
+}

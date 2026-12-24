@@ -1,0 +1,15 @@
+{
+ "dim": 768,
+ "classes": 7,
+ "kind": "linear",
+ "hidden": 0,
+ "labels": [
+  "screenshot_ui",
+  "code_snippet",
+  "diagram_chart",
+  "receipt_invoice",
+  "table_spreadsheet",
+  "document_text",
+  "photo_or_non_text"
+ ]
+}
