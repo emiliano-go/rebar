@@ -393,8 +393,47 @@ class VirtualDoc:
         return NotImplemented
 
     def find(self, sub, start=0, end=None):
-        data = self._materialize()
-        return data.find(sub, start) if end is None else data.find(sub, start, end)
+        if isinstance(sub, str):
+            sub = sub.encode("latin-1", "replace")
+        if not isinstance(sub, (bytes, bytearray)):
+            sub = bytes(sub)
+        # A memoized full materialization is the fast path; without one, search
+        # chunk by chunk through the bounded LRU instead of fetching the whole
+        # document. A citation lookup (the common call) finds its needle in the
+        # first chunk or two, so a 60 MB archive no longer pays a full re-fetch
+        # per answer once it exceeds the document memoization budget.
+        if self._mat is not None:
+            data = self._mat
+            return (data.find(sub, start) if end is None
+                    else data.find(sub, start, end))
+        stop = self._len if end is None else min(end, self._len)
+        if start >= stop:
+            return -1
+        nsub = len(sub)
+        if nsub == 0:
+            return start if start <= stop else -1
+        overlap = nsub - 1
+        tail = b""
+        for idx in range(len(self._chunks)):
+            vs, ve, _h, _d, _v, _s, _e = self._chunks[idx]
+            if ve <= start:
+                continue
+            if vs >= stop:
+                break
+            # Carry the last nsub-1 bytes of the previous chunk so a needle
+            # straddling a chunk boundary is still found; keep the chunk's
+            # absolute virtual offset so the returned index is the same one a
+            # full materialization would report.
+            data = self._chunk_bytes(idx)
+            window = tail + data
+            base = vs - len(tail)
+            lo = max(0, start - base)
+            hi = len(window) if ve <= stop else max(lo, stop - base)
+            at = window.find(sub, lo, hi) if hi > lo else -1
+            if at >= 0:
+                return base + at
+            tail = data[-overlap:] if overlap and len(data) >= overlap else data
+        return -1
 
     def index(self, sub, start=0, end=None):
         data = self._materialize()
