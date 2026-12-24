@@ -120,6 +120,9 @@ class MethodSelectorTest(unittest.TestCase):
         gated = sel.rank("car", catalogue, demote_auxiliary=True)
         self.assertEqual(wide[0][0], "displayCarStatus")
         self.assertEqual(gated[0][0], "fillFuelTank")
+        # the observation stays near the front for shortlists, not dropped
+        self.assertEqual({name for name, _score in gated[:2]},
+                         {"fillFuelTank", "displayCarStatus"})
         cued = sel.rank("display the car status", catalogue,
                         demote_auxiliary=True)
         self.assertEqual(cued[0][0], "displayCarStatus")
