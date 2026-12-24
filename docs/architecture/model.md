@@ -1,6 +1,6 @@
 # The Model Architecture
 
-REBAR combines three compact, specialized neural components: a frozen `ModernBERT-base` 4-head discriminative core, a `6.17 MiB` 5th Head pointer-copy generator, and an Apache-2.0 `SigLIP 2` visual organ. All production serving runs in Rust (`decoder-rs`) with zero PyTorch runtime dependency.
+REBAR is a multi-head architecture. Its neural heads include a frozen `ModernBERT-base` 4-head discriminative core, a `6.17 MiB` 5th Head pointer-copy generator, and an Apache-2.0 `SigLIP 2` visual organ; the 150M encoder is one head of the model, not the whole model. All production serving runs in Rust (`decoder-rs`) with zero PyTorch runtime dependency.
 
 ## Full model (the system under test)
 
