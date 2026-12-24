@@ -45,14 +45,7 @@ fn read_f32_vec<R: Read>(r: &mut R) -> Result<Vec<f32>, String> {
     Ok(out)
 }
 
-fn read_cq_matrix<R: Read>(r: &mut R) -> Result<CqMatrix, String> {
-    let kind = read_u8(r)?;
-    let bits = match kind {
-        1 => CqBits::Two,
-        2 => CqBits::Three,
-        3 => CqBits::Four,
-        _ => return Err(format!("unexpected CQ kind {kind}")),
-    };
+fn read_cq_after_kind<R: Read>(r: &mut R, bits: CqBits) -> Result<CqMatrix, String> {
     let rows = read_u32(r)? as usize;
     let cols = read_u32(r)? as usize;
     let gpr = (cols + CQ_GROUP_SIZE - 1) / CQ_GROUP_SIZE;
@@ -69,6 +62,73 @@ fn read_cq_matrix<R: Read>(r: &mut R) -> Result<CqMatrix, String> {
     Ok(CqMatrix { rows, cols, groups_per_row: gpr, bits, norms, packed })
 }
 
+/// A weight matrix in either the compressed CQ format or plain F32.
+///
+/// The CQ file is the production format; F32 exists so the Rust tower can be
+/// run on the exact torch weights and compared with the Python reference
+/// without quantization in the way.
+enum VisionMat {
+    Cq(PcgMatrix),
+    Dense { data: Vec<f32>, rows: usize, cols: usize },
+}
+
+impl VisionMat {
+    fn matmul_batch(&self, x: &[f32], n: usize, out: &mut [f32]) {
+        match self {
+            VisionMat::Cq(m) => m.matmul_batch(x, n, out),
+            VisionMat::Dense { data, rows, cols } => {
+                for t in 0..n {
+                    let xr = &x[t * cols..(t + 1) * cols];
+                    let out_row = &mut out[t * rows..(t + 1) * rows];
+                    for r in 0..*rows {
+                        let wr = &data[r * cols..(r + 1) * cols];
+                        out_row[r] = wr.iter().zip(xr).map(|(a, b)| a * b).sum();
+                    }
+                }
+            }
+        }
+    }
+
+    fn row(&self, i: usize, out: &mut [f32]) {
+        match self {
+            VisionMat::Cq(m) => m.dequantize_row(i, out),
+            VisionMat::Dense { data, cols, .. } => {
+                out[..*cols].copy_from_slice(&data[i * cols..(i + 1) * cols]);
+            }
+        }
+    }
+
+    fn cols(&self) -> usize {
+        match self {
+            VisionMat::Cq(m) => m.cols,
+            VisionMat::Dense { cols, .. } => *cols,
+        }
+    }
+}
+
+fn read_mat<R: Read>(r: &mut R) -> Result<VisionMat, String> {
+    let kind = read_u8(r)?;
+    if kind == 0 {
+        let rows = read_u32(r)? as usize;
+        let cols = read_u32(r)? as usize;
+        let n = rows * cols;
+        let mut raw = vec![0u8; n * 4];
+        r.read_exact(&mut raw).map_err(|e| e.to_string())?;
+        let mut data = Vec::with_capacity(n);
+        for c in raw.chunks_exact(4) {
+            data.push(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
+        }
+        return Ok(VisionMat::Dense { data, rows, cols });
+    }
+    let bits = match kind {
+        1 => CqBits::Two,
+        2 => CqBits::Three,
+        3 => CqBits::Four,
+        _ => return Err(format!("unexpected CQ kind {kind}")),
+    };
+    Ok(VisionMat::Cq(PcgMatrix::from_cq(&read_cq_after_kind(r, bits)?)))
+}
+
 fn json_usize(json: &str, key: &str) -> Result<usize, String> {
     let pat = format!("\"{key}\":");
     let start = json.find(&pat).ok_or_else(|| format!("missing header key {key}"))?
@@ -81,33 +141,33 @@ fn json_usize(json: &str, key: &str) -> Result<usize, String> {
 struct VisionLayer {
     ln1_w: Vec<f32>,
     ln1_b: Vec<f32>,
-    q: PcgMatrix,
-    k: PcgMatrix,
-    v: PcgMatrix,
-    o: PcgMatrix,
+    q: VisionMat,
+    k: VisionMat,
+    v: VisionMat,
+    o: VisionMat,
     q_b: Vec<f32>,
     k_b: Vec<f32>,
     v_b: Vec<f32>,
     o_b: Vec<f32>,
     ln2_w: Vec<f32>,
     ln2_b: Vec<f32>,
-    fc1: PcgMatrix,
+    fc1: VisionMat,
     fc1_b: Vec<f32>,
-    fc2: PcgMatrix,
+    fc2: VisionMat,
     fc2_b: Vec<f32>,
 }
 
 struct VisionHead {
     probe: Vec<f32>,
-    in_proj: PcgMatrix,
+    in_proj: VisionMat,
     in_bias: Vec<f32>,
-    out_proj: PcgMatrix,
+    out_proj: VisionMat,
     out_bias: Vec<f32>,
     ln_w: Vec<f32>,
     ln_b: Vec<f32>,
-    fc1: PcgMatrix,
+    fc1: VisionMat,
     fc1_b: Vec<f32>,
-    fc2: PcgMatrix,
+    fc2: VisionMat,
     fc2_b: Vec<f32>,
 }
 
@@ -117,9 +177,9 @@ pub struct VisionCq {
     heads: usize,
     patch: usize,
     image: usize,
-    patch_w: PcgMatrix,
+    patch_w: VisionMat,
     patch_b: Vec<f32>,
-    pos: PcgMatrix,
+    pos: VisionMat,
     layers: Vec<VisionLayer>,
     post_ln_w: Vec<f32>,
     post_ln_b: Vec<f32>,
@@ -149,27 +209,27 @@ impl VisionCq {
         let patch = json_usize(hdr, "patch_size")?;
         let image = json_usize(hdr, "image_size")?;
 
-        let patch_w = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+        let patch_w = read_mat(&mut r)?;
         let patch_b = read_f32_vec(&mut r)?;
-        let pos = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+        let pos = read_mat(&mut r)?;
 
         let mut layers = Vec::with_capacity(layers_n);
         for _ in 0..layers_n {
             let ln1_w = read_f32_vec(&mut r)?;
             let ln1_b = read_f32_vec(&mut r)?;
-            let q = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+            let q = read_mat(&mut r)?;
             let q_b = read_f32_vec(&mut r)?;
-            let k = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+            let k = read_mat(&mut r)?;
             let k_b = read_f32_vec(&mut r)?;
-            let v = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+            let v = read_mat(&mut r)?;
             let v_b = read_f32_vec(&mut r)?;
-            let o = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+            let o = read_mat(&mut r)?;
             let o_b = read_f32_vec(&mut r)?;
             let ln2_w = read_f32_vec(&mut r)?;
             let ln2_b = read_f32_vec(&mut r)?;
-            let fc1 = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+            let fc1 = read_mat(&mut r)?;
             let fc1_b = read_f32_vec(&mut r)?;
-            let fc2 = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+            let fc2 = read_mat(&mut r)?;
             let fc2_b = read_f32_vec(&mut r)?;
             layers.push(VisionLayer {
                 ln1_w, ln1_b, q, k, v, o, q_b, k_b, v_b, o_b,
@@ -180,15 +240,15 @@ impl VisionCq {
         let post_ln_b = read_f32_vec(&mut r)?;
 
         let probe = read_f32_vec(&mut r)?;
-        let in_proj = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+        let in_proj = read_mat(&mut r)?;
         let in_bias = read_f32_vec(&mut r)?;
-        let out_proj = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+        let out_proj = read_mat(&mut r)?;
         let out_bias = read_f32_vec(&mut r)?;
         let ln_w = read_f32_vec(&mut r)?;
         let ln_b = read_f32_vec(&mut r)?;
-        let fc1 = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+        let fc1 = read_mat(&mut r)?;
         let fc1_b = read_f32_vec(&mut r)?;
-        let fc2 = PcgMatrix::from_cq(&read_cq_matrix(&mut r)?);
+        let fc2 = read_mat(&mut r)?;
         let fc2_b = read_f32_vec(&mut r)?;
         let head = VisionHead {
             probe, in_proj, in_bias, out_proj, out_bias, ln_w, ln_b,
@@ -342,7 +402,7 @@ impl VisionCq {
         if pixels.len() != 3 * self.image * self.image {
             return Err(format!("pixel length {} != {}", pixels.len(), 3 * self.image * self.image));
         }
-        if patch_dim != self.patch_w.cols {
+        if patch_dim != self.patch_w.cols() {
             return Err("patch dimension mismatch".into());
         }
         let mut px_batch = vec![0.0f32; tokens * patch_dim];
@@ -368,7 +428,7 @@ impl VisionCq {
         Self::add_bias_rows(&mut h, tokens, &self.patch_b);
         let mut pos_row = vec![0.0f32; d];
         for t in 0..tokens {
-            self.pos.dequantize_row(t, &mut pos_row);
+            self.pos.row(t, &mut pos_row);
             for i in 0..d { h[t * d + i] += pos_row[i]; }
         }
         let mut ln = vec![0.0f32; tokens * d];
