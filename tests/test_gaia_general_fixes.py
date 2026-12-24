@@ -10,6 +10,7 @@ for path in (ROOT, os.path.join(ROOT, "organ/consumer"),
         sys.path.insert(0, path)
 
 from core_py.context_answer import answer_from_context  # noqa: E402
+from core_py.handle_core import _external_question  # noqa: E402
 from core_py.shared import WEB_RE  # noqa: E402
 from organ.claim_verify import _arith_answer, is_claim_question  # noqa: E402
 from tool_system.web_fetch import _is_eval_scaffold  # noqa: E402
@@ -93,6 +94,17 @@ class SearchScaffoldFilterTest(unittest.TestCase):
             "https://example.org/search?q=museum"))
         self.assertTrue(_is_eval_scaffold(
             "Your search results for \"foo\"", "snippet", "https://example.org"))
+
+
+class ExternalQuestionTest(unittest.TestCase):
+    def test_external_factual_question_offers_web_after_local_tool_refusal(self):
+        self.assertTrue(_external_question(
+            "In April of 1977, who was the Prime Minister of the first place "
+            "mentioned by name in the Book of Esther?"))
+
+    def test_personal_record_question_does_not_offer_web(self):
+        self.assertFalse(_external_question(
+            "What is my favorite color in my notes?"))
 
 
 if __name__ == "__main__":

@@ -103,6 +103,26 @@ _SHELL_WORDS = re.compile(
 _SHELL_FIND = re.compile(
     r"^\s*(?:please\s+)?(?:sudo\s+)?find(?:\s+-|\s+\S+\s+-)", re.I)
 
+#: A substantive question about the world, not the owner's own records.
+#: Used only after a local tool has already refused the turn; it turns that
+#: dead end into the existing web-search offer instead of guessing a tool.
+_KNOWLEDGE_LEAD = re.compile(
+    r"^\s*(?:what|who|when|where|which|why|how|according|using|in|if|"
+    r"the|a|an|could|can|are|is|do|does|did|please)\b", re.I)
+_PERSONAL_CUE = re.compile(
+    r"\b(?:my|our|mine|ours|remember|recall|inbox|email|calendar|contact|"
+    r"contacts|expense|expenses|note|notes|task|tasks|upload|uploaded|"
+    r"attachment|attachments|invoice|receipt)\b", re.I)
+
+
+def _external_question(text):
+    """A self-contained world question that a web lookup could answer."""
+    q = " ".join(str(text or "").split())
+    words = re.findall(r"[A-Za-z0-9_]+", q)
+    if len(words) < 6 or _PERSONAL_CUE.search(q):
+        return False
+    return bool(q.endswith("?") or _KNOWLEDGE_LEAD.match(q))
+
 
 def _shell_shaped(text, tools=None):
     """Whether a turn addresses the shell/filesystem rather than a tool.
@@ -956,9 +976,10 @@ class HandleCoreMixin:
                 if (isinstance(r, dict)
                         and not r.get("file_read")
                         and r.get("status") == "abstain"
-                        and r.get("reason") == "no_tool"
                         and not r.get("provenance")
-                        and self._surface("web").get("level") == "external"):
+                        and self._surface("web").get("level") == "external"
+                        and (r.get("reason") == "no_tool"
+                             or _external_question(text))):
                     tq2 = (text or "").strip()
                     shaped = (tq2.endswith("?") or len(tq2.split()) >= 3
                               or re.match(r"^(?:who|what|when|where|"
