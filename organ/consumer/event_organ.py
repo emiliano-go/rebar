@@ -26,11 +26,11 @@ import re
 try:
     from . import consumer_aggregate as A
     from .consumer_text import token_stem
-    from .memory_evidence import parse_archive
+    from .memory_evidence import parse_archive, _text
 except ImportError:  # flat import path (script/test)
     import consumer_aggregate as A
     from consumer_text import token_stem
-    from memory_evidence import parse_archive
+    from memory_evidence import parse_archive, _text
 
 #: Closed-class English action verbs, grouped by the general action they
 #: name.  A question's stem can match any member of its group; this is how a
@@ -305,13 +305,11 @@ def subject_missing(q, doc):
     question.  A paraphrase the archive writes with other words is not
     proof of absence, so only these concrete signals gate.
     """
-    if isinstance(doc, (bytes, bytearray)):
-        try:
-            doc = doc.decode("latin-1")
-        except Exception:
-            return False
-    text = str(doc or "")
-    low = text.lower()
+    # ``doc`` may be a rust virtual document, bytes or text; _text is the
+    # one decoder the memory reader uses, so the gate sees the same archive
+    # text the reader reads.
+    text = _text(doc)
+    low = str(text or "").lower()
     if not low:
         return True
     stems = set()
