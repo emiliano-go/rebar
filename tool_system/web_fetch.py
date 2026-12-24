@@ -825,16 +825,17 @@ def _main_text(html):
 def _chunk_record(chunk):
     """Normalise a betterhtmlchunking chunk, or a test/legacy string."""
     if isinstance(chunk, dict):
-        text = str(chunk.get("text") or "").strip()
+        text = _chunk_text_lines(str(chunk.get("text") or "")).strip()
         html = str(chunk.get("html") or "")
         return {"text": text, "html": html,
                 "index": int(chunk.get("index") or 0),
                 "xpaths": tuple(chunk.get("xpaths") or ())}
     if isinstance(chunk, str):
-        return {"text": chunk.strip(), "html": "", "index": 0,
+        return {"text": _chunk_text_lines(chunk).strip(), "html": "", "index": 0,
                 "xpaths": ()}
     return {
-        "text": str(getattr(chunk, "text", "") or "").strip(),
+        "text": _chunk_text_lines(
+            str(getattr(chunk, "text", "") or "")).strip(),
         "html": str(getattr(chunk, "html", "") or ""),
         "index": int(getattr(chunk, "index", 0) or 0),
         "xpaths": tuple(getattr(chunk, "xpaths", ()) or ()),
@@ -915,6 +916,19 @@ def _chunk_boilerplate(rec, query_terms):
         if links >= 3 and links * 24 > len(text):
             return True
     return False
+
+
+def _chunk_text_lines(text):
+    """Drop obvious consent/advert lines from a chunk before ranking."""
+    out = []
+    for raw in str(text or "").splitlines():
+        line = re.sub(r"\s+", " ", raw).strip()
+        if not line:
+            continue
+        if len(line.split()) <= 24 and _BOILERPLATE.search(line):
+            continue
+        out.append(line)
+    return "\n".join(out)
 
 
 def _table_units(html):
