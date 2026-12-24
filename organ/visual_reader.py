@@ -401,7 +401,7 @@ def _answer_primary(
                     chart_like = looks_like_chart(question, ocr, classification)
                 except Exception:
                     chart_like = False
-    if chart_like:
+    if chart_like and getattr(classification, "top_label", None) != "code_snippet":
         try:
             from organ.visual_chart import answer_chart
 

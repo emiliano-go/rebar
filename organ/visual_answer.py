@@ -585,6 +585,14 @@ def _answer_scene_text_fallback(ocr, q):
         return None
     if not re.match(r"^\s*(?:what|who|which|where|when)\b", q or "", re.I):
         return None
+    # A short receipt or form also answers "what/who/where" questions; do not
+    # turn an unsupported field lookup (passport number, total, date, ...)
+    # into a scene-text answer just because the page has few OCR words.
+    if re.search(
+            r"\b(?:customer|passport|invoice|receipt|total|amount|price|cost|"
+            r"date|address|phone|email|number|account|id|tax|subtotal|"
+            r"quantity|item)\b", q or "", re.I):
+        return None
     candidates = [
         ln for ln in ocr.lines
         if re.search(r"[A-Za-z0-9]", ln.text) and 1 <= len(ln.text.split()) <= 12

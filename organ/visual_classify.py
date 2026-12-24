@@ -383,13 +383,19 @@ def classify_image(
                     [{"label": lbl, "score": round(float(p), 4)}
                      for lbl, p in zip(target_labels, probs)],
                     key=lambda x: x["score"], reverse=True)
-                return ClassificationResult(
-                    top_label=ranked[0]["label"],
-                    confidence=ranked[0]["score"],
-                    scores=ranked,
-                    backend=f"vision_head_{getattr(head, 'backend', 'python')}:{vec_backend}",
-                    cues=[f"head_{getattr(head, 'kind', 'probe')}"],
-                )
+                # A small head that is unsure (for example on a synthetic
+                # diagram outside its training distribution) should not
+                # override the zero-shot/structural classifier. Only accept
+                # a confident head decision.
+                if not (len(target_labels) == len(DEFAULT_VISUAL_LABELS)
+                        and ranked[0]["score"] < 0.2):
+                    return ClassificationResult(
+                        top_label=ranked[0]["label"],
+                        confidence=ranked[0]["score"],
+                        scores=ranked,
+                        backend=f"vision_head_{getattr(head, 'backend', 'python')}:{vec_backend}",
+                        cues=[f"head_{getattr(head, 'kind', 'probe')}"],
+                    )
         except Exception:
             pass
 
