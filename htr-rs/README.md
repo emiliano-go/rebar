@@ -66,8 +66,9 @@ the low-confidence ones to another engine.
    margin; a page Tesseract could not read at all goes through `rebar-htr page`.
 4. Results are re-indexed in reading order and returned as a normal `OcrResult`.
 
-It activates with `REBAR_OCR_HTR=1` inside `extract_ocr` (or by calling
-`extract_ocr_htr` directly), and falls back to plain Tesseract when the binary
+It is on by default in `extract_ocr` (auto mode offers low-confidence lines
+to the HTR head and uses full-page detection on pages Tesseract could not read);
+`REBAR_OCR_HTR=0` disables it. It falls back to plain Tesseract when the binary
 or model is missing. The same kernels are exported over a C ABI
 (`rebar_htr_page_json` / `rebar_htr_free`) for callers that prefer FFI over a
 process.
@@ -104,9 +105,9 @@ single-line handwriting model. Line detection on those pages is still far
 better than Tesseract's, which is why the page-level path uses the Rust
 detector.
 
-The head is opt-in (`REBAR_OCR_HTR=1`): it is a large handwriting win and a
-wash on forms, receipts and overall document VQA, while adding seconds per item
-(full OCRBench mean 15.0 s/item under 16-way sharded evaluation).
+The head is on by default (`REBAR_OCR_HTR=0` opts out): it is a large handwriting
+win and a wash on forms, receipts and overall document VQA, while adding seconds
+per item (full OCRBench mean 15.0 s/item under 16-way sharded evaluation).
 
 ## Boundary
 
