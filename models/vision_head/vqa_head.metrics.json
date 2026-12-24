@@ -1,0 +1,16 @@
+{
+ "task": "vision_vqa",
+ "device": "cuda",
+ "train_n": 4077,
+ "val_n": 1000,
+ "answers": 1802,
+ "arch": "pooled_fusion",
+ "dropout": 0.3,
+ "loss": "soft_ce",
+ "head_params": 9654794,
+ "epochs": 100,
+ "class_balanced": false,
+ "fit_s": 33.54,
+ "vqa_accuracy": 0.3767,
+ "top1_vs_first_gold": 0.291
+}

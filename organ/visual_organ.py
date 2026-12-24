@@ -24,6 +24,7 @@ import os
 import re
 import tempfile
 import time
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Union
 from organ.visual_core import (  # noqa: F401 - compatibility re-exports
     MAX_IMAGE_BYTES,
@@ -203,12 +204,14 @@ def analyze_image(
     return out
 
 def _default_vision_head(labels: Optional[Sequence[str]]) -> Any:
-    """Auto-load the shipped probe for the default task labels, if one exists.
+    """Auto-load a shipped probe whose saved labels match the requested ones.
 
-    The probe is only used when its saved label order matches the requested
-    labels exactly (``load_probe``); otherwise classification falls back to
-    the frozen encoder's zero-shot decision. ``REBAR_VISION_HEAD=off``
-    disables this path, and ``REBAR_VISION_HEAD_PATH`` overrides the file.
+    Every ``*.npz`` probe under ``models/vision_head`` is a candidate; the
+    default-label probe is tried first, then the rest in name order. A probe
+    is only used when its saved label order matches the requested labels
+    exactly (``load_probe``); otherwise classification falls back to the
+    frozen encoder's zero-shot decision. ``REBAR_VISION_HEAD=off`` disables
+    this path, and ``REBAR_VISION_HEAD_PATH`` pins one explicit file.
     """
     if (os.environ.get("REBAR_VISION_HEAD", "auto").strip().lower()
             in ("0", "off", "false", "none", "no")):
@@ -217,17 +220,30 @@ def _default_vision_head(labels: Optional[Sequence[str]]) -> Any:
               if str(x).strip()]
     if not target:
         target = list(DEFAULT_VISUAL_LABELS)
-    path = (os.environ.get("REBAR_VISION_HEAD_PATH", "").strip()
-            or os.path.join(str(_REPO_ROOT), "models", "vision_head",
-                            "classifier_head.npz"))
-    if not os.path.isfile(path):
-        return None
+    override = os.environ.get("REBAR_VISION_HEAD_PATH", "").strip()
+    if override:
+        candidates = [override]
+    else:
+        root = Path(_REPO_ROOT) / "models" / "vision_head"
+        default = root / "classifier_head.npz"
+        candidates = [str(default)] if default.is_file() else []
+        if root.is_dir():
+            candidates.extend(str(p) for p in sorted(root.glob("*.npz"))
+                              if str(p) != str(default))
     try:
         from organ.visual_head import load_probe
-
-        return load_probe(path, target)
     except Exception:
         return None
+    for path in candidates:
+        if not os.path.isfile(path):
+            continue
+        try:
+            head = load_probe(path, target)
+        except Exception:
+            head = None
+        if head is not None:
+            return head
+    return None
 
 def _image_organ_candidate(image: ImagePayload, text: str) -> Optional[Dict[str, Any]]:
     """Run the default-on image organ and return its canonical-command row.
