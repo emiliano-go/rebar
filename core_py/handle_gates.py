@@ -1207,6 +1207,17 @@ class HandleGatesMixin:
         if (memory_gate.history_question(text)
                 and (self.docs is not None
                      or os.path.exists(self._docs_manifest_path()))):
+            # A direct docs answer that is grounded and relevant already
+            # holds the earlier value; keep it. Only when the ordinary lane
+            # cannot answer does the whole-archive memory reader (with the
+            # change clause removed) get asked.
+            try:
+                direct = self._docs_answer(text)
+            except Exception:
+                direct = None
+            if (memory_gate.acceptable_answer(direct)
+                    and _docs_answer_relevant(text, direct)):
+                return direct
             got = self._archive_memory_only_answer(text)
             if memory_gate.acceptable_answer(got):
                 got = dict(got)

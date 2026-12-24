@@ -188,15 +188,21 @@ class RouteMixin:
         is accepted. An archive that was expected and could not be read keeps
         its failure, so it can speak instead of the record store's refusal.
         """
-        got = self._archive_memory_only_answer(text)
-        if got is not None:
-            return got
+        history = memory_gate.history_question(text)
+        if history:
+            got = self._archive_memory_only_answer(text)
+            if got is not None:
+                return got
         try:
             normal = self._docs_answer(memory_gate.archive_query(text))
         except Exception:
             normal = None
         if memory_gate.acceptable_answer(normal):
             return normal
+        if not history:
+            got = self._archive_memory_only_answer(text)
+            if got is not None:
+                return got
         if isinstance(normal, dict) \
                 and normal.get("reason") == "archive_unavailable":
             return normal
