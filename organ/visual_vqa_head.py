@@ -18,10 +18,12 @@ from typing import Any, Dict, Optional
 try:
     import torch
     from torch import nn
+    import torch.nn.functional as F
     _TORCH = True
 except Exception:  # the organ must import without torch
     torch = None  # type: ignore
     nn = None  # type: ignore
+    F = None  # type: ignore
     _TORCH = False
 
 
@@ -57,17 +59,68 @@ if _TORCH:
             pooled = (x * mask).sum(1) / mask.sum(1).clamp(min=1.0)
             return self.cls(self.drop(pooled))
 
+    class PooledFusionVqaHead(nn.Module):
+        """Pool question/img states, attend patches to the question, classify.
+
+        Unlike the token-to-token cross-attention head this keeps the global
+        pooled image and question vectors, a question-weighted patch pool, and
+        their products.  That is a stronger low-data prior for a frozen encoder
+        and matches the pooled-feature training path.
+        """
+
+        def __init__(self, dim: int, n_answers: int, hidden: int = 1536,
+                     dropout: float = 0.3):
+            super().__init__()
+            self.dim = int(dim)
+            self.hidden = int(hidden)
+            self.n_answers = int(n_answers)
+            self.dropout = float(dropout)
+            self.net = nn.Sequential(
+                nn.LayerNorm(6 * self.dim),
+                nn.Linear(6 * self.dim, self.hidden), nn.GELU(),
+                nn.Dropout(self.dropout),
+                nn.Linear(self.hidden, max(1, self.hidden // 2)), nn.GELU(),
+                nn.Dropout(self.dropout),
+                nn.Linear(max(1, self.hidden // 2), self.n_answers),
+            )
+
+        def forward(self, question, question_mask, image, image_mask):
+            """question [B,M,D], image [B,N,D]; masks are True for real tokens."""
+            if image_mask is not None:
+                imask = image_mask.unsqueeze(-1).float()
+                ip = (image * imask).sum(1) / imask.sum(1).clamp(min=1.0)
+            else:
+                ip = image.mean(1)
+            ip = F.normalize(ip, p=2, dim=-1)
+            qmask = question_mask.unsqueeze(-1).float()
+            qn = (question * qmask).sum(1) / qmask.sum(1).clamp(min=1.0)
+            qn = F.normalize(qn, p=2, dim=-1)
+            pn = F.normalize(image, p=2, dim=-1)
+            scores = (pn * qn.unsqueeze(1)).sum(-1)
+            weights = torch.softmax(scores * 5.0, dim=-1)
+            att = F.normalize((weights.unsqueeze(-1) * pn).sum(1), p=2, dim=-1)
+            fused = torch.cat([ip, qn, att, ip * qn, att * qn, ip * att], dim=-1)
+            return self.net(fused)
+
 else:
 
     class CrossAttentionVqaHead:  # type: ignore[no-redef]
         def __init__(self, *_args: Any, **_kwargs: Any):
             raise RuntimeError("CrossAttentionVqaHead requires torch")
 
+    class PooledFusionVqaHead:  # type: ignore[no-redef]
+        def __init__(self, *_args: Any, **_kwargs: Any):
+            raise RuntimeError("PooledFusionVqaHead requires torch")
+
 
 def build_vqa_head(dim: int, n_answers: int, hidden: int = 256,
-                   heads: int = 4) -> "CrossAttentionVqaHead":
+                   heads: int = 4, arch: str = "cross_attention",
+                   dropout: float = 0.1) -> "nn.Module":
+    if arch == "pooled_fusion":
+        return PooledFusionVqaHead(dim=dim, n_answers=n_answers,
+                                   hidden=hidden, dropout=dropout)
     return CrossAttentionVqaHead(dim=dim, n_answers=n_answers,
-                                 hidden=hidden, heads=heads)
+                                 hidden=hidden, heads=heads, dropout=dropout)
 
 
 def save_head(head: "CrossAttentionVqaHead", path: str,
@@ -81,9 +134,22 @@ def save_head(head: "CrossAttentionVqaHead", path: str,
 
 
 def load_head(path: str, dim: int, n_answers: int,
-              hidden: int = 256, heads: int = 4) -> "CrossAttentionVqaHead":
-    head = CrossAttentionVqaHead(dim=dim, n_answers=n_answers,
-                                 hidden=hidden, heads=heads)
+              hidden: int = 256, heads: int = 4, arch: Optional[str] = None,
+              dropout: Optional[float] = None) -> "nn.Module":
+    meta: Dict[str, Any] = {}
+    meta_path = path + ".json"
+    if (arch is None or dropout is None) and os.path.isfile(meta_path):
+        try:
+            import json
+
+            meta = json.load(open(meta_path, encoding="utf-8"))
+        except Exception:
+            meta = {}
+    arch = arch or meta.get("arch") or "cross_attention"
+    if dropout is None:
+        dropout = float(meta.get("dropout", 0.3 if arch == "pooled_fusion" else 0.1))
+    head = build_vqa_head(dim=dim, n_answers=n_answers, hidden=hidden,
+                          heads=heads, arch=arch, dropout=dropout)
     blob = torch.load(path, map_location="cpu", weights_only=False)
     head.load_state_dict(blob["state_dict"])
     head.eval()
@@ -125,7 +191,8 @@ def _load_runtime(head_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
         return None
     dim = int(meta.get("dim") or 768)
     head = load_head(path, dim, len(vocab),
-                     int(meta.get("hidden") or 256), int(meta.get("heads") or 4))
+                     int(meta.get("hidden") or 256), int(meta.get("heads") or 4),
+                     arch=meta.get("arch"), dropout=meta.get("dropout"))
     device = "cuda" if torch.cuda.is_available() else "cpu"
     head = head.to(device).eval()
     state = {"path": key, "vocab": vocab, "head": head, "device": device,

@@ -52,6 +52,50 @@ def test_default_vision_head_is_disabled_by_env():
         assert _default_vision_head(list(DEFAULT_VISUAL_LABELS)) is None
 
 
+def test_default_vision_head_loads_cifar100_probe():
+    from organ.visual_organ import _default_vision_head
+
+    path = SHIPPED / "cifar100_head.npz"
+    assert path.is_file(), "models/vision_head/cifar100_head.npz is not shipped"
+    labels = json.loads(Path(str(path) + ".json").read_text())["labels"]
+    assert len(labels) == 100
+    with mock.patch.dict(os.environ, {"REBAR_VISION_HEAD": "auto"}, clear=False):
+        os.environ.pop("REBAR_VISION_HEAD_PATH", None)
+        head = _default_vision_head(labels)
+    assert head is not None and head.dim == 768 and head.classes == 100
+    # The default-label probe is still selected for the default label set.
+    with mock.patch.dict(os.environ, {"REBAR_VISION_HEAD": "auto"}, clear=False):
+        head = _default_vision_head(list(DEFAULT_VISUAL_LABELS))
+    assert head is not None and head.classes == len(DEFAULT_VISUAL_LABELS)
+
+
+def test_classify_image_uses_cifar100_probe(monkeypatch):
+    import io
+
+    from PIL import Image
+
+    from organ.visual_organ import (OcrResult, _default_vision_head,
+                                    classify_image, load_image_input)
+
+    labels = json.loads(Path(str(SHIPPED / "cifar100_head.npz") + ".json")
+                        .read_text())["labels"]
+    buf = io.BytesIO()
+    Image.new("RGB", (16, 16), (20, 120, 40)).save(buf, format="PNG")
+    monkeypatch.setenv("REBAR_VISION_HEAD", "python")
+    monkeypatch.delenv("REBAR_VISION_HEAD_PATH", raising=False)
+    vec = np.zeros(768, dtype=np.float32)
+    vec[0] = 1.0
+    monkeypatch.setattr("organ.visual_classify.compute_visual_embedding",
+                        lambda image, ocr: (vec.tolist(), "siglip2"))
+    head = _default_vision_head(labels)
+    assert head is not None and head.classes == 100
+    res = classify_image(load_image_input(buf.getvalue()),
+                         OcrResult(False, None, "eng", ""),
+                         labels=labels, head=head)
+    assert res.backend.startswith("vision_head_python:siglip2")
+    assert res.top_label in labels
+
+
 def test_classify_image_uses_default_head(monkeypatch):
     import io
 
@@ -87,6 +131,7 @@ def test_shipped_vqa_head_default_path():
         os.path.join("models", "vision_head", "vqa_head.pt"))
     meta = json.loads(Path(path + ".json").read_text())
     assert meta["vocab"] and meta["dim"] == 768
+    assert meta.get("arch") == "pooled_fusion"
     assert meta.get("max_question_tokens", 32) > 0
     head = load_head(path, meta["dim"], len(meta["vocab"]),
                      meta.get("hidden", 256), meta.get("heads", 4))

@@ -1,13 +1,16 @@
 {
  "task": "vision_vqa",
  "device": "cuda",
- "train_n": 1000,
+ "train_n": 4077,
  "val_n": 1000,
- "answers": 368,
- "head_params": 1014640,
- "epochs": 25,
- "class_balanced": true,
- "fit_s": 3.97,
- "vqa_accuracy": 0.2977,
- "top1_vs_first_gold": 0.228
+ "answers": 1802,
+ "arch": "pooled_fusion",
+ "dropout": 0.3,
+ "loss": "soft_ce",
+ "head_params": 9654794,
+ "epochs": 100,
+ "class_balanced": false,
+ "fit_s": 33.54,
+ "vqa_accuracy": 0.3767,
+ "top1_vs_first_gold": 0.291
 }

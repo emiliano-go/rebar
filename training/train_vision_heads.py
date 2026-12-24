@@ -147,9 +147,18 @@ def vqa_accuracy(pred: Sequence[str], gold_lists: Sequence[Sequence[str]]) -> fl
 def train_vqa(features_dir: str, out: str, epochs: int = 40,
               batch: int = 64, lr: float = 3e-4, hidden: int = 256,
               heads: int = 4, seed: int = 0, class_balanced: bool = False,
-              device: Optional[str] = None,
+              device: Optional[str] = None, arch: str = "pooled_fusion",
+              soft_targets: Optional[str] = None,
+              dropout: Optional[float] = None,
+              weight_decay: float = 0.01,
               metrics_path: Optional[str] = None) -> Dict[str, Any]:
-    """Fit and save the cross-attention VQA head on cached encoder states."""
+    """Fit and save a VQA head on cached encoder states.
+
+    ``arch`` selects ``pooled_fusion`` (pooled question/image plus
+    question-weighted patches) or ``cross_attention``.  ``soft_targets`` points
+    at an ``.npz`` with ``vocab`` and ``soft`` [N, V] to train against the
+    full annotator answer distribution instead of one majority label.
+    """
     import torch
 
     from organ.visual_vqa_head import build_vqa_head, save_head
@@ -160,6 +169,13 @@ def train_vqa(features_dir: str, out: str, epochs: int = 40,
     vocab = json.load(open(root / "vocab.json", encoding="utf-8"))["vocab"]
     val_gold = (json.load(open(root / "val_gold.json", encoding="utf-8"))["answers"]
                 if (root / "val_gold.json").is_file() else [])
+    soft: Optional[Any] = None
+    if soft_targets:
+        st = np.load(soft_targets, allow_pickle=True)
+        vocab = [str(v) for v in st["vocab"]]
+        soft = torch.tensor(st["soft"]).float()
+        if soft.shape[0] != len(tr["question"]):
+            raise ValueError("soft target rows do not match train questions")
 
     torch.manual_seed(seed)
     dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -170,6 +186,8 @@ def train_vqa(features_dir: str, out: str, epochs: int = 40,
     y = torch.tensor(tr["answer"]).long().to(dev)
     keep = y >= 0
     xq, mq, xi, mi, y = xq[keep], mq[keep], xi[keep], mi[keep], y[keep]
+    if soft is not None:
+        soft = soft.to(dev)[keep]
 
     vq = torch.tensor(va["question"]).float().to(dev)
     vmq = torch.tensor(va["question_mask"]).bool().to(dev)
@@ -177,9 +195,13 @@ def train_vqa(features_dir: str, out: str, epochs: int = 40,
     vmi = torch.ones(vi.shape[:2], dtype=torch.bool, device=dev)
 
     dim = int(xi.shape[-1])
-    head = build_vqa_head(dim, len(vocab), hidden=hidden, heads=heads).to(dev)
-    opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=0.01)
-    if class_balanced:
+    if dropout is None:
+        dropout = 0.3 if arch == "pooled_fusion" else 0.1
+    head = build_vqa_head(dim, len(vocab), hidden=hidden, heads=heads,
+                          arch=arch, dropout=float(dropout)).to(dev)
+    opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=weight_decay)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, epochs))
+    if class_balanced and soft is None:
         counts = torch.bincount(y, minlength=len(vocab)).float()
         weights = (counts.sum() / (counts + 1.0)).clamp(max=20.0).to(dev)
         loss_fn = torch.nn.CrossEntropyLoss(weight=weights)
@@ -194,10 +216,15 @@ def train_vqa(features_dir: str, out: str, epochs: int = 40,
         for start in range(0, n, batch):
             idx = perm[start:start + batch]
             opt.zero_grad()
-            loss = loss_fn(head(xq[idx], mq[idx], xi[idx], mi[idx]), y[idx])
+            logits = head(xq[idx], mq[idx], xi[idx], mi[idx])
+            if soft is not None:
+                loss = -(soft[idx] * torch.log_softmax(logits, dim=-1)).sum(1).mean()
+            else:
+                loss = loss_fn(logits, y[idx])
             loss.backward()
             opt.step()
             total += float(loss.detach()) * len(idx)
+        sched.step()
         if (epoch + 1) % 10 == 0 or epoch == epochs - 1:
             print(f"epoch {epoch + 1} loss {total / max(1, n):.4f}", flush=True)
     fit_s = time.perf_counter() - t0
@@ -212,6 +239,7 @@ def train_vqa(features_dir: str, out: str, epochs: int = 40,
     pred_answers = [vocab[i] for i in preds]
     meta = {"vocab": vocab, "dim": dim, "hidden": int(hidden),
             "heads": int(heads),
+            "arch": arch, "dropout": float(dropout),
             "max_question_tokens": int(vq.shape[1])}
     out_path = Path(out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -222,6 +250,9 @@ def train_vqa(features_dir: str, out: str, epochs: int = 40,
         "train_n": n,
         "val_n": int(vq.shape[0]),
         "answers": len(vocab),
+        "arch": arch,
+        "dropout": float(dropout),
+        "loss": "soft_ce" if soft is not None else "ce",
         "head_params": int(sum(p.numel() for p in head.parameters())),
         "epochs": int(epochs),
         "class_balanced": bool(class_balanced),
@@ -258,13 +289,18 @@ def main() -> None:
     v = sub.add_parser("vqa")
     v.add_argument("--features-dir", required=True)
     v.add_argument("--out", required=True)
-    v.add_argument("--epochs", type=int, default=40)
+    v.add_argument("--epochs", type=int, default=100)
     v.add_argument("--batch", type=int, default=64)
     v.add_argument("--lr", type=float, default=3e-4)
-    v.add_argument("--hidden", type=int, default=256)
+    v.add_argument("--hidden", type=int, default=1536)
     v.add_argument("--heads", type=int, default=4)
     v.add_argument("--seed", type=int, default=0)
     v.add_argument("--class-balanced", action="store_true")
+    v.add_argument("--arch", choices=("pooled_fusion", "cross_attention"),
+                   default="pooled_fusion")
+    v.add_argument("--soft-targets", default=None)
+    v.add_argument("--dropout", type=float, default=None)
+    v.add_argument("--weight-decay", type=float, default=0.01)
     v.add_argument("--device", default=None)
     v.add_argument("--metrics", default=None)
 
@@ -279,6 +315,8 @@ def main() -> None:
                   batch=args.batch, lr=args.lr, hidden=args.hidden,
                   heads=args.heads, seed=args.seed,
                   class_balanced=args.class_balanced, device=args.device,
+                  arch=args.arch, soft_targets=args.soft_targets,
+                  dropout=args.dropout, weight_decay=args.weight_decay,
                   metrics_path=args.metrics)
 
 
