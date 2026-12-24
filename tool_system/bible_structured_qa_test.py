@@ -172,5 +172,39 @@ class IndexParserTest(unittest.TestCase):
         self.assertEqual(getattr(text, "hit", {}).get("doc_id"), "doc")
 
 
+class OpenPolicyTest(unittest.TestCase):
+    def test_subjective_classification(self):
+        from organ.consumer import open_qa as O
+        for q in ("What is the best verse in the Bible?",
+                  "Which Christian denomination is correct?",
+                  "What is the meaning of life?"):
+            self.assertTrue(O.is_subjective(q), q)
+        for q in ("Who wrote the book of Genesis?",
+                  "When was the Bible canonized?",
+                  "How many languages was the Bible written in?"):
+            self.assertFalse(O.is_subjective(q), q)
+
+    def test_query_plan_is_paraphrase_not_answer_table(self):
+        from organ.consumer import open_qa as O
+        for q in ("What is the best verse in the Bible?",
+                  "Who wrote the book of Genesis?",
+                  "What happened between the Old and New Testaments?"):
+            plan = O.query_plan(q)
+            self.assertTrue(plan)
+            self.assertEqual(plan[-1][0], q.rstrip("?"))
+
+    def test_result_gate_rejects_code_and_accepts_scripture_prose(self):
+        from organ.consumer import open_qa as O
+        self.assertFalse(O.result_usable(
+            "Who wrote the book of Genesis?",
+            "```const x = 1;```", "https://developer.mozilla.org/x"))
+        self.assertTrue(O.result_usable(
+            "Who wrote the book of Genesis?",
+            "Genesis was written anonymously, but Jewish and Christian tradition attributes it to Moses.",
+            "https://en.wikipedia.org/wiki/Book_of_Genesis"))
+        self.assertIn("no single objective answer",
+                      O.qualify("What is the best verse in the Bible?", "John 3:16"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

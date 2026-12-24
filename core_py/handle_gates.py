@@ -750,6 +750,79 @@ class HandleGatesMixin:
             text = _rt
             low = text.lower().strip()
         return text, low, _raw
+    def _structured_open_answer(self, text):
+        """Answer an out-of-archive question through the existing web organs.
+
+        The structured archive has already refused it honestly.  This method
+        asks the full-model web reader/web-research paths (never a generation
+        step) and returns the grounded extract with its source; subjective
+        questions carry an explicit uncertainty qualification.
+        """
+        try:
+            from organ.consumer import open_qa as _oq
+        except Exception:
+            return None
+        try:
+            if self._surface("web").get("level") != "external":
+                return None
+        except Exception:
+            return None
+        try:
+            from core_py.shared import BUILTIN_SPECS
+            ok, _note = self.policy.allowed(self.user, {
+                "kind": "web", "tool": "web", "action": "query",
+                "mutation": False, "spec": BUILTIN_SPECS["web"]})
+            if not ok:
+                return None
+        except Exception:
+            pass
+        from organ.web_research import run_grounded_research
+
+        def research(qv):
+            try:
+                return run_grounded_research(qv, max_pages=3, timeout_s=6.0,
+                                             user=self.user)
+            except Exception:
+                return None
+
+        def package(qv, mode, result):
+            if not isinstance(result, dict) or result.get("status") != "done":
+                return None
+            val = str(result.get("value") or "")
+            srcs = result.get("sources")
+            if isinstance(srcs, list) and srcs:
+                src = str((srcs[0] or {}).get("url") or "") if isinstance(srcs[0], dict) else str(srcs[0])
+            else:
+                src = str(result.get("source") or "")
+            if not _oq.result_usable(text, val, src, srcs):
+                return None
+            out = {"status": "done", "tool": mode, "action": "query",
+                   "query": qv, "value": _oq.qualify(text, val),
+                   "source": src}
+            if srcs:
+                out["sources"] = srcs
+            if _oq.is_subjective(text):
+                out["qualified"] = True
+            self._docs_note = None
+            return out
+
+        for qv, mode in _oq.query_plan(text):
+            if mode == "research":
+                got = package(qv, "research", research(qv))
+                if got is not None:
+                    return got
+                got = package(qv, "web", self._web_lookup(qv, resort=True))
+                if got is not None:
+                    return got
+            else:
+                got = package(qv, "web", self._web_lookup(qv, resort=True))
+                if got is not None:
+                    return got
+                got = package(qv, "research", research(qv))
+                if got is not None:
+                    return got
+        return None
+
     def _handle_early(self, text, low):
         # Structured QA owns a question over a book/chapter/verse archive
         # once the archive is loaded: it either returns a typed, cited answer
@@ -795,6 +868,9 @@ class HandleGatesMixin:
                                 "action": "query", "value": _sq[1],
                                 "source": _src}
                     if str(_sq[1]).startswith("not_answerable_from_archive"):
+                        _open = self._structured_open_answer(text)
+                        if _open is not None:
+                            return _open
                         self._docs_note = _sq[1]
                         return {"status": "abstain", "reason": "not_answerable_from_archive",
                                 "detail": "documents say: %s" % _sq[1]}

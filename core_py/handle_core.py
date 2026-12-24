@@ -759,10 +759,14 @@ class HandleCoreMixin:
                                  "action": "query", "value": _sq0[1],
                                  "source": _src0}
                         elif str(_sq0[1]).startswith("not_answerable_from_archive"):
-                            self._docs_note = _sq0[1]
-                            r = {"status": "abstain",
-                                 "reason": "not_answerable_from_archive",
-                                 "detail": "documents say: %s" % _sq0[1]}
+                            _open0 = self._structured_open_answer(text)
+                            if _open0 is not None:
+                                r = _open0
+                            else:
+                                self._docs_note = _sq0[1]
+                                r = {"status": "abstain",
+                                     "reason": "not_answerable_from_archive",
+                                     "detail": "documents say: %s" % _sq0[1]}
                 if r is None:
                     r = self._handle(text)
                 r = self._intent_fallback(text, r)

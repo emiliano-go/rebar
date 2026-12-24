@@ -89,6 +89,9 @@ class DefinitionMixin:
             _sq = None
         if _sq is not None:
             if _sq[0] == "abstain" and str(_sq[1]).startswith("not_answerable_from_archive"):
+                _open = self._structured_open_answer(text)
+                if _open is not None:
+                    return _open
                 self._docs_note = _sq[1]
                 return {"status": "abstain", "reason": "not_answerable_from_archive",
                         "detail": "documents say: %s" % _sq[1]}
