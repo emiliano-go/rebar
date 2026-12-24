@@ -351,3 +351,138 @@ def answer_count(question, ledger):
     if not clustered:
         return None
     return str(len(clustered))
+
+
+# --------------------------------------------------- composed durations
+
+_SPAN = re.compile(
+    r"\b(?:for|over|about|around|nearly|almost|more than)?\s*"
+    r"(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+    r"\s+years?(?:\s*(?:,|and)?\s*(\d+|one|two|three|four|five|six|seven|"
+    r"eight|nine|ten|eleven|twelve)\s+months?)?", re.I)
+_UNIT_MONTHS = {"day": 1 / 30.0, "week": 7 / 30.0, "month": 1.0, "year": 12.0}
+
+
+def _sentences_of(turns):
+    out = []
+    for t in turns or []:
+        for s in re.split(r"(?<=[.!?])\s+", str(t.get("text") or "")):
+            if s.strip():
+                out.append((s, t))
+    return out
+
+
+def _spans_in_months(sentence):
+    """Every stated "N years [and M months]" span in a sentence."""
+    out = []
+    for m in _SPAN.finditer(sentence or ""):
+        y = _num(m.group(1)) or 0
+        mo = _num(m.group(2)) if m.group(2) else 0
+        if y or mo:
+            out.append(12 * y + (mo or 0))
+    return out
+
+
+def _months_text(months):
+    months = int(round(months))
+    sign = "-" if months < 0 else ""
+    months = abs(months)
+    y, m = divmod(months, 12)
+    parts = []
+    if y:
+        parts.append("%d year%s" % (y, "" if y == 1 else "s"))
+    if m or not parts:
+        parts.append("%d month%s" % (m, "" if m == 1 else "s"))
+    return sign + " and ".join(parts)
+
+
+def _career_total_months(sentences, job=None):
+    """(total_month, current_month) from "working for X years" statements."""
+    total, current = None, None
+    job_low = (job or "").lower()
+    for sent, _t in sentences:
+        low = sent.lower()
+        if "working" not in low and "worked" not in low and "been at" not in low:
+            continue
+        spans = _spans_in_months(sent)
+        if not spans:
+            continue
+        span = spans[0]
+        if job_low and job_low.replace(" ", "") in low.replace(" ", ""):
+            current = span
+        elif "professionally" in low or "in this field" in low or (
+                "working" in low and " for " in low and " at " not in low):
+            total = span
+    return total, current
+
+
+def answer_duration_difference(q, turns):
+    """"How long had I been working before I started my current job at X" is
+    the difference of two stated durations: total career time minus tenure
+    at X. Both are typed month quantities, so the answer is a subtraction."""
+    if not re.search(r"\bhow long\b.*\bbefore\b.*\b(?:started|joined|began|start)\b",
+                     q or "", re.I):
+        return None
+    m = re.search(r"\b(?:at|with|for)\s+([A-Z][A-Za-z0-9&'.-]+)", q)
+    job = m.group(1) if m else None
+    sentences = _sentences_of(turns)
+    total, current = _career_total_months(sentences, job)
+    if not total or not current:
+        return None
+    return _months_text(total - current)
+
+
+def answer_booking_advance(q, turns):
+    """"How many months ago did I book X": the booking lead time stated in
+    advance plus how long ago the trip itself was. Both are durations, so
+    the answer is their sum, in the unit the question asks for."""
+    m = re.search(r"\bhow many\s+(days?|weeks?|months?|years?)\s+ago\s+did\s+"
+                  r"(?:i|we)\s+(book|reserve|rent|order|buy)\b", q or "", re.I)
+    if not m:
+        return None
+    unit = m.group(1).lower().rstrip("s")
+    sentences = _sentences_of(turns)
+    advance = base = None
+    advance_sent = ""
+    for sent, _t in sentences:
+        low = sent.lower()
+        if re.search(r"\b(?:book|reserve|rent|order|buy)\w*\b", low) and \
+                re.search(r"\bin advance\b", low):
+            got = re.search(r"\b(\d+|one|two|three|four|five|six|seven|"
+                            r"eight|nine|ten|eleven|twelve)\s+"
+                            r"(day|week|month|year)s?\s+in advance\b", low)
+            if got:
+                advance = (_num(got.group(1)) or 0) * _UNIT_MONTHS[got.group(2)]
+                advance_sent = sent
+                break
+    if advance is None:
+        return None
+    want = _stems(advance_sent) - {"book", "advance", "month", "months",
+                                   "week", "weeks", "year", "years"}
+    best, best_score = None, 0
+    for sent, _t in sentences:
+        if sent == advance_sent:
+            continue
+        low = sent.lower()
+        ago = re.search(r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|"
+                        r"ten|eleven|twelve)\s+(day|week|month|year)s?\s+ago\b",
+                        low)
+        if not ago:
+            continue
+        score = len(want & _stems(sent))
+        if score > best_score:
+            base = (_num(ago.group(1)) or 0) * _UNIT_MONTHS[ago.group(2)]
+            best, best_score = sent, score
+    if base is None:
+        return None
+    total_months = advance + base
+    if unit == "month":
+        n = total_months
+    elif unit == "year":
+        n = total_months / 12.0
+    elif unit == "week":
+        n = total_months * 30.0 / 7.0
+    else:
+        n = total_months * 30.0
+    txt = "%g %s%s" % (round(n, 1), unit, "" if n == 1 else "s")
+    return txt + " ago"

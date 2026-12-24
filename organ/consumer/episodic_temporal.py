@@ -748,6 +748,14 @@ def _interval(q):
                    tail, re.I)
     if mm:
         rest = mm.group(1)
+        # "how many days had passed since I bought X when I realized Y" is
+        # a span between two events, not "X to today": the "when I" clause
+        # is the second endpoint, and treating it as part of the first
+        # phrase loses the second date entirely.
+        when = re.match(r"(.+?)\s+when\s+(?:i|we)\s+(.+?)\s*[?.!]*$",
+                        rest, re.I)
+        if when:
+            return unit, when.group(1), when.group(2)
         spl = re.split(r"\s+(?:did|was|were|had|have|does|do)\s+"
                        r"(?:i|we|you)\s+", rest, maxsplit=1, flags=re.I)
         if len(spl) == 2:

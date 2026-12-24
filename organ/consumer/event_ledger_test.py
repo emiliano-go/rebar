@@ -110,6 +110,51 @@ class TypedLedgerTest(unittest.TestCase):
         self.assertEqual(EL.answer_count(
             "How many necklaces did I get?", led), "2")
 
+    def test_career_duration_is_total_minus_tenure(self):
+        from organ.consumer import event_organ as EO
+        turns = EO.turns_from_doc(_doc(
+            "I've been working professionally for 9 years.",
+            "I've been working at NovaTech for about 4 years and 3 months now."))
+        self.assertEqual(EL.answer_duration_difference(
+            "How long have I been working before I started my current job "
+            "at NovaTech?", turns), "4 years and 9 months")
+
+    def test_booking_advance_adds_to_time_since_trip(self):
+        from organ.consumer import event_organ as EO
+        turns = EO.turns_from_doc(_doc(
+            "I've been to SF before, exactly two months ago, for my best "
+            "friend's wedding.",
+            "I stayed in Haight-Ashbury for my best friend's wedding and "
+            "had to book three months in advance."))
+        self.assertEqual(EL.answer_booking_advance(
+            "How many months ago did I book the Airbnb in San Francisco?",
+            turns), "5 months ago")
+
+    def test_duration_question_is_not_answered_by_a_count(self):
+        from organ.consumer import event_organ as EO
+        reads = _doc("I attended a workshop and bought a model kit.")
+        self.assertEqual(EO.aggregate_for_doc(
+            "How long have I been working before I started my current job "
+            "at NovaTech?", reads), None)
+
+
+class AnchorPrecisionTest(unittest.TestCase):
+    def test_action_verb_is_part_of_the_phrase_identity(self):
+        from organ.consumer import episodic_extract as X
+        phrase = "rearranged my living room furniture"
+        self.assertTrue(X._phrase_action_ok(
+            phrase, X._phrase_stems(
+                "Since I recently rearranged the furniture three weeks ago.")))
+        self.assertFalse(X._phrase_action_ok(
+            phrase, X._phrase_stems(
+                "I recently got a new area rug for my living room a month "
+                "ago.")))
+
+    def test_since_when_splits_two_endpoints(self):
+        self.assertEqual(T._interval(
+            "How many days had passed since I bought X when I realized Y?"),
+            ("day", "I bought X", "realized Y"))
+
 
 class CalendarPointTest(unittest.TestCase):
     def test_last_week_point_is_seven_days_back(self):

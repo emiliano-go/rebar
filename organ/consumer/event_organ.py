@@ -250,7 +250,26 @@ def aggregate_for_doc(q, doc, today=None):
         got = None
     if got:
         return got
-    if A.aggregate_intent(q):
+    try:
+        _unit, _op, _head = A.demand(q)
+    except Exception:
+        _unit, _op = "", ""
+    # Spans composed from two stated durations (total career minus tenure,
+    # booking lead time plus time since the trip) are typed arithmetic, not
+    # a sum of dates, and are only computed when the question asks for a
+    # duration.
+    if _unit == "duration":
+        for _fn in (EL.answer_duration_difference, EL.answer_booking_advance):
+            try:
+                got = _fn(q, turns)
+            except Exception:
+                got = None
+            if got:
+                return got
+    # A count of events answers "how many <things>", not "how many days /
+    # hours / months": the unit of a span or total is duration/money, and
+    # counting the archive's verbs there answers a different question.
+    if A.aggregate_intent(q) and _unit == "count" and _op == "count":
         got = None
         try:
             got = count_events(q, turns)
