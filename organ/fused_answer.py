@@ -376,6 +376,26 @@ def _units(text):
     return [_UNITS[m.group(1).lower()][1]
             for m in _UNIT_RE.finditer(str(text or ""))]
 
+_ASKED_UNIT_RE = re.compile(
+    r"\bhow (?:many|much)\s+(%s)\b" % _UNIT_TAIL, re.I)
+
+
+def _asked_units(query):
+    """The unit the question asks the ANSWER in, when it names one.
+
+    Only "how many hours", "how many days" etc. name the answer's unit.
+    A unit word elsewhere in the question is part of the question's own
+    setting, not a demand on the answer: "How much time do I practice
+    every day?" asks for a duration, and its "day" is the frequency, not
+    the unit - reading it as the asked unit converted "30 minutes" into
+    "0 days" and refused a correct answer.
+    """
+    m = _ASKED_UNIT_RE.search(str(query or ""))
+    if not m:
+        return []
+    key = m.group(1).lower()
+    return [_UNITS[key][1]] if key in _UNITS else []
+
 
 def unit_mismatch(query, answer):
     """Asked unit vs answer unit: same dimension, different unit.
@@ -384,7 +404,7 @@ def unit_mismatch(query, answer):
     is a unit the system did not convert; "how many hours" answered "15" is a
     bare number, which is accepted.
     """
-    asked, got = _units(query), _units(answer)
+    asked, got = _asked_units(query), _units(answer)
     if not asked or not got:
         return ()
     # The asked unit appearing anywhere in a compound answer ("2 hours 30
@@ -458,7 +478,7 @@ def convert_units(query, answer):
     still reads as what was asked; a value within 5% of a whole number is
     rounded, because a count of hours is not reported as 14.88.
     """
-    asked, got = _units(query), _units(answer)
+    asked, got = _asked_units(query), _units(answer)
     if not asked or not got:
         return ""
     a, b = asked[0], got[0]

@@ -425,8 +425,28 @@ def _render_span(raw, span_unit, shape):
 # a trailing time adverb are removed; a name that merely starts with a
 # capital is untouched.
 _PLACE_TRAIL = re.compile(
-    r"\s+(?:soon|now|currently|yesterday|today|tomorrow|later|"
+    r"\s+(?:soon|now|currently|yesterday|today|tomorrow|later|again|"
     r"next week|last week|this week)\b.*$", re.I)
+# A place answer often carries the companions it was visited with ("Paris
+# with my family"), which is not part of the place name. Only a companion
+# phrase introduced by "with" is removed; "in Australia" can be part of an
+# institution's name and stays.
+_PLACE_COMPANION = re.compile(
+    r"\s+(?:with|together with)\s+(?:my|our|his|her|their|the|a|an)?\s*"
+    r"(?:family|friends?|parents?|kids?|children|wife|husband|partner|"
+    r"sister|brother|mom|mum|dad|mother|father|colleagues?)\b.*$", re.I)
+# A place answer can carry the event's date ("Xfinity Center on June 15th")
+# or a clock time; the date is when, not where.
+_PLACE_WHEN = re.compile(
+    r"\s+(?:on\s+(?:(?:the\s+)?(?:monday|tuesday|wednesday|thursday|friday|"
+    r"saturday|sunday)|january|february|march|april|may|june|july|august|"
+    r"september|october|november|december|\d{1,2})(?:[ ,]+\d{1,4})?|"
+    r"at\s+\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?|"
+    r"(?:last|this|next)\s+(?:weekend|week|month|year))\b.*$", re.I)
+# A purpose phrase after the location ("under my bed for storage") is not
+# part of where the object is.
+_PLACE_PURPOSE = re.compile(
+    r"\s+for\s+(?:storage|safekeeping|safety|keeping|now)\b.*$", re.I)
 _PLACE_LEAD = re.compile(
     r"^(?:i\s+)?(?:am\s+|was\s+|will\s+be\s+)?"
     r"(?:stay(?:ing)?|went|go|going|moved|moving|live|living|located|based)?"
@@ -436,6 +456,15 @@ _PLACE_LEAD = re.compile(
 def _place_value(text):
     """A place answer without the clause that introduced it.  Idempotent."""
     out = _PLACE_TRAIL.sub("", text.strip())
+    if out:
+        text = out
+    out = _PLACE_COMPANION.sub("", text)
+    if out:
+        text = out
+    out = _PLACE_WHEN.sub("", text)
+    if out:
+        text = out
+    out = _PLACE_PURPOSE.sub("", text)
     if out:
         text = out
     out = _PLACE_LEAD.sub("", text)
@@ -530,7 +559,12 @@ def realize(value, question="", evidence=()):
         return value
     shape = question_shape(question)
     kind = shape["kind"]
-    s = _echoed_possessive(canonical_form(value), question)
+    s = canonical_form(value)
+    # A short answer is a value, and its possessive is content ("my sister",
+    # "under my bed"); only a prose answer echoes the question's possessive
+    # as the neutral article.
+    if len(str(s).split()) >= 5 and kind in ("unknown", "what"):
+        s = _echoed_possessive(s, question)
     if not s or kind in ("unknown", "preference", "yesno", "list"):
         return s
     if kind == "name" and re.search(r"\b(?:handle|username|account)\b",

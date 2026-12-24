@@ -165,11 +165,14 @@ _WANT_RX = (
                         re.I)),
     ("duration", re.compile(r"\bhow long\b|\bhow (?:many|much) "
                             r"(?:days?|weeks?|months?|years?|hours?|minutes?|"
-                            r"seconds?)\b|\bduration\b|\bhow old\b", re.I)),
+                            r"seconds?)\b|\bduration\b|\bhow old\b|"
+                            r"\bhow much (?:time|(?:\w+\s+)?time|longer|faster|earlier|later|"
+                            r"shorter|older|more time)\b", re.I)),
     ("money", re.compile(r"\bhow much\b|\b(?:amount|price|cost|balance|"
                          r"salary|income|fee|charge|discount|worth)\b|"
                          r"\$\s?\d", re.I)),
-    ("count", re.compile(r"\bhow many\b|\bhow often\b|\bnumber of\b", re.I)),
+    ("count", re.compile(r"\bhow many\b|\bhow often\b|\bnumber of\b|"
+                         r"\bscore\b|\bpoints?\b", re.I)),
     ("person", re.compile(r"^\s*who\b|\bwhom\b|\bwhose\b", re.I)),
     ("place", re.compile(r"^\s*where\b", re.I)),
     ("role", re.compile(r"\b(?:occupation|profession|job|role|position)\b",
@@ -192,6 +195,31 @@ _STRICT_WANTS = {"phone", "email", "money", "date", "duration", "count",
 
 _WEEKDAY_RX = re.compile(
     r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", re.I)
+
+# A pronoun or contraction is never the name-like answer a what/which
+# question asks for. The capitalised-entity regex below matches "I'd" inside
+# "which I'd been meaning to do", and that fragment used to win over the
+# real noun phrase in the same sentence and starve the reader of the answer.
+_PRONOUN_LIKE = frozenset("""
+i i'm i've i'd i'll me my mine myself we we're we've we'd we'll us our ours
+you you're you've you'd you'll your yours he he's he'd he'll him his she
+she's she'd she'll her hers it it's it'd it'll its they they're they've
+they'd they'll them their theirs that that's this these those there here
+and but or so if then what which who whom whose when where why how not no
+yes the a an also by for in on at to of with from as
+""".split())
+
+# A candidate whose FIRST word is a pronoun/contraction/discourse marker is
+# the reader talking ("I've actually had a lot", "Speaking of which"), not a
+# name-like answer. Determiners ("The Grand Ballroom", "A ...") stay valid.
+_PRONOUN_FIRST = frozenset("""
+i i'm i've i'd i'll me my mine we we're we've we'd we'll us our ours you
+you're you've you'd you'll your yours he he's he'd he'll him his she she's
+she'd she'll her hers it it's it'd it'll its they they're they've they'd
+they'll them their theirs this that that's these those there here and but
+so if then also speaking thinking talking anyway well sure okay maybe
+actually basically honestly definitely
+""".split())
 
 _MONTH_RX = re.compile(
     r"\b(?:january|february|march|april|may|june|july|august|september|"
@@ -434,8 +462,16 @@ def _score(sent, terms, idf, turn, q, qtype, seq=None):
     score /= 1.0 + 0.05 * turn.get("rank", 0)
     # knowledge updates: when a topic is stated in several sessions, the
     # later statement is the current state. A dated archive can say which
-    # is later, so recency is a general prior, not a guess.
-    score *= 1.0 + 0.45 * turn.get("_recency", 0.0)
+    # is later, so recency is a general prior, not a guess. A question that
+    # asks for the FIRST/earliest/original statement reverses the prior:
+    # the same archive also records the older value as history, and a
+    # one-directional recent bias made "the first X" answer with the last.
+    _rec = turn.get("_recency", 0.0)
+    if re.search(r"\b(?:first|earliest|original(?:ly)?|initial(?:ly)?|"
+                 r"oldest|before|prior|used to|previously|earlier)\b",
+                 q or "", re.I):
+        _rec = 1.0 - _rec
+    score *= 1.0 + 0.45 * _rec
     # a sentence carrying the expected answer shape is more than topical
     if qtype in _WH_RX and _WH_RX[qtype].search(sent):
         score *= 1.5
@@ -613,28 +649,45 @@ def _read_stance(s, q):
     return _trim(m.group(1), 12)
 
 def _read_place(s, q):
-    m = re.search(r"\b(?:at|in|on|under|inside|near|by|to|from)\s+"
-                  r"((?:(?:the|my|our|your|his|her|their|a|an)\s+)?"
-                  r"[A-Za-z0-9][^.,;!?]{1,50})", s)
-    if not m:
-        return None
-    obj = _trim(_CLAUSE_CUT.split(m.group(1))[0], 8)
-    if not obj:
-        return None
-    # "by helping me become more patient" is a means clause, not a place:
-    # a gerund after the preposition names an action, not a location.
-    if re.match(r"^(?:\w+ing|me|you|it|them)\b", obj):
-        return None
-    prep = re.match(r"[A-Za-z]+", m.group(0))
-    prep = prep.group(0).lower() if prep else ""
-    if obj[:1].isupper():
-        return obj
-    if prep in ("at", "in", "on", "from", "to"):
-        return re.sub(r"^(?:a|an|the)\s+", "", obj)
-    # "under my bed" is a location phrase whose preposition carries the
-    # meaning; "at the gym" is just the place. Keep the preposition only
-    # when the object is not a plain named/articled place.
-    return _trim(prep + " " + obj, 10)
+    pat = re.compile(
+        r"\b(?:at|in|on|under|inside|near|by|to|from)\s+"
+        r"((?:(?:the|my|our|your|his|her|their|a|an)\s+)?"
+        r"[A-Za-z0-9][^.,;!?]{1,50})")
+    for m in pat.finditer(s):
+        obj = _trim(_CLAUSE_CUT.split(m.group(1))[0], 8)
+        obj = re.split(r"\s+(?:for|to|and|but|so|because)\s+", obj)[0]
+        if not obj:
+            continue
+        # "by helping me become more patient" is a means clause, not a
+        # place: a gerund after the preposition names an action.
+        if re.match(r"^(?:\w+ing|me|you|it|them)\b", obj):
+            continue
+        prep = re.match(r"[A-Za-z]+", m.group(0))
+        prep = prep.group(0).lower() if prep else ""
+        # "I need to take care of my sneakers, keeping them under my bed":
+        # the first preposition is the infinitive "to take", not a place.
+        # A bare lowercase word after "to" (no article/possessive) is an
+        # infinitive; keep scanning for the real location.
+        if prep == "to" and not re.match(
+                r"^(?:the|my|our|your|his|her|their|a|an|[A-Z])\b", obj):
+            continue
+        if obj[:1].isupper():
+            return obj
+        def _place_tail(v):
+            return re.sub(r"\s+(?:again|too|soon|now|recently|yesterday|"
+                          r"today|tomorrow)\b.*$", "", v, flags=re.I).strip()
+        if prep in ("at", "in", "on", "from", "to"):
+            core = _trim(obj, 8)
+            art = re.match(r"^(a|an|the)\s+", obj, re.I)
+            if art and not re.match(
+                    r"^(?:a|an|the)\b", core, re.I):
+                core = art.group(1) + " " + core
+            return _place_tail(core)
+        # "under my bed" is a location phrase whose preposition carries the
+        # meaning; "at the gym" is just the place. Keep the preposition only
+        # when the object is not a plain named/articled place.
+        return _place_tail(_trim(prep + " " + obj, 10))
+    return None
 
 def _focus_value(s, q, terms):
     for kind, rx in _FOCUS_KINDS:
@@ -740,6 +793,14 @@ def _named_answer(sent, terms):
         text = _trim(text, 10)
         if not text or len(text) < 2:
             return
+        low = text.lower().strip(" '\".,;:!?-")
+        if not low or low in _PRONOUN_LIKE:
+            return
+        if low.split()[0] in _PRONOUN_FIRST:
+            return
+        if not any(w.lower() not in _STOP and len(w) > 1
+                   for w in re.findall(r"[A-Za-z0-9]+", low)):
+            return
         cands.append((text, pos, bonus))
 
     m = re.match(r"^\s*(?:\d+[.)]\s*)?([A-Z][^:\-\u2013,(.\n]{1,60}?)\s*(?:-|\u2013|:|$)", sent)
@@ -792,4 +853,3 @@ def _named_answer(sent, terms):
         if best is None or score > best[0]:
             best = (score, text)
     return best[1] if best and best[0] >= 0.85 else None
-

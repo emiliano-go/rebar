@@ -398,8 +398,13 @@ def answer(q, L, ctx, depth=False):
         return base
     base = _chain_override(q, ctx, base)
     # the rules answer, before any optional neural arm may change it: the
-    # calibration gate below decides whether a change is kept
-    _rules = base
+    # calibration gate below decides whether a change is kept. The
+    # deterministic surface realization belongs to the rules answer - it is
+    # not a neural arm - so it is applied before the snapshot; otherwise the
+    # gate compares the realized output with the unrealized rules and
+    # reverts a surface repair ("four" -> "4", "Paris with my family" ->
+    # "Paris") as if a model had changed the value.
+    _rules = _realized(q, base)
     # Multi-view generation (opt-in, REBAR_MULTIVIEW=1): the same evidence
     # package is read by several independent views, their values are pooled
     # and verified, and one is selected under a demand-typed gate.  It is a
@@ -1198,12 +1203,83 @@ def _value_support(question, value):
 
 def answer_memory(q, doc):
     """Personal-history fallback over the ingested archive text."""
+    # Whole-archive computation first: a sum/count/difference over every
+    # session is more complete than one memory sentence, and this fallback
+    # has the full document even when retrieval only saw a few chunks.
+    agg = None
+    op = ""
+    try:
+        try:
+            from . import event_organ as _eo
+            from . import consumer_calendar as _cal
+            from .consumer_aggregate import (aggregate_intent as _ai,
+                                             demand as _demand)
+        except ImportError:
+            import event_organ as _eo
+            import consumer_calendar as _cal
+            from consumer_aggregate import (aggregate_intent as _ai,
+                                            demand as _demand)
+        if _ai(q):
+            _unit, op, _head = _demand(q)
+            agg = _eo.aggregate_for_doc(q, doc, today=_cal.today())
+    except Exception:
+        agg = None
     hit = memory_span(q, doc)
+    if agg:
+        take = hit is None
+        if not take and op in ("sum", "diff", "avg", "min", "max", "pct",
+                               "each"):
+            take = True
+        if not take:
+            try:
+                from . import episodic_scoring as _es
+                take = not _es._fits(str(hit[0]), _es._want(q))
+            except Exception:
+                take = False
+        if take:
+            try:
+                _sentence = _eo.evidence_sentence(q, doc, str(agg))
+            except Exception:
+                _sentence = ""
+            res = canonical_result(("answer", str(agg),
+                                    (_sentence, "memory")))
+            res = _realized(q, res)
+            return _abstain_checked(q, {}, res)
     if hit is None:
         return ("abstain", "no personal-memory span", None)
     value, sentence = hit
-    return _abstain_checked(q, {}, canonical_result(
-        ("answer", value, (sentence, "memory"))))
+    # The memory reader's own value is often a bare number ("2") where the
+    # sentence states the full quantity ("about two hours each day"), or the
+    # name of a field ("100") without the asked attribute ("level 100").
+    # Re-read the evidence sentence with the episodic extractor, which knows
+    # the asked surface shape, and prefer its value only when it is a
+    # grounded phrase of that shape and it extends the reader's value (or
+    # the reader's value does not have the asked shape at all).
+    try:
+        try:
+            from . import episodic_extract as _ee
+            from . import episodic_scoring as _es
+        except ImportError:
+            import episodic_extract as _ee
+            import episodic_scoring as _es
+        terms = _es._qterms(q)
+        qtype = _es._qtype(q)
+        want = _es._want(q)
+        alt = _ee._extract(sentence, q, qtype, terms)
+        if alt and _ee._plausible(alt, qtype, q, terms):
+            av = str(alt).strip().lower()
+            mv = str(value).strip().lower()
+            grounded = bool(av) and av in str(sentence).lower()
+            extends = bool(mv) and mv in av and \
+                len(av.split()) <= len(mv.split()) + 3
+            if grounded and _es._fits(alt, want) and (
+                    not _es._fits(str(value), want) or extends):
+                value = alt
+    except Exception:
+        pass
+    res = canonical_result(("answer", value, (sentence, "memory")))
+    res = _realized(q, res)
+    return _abstain_checked(q, {}, res)
 
 if __name__ == "__main__":
     import tempfile
