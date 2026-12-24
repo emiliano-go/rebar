@@ -42,7 +42,10 @@ def _format_image_header(image: ImagePayload, classification: ClassificationResu
 def _answer_metadata_question(image, q_low, header, matched_records):
     # 1. Explicit metadata / resolution / format / color question
     if re.search(
-        r"\b(?:dimensions?|resolution|width|height|how big|file size|format|aspect ratio|orientation|dark mode|light mode|theme)\b",
+        r"\b(?:dimensions?|resolution|width|height|how big|file size|aspect ratio|"
+        r"orientation|dark mode|light mode|theme)\b"
+        r"|\b(?:image|file|picture|photo|screenshot)\s+(?:format)\b"
+        r"|\bwhat\s+(?:is\s+the\s+)?format\b",
         q_low,
     ):
         ans = (
@@ -537,6 +540,23 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         except Exception:
             pass
 
+    scene = _answer_scene_text_fallback(ocr, q)
+    if scene is not None:
+        span, _abstained, why, cites = scene
+        md = f"{header}\n\n**Grounded answer:** {span}"
+        if cites:
+            md += "\n\n**Citations:**\n" + "\n".join(
+                f"- `{c['source']}` {c['text']}" for c in cites[:5])
+        return VisualAnswer(
+            answered=True,
+            abstained=False,
+            answer=span,
+            markdown=md,
+            reason=why,
+            citations=cites,
+            matched_records=matched_records,
+        )
+
     # Abstain honestly when nothing in OCR supports the question
     ans = (
         f"I cannot verify an answer to \"{q}\" from the extracted image text "
@@ -552,6 +572,32 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         citations=[],
         matched_records=matched_records,
     )
+
+def _answer_scene_text_fallback(ocr, q):
+    """Return the most prominent OCR line on a short scene-text page.
+
+    A photograph of a sign or a product asks "what store is this?" while the
+    OCR contains only the store name, so no question word occurs on the page.
+    Only used after every typed/grounded reader abstained, and only when the
+    page is short enough that its text is the scene itself.
+    """
+    if not ocr.lines or ocr.word_count > 20:
+        return None
+    if not re.match(r"^\s*(?:what|who|which|where|when)\b", q or "", re.I):
+        return None
+    candidates = [
+        ln for ln in ocr.lines
+        if re.search(r"[A-Za-z0-9]", ln.text) and 1 <= len(ln.text.split()) <= 12
+    ]
+    if not candidates:
+        return None
+    best = max(candidates, key=lambda ln: (
+        max(1, ln.bbox[2]) * max(1, ln.bbox[3]) * (ln.confidence + 10.0)))
+    span = " ".join(best.text.split())
+    if not span:
+        return None
+    return span, False, "ocr_scene_text", [
+        {"source": f"image:ocr:L{best.line_index}", "text": best.text}]
 
 def answer_visual_question(
     image: ImagePayload,

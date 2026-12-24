@@ -40,6 +40,13 @@ MIN_HTR_CONFIDENCE = 0.40
 PAGE_MODE_WORD_FLOOR = 8
 PAGE_MODE_CONF_FLOOR = 35.0
 DEFAULT_TIMEOUT_S = 600.0
+# Full-page detection + recognition is the expensive path; a large empty
+# receipt can take minutes.  It only runs for an almost-empty page and is
+# bounded so one page cannot dominate an evaluation run.
+PAGE_MODE_TIMEOUT_S = float(os.environ.get("REBAR_HTR_PAGE_TIMEOUT_S", "30.0"))
+# At most this many low-confidence lines are offered to the line batch; the
+# lowest-confidence lines win, which bounds per-page latency on long receipts.
+MAX_HTR_LINES = int(os.environ.get("REBAR_HTR_MAX_LINES", "16"))
 
 
 def htr_bin() -> Optional[str]:
@@ -127,7 +134,7 @@ def recognize_page(image: ImagePayload, crops_dir: Optional[str] = None) -> Opti
         args = [binary, "page", "--image", path, "--model-dir", model, "--json"]
         if crops_dir:
             args += ["--crops-dir", crops_dir]
-        return _run_json(args)
+        return _run_json(args, timeout=PAGE_MODE_TIMEOUT_S)
     finally:
         try:
             os.unlink(path)
@@ -295,6 +302,7 @@ def enhance_ocr_with_htr(
     lang: str = "eng",
     force_page: bool = False,
     line_mode: bool = True,
+    allow_page: bool = True,
 ) -> OcrResult:
     """Enhance an existing Tesseract result with the HTR head.
 
@@ -306,15 +314,18 @@ def enhance_ocr_with_htr(
         return base
 
     if line_mode:
+        # Page mode is for a page Tesseract read almost nothing on.  Its old
+        # mean-confidence trigger also sent long, low-confidence receipts
+        # through full-page detection (~120 s) without improving answers;
+        # those pages use the bounded line batch instead.  Short colour
+        # photographs (scene text) are excluded by the caller.
         need_page = force_page or (
-            base.word_count < PAGE_MODE_WORD_FLOOR
-            or base.mean_confidence < PAGE_MODE_CONF_FLOOR
-        )
+            allow_page and base.word_count < PAGE_MODE_WORD_FLOOR)
     else:
         # Conservative default: a page with a few confident Tesseract words is
         # already readable text, not an empty handwritten scan. Page mode on
         # such pages cost ~40 s each and changed no DocVQA answers.
-        need_page = force_page or (
+        need_page = force_page or allow_page and (
             base.word_count == 0
             or base.mean_confidence < PAGE_MODE_CONF_FLOOR
         )
@@ -336,6 +347,9 @@ def enhance_ocr_with_htr(
            if ln.confidence < LOW_TESS_CONFIDENCE or len(ln.text.strip()) < 2]
     if not low:
         return base
+    if len(low) > MAX_HTR_LINES:
+        low = sorted(low, key=lambda ln: ln.confidence)[:MAX_HTR_LINES]
+        low.sort(key=lambda ln: ln.line_index)
     binary = htr_bin()
     model = htr_model_dir()
     tmp = tempfile.mkdtemp(prefix="rebar_htr_batch_")
