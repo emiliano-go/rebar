@@ -49,6 +49,7 @@ def htr_bin() -> Optional[str]:
         return env
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     for cand in (
+        os.path.join(root, "models", "htr", "rebar-htr"),
         os.path.join(root, "htr-rs", "target", "release", "rebar-htr"),
         os.path.join(root, "htr-rs", "target", "debug", "rebar-htr"),
     ):
@@ -63,8 +64,13 @@ def htr_model_dir() -> Optional[str]:
     if env and os.path.isdir(env):
         return env
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    cand = os.path.join(root, "htr-rs", "models", "trocr-small-handwritten")
-    return cand if os.path.isdir(cand) else None
+    for cand in (
+        os.path.join(root, "models", "htr", "trocr-small-handwritten"),
+        os.path.join(root, "htr-rs", "models", "trocr-small-handwritten"),
+    ):
+        if os.path.isdir(cand):
+            return cand
+    return None
 
 
 def htr_available() -> bool:
