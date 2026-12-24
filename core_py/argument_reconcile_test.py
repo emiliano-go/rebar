@@ -564,6 +564,92 @@ check(out["query"] == "when is shishir's birthday",
       "a missing required query slot takes the request without its command")
 
 
+out = _one(
+    "Find a museum in New York suitable for children.",
+    "Travel_1_FindAttractions",
+    {"location": "New York, NY", "good_for_kids": "dontcare"},
+    {"location": {"type": "string"},
+     "good_for_kids": {"type": "string", "enum": ["True", "False",
+                                                  "dontcare"],
+                       "default": "dontcare"}}, ["location"])
+check(out["good_for_kids"] == "True",
+      "a True/False string enum reads a suitability phrase")
+
+out = _one(
+    "Register a server: host 'http://plgah.ca', the database should be "
+    "'finance_db', username 'pascal'.",
+    "add_postgres_server",
+    {"host": "http://plgah.ca", "database": "postgres",
+     "username": "pascal"},
+    {"host": {"type": "string"}, "database": {"type": "string",
+                                               "default": "postgres"},
+     "username": {"type": "string"}}, ["host", "username"])
+check(out["database"] == "finance_db",
+      "a quoted value named by its field cue replaces the field")
+
+out = _one(
+    "I'm planning a trip to Austin.",
+    "Hotels_2_SearchHouse", {"where_to": "Austin"},
+    {"where_to": {"type": "string", "description":
+                  "Destination in the format of 'City, State'. State has "
+                  "to be abbreviated."}}, ["where_to"])
+check(out["where_to"] == "Austin, TX",
+      "a city-only destination takes the state abbreviation the schema "
+      "requires")
+
+out = _one(
+    "I like movies that have Pete Davidson as an actor.",
+    "Movies_3_FindMovies",
+    {"directed_by": "dontcare", "genre": "dontcare", "cast": "dontcare"},
+    {"directed_by": {"type": "string", "default": "dontcare"},
+     "genre": {"type": "string", "default": "dontcare"},
+     "cast": {"type": "string", "default": "dontcare"}})
+check(out["cast"] == "Pete Davidson",
+      "a cast slot reads '<name> as an actor'")
+
+out = _one(
+    "Find some Hillbilly songs by Eric Church.",
+    "Music_3_LookupMusic",
+    {"artist": "Eric Church", "genre": "dontcare"},
+    {"artist": {"type": "string"},
+     "genre": {"type": "string", "default": "dontcare"}}, ["artist"])
+check(out["genre"] == "Country",
+      "a music genre synonym maps to the stated genre")
+
+out = _one(
+    "Are there any movies showing?",
+    "Movies_1_GetTimesForMovie",
+    {"movie_name": "Cartoon", "show_type": "5 30pm", "theater_name": "X"},
+    {"movie_name": {"type": "string"},
+     "show_type": {"type": "string", "enum": ["regular", "3D", "IMAX"],
+                   "default": "regular"},
+     "theater_name": {"type": "string", "default": "Any Theater"}},
+    ["movie_name"])
+check(out["show_type"] == "regular",
+      "a non-member enum value falls back to the declared default")
+
+
+# -- multi-turn safety opts -------------------------------------------------
+fn2b = {"name": "calculate_area_under_curve",
+        "parameters": {"type": "dict", "required": ["function"],
+                       "properties": {
+                           "function": {"type": "string"},
+                           "method": {"type": "string"}}}}
+call2b = {"calculate_area_under_curve":
+          {"function": "x**2", "method": "value is"}}
+out = R.reconcile_calls(
+    "Calculate the area under y=x**2", [call2b],
+    {"calculate_area_under_curve": (fn2b, {}, [])}, preserve_optional=True)
+check(out[0]["calculate_area_under_curve"].get("method") == "value is",
+      "preserve_optional keeps an optional argument the planner supplied")
+out = R.reconcile_calls(
+    "Calculate the area under y=x**2", [call2b],
+    {"calculate_area_under_curve": (fn2b, {}, [])},
+    skip_fields=("method",))
+check(out[0]["calculate_area_under_curve"].get("method") == "value is",
+      "skip_fields leaves a provenance-sensitive argument untouched")
+
+
 # -- call envelope preserved ------------------------------------------------
 check(R.reconcile_calls("whatever", [{"unknown_tool": {"a": 1}}], {})
       == [{"unknown_tool": {"a": 1}}],

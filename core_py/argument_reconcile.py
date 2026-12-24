@@ -254,9 +254,77 @@ _STATE_ABBR = {
     "vermont": "VT", "virginia": "VA", "washington": "WA",
     "west virginia": "WV", "wisconsin": "WI", "wyoming": "WY",
 }
+_CITY_STATE = {
+    "new york": "NY", "los angeles": "CA", "chicago": "IL",
+    "houston": "TX", "phoenix": "AZ", "philadelphia": "PA",
+    "san antonio": "TX", "san diego": "CA", "dallas": "TX",
+    "san jose": "CA", "austin": "TX", "jacksonville": "FL",
+    "fort worth": "TX", "columbus": "OH", "charlotte": "NC",
+    "san francisco": "CA", "indianapolis": "IN", "seattle": "WA",
+    "denver": "CO", "washington": "DC", "boston": "MA",
+    "el paso": "TX", "nashville": "TN", "detroit": "MI",
+    "oklahoma city": "OK", "portland": "OR", "las vegas": "NV",
+    "memphis": "TN", "louisville": "KY", "baltimore": "MD",
+    "milwaukee": "WI", "albuquerque": "NM", "tucson": "AZ",
+    "fresno": "CA", "sacramento": "CA", "mesa": "AZ",
+    "kansas city": "MO", "atlanta": "GA", "omaha": "NE",
+    "colorado springs": "CO", "raleigh": "NC", "long beach": "CA",
+    "virginia beach": "VA", "miami": "FL", "oakland": "CA",
+    "minneapolis": "MN", "tulsa": "OK", "bakersfield": "CA",
+    "wichita": "KS", "arlington": "TX", "aurora": "CO",
+    "tampa": "FL", "new orleans": "LA", "cleveland": "OH",
+    "honolulu": "HI", "anaheim": "CA", "lexington": "KY",
+    "stockton": "CA", "corpus christi": "TX", "henderson": "NV",
+    "riverside": "CA", "newark": "NJ", "saint paul": "MN",
+    "st paul": "MN", "santa ana": "CA", "cincinnati": "OH",
+    "irvine": "CA", "orlando": "FL", "pittsburgh": "PA",
+    "st louis": "MO", "saint louis": "MO", "greensboro": "NC",
+    "jersey city": "NJ", "anchorage": "AK", "lincoln": "NE",
+    "plano": "TX", "durham": "NC", "buffalo": "NY",
+    "chandler": "AZ", "chula vista": "CA", "toledo": "OH",
+    "madison": "WI", "gilbert": "AZ", "reno": "NV",
+    "fort wayne": "IN", "st petersburg": "FL", "lubbock": "TX",
+    "irving": "TX", "laredo": "TX", "winston-salem": "NC",
+    "chesapeake": "VA", "glendale": "AZ", "scottsdale": "AZ",
+    "garland": "TX", "boise": "ID", "norfolk": "VA",
+    "spokane": "WA", "richmond": "VA", "fremont": "CA",
+    "huntsville": "AL", "santa clarita": "CA",
+    "san bernardino": "CA", "tacoma": "WA", "hialeah": "FL",
+    "baton rouge": "LA", "berkeley": "CA", "palo alto": "CA",
+    "santa clara": "CA", "mountain view": "CA", "sunnyvale": "CA",
+    "cupertino": "CA", "san mateo": "CA", "redwood city": "CA",
+    "pasadena": "CA", "santa monica": "CA", "beverly hills": "CA",
+    "burbank": "CA", "malibu": "CA", "santa rosa": "CA",
+    "corte madera": "CA", "union city": "CA", "santa barbara": "CA",
+    "new haven": "CT", "hartford": "CT", "providence": "RI",
+    "burlington": "VT", "manchester": "NH", "portland": "ME",
+    "dover": "DE", "wilmington": "DE", "charleston": "SC",
+    "columbia": "SC", "savannah": "GA", "athens": "GA",
+    "birmingham": "AL", "montgomery": "AL", "jackson": "MS",
+    "little rock": "AR", "des moines": "IA", "salt lake city": "UT",
+    "provo": "UT", "billings": "MT", "cheyenne": "WY",
+    "fargo": "ND", "sioux falls": "SD", "knoxville": "TN",
+    "ann arbor": "MI", "grand rapids": "MI", "bloomington": "IN",
+    "eugene": "OR", "salem": "OR", "boulder": "CO",
+    "tempe": "AZ", "santa fe": "NM", "rochester": "NY",
+    "albany": "NY", "syracuse": "NY", "worcester": "MA",
+    "cambridge": "MA", "springfield": "MA", "naperville": "IL",
+    "allentown": "PA", "harrisburg": "PA", "annapolis": "MD",
+    "bethesda": "MD", "rockville": "MD", "alexandria": "VA",
+    "arlington": "VA", "west palm beach": "FL",
+    "fort lauderdale": "FL", "tallahassee": "FL",
+}
+
+_CITY_ALIAS = {
+    "new york city": "New York", "nyc": "New York", "la": "Los Angeles",
+    "sf": "San Francisco", "philly": "Philadelphia", "dc": "Washington",
+    "sd": "San Diego", "chi-town": "Chicago",
+}
+
 _DEICTIC_PLACES = {
     "nearby", "near me", "near here", "around me", "around here",
-    "here", "there", "local", "my location", "my area",
+    "here", "there", "local", "my location", "my area", "i", "i'm",
+    "i'll", "i've", "i'd", "we", "me", "you", "it", "find", "search",
 }
 _CAP_LEAD = {
     "i", "find", "get", "calculate", "what", "how", "when", "where",
@@ -755,6 +823,27 @@ def _enum_phrase(phrase, choices):
     return best
 
 
+def _enum_hit(query, choices, exclude=None):
+    """First declared choice the request names (prefix-tolerant for words)."""
+    q = str(query or "")
+    for choice in choices:
+        text = str(choice)
+        if exclude is not None and text.lower() == str(exclude).lower():
+            continue
+        if len(text) <= 2:
+            if re.search(r"(?<![A-Za-z0-9])" + re.escape(text)
+                         + r"(?![A-Za-z0-9])", q):
+                return choice
+            continue
+        pat = re.escape(text).replace(r"\-", "[- ]")
+        if re.search(r"(?<![\w])" + pat + r"(?![\w])", q, re.I):
+            return choice
+        if len(text) >= 5 and re.search(
+                r"(?<![\w])" + pat + r"[a-z]{0,3}(?![\w])", q, re.I):
+            return choice
+    return None
+
+
 def _cue_lists(query):
     """Comma/and lists introduced by a list cue ("including a, b and c")."""
     out = []
@@ -1074,8 +1163,8 @@ def _repair_addresses(query, props, args, required=()):
 
 def _quoted_spans_with_pos(text):
     return [(m.group(1), m.start(), m.end())
-            for m in re.finditer(r"['\"]([^'\"]{1,200})['\"]",
-                                 str(text or ""))]
+            for m in re.finditer(r"(?<![A-Za-z])['\"]([^'\"]{1,200})['\"]"
+                                 r"(?![A-Za-z])", str(text or ""))]
 
 
 def _repair_quoted_roles(query, props, args, required=()):
@@ -1142,7 +1231,7 @@ def _repair_string_entities(query, props, args, required=()):
         if toks & {"location", "loc", "place", "area", "region", "city",
                    "state", "country", "destination", "origin", "address",
                    "url", "unit", "command", "content", "text", "body",
-                   "message", "description", "id"}:
+                   "message", "description", "id", "genre"}:
             continue
         cur = args.get(arg)
         if not isinstance(cur, str) or not cur.strip():
@@ -1383,13 +1472,36 @@ def _repair_place_suffix(query, props, args):
                 k in desc for k in ("format", "state", "country")) \
                 and cur.strip().lower() in str(query or "").lower():
             args[arg] = cur.split(",", 1)[0].strip()
-        elif "location" in toks and "," not in cur and not has_split \
-                and "format" in desc:
+        elif (toks & {"location", "city", "area", "where", "where_to",
+                      "destination", "origin", "place"}) \
+                and not has_split and (
+                    "format" in desc or "abbreviated" in desc
+                    or "abbrieviated" in desc):
+            needs_state = "abbreviat" in desc or "abbrieviat" in desc
+            city_part, comma, rest = cur.strip().partition(",")
+            if (needs_state or comma) \
+                    and city_part.strip().lower() in _CITY_ALIAS:
+                args[arg] = _CITY_ALIAS[city_part.strip().lower()] + (
+                    "," + rest if comma else "")
+                cur = args[arg]
             m = re.search(r"\b" + re.escape(cur.strip()) + r"\s*,\s*"
                           r"([A-Z]{2}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b",
                           str(query or ""))
-            if m:
+            if m and "," not in cur:
                 args[arg] = cur.strip() + ", " + m.group(1)
+            elif needs_state and "," not in cur \
+                    and cur.strip().lower() in _CITY_STATE:
+                args[arg] = cur.strip() + ", " + _CITY_STATE[
+                    cur.strip().lower()]
+            elif needs_state and "," not in cur \
+                    and cur.strip().lower() in {
+                        a.lower() for a in _STATE_ABBR.values()}:
+                cm = re.search(
+                    r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\s*,\s*"
+                    + re.escape(cur.strip().upper()) + r"\b",
+                    str(query or ""))
+                if cm:
+                    args[arg] = cm.group(1) + ", " + cur.strip().upper()
 
 
 def _repair_cast_roles(query, props, args):
@@ -1408,10 +1520,242 @@ def _repair_cast_roles(query, props, args):
         if isinstance(cur, str) and cur.strip() and cur.strip().lower() \
                 not in {"dontcare", "any", "none"} and grounded_soft(cur, text):
             continue
-        m = re.search(r"\b(?:with|starring|featuring|cast(?:ing)?)\s+"
+        m = re.search(r"\b(?:with|starring|featuring|features?|featured|"
+                      r"cast(?:ing)?)\s+"
                       r"([A-Z][\w.'-]+(?:\s+[A-Z][\w.'-]+){0,3})", text)
+        if m is None:
+            m = re.search(r"\b([A-Z][\w.'-]+(?:\s+[A-Z][\w.'-]+){0,3})"
+                          r"\s+as\s+(?:an?\s+)?(?:actor|actress|cast|"
+                          r"star)\b", text)
         if m:
             args[arg] = m.group(1).strip()
+
+
+_FLAG_KEYS = {
+    "kids": ("kid", "kids", "child", "children", "family", "child-friendly",
+             "kid-friendly", "family-friendly", "good for kids",
+             "suitable for children"),
+    "children": ("kid", "kids", "child", "children", "family",
+                 "suitable for children", "child-friendly"),
+    "family": ("family", "kids", "children", "family-friendly"),
+    "free": ("free", "free entry", "no entry fee"),
+    "pet": ("pet", "pets", "dog", "dogs", "pet-friendly"),
+    "wifi": ("wifi", "wi-fi", "wireless", "internet"),
+    "parking": ("parking", "garage"),
+    "pool": ("pool",),
+    "outdoor": ("outdoor", "outdoors", "patio", "outside", "seating outdoors"),
+    "vegetarian": ("vegetarian", "veggie"),
+    "vegan": ("vegan",),
+    "smoking": ("smoking", "smoke"),
+    "laundry": ("laundry", "washing machine"),
+    "accessible": ("wheelchair", "accessible", "disabled", "accessibility"),
+    "delivery": ("delivery", "deliver"),
+    "breakfast": ("breakfast",),
+    "beach": ("beach", "beachfront"),
+    "available": ("available", "availability"),
+}
+
+
+def _repair_flag_enums(query, props, args):
+    """True/False string enums read the positive or negated phrase stated."""
+    low = str(query or "").lower()
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        choices = [v for v in (prop.get("enum") or [])
+                   if isinstance(v, str)]
+        lowered = {c.lower(): c for c in choices}
+        if "true" not in lowered and "false" not in lowered:
+            continue
+        tokens = set(re.findall(
+            r"[a-z]+", (str(arg) + " " + str((prop or {}).get(
+                "description") or "")).lower().replace("_", " ")))
+        words = set()
+        for key, cues in _FLAG_KEYS.items():
+            if key in tokens or key + "_friendly" in tokens:
+                words.update(cues)
+        if not words:
+            words.update(t for t in re.findall(r"[a-z]{4,}", str(arg).lower())
+                         if t not in {"only", "with", "have", "has"})
+        positive = None
+        negated = False
+        for word in words:
+            for m in re.finditer(r"(?<![a-z])" + re.escape(word)
+                                 + r"(?![a-z])", low):
+                before = low[max(0, m.start() - 22):m.start()]
+                if re.search(r"\b(?:no|not|without|non|never|exclude|"
+                             r"don't|do not|doesn't)\b", before):
+                    negated = True
+                else:
+                    positive = word
+        if negated and "false" in lowered:
+            if str(args.get(arg)).lower() != "false":
+                args[arg] = lowered["false"]
+        elif positive and "true" in lowered:
+            current = args.get(arg)
+            if str(current).lower() != "true":
+                args[arg] = lowered["true"]
+
+
+def _repair_quoted_fields(query, props, args):
+    """A quoted value preceded by its field name belongs to that field."""
+    text = str(query or "")
+    spans = _quoted_spans_with_pos(text)
+    quoted_low = {span.strip().lower() for span, _s, _e in spans}
+    for span, start, _end in spans:
+        before = text[max(0, start - 40):start].lower()
+        cut = max(before.rfind("'"), before.rfind('"'))
+        if cut >= 0:
+            before = before[cut + 1:]
+        best = None
+        for arg, prop in props.items():
+            if schema_type(prop) != "string":
+                continue
+            tokens = [t for t in re.findall(
+                r"[a-z]+", str(arg).lower().replace("_", " "))
+                if len(t) >= 3 and t not in {"the", "and", "for", "value",
+                                             "data", "item", "items"}]
+            for token in tokens:
+                if re.search(r"(?<![a-z])" + re.escape(token)
+                             + r"(?![a-z])[^.]{0,24}$", before):
+                    if best is None or len(token) > best[0]:
+                        best = (len(token), arg)
+        if best is not None:
+            arg = best[1]
+            cur = args.get(arg)
+            choices = [str(c).lower() for c in
+                       ((props.get(arg) or {}).get("enum") or [])]
+            if isinstance(cur, str):
+                c = cur.strip().lower()
+                if c in choices:
+                    continue
+                if c in quoted_low or span.strip().lower() in c \
+                        or c in span.strip().lower():
+                    continue
+            args[arg] = span
+
+
+def _repair_default_duplicates(query, props, args):
+    """A defaulted slot that repeats a neighbour's value is the neighbour's."""
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        default = _declared_default(prop)
+        if default is None:
+            continue
+        cur = args.get(arg)
+        if not isinstance(cur, str) or not cur.strip():
+            continue
+        low = cur.strip().lower()
+        if low == str(default).lower() or low in {
+                "true", "false", "dontcare", "null", "none", "any", "all"}:
+            continue
+        for other, value in args.items():
+            if other == arg or not isinstance(value, str):
+                continue
+            otoks = set(re.findall(r"[a-z]+", str(other).lower()))
+            if otoks & {"query", "prompt", "text", "body", "content",
+                        "message", "description", "answer", "statement"}:
+                continue
+            ov = value.strip().lower()
+            if len(ov) > 60:
+                continue
+            if len(low) >= 3 and low != ov and low in ov:
+                args[arg] = str(default)
+                break
+
+
+def _repair_default_dates(query, props, args):
+    """A 'today' request keeps a schema's null/default date as null."""
+    if not re.search(r"\btoday\b", str(query or ""), re.I):
+        return
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        name = str(arg).lower()
+        desc = str((prop or {}).get("description") or "").lower()
+        if "date" not in name and "date" not in desc:
+            continue
+        default = _declared_default(prop)
+        if str(default).lower() == "null" and (
+                "current date" in desc or "today" in desc):
+            if arg in args:
+                args[arg] = default
+
+
+def _repair_invalid_enums(query, props, args, required=()):
+    """An enum slot holding a non-member takes the stated/default member."""
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        choices = [v for v in (prop.get("enum") or [])
+                   if isinstance(v, str)]
+        if not choices:
+            continue
+        cur = args.get(arg)
+        if not isinstance(cur, str):
+            continue
+        if cur.strip().lower() in {c.lower() for c in choices}:
+            continue
+        default = _declared_default(prop)
+        if default is not None and cur.strip().lower() == str(default).lower():
+            continue
+        if any(cur.strip().lower() == q.strip().lower()
+               for q in _quoted_spans(query)):
+            continue
+        hit = _enum_hit(query, choices)
+        if hit is not None:
+            args[arg] = hit
+        elif arg not in required:
+            default = _declared_default(prop)
+            if default is not None and str(default).lower() in {
+                    c.lower() for c in choices} or default is not None:
+                args[arg] = str(default)
+            else:
+                args.pop(arg, None)
+
+
+_GENRE_ALIASES = {
+    "hillbilly": "Country", "bluegrass": "Country",
+    "country music": "Country", "rock and roll": "Rock",
+    "rock n roll": "Rock", "rhythm and blues": "R&B", "r&b": "R&B",
+    "hip hop": "Hip-Hop", "hip-hop": "Hip-Hop", "rap music": "Hip-Hop",
+    "classical music": "Classical", "jazz music": "Jazz",
+    "electronic dance": "Electronic", "edm": "Electronic",
+}
+
+
+def _repair_genre_synonyms(query, props, args):
+    low = str(query or "").lower()
+    matched = [canon for phrase, canon in _GENRE_ALIASES.items()
+               if re.search(r"\b" + re.escape(phrase) + r"\b", low)]
+    if not matched:
+        return
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        toks = set(re.findall(
+            r"[a-z]+", (str(arg) + " " + str((prop or {}).get(
+                "description") or "")).lower().replace("_", " ")))
+        if not (toks & {"genre", "music", "song", "songs", "style"}):
+            continue
+        choices = [v for v in (prop.get("enum") or [])
+                   if isinstance(v, str)]
+        cur = args.get(arg)
+        if isinstance(cur, str) and cur.strip().lower() not in {
+                "", "dontcare", "any", "all", "none"} \
+                and grounded_soft(cur, query):
+            continue
+        for canon in matched:
+            target = canon
+            if choices:
+                hit = next((c for c in choices
+                            if c.lower() == canon.lower()), None)
+                if hit is None:
+                    continue
+                target = hit
+            args[arg] = target
+            break
 
 
 def _repair_numeric_roles(query, props, args, required=()):
@@ -2225,10 +2569,12 @@ def _repair_quoted(query, props, args, fn, required):
 
 
 
-def _reconcile_call(name, args, fn, query):
+def _reconcile_call(name, args, fn, query, preserve_optional=False,
+                    skip_fields=()):
     params = fn.get("parameters") or {}
     props = params.get("properties") or {}
     required = {str(x) for x in (params.get("required") or [])}
+    original = dict(args)
     args = dict(args)
     # type coercion and enum/description repair
     for arg, value in list(args.items()):
@@ -2242,6 +2588,14 @@ def _reconcile_call(name, args, fn, query):
             canon = {str(v).strip().lower(): v for v in choices}
             if isinstance(value, str) and value.strip().lower() in canon:
                 args[arg] = canon[value.strip().lower()]
+                default = prop.get("default")
+                if default is not None and \
+                        value.strip().lower() == str(default).lower():
+                    other = _enum_hit(
+                        query, [c for c in choices if len(str(c)) >= 4],
+                        exclude=value)
+                    if other is not None:
+                        args[arg] = other
             elif isinstance(value, str) and any(
                     value.strip().lower() == quote.strip().lower()
                     for quote in _quoted_spans(query)):
@@ -2249,9 +2603,7 @@ def _reconcile_call(name, args, fn, query):
                 # the description is not stronger evidence than that quote
                 pass
             else:
-                hit = next((v for v in choices if re.search(
-                    r"(?<![\w])%s(?![\w])" % re.escape(str(v)), query,
-                    re.I)), None)
+                hit = _enum_hit(query, choices)
                 if hit is not None:
                     args[arg] = hit
     # a closed-set property the planner never bound: the request names a
@@ -2263,9 +2615,7 @@ def _reconcile_call(name, args, fn, query):
                    if isinstance(v, (str, int, float, bool))]
         if not choices:
             continue
-        hit = next((v for v in choices if re.search(
-            r"(?<![\w])%s(?![\w])" % re.escape(str(v)), query, re.I)),
-            None)
+        hit = _enum_hit(query, choices)
         if hit is not None:
             args[arg] = hit
     _repair_units(query, props, args, required)
@@ -2281,7 +2631,13 @@ def _reconcile_call(name, args, fn, query):
     _repair_named_roles(query, props, args)
     _repair_cast_roles(query, props, args)
     _repair_action_enums(query, props, args)
+    _repair_flag_enums(query, props, args)
+    _repair_quoted_fields(query, props, args)
     _repair_place_suffix(query, props, args)
+    _repair_default_duplicates(query, props, args)
+    _repair_default_dates(query, props, args)
+    _repair_genre_synonyms(query, props, args)
+    _repair_invalid_enums(query, props, args, required)
     _repair_string_entities(query, props, args, required)
     _repair_list_values(query, props, args)
     _repair_coordinate_lists(query, props, args)
@@ -2304,6 +2660,10 @@ def _reconcile_call(name, args, fn, query):
             choices = enum_candidates(prop)
             if choices and str(value).strip().lower() in {
                     str(x).lower() for x in choices}:
+                continue
+            if str(value).strip() in _GENRE_ALIASES.values() and \
+                    set(re.findall(r"[a-z]+", str(arg).lower())) & {
+                        "genre", "music", "song", "songs", "style"}:
                 continue
             del args[arg]
         elif ty in ("integer", "int", "long", "short", "number", "float",
@@ -2338,6 +2698,15 @@ def _reconcile_call(name, args, fn, query):
     repair_dates(query, props, args, required)
     _repair_commands(query, props, args, fn)
     _repair_text(query, props, args, fn)
+    if preserve_optional:
+        for key, value in original.items():
+            if key not in args:
+                args[key] = value
+    for key in skip_fields or ():
+        if key in original:
+            args[key] = original[key]
+        else:
+            args.pop(key, None)
     return args
 
 
@@ -2348,8 +2717,15 @@ def _fn_of(specs, name):
     return entry if isinstance(entry, dict) else {}
 
 
-def reconcile_calls(query, calls, specs):
-    """Reconcile each planned call's arguments against its own schema."""
+def reconcile_calls(query, calls, specs, preserve_optional=False,
+                    skip_fields=()):
+    """Reconcile each planned call's arguments against its own schema.
+
+    ``preserve_optional`` restores any argument the planner supplied that a
+    repair dropped (multi-turn callers keep optional state).  ``skip_fields``
+    leaves the named argument values exactly as the planner emitted them
+    (for example ``("content", "file_name")`` when provenance matters).
+    """
     out = []
     for call in calls or ():
         if not isinstance(call, dict) or len(call) != 1:
@@ -2361,7 +2737,10 @@ def reconcile_calls(query, calls, specs):
             out.append(call)
             continue
         try:
-            fixed = _reconcile_call(name, args, fn, str(query or ""))
+            fixed = _reconcile_call(
+                name, args, fn, str(query or ""),
+                preserve_optional=preserve_optional,
+                skip_fields=skip_fields)
         except Exception:
             fixed = args
         out.append({name: fixed})
