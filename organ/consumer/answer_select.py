@@ -425,8 +425,11 @@ def _state_candidate(q, ctx):
     if not row or not row.get("value"):
         return None
     return Candidate("state", row["value"], {
-        "date": row.get("date"), "score": round(float(row.get("score") or 0), 3),
-        "kind": row.get("kind")})
+        "date": row.get("date"),
+        "score": round(float(row.get("score") or 0), 3),
+        "kind": row.get("kind"),
+        "intent": row.get("intent"),
+        "cued": row.get("cued")})
 
 
 def collect(q, ctx, turns, primary=None, primary_detail=None):
@@ -505,9 +508,32 @@ def choose(q, candidates):
                 or type_score(q, cand) < type_score(q, primary)):
             continue
         date = str(cand.detail.get("date") or "")
+        intent = str(cand.detail.get("intent") or "current")
         typed = float(cand.detail.get("score") or 0) >= 2.0
-        if (primary_date and date > primary_date
-                and (not primary.value.strip() or typed)):
+        if not typed:
+            continue
+        # A previous/initial state is not superseded by a later mention; the
+        # state resolver has already read the earlier statement, so it may
+        # replace a primary that stated the current value instead.
+        if intent in ("previous", "initial"):
+            have = primary.value.strip().lower()
+            if not have or cand.value.strip().lower() != have:
+                return cand
+            continue
+        if not primary_date and date and cand.detail.get("cued"):
+            # The primary span did not carry a date; a cued state statement
+            # with its own day is still the dated later value.
+            return cand
+        if primary_date and date > primary_date:
+            if not primary.value.strip() or typed:
+                return cand
+        # Same-day update: the resolver ordered statements by message order
+        # and found an explicit update cue (now/currently/changed/back to/
+        # again), so the later statement is the current value even though the
+        # session date did not advance.
+        elif (primary_date and date == primary_date
+              and cand.detail.get("cued")
+              and cand.value.strip().lower() != primary.value.strip().lower()):
             return cand
     if weak(primary.value, q):
         strong = [c for c in rest if reliable(c)]
