@@ -694,11 +694,27 @@ def _select(q, ctx, result):
     cands = _as.collect(q, ctx, turns, primary=primary,
                         primary_detail={"date": _span_date(ctx, span)})
     chosen = _as.choose(q, cands) if _as.mode() == "on" else None
+    if (chosen is None and primary is None and _as.mode() == "on"):
+        # The reader abstained: a typed state candidate is the archive's own
+        # statement of the asked value and may answer in its place.  Only
+        # the state arm fills an empty turn; the other mechanisms keep
+        # their existing conservative role.
+        strong = [c for c in cands if c.source == "state"
+                  and c.detail.get("kind") == "state"
+                  and str(c.detail.get("intent") or "current")
+                  not in ("previous", "initial")
+                  and c.detail.get("cued")
+                  and float(c.detail.get("score") or 0) >= 2.0]
+        if strong:
+            chosen = strong[0] if len(strong) == 1 else _as.arbitrate(
+                q, strong)
     _as.record(q, cands, chosen)
     _note("selector", mode=_as.mode(), candidates=len(cands),
           chosen=bool(chosen))
     if chosen is None:
         return result
+    if primary is None:
+        return ("answer", chosen.value, span)
     return (result[0], chosen.value, span)
 
 
