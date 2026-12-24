@@ -1179,6 +1179,11 @@ class HandleCoreMixin:
                 if not _shell_shaped(text, self.tools.values()) \
                         and self._declared_shortlist_leader(text):
                     _ref_offer = None
+                elif len(re.findall(r"[A-Za-z0-9_]+", text)) >= 10:
+                    # A full self-contained question mentioning "the answer",
+                    # "the text" or "this file" is not a missing-referent
+                    # follow-up; let routing/search read the whole request.
+                    _ref_offer = None
                 else:
                     return {"status": "ask", "tool": "referents",
                             "question": _ref_offer,

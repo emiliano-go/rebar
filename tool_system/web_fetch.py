@@ -472,7 +472,9 @@ _EVAL_FIELD = re.compile(
     re.I)
 _EVAL_INSTRUCTION = re.compile(
     r"\b(?:the answer should be a single, short string|"
-    r"reliability_reasoning|give the short final answer)\b", re.I)
+    r"reliability_reasoning|give the short final answer|"
+    r"you are an ai assistant|you are a helpful assistant|"
+    r"file_name\\?\"|file_path\\?\")\b", re.I)
 
 
 def _is_eval_scaffold(title, snippet, url=""):
@@ -824,6 +826,10 @@ def _page_text(row):
         extracted = search_backend.extract(url)
         if len(extracted) > len(text):
             text = extracted
+    if text and _is_eval_scaffold("", text, ""):
+        # Dataset mirrors and prompt/answer dumps are not source evidence.
+        # Keep a clean search snippet if one exists; otherwise drop the page.
+        text = snippet if snippet and not _is_eval_scaffold("", snippet, "") else ""
     _PAGE_CACHE[url] = text
     while len(_PAGE_CACHE) > _PAGE_CACHE_MAX:
         _PAGE_CACHE.popitem(last=False)
