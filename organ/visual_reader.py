@@ -803,7 +803,6 @@ def _spatial_kv_answer(
         if cov < 0.34 and not (row_toks & set(aliases)):
             continue
         last = max(label_idxs)
-        segs = _word_segments(row)
         # Same row: words to the right of the label, grouped by column gap.
         tail_words = row[last + 1:]
         tail_segs = _word_segments(tail_words)

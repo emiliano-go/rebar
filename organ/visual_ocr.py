@@ -394,7 +394,6 @@ def _merge_passes(primary: List[OcrLine], primary_words: List[OcrWord],
     """
     have = [_norm_line(ln.text) for ln in primary]
     keep: List[OcrLine] = []
-    keep_words: List[OcrWord] = []
     for ln in extra:
         key = _norm_line(ln.text)
         if len(key) < 3 or ln.confidence < min_conf:
