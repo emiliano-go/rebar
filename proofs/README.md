@@ -88,11 +88,14 @@ for a few gates, not a proof of refinement.
 - **Tool routing.** It requires the same authorization and confirmation
   conditions as `RebarVgdOracle.decideWrite` before executing a mutation
   (`routeTool_mutation_authorized`).
-- **Evidence-bound NLI gate.** `NliGateInput` carries the document id, full text
-  and span bounds of the passage the gate inspected. `runRebarPipeline` rejects
-  an input bound to a different passage, and `rebar_pipeline_grounded` returns
-  both `IsGroundedOutput` and `NliEvidenceBound nliInput chosenEv start stop`
-  (`runRebarPipeline_abstains_on_nli_binding_mismatch`).
+- **Evidence-bound NLI gate.** `NliGateInput` carries a set of accepted
+  `EvidencePassage` records (document id, span bounds, text). `runRebarPipeline`
+  requires every accepted passage to be an archived span and the chosen
+  evidence/span to be one of them (`GateBoundTo`); mode 1 additionally requires
+  every operand's document/span to be an accepted passage (`CoversOperands`) and
+  mode 2 requires every emitted numeric token's provenance span to be an
+  accepted passage (`CoversNumeric`). `rebar_pipeline_grounded` returns
+  `IsGroundedOutput` together with `GateBoundTo` for the accepted output.
 - **Pointer-copy scope.** The `pointerCopyGen` output mode is numeric token
   sequences only (`numericTokens : List (List Nat)`). Natural-language words
   around those numbers are not represented in the Lean output and are not
@@ -109,7 +112,7 @@ for a few gates, not a proof of refinement.
 | A. Aggregation operands lack semantic relationships | Addressed for the model: `NumericOperand` carries `Quantity` (context and unit) plus span provenance, and `evalAgg` rejects incompatible operands (`evalAgg_pairwise_compatible`, `year_price_aggregation_not_grounded`). `Quantity` equality is still input data, not a proof about the world. |
 | B. Pointer-copy conservation is not connected to generated tokens | Addressed for the model: `PointerCopyGenerationWitness` plus `pointer_copy_generation_sound` connect emitted token identities to labelled, positive-probability entries, and `0 < D` makes `D * D` a valid denominator (`total_probability_one`). The deployed decoder is still not refined. |
 | C. Empty aggregation | Addressed: `evalAgg op [] = none`, so empty aggregation is neither grounded nor accepted (`empty_aggregation_not_grounded`, `runRebarPipeline_abstains_on_empty_aggregation`). |
-| D. NLI input not tied to the chosen evidence/span | Addressed for the model: `NliGateInput` records the evidence doc id, text and span; the pipeline rejects a mismatch and `rebar_pipeline_grounded` proves `NliEvidenceBound` for the accepted output. |
+| D. NLI input not tied to the chosen evidence/span, and modes 1/2 not tied to the gate | Addressed for the model: `NliGateInput` records accepted archived passages; `GateBoundTo` binds the chosen archived evidence/span, `CoversOperands` covers every aggregation operand, and `CoversNumeric` covers every emitted numeric token's provenance span. |
 | E. Pointer-copy output only tracks numeric token sequences | Explicitly scoped, not hidden: the Lean `pointerCopyGen` output and generation witness model numeric token sequences only; words around the numbers are outside the formal output and this theorem. |
 | F. Keep the stated limitations explicit | Retained: NLI soundness is a contract, `IsGroundedOutput` is not a completeness claim, pointer-copy words are not modelled, and there is no deployed-code refinement (see below). |
 
