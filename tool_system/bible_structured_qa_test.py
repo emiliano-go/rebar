@@ -397,5 +397,16 @@ class OpenDocsFirstOrderingTest(unittest.TestCase):
         self.assertGreater(ctl2.web_calls, 0)
 
 
+class NonScriptureCacheTest(unittest.TestCase):
+    def test_non_scripture_archive_never_returns_bool_index(self):
+        ctx = {"doc": b"Plain conversation archive without book/verse structure. " * 40}
+        q = "Where did Rachel move to after her recent relocation?"
+        self.assertIsNone(S.answer(q, ctx))
+        # The cached "not scripture" sentinel must stay a refusal on later
+        # calls instead of being used as an Index (repeat-query crash).
+        self.assertIsNone(S.answer(q, ctx))
+        self.assertIs(ctx.get("_structured_qa_index"), False)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

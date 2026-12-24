@@ -959,7 +959,10 @@ def _get_index(ctx: Dict[str, Any]) -> Optional[Index]:
     if doc is None:
         return None
     if cached is not None:
-        return cached
+        # False is the "not a scripture archive" sentinel written below;
+        # returning it let callers treat it as an index and raise on
+        # ``idx.verses`` / ``idx.books``.  Only a real Index is usable.
+        return cached or None
     try:
         whole = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
     except Exception:
@@ -1010,7 +1013,7 @@ def _naturalize_result(q: str, r: Optional[Tuple[str, str, Any]],
 
 def answer(q: str, ctx: Dict[str, Any]) -> Optional[Tuple[str, str, Any]]:
     idx = _get_index(ctx)
-    if idx is None:
+    if not idx:
         return None
     reason = open_reason(q)
     if reason:
