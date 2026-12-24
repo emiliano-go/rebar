@@ -44,22 +44,41 @@ def declarative(question: str) -> str:
     rest = toks[1:]
     if not rest:
         return q
-    # subject: optional determiner + head (1 word, or 2 if both look like a
-    # proper name like "Mount Everest" / "United States")
+    # Subject: an optional determiner followed by a noun phrase.  A proper
+    # name can be several capitalized words ("Mount Everest", "United
+    # States"), and can include a lowercase preposition joining a further
+    # capitalized modifier ("the Great Wall of China", "the United States
+    # of America", "the Statue of Liberty").  The subject ends where the
+    # first ordinary lowercase content word (the predicate) begins, or at an
+    # auxiliary verb.
     i = 0
     while i < len(rest) and rest[i].lower() in ("the", "a", "an"):
         i += 1
     j = i
     if j < len(rest):
-        j += 1
-        if (j < len(rest) and rest[j - 1][:1].isupper()
-                and rest[j][:1].isupper()
-                and rest[j].lower() not in ("the", "a", "an", "is", "are",
-                                            "was", "were", "can", "does",
-                                            "do", "did", "has", "have",
-                                            "in", "of", "on", "at", "to",
-                                            "for", "and", "or")):
-            j += 1
+        j += 1  # the head word
+        # keep capitalized proper-name words and "of <Capitalized...>"
+        # modifiers while the next token is capitalised or is a joining
+        # preposition immediately followed by a capitalised word
+        while j < len(rest):
+            tok = rest[j]
+            tl = tok.lower()
+            if tl in _aux_words():
+                break
+            prev = rest[j - 1]
+            if tok[:1].isupper() and prev.lower() in ("of", "for", "in"):
+                # "of China", "for Freedom": part of the subject phrase
+                j += 1
+                continue
+            if tok[:1].isupper() and (j == i + 1
+                                      or rest[j - 1][:1].isupper()
+                                      or rest[j - 1].lower() in ("of", "the")):
+                j += 1
+                continue
+            if tl == "of" and j + 1 < len(rest) and rest[j + 1][:1].isupper():
+                j += 1  # consume "of", loop keeps the capitalised word
+                continue
+            break
     subject = " ".join(rest[i:j])
     pred = rest[j:]
     if not subject or not pred:

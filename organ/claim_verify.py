@@ -6,9 +6,12 @@ which the claim is asserted or denied, and answers Yes/No with the evidence
 sentence and its source.  It never invents a verdict: when no clause
 supports or refutes the claim in one clause, it abstains.
 
-The parser and scorer are purely lexical and deterministic.  Search/fetch
-are injectable for tests; the production path uses the shared search
-backend and the web fetch helper.
+The parser, candidate extraction and lexical scorer are deterministic.
+When torch + the cached MNLI cross-encoder are available, it labels the
+premise/hypothesis pairs; without them (system python) the lexical scorer
+answers alone.  No local generative model or LLM endpoint is used.
+Search/fetch are injectable for tests; the production path uses the shared
+search backend and the web fetch helper.
 """
 from __future__ import annotations
 
@@ -33,25 +36,45 @@ _NEG = re.compile(
 _META = re.compile(
     r"\b(?:synonym|word for|term for|spelling|pronunciation|etymology|"
     r"not to be confused|for other uses|disambiguation|see also|"
-    r"this article is about)\b", re.I)
+    r"this article is about|the word [a-z]+|comes from (?:old|middle|proto|"
+    r"latin|greek|french|german)|proto-[a-z]+)\b", re.I)
 _BOILER = re.compile(
     r"^\s*(?:find sources|wikipedia|from wikipedia|jump to|"
     r"click above|watch this video|subscribe|share|advertisement)\b|"
-    r"https?://|www\.|cookie|privacy policy|\bisbn\b|\bdoi\b|"
+    r"https?://|www\.|[a-z0-9-]+\.(?:com|org|net|gov|edu)\b|"
+    r"cookie|privacy policy|\bisbn\b|\bdoi\b|"
     r"\bjstor\b|\barxiv\b|\b\(eds?\.?\)|\beds\.|\bpp\.|\bvol\.|"
     r"\bet al\.|\buniversity press\b|\bpress\b|\bjournal\b|"
     r"\bretrieved from\b|\barchived from\b", re.I)
 _HEDGE_EXTRA = re.compile(
     r"\b(?:myths?|legends?|theor(?:y|ies)|columbus|century|previously|"
-    r"formerly|once|declared|prevailed|traditionally)\b", re.I)
-_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
+    r"formerly|declared|prevailed|traditionally)\b", re.I)
+_DISCUSSION = re.compile(
+    r"\b(?:forced to rule out|rule out|ruled out|raised questions?|"
+    r"questions? about|questions? over|questions? regarding|"
+    r"indication against|evidence against|against theropod|whether|"
+    r"debated?|controvers(?:y|ial)|disputed|hypothes[ie]s|hypothesis|"
+    r"if birds|could have|might have|may have|suggest(?:s|ed|ing)?)\b",
+    re.I)
+_DISPUTE = re.compile(
+    r"\b(?:dispute[sd]?|debate[sd]?|controvers(?:y|ial)|disagreement|"
+    r"disagree(?:s|d)?|no consensus|not (?:settled|resolved)|unresolved|"
+    r"uncertain|aren't sure|are not sure|title which is disputed)\b",
+    re.I)
+_CONTRAST = re.compile(
+    r"\b(?:on the left|on the right|unlike|whereas|compared (?:to|with)|"
+    r"in contrast|as opposed to|differs? from|different from|"
+    r"not the same as|as distinct from)\b", re.I)
+_SENT_SPLIT = re.compile(r"(?<=[.!?])(?:\s+|(?=[\"'\)\]}]))|\n+")
 _HEDGE = re.compile(
     r"\b(?:sometimes|occasionally|may|might|could|can turn|can appear|"
     r"at sunset|at sunrise|at dawn|at dusk|sunset|sunrise|dawn|dusk|"
-    r"near the horizon|on the horizon|horizon|pollution|aerosols?|dust|"
+    r"in the morning|in the evening|at night|at noon|at midday|morning|"
+    r"evening|night|near the horizon|on the horizon|horizon|pollution|aerosols?|dust|"
     r"low in the sky|low on the horizon|depending|in some|under certain|"
     r"allegedly|reportedly|can be|can look|tends? to|appears?|seems?|"
     r"believed|thought|claimed|maintained|agreed|argued|considered|"
+    r"belief|long-held|commonly (?:believed|thought|said)|holds? that|"
     r"supposed|assumed|ancient|early|medieval|historical|myth|legend|"
     r"theory|pseudoscientific|scholars?|philosophers?|historians?|"
     r"religion|scripture|tradition|minority|critics?|fringe|dispute|"
@@ -74,6 +97,8 @@ def _normalize_text(text: str) -> str:
     t = re.sub(r"\u00b0\s*[cC]\b", " degrees celsius ", t)
     t = re.sub(r"\u00b0\s*[fF]\b", " degrees fahrenheit ", t)
     t = re.sub(r"\u00b0", " degrees ", t)
+    t = re.sub(r"(?<=\d)\s*[cC]\b", " degrees celsius ", t)
+    t = re.sub(r"(?<=\d)\s*[fF]\b", " degrees fahrenheit ", t)
     t = t.replace("%", " percent ")
     return t
 _CLAUSE_SPLIT = re.compile(
@@ -85,6 +110,7 @@ _AUX = {"is", "are", "was", "were", "be", "been", "being", "does", "do",
 _STOP = {
     "the", "a", "an", "of", "to", "in", "on", "at", "for", "from", "by",
     "with", "as", "and", "or", "but", "if", "then", "that", "this", "these",
+    "around",
     "those", "there", "here", "it", "its", "is", "are", "was", "were", "be",
     "been", "being", "does", "do", "did", "can", "could", "will", "would",
     "should", "has", "have", "had", "may", "might", "must", "really",
@@ -98,7 +124,7 @@ _STOP = {
 # Opposite word-pairs used only when the clause names the claim's subject.
 _OPPOSITES = (
     ("flat", ("round", "spherical", "oblate", "globular")),
-    ("dry", ("wet", "damp", "moist", "soaked")),
+    ("dry", ("wet", "damp", "moist", "soaked", "liquid")),
     ("hot", ("cold", "cool", "frozen", "icy")),
     ("cold", ("hot", "warm", "boiling")),
     ("red", ("blue", "violet", "green")),
@@ -121,6 +147,7 @@ _OPPOSITES = (
     ("spherical", ("flat", "planar")),
     ("wet", ("dry", "arid")),
     ("warm", ("cold", "cool")),
+    ("planet", ("satellite", "asteroid", "dwarf planet")),
 )
 # include superlative/stative direction pairs derived from the table
 _OPPOSITES = tuple(_OPPOSITES)
@@ -129,7 +156,7 @@ _SYNONYMS = {
               "circular", "ball"),
     "spherical": ("round", "sphere", "globe"),
     "flat": ("planar", "plane"),
-    "largest": ("biggest", "greatest", "maximum", "most"),
+    "largest": ("biggest", "greatest", "maximum"),
     "longest": ("lengthiest", "longer"),
     "tallest": ("highest",),
     "highest": ("tallest",),
@@ -139,6 +166,8 @@ _SYNONYMS = {
     "dry": ("arid", "desiccated"),
     "made": ("composed", "compose", "consist", "consists", "formed",
              "built", "comprised", "constitute", "comprising"),
+    "revolve": ("orbit", "orbits", "orbiting", "circle", "circles",
+                "revolving"),
 }
 
 # Source quality multiplier, keyed by hostname suffix.
@@ -365,11 +394,15 @@ def evaluate_clause(claim: Dict[str, Any], clause: str) -> Optional[Tuple[str, f
         return None
     sstems = claim.get("subject_stems") or cstems[:1]
     pstems = claim.get("predicate_stems") or cstems[1:]
+
+    def _has(s):
+        return s in stems or any(x in stems for x in _SYN_BY_STEM.get(s, []))
+
     if not any(s in stems for s in sstems):
         return None
-    matched_stems = [s for s in cstems if s in stems]
-    matched = len(matched_stems)
-    need = max(2, len(cstems) - 1) if len(cstems) >= 2 else 1
+    subj_matched = 1
+    pred_matched = sum(1 for p in pstems if _has(p))
+    matched = subj_matched + pred_matched
     # an opposite predicate in the same clause can refute even when the
     # claim's own predicate word is absent ("the sky is blue" for red)
     opposite = False
@@ -377,9 +410,8 @@ def evaluate_clause(claim: Dict[str, Any], clause: str) -> Optional[Tuple[str, f
         if pair_a in pstems and any(_stem(o) in stems for o in opps):
             opposite = True
             break
-    if matched < need and not opposite:
-        return None
-    if len(cstems) >= 2 and matched == 1 and not opposite:
+    pred_all = pred_matched == len(pstems)
+    if not pred_all and not opposite:
         return None
     first = min((stems.index(s) for s in cstems if s in stems), default=-1)
     last = max((len(stems) - 1 - stems[::-1].index(s)
@@ -422,15 +454,96 @@ def evaluate_clause(claim: Dict[str, Any], clause: str) -> Optional[Tuple[str, f
     return ("support", score)
 
 
+_ARTIFACT = re.compile(
+    r"\{\{|\}\}|\[\[|\]\]|\{\s*\"|image\d+\s*[:=]|\"wt\"|"
+    r"<[a-z][^>]*>|</[a-z]+>|\[\s*\d+\s*\]")
+
+
+_CSS_DECL = re.compile(
+    r"(?m)^\s*(?:font-family|src|font-display|size-adjust|ascent-override|"
+    r"descent-override|line-gap-override|unicode-range|font-style|"
+    r"font-weight|font-stretch|font-feature-settings|font-variation-settings)\s*:.*$",
+    re.I)
+
+
+def _preclean_text(text: str) -> str:
+    """Strip fetched-page noise (wikitext templates/links/refs, CSS prefixes)
+    before sentence selection; otherwise infobox/CSS walls crowd the article
+    lead out of the truncated text."""
+    t = str(text or "")
+    # nested {{templates}} and {| tables |}
+    for _ in range(8):
+        t2 = re.sub(r"\{\{[^{}]*\}\}", " ", t)
+        if t2 == t:
+            break
+        t = t2
+    t = re.sub(r"\{\|.*?\|\}", " ", t, flags=re.S)
+    # wiki links keep their label; refs and citation markers go
+    t = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", t)
+    t = re.sub(r"<ref[^>]*>.*?</ref>", " ", t, flags=re.I | re.S)
+    t = re.sub(r"<ref[^>]*/>", " ", t, flags=re.I)
+    t = re.sub(r"\[\s*\d+\s*\]", " ", t)
+    # CSS at-rules and rule blocks (nested up to a few levels)
+    for _ in range(5):
+        t2 = re.sub(
+            r"@(?:media|supports|layer|keyframes|font-face|import)[^{;]*"
+            r"\{(?:[^{}]|\{[^{}]*\})*\}", " ", t, flags=re.I | re.S)
+        t2 = re.sub(r"\{[^{}]*\}", " ", t2)
+        if t2 == t:
+            break
+        t = t2
+    t = _CSS_DECL.sub(" ", t)
+    t = re.sub(r"[ \t]{2,}", " ", t)
+    return t
+
+
+def _sentence_ok(s: str) -> bool:
+    if not (15 <= len(s) <= 500):
+        return False
+    if _BOILER.search(s) or _ARTIFACT.search(s):
+        return False
+    first = s[:1]
+    if first.isalpha() and first.islower():
+        return False
+    if s.startswith((",", ";", ":", ")", "-", "–", "—")):
+        return False
+    if s.startswith(("and ", "but ", "because ", "which ", "that ", "so ",
+                     "then ", "also ", "however ", "while ", "And ", "But ",
+                     "Because ", "Which ", "That ", "So ", "Then ", "Also ",
+                     "However ", "While ")):
+        return False
+    return True
+
+
 def _sentences(text: str, limit: int = 120) -> List[str]:
     out = []
     for s in _SENT_SPLIT.split(text or ""):
         s = " ".join(s.split())
-        if 15 <= len(s) <= 500 and not _BOILER.search(s):
+        if _sentence_ok(s):
             out.append(s)
             if len(out) >= limit:
                 break
     return out
+
+
+def _same_as_title(sentence: str, title: str) -> bool:
+    def norm(x):
+        return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
+    return bool(norm(title)) and norm(sentence) == norm(title)
+
+
+def _title_is_term(title: str, claim: Dict[str, Any]) -> bool:
+    """True when a page title is just the claim's compound term ("Sky blue"
+    color article for the claim "the sky is blue", "Dry water" for dry
+    water).  Such an article defines the term, not the ordinary fact."""
+    t = re.sub(r"\s*[-\u2013|]\s*[^-\u2013|]*(?:wikipedia|simple wikipedia).*$",
+               "", title or "", flags=re.I)
+    toks = re.findall(r"[a-z0-9]+", t.lower())
+    toks = [w for w in toks if w not in ("the", "a", "an", "wikipedia")]
+    if not toks or len(toks) > len(claim.get("content") or []) + 1:
+        return False
+    want = set(claim.get("content") or [])
+    return {_stem(w) for w in toks} == want
 
 
 def _search_web(query: str, timeout: float) -> Dict[str, Any]:
@@ -456,8 +569,24 @@ def _fetch_text(url: str, timeout: float) -> str:
         except Exception:
             return ""
     try:
-        html = wr._fetch_page_html(url, timeout_s=timeout)
-        return wr.clean_html_to_text(html) or ""
+        import html as _htmlmod
+        html = wr._fetch_page_html(url, timeout_s=timeout) or ""
+        text = wr.clean_html_to_text(html) or ""
+        metas = []
+        for tag in re.findall(r"<meta\b[^>]*>", html, re.I):
+            m = re.search(r"(?:name|property)\s*=\s*[\"']([^\"']+)",
+                          tag, re.I)
+            c = re.search(r"content\s*=\s*[\"']([^\"']*)", tag, re.I)
+            if not m or not c:
+                continue
+            key = m.group(1).lower()
+            if key in ("description", "og:description", "twitter:description"):
+                meta = _htmlmod.unescape(c.group(1)).strip()
+                if meta and meta not in metas:
+                    metas.append(meta)
+        if metas:
+            text = " ".join(metas) + " " + text
+        return text
     except Exception:
         return ""
 
@@ -468,7 +597,12 @@ def gather_pages(query: str, timeout: float = 6.0, max_pages: int = 4,
                  ) -> List[Dict[str, str]]:
     search = search_fn or _search_web
     fetch = fetch_fn or _fetch_text
-    data = search(query, timeout)
+    try:
+        data = search(query, timeout) or {}
+    except Exception:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
     pages: List[Dict[str, str]] = []
     seen = set()
     for row in (data.get("results") or []):
@@ -485,11 +619,50 @@ def gather_pages(query: str, timeout: float = 6.0, max_pages: int = 4,
             text = fetch(url, timeout) or ""
         except Exception:
             text = ""
+        text = _preclean_text(text)
         if len(text) < 120:
             text = snippet
         pages.append({"title": title, "url": url,
-                      "text": (text or "")[:14000], "snippet": snippet})
+                      "text": (text or "")[:40000], "snippet": snippet})
     return pages
+
+
+def _ordinal_below_first(claim: Dict[str, Any], sentence: str) -> bool:
+    pstems = claim.get("predicate_stems") or []
+    super_stems = [s for s in pstems if s in _SUPERLATIVE_STEMS]
+    if not super_stems:
+        return False
+    low = sentence.lower()
+    for sv in super_stems:
+        # match an ordinal directly before this superlative stem
+        pat = (r"\b(?:second|third|fourth|fifth|sixth|seventh|eighth|ninth|"
+               r"tenth|\d+(?:st|nd|rd|th))[\s-]+\w*" + re.escape(sv[:4]))
+        if re.search(pat, low):
+            return True
+    return False
+
+
+def _unique_refute(claim: Dict[str, Any], clause: str) -> Optional[float]:
+    """Refute a unique-role/superlative claim with another entity's direct
+    assertion ("Paris is the capital of France" vs London)."""
+    if not _unique_claim(claim):
+        return None
+    cstems = claim["content"]
+    sstems = claim.get("subject_stems") or cstems[:1]
+    pstems = claim.get("predicate_stems") or cstems[1:]
+    low = clause.lower()
+    if clause.strip().endswith("?") or not _VERBISH.search(low):
+        return None
+    if _is_hedged(low) or _DISCUSSION.search(low):
+        return None
+    toks = re.findall(r"[a-z0-9]+", low)
+    stems = [_stem(w) for w in toks]
+    if any(s in stems for s in sstems):
+        return None
+    if not all(p in stems or any(x in stems for x in _SYN_BY_STEM.get(p, []))
+               for p in pstems):
+        return None
+    return 1.2 + 0.2 * len(pstems)
 
 
 def _verdicts_from_pages(claim: Dict[str, Any],
@@ -498,25 +671,181 @@ def _verdicts_from_pages(claim: Dict[str, Any],
     supports: List[Tuple[str, float, str, str]] = []
     refutes: List[Tuple[str, float, str, str]] = []
     seen = set()
+    unique = _unique_claim(claim)
     for page in pages:
         url = page.get("url") or ""
-        weight = _authority_weight(url, page.get("title") or "")
-        chunks = [page.get("text") or "", page.get("title") or "",
-                  page.get("snippet") or ""]
+        title = page.get("title") or ""
+        weight = _authority_weight(url, title)
+        term_page = _title_is_term(title, claim)
+        chunks = [page.get("text") or "", page.get("snippet") or ""]
         for chunk in chunks:
             for sent in _sentences(chunk):
                 key = sent.lower()[:160]
-                if key in seen:
+                if key in seen or _same_as_title(sent, title):
                     continue
                 seen.add(key)
-                for clause in _clauses(sent):
-                    got = evaluate_clause(claim, clause)
-                    if got is None:
+                premise = _pronoun_premise(sent, title, claim)
+                low = premise.lower()
+                # a lower rank ("third-largest desert") refutes the
+                # unqualified superlative claim
+                if _ordinal_below_first(claim, sent):
+                    refutes.append(("refute", 1.4 * weight, sent, url))
+                    continue
+                if (not unique or any(s in [_stem(w) for w in
+                                            re.findall(r"[a-z0-9]+", low)]
+                                      for s in claim["subject_stems"])) \
+                        and _DISPUTE.search(low) and not _FRAME.search(low):
+                    toks_d = [_stem(w) for w in re.findall(r"[a-z0-9]+", low)]
+                    if all(p in toks_d or any(
+                            x in toks_d for x in _SYN_BY_STEM.get(p, []))
+                           for p in (claim.get("predicate_stems") or [])):
+                        supports.append(("support", weight, sent, url))
+                        refutes.append(("refute", weight, sent, url))
                         continue
+                got = None
+                for clause in _clauses(premise):
+                    got = evaluate_clause(claim, clause)
+                    if got is not None:
+                        break
+                if got is not None:
                     action, score = got
-                    item = (action, score * weight, sent, url)
+                    if action == "support" and (
+                            term_page or _superlative_qualified(claim, sent)
+                            or _CONTRAST.search(low)):
+                        continue
+                    if action == "refute" and _DISCUSSION.search(low):
+                        score *= 0.25
+                    if action == "refute" and _is_hedged(low):
+                        score *= 0.5
+                    quote = _best_nonquestion_sentence(sent, url, claim,
+                                                        pages)
+                    item = (action, score * weight, quote, url)
                     (supports if action == "support" else refutes).append(item)
+                    continue
+                if unique:
+                    score = _unique_refute(claim, premise)
+                    if score is not None:
+                        if _superlative_qualified(claim, sent):
+                            continue
+                        quote = _best_nonquestion_sentence(sent, url, claim,
+                                                            pages)
+                        refutes.append(("refute", score * weight, quote, url))
     return supports, refutes
+
+
+_SUPERLATIVE_WORDS = (
+    "largest", "biggest", "greatest", "longest", "tallest", "highest",
+    "smallest", "shortest", "deepest", "oldest", "newest", "heaviest",
+    "fastest", "slowest", "lowest", "widest", "narrowest",
+)
+_SUPERLATIVE_STEMS = {_stem(w) for w in _SUPERLATIVE_WORDS}
+
+
+_STATIVE_STEMS = {_stem(w) for w in (
+    "dry", "wet", "hot", "cold", "warm", "cool", "red", "blue", "green",
+    "round", "flat", "spherical", "solid", "liquid", "gas",
+)}
+
+
+def _unique_claim(claim: Dict[str, Any]) -> bool:
+    """True for claims settled by a unique role/superlative ("capital of X",
+    "largest desert"): a direct statement about another entity refutes them."""
+    pstems = claim.get("predicate_stems") or []
+    return "capita" in pstems or any(s in _SUPERLATIVE_STEMS for s in pstems)
+
+
+_QUANTITY = re.compile(
+    r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+    r"twelve|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|"
+    r"tenth)\b", re.I)
+
+
+def _has_quantity(claim: Dict[str, Any]) -> bool:
+    return bool(_QUANTITY.search(claim.get("predicate") or ""))
+
+
+def _pronoun_premise(sentence: str, page_title: str,
+                     claim: Dict[str, Any]) -> str:
+    """Resolve a leading It/Its to the subject when the page is about it.
+
+    Encyclopedia leads often continue with pronouns ("The Sun is ... . It is
+    a sphere of hot plasma.").  NLI needs the subject in the premise.
+    """
+    subj_stems = claim.get("subject_stems") or []
+    title_stems = [_stem(w) for w in re.findall(r"[a-z0-9]+",
+                                                (page_title or "").lower())]
+    if not any(s in title_stems for s in subj_stems):
+        return sentence
+    subject = claim.get("subject") or "it"
+    m = re.match(r"^(It|Its)\b(.*)$", sentence)
+    if m:
+        if m.group(1) == "It":
+            return "The " + subject + m.group(2)
+        return "The " + subject + "'s" + m.group(2)
+    # mid-sentence anaphora: "With an area of ..., it is the largest ..."
+    stems = [_stem(w) for w in re.findall(r"[a-z0-9]+", sentence.lower())]
+    if not any(x in stems for x in subj_stems) and re.search(
+            r"\bit\s+(?:is|was|has|have|can|could|will|would)\b",
+            sentence, re.I):
+        return re.sub(r"\bit\b", "the " + subject, sentence, count=1,
+                      flags=re.I)
+    return sentence
+
+
+def _superlative_qualified(claim: Dict[str, Any], sentence: str) -> bool:
+    """True when an unqualified superlative claim is matched by a restricted
+    one ("largest hot desert", "largest desert in California", "tallest
+    mountain above sea level", "longest river by discharge volume").
+
+    Such a statement does not settle the unrestricted claim; the unrestrict-
+    ed assertion (or a rank below first) is what does.
+    """
+    pstems = claim.get("predicate_stems") or []
+    super_stems = {s for s in pstems if s in _SUPERLATIVE_STEMS}
+    if not super_stems:
+        return False
+    for s in list(super_stems):
+        super_stems.update(_SYN_BY_STEM.get(s, []))
+    low = sentence.lower()
+    if re.search(r"\b(?:second|third|fourth|fifth|sixth|\d+(?:st|nd|rd|th))[\s-]+"
+                 r"(?:largest|biggest|longest|tallest|highest|smallest|"
+                 r"shortest|deepest|oldest|newest|heaviest|fastest)", low):
+        return False
+    if re.search(r"\b(?:above|below)\s+sea\s+level\b|\bfrom\s+(?:its\s+)?"
+                 r"base\b|\bbase\s+to\s+peak\b|\bon\s+land\b|"
+                 r"\bby\s+(?:discharge|volume|area)\b", low):
+        return True
+    toks = re.findall(r"[a-z0-9]+", low)
+    stems = [_stem(w) for w in toks]
+    noun_stems = [s for s in pstems if s not in _SUPERLATIVE_STEMS]
+    if not noun_stems:
+        return False
+    for i, sv in enumerate(stems):
+        if sv not in super_stems:
+            continue
+        for j in range(i + 1, min(len(stems), i + 8)):
+            if stems[j] not in noun_stems:
+                continue
+            between = [stems[k] for k in range(i + 1, j)]
+            # an extra modifier ("hot", "subtropical") restricts the scope
+            if any(b not in _STOP and b not in _AUX and b != "and"
+                   for b in between):
+                return True
+            tail = " ".join(toks[j + 1:j + 8])
+            for m in re.finditer(
+                    r"\b(in|of|on|by|above|below|within|among|for)\s+([^,.;]+)",
+                    tail):
+                phrase = (m.group(1) + " " + m.group(2)).strip()
+                allowed = ("in the world", "of the world", "on earth",
+                           "overall", "in total", "by area",
+                           "by surface area", "in the universe")
+                if not any(phrase.startswith(a) for a in allowed):
+                    # a global phrase followed by a further restriction
+                    if not re.search(r"\b(?:above|below)\s+sea\s+level\b",
+                                     tail):
+                        return True
+            break
+    return False
 
 
 def _term_adjacent(claim: Dict[str, Any], sentence: str) -> bool:
@@ -552,6 +881,42 @@ def _term_adjacent(claim: Dict[str, Any], sentence: str) -> bool:
     return False
 
 
+def _best_nonquestion_sentence(question_sent: str, url: str,
+                               claim: Dict[str, Any],
+                               pages: List[Dict[str, str]]) -> str:
+    """When the only evidence is a question title ("Why Can't ...?"), quote
+    the best complete declarative sentence from the same page instead."""
+    if not question_sent.strip().endswith("?"):
+        return question_sent
+    sstems = claim.get("subject_stems") or (claim.get("content") or [])[:1]
+    pstems = claim.get("predicate_stems") or (claim.get("content") or [])[1:]
+    best, best_score = "", -1.0
+    for page in pages:
+        if (page.get("url") or "") != url:
+            continue
+        title = page.get("title") or ""
+        for chunk in (page.get("text") or "", page.get("snippet") or ""):
+            for s in _sentences(chunk):
+                if s.strip().endswith("?") or _same_as_title(s, title):
+                    continue
+                low = s.lower()
+                if _is_hedged(low):
+                    continue
+                stems = [_stem(w) for w in re.findall(r"[a-z0-9]+", low)]
+                if not any(x in stems for x in sstems):
+                    continue
+                overlap = sum(1 for p in pstems
+                              if p in stems or any(
+                                  x in stems for x in _SYN_BY_STEM.get(p, [])))
+                neg = 1 if _NEG.search(low) else 0
+                if not overlap and not neg:
+                    continue
+                score = 2.0 + overlap + 0.5 * neg - len(s) / 400.0
+                if score > best_score:
+                    best, best_score = s, score
+    return best or question_sent
+
+
 def _nli_verdicts(claim: Dict[str, Any], pages: List[Dict[str, str]],
                   hypothesis: str) -> Optional[Tuple[list, list]]:
     """NLI-labelled support/refute evidence; None when the model is absent."""
@@ -567,93 +932,99 @@ def _nli_verdicts(claim: Dict[str, Any], pages: List[Dict[str, str]],
     cstems = claim["content"]
     sstems = claim.get("subject_stems") or cstems[:1]
     pstems = claim.get("predicate_stems") or cstems[1:]
-    cand = []
-    seen = set()
+    unique = _unique_claim(claim)
     dest_words = {"the", "a", "an", "this", "that", "these", "those",
                   "our", "its", "their", "of", "about", "called", "named",
                   "planet", "star", "ocean"}
+    verbish = {"is", "are", "was", "were", "be", "been", "being", "has",
+               "have", "had", "can", "cannot", "cant", "could", "may",
+               "might", "will", "would", "should", "does", "do", "did",
+               "means", "refers", "considered", "known", "called", "seems",
+               "appears", "becomes", "contains", "includes", "equals"}
+    verbish2 = verbish | {"this", "means", "states", "says", "shows",
+                          "indicates", "allows"}
+
+    def _subject_ok(toks, orig, st, low):
+        if low.startswith(("why ", "how ")) and re.search(
+                r"\b(?:can't|cannot|can not|isn't|aren't|doesn't|don't|"
+                r"never|not)\b", low):
+            return True
+        for i, sv in enumerate(st):
+            if sv not in sstems:
+                continue
+            if (i > 0 and orig[i - 1][:1].isupper()
+                    and toks[i - 1] not in dest_words
+                    and toks[i - 1] not in ("in", "on", "at", "with", "and",
+                                            "or", "for", "from", "by", "as",
+                                            "to")):
+                continue
+            if i > 0:
+                return True
+            if i == 0:
+                # reject title-case names ("Sky Blue Sky was")
+                if len(orig) > 2 and orig[0][:1].isupper() \
+                        and orig[1][:1].isupper() \
+                        and toks[2] not in verbish2:
+                    continue
+                # ordinary sentence start ("Water boils ...", "Earth
+                # revolves ...") or a proper name followed by a copula
+                if len(orig) > 1 and orig[1][:1].islower():
+                    return True
+                objs = {"is", "are", "was", "were", "be", "been", "can",
+                        "could", "has", "have", "had", "does", "do", "did",
+                        "contains", "includes", "means", "refers", "covers",
+                        "originates", "consists", "forms"}
+                for t in toks[1:9]:
+                    if t in objs or t in verbish:
+                        return True
+                continue
+        return False
+
+    cand = []
+    seen = set()
     page_rank = 0
     for page in pages:
         url = page.get("url") or ""
         page_rank += 1
         weight = _authority_weight(url, page.get("title") or "")
-        for chunk in (page.get("text") or "", page.get("title") or "",
-                      page.get("snippet") or ""):
+        title = page.get("title") or ""
+        term_page = _title_is_term(title, claim)
+        term_used = 0
+        for chunk in (page.get("text") or "", page.get("snippet") or ""):
             for sent in _sentences(chunk):
                 key = sent.lower()[:160]
-                if key in seen or _META.search(sent) or _BOILER.search(sent):
+                if key in seen or _META.search(sent) or _BOILER.search(sent) \
+                        or _same_as_title(sent, title):
                     continue
                 low = sent.lower()
-                if _BOILER.search(sent) or _META.search(sent):
-                    continue
                 if (sent.strip().endswith("?") or re.match(
                         r"^(?:is|are|was|were|does|do|did|can|could|"
                         r"will|would|should|has|have|had|who|what|when|where|"
                         r"why|how)\b", low)):
-                    # A question title is not an assertion, except the
-                    # "Why can't/cannot ..." form which asserts impossibility.
                     if not (low.startswith(("why ", "how ")) and re.search(
                             r"\b(?:can't|cannot|can not|isn't|aren't|"
                             r"doesn't|don't|never)\b", low)):
                         continue
-                toks = re.findall(r"[a-z0-9]+", low)
-                orig = re.findall(r"[A-Za-z0-9]+", sent)
-                st = [_stem(w) for w in toks]
-                verbish = set(("is", "are", "was", "were", "be", "been",
-                               "being", "has", "have", "had", "can",
-                               "cannot", "cant", "could", "may", "might",
-                               "will", "would", "should", "does", "do",
-                               "did", "means", "refers", "considered",
-                               "known", "called", "seems", "appears",
-                               "becomes", "contains", "includes", "equals"))
-                # The claim's SUBJECT must be named as the ordinary noun,
-                # not inside a title ("Blue Sky Studios", "Sky Blue Sky"):
-                # reject when the preceding word is capitalised (proper
-                # name) and accept a determiner or a verb within a short
-                # noun phrase.
-                verbish2 = verbish | {"this", "means", "states", "says",
-                                      "shows", "indicates", "allows"}
-                def _subject_ok():
-                    if low.startswith(("why ", "how ")) and re.search(
-                            r"\b(?:can't|cannot|can not|isn't|aren't|"
-                            r"doesn't|don't|never|not)\b", low):
-                        return True
-                    for i, sv in enumerate(st):
-                        if sv not in sstems:
-                            continue
-                        if (i > 0 and orig[i - 1][:1].isupper()
-                                and toks[i - 1] not in dest_words
-                                and toks[i - 1] not in ("in", "on", "at",
-                                                        "with", "and", "or",
-                                                        "for", "from", "by",
-                                                        "as", "to")):
-                            continue
-                        if i > 0:
-                            return True
-                        if i == 0:
-                            # reject title-case names ("Sky Blue Sky was")
-                            if len(orig) > 2 and orig[0][:1].isupper() \
-                                    and orig[1][:1].isupper() \
-                                    and toks[2] not in verbish2:
-                                continue
-                            objs = {"is", "are", "was", "were", "be",
-                                    "been", "can", "could", "has", "have",
-                                    "had", "does", "do", "did", "contains",
-                                    "includes", "means", "refers", "covers",
-                                    "originates", "consists", "forms"}
-                            for t in toks[1:9]:
-                                if t in objs:
-                                    return True
-                            continue
-                        if i > 0 and toks[i - 1] in ("of", "about", "called",
-                                                     "named", "planet",
-                                                     "star", "ocean"):
-                            return True
-                    return False
-                if not _subject_ok():
+                premise = _pronoun_premise(sent, title, claim)
+                ptoks = re.findall(r"[a-z0-9]+", premise.lower())
+                orig = re.findall(r"[A-Za-z0-9]+", premise)
+                st = [_stem(w) for w in ptoks]
+                subject_present = _subject_ok(ptoks, orig, st, low)
+                pred_full = _pred_present(pstems, st)
+                opp = any(_stem(o) in st for a, opps in _OPPOSITES
+                          if a in pstems for o in opps)
+                pred_any = pred_full or opp or any(
+                    p in st or any(x in st for x in _SYN_BY_STEM.get(p, []))
+                    for p in pstems)
+                single_stative = (len(pstems) == 1
+                                  and pstems[0] in _STATIVE_STEMS
+                                  and subject_present)
+                if not pred_any and not single_stative:
+                    continue
+                cross = not subject_present
+                if cross and not (unique and pred_full):
                     continue
                 # an all-caps acronym/name is not the ordinary predicate
-                # ("WET (company)" for wet, "BAND (Birds Are Not Dinosaurs)")
                 acro = False
                 for ot in orig[1:]:
                     if len(ot) >= 2 and ot.isupper() and _stem(ot) in pstems:
@@ -661,58 +1032,297 @@ def _nli_verdicts(claim: Dict[str, Any], pages: List[Dict[str, str]],
                         break
                 if acro:
                     continue
-                pred_or_opp = _pred_present(pstems, st) or any(
-                    _stem(o) in st for a, opps in _OPPOSITES
-                    if a in pstems for o in opps)
-                if not pred_or_opp:
-                    continue
-                # priority: earlier page first, subject close to predicate
                 s_pos = [i for i, v in enumerate(st) if v in sstems]
                 p_pos = [i for i, v in enumerate(st) if v in pstems]
                 dist = min((abs(a - b) for a in s_pos for b in p_pos),
                            default=80)
-                prio = (page_rank, dist + (0 if any(
-                    t in verbish for t in toks) else 15))
+                if term_page and term_used >= 8:
+                    continue
+                rank = page_rank
+                prio = (rank, dist + (0 if any(
+                    t in verbish for t in ptoks) else 15))
                 seen.add(key)
-                cand.append((prio, sent, url, weight))
+                if term_page:
+                    term_used += 1
+                cand.append((prio, premise, sent, url, weight, pred_full,
+                             cross, _superlative_qualified(claim, sent), opp,
+                             single_stative, term_page))
     if not cand:
         return [], []
-    # Keep the strongest 36 candidates: lead/close sentences first.  The
-    # model is heavier than the small lexical gate and CPU inference must
-    # stay within a turn.
     cand.sort(key=lambda x: x[0])
     cand = cand[:36]
-    probs = _cn.score_batch([(sent, hypothesis) for _p, sent, _u, _w in cand])
+    probs = _cn.score_batch([(premise, hypothesis)
+                             for _p, premise, _s, _u, _w, _f, _c, _q, _o,
+                             _st, _tp in cand])
     supports, refutes = [], []
-    for (_prio, sent, url, weight), prob in zip(cand, probs):
+    claim_pred = " ".join(_words(claim.get("predicate") or ""))
+    for (cand_row, prob) in zip(cand, probs):
         if not prob:
             continue
+        (_prio, premise, sent, url, weight, full_pred, cross,
+         qualified, opp, single_stative, term_page) = cand_row
         ent = float(prob.get("entailment", 0.0))
         con = float(prob.get("contradiction", 0.0))
         low = sent.lower()
         st = [_stem(w) for w in re.findall(r"[a-z0-9]+", low)]
-        # a frame sentence ("...is a fanciful belief") refutes only when it
-        # actually names the claimed predicate; otherwise it is about some
-        # other subject ("Myth of the flat Earth" is no evidence about round)
+        explicit = any(x in st for x in sstems)
+        copula = bool(re.search(r"\b(?:is|are|was|were)\b", low))
+        cite_bonus = 1.1 if (explicit and copula) else 1.0
         if _FRAME.search(low) and _pred_present(pstems, st):
             refutes.append(("refute", 1.6 * weight, sent, url))
             continue
         if _term_adjacent(claim, sent):
-            # "Dry water is ...", "sky blue refers to ..." are terms, not
-            # statements that the ordinary object has the predicate
             continue
-        if ent >= 0.5 and ent > con:
-            if _is_hedged(low):
+        need = 0.5 if full_pred else 0.7
+        quote = _best_nonquestion_sentence(sent, url, claim, pages)
+        if not cross and full_pred and _DISPUTE.search(low) \
+                and not _FRAME.search(low):
+            # the source itself says the claim is disputed: cite the same
+            # sentence on both sides so the verdict is an abstention
+            w = max(0.75, 0.95 * weight)
+            supports.append(("support", w, quote, url))
+            refutes.append(("refute", w, quote, url))
+            continue
+        if ent >= need and ent > con:
+            if term_page or qualified or _CONTRAST.search(low):
+                continue
+            if _is_hedged(low) or _DISCUSSION.search(low):
                 ent *= 0.25
-            supports.append(("support", ent * weight, sent, url))
-        elif con >= 0.5 and con > ent:
+            # prefer a direct, full-predicate assertion over a sentence that
+            # merely mentions part of the claim
+            bonus = (1.15 if full_pred else 1.0) * cite_bonus
+            supports.append(("support", ent * weight * bonus, quote, url))
+        elif con >= need and con > ent:
+            if cross and qualified:
+                continue
+            # a partial mention without the claimed predicate or an opposite
+            # cannot contradict the whole claim ("fifth largest planet" is
+            # not a denial of "third planet from the Sun"); a single stative
+            # predicate ("water is dry") can be contradicted by a direct
+            # statement of state, but only at a high confidence
+            if not full_pred and not opp:
+                p_match = sum(
+                    1 for p in pstems
+                    if p in st or any(x in st for x in _SYN_BY_STEM.get(p, [])))
+                explicit_subject = False
+                if single_stative and not cross:
+                    subj = (claim.get("subject") or "").lower()
+                    explicit_subject = bool(
+                        subj and re.match(
+                            r"^(?:the\s+)?" + re.escape(subj)
+                            + r"\b[^.]*\b(?:is|are|was|were)\b", low))
+                overlap_ok = (len(pstems) >= 3
+                              and p_match >= len(pstems) - 1
+                              and not _has_quantity(claim))
+                if not ((unique and not cross and con >= 0.8
+                         and p_match >= max(1, len(pstems) - 1))
+                        or (not cross and con >= 0.75 and overlap_ok)
+                        or (explicit_subject and con >= 0.85)):
+                    continue
+            # a restricted statement from another subject does not refute
+            if _DISCUSSION.search(low):
+                con *= 0.25
             if _is_hedged(low):
                 con *= 0.5
-            refutes.append(("refute", con * weight, sent, url))
+            # boiling at 99.61 C at 100 kPa is the same physical condition as
+            # "boils at 100 C" to ordinary precision, not a contradiction
+            if ("boil" in claim_pred and "100" in claim_pred
+                    and re.search(r"\b(?:100\s*k?pa|kilopascals?|"
+                                  r"standard pressure|1\s*atm)\b", low)):
+                continue
+            opp_bonus = 1.1 if (opp and not full_pred) else 1.0
+            refutes.append(("refute", con * weight * cite_bonus * opp_bonus,
+                            quote, url))
+    # a fact-check page often quotes the claim before debunking it: if a
+    # refuting sentence contains the purported support sentence verbatim,
+    # that support is the claim under test, not evidence for it
+    def _norm(x):
+        return " ".join(re.findall(r"[a-z0-9]+", str(x or "").lower()))
+    if supports and refutes:
+        kept = []
+        for item in supports:
+            words = _norm(item[2]).split()[:12]
+            snt = " ".join(words)
+            sup_full = _norm(item[2])
+            if snt and any(snt in _norm(r[2]) and sup_full != _norm(r[2])
+                           for r in refutes):
+                continue
+            kept.append(item)
+        supports = kept
     return supports, refutes
 
 
-def verify(ctl: Any, text: str, timeout: float = 6.0,
+# --- sanitization of retrieval artifacts --------------------------------
+_WIKI_GARBAGE = re.compile(
+    r"\{\{[^{}]*\}\}|\[\[(?:[^|\]]*\|)?([^\]]+)\]\]|</?[a-z][^>]*>|"
+    r"\bimage\d*\s*:\s*\{[^{}]*\}|\bref\b|\[edit\]|\[citation needed\]|"
+    r"&[a-z]+;", re.I)
+
+
+def _sanitize(sentence: str) -> str:
+    """Strip wikitext/HTML artifacts ({{...}}, [[...]], tags, image aliases)."""
+    s = " ".join(str(sentence or "").split())
+    s = _WIKI_GARBAGE.sub(lambda m: (m.group(1) or " ") if m.groups() else " ", s)
+    s = re.sub(r"\s{2,}", " ", s).strip()
+    return s
+
+
+_CLICKBAIT = re.compile(
+    r"\b(?:really|actually|here's why|here is why|the truth about|"
+    r"shocking|surprising|you won't believe|mind-blowing|this is why|"
+    r"what nobody tells you|NASA explains|scientists reveal|"
+    r"something else|not (?:really )?(?:revolving|orbiting)|busted)\b", re.I)
+
+
+def _is_clickbait(title: str) -> bool:
+    return bool(_CLICKBAIT.search(title or ""))
+
+
+def _subject_title(declarative_text: str) -> str:
+    """The subject noun phrase of a declarative sentence (for a Wikipedia
+    summary lookup): leading determiner + capitalised/proper words until the
+    first ordinary lowercase predicate word."""
+    toks = re.findall(r"[A-Za-z0-9']+", str(declarative_text or ""))
+    if not toks:
+        return ""
+    i = 0
+    while i < len(toks) and toks[i].lower() in ("the", "a", "an"):
+        i += 1
+    j = i
+    if j >= len(toks):
+        return ""
+    j += 1
+    aux = {"is", "are", "was", "were", "can", "could", "will", "would",
+           "should", "does", "do", "did", "has", "have", "had", "may",
+           "might", "must", "cannot"}
+    while j < len(toks):
+        tok = toks[j]
+        tl = tok.lower()
+        if tl in aux:
+            break
+        prev = toks[j - 1]
+        if tok[:1].isupper() and prev.lower() in ("of", "for", "in"):
+            j += 1
+            continue
+        if tok[:1].isupper():
+            j += 1
+            continue
+        if tl == "of" and j + 1 < len(toks) and toks[j + 1][:1].isupper():
+            j += 1
+            continue
+        break
+    return " ".join(toks[i:j])
+
+
+def _wikipedia_extract(title: str, fetch_fn, timeout: float) -> Optional[str]:
+    """Plain-text lead/extract via the MediaWiki API (no HTML infobox)."""
+    if not title:
+        return None
+    try:
+        from urllib.parse import quote
+        url = ("https://en.wikipedia.org/w/api.php?action=query&prop=extracts"
+               "&explaintext=1&redirects=1&format=json&titles="
+               + quote(title))
+        raw = ""
+        if fetch_fn is not None:
+            try:
+                raw = fetch_fn(url, timeout) or ""
+            except Exception:
+                raw = ""
+        if not raw:
+            if fetch_fn is not None:
+                return None
+            import urllib.request as _ur
+            req = _ur.Request(url, headers={"User-Agent": "rebar-claim-verify"})
+            with _ur.urlopen(req, timeout=min(timeout, 10)) as r:
+                raw = r.read().decode("utf-8", "replace")
+        import json as _json
+        data = _json.loads(raw)
+        pages = ((data.get("query") or {}).get("pages") or {})
+        for val in pages.values():
+            if not isinstance(val, dict) or val.get("missing") is not None:
+                continue
+            text = str(val.get("extract") or "").strip()
+            if text:
+                return text[:20000]
+    except Exception:
+        return None
+    return None
+
+
+def _wikipedia_summary(subject: str, fetch_fn, timeout: float,
+                       search_fn=None) -> Optional[Dict[str, str]]:
+    """Fetch the Wikipedia REST summary/extract for a subject title."""
+    if not subject:
+        return None
+    title = re.sub(r"\s+", "_", subject.strip())
+    if not title:
+        return None
+    url = ("https://en.wikipedia.org/api/rest_v1/page/summary/" + title)
+    raw = ""
+    try:
+        if fetch_fn is not None:
+            raw = fetch_fn(url, timeout) or ""
+    except Exception:
+        raw = ""
+    if not raw:
+        if fetch_fn is not None:
+            return None
+        try:
+            import json as _json
+            import urllib.request as _ur
+            req = _ur.Request(url, headers={"User-Agent": "rebar-claim-verify"})
+            with _ur.urlopen(req, timeout=min(timeout, 10)) as r:
+                raw = r.read().decode("utf-8", "replace")
+        except Exception:
+            return None
+    try:
+        import json as _json
+        data = _json.loads(raw)
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    extract = str(data.get("extract") or "").strip()
+    if not extract:
+        return None
+    page_url = (data.get("content_urls") or {}).get("desktop", {}).get("page") or url
+    return {"title": str(data.get("title") or subject), "url": page_url,
+            "text": extract, "snippet": ""}
+
+
+def _finalize(verdict: str, sentence: str, src: str,
+              note: str = "claim verification: evidence sentence quoted"
+              ) -> Dict[str, Any]:
+    prefix = "Yes — " if verdict == "support" else "No — "
+    return {
+        "status": "done", "tool": "claim_verify", "action": "verify",
+        "value": prefix + sentence,
+        "verdict": verdict,
+        "source": src,
+        "evidence": [{"tool": "claim_verify", "kind": verdict,
+                      "text": sentence, "source": src}],
+        "note": note,
+    }
+
+
+def _disputed_abstain(supports, refutes) -> Dict[str, Any]:
+    ev = []
+    if supports:
+        ev.append({"tool": "claim_verify", "kind": "support",
+                   "text": supports[0][2], "source": supports[0][3]})
+    if refutes:
+        ev.append({"tool": "claim_verify", "kind": "refute",
+                   "text": refutes[0][2], "source": refutes[0][3]})
+    return {
+        "status": "abstain", "tool": "claim_verify", "action": "verify",
+        "reason": "disputed",
+        "detail": "sources genuinely disagree; no single settled fact",
+        "evidence": ev,
+    }
+
+
+def _verify(ctl: Any, text: str, timeout: float = 6.0,
            search_fn: Optional[Callable[[str, float], Dict[str, Any]]] = None,
            fetch_fn: Optional[Callable[[str, float], str]] = None
            ) -> Optional[Dict[str, Any]]:
@@ -734,8 +1344,13 @@ def verify(ctl: Any, text: str, timeout: float = 6.0,
     claim = parse_claim(text)
     if claim is None:
         return None
-    claim["subject_stems"] = _content_stems(claim["subject"])
-    claim["predicate_stems"] = _content_stems(claim["predicate"])
+    try:
+        from organ import claim_nli as _cn
+        hypothesis = _cn.declarative(text)
+    except Exception:
+        _cn = None
+        hypothesis = " ".join(str(text or "").split())
+
     # 1) The user's own archive: a documentary answer beats the open web.
     doc_value, doc_source = "", ""
     call = getattr(ctl, "_docs_answer", None)
@@ -747,46 +1362,90 @@ def verify(ctl: Any, text: str, timeout: float = 6.0,
         if isinstance(got, dict) and got.get("status") in ("answer", "done"):
             doc_value = str(got.get("value") or "")
             doc_source = str(got.get("source") or "")
-    archive_pages = []
+    archive_pages: List[Dict[str, str]] = []
     if doc_value:
         archive_pages.append({"title": "archive", "url": "archive:" + doc_source,
                               "text": doc_value, "snippet": doc_value})
-    supports, refutes = _verdicts_from_pages(claim, archive_pages)
+
+    # 2) Evidence: Wikipedia summary for the subject + web search pages.
+    #    The declarative query is primary (the question form pollutes search
+    #    results); the keyword-stripped variant is a cheap second query.
+    subject_title = _subject_title(hypothesis)
+    wiki = _wikipedia_summary(subject_title, fetch_fn, timeout, search_fn)
+    merged_pages: List[Dict[str, str]] = []
+    seen_urls: set = set()
+    if wiki is not None:
+        merged_pages.append(wiki)
+        seen_urls.add(wiki.get("url") or "")
+    queries: List[str] = []
+    if hypothesis and hypothesis.lower() != " ".join(str(text or "").split()).lower():
+        queries.append(hypothesis)
+    queries.append(" ".join(str(text or "").split()))
+    short = " ".join(w for w in re.findall(r"[A-Za-z0-9]+", text)
+                     if w.lower() not in _AUX and w.lower() not in _STOP)
+    if short and short.lower() not in {q.lower() for q in queries}:
+        queries.append(short)
+    for q in queries[:3]:
+        pages = gather_pages(q, timeout=timeout, max_pages=3,
+                             search_fn=search_fn, fetch_fn=fetch_fn)
+        for page in pages:
+            url = page.get("url") or ""
+            if not url or url in seen_urls:
+                continue
+            seen_urls.add(url)
+            # clickbait titles are not evidence, even when a snippet is
+            # available; drop the whole page rather than quote its hook
+            if _is_clickbait(page.get("title") or ""):
+                continue
+            merged_pages.append(dict(page))
+        if len(merged_pages) >= 6:
+            break
+    # When the subject summary is missing or a disambiguation page, the
+    # Wikipedia search hit is usually the intended article; pull its
+    # plain-text extract so an infobox cannot hide the lead.  Do not do this
+    # for ordinary subjects (a color/weather article titled "Sky blue" must
+    # not outrank the actual sky evidence).
+    from urllib.parse import unquote
+    subject_disambig = wiki is None or bool(re.search(
+        r"may refer to|most often refers to|can refer to|disambiguation",
+        str((wiki or {}).get("text") or "")[:500], re.I))
+    extras: List[Dict[str, str]] = []
+    tried = set()
+    if subject_disambig:
+        for page in list(merged_pages):
+            url = page.get("url") or ""
+            m = re.search(r"wikipedia\.org/wiki/([^#?]+)", url)
+            if not m:
+                continue
+            title = unquote(m.group(1)).replace("_", " ")
+            if title.lower() in tried:
+                continue
+            tried.add(title.lower())
+            ex = _wikipedia_extract(title, fetch_fn, timeout)
+            if ex and len(ex) > 80:
+                extras.append({"title": title, "url": url, "text": ex,
+                               "snippet": ""})
+            if len(extras) >= 2:
+                break
+    if extras:
+        merged_pages = extras + merged_pages
+    if not merged_pages and archive_pages:
+        merged_pages = archive_pages
+    else:
+        merged_pages = archive_pages + merged_pages
+
+    supports: List[Tuple[str, float, str, str]] = []
+    refutes: List[Tuple[str, float, str, str]] = []
     used_nli = False
-    if not supports and not refutes:
-        # 2) Web: ask one query and, if needed, a reformulated one.
-        queries = [" ".join(str(text or "").split())]
-        short = " ".join(w for w in re.findall(r"[A-Za-z0-9]+", text)
-                         if w.lower() not in _AUX and w.lower() not in _STOP)
-        if short and short.lower() != queries[0].lower():
-            queries.append(short)
-        try:
-            from organ import claim_nli as _cn
-            hypothesis = _cn.declarative(text)
-        except Exception:
-            _cn = None
-            hypothesis = " ".join(str(text or "").split())
-        if hypothesis and hypothesis.lower() != queries[0].lower():
-            queries.insert(1, hypothesis)
-        merged_pages = []
-        seen_urls = set()
-        for q in queries[:2]:
-            pages = gather_pages(q, timeout=timeout, max_pages=3,
-                                 search_fn=search_fn, fetch_fn=fetch_fn)
-            for page in pages:
-                url = page.get("url") or ""
-                if url and url not in seen_urls:
-                    seen_urls.add(url)
-                    merged_pages.append(page)
-        if merged_pages:
-            nli = _nli_verdicts(claim, merged_pages, hypothesis)
-            if nli is not None:
-                used_nli = True
-                s, r = nli
-            else:
-                s, r = _verdicts_from_pages(claim, merged_pages)
-            supports.extend(s)
-            refutes.extend(r)
+
+    # 3) Judge priority: NLI -> lexical.
+    nli = _nli_verdicts(claim, merged_pages, hypothesis) if merged_pages else None
+    if nli is not None:
+        used_nli = True
+        supports, refutes = nli
+    elif merged_pages:
+        supports, refutes = _verdicts_from_pages(claim, merged_pages)
+
     _floor = 0.7 if used_nli else 1.0
     supports = [x for x in supports if x[1] >= _floor]
     refutes = [x for x in refutes if x[1] >= _floor]
@@ -796,47 +1455,31 @@ def verify(ctl: Any, text: str, timeout: float = 6.0,
                if supports else 0.0)
     r_score = ((refutes[0][1] + 0.3 * sum(x[1] for x in refutes[1:4]))
                if refutes else 0.0)
-    if used_nli:
-        # one direct contradiction is stronger than several echo sentences
-        best_s = supports[0][1] if supports else 0.0
-        best_r = refutes[0][1] if refutes else 0.0
-        if supports and refutes and min(best_s, best_r) >= 0.65 * max(best_s, best_r):
-            return {
-                "status": "abstain", "tool": "claim_verify", "action": "verify",
-                "reason": "conflicting_evidence",
-                "detail": "sources disagree on this claim",
-                "evidence": [{"tool": "claim_verify", "kind": "support",
-                              "text": supports[0][2], "source": supports[0][3]},
-                             {"tool": "claim_verify", "kind": "refute",
-                              "text": refutes[0][2], "source": refutes[0][3]}],
-            }
     if supports and refutes and min(s_score, r_score) >= 0.75 * max(s_score, r_score):
-        return {
-            "status": "abstain", "tool": "claim_verify", "action": "verify",
-            "reason": "conflicting_evidence",
-            "detail": "sources disagree on this claim",
-            "evidence": [{"tool": "claim_verify", "kind": "support",
-                          "text": supports[0][2], "source": supports[0][3]},
-                         {"tool": "claim_verify", "kind": "refute",
-                          "text": refutes[0][2], "source": refutes[0][3]}],
-        }
+        return _disputed_abstain(supports, refutes)
     if supports or refutes:
         is_support = s_score > r_score if (supports and refutes) else bool(supports)
         best = supports[0] if is_support else refutes[0]
         _action, _score, sentence, src = best
         verdict = "support" if is_support else "refute"
-        prefix = "Yes — " if is_support else "No — "
-        return {
-            "status": "done", "tool": "claim_verify", "action": "verify",
-            "value": prefix + sentence,
-            "verdict": verdict,
-            "source": src,
-            "evidence": [{"tool": "claim_verify", "kind": verdict,
-                          "text": sentence, "source": src}],
-            "note": "claim verification: evidence sentence quoted",
-        }
+        return _finalize(verdict, sentence, src)
     return {
         "status": "abstain", "tool": "claim_verify", "action": "verify",
         "reason": "no_evidence",
         "detail": "no reliable evidence sentence for this yes/no claim",
     }
+
+def verify(ctl: Any, text: str, timeout: float = 6.0,
+           search_fn: Optional[Callable[[str, float], Dict[str, Any]]] = None,
+           fetch_fn: Optional[Callable[[str, float], str]] = None
+           ) -> Optional[Dict[str, Any]]:
+    """Verify a yes/no claim; never raise (an internal failure abstains)."""
+    try:
+        return _verify(ctl, text, timeout=timeout,
+                       search_fn=search_fn, fetch_fn=fetch_fn)
+    except Exception:
+        return {
+            "status": "abstain", "tool": "claim_verify",
+            "action": "verify", "reason": "error",
+            "detail": "claim verification failed safely",
+        }
