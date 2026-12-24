@@ -23,6 +23,11 @@ from html import unescape as _html_unescape
 
 import net_guard
 
+try:
+    from betterhtmlchunking import chunk_html as _better_chunk_html
+except Exception:  # optional dependency: keep the legacy reader usable
+    _better_chunk_html = None
+
 try:  # imported as a package (tool_system.web_fetch)
     from .grounding_tiers import STOPWORDS, grounded
     from . import search_backend
@@ -725,6 +730,14 @@ def _host_prior(host, path, intent):
 
 _PAGE_CACHE = OrderedDict()
 _PAGE_CACHE_MAX = 32
+_PAGE_CHUNKS = OrderedDict()
+_PAGE_CHUNKS_MAX = 32
+CHUNK_MAX_LENGTH = max(512, int(os.environ.get("REBAR_WEB_CHUNK_CHARS", "4096")))
+MAX_CHUNKS_PER_SOURCE = max(1, int(os.environ.get("REBAR_WEB_CHUNKS_PER_SOURCE", "2")))
+_CHUNK_FILTER_TAGS = [
+    "/head", "/nav", "/header", "/footer", "/aside", "/form",
+    "/script", "/style", "/svg", "/iframe", "/template", "/noscript",
+]
 
 
 def _decode_page(raw, content_type=""):
@@ -809,6 +822,37 @@ def _main_text(html):
     return s.strip()
 
 
+def _page_chunk_texts(html, max_length=None):
+    """DOM-aware page chunks, when the optional chunker is present.
+
+    The legacy reader is a linear tag strip; betterhtmlchunking preserves
+    semantic regions and drops boilerplate before text reaches the extractive
+    reader. It is an enhancement, not a requirement: an unavailable or
+    failing chunker falls back to the existing reader.
+    """
+    if not html or _better_chunk_html is None:
+        return []
+    try:
+        chunks = _better_chunk_html(
+            html, max_length=max_length or CHUNK_MAX_LENGTH, by="text",
+            tag_list_to_filter_out=_CHUNK_FILTER_TAGS)
+    except Exception:
+        return []
+    parts = [str(getattr(chunk, "text", "") or "").strip() for chunk in chunks]
+    return [part for part in parts if part]
+
+
+def _chunked_page_text(html, max_length=None):
+    """DOM-aware text joined from page chunks; empty when unavailable."""
+    return "\n\n".join(_page_chunk_texts(html, max_length))
+
+
+def _page_chunks(row):
+    """Chunk texts remembered for one fetched URL, if the chunker ran."""
+    url = _clean_url((row or {}).get("url"))
+    return list(_PAGE_CHUNKS.get(url) or ())
+
+
 def _page_text(row):
     """Main text of one result's page, or its search snippet as evidence.
 
@@ -828,6 +872,11 @@ def _page_text(row):
     except Exception:
         raw = ""
     text = _main_text(raw) if raw else ""
+    chunks = _page_chunk_texts(raw) if raw else []
+    if raw:
+        chunked = "\n\n".join(chunks)
+        if len(chunked) > len(text):
+            text = chunked
     if raw and len(text) < EXTRACT_MIN_CHARS:
         extracted = search_backend.extract(url)
         if len(extracted) > len(text):
@@ -837,8 +886,11 @@ def _page_text(row):
         # Keep a clean search snippet if one exists; otherwise drop the page.
         text = snippet if snippet and not _is_eval_scaffold("", snippet, "") else ""
     _PAGE_CACHE[url] = text
+    _PAGE_CHUNKS[url] = chunks
     while len(_PAGE_CACHE) > _PAGE_CACHE_MAX:
         _PAGE_CACHE.popitem(last=False)
+    while len(_PAGE_CHUNKS) > _PAGE_CHUNKS_MAX:
+        _PAGE_CHUNKS.popitem(last=False)
     return text or snippet
 
 
@@ -1238,7 +1290,7 @@ def _select_units(rows, query, intent, question_lang):
         host = _hostname(url)
         path = (urllib.parse.urlsplit(url).path or "").lower()
         title = row.get("title") or ""
-        units = _split_units(_page_text(row))
+        units = _row_units_for_query(row, query)
         first_prose = next((i for i, (k, _t) in enumerate(units)
                             if k == "prose"), None)
         if first_prose is not None and not _unit_ok(
@@ -1302,6 +1354,42 @@ def _select_units(rows, query, intent, question_lang):
             break
         take(best)
     return selected
+
+
+def _row_units_for_query(row, query):
+    """Evidence units from the page chunks that best cover the query.
+
+    A long page is split into DOM-aware chunks before sentence splitting, and
+    only the top query-relevant chunks are read. When the chunker is
+    unavailable, or no chunk shares a query term, the legacy whole-page reader
+    is the fallback.
+    """
+    chunks = _page_chunks(row)
+    if chunks:
+        try:
+            scores = _bm25(_query_terms(query), [_terms(chunk) for chunk in chunks])
+        except Exception:
+            scores = []
+        ranked = [i for i, score in sorted(
+            enumerate(scores), key=lambda item: (-item[1], item[0]))
+            if score > 0][:MAX_CHUNKS_PER_SOURCE]
+        if ranked:
+            units = []
+            for i in sorted(ranked):
+                units.extend(_split_chunk_units(chunks[i]))
+            if units:
+                return units
+    return _split_units(_page_text(row))
+
+
+def _split_chunk_units(text):
+    """Keep a chunk's title line out of its first sentence."""
+    raw = str(text or "")
+    lines = raw.splitlines()
+    if (len(lines) > 1 and len(lines[0].split()) <= 8
+            and not re.search(r"[.!?]\s*$", lines[0])):
+        raw = lines[0] + "\n\n" + "\n".join(lines[1:])
+    return _split_units(raw)
 
 
 # ---------------------------------------------------------------------------

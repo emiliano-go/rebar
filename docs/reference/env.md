@@ -485,6 +485,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_WATCH_ROOTS` | `-` | `organ/consumer/folder_watch.py` | Colon-separated local directories the opt-in folder watcher indexes. |
 | `REBAR_WATCH_STATE` | `-` | `organ/consumer/folder_watch.py` | Path to the folder watcher state journal; unset uses <archive>/folder-watch.json. |
 | `REBAR_WEB_PAGE_FETCH` | `-` | `tool_system/daily100_bench.py` | 1/0 forces reading result pages on or off; unset reads them only when the search call is live (a test or offline replay that fakes the search never reaches the network through a page). |
+| `REBAR_WEB_CHUNK_CHARS` | `4096` | `tool_system/web_fetch.py` | Text length per `betterhtmlchunking` page chunk. |
+| `REBAR_WEB_CHUNKS_PER_SOURCE` | `2` | `tool_system/web_fetch.py` | Maximum query-scored chunks read per source before sentence selection. |
 | `REBAR_WEB_RESEARCH_DISABLE_CQ3` | `0` | `organ/web_research.py` | 1 disables the ModernBERT CQ3 reranker in web research. |
 | `REBAR_WEB_RESEARCH_DISABLE_POINTER_COPY` | `0` | `organ/web_research.py` | 1 disables the Pointer-Copy lead generator in web research. |
 | `REBAR_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window, in tokens: how far back the model attends (the legacy spelling calls it bytes). A construction-time property of the weights, and only a trained reach is selectable by default: raising it past the trained value is extrapolation and is labelled as such. Not the document context window, which is REBAR_DOC_CONTEXT_WINDOW. |
