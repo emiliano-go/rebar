@@ -391,6 +391,16 @@ out = _one(
 check("unit" not in out,
       "a missing unit slot is not filled when the request states two "
       "different unit families")
+out = _one(
+    "What is the density of a substance with a mass of 45 kg and a volume "
+    "of 15 m³?",
+    "density", {"mass": 45, "volume": 15, "unit": "kg/m³"},
+    {"mass": {"type": "integer"}, "volume": {"type": "integer"},
+     "unit": {"type": "string",
+              "description": "The unit of density. Default is kg/m³"}},
+    ["mass", "volume"])
+check(out.get("unit") != "m³",
+      "an existing compound unit is not replaced by a component unit")
 
 
 # -- database role repair: table names, WHERE clauses, nested conditions ----

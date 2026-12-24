@@ -873,10 +873,15 @@ def _repair_units(query, props, args):
                         if _unit_info(w)[0] == slot_family]
         choices = enum_candidates(prop)
         cur = args.get(arg)
-        if cur is None or not str(cur).strip():
+        cur_text = str(cur).strip() if cur is not None else ""
+        if not cur_text:
             families = {_unit_info(w)[0] for w, _p in stated}
             if len(families) != 1:
                 relevant = []
+        elif slot_family is None:
+            # an existing compound unit ("kg/m³") is already the slot's unit;
+            # a request "mass 45 kg and volume 15 m³" names no density unit
+            relevant = []
         word = ""
         if isinstance(cur, str):
             m = re.match(r"^\s*[-+]?\d[\d,]*(?:\.\d+)?\s*"
