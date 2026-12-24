@@ -662,6 +662,65 @@ def _answer_scene_text_fallback(ocr, q):
     return span, False, "ocr_scene_text", [
         {"source": f"image:ocr:L{best.line_index}", "text": best.text}]
 
+def _answer_new_organs(
+    image: ImagePayload,
+    ocr: OcrResult,
+    classification: ClassificationResult,
+    question: str,
+    header: str,
+    matched_records: List[Dict[str, Any]],
+) -> Optional[VisualAnswer]:
+    """Fallback through the structure/chart/time organs when the reader abstains."""
+    q_low = (question or "").lower()
+    page_top = getattr(classification, "top_label", "") or ""
+    if page_top == "diagram_chart" or re.search(
+            r"\b(?:chart|graph|plot|axis|bar|pie|series|legend)\b", q_low):
+        try:
+            from organ.chart_to_table import answer_chart_table
+
+            hit = answer_chart_table(ocr, question, image=image)
+            if hit is not None:
+                ans, reason, cites = hit
+                return VisualAnswer(
+                    answered=True, abstained=False, answer=ans,
+                    markdown=f"{header}\n\n{ans}", reason=f"chart_table:{reason}",
+                    citations=cites, matched_records=matched_records)
+        except Exception:
+            pass
+    if re.search(
+            r"\b(?:when|date|time|day|month|year|schedule|open|close|"
+            r"start|end|today|tomorrow|yesterday)\b", q_low):
+        try:
+            from organ.time_schedule import answer_time_question
+
+            hit = answer_time_question(question, ocr)
+            if isinstance(hit, dict) and hit.get("answer"):
+                ans = str(hit["answer"])
+                cites = hit.get("cites") or [
+                    {"source": "image:ocr", "text": ans}]
+                return VisualAnswer(
+                    answered=True, abstained=False, answer=ans,
+                    markdown=f"{header}\n\n{ans}",
+                    reason=f"time_schedule:{hit.get('kind', 'time')}",
+                    citations=cites, matched_records=matched_records)
+        except Exception:
+            pass
+    try:
+        from organ.document_structure import answer_document_structure
+
+        hit = answer_document_structure(ocr, question, image=image)
+        if hit is not None:
+            ans, reason, cites = hit
+            return VisualAnswer(
+                answered=True, abstained=False, answer=ans,
+                markdown=f"{header}\n\n{ans}",
+                reason=f"document_structure:{reason}",
+                citations=cites, matched_records=matched_records)
+    except Exception:
+        pass
+    return None
+
+
 def answer_visual_question(
     image: ImagePayload,
     ocr: OcrResult,
@@ -697,6 +756,12 @@ def answer_visual_question(
         image, ocr, classification, q_low, header, matched_records)
     if answer is not None:
         return answer
-    return _answer_specific_question(
+    answer = _answer_specific_question(
         image, ocr, classification, q, q_low, header, matched_records,
         cq_backend)
+    if answer.abstained:
+        fallback = _answer_new_organs(
+            image, ocr, classification, q, header, matched_records)
+        if fallback is not None:
+            return fallback
+    return answer
