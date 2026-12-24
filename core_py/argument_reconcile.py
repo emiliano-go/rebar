@@ -334,7 +334,8 @@ def repair_dates(query, props, args, required=()):
         return
 
     def role(arg):
-        low = arg.lower()
+        low = (arg + " " + str((props.get(arg) or {}).get("description")
+                               or "")).lower()
         if re.search(r"start|from|begin|first|depart", low):
             return "start"
         if re.search(r"end|to|finish|last|return", low):
@@ -564,13 +565,22 @@ def _repair_text(query, props, args, fn):
             continue
         cur = args.get(arg)
         cand = None
-        m = re.search(
-            r"\b(?:with\s+)?(?:content|text|message|statement|saying|verbatim)"
-            r"\b\s*(?:is|:|=|-)?\s*to\s+be\s*(.+?)\s*$|\b(?:with\s+)?"
-            r"(?:content|text|message|statement|saying|verbatim)\b\s*"
-            r"(?:is|:|=|-)?\s*(.+?)\s*$", q, re.I)
-        if m:
-            cand = (m.group(1) or m.group(2) or "").strip().strip("'\"")
+        cue_re = re.compile(
+            r"\b(?:with\s+)?(?:content|text|message|statement|saying|"
+            r"verbatim)\b\s*(?:(?:is|:|=|-)\s*)?(?:to\s+be\s+)?",
+            re.I)
+        for m in reversed(list(cue_re.finditer(q))):
+            tail = q[m.end():].strip()
+            if not tail:
+                continue
+            if tail[0] in "'\"":
+                qm = re.match(r"(['\"])(.*?)\1", tail, re.S)
+                if qm:
+                    cand = qm.group(2).strip()
+                    break
+            cand = re.split(r"[.?!](?:\s|$)", tail, maxsplit=1)[0].strip()
+            if cand:
+                break
         if cand is None and quoted:
             if (not isinstance(cur, str) or cur.lower() == fn_name.lower()
                     or not grounded_soft(cur, q)
@@ -648,6 +658,12 @@ def _reconcile_call(name, args, fn, query):
             canon = {str(v).strip().lower(): v for v in choices}
             if isinstance(value, str) and value.strip().lower() in canon:
                 args[arg] = canon[value.strip().lower()]
+            elif isinstance(value, str) and any(
+                    value.strip().lower() == quote.strip().lower()
+                    for quote in _quoted_spans(query)):
+                # the caller explicitly quoted this value; a quoted word in
+                # the description is not stronger evidence than that quote
+                pass
             else:
                 hit = next((v for v in choices if re.search(
                     r"(?<![\w])%s(?![\w])" % re.escape(str(v)), query,

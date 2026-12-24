@@ -351,11 +351,19 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                          if keep else full_specs)
             else:
                 specs = full_specs
+            _tools = []
+            for _v in specs.values():
+                _fn = _spec_entry(_v)[0]
+                if _is_irrelevance(category) and _fn.get("call_only"):
+                    # irrelevance judges whether a call happens at all: keep
+                    # the ordinary assistant action gate that can abstain
+                    _fn = dict(_fn)
+                    _fn.pop("call_only", None)
+                _tools.append(_fn)
             ctl = _bf.tool_ctl.ToolCtl(
                 user="bfcl-official",
                 data=os.path.join(WORK, "instances", category, str(idx)),
-                registry={"tools": [_spec_entry(v)[0]
-                                     for v in specs.values()]})
+                registry={"tools": _tools})
             gate = gate_decision = None
             if RelevanceGate is not None \
                     and (_is_irrelevance(category) or _is_relevance(category)):
@@ -509,7 +517,8 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                     raw_calls, query, specs,
                     _bf.fuse_calls if _call_fusion_on() else None)
             if raw_calls and not _is_irrelevance(category) \
-                    and not _is_relevance(category):
+                    and not _is_relevance(category) \
+                    and _expects_one_call(category):
                 # Schema-conditioned reconciliation: normalize the values the
                 # planner bound, replace a leaked label with a stated quoted
                 # entity, fill schema-described dates/places/text, and drop

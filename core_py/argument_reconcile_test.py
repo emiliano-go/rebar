@@ -186,6 +186,34 @@ check(R.reconcile_calls(
            {}, [])})[0]["f"]["date"] == "2023-07-04",
       "a stated year anchors a date that omitted its own year")
 
+
+# -- quoted value beats a description label ---------------------------------
+fn_q = {"name": "doesEmailInputExist", "parameters": {
+    "type": "dict", "required": ["inputName"],
+    "properties": {"inputName": {
+        "type": "String",
+        "description": "The value of the 'name' attribute to look for."}}}}
+out = R.reconcile_calls(
+    "includes an input with the name attribute 'emailAddress'?",
+    [{"doesEmailInputExist": {"inputName": "emailAddress"}}],
+    {"doesEmailInputExist": (fn_q, {}, [])})
+check(out[0]["doesEmailInputExist"]["inputName"] == "emailAddress",
+      "an explicitly quoted value is not replaced by a description label")
+
+# -- date roles read the description too ------------------------------------
+fn_d = {"name": "dateDiff", "parameters": {
+    "type": "dict", "required": ["r", "e"],
+    "properties": {
+        "r": {"type": "String", "description": "The start date."},
+        "e": {"type": "String", "description": "The end date."}}}}
+out = R.reconcile_calls(
+    "difference in days between the dates '2023-04-01' and '2023-04-15'?",
+    [{"dateDiff": {"r": "2023-04-01", "e": "2023-04-15"}}],
+    {"dateDiff": (fn_d, {}, [])})
+check(out[0]["dateDiff"]["r"] == "2023-04-01"
+      and out[0]["dateDiff"]["e"] == "2023-04-15",
+      "start/end date roles come from the descriptions")
+
 # -- call envelope preserved ------------------------------------------------
 check(R.reconcile_calls("whatever", [{"unknown_tool": {"a": 1}}], {})
       == [{"unknown_tool": {"a": 1}}],
