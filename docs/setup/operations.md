@@ -1,3 +1,5 @@
+<!-- description: Operating a rebar install: how it runs, everyday commands, what to check before and after a change, backups, the capture journal, the authentication boundary, and what to do when something is wrong. -->
+
 # Operations
 
 How the organ runs on this machine, how to restart it, what to check afterwards, and what to do when a suite fails.
@@ -10,11 +12,11 @@ One systemd user unit, one process, one port. Nothing else may bind that port.
 |---|---|
 | Unit | `~/.config/systemd/user/rebar-api.service` |
 | Port | `8791` by default (`REBAR_API_PORT`), bound to `127.0.0.1` |
-| Environment file | Maintainer-local example (point your unit at your own env file) |
+| Environment file | Point your unit at your own env file |
 | Key variable | `REBAR_API_KEY` |
 | Health check | `GET /healthz` and `/health` (declared tier and decoder import state), unauthenticated; checkpoint detail is on `/v1/rebar/cost` |
 
-The unit is the maintainer's production launch; the repository ships no unit file, and direct launches (`.venv/bin/python tool_system/rebar_api.py`) are supported for development and simpler installs. Either way, a second process against the same data root gives you two organs with two copies of the state in memory, and the one you are talking to may not be the one holding your records.
+The repository ships no unit file; you write one for your install, and direct launches (`.venv/bin/python tool_system/rebar_api.py`) are supported for development and simpler installs. Either way, a second process against the same data root gives you two organs with two copies of the state in memory, and the one you are talking to may not be the one holding your records.
 
 ## Everyday commands
 
@@ -75,30 +77,6 @@ REBAR is local first, but loopback is not an identity: a tunnel, another local p
 - Auth events append to `REBAR_AUTH_DIR/auth_audit.jsonl` (default `<data_root>/_auth`, 0600). Back it up with the data root if an incident review matters.
 
 The unauthenticated routes are `/ui`, `/ui/aliases`, `/healthz`, `/health`, `/.well-known/rebar`, and `/v1/rebar/server`; the login/logout, OIDC, and SCIM routes authenticate themselves. Every other route, including `/ui/download`, requires the key. If you need defense against another local page, run behind your own authenticating reverse proxy. Widening the bind is not a configuration option here: the server constructs its listener on `127.0.0.1` with no host setting.
-
-## Upgrading schedules written before zones
-
-Schedules now name an IANA zone, and a schedule that names none is read in the server's zone. A schedule written before this change meant UTC, so `at: "09:00"` that meant 09:00 UTC is now read as 09:00 server time. To keep the old meaning, pin the old zone first:
-
-1. `python3 scripts/migrate_schedule_zones.py --root <data_root>` prints what it would change and writes nothing.
-2. `python3 scripts/migrate_schedule_zones.py --root <data_root> --apply` rewrites only zone-less schedules. It writes a timestamped `.bak` beside every file it touches and is idempotent; a second run changes nothing.
-3. `--zone server` pins the server zone instead of UTC. Pipeline YAML files are rewritten as whole documents, so operator comments in them are not preserved: keep the backup until the schedules have been verified.
-
-## Upgrading from JSON archives
-
-Records live in `<data_root>/users/<user>/rebar.db` (SQLite, WAL). The old per-tool `<tool>.json` archives are no longer read: `REBAR_STORAGE=json` is refused. Back up the data root, then migrate once with the migrator (idempotent, so a second run changes nothing):
-
-```bash
-# --dry-run first: writes nothing, prints what would change
-python3 tool_system/migrate_to_sqlite.py --data-root <data_root> \
-  --registry <rebar-mcp checkout>/tools_registry.json --dry-run
-python3 tool_system/migrate_to_sqlite.py --data-root <data_root> \
-  --registry <rebar-mcp checkout>/tools_registry.json
-python3 tool_system/migrate_to_sqlite.py --data-root <data_root> \
-  --registry <rebar-mcp checkout>/tools_registry.json --verify
-```
-
-`--verify` compares the JSON and SQLite record sets per tool and exits nonzero on a mismatch. The migrator replays `journal_<tool>.jsonl` as evidence and reports journal-only or archive-only rows rather than resurrecting one over the other. Pass `--registry` explicitly: the script's bundled default still names the pre-split `tool_system/rebartools/tools_registry.json`, which now lives in the rebar-mcp checkout.
 
 ## What must never happen
 

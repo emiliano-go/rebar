@@ -1,3 +1,5 @@
+<!-- description: Research reports and explicit web search: how reports compose a cited document from your files first and the web second, and how asking for the web runs the lookup path. -->
+
 # Research reports and web lookup
 
 Two web-flavoured shapes exist, and they are different products. **Research reports** compose a cited document from your files first and the web second. **Explicit web search** answers a question from the web when you ask for the web. Both are policy-gated and explicit about where every claim came from.

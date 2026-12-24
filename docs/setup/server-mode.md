@@ -1,3 +1,5 @@
+<!-- description: Server mode: the multi-tenant deployment profile, its configuration, the discovery endpoint, first-login enrollment, join policy, CORS, limits, and the security checklist. -->
+
 # Server mode: powering organisations
 
 Rebar is one engine with two deployment profiles. **Local** (the default) is
@@ -92,7 +94,7 @@ public half:
   never the token.
 * `REBAR_PROXY_TOKEN` enables the dashboard proxy assertion; discovery reports
   that it exists.
-* Sessions (`rebar_session` cookie), hashed service keys and the legacy
+* Sessions (`rebar_session` cookie), hashed service keys and the
   `REBAR_API_KEY`/`REBAR_API_KEYS` bearers are unchanged.
 
 ## Discovery endpoint

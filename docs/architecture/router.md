@@ -14,7 +14,7 @@ Weights in the Python reference (the Rust core computes the same evidence): plai
 
 ## Slip evidence is gated, never free-standing
 
-A one-edit slip (Damerau distance, transposition counts as one edit, so `sepnt` repairs to `spent`) only counts where the tool is otherwise named, by an exact keyword or by one of its own nouns. The reason is in the code: `does` is one slip from `dose`, and a question about giraffes must not reach the medicine cabinet on that alone. The gate is applied first, which also skips the edit-matrix scan for tools the answer cannot be about; that scan was measured at 38% of the whole turn before the gate.
+A one-edit slip (Damerau distance, transposition counts as one edit, so `sepnt` repairs to `spent`) only counts where the tool is otherwise named, by an exact keyword or by one of its own nouns. The reason is in the code: `does` is one slip from `dose`, and a question about giraffes must not reach the medicine cabinet on that alone. The gate is applied first, which also skips the edit-matrix scan for tools the answer cannot be about.
 
 ## When nothing matched exactly: fuzzy tiers
 
@@ -67,13 +67,7 @@ Multi-word and colon keywords are excluded from both fuzzy tiers: their length w
 ## After routing: is the turn a call at all?
 
 Routing names the tool; the action layer then decides whether the turn is a
-call or an abstention. The original evidence gate counted shared words
-(`core_py/spec_evidence.py`: one name hit plus three content hits). A count is
-not a probability: it weighs a rare, distinctive term like a generic one,
-ignores how much of the request is left unexplained, and cannot use the rest
-of the catalogue as context.
-
-`core_py/relevance.py` replaces the count with a calibrated score over the
+call or an abstention. `core_py/relevance.py` scores the turn against the
 tool's declared contract:
 
 - Each spec is a document of weighted parts: name (3), field names and their
@@ -90,15 +84,13 @@ tool's declared contract:
   states), concrete-value count, question shape, and character n-gram
   similarity for morphology the stemmer misses.
 - The features become a probability through a logistic with frozen weights
-  (`WEIGHTS`). The weights were fitted once on a development split
-  (instance-id parity) of the BFCL v3 official simple+irrelevance protocols
-  and never on the measured test split; no benchmark term, tool or answer
-  appears in the module.
+  (`WEIGHTS`). The weights are fitted on a development split; no benchmark
+  term, tool, or answer appears in the module.
 - The call is taken when the probability reaches `TAU` (0.9 by default;
   `REBAR_RELEVANCE_TAU` moves it). The threshold is an expected-utility
   operating point, not a tuned count: 0.5 is the symmetric-cost point, and a
-  higher value is chosen because a false call costs a benchmark's
-  irrelevance rung while a missed call only leaves the existing abstention.
+  higher value is chosen because a false call is worse than leaving the
+  existing abstention in place.
 
 The score is a decision at the margin only: `handle_exec.py` consults it when
 the verb and CRUD readings produced no usable action, so a decision the rules
@@ -106,19 +98,9 @@ already made is never overridden. The action itself is chosen by
 `select_action` from the tool's own verb family and declared fields, not from
 the model-wide CRUD classifier that just failed to apply.
 
-Measured on BFCL v3 official (400 simple, 240 irrelevance) at three
-thresholds, everything else unchanged:
-
-| `REBAR_RELEVANCE_TAU` | action | args | irrelevance |
-|---|---|---|---|
-| (off / baseline) | 75.8 | 39.2 | 94.6 |
-| 0.95 | 76.5 | 39.8 | 94.6 |
-| 0.9 (default) | 77.8 | 40.0 | 93.3 |
-| 0.8 | 81.2 | 40.2 | 91.2 |
-
-The curve is the honest result: lexical evidence separates most calls from
-irrelevance, but the irrelevance set deliberately contains requests that are
-lexically about the offered function and still expect no call, so precision
-is bounded without a learned semantic model. The stress catalogue, SNIPS,
-rigidity and the held-out suite are unchanged at the default threshold; see
-`tool_system/relevance_test.py` for the gate.
+The threshold is an operating point, not a tuned count. The default is a
+conservative relevance decision: lexical evidence separates most calls from
+irrelevance, but a request can be lexically about an offered function and still
+expect no call. The decision is consulted only when the verb and CRUD readings
+produced no usable action, so a decision the rules already made is never
+overridden.

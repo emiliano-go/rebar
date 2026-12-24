@@ -1,40 +1,50 @@
-<!-- hand written -->
+<!-- description: What "learns at runtime" means in REBAR: the weights stay fixed while the workspace, records, aliases, and archive become the evidence. -->
 
-# What "Learns at Runtime" Means
+# What "learns at runtime" means
 
-REBAR separates **frozen serving weights** from **mutable runtime state**. Core neural weights (`ModernBERT-base` 4-head discriminative core, 5th Head pointer-copy generator, and `SigLIP 2` visual organ) do not take gradient steps during live turns. Instead, workspace specificity accumulates in inspectable, reversible runtime stores read on every turn, with an optional offline `songe` sleep-cycle trainer for personal head adaptation.
+REBAR's serving weights do not change during a live turn. What changes is the
+workspace it can see. Documents, records, taught names, accepted repairs, and
+the archive are read again on the next request.
 
-## Design Split
+That is the runtime learning model: the model is small, and your workspace is
+the memory.
 
-| Property | Frozen Core Weights | Runtime Memory Stores | Opt-in `songe` Sleep Cycle |
-|---|---|---|---|
-| Updated on live turns? | Never | Yes (immediate, next turn) | Never (offline only) |
-| Inspectable & citable? | No (fixed parameters) | Yes (SQLite / JSON / `organ-rs`) | Versioned personal head artifact |
-| Reversible? | N/A | Instant delete / forget | Dual-veto rollback + atomic pointer |
-| Security boundary | Static binary | Confirm-gated writes; no secrets | Secret scrubbing before training |
+## What is fixed
 
-## Runtime Stores (Zero-Retrain)
+The neural heads are fixed artifacts. They rank, select, verify, and copy; they
+do not take gradients while you chat. The core heads are the discriminative
+core, the pointer-copy head, and the vision/OCR heads.
 
-| Store | Backing Files | Trigger | Serving Effect |
-|---|---|---|---|
-| Taught names & phrasing | `learn.json`, `phrasing.json` | User confirmation | Applied before routing and retrieval |
-| Learned repairs | `learned_repairs.json` (cap: 200) | Replay passes all gates | Exact-match phrasing bypasses decode |
-| Label verdicts | `label_verdicts.json` | User yes/no verdict | Read on subsequent queries |
-| Filing routines | `routines.json` | 3 consistent filings + promotion | Guides routing (180-day expiry) |
-| Structured records & documents | SQLite `rebar.db`, `organ-rs` archive | Confirm-gated writes / ingest | Primary source of truth for answers |
+## What is runtime state
 
-## Opt-in Offline Adaptation (`songe`)
+| State | What it changes |
+|---|---|
+| Documents and archive | Which evidence can be retrieved and cited. |
+| Records and facts | What tools can query and what answers can be computed from. |
+| Taught names and phrasing | How the request is understood before routing. |
+| Accepted repairs | Exact phrasing that bypasses a failed decode. |
+| Filing routines | Where a tool or action was filed before. |
+| Session referents | What a pronoun or follow-up refers to. |
 
-When explicitly enabled, `training/songe_sleep_cycle.py` trains a lightweight personal head against the frozen `ModernBERT-base` backbone:
+Every runtime write is visible and reversible. An answer can name the record,
+document span, or user utterance it came from.
 
-1. **Secret scrubbing**: Strips credentials, API keys, and tokens from captured logs.
-2. **REM anchor rehearsal**: Mixes personal workspace examples with base anchor examples to prevent catastrophic forgetting.
-3. **Dual-veto gate**: Promotes only if the candidate improves workspace moments AND holds zero regression on the base battery; otherwise rolls back automatically.
+## What it does not do
 
-See [Songe Sleep Cycle](songe-loop.md) for pipeline details and commands.
+- It does not update neural weights during a conversation.
+- It does not assume that a new document makes every related question
+  answerable; retrieval still has to find the evidence.
+- It does not silently turn an unsupported guess into a record.
+
+## Optional offline adaptation
+
+`songe` is the opt-in sleep cycle for adapting a personal head offline. It runs
+outside live turns, scrubs secrets before training, mixes base anchor examples
+with personal examples, and promotes only after both a workspace check and a
+base regression check pass. See [Songe sleep cycle](songe-loop.md).
 
 ## Boundaries
 
-- **No silent online weight drift**: Live conversations never train or mutate neural weights.
-- **Inspectable provenance**: Every answer value is traceable to a record, document span, or user utterance.
-- **Specificity, not generalisation**: Runtime memory makes REBAR more precise on your workspace data without changing its base reasoning boundaries.
+The model gets more specific to your workspace; it does not become a
+general-purpose reasoner. If the evidence is missing, the answer is still an
+abstention. [Limits](../architecture/limits.md) lists the boundaries.

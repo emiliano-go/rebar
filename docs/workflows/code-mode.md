@@ -1,3 +1,5 @@
+<!-- description: Code mode turns: scaffold, generate, and review, run as deterministic handlers over the external rebar-code MCP server with an explicit compatibility fallback and verification gates. -->
+
 # Code mode: scaffold, generate, review
 
 Code turns are deterministic handlers wired through the fallback and gates in `core_py/`. Command recognition lives in `core_py/code_commands.py`, so outline, review, scaffold and generate turns are still recognised when the local compatibility copy is absent. The executor is the external **rebar-code** MCP server when one is configured; `tool_system/rebar_code.py` and `tool_system/skeleton.py` in this checkout are a labelled compatibility copy, used only as an explicit fallback for execution and verification. The doctrine is the same as everywhere else in the engine: findings are engine-emitted with line numbers, never model prose; every layer degrades to an honest `na` when its tool or tests are missing; and nothing is repaired silently.
@@ -48,9 +50,8 @@ generate price from textfmt.py renaming money to price \
 ```
 
 `tool_system/code_spec.py` splits that tail off before the rename clause is
-parsed (a trailing `signature:` used to poison it), runs the template executor
-on the command part, then applies four deterministic, recorded post-passes to
-the generated file:
+parsed, runs the template executor on the command part, then applies four
+deterministic, recorded post-passes to the generated file:
 
 | Pass | What it does | Why |
 |---|---|---|
@@ -90,7 +91,7 @@ file and overlap percentage); it never blocks a review or rewrites code.
 
 The same review reads the files an operator edits by hand: shell scripts (unquoted expansions, `rm -rf` on a variable, downloads piped into an interpreter, `docker run --privileged` or with the Docker socket mounted), Dockerfiles (unpinned base image, credentials in `ENV`/`ARG`, root `USER`), Kubernetes and Compose YAML (privileged pods, host namespaces, hostPath mounts, unconfined profiles), CI workflows (untrusted event data in `run:`, `pull_request_target` checking out the PR head, `write-all` permissions, actions tracking a branch), Terraform (public storage, world-open ingress, hardcoded keys), Make recipes and SQL (a password in the statement). Each DevOps rule is lexical and anchored to its line, so a finding can be checked by opening the file; danger is reported as `security`, hygiene (an unpinned image, a missing `USER`) as `maintainability`. `tool_system/code_review_test.py` keeps a labeled corpus of these files and gates recall and precision on it.
 
-Template choice for generation is ranked deterministically, never by pool order: exact-name match, then stem, then derivation coherence with the requested new name, then shape-family size (clone families are the idiomatic pick), then shallower path; ties break alphabetically. The ranking was measured against `sorted(pool)[0]` on a leave-one-out bench before wiring and is admitted only because it won.
+Template choice for generation is ranked deterministically, never by pool order: exact-name match, then stem, then derivation coherence with the requested new name, then shape-family size (clone families are the idiomatic pick), then shallower path; ties break alphabetically.
 
 ## Verification gates
 

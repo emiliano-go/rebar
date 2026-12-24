@@ -1,62 +1,61 @@
+<!-- description: Install REBAR, start the local server, and run grounded question answering, verification, reranking, and visual queries. -->
+
 # Quickstart
 
-Install REBAR, start the local HTTP server, and run grounded Q&A, verification, reranking, and visual queries on CPU.
+By the end of this page you will have installed REBAR, started the local server,
+and asked it a question.
 
 ## Prerequisites
 
-| Requirement | Minimum | Notes |
-|---|---|---|
-| Python | 3.10+ | Used for API server, orchestration, and offline training |
-| Rust (`cargo`) | Stable | Builds zero-PyTorch `decoder-rs` and `organ-rs` crates |
-| OS | Linux / macOS | Windows supported via WSL |
-| GPU | Not required | CPU-first serving (`decoder-rs` Cactus CQ2/CQ3/CQ4); GPU optional for 5th Head (`84 ms` vs `152 ms` CPU) |
-| Tesseract | Optional | Required for verify-first OCR in `/v1/rebar/vision` |
+| Requirement | Notes |
+|---|---|
+| Python 3.10+ | Runs the engine, API, and test suites. |
+| Rust (`cargo`) | Builds the retrieval and inference crates. |
+| Tesseract | Required for OCR in the vision endpoint. |
+| Linux / macOS | Windows works through WSL. |
 
-## 1. Install and Build
+A GPU is not required. The server runs on CPU; neural weights are optional and
+loaded when present.
+
+## 1. Install
 
 ```bash
 git clone https://github.com/emiliano-go/rebar.git
 cd rebar
-bash scripts/bootstrap.sh
+./scripts/bootstrap.sh
 ```
 
-`bootstrap.sh` creates `.venv`, installs Python dependencies, and compiles the Rust crates (`organ-rs`, `decoder-rs`). Nothing is installed system-wide.
+`bootstrap.sh` creates `.venv`, installs the Python dependencies, and builds
+the Rust crates. It is safe to re-run; completed steps are skipped.
 
-## 2. Start the HTTP Server
+## 2. Start the server
 
 ```bash
 export REBAR_API_KEY=dev-secret
 .venv/bin/python tool_system/rebar_api.py
 ```
 
-By default, the server binds to `127.0.0.1:8791`. Set `REBAR_API_PORT` to change the port, or `REBAR_ALLOW_ANONYMOUS=1` for keyless single-user local mode.
+The server binds to `127.0.0.1:8791` by default. Set `REBAR_API_PORT` to change
+the port, or `REBAR_ALLOW_ANONYMOUS=1` for keyless local mode.
 
-## 3. Run API Requests
-
-### Health & Capabilities
+## 3. Ask a question
 
 ```bash
-# Unauthenticated liveness check
+# Health check (no auth)
 curl -s http://127.0.0.1:8791/health
 
-# Installed tools, active model tiers, and feature flags
-curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
-  http://127.0.0.1:8791/v1/rebar/capabilities
-```
-
-### Grounded Q&A (`/v1/rebar/ask`)
-
-```bash
+# Grounded question answering
 curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "question": "What was the total Q3 cloud spend?",
-    "top_k": 5
-  }' \
+  -d '{"question": "What was the total Q3 cloud spend?", "top_k": 5}' \
   http://127.0.0.1:8791/v1/rebar/ask
 ```
 
-### Claim Verification (`/v1/rebar/verify`)
+Every answer either carries the evidence it came from or returns a named
+abstention reason. If the workspace has no matching document, the answer says
+so instead of guessing.
+
+### Verify a claim
 
 ```bash
 curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
@@ -68,7 +67,7 @@ curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
   http://127.0.0.1:8791/v1/rebar/verify
 ```
 
-### Passage Reranking (`/v1/rebar/rerank`)
+### Rerank passages
 
 ```bash
 curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
@@ -83,9 +82,7 @@ curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
   http://127.0.0.1:8791/v1/rebar/rerank
 ```
 
-### Visual Query (`/v1/rebar/vision`)
-
-Runs Apache-2.0 `SigLIP 2` (`25 MB` CQ2 / `37 MB` CQ3), `0 MB` `left`/`center`/`right` spatial grid, and verify-first Tesseract OCR:
+### Read an image
 
 ```bash
 curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
@@ -97,7 +94,7 @@ curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
   http://127.0.0.1:8791/v1/rebar/vision
 ```
 
-### OpenAI-Compatible Chat (`/v1/chat/completions`)
+### OpenAI-compatible chat
 
 ```bash
 curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
@@ -109,24 +106,31 @@ curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
   http://127.0.0.1:8791/v1/chat/completions
 ```
 
-## 4. Connect Tooling
+## 4. Connect a harness
 
-- **`rebar-code` 1.0 MCP Server**: Connect IDE or agent harnesses over stdio JSON-RPC 2.0 via `tool_system/rebar_mcp.py`. See [Harness integration](../setup/harness-integration.md).
-- **`dsh-rebar` (Concrete) UI**: Launch the local Concrete dashboard against `http://127.0.0.1:8791` for interactive document, record, and visual inspection.
+- **`rebar-code` MCP server**: connect an IDE or agent harness over stdio with
+  `tool_system/rebar_mcp.py`. See [Harness integration](../setup/harness-integration.md).
+- **`dsh-rebar` UI**: launch the local Concrete dashboard against
+  `http://127.0.0.1:8791`.
 
-## 5. Run Verification Suites
+## 5. Check the install
 
 ```bash
 .venv/bin/python run_suites.py
 ```
 
-Each suite uses an isolated data root and never modifies user records.
+Suites use isolated data roots and do not modify user records. A suite that
+needs a weight or optional service this machine does not have is reported as
+skipped, not failed.
 
 ## Troubleshooting
 
-| Symptom | Cause & Fix |
+| Symptom | Fix |
 |---|---|
-| `HTTP 401` on `/v1/*` | Missing `Authorization: Bearer $REBAR_API_KEY` header, or `REBAR_API_KEY` not set (use `REBAR_ALLOW_ANONYMOUS=1` for local keyless mode). |
-| Rust crate load error | Run `bash scripts/bootstrap.sh` with `cargo` on `PATH` to build `organ-rs` and `decoder-rs`. |
-| OCR returns empty on `/v1/rebar/vision` | Install system `tesseract` binary; verify-first OCR abstains when confidence is below threshold. |
+| `HTTP 401` on `/v1/*` | Send `Authorization: Bearer $REBAR_API_KEY`, or set `REBAR_ALLOW_ANONYMOUS=1` for local mode. |
+| Rust crate load error | Run `./scripts/bootstrap.sh` with `cargo` on `PATH`. |
+| OCR returns empty | Install the `tesseract` binary; low-confidence OCR abstains. |
 | `could not create .venv` | Install `python3-venv` on Debian/Ubuntu. |
+
+**Next:** [A turn, end to end](the-turn.md), or [Setup](../setup/index.md) for
+configuration and operation.

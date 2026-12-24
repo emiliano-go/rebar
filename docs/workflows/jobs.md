@@ -1,3 +1,5 @@
+<!-- description: Standing jobs: reminders and digests run on a timer, how to set them, how they run and deliver, and their per-job budget. -->
+
 # Scheduled jobs and digests
 
 Standing jobs are recurring or one-shot orders the organ runs on a timer: reminders and digests. They are not the applications tracker. "what jobs did I apply to" routes to the `jobs` record tool (applications with title/applied/done; `list my job applications` is the query that returns them), while standing-job phrasing ("what jobs are scheduled", "cancel the reminder") goes to the jobs model below. The two share a word and nothing else.

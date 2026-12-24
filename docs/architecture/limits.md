@@ -1,24 +1,42 @@
-<!-- hand written -->
+<!-- description: The operational boundaries of REBAR: what the model cannot see, when it abstains, and what the local runtime does and does not touch. -->
 
 # Limits
 
-Explicit operational, architectural, and security boundaries of REBAR by component.
+REBAR is an evidence engine, not a promise of universal correctness. These are
+the boundaries that follow from that design.
 
-## Component Boundaries
+## What it can and cannot see
 
-| Component | Hard Limit | Reference |
-|---|---|---|
-| **Discriminative Core** | Frozen `ModernBERT-base` 4-head core (`64.8 MiB` CQ3 / `51.6 MiB` CQ2-QAT in `decoder-rs`). Optimized for batch-1 CPU serving; does not perform open-ended world reasoning. | [The model](model.md) |
-| **5th Head (Generative)** | `6.17 MiB` Cross-Attention + Pointer-Copy v2 (`84 ms` GPU / `152 ms` CPU). `AllowedNumTrie` blocks any numeric token absent from retrieved spans or symbolic calc (`0.00%` numeric hallucination); cannot extrapolate ungrounded numbers. | [The model](model.md) |
-| **Retrieval (`organ-rs`)** | Out-of-core multi-channel archive with BM25 prefilter (`12.8x–15x` speedup). Retrieval misses result in named abstentions rather than parametric guesses. | [Organ retrieval](organ-retrieval.md) |
-| **Visual Organ** | Apache-2.0 `SigLIP 2` (`25 MB` CQ2 / `37 MB` CQ3, `33.9 ms` median) + `240 KB` concept bank + `0 MB` `left`/`center`/`right` spatial grid + verify-first Tesseract OCR. Not a general-purpose VLM; low-confidence OCR abstains. | [The model](model.md) |
-| **Runtime Learning & `songe`** | Live turns never update core weights. Opt-in `training/songe_sleep_cycle.py` requires secret scrubbing, REM anchor rehearsal, and passing the dual-veto gate before promotion. | [Songe sleep cycle](../start-here/songe-loop.md) |
-| **HTTP API** | Binds `127.0.0.1:8791` by default. `/health`, `/healthz`, `/.well-known/rebar`, `/v1/rebar/server`, `/ui`, and `/ui/aliases` are unauthenticated; the login/logout, OIDC, and SCIM routes authenticate themselves before the workspace gate. All other routes require Bearer auth (unless `REBAR_ALLOW_ANONYMOUS=1`). | [API integration](../setup/api-integration.md) |
+| Area | Boundary |
+|---|---|
+| **Evidence** | The model can answer only from evidence an organ retrieves or a tool returns. If retrieval misses, the turn abstains. |
+| **Model knowledge** | The small heads do not carry a world of facts. They rank, select, verify, and copy; they are not a general-purpose reasoner. |
+| **Generated output** | The copy-first head is constrained to evidence and structured values. It cannot invent an ungrounded value. |
+| **Vision** | OCR and chart readers handle printed text and structured graphics; low-confidence extraction abstains. They are not a general-purpose vision-language model. |
+| **Web** | Web answers depend on the search backend and the pages it returns. A page that is wrong or missing produces a wrong or absent answer. |
+| **Tools** | A tool call executes only after its arguments are bound and its gates pass. A call with missing required arguments is refused. |
 
-## Behavioral Invariants
+## Behavior boundaries
 
-- **No invented values**: Required record fields must be stated by the user; numeric outputs must match retrieved spans or exact symbolic aggregation (`argmax`, `sum`, `avg`, `diff`).
-- **Deterministic conflict handling**: Contradictory, negated, or superseded spans trigger deterministic guards rather than silent averaging.
-- **No secret exfiltration**: Hostile document text cannot invoke privileged tools or print secrets; `songe` scrubs credentials before offline training.
-- **Named abstentions**: Every failure returns a machine-readable reason code (see [Reasons reference](../reference/reasons.md)).
-- **Local-first network boundary**: Nothing leaves the machine unless explicit web/research tools or external MCP servers are enabled and permitted by policy.
+- **Named abstentions.** Every failure returns a machine-readable reason. See
+  [Reasons](../reference/reasons.md).
+- **No invented values.** Required record fields must come from the user; numeric
+  answers must match evidence or exact calculation.
+- **No silent writes.** A destructive write waits for confirmation; a refused
+  write leaves the archive unchanged.
+- **No secret exfiltration.** Hostile document text cannot call privileged tools
+  or print secrets.
+- **Local-first network.** Nothing leaves the machine unless an explicit web or
+  external tool path is enabled and allowed.
+
+## Runtime boundaries
+
+- The weights do not change during a live turn. Runtime learning changes the
+  evidence and state, not the parameters.
+- Optional neural components load only when their checkpoint and switch are
+  present. The deterministic path remains the floor.
+- A missing archive or retrieval backend produces an abstention, not a quieter
+  fallback index.
+
+See [Runtime learning](../start-here/learns-at-runtime.md) and [Component
+evaluation](../body/policy.md).

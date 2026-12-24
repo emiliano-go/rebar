@@ -1,9 +1,9 @@
 # Decoding and serving
 
 The 150M stack is served by `decoder-rs` through a small C ABI; Python holds
-the orchestration and the deterministic engine holds authority. There is no
-byte-level repair arm any more: an abstention is answered by the rules, by a
-learned repair the owner already accepted, or by a refusal with its reason.
+the orchestration and the deterministic engine holds authority. An abstention
+is answered by the rules, by a learned repair the owner already accepted, or
+by a refusal with its reason.
 
 ## The serving stack
 

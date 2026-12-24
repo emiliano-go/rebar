@@ -129,7 +129,4 @@ by a casefolded, punctuation-folded key) wins, so a later record says
 alias: "the united states" and "united states" stay different strings,
 because a caller may have meant each. The normalization is lexical and
 archive-local; there is no gazetteer, so a synonym the archive has never seen
-("NYC" for "New York") is not resolved. Measured on SNIPS validate and the
-BFCL official protocol, both mechanisms are neutral (no rung moved): the
-remaining SNIPS slot misses are values the extractor never proposed, not
-extra values it dropped.
+("NYC" for "New York") is not resolved.

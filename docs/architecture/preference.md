@@ -1,6 +1,6 @@
 # Preference profiles and advice
 
-A preference question ("can you recommend...", "what should I...", "any tips for...") has no single fact as its answer. The answer is advice shaped by everything the person already said: what they like and dislike, what they own, what they have been doing, what limits them and what they are aiming at. The consumer's preference branch builds that answer in four measurable stages:
+A preference question ("can you recommend...", "what should I...", "any tips for...") has no single fact as its answer. The answer is advice shaped by everything the person already said: what they like, what they own, what they have been doing, what limits them, and what they are aiming at. The consumer's preference path builds that answer in four stages:
 
 ```
 transcript turns -> profile items -> selection -> rubric plan -> composer -> self-check
@@ -25,13 +25,13 @@ One `ProfileItem` is one typed thing the person said, with the fields a planner 
 | `strength`, `confidence` | Cue strength, and the miner's confidence in the item |
 | `status`, `superseded_by`, `superseded_at` | The correction edge, kept as history |
 
-Extraction is ordinary language, not a benchmark's vocabulary: stance cues ("I love", "I'm into", "I'd steer clear of", "no me gusta", "люблю", "我喜欢"), possessions ("my walnut dresser"), activities ("I just finished Our Planet") and circumstances ("X has been affecting my sleep"). Values are cleaned of clause glue and request tails, and a possessive that is a clause fragment ("my most productive times") is not a possession.
+Extraction is ordinary language: stance cues ("I love", "I'm into", "I'd steer clear of", "no me gusta", "люблю", "我喜欢"), possessions ("my walnut dresser"), activities ("I just finished Our Planet"), and circumstances ("X has been affecting my sleep"). Values are cleaned of clause glue and request tails, and a possessive that is a clause fragment ("my most productive times") is not a possession.
 
 Two less explicit sources are mined beside the stance cues. A question turn ("can you recommend more series like Our Planet?") contributes its object as a mention: asking about something is an interest even when the turn states no stance, and the frame ("can you suggest some") is stripped first. A circumstance stated without "my" ("with a cat that sheds a lot") is kept as a possession so an answer can take it into account. Uptake of a suggestion ("I found it relaxing", "I'll go with X") is a stance or a mention, never a claimed enthusiasm.
 
 A later statement on the same family and topic retires the older item through `supersede()`: a same-value restatement merges into the newer item, a polarity flip or an explicit change cue ("now", "instead", "used to") supersedes, and an unrelated interest with the same topic word survives. Superseded items stay for deletion and history; selection only sees active ones. Ties in selection go to the more recent item.
 
-The Rust event organ can also emit stance claims, but joining them into this profile measured worse on LongMemEval preference questions, so that path is deferred and the in-process miner is the only profile source.
+The in-process miner is the profile source. The Rust event organ does not feed this profile yet.
 
 ## Privacy, isolation and bounds
 
@@ -53,4 +53,4 @@ The profile is derived per request from the user's own archive and held in memor
 
 The preference proxy in `tool_system/lme_judge.py` is the deterministic approximation of the official preference judge: it splits the gold rubric into criteria with polarity, drops framing words, folds inflections, requires enough of a positive criterion's content terms in the answer, and counts a negative criterion as a violation only when the answer pushes it without a steering cue. It is always labelled an approximation; EM/F1 and the official prompts are untouched by it. `tool_system/lme_report.py` pairs runs on `(qid, seed, repeat)` and reports per-type deltas, determinism and error clusters.
 
-Environment: `REBAR_PREFERENCE` is the branch's kill switch (unset or any truthy value keeps it on, `0/off/false/no` disables it), and `REBAR_PREF_DEBUG` names a file that receives one JSON line of pipeline detail per turn. The gates are `tool_system/preference_consumer_test.py` (synthetic dialogues, no benchmark row) and `tool_system/lme_judge_test.py`.
+Environment: `REBAR_PREFERENCE` is the path's kill switch (unset or any truthy value keeps it on, `0/off/false/no` disables it), and `REBAR_PREF_DEBUG` names a file that receives one JSON line of pipeline detail per turn. The gates are `tool_system/preference_consumer_test.py` (synthetic dialogues) and `tool_system/lme_judge_test.py`.

@@ -13,7 +13,7 @@ REBAR releases code and quantized model artifacts on independent tracks.
    ```bash
    python3 -m zensical build --strict
    ```
-4. Update `docs/changelog.md` with the release summary.
+4. Update `CHANGELOG.md` with the release summary.
 5. Push to `master`; `.github/workflows/docs.yml` builds and deploys the documentation site to `https://rebar.emiliano-go.com/`.
 
 ## 2. Model Artifact Promotion

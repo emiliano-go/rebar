@@ -1,42 +1,35 @@
-<!-- hand written -->
+<!-- description: The optional Songe offline sleep cycle: how captured turns become a personal head, and the safety gates that decide whether it ships. -->
 
-# Runtime Learning and the Songe Sleep Cycle
+# Songe sleep cycle
 
-REBAR separates **zero-retrain runtime memory** (always on, immediate) from **opt-in offline personal head adaptation** (`songe`, explicit and gated).
+Songe is the opt-in offline loop for personal adaptation. Normal runtime
+learning needs no training: records, documents, names, and repairs take effect
+as data. Songe is for the case where a personal head should adapt to the way
+your workspace asks things.
 
-## 1. Zero-Retrain Runtime Memory (Default)
-
-Core model weights remain frozen during normal operation. System specificity grows through structured runtime stores read on every turn:
-
-- **Structured records & facts**: Typed SQLite records with provenance and required-field validation.
-- **Learned aliases**: User-taught terms and entity mappings applied before routing and retrieval.
-- **Accepted repairs**: Exact-match phrasing repairs cached in `learned_repairs.json` (capped at 200 entries) and replayed through the same validation gates on subsequent turns.
-
-Runtime memory updates take effect immediately on the next turn without retraining or restarting the server.
-
-## 2. Opt-in `songe` Offline Sleep-Cycle Trainer
-
-For workloads that benefit from adapting a personal head to workspace-specific phrasing and concepts, REBAR provides an opt-in offline trainer at `training/songe_sleep_cycle.py`.
+## The loop
 
 ```mermaid
 flowchart LR
-    LOG[Captured Interactions] --> SCRUB[Secret Scrubbing<br/>Strip credentials & PII]
-    SCRUB --> MIX[REM Anchor Rehearsal<br/>Mix personal data + base anchors]
-    MIX --> TRAIN[Personal Head Training<br/>Frozen ModernBERT-base]
-    TRAIN --> VETO{Dual-Veto Gate<br/>Personal Moments + Base Battery}
-    VETO -->|Both Pass| PROMOTE[Atomic Pointer Promotion]
-    VETO -->|Either Fails| ROLLBACK[Automatic Rollback<br/>Keep Incumbent]
+    LOG[Captured interactions] --> SCRUB[Secret scrubbing]
+    SCRUB --> MIX[REM anchor rehearsal]
+    MIX --> TRAIN[Personal head training]
+    TRAIN --> VETO{Dual-veto gate}
+    VETO -->|Both pass| PROMOTE[Atomic promotion]
+    VETO -->|Either fails| ROLLBACK[Keep incumbent]
 ```
 
-### Safety Mechanisms
+1. **Capture.** Failed decode and abstention cases are recorded when capture is
+   enabled.
+2. **Scrub.** Credentials, API keys, tokens, and password-shaped strings are
+   removed before any captured text enters training.
+3. **Rehearse.** Personal examples are mixed with fixed base anchor examples so
+   the personal head does not forget the general behavior.
+4. **Train.** A lightweight personal head trains against the frozen backbone.
+5. **Veto.** Promotion requires both a net improvement on the workspace moments
+   and zero regression on the fixed base battery. Failure keeps the incumbent.
 
-| Mechanism | Purpose |
-|---|---|
-| **Secret scrubbing** | Strips API keys, tokens, passwords, and credential-shaped strings before any interaction enters the training set. |
-| **REM anchor rehearsal** | Interleaves base anchor examples with personal workspace examples to prevent catastrophic forgetting on general queries. |
-| **Dual-veto rollback** | A candidate personal head is promoted only if it passes **both** (1) net improvement on workspace moments and (2) zero regression on the fixed base paraphrase/verification battery. Failure on either gate vetoes promotion and retains the incumbent. |
-
-### Running & Inspecting
+## Running it
 
 ```bash
 # Inspect captured interactions
@@ -45,12 +38,16 @@ flowchart LR
 # Export accepted repairs as JSONL
 .venv/bin/python -m core_py.capture export out.jsonl
 
-# Run opt-in offline sleep-cycle personal head training
+# Run the offline sleep cycle
 .venv/bin/python training/songe_sleep_cycle.py --help
 ```
 
 ## Boundaries
 
-- **No silent online weight updates**: Live turns never mutate neural weights.
-- **Frozen backbone**: `ModernBERT-base` weights stay fixed; `songe` adapts only the lightweight personal head.
-- **Reversible**: Every promotion writes an atomic pointer and retains the previous artifact for instant rollback.
+- Live turns never mutate neural weights.
+- The base backbone stays frozen; Songe adapts the personal head.
+- Every promotion writes an atomic pointer and keeps the previous artifact for
+  rollback.
+- Songe is off unless you run it. Runtime learning does not depend on it.
+
+See [Runtime learning](learns-at-runtime.md) for the default path.
