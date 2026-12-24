@@ -230,11 +230,12 @@ def run_chartqa(limit):
 def run_cifar100(limit):
     configure_env()
     from organ.visual_organ import (OcrResult, classify_image,
-                                    load_image_input)
+                                    load_image_input, _default_vision_head)
     tf = tarfile.open(os.path.join(DATA, "cifar-100-python.tar.gz"))
     meta = pickle.load(tf.extractfile("cifar-100-python/meta"), encoding="latin1")
     test = pickle.load(tf.extractfile("cifar-100-python/test"), encoding="latin1")
     names = meta["fine_label_names"]
+    head = _default_vision_head(names)
     empty = OcrResult(False, None, "eng", "")
     out, lat = [], []
     n = min(limit, len(test["data"]))
@@ -244,7 +245,7 @@ def run_cifar100(limit):
         path = os.path.join(td, "x.png")
         Image.fromarray(arr).save(path)
         t0 = time.perf_counter()
-        res = classify_image(load_image_input(path), empty, labels=names)
+        res = classify_image(load_image_input(path), empty, labels=names, head=head)
         ms = (time.perf_counter() - t0) * 1000.0
         try:
             os.unlink(path)
