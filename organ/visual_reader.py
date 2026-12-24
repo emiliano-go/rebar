@@ -307,11 +307,8 @@ def _typed_spans(text: str, answer_type: str,
             out.append(m.group(0))
         return out
     if answer_type == "percent":
-        out = [m.group(0).strip() for m in
-               re.finditer(r"\d+(?:[.,]\d+)?\s*%", text)]
-        if not out:
-            out = [m.group(0) for m in re.finditer(r"\b\d+(?:[.,]\d+)?\b", text)]
-        return out
+        return [m.group(0).strip() for m in
+                re.finditer(r"\d+(?:[.,]\d+)?\s*%", text)]
     if answer_type == "amount":
         return [m.group(0).strip() for m in _AMOUNT_LINE_RE.finditer(text)]
     if answer_type == "time":
@@ -766,7 +763,18 @@ def _spatial_kv_answer(
     if re.search(r"\bbrand\b", ql):
         aliases += ["brand", "brands"]
     label_set = set(label_toks) | set(aliases)
-    want = _visual_want(question) or _fallback_type(question)
+    want = _visual_want(question) or _answer_type(question)
+    if want == "generic":
+        want = _fallback_type(question)
+    if want in ("brand", "place") and not quoted:
+        return None
+    generic_values = frozenset((
+        "description", "name", "date", "address", "total", "title", "company",
+        "brand", "page", "phone", "email", "signature", "reference", "subject",
+        "report", "invoice", "client", "general", "session", "meeting",
+        "workshop", "conference", "agenda", "opening", "closing", "remarks",
+        "breakfast", "lunch", "break", "registration", "panel", "keynote",
+    ))
     candidates: List[Tuple[float, str, int, List[Any]]] = []
 
     def add(value: str, row_idx: int, base: float, seg: Sequence[Any]) -> None:
@@ -778,6 +786,22 @@ def _spatial_kv_answer(
             return
         if not _kv_value_fits(value, want):
             return
+        if want in ("name", "org", "person", "place", "role"):
+            low_value = value.lower().strip(" .,:;")
+            if low_value in generic_values:
+                return
+            if value[0].islower():
+                return
+            if re.search(r"\b(?:and|or|of|the|with|for|to|in|on|at|by)$",
+                         value, re.I):
+                return
+            if want in ("person", "name") and re.search(
+                    r"\b(?:session|workshop|conference|meeting|agenda|"
+                    r"breakfast|lunch|break|registration|opening|closing|"
+                    r"remarks|panel|keynote|general)\b", value, re.I):
+                return
+            if want == "person" and _ORG_TAIL_RE.search(value):
+                return
         if want == "brand" and re.search(
                 r"\b(?:limited|ltd|inc|corp|corporation|company|itc)\b", value, re.I):
             return
@@ -1373,7 +1397,7 @@ def _typed_answer(rows: Sequence[OcrLine], question: str,
                     r"ltd|agency|committee|council)\b", question, re.I):
                 fuzzy = _fuzzy_org_tail(txt)
                 if fuzzy:
-                    add(fuzzy, i, 0.9, "typed_org_fuzzy")
+                    add(fuzzy, i, 1.0, "typed_org_fuzzy")
         elif want == "place":
             for span in _place_spans(txt):
                 add(span, i, 0.9, "typed_place")

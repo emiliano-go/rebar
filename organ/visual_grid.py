@@ -407,9 +407,108 @@ def _want(question: str) -> str:
         return "person"
     try:
         from organ.consumer import episodic_scoring as ES
-        return ES._want(question)
+        want = ES._want(question)
+        if want == "what":
+            if "%" in ql or re.search(r"\bpercent(?:age)?\b", ql):
+                return "percent"
+            if re.search(r"\byear\b", ql):
+                return "year"
+        return want
     except Exception:
         return "what"
+
+_GENERIC_GRID_VALUES = frozenset((
+    "description", "name", "date", "address", "total", "title", "company",
+    "brand", "page", "phone", "email", "signature", "reference", "subject",
+    "report", "invoice", "client", "to", "from", "general", "session",
+    "meeting", "workshop", "conference", "agenda", "opening", "closing",
+    "remarks", "breakfast", "lunch", "break", "registration", "panel",
+    "keynote", "none", "n/a", "na",
+))
+_MONTH_WORDS = re.compile(
+    r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+    r"january|february|march|april|may|june|july|august|september|"
+    r"october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|"
+    r"nov|dec)\b", re.I)
+_COUNT_WORDS = re.compile(
+    r"\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+    r"twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|"
+    r"nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|"
+    r"hundred|thousand|million)\b", re.I)
+
+def _valid_grid_date(value: str) -> bool:
+    v = (value or "").strip()
+    if not v:
+        return False
+    if _MONTH_WORDS.search(v):
+        return True
+    if re.fullmatch(r"(?:19|20)\d{2}\.?", v):
+        return True
+    return bool(re.search(
+        r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|"
+        r"\d{1,2}[-.]\d{1,2}[-.]\d{2,4})\b", v))
+
+def _valid_grid_percent(value: str) -> bool:
+    v = (value or "").strip()
+    if not re.fullmatch(r"\(?\d+(?:[.,]\d+)?%?\)?", v):
+        return False
+    return "%" in v or "." in v or "," in v
+
+def _valid_grid_value(value: str, want: str, question: str, fits) -> bool:
+    v = (value or "").strip()
+    if not v:
+        return False
+    low = v.lower().strip(" .,:;")
+    if want == "percent":
+        return _valid_grid_percent(v)
+    if want == "date":
+        return _valid_grid_date(v)
+    if want == "year":
+        return bool(re.fullmatch(r"(?:19|20)\d{2}\.?", v))
+    if want == "count":
+        return bool(re.search(r"\d", v) or _COUNT_WORDS.search(v))
+    if want in ("money", "amount"):
+        if re.fullmatch(r"\(?\d+[.)]?\)?", v):
+            digits = re.sub(r"\D", "", v)
+            if digits and int(digits) <= 10:
+                return False
+        return bool(re.search(r"[$€£₹]|\d", v))
+    if want in ("name", "org", "person", "brand", "place", "role",
+                "address", "phone", "email", "color"):
+        if not fits(v, want):
+            return False
+        if low in _GENERIC_GRID_VALUES:
+            return False
+        if v[0].islower():
+            return False
+        if re.search(r"\b(?:and|or|of|the|with|for|to|in|on|at|by)$", v, re.I):
+            return False
+        if want in ("person", "name") and re.search(
+                r"\b(?:session|workshop|conference|meeting|agenda|breakfast|"
+                r"lunch|break|registration|opening|closing|remarks|panel|"
+                r"keynote|general)\b", v, re.I):
+            return False
+        if want == "person" and re.search(
+                r"\b(?:limited|ltd|inc|corp|corporation|company|co\.?)\b",
+                v, re.I):
+            return False
+        if len(v.split()) > 8:
+            return False
+        return True
+    if want == "what":
+        if low in _GENERIC_GRID_VALUES:
+            return False
+        if (re.fullmatch(r"\(?\d+(?:[.)])?\)?", v)
+                and not re.search(
+                    r"\b(?:number|no\.?|#|year|date|percent|%|amount|total|"
+                    r"count|how many|how much|priority|rank|page|action|"
+                    r"age|old|highest|lowest|maximum|minimum|max|min|average|"
+                    r"mean|sum|value|score|height|weight|population|revenue|"
+                    r"price|cost|salary)\b",
+                    question, re.I)):
+            return False
+        return True
+    return True
 
 
 def _overlap(terms: Sequence[str], text: str) -> Tuple[float, List[str]]:
@@ -460,6 +559,8 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
         # happens to share the question's words is prose, not a row.
         if (len(rec.row_label.split()) > 10 or len(rec.value.split()) > 6
                 or len(rec.header.split()) > 14):
+            continue
+        if not _valid_grid_value(rec.value, want, question, fits):
             continue
         h_frac, h_hits = _overlap(terms, rec.header)
         r_frac, r_hits = _overlap(terms, rec.row_label)
@@ -546,7 +647,8 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
         label = grid.row_label(best.row)
         if want == "place" and _DATE_WORDS.search(label or ""):
             label = ""
-        if label and fits(label, want) and 1 <= len(label.split()) <= 8:
+        if (label and _valid_grid_value(label, want, question, fits)
+                and 1 <= len(label.split()) <= 8):
             return label, "grid_row_label", [best.to_citation()]
     return best.value, "grid_cell", [best.to_citation()]
 
