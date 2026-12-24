@@ -11,18 +11,21 @@ head or one module.
 
 - **Heads** include the 150M `ModernBERT-base` 4-head core (relevance, span,
   verification, abstention), the 5th pointer-copy generative head, and the
-  visual/SigLIP 2 head. The schema-conditioned FunctionPlanner and the
-  argument-span head are optional task heads: they run only behind their
-  task switches (`REBAR_BFCL_FUNCTION_PLANNER`, `BFCL_ARG_HEAD`) when their
-  checkpoints are present, not in the default serving path. Experimental
-  heads that exist only in unmerged worktrees (for example the HTR head) are
-  not active in the shipped model until merged.
+  visual/SigLIP 2 head. The tool-use heads (schema-conditioned FunctionPlanner,
+  schema-call decoder, schema argument head, set-level toolset selector,
+  supervised method selector, multi-turn planner) ship their checkpoints under
+  `models/` and are declared in `organ/head_registry.py`: the BFCL harness
+  enables every head whose shipped artifact is present, an explicit `0`
+  disables it, and a fresh checkout without `models/` keeps the deterministic
+  defaults. The learned call decoders default to `fallback` mode (fill an
+  empty turn or an unbound required argument, never replace a complete call).
+  Experimental heads that exist only in unmerged worktrees (for example the
+  HTR head) are not active in the shipped model until merged.
 - **Organs** are the latest deterministic components: Rust archive/retrieval,
   document ingest and consumer QA, memory, tools and records, symbolic
   calculation, routing, claim verification, web research, and the safety/
-  contract gates. Optional neural organs such as chart geometry, VQA, the
-  set-level toolset selector, and the multi-turn planner remain behind their
-  documented opt-in switches.
+  contract gates. Optional neural organs such as chart geometry and VQA remain
+  behind their documented opt-in switches.
 - **Tests and benchmarks** (BFCL, LongMemEval, Bible QA, fact-check, and any
   subagent benchmark) must evaluate the full model as one system. Running a
   single head or one organ in isolation is an ablation, not a product

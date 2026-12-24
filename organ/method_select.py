@@ -36,7 +36,11 @@ from core_py.schema_surface import (
     name_tokens,
 )
 
-DEFAULT_WEIGHTS = Path(__file__).with_name("method_select.npz")
+_SHIPPED_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / \
+    "method_select" / "method_select.npz"
+DEFAULT_WEIGHTS = (_SHIPPED_WEIGHTS
+                   if _SHIPPED_WEIGHTS.is_file()
+                   else Path(__file__).with_name("method_select.npz"))
 
 #: One entry per column of ``MethodSelector.feature_matrix``.  Order is the
 #: model's contract: a saved weight vector is meaningless without it.

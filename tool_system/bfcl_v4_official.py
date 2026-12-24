@@ -1295,6 +1295,8 @@ def finalize_payload(payload):
 
 
 def main(argv=None):
+    from organ.head_registry import apply_defaults
+    apply_defaults()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--categories", default=None,
                         help="space/comma separated v4 category subset")

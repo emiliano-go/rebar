@@ -36,13 +36,24 @@ import os
 import threading
 from typing import Any, Iterable
 
-DEFAULT_SELECTOR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                               "method_select.npz")
+_HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-#: The planner checkpoint is a local artifact (``*.pt`` is not tracked):
-#: ``training/train_mt_planner.py`` writes it and ``REBAR_MT_PLANNER_CKPT``
-#: points the runtime at it.
-DEFAULT_CKPT = "/data/agent-work/tmp/mt_planner.pt"
+#: The planner checkpoint ships under ``models/`` (git-ignored, so a fresh
+#: checkout reports the organ unavailable); ``REBAR_MT_PLANNER_CKPT``
+#: overrides it.
+DEFAULT_CKPT = os.path.join(_HERE, "models", "mt_planner", "mt_planner.pt")
+
+
+def _default_selector():
+    """The shipped selector, then the tracked organ weights as fallback."""
+    shipped = os.path.join(_HERE, "models", "mt_planner", "method_select.npz")
+    if os.path.isfile(shipped):
+        return shipped
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "method_select.npz")
+
+
+DEFAULT_SELECTOR = _default_selector()
 
 #: How much of one tool result is kept in the prompt.  The Savant rows keep
 #: the whole result; live results can be long, so they are clipped.
