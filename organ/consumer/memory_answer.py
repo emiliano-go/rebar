@@ -718,6 +718,29 @@ def memory_span(question, doc, min_overlap=MIN_OVERLAP):
     segments = parse_archive(doc)
     if not segments:
         return None
+    # A named subject the archive never mentions is missing evidence, not a
+    # paraphrase. Without this gate the fact-store fallback answered
+    # "what is the name of my hamster?" with the cat's name: the question's
+    # rare word was absent, the fallback matched the relation "name" to a
+    # sibling entity, and the reader repeated the wrong animal's fact.
+    # Single-token proper names (Peter, Sacramento, Porsche) and mixed-case
+    # product names (iPad, YouTube) are checked; a multi-word country name
+    # that the archive spells differently ("U.S.") is left to the readers.
+    _body = " ".join((seg.text or "") for seg in segments).lower()
+    for _cap in qa.get("caps") or []:
+        _c = _cap.strip()
+        if _c and len(_c.split()) == 1 and len(_c) >= 3 \
+                and _c.lower() not in _body \
+                and not re.fullmatch(r"[A-Z]?(?:I|I'm|I've|I'd|I'll)", _c):
+            return None
+    for _mix in re.findall(r"\b[a-z]+[A-Z][A-Za-z0-9]+\b", question):
+        if _mix.lower() not in _body:
+            return None
+    for _qu in qa.get("quoted") or []:
+        _q = _qu.strip()
+        if len(_q) >= 3 and not re.search(r"\bs\b", _q) \
+                and _q.lower() not in _body:
+            return None
     # a dated multi-turn conversation IS the user's own history even when the
     # question leaves the pronoun out ("how many days between X and Y?"); a
     # flat document is only personal when the question says so

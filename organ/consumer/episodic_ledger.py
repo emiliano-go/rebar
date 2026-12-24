@@ -740,7 +740,16 @@ def _answer_from_turns(q, turns, terms, ctx=None, whole=None):
     _vocab = set(_freq)
     _subjects = _subject_terms(q, terms, _freq)
     _recall = _speaker_target(q) == "assistant"
-    if (not _recall and any(_freq.get(t, 0) == 0 for t in _subjects)):
+    # A derived/inflected form of a word the archive has ("relocation" vs
+    # "relocated") is not missing evidence. A shared five-character stem is
+    # the same morphological tolerance the rest of the reader applies; only
+    # a subject with no such relative in the archive is absent.
+    def _present(t):
+        if _freq.get(t, 0):
+            return True
+        return len(t) >= 5 and any(
+            len(s) >= 5 and t[:5] == s[:5] for s in _vocab)
+    if (not _recall and any(not _present(t) for t in _subjects)):
         return ("abstain", "subject not in archive: %s"
                 % ", ".join(sorted(set(terms) - _vocab)), None)
     scored, target = _ranked_sentences(turns, q, qtype, terms)

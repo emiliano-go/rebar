@@ -752,7 +752,7 @@ def count_answer(q, turns, terms, idf, op, window):
         return None
     nst = _stem_variants(noun)
     head = noun.split()[-1].rstrip("s")
-    stated, named, unnamed = [], {}, {}
+    stated, named, unnamed, named_sessions = [], {}, {}, set()
     for t in turns:
         if t["speaker"] not in ("user", ""):
             continue
@@ -768,7 +768,17 @@ def count_answer(q, turns, terms, idf, op, window):
                 n = _num(m.group(1))
                 if n is None:
                     continue
-                if _stems(sent[m.end():m.end() + 40]) & nst:
+                # The number must bind to the counted noun itself, not to
+                # a distant word in the same clause: "the 48-hour film
+                # challenge at the Austin Film Festival" is a duration and
+                # a venue, not 48 festivals. A hyphen right after the
+                # number ("48-hour", "5K") is a compound modifier.
+                after = sent[m.end():m.end() + 1]
+                if after == "-" or re.match(r"[A-Za-z]", after) and not after.isspace():
+                    continue
+                nxt = re.match(r"\s+((?:[A-Za-z0-9'-]+\s+){0,2}[A-Za-z0-9'-]+)",
+                               sent[m.end():])
+                if nxt and _stem_variants(nxt.group(1)) & nst:
                     stated.append((_ord(t["date"]), n, sent))
             if future:
                 continue
@@ -777,6 +787,7 @@ def count_answer(q, turns, terms, idf, op, window):
                           + re.escape(head), sent)
             if m:
                 named.setdefault(m.group(1).lower(), sent)
+                named_sessions.add(t["session"])
             else:
                 # an unnamed mention is one event per session, not one per
                 # sentence: a session that talks about one wedding all the
@@ -790,7 +801,11 @@ def count_answer(q, turns, terms, idf, op, window):
         distinct = sorted({n for _, n, _ in stated})
         if len(distinct) == 1:
             return "%g" % distinct[0]
-    n = len(named) + len(unnamed)
+    # An unnamed mention in a session that already names its event is the
+    # same event told again ("my friend's wedding ... the bride, Jen"), not
+    # a second event. Only sessions with no named event contribute the
+    # unnamed one.
+    n = len(named) + sum(1 for s in unnamed if s not in named_sessions)
     return str(n) if n else None
 
 

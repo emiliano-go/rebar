@@ -418,7 +418,26 @@ class ConservativeLocalJudge(JudgeBackend):
                                    case.get("answer") or ctx.get("gold", ""),
                                    pred)
             return "yes" if got["pass"] else "no"
-        return "yes" if self.contains_gold(pred, ctx.get("gold", "")) else "no"
+        gold = ctx.get("gold", "")
+        if self.contains_gold(pred, gold):
+            return "yes"
+        # A gold that declares its own alternative answers ("7 days. 8 days
+        # (including the last day) is also acceptable.") is satisfied by the
+        # declared alternative. Checking only the whole gold string made the
+        # local proxy say "no" to a response of "7 days" - the official
+        # judge prompt explicitly accepts an equivalent answer - so the
+        # proxy follows the same declared alternatives the headline EM
+        # reports as em_alt. This widens no answer beyond what the gold
+        # itself declares.
+        try:
+            from longmemeval_run import gold_refs
+        except Exception:
+            gold_refs = None
+        if gold_refs is not None:
+            for ref in gold_refs(gold):
+                if self.contains_gold(pred, ref):
+                    return "yes"
+        return "no"
 
 
 def _http_post(url, payload, headers, timeout):
