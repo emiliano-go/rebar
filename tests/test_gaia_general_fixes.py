@@ -10,6 +10,7 @@ for path in (ROOT, os.path.join(ROOT, "organ/consumer"),
         sys.path.insert(0, path)
 
 from core_py.context_answer import answer_from_context  # noqa: E402
+import core_py.shared  # noqa: E402,F401
 from core_py.handle_core import _external_question  # noqa: E402
 from core_py.shared import WEB_RE  # noqa: E402
 from organ.claim_verify import _arith_answer, is_claim_question  # noqa: E402
