@@ -889,6 +889,16 @@ def _stated_start(sent, d):
 def _stated_unit(sent):
     """The unit a sentence states a duration in ("for three months")."""
     m = _FOR_DUR.search(sent or "")
+    if m:
+        return m.group("unit").lower()
+    # "it started about 3 months ago" states the same unit as "for three
+    # months": the span from that start is naturally reported in months, not
+    # in 59 days.
+    m = re.search(
+        r"\b(?:about|around|roughly|nearly|almost|over|more than)?\s*"
+        r"(?:" + _NUM_RX.pattern + r")\s+"
+        r"(?P<unit>day|week|month|year)s?\s+ago\b",
+        sent or "", re.I)
     return m.group("unit").lower() if m else None
 
 def _since_start(mentions):

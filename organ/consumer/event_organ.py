@@ -25,10 +25,12 @@ import re
 
 try:
     from . import consumer_aggregate as A
+    from . import event_ledger as EL
     from .consumer_text import token_stem
     from .memory_evidence import parse_archive, _text
 except ImportError:  # flat import path (script/test)
     import consumer_aggregate as A
+    import event_ledger as EL
     from consumer_text import token_stem
     from memory_evidence import parse_archive, _text
 
@@ -249,8 +251,19 @@ def aggregate_for_doc(q, doc, today=None):
     if got:
         return got
     if A.aggregate_intent(q):
+        got = None
         try:
-            return count_events(q, turns)
+            got = count_events(q, turns)
+        except Exception:
+            got = None
+        if got:
+            return got
+        # The verb-object count above is one reading. The typed ledger keeps
+        # every dated event with its entity and action, so a count spread
+        # over sessions (or phrased with an "or") can be computed from the
+        # records when the cluster reading found nothing.
+        try:
+            return EL.answer_count(q, EL.build_ledger(turns))
         except Exception:
             return None
     return None

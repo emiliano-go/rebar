@@ -700,7 +700,12 @@ def _answer_from_turns(q, turns, terms, ctx=None, whole=None):
         if pick:
             return ("answer", pick, ("", ""))
     if _DUR_Q.search(q):
-        dur = _duration_answer(q, turns, terms, qdate)
+        # A span question is arithmetic over the log: the two event dates can
+        # sit in different retrieved windows, and a missing second date
+        # silently falls back to the session date (two days off, or a month).
+        # Read the whole archive when it is available, as the interval arm
+        # already does.
+        dur = _duration_answer(q, whole or turns, terms, qdate)
         if dur:
             return ("answer", dur, ("", ""))
     order = _order_events(q, turns, terms, qdate)

@@ -62,6 +62,11 @@ def _duration_answer(q, turns, terms, qdate):
                 break
     if not da or not db:
         return None
+    if da == db:
+        # Both anchors resolved to the same day: the phrase matched the wrong
+        # event (or a restatement of the first), not a span. A zero-length
+        # answer is never the computation the question asked for.
+        return None
     if kind == "between":
         return _dur_text(abs(CAL.day_diff(da, db)), q, min(da, db), max(da, db))
     if kind == "before":
@@ -92,17 +97,35 @@ def _dur_text(days, q, start=None, end=None, ago=False, hint=None):
     days = int(round(days or 0))
     m = _UNIT_Q.search(q)
     unit = m.group(1).lower().rstrip("s") if m else hint
-    if unit == "week":
+    def _weeks_text():
         weeks = round(days / 7.0, 1)
-        if abs(weeks - round(weeks)) < 0.2:
+        # 9 days is "one week" to a person, not "1.3 weeks": a span within
+        # about a third of a week of a whole week reads as that whole week.
+        if abs(weeks - round(weeks)) < 0.35:
             weeks = float(round(weeks))
-        txt = ("%d week%s" % (weeks, "" if weeks == 1 else "s")
-               if float(weeks).is_integer() else "%.1f weeks" % weeks)
+        return ("%d week%s" % (weeks, "" if weeks == 1 else "s")
+                if float(weeks).is_integer() else "%.1f weeks" % weeks)
+    if unit == "week":
+        txt = _weeks_text()
     elif unit == "month":
         n = _months_between(start, end) if start and end else days // 30
-        txt = "%d month%s" % (n, "" if n == 1 else "s")
+        if n:
+            txt = "%d month%s" % (n, "" if n == 1 else "s")
+        elif days >= 7:
+            # the clue said "a month ago" about the START, but the span to
+            # the second event is nine days: report the span's own unit.
+            txt = _weeks_text()
+        else:
+            txt = "%d day%s" % (days, "" if days == 1 else "s")
     elif unit == "year":
-        txt = CAL.human_span(start, end) if start and end else "%d years" % (days // 365)
+        n = (start[0] - end[0] if start and end else days // 365)
+        n = abs(n)
+        if n:
+            txt = CAL.human_span(start, end) if start and end else "%d years" % (days // 365)
+        elif days >= 7:
+            txt = _weeks_text()
+        else:
+            txt = "%d day%s" % (days, "" if days == 1 else "s")
     elif unit == "hour":
         txt = "%d hours" % (days * 24)
     elif unit == "minute":
@@ -762,4 +785,3 @@ def _turn_mention_date(turns, phrase, ref):
             if best is None or key > best[0]:
                 best = (key, dates[-1], sent)
     return (best[1], best[2]) if best else None
-
