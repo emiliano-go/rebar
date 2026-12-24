@@ -601,6 +601,21 @@ def _answer_episodic(q, L, ctx, k=None):
     syn = _synthesis_attempt(q, ctx, turns, stage="override")
     if syn:
         return ("answer", syn, ("", ""))
+    # A recall/follow-up question points at an earlier user->assistant
+    # exchange.  Read the exchange index before the turn reader: the
+    # answer it names can sit in the paired assistant turn rather than in
+    # whatever turn retrieval happened to rank first.
+    try:
+        from . import dialogue_recall as _dr
+    except ImportError:
+        try:
+            import dialogue_recall as _dr
+        except ImportError:
+            _dr = None
+    if _dr is not None:
+        dr = _dr.recall_answer(q, turns, ctx)
+        if dr:
+            return dr
     r = _answer_from_turns(q, turns, terms, ctx, whole)
     if r[0] == "answer":
         return r
