@@ -3,7 +3,11 @@ import unittest
 
 import numpy as np
 
-from organ.function_call_head import SchemaFunctionCallHead
+from organ.function_call_head import (
+    SchemaFunctionCallHead,
+    reset_tool_head_usage,
+    tool_head_usage,
+)
 
 
 class FakeBackend:
@@ -106,6 +110,21 @@ class FunctionCallHeadTest(unittest.TestCase):
     def test_empty_catalogue_is_the_only_empty_ranking(self):
         head = SchemaFunctionCallHead(backend=UnavailableBackend())
         self.assertEqual(head.rank("anything", {}), [])
+
+    def test_rank_info_reports_neural_and_lexical_mode(self):
+        reset_tool_head_usage()
+        head = SchemaFunctionCallHead(backend=FakeBackend())
+        ranked, neural = head.rank_info("weather tomorrow", SPECS)
+        self.assertTrue(neural)
+        self.assertEqual(ranked[0][0], "get_weather")
+        fallback, neural = SchemaFunctionCallHead(
+            backend=UnavailableBackend()).rank_info("weather tomorrow", SPECS)
+        self.assertFalse(neural)
+        self.assertEqual(fallback[0][0], "get_weather")
+        usage = tool_head_usage()
+        self.assertEqual(usage, {"neural": 1, "lexical": 1})
+        self.assertEqual(SchemaFunctionCallHead(
+            backend=FakeBackend()).rank_info("q", {}), ([], False))
 
     def test_argument_head_prefers_typed_anchored_candidate(self):
         from organ.function_call_head import SchemaArgumentHead

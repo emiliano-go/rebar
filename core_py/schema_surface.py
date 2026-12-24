@@ -18,6 +18,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import unicodedata
 
 from core_py.shared import CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS
 
@@ -26,6 +27,149 @@ _VERBS = frozenset(str(v).lower() for v in
                    | set(QUERY_VERBS))
 
 _SEP = re.compile(r"[^a-z0-9]+")
+#: Unicode word characters for evidence matching.  Tool schemas and requests
+#: are not always ASCII (``uber.ride`` in a Vietnamese turn, Chinese/Korean
+#: catalogues): ``\w`` with Python's Unicode tables keeps letters in every
+#: script, while ``[^\W_]`` excludes the underscore separator.
+_WORD_RE = re.compile(r"[^\W_]+", re.UNICODE)
+_CJK_RANGES = (
+    (0x3040, 0x30ff),   # Hiragana / Katakana
+    (0x3400, 0x4dbf),   # CJK Extension A
+    (0x4e00, 0x9fff),   # CJK Unified Ideographs
+    (0xac00, 0xd7af),   # Hangul Syllables
+    (0x1100, 0x11ff),   # Hangul Jamo
+)
+_LATIN_FOLD = str.maketrans({
+    "đ": "d", "ð": "d", "ø": "o", "ł": "l", "æ": "ae", "œ": "oe",
+    "ß": "ss", "þ": "th",
+})
+_EN_STOP = frozenset("""
+a about above after again against all am an and any are as at be because
+been before being below between both but by can could did do does doing down
+during each few for from further had has have having he her here hers him his
+how i if in into is it its just me more most my no nor not of off on once only
+or other our out over own same she should so some such than that the their
+them then there these they this those through to too under until up very was
+we were what when where which while who whom whose why will with would you
+your
+""".split())
+
+
+def _is_cjk(ch):
+    code = ord(ch)
+    return any(lo <= code <= hi for lo, hi in _CJK_RANGES)
+
+
+def _fold_word(word):
+    """Accent-folded lowercase form of one word, strokes included."""
+    folded = unicodedata.normalize("NFKD", word.casefold())
+    folded = "".join(ch for ch in folded if not unicodedata.combining(ch))
+    return folded.translate(_LATIN_FOLD)
+
+
+_STEM_INVARIANT = frozenset(
+    "news series species physics mathematics economics politics ethics means "
+    "lens".split())
+
+
+def _stem(token):
+    """A light, deterministic stem shared by requests and schemas.
+
+    Exact spelling still matches because both sides pass through the same
+    rule; the folds only let inflections meet (``cook``/``cooking``,
+    ``accelerate``/``acceleration``, ``cities``/``city``).  Non-ASCII words
+    are left alone - the Unicode fold is the whole rule there.
+    """
+    tok = str(token or "")
+    if len(tok) < 4 or not tok.isascii() or not tok.isalpha() \
+            or tok in _STEM_INVARIANT:
+        return tok
+    if tok.endswith("ies") and len(tok) > 4:
+        tok = tok[:-3] + "y"
+    elif tok.endswith(("sses", "xes", "zes", "ches", "shes")):
+        tok = tok[:-2]
+    elif tok.endswith("s") and not tok.endswith(("ss", "us", "is")):
+        tok = tok[:-1]
+    if len(tok) >= 6 and tok.endswith("ing"):
+        tok = tok[:-3]
+    elif len(tok) >= 5 and tok.endswith("ed"):
+        tok = tok[:-2]
+    elif len(tok) >= 7 and tok.endswith("ation"):
+        tok = tok[:-5] + "ate"
+    if len(tok) >= 5 and tok.endswith("e"):
+        tok = tok[:-1]
+    if len(tok) >= 4 and tok[-1] == tok[-2] and tok[-1] not in "lsz":
+        tok = tok[:-1]
+    return tok
+
+
+def _stopwords():
+    """Function words from the shipped language packs plus a compact English
+    list, used only to keep grammar out of the evidence."""
+    words = set(_EN_STOP)
+    try:
+        from core_py import language_packs
+        for pack in language_packs.packs():
+            words.update(_fold_word(str(w)) for w in pack.stopwords)
+            words.update(_fold_word(str(w)) for w in pack.function_words)
+    except Exception:
+        pass
+    return words
+
+
+_STOPWORDS = None
+
+
+def _stop_set():
+    global _STOPWORDS
+    if _STOPWORDS is None:
+        _STOPWORDS = frozenset(_stopwords())
+    return _STOPWORDS
+
+
+def _canonical_tokens(text, drop_stopwords=True):
+    """Canonical evidence tokens for one text, preserving script.
+
+    Latin words are accent-folded, lightly stemmed and (for a query)
+    stopword-filtered; identifier words split at camelCase too.  CJK/Kana/
+    Hangul runs become character bigrams so a Chinese or Korean phrase can
+    meet the same phrase inside a schema without a word segmenter.  The
+    result is a list in first-seen order.
+    """
+    text = str(text or "")
+    if not text:
+        return []
+    text = _CAMEL.sub("_", text)
+    stop = _stop_set() if drop_stopwords else frozenset()
+    out = []
+    for chunk in _WORD_RE.findall(text):
+        # Split a mixed script run (``mbox系统``) before folding.
+        groups = []
+        for ch in chunk:
+            kind = _is_cjk(ch)
+            if groups and groups[-1][0] == kind:
+                groups[-1][1].append(ch)
+            else:
+                groups.append((kind, [ch]))
+        for is_cjk_run, chars in groups:
+            piece = "".join(chars)
+            if is_cjk_run:
+                if len(piece) == 1:
+                    out.append(piece)
+                else:
+                    out.extend(piece[i:i + 2] for i in range(len(piece) - 1))
+                continue
+            word = _fold_word(piece)
+            if not word or word in stop:
+                continue
+            if len(word) == 1 and word.isalpha():
+                continue
+            stem = _stem(word)
+            if stem in stop:
+                continue
+            if stem not in out:
+                out.append(stem)
+    return out
 #: Identifier word boundaries: ``getWeather`` is two words, ``JSONParser`` is
 #: ``JSON`` + ``Parser``.  Tool and argument names come from many ecosystems
 #: (BFCL alone mixes camelCase, snake_case and dotted names), and a request is
@@ -224,40 +368,40 @@ def _evidence_fields(spec):
     name = str(fn.get("name") or "")
     name_words = set()
     for alias in alias_candidates(name):
-        name_words |= set(match_tokens(alias))
+        name_words |= set(_canonical_tokens(alias, False))
     params = fn.get("parameters") or {}
     props = params.get("properties") or {}
     param_words, param_desc, enum, examples = set(), set(), set(), set()
     for pname, meta in props.items():
-        param_words |= set(match_tokens(pname))
+        param_words |= set(_canonical_tokens(pname, False))
         if isinstance(meta, dict):
-            param_desc |= set(match_tokens(meta.get("description")))
+            param_desc |= set(_canonical_tokens(meta.get("description"), False))
             for value in meta.get("enum") or []:
-                enum |= set(match_tokens(value))
+                enum |= set(_canonical_tokens(value, False))
             for value in meta.get("examples") or []:
-                examples |= set(match_tokens(value))
+                examples |= set(_canonical_tokens(value, False))
     for source in (fn.get("examples") or [], params.get("examples") or []):
         for value in source:
-            examples |= set(match_tokens(value))
+            examples |= set(_canonical_tokens(value, False))
     # registry-spec shape: fields name -> "type@anchor", field_meta the
     # original JSON Schema descriptions and enums
     for pname in (fn.get("fields") or {}):
         if not str(pname).startswith("_"):
-            param_words |= set(match_tokens(pname))
+            param_words |= set(_canonical_tokens(pname, False))
     for meta in (fn.get("field_meta") or {}).values():
         if isinstance(meta, dict):
-            param_desc |= set(match_tokens(meta.get("description")))
+            param_desc |= set(_canonical_tokens(meta.get("description"), False))
             for value in meta.get("enum") or []:
-                enum |= set(match_tokens(value))
+                enum |= set(_canonical_tokens(value, False))
     fields = {
         "name": name_words,
-        "desc": set(match_tokens(fn.get("description"))),
+        "desc": set(_canonical_tokens(fn.get("description"), False)),
         "params": param_words,
         "pdesc": param_desc,
         "enum": enum,
         "examples": examples,
     }
-    phrase = tuple(t for t in name_tokens(name) if t)
+    phrase = tuple(_canonical_tokens(name, False))
     return fields, phrase
 
 
@@ -349,8 +493,13 @@ def _shortlist_lib():
     return None
 
 
-def _shortlist_arrays(items, text):
-    """Token-id arrays shared by the Rust kernel and the Python fallback."""
+def _shortlist_arrays(items, text, query_stopwords=False):
+    """Token-id arrays shared by the Rust kernel and the Python fallback.
+
+    Schema evidence keeps its stopwords so a query retry can still use them
+    when the filtered query finds no evidence at all; the query itself is
+    filtered by default.
+    """
     vocab = {}
 
     def ids(seq):
@@ -363,13 +512,34 @@ def _shortlist_arrays(items, text):
             out.append(tid)
         return out
 
-    fields, covers, phrases = [], [], []
+    evidence_list, phrases, covers = [], [], []
+    # A closed enum value is evidence about a tool only when the value is
+    # not already named by a sibling tool's prose/parameters: "mbox" as an
+    # on-call session type must not outvote a workspace tool whose
+    # description says "in the mbox system".
+    prose = []
     for name, spec in items:
         evidence, phrase = _evidence_fields(spec)
-        fields.append([ids(sorted(evidence[f])) for f in _EVIDENCE_FIELDS])
-        covers.append(ids([w for w in name_tokens(name) if len(w) >= 3]))
+        evidence_list.append(evidence)
+        prose.append(set().union(*(evidence[f] for f in _EVIDENCE_FIELDS
+                                   if f != "enum")))
         phrases.append(ids(list(phrase)))
-    return fields, covers, phrases, ids(match_tokens(text))
+        name_toks = _canonical_tokens(name, False)
+        cover = [w for w in name_toks if len(w) >= 3]
+        if not cover:
+            cover = name_toks
+        covers.append(ids(cover))
+    fields = []
+    for i, evidence in enumerate(evidence_list):
+        elsewhere = set()
+        for j, words in enumerate(prose):
+            if j != i:
+                elsewhere |= words
+        enum = evidence["enum"] - elsewhere
+        fields.append([ids(sorted(enum if f == "enum" else evidence[f]))
+                       for f in _EVIDENCE_FIELDS])
+    query_toks = _canonical_tokens(text, not query_stopwords)
+    return fields, covers, phrases, ids(query_toks)
 
 
 def _rust_shortlist_scores(fields, covers, phrases, q_ids):
@@ -463,17 +633,35 @@ def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5):
             items.append((name, spec))
     if not items:
         return {"candidates": [], "depth": 0, "decision": "no_tool_fits",
-                "reason": "empty_registry", "scores": {}}
+                "reason": "empty_registry", "scores": {}, "score_list": [],
+                "weak": False}
     fields, covers, phrases, q_ids = _shortlist_arrays(items, text)
     raw = _rust_shortlist_scores(fields, covers, phrases, q_ids)
     if raw is None:
         raw = _python_shortlist_scores(fields, covers, phrases, q_ids)
-    scores = {name: float(value) for (name, _spec), value in zip(items, raw)}
-    ranked = sorted(((score, name) for name, score in scores.items()
-                     if score > 0), key=lambda r: (-r[0], r[1]))
+    weak = False
+    if not raw or max(raw) <= 0.0:
+        # The filtered query shares nothing with the catalogue (a short
+        # factual request, for example).  Retry with the unfiltered query
+        # rather than returning no candidate when a function word or a name
+        # still carries the only evidence there is.  The result is marked
+        # weak so a neural ranker is not outvoted by grammar words.
+        weak = True
+        fields, covers, phrases, q_ids = _shortlist_arrays(
+            items, text, query_stopwords=True)
+        raw = _rust_shortlist_scores(fields, covers, phrases, q_ids)
+        if raw is None:
+            raw = _python_shortlist_scores(fields, covers, phrases, q_ids)
+    score_list = [float(value) for value in raw]
+    scores = {name: float(value)
+              for (name, _spec), value in zip(items, score_list)}
+    ranked = sorted(((score_list[i], items[i][0])
+                     for i in range(len(items)) if score_list[i] > 0),
+                    key=lambda r: (-r[0], r[1]))
     if not ranked:
         return {"candidates": [], "depth": 0, "decision": "no_tool_fits",
-                "reason": "no_shared_evidence", "scores": scores}
+                "reason": "no_shared_evidence", "scores": scores,
+                "score_list": score_list, "weak": weak}
     top = ranked[0][0]
     depth = k
     if top < floor and expand_to > k:
@@ -483,4 +671,5 @@ def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5):
     decision = "ambiguous" if len(tied) > 1 else "ok"
     return {"candidates": chosen, "depth": len(chosen), "decision": decision,
             "reason": ("tied_top_%d" % len(tied)) if decision == "ambiguous"
-            else "ranked", "scores": scores}
+            else "ranked", "scores": scores, "score_list": score_list,
+            "weak": weak}
