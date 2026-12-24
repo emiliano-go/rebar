@@ -618,6 +618,14 @@ def _trim_value(text, qa):
         m = rx.search(text)
         if m and m.group(0).strip() and len(m.group(0).split()) < len(text.split()):
             text = m.group(0).strip(" ,.;:-")
+    if et in ("name", "person") and text and text[0].islower():
+        # "lot on Spotify": the proper name is the value, the lowercase
+        # lead-in is the tail of the clause that introduced it
+        toks = text.split()
+        for i, tok in enumerate(toks):
+            if i and tok[:1].isupper():
+                text = " ".join(toks[i:])
+                break
     return text
 
 def _key(value):
@@ -774,8 +782,12 @@ def memory_span(question, doc, min_overlap=MIN_OVERLAP):
             if c:
                 return c
     best = ranked[0]
-    n_stem = len(qa["stems"])
-    need = 1 if n_stem <= 2 else min(min_overlap, max(2, (n_stem + 1) // 2))
+    # A grounded answer is one evidence sentence that shares the question's
+    # subject. The rare-word gate below already proves the subject is present;
+    # demanding that one sentence repeat half of every content word rejected
+    # valid paraphrases ("... the name of the service I use lately" answered
+    # by "listening ... on Spotify lately"). Require at least one real hit.
+    need = 1
     if best[1] < need:
         return None
     # subject presence: the question's RAREST words are what it is about, so

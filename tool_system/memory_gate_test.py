@@ -44,8 +44,10 @@ class FakeEngine(HandleExecMixin):
 
     docs = None
 
-    def __init__(self, answer=None, dominant=False, manifest=None):
+    def __init__(self, answer=None, dominant=False, manifest=None,
+                 memory_answer=None):
         self._answer = answer
+        self._memory_answer = memory_answer
         self._dominant = dominant
         self._manifest = manifest
 
@@ -55,7 +57,9 @@ class FakeEngine(HandleExecMixin):
     def _route_is_dominant(self):
         return self._dominant
 
-    def _docs_answer(self, text):
+    def _docs_answer(self, text, memory_only=False):
+        if memory_only and self._memory_answer is not None:
+            return self._memory_answer
         return self._answer
 
 
@@ -65,6 +69,8 @@ SHOPPING = {"name": "shopping",
 
 ANSWER = {"status": "done", "tool": "docs", "action": "query",
           "value": "the blue bicycle", "source": "s000.md > 02 User"}
+MEMORY_ANSWER = {"status": "done", "tool": "docs", "action": "query",
+                 "value": "Johnson", "source": "memory"}
 
 
 def _manifest():
@@ -138,6 +144,46 @@ def answer_shape():
               "value": "some words\n## 01 Assistant (2023/05/24)"}))
     gate("a refusal dict is not an answer",
          not memory_gate.acceptable_answer(None))
+    gate("a pronoun fragment is not an answer",
+         not memory_gate.acceptable_answer(
+             {"status": "done", "value": "they're"}))
+
+
+def fact_attributes():
+    gate("a question's attribute matches its own title",
+         memory_gate.title_matches(
+             "What was my last name before I changed it?", "last name"))
+    gate("a title word inside another word is not a match",
+         not memory_gate.title_matches(
+             "What was my last name before I changed it?", "credit history"))
+    gate("a neighbour topic is not the asked attribute",
+         not memory_gate.title_matches("what is my office", "office wifi"))
+    gate("a compound topic matches when both words are asked",
+         memory_gate.title_matches("what is my office wifi", "office wifi"))
+    gate("an aspect word still names its subject title",
+         memory_gate.title_matches("what is my office number", "office"))
+    gate("a possessive relation matches its title",
+         memory_gate.title_matches("what is my sister's name", "sister"))
+    gate("a past or change question is a history question",
+         memory_gate.history_question(
+             "What was my last name before I changed it?"))
+    gate("a present what-is question is not a history question",
+         not memory_gate.history_question("what is my office"))
+    gate("age 'how old' is not a history-of-value question",
+         not memory_gate.history_question("How old was I when I moved?"))
+    gate("an old object is not a replaced value",
+         not memory_gate.history_question(
+             "Where do I currently keep my old sneakers?"))
+    gate("a noun description with 'previous' is not a history question",
+         not memory_gate.history_question(
+             "What company is Rachel, an old colleague from my previous "
+             "company, currently working for?"))
+    gate("a change clause is removed from the archive query",
+         memory_gate.archive_query(
+             "What was my last name before I changed it?")
+         == "What was my last name")
+    gate("an ordinary question is left as written",
+         memory_gate.archive_query("what is my office") == "what is my office")
 
 
 def arbitration():
@@ -156,6 +202,29 @@ def arbitration():
              isinstance(got, dict)
              and (got.get("handoff") or {}).get("from") == "expenses",
              got)
+
+        # archive-memory questions ask the whole-archive memory reader first,
+        # and a grounded answer from it is accepted
+        eng = FakeEngine(answer=ANSWER, memory_answer=MEMORY_ANSWER,
+                         manifest=manifest)
+        got = eng._memory_gate(
+            "What was my last name before I changed it?",
+            tool="facts", t={"name": "facts"}, action="query",
+            outcome="nonexistent")
+        gate("archive memory is preferred when it grounds an answer",
+             isinstance(got, dict) and got.get("value") == "Johnson", got)
+        gate("the memory handoff keeps its provenance",
+             isinstance(got, dict)
+             and (got.get("handoff") or {}).get("from") == "facts", got)
+
+        # when the memory reader has nothing, the ordinary docs lane is tried
+        eng = FakeEngine(answer=ANSWER, memory_answer=None,
+                         manifest=manifest)
+        got = eng._memory_gate(
+            "What did I say about the car?", outcome="no_tool")
+        gate("the ordinary docs lane still answers after memory misses",
+             isinstance(got, dict)
+             and got.get("value") == "the blue bicycle", got)
 
         # no tool at all
         got = FakeEngine(answer=ANSWER, manifest=manifest)._memory_gate(
@@ -274,6 +343,7 @@ def main():
     detection()
     store_naming()
     answer_shape()
+    fact_attributes()
     arbitration()
     synthetic_archive()
     print("PASS %d FAIL %d" % (len(PASSES), len(FAILS)))
