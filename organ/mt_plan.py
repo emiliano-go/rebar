@@ -146,7 +146,8 @@ class MTMethodSelector:
         """Catalogue names, best first; empty when the organ cannot rank."""
         try:
             selector = self._get()
-            return selector.rank(query, specs, top_k=top_k, prior=prior)
+            return selector.rank(query, specs, top_k=top_k, prior=prior,
+                                 demote_auxiliary=True)
         except Exception:
             return []
 

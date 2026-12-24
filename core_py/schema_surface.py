@@ -127,7 +127,64 @@ def _stop_set():
     return _STOPWORDS
 
 
-def _canonical_tokens(text, drop_stopwords=True):
+#: Open-domain wh-questions are requests for information even when the
+#: question names nothing in a generic search/QA tool's schema ("what is
+#: Imjin war").  The prior is only consulted when the ordinary evidence
+#: finds nothing at all, so a question about the weather still ranks the
+#: weather tool through its own words.
+_QUESTION_RE = re.compile(
+    r"^\s*(?:what|who|whom|whose|which|when|where|why|how)\b", re.I)
+_KNOWLEDGE_PRIOR = " information web answer question"
+
+
+def _prose_tokens(text):
+    """Evidence tokens for prose fields: numeric literals are not identity.
+
+    A schema's parameter description can publish an example date
+    ("'2023-04-15'") or a count; a request carrying any date/money/number
+    would otherwise score every tool whose prose happens to show one.  A
+    number in the tool name or argument name stays evidence.
+    """
+    return [tok for tok in _canonical_tokens(text, False) if not tok.isdigit()]
+
+
+def _stems(word):
+    """Canonical stems for one folded word, with ies-plural ambiguity.
+
+    ``movies`` is ``movie`` + ``s`` while ``cities`` is ``city`` + ``ies``;
+    without a dictionary both readings are kept so either request spelling
+    finds the schema.  All other words have one light stem.
+    """
+    primary = _stem(word)
+    out = [primary]
+    if word.endswith("ies") and len(word) > 4:
+        alt = _stem(word[:-1])
+        if alt != primary and alt not in out:
+            out.append(alt)
+    return out
+
+
+#: Retrieval-intent verbs.  A request that says "looking for" or "search"
+#: is asking a search tool to retrieve something; expanding the query with
+#: the family lets a schema whose name/description chose another member of
+#: the family ("search_advice") still receive the evidence.  ``find`` is a
+#: family target but not a trigger: it is used by non-retrieval requests too
+#: ("find the intersection"), where blanket expansion adds false evidence.
+_INTENT_FAMILY = frozenset("search find look seek".split())
+_INTENT_TRIGGERS = frozenset(
+    "search look seek locate retrieve fetch discover".split())
+
+
+def _expand_intent(tokens):
+    out = list(tokens)
+    if any(t in _INTENT_TRIGGERS for t in tokens):
+        for word in sorted(_INTENT_FAMILY):
+            if word not in out:
+                out.append(word)
+    return out
+
+
+def _canonical_tokens(text, drop_stopwords=True, expand_intent=False):
     """Canonical evidence tokens for one text, preserving script.
 
     Latin words are accent-folded, lightly stemmed and (for a query)
@@ -164,12 +221,12 @@ def _canonical_tokens(text, drop_stopwords=True):
                 continue
             if len(word) == 1 and word.isalpha():
                 continue
-            stem = _stem(word)
-            if stem in stop:
-                continue
-            if stem not in out:
-                out.append(stem)
-    return out
+            for stem in _stems(word):
+                if stem in stop:
+                    continue
+                if stem not in out:
+                    out.append(stem)
+    return _expand_intent(out) if expand_intent else out
 #: Identifier word boundaries: ``getWeather`` is two words, ``JSONParser`` is
 #: ``JSON`` + ``Parser``.  Tool and argument names come from many ecosystems
 #: (BFCL alone mixes camelCase, snake_case and dotted names), and a request is
@@ -375,14 +432,14 @@ def _evidence_fields(spec):
     for pname, meta in props.items():
         param_words |= set(_canonical_tokens(pname, False))
         if isinstance(meta, dict):
-            param_desc |= set(_canonical_tokens(meta.get("description"), False))
+            param_desc |= set(_prose_tokens(meta.get("description")))
             for value in meta.get("enum") or []:
                 enum |= set(_canonical_tokens(value, False))
             for value in meta.get("examples") or []:
-                examples |= set(_canonical_tokens(value, False))
+                examples |= set(_prose_tokens(value))
     for source in (fn.get("examples") or [], params.get("examples") or []):
         for value in source:
-            examples |= set(_canonical_tokens(value, False))
+            examples |= set(_prose_tokens(value))
     # registry-spec shape: fields name -> "type@anchor", field_meta the
     # original JSON Schema descriptions and enums
     for pname in (fn.get("fields") or {}):
@@ -390,12 +447,12 @@ def _evidence_fields(spec):
             param_words |= set(_canonical_tokens(pname, False))
     for meta in (fn.get("field_meta") or {}).values():
         if isinstance(meta, dict):
-            param_desc |= set(_canonical_tokens(meta.get("description"), False))
+            param_desc |= set(_prose_tokens(meta.get("description")))
             for value in meta.get("enum") or []:
                 enum |= set(_canonical_tokens(value, False))
     fields = {
         "name": name_words,
-        "desc": set(_canonical_tokens(fn.get("description"), False)),
+        "desc": set(_prose_tokens(fn.get("description"))),
         "params": param_words,
         "pdesc": param_desc,
         "enum": enum,
@@ -538,7 +595,8 @@ def _shortlist_arrays(items, text, query_stopwords=False):
         enum = evidence["enum"] - elsewhere
         fields.append([ids(sorted(enum if f == "enum" else evidence[f]))
                        for f in _EVIDENCE_FIELDS])
-    query_toks = _canonical_tokens(text, not query_stopwords)
+    query_toks = _canonical_tokens(text, not query_stopwords,
+                                   expand_intent=True)
     return fields, covers, phrases, ids(query_toks)
 
 
@@ -640,6 +698,15 @@ def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5):
     if raw is None:
         raw = _python_shortlist_scores(fields, covers, phrases, q_ids)
     weak = False
+    if (not raw or max(raw) <= 0.0) and _QUESTION_RE.search(str(text or "")):
+        # A wh-question with no evidence in the catalogue is asking for
+        # knowledge; give generic information/search tools their own intent
+        # words before falling back to grammar-only matches.
+        fields, covers, phrases, q_ids = _shortlist_arrays(
+            items, str(text) + _KNOWLEDGE_PRIOR)
+        raw = _rust_shortlist_scores(fields, covers, phrases, q_ids)
+        if raw is None:
+            raw = _python_shortlist_scores(fields, covers, phrases, q_ids)
     if not raw or max(raw) <= 0.0:
         # The filtered query shares nothing with the catalogue (a short
         # factual request, for example).  Retry with the unfiltered query

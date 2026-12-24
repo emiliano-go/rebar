@@ -148,7 +148,8 @@ def _orders(selector, query, specs, agent, with_cq=True):
     lex_scores = lex.get("scores") or {}
     lexical = sorted(names, key=lambda n: (-lex_scores.get(n, 0.0), n))
 
-    sel_scored = selector.rank(query, specs, prior=prior)
+    sel_scored = selector.rank(query, specs, prior=prior,
+                               demote_auxiliary=True)
     sel = [n for n, _s in sel_scored]
     sel_norm = _normalise(dict(sel_scored))
     prior_norm = _normalise(prior)
@@ -197,6 +198,25 @@ def _orders(selector, query, specs, agent, with_cq=True):
     return orders, pool
 
 
+def held_out_names(entry, turn=0):
+    """Function names still withheld from the catalogue at ``turn``.
+
+    BFCL ``multi_turn_miss_func`` releases a function at the turn index it
+    is keyed under (``missed_function = {"3": ["sort"]}`` means turn 3 adds
+    ``sort``).  Before that turn the function is not offered, so a selector
+    must not see it as a substitutable candidate.
+    """
+    out = set()
+    for index, names in (entry.get("missed_function") or {}).items():
+        try:
+            release = int(index)
+        except (TypeError, ValueError):
+            continue
+        if release > turn:
+            out.update(str(name) for name in (names or ()))
+    return out
+
+
 def eval_multiturn(selector, limit=0, categories=MT_CATEGORIES, with_cq=True,
                    all_turns=False, query_mode="clause"):
     """Clause-level method selection on the first user turn of each instance."""
@@ -219,18 +239,20 @@ def eval_multiturn(selector, limit=0, categories=MT_CATEGORIES, with_cq=True,
         answers = _gold_map(os.path.join(data_dir, "possible_answer",
                                         "BFCL_v3_%s.json" % cat))
         for entry in instances:
-            funcs, _holdout = _multi_turn_functions(entry, data_dir)
-            catalogue = MT.build_catalogue(funcs)
             gold_turns = answers.get(entry["id"]) or []
             if not gold_turns:
                 continue
-            specs = _method_specs(catalogue)
-            agent = _agent(entry, catalogue)
             turns = range(len(entry["question"])) if all_turns else (0,)
             seen_calls = []
             for turn_no in turns:
                 if turn_no >= len(gold_turns):
                     break
+                funcs, _holdout = _multi_turn_functions(entry, data_dir,
+                                                        turn_no if all_turns
+                                                        else 0)
+                catalogue = MT.build_catalogue(funcs)
+                specs = _method_specs(catalogue)
+                agent = _agent(entry, catalogue)
                 gold = {str(c).split("(")[0].strip()
                         for c in gold_turns[turn_no]}
                 gold &= set(catalogue)
@@ -287,18 +309,19 @@ def eval_multiturn(selector, limit=0, categories=MT_CATEGORIES, with_cq=True,
     return stats
 
 
-def _multi_turn_functions(entry, data_dir):
-    """Every function doc of the entry's classes (holdouts are not removed:
-    the turn-0 catalogue is what the first user turn sees)."""
+def _multi_turn_functions(entry, data_dir, turn=0):
+    """Function docs offered at ``turn``: held-out functions are withheld."""
     from bfcl_eval.constants.category_mapping import (
         MULTI_TURN_FUNC_DOC_FILE_MAPPING)
+    held = held_out_names(entry, turn)
     funcs = []
     for class_name in entry["involved_classes"]:
         doc = MULTI_TURN_FUNC_DOC_FILE_MAPPING[class_name]
         path = os.path.join(data_dir, "multi_turn_func_doc", doc)
         if os.path.exists(path):
-            funcs.extend(_load_jsonl(path))
-    return funcs, {}
+            funcs.extend(f for f in _load_jsonl(path)
+                         if str(f.get("name")) not in held)
+    return funcs, held
 
 
 def _agent(entry, catalogue):

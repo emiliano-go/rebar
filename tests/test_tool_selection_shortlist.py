@@ -116,6 +116,61 @@ class CanonicalEvidenceTest(unittest.TestCase):
         self.assertGreater(got["score_list"][1], got["score_list"][0])
 
 
+
+    def test_ies_plural_keeps_both_readings(self):
+        self.assertIn("movi", S._canonical_tokens("movies"))
+        self.assertIn("movy", S._canonical_tokens("movies"))
+        specs = [
+            fn("movie.search", "find movies playing nearby"),
+            fn("weather.get", "current weather forecast"),
+        ]
+        got = S.bounded_shortlist("movie showtimes tonight", specs, k=2)
+        self.assertEqual(got["candidates"][0], "movie.search")
+
+    def test_open_domain_date_examples_are_not_prose_evidence(self):
+        self.assertEqual(S._prose_tokens("2023-04-15"), [])
+        self.assertNotIn("2023", S._prose_tokens("on 2023-04-15 at 10:30"))
+        specs = [
+            fn("weather.get", "Retrieve the forecast for a city.",
+               {"date": {"type": "string",
+                         "description": "e.g. '2023-04-15'"}}),
+            fn("home.schedule", "Schedule a property visit.",
+               {"visit_date": {"type": "string",
+                               "description": "format 'YYYY-MM-DD', e.g. "
+                                              "'2023-04-15'"}}),
+        ]
+        got = S.bounded_shortlist(
+            "forecast for Lagunitas on 2023-04-15", specs, k=2)
+        self.assertEqual(got["candidates"][0], "weather.get")
+        # the same number in a tool NAME still identifies it
+        named = [fn("route_66", "drive route"), fn("route_99", "drive route")]
+        got = S.bounded_shortlist("route 66", named, k=2)
+        self.assertEqual(got["candidates"][0], "route_66")
+
+    def test_retrieval_intent_verb_expands_to_search_family(self):
+        specs = [
+            fn("search_notes", "Returns saved notes and documents."),
+            fn("random_notes", "Provides guidance in response to a question."),
+        ]
+        got = S.bounded_shortlist(
+            "I am looking for guidance about a project", specs, k=2)
+        self.assertEqual(got["candidates"][0], "search_notes")
+
+    def test_wh_question_without_evidence_uses_knowledge_prior(self):
+        specs = [
+            fn("weather.current",
+               "Fetches current weather information for a location."),
+            fn("knowledge.search",
+               "Search the web for up-to-date information and answers to "
+               "questions."),
+        ]
+        got = S.bounded_shortlist("what is the Imjin war", specs, k=2)
+        self.assertEqual(got["candidates"][0], "knowledge.search")
+        self.assertFalse(got["weak"])
+        # an ordinary request keeps its own words and still picks weather
+        got = S.bounded_shortlist("weather in Paris tomorrow", specs, k=2)
+        self.assertEqual(got["candidates"][0], "weather.current")
+
 class HybridShortlistTest(unittest.TestCase):
     def setUp(self):
         B._reset_neural_shortlist_stats()
