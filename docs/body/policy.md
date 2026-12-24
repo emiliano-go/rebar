@@ -22,15 +22,15 @@ The table is the rule applied to current components. It is a working record, not
 | Document reader | DocVQA first-100 ANLS 0.3148 → 0.4744 (+15.96 points), strict 28/100 → 43/100 | Clears the bar. |
 | Event ledger | 25-case temporal slice EM 1/25 → 6/25 (+20 points); alt-gold 9/25; full 500 pending | Clears on the slice; full body still to measure. |
 | CIFAR-100 head | 74.9% → 82.6% top-1 (+7.7 points, above 80%) | Above-80% exception; acceptable. |
-| Schema-slot binder | simple 80% → 84% (above 80%); multiple 56.5% → 59% | Simple is above the threshold; multiple is below the bar and needs a more general binder. |
+| Schema-slot binder + tool-selection + tool-heads (full-body BFCL @ c2baab47) | overall 36.87% → 38.28% (+1.41pp); live_multiple 25.55% → 29.15% (+3.61pp); `wrong_func_name` 263 → 211 (-19.8% of that failure class); multiple 56.5% → 64.5% (+8pp); simple 66.75% → 69.5% (+2.75pp); live_simple 43% → 52% (+6.98pp); net +82/-8 | Target failure class clears the 10% bar; overall +1.41pp is below the 10-point bar; integrate and fix the 8 losses. |
 | Chart reader | ChartQA first-100 exact 3% → 16%, relaxed 12% → 25%, official 3% → 16% (+13 points; 13.4% of official failures removed) | Clears the bar. |
 | Multi-call planner | parallel 16.5% → 23.0% (+6.5 points), parallel_multiple 8% → 10% (+2 points) | Below the bar; the planner is general, but the next gain needs decomposition and selection. |
-| Multi-turn agenda | 11.12% → 12.75% (+1.6 points) | Below the bar; the residual is method/argument state, not agenda ordering. |
+| Multi-turn agenda | 11.12% → 13.38% (+2.26 points; +18 episodes over master; 2.5% of the 711 failure class removed) | Below the bar; blind `reconcile_calls` on MT regressed to 11.00%; needs MT-provenance integration with schema-binder/tool-selection, not a blind binder call. |
 | Coverage-first | full-500 overall EM 0.238 → 0.252 (+1.4 points); gold-session evidence recall .562 → .847, but only 9 answerable cases fixed | Below the bar; evidence availability is no longer the binding constraint. Next lever: a general multi-span reader/synthesis. |
 | Answer-select + state + event-ledger (combined branch 00cccd0c) | full-500 overall EM .2380→.2500 (answerable .2532→.2660); coverage alone .2520/.2681; KU answerable .4722→.5556 (40/72; 15.8% of KU failures removed), but multi .124→.107 and temporal .205→.181 regress; 28 up / 22 down | KU target class clears, but the full body is still below coverage alone and below the overall bar; do not enable `REBAR_ANSWER_ARB=on` until the type losses are fixed. |
 | Answer-normalisation | DocVQA ANLS 0.3148 → 0.3175 (+0.27 points) | Below the bar; the metric must not be widened to make it look larger. |
 | VQA head | 28.5% → 29.8% (+1.3 points) | Below the bar; improve the head or the general visual reader. |
-| Tool selection | live_multiple first-20 accuracy flat 3/20; `wrong_func_name` 6 → 1 | A target-class win on a tiny slice, not a full-body win yet; combine with the binder. |
+| Tool selection (lexical) | live_multiple top-1 79.39% → 82.24%, top-4 98.29% → 98.77%; multiple top-1 96.5% → 97.0% | Supports the integrated full-body row; alone below the bar. |
 | Neural gate | 0 EM delta on the paired LoCoMo and LME slices | A policy enabler, not a win; the heads still need to produce verified proposals. |
 | OCR ensemble | gated ensemble flat on the 20-item slice; HTR 0 → 0.80 on 5+5 IAM items | The ensemble is supporting; the HTR path is the lever, and the full OCRBench run is still missing. |
 
