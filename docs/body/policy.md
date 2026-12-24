@@ -19,6 +19,7 @@ The table is the rule applied to current components. It is a working record, not
 | Component | Target and result | Verdict |
 |---|---|---|
 | Dialogue recall | 16-case recall slice EM 0.1875 → 0.5625 (+37.5 points) | Clears the bar. |
+| Document reader | DocVQA first-100 ANLS 0.3148 → 0.4744 (+15.96 points), strict 28/100 → 43/100 | Clears the bar. |
 | Event ledger | 25-case temporal slice EM 1/25 → 6/25 (+20 points); alt-gold 9/25; full 500 pending | Clears on the slice; full body still to measure. |
 | CIFAR-100 head | 74.9% → 82.6% top-1 (+7.7 points, above 80%) | Above-80% exception; acceptable. |
 | Schema-slot binder | simple 80% → 84% (above 80%); multiple 56.5% → 59% | Simple is above the threshold; multiple is below the bar and needs a more general binder. |
