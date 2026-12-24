@@ -101,7 +101,7 @@ def build_examples(rows, tokenizer, args):
         ex = build_example(
             row, tokenizer, max_length=args.max_len,
             max_tools=args.max_tools, max_params=args.max_params,
-            max_calls=args.max_calls)
+            max_calls=args.max_calls, max_spans=args.max_spans)
         if ex is not None:
             examples.append(ex)
     return examples
@@ -131,7 +131,8 @@ def evaluate(head, encoder, examples, device, args):
 def train_head(examples, val_examples, encoder, args, device, init=""):
     cfg = FunctionPlannerConfig(
         enc_dim=int(encoder.config.hidden_size), max_tools=args.max_tools,
-        max_params=args.max_params, max_calls=args.max_calls)
+        max_params=args.max_params, max_calls=args.max_calls,
+        max_spans=args.max_spans)
     head = FunctionPlannerHead(cfg).to(device)
     if init:
         ck = torch.load(init, map_location="cpu", weights_only=False)
@@ -192,6 +193,7 @@ def main():
     ap.add_argument("--max-tools", type=int, default=8)
     ap.add_argument("--max-params", type=int, default=10)
     ap.add_argument("--max-calls", type=int, default=3)
+    ap.add_argument("--max-spans", type=int, default=4)
     ap.add_argument("--call-threshold", type=float, default=0.5)
     ap.add_argument("--presence-threshold", type=float, default=0.5)
     ap.add_argument("--force-gold", action="store_true",
