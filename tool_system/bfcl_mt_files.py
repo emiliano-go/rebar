@@ -298,7 +298,7 @@ def _plan_echo(agent, inst, method, clause):
         if _find(inst, lit, want_dir=False):
             fname = lit
             break
-    if fname is None and re_words(clause, r"\b(previous|that|this|same)\s+file\b"):
+    if fname is None:
         fname = _primary_file(agent, inst, clause)
     content = qs[0] if qs[0] != fname else (qs[1] if len(qs) > 1 else "")
     calls = []

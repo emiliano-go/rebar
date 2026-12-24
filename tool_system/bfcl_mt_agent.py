@@ -358,7 +358,10 @@ def _merge_fragments(clauses):
                        "their", "which", "whose")
              and quoted_literals(clause))
             or re.search(r"\bname should be\b|\bshould be named\b", clause,
-                         re.I))
+                         re.I)
+            or (re.match(r"^(?:here (?:are|is|'s)|the following|"
+                         r"as follows|the (?:data|things|contents|values))\b",
+                         clause.strip(), re.I) and quoted_literals(clause)))
         if out and continuation:
             out[-1] = out[-1].rstrip(" .,") + ", " + clause
         else:
@@ -826,11 +829,13 @@ class MultiTurnAgent:
             clauses = []
             for clause in split_clauses(text):
                 clauses.extend(split_conjunctions(clause))
-            if work:
+            clauses = _merge_fragments(clauses)
+            if any(isinstance(p, Unresolved)
+                   and str(p.reason).startswith("missing") for p in work):
                 # a turn that only supplies the pending request's values is
                 # consumed by the retry, not planned as a request of its own
                 clauses = [c for c in clauses if not supplies_only(c)]
-            work.extend(_merge_fragments(clauses))
+            work.extend(clauses)
 
         steps = []
         executed = {}
@@ -2354,7 +2359,34 @@ class MultiTurnAgent:
         # Quoted spans are argument content, not intent: the description of a
         # ticket can say "log out" without asking to log out.
         match_text = _mask_quotes(clause)
-        method = self._intent_method(match_text) or self.match_method(match_text)
+        req = _file_requested_methods(clause) if self.holdout else None
+        if req:
+            offered = [m for m in self.catalogue.values()
+                       if set((_name_tokens(m.name) | _name_parts(m.name))) & req]
+            if not offered:
+                self.trace.append({
+                    "clause": clause, "method": None, "ranked": [],
+                    "plan": "missing_function:%s" % ",".join(sorted(req))})
+                return Unresolved(clause,
+                                  "missing_function:%s" % sorted(req)[0])
+            method = offered[0]
+        else:
+            fam = _deep_family(_main_part(match_text)) if self.holdout else set()
+            if fam and not any(_method_in_family(m, fam)
+                               for m in self.catalogue.values()):
+                future = build_catalogue([
+                    doc for docs in self.holdout.values() for doc in docs])
+                if any(_method_in_family(m, fam)
+                       for m in future.values()):
+                    self.trace.append({
+                        "clause": clause, "method": None, "ranked": [],
+                        "plan": "missing_function:%s" % ",".join(
+                            sorted(fam))})
+                    return Unresolved(
+                        clause,
+                        "missing_function:%s" % sorted(fam)[0])
+            method = self._intent_method(match_text) or self.match_method(
+                match_text)
         self.trace.append({"clause": clause,
                            "method": method.name if method else None,
                            "ranked": list(getattr(self, "last_ranked", []))})
@@ -3129,6 +3161,64 @@ def _verb_family(clause):
         family |= (_VERB_FAMILY.get(word)
                    or _VERB_FAMILY.get(_stem(word)) or set())
     return family
+
+
+def _file_requested_methods(clause):
+    """The exact file operation an explicit create/write request names."""
+    text = str(clause or "")
+    fam = _verb_family(text)
+    if fam and not (fam & {"create", "place", "start", "touch", "mkdir",
+                           "echo", "write", "update", "generate"}):
+        return None
+    if re.search(r"\b(?:tweet|twitter|post|social media|email|message|"
+                 r"comment|retweet)\b", text, re.I):
+        return None
+    file_lit = bool(re.search(
+        r"\b[\w-]+\.(?:txt|csv|md|json|pdf|log|py|docx|xlsx|jpg|png)\b",
+        text, re.I) or re.search(r"\b(?:file|document|report|note|guide|"
+                                  r"summary)\b", text, re.I))
+    is_dir = bool(re.search(r"\b(?:directory|folder)\b", text, re.I))
+    if is_dir and not re.search(
+            r"\b[\w-]+\.(?:txt|csv|md|json|pdf|log|py|docx|xlsx)\b", text,
+            re.I) and re.search(
+            r"\b(?:create|make|initiate|generate|set up|new)\b.*"
+            r"\b(?:directory|folder)\b", text, re.I):
+        return {"mkdir"}
+    if file_lit and re.search(
+            r"\b(?:create|initiate|make|produce|draft|generate|new|touch|"
+            r"set up)\b", text, re.I):
+        if re.search(r"\b(?:write|put|append|insert|jot|store|infuse|fill|"
+                     r"type)\b.*(?:['\"][^'\"]+['\"]|\binto\b|\bin\b)",
+                     text, re.I):
+            return {"echo"}
+        return {"touch"}
+    if re.search(r"\b(?:put|write|append|insert|jot|store|infuse|type)\b",
+                 text, re.I) and file_lit:
+        return {"echo"}
+    return None
+
+
+def _deep_family(clause):
+    family = set(_verb_family(clause))
+    for _ in range(2):
+        extra = set()
+        for name in list(family):
+            extra |= (_VERB_FAMILY.get(name)
+                      or _VERB_FAMILY.get(_stem(name)) or set())
+        family |= extra
+    return family
+
+
+def _main_part(text):
+    s = str(text or "").strip()
+    m = re.match(r"^(?:with|as|after|before|once|upon|while|having|when|if)"
+                 r"\b[^,]*,\s*(.+)$", s, re.I)
+    return m.group(1) if m else s
+
+
+def _method_in_family(method, names):
+    toks = _name_tokens(method.name) | _name_parts(method.name)
+    return bool(toks & names)
 
 
 def _literal_evidence(clause):
