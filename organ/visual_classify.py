@@ -42,13 +42,10 @@ _CHART_TERM_RE = re.compile(
     r"\b(?:graph|chart|plot|pie|histogram|scatter|axis|legend|series|bar|line|"
     r"column|diagram)\b", re.I)
 
-# Questions that ask for a label/meaning or a yes-no judgement are not data
-# lookups. Pairing numbers on a plot cannot answer them, so a numeric chart
-# answer must not replace the text reader's answer.
-_TEXT_INTENT_RE = re.compile(
-    r"\b(?:represent|represents|representing|mean|means|meaning|"
-    r"stand for|stands for)\b"
-    r"|^\s*(?:is|are|does|do|did|has|have|had|was|were)\b", re.I)
+# A delta "from A to B" on a number-dense page is a table/grid row
+# comparison, not a plot reading; the grid/relational reader owns it.
+_CHART_DELTA_RE = re.compile(
+    r"\b(?:increased?|decreased?|change[sd]?)\b.*\bfrom\b", re.I)
 
 
 def _colored_ink_ratio(image: ImagePayload) -> float:
@@ -144,15 +141,16 @@ def classify_visual_page(
 def wants_chart_reader(question: str, page_kind: Optional[str]) -> bool:
     """Whether the numeric chart reader should run for this page and question.
 
-    A chart page routes to the chart reader for every data question, not only
-    when the wording names a chart. Label/meaning and yes-no questions are the
-    exception: the text reader is their organelle even on a chart page. On a
-    non-chart page the chart reader still runs only when an explicit chart
-    term names one, which keeps the old keyword safety net without making
-    keywords the primary route.
+    A chart page routes to the chart reader for every question, not only when
+    the wording names a chart; the chart reader owns its own label and
+    comparison intents. A from-to delta is the exception: it is a table row
+    comparison and stays with the grid/text reader. On a non-chart page the
+    chart reader still runs only when an explicit chart term names one, which
+    keeps the old keyword safety net without making keywords the primary
+    route.
     """
     q = question or ""
-    if _TEXT_INTENT_RE.search(q):
+    if _CHART_DELTA_RE.search(q):
         return False
     if page_kind == "chart":
         return True

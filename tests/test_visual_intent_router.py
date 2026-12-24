@@ -111,10 +111,15 @@ def test_explicit_chart_term_still_reaches_chart_reader_on_documents():
     assert wants_chart_reader("What is the max value of blue line?", "document") is True
 
 
-def test_label_and_yes_no_questions_stay_with_text_reader_on_charts():
-    assert wants_chart_reader("What does the blue line represent?", "chart") is False
-    assert wants_chart_reader("IS the value of No more then sum of Yes and Dk?", "chart") is False
+def test_chart_reader_owns_label_and_compare_intents_on_charts():
+    assert wants_chart_reader("What does the blue line represent?", "chart") is True
+    assert wants_chart_reader("IS the value of No more then sum of Yes and Dk?", "chart") is True
     assert wants_chart_reader("Which line has the lowest value of 71%?", "chart") is True
+
+
+def test_from_to_delta_stays_with_grid_text_reader_on_charts():
+    q = "How much value of 'Mostly bad news' increased from Jan. 2011 to Sept. 2011?"
+    assert wants_chart_reader(q, "chart") is False
 
 
 def test_route_visual_intent_chooses_organelles():
@@ -154,12 +159,12 @@ def test_ocr_reader_invokes_chart_reader_for_chart_page_without_keywords(monkeyp
     assert calls == []
 
 
-def test_text_intent_question_skips_chart_reader_even_on_chart_page(monkeypatch):
+def test_chart_reader_handles_label_question_on_chart_page(monkeypatch):
     calls = []
 
     def fake_chart(*args, **kwargs):
         calls.append(args)
-        return "369.8251", "chart_value", []
+        return "Incidence", "chart_value_label", []
 
     import organ.visual_chart as visual_chart
     monkeypatch.setattr(visual_chart, "answer_chart", fake_chart)
@@ -168,10 +173,29 @@ def test_text_intent_question_skips_chart_reader_even_on_chart_page(monkeypatch)
     ans, abstained, reason, _cites = _answer_from_ocr_units(
         ocr, "What does the value 2122 represent?", image=_image(colored=True),
         page_kind="chart")
+    assert calls, "chart reader should own the label intent on a chart page"
+    assert not abstained
+    assert reason == "chart_value_label"
+    assert ans == "Incidence"
+
+
+def test_from_to_delta_question_skips_chart_reader_on_chart_page(monkeypatch):
+    calls = []
+
+    def fake_chart(*args, **kwargs):
+        calls.append(args)
+        return "274", "chart_value", []
+
+    import organ.visual_chart as visual_chart
+    monkeypatch.setattr(visual_chart, "answer_chart", fake_chart)
+
+    ocr = _ocr(["Mostly bad news 2011 2013 2015", "50 60 70"])
+    ans, abstained, reason, _cites = _answer_from_ocr_units(
+        ocr, "How much value of 'Mostly bad news' increased from 2011 to 2013?",
+        image=_image(colored=True), page_kind="chart")
     assert calls == []
     assert not abstained
     assert reason != "chart_value"
-    assert "Incidence" in ans
 
 
 def test_document_question_never_calls_chart_reader(monkeypatch):
