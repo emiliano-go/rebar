@@ -1,0 +1,189 @@
+{
+  "generated": "2026-12-23T18:41:12",
+  "backend": "rust",
+  "encoder": "SigLIP2 base (frozen, 768-d, 196 patches @16px)",
+  "feature_cache": "/data/agent-work/tmp/vision-head-cache",
+  "notes": [
+    "Subsets are fixed in vision_features.py LIMITS.",
+    "GQA is not local, so it is not measured.",
+    "ImageNet is represented by Imagenette-320 (10 ImageNet classes).",
+    "POPE/MMBench/VQAv2 use their open HF releases; no answer text is used as an input feature, only as a training label."
+  ],
+  "cifar100": {
+    "dataset": "CIFAR-100",
+    "n_train": 5000,
+    "n_eval": 1000,
+    "classes": 100,
+    "zero_shot_top1": 0.75,
+    "linear_probe": {
+      "backend": "rust",
+      "top1": 0.826,
+      "params": 76900,
+      "param_kb": 300.4,
+      "fit_ms": 783.3,
+      "predict_ms_per_item": 0.058,
+      "top5": 0.947
+    },
+    "mlp_probe": {
+      "backend": "rust",
+      "top1": 0.821,
+      "params": 222564,
+      "param_kb": 869.4,
+      "fit_ms": 30948.49,
+      "predict_ms_per_item": 0.162,
+      "top5": 0.952
+    },
+    "retrieval_before": {
+      "n": 1000,
+      "r@1": 0.75,
+      "r@5": 0.933,
+      "r@10": 0.968,
+      "median_rank": 1,
+      "map": 0.8298
+    },
+    "retrieval_after_learned_projection": {
+      "n": 1000,
+      "r@1": 0.818,
+      "r@5": 0.959,
+      "r@10": 0.98,
+      "median_rank": 1,
+      "map": 0.8803
+    },
+    "projection_shrinkage": 0.01,
+    "projection_backend": "rust",
+    "projection_params": 591360,
+    "projection_kb": 2310.0,
+    "projection_fit_ms": 1329.36,
+    "projection_predict_ms_per_item": 0.124
+  },
+  "imagenette": {
+    "dataset": "ImageNet subset: Imagenette-320 (10 classes)",
+    "n_train": 800,
+    "n_eval": 400,
+    "classes": 10,
+    "zero_shot_top1": 0.9975,
+    "linear_probe": {
+      "backend": "rust",
+      "top1": 0.9975,
+      "params": 7690,
+      "param_kb": 30.0,
+      "fit_ms": 214.96,
+      "predict_ms_per_item": 0.006,
+      "top5": 1.0
+    },
+    "mlp_probe": {
+      "backend": "rust",
+      "top1": 1.0,
+      "params": 199434,
+      "param_kb": 779.0,
+      "fit_ms": 4495.61,
+      "predict_ms_per_item": 0.143,
+      "top5": 1.0
+    },
+    "retrieval_before": {
+      "n": 400,
+      "r@1": 0.9975,
+      "r@5": 1.0,
+      "r@10": 1.0,
+      "median_rank": 1,
+      "map": 0.9988
+    },
+    "retrieval_after_learned_projection": {
+      "n": 400,
+      "r@1": 1.0,
+      "r@5": 1.0,
+      "r@10": 1.0,
+      "median_rank": 1,
+      "map": 1.0
+    },
+    "projection_shrinkage": 0.1,
+    "projection_backend": "rust",
+    "projection_params": 591360,
+    "projection_kb": 2310.0,
+    "projection_fit_ms": 814.76,
+    "projection_predict_ms_per_item": 0.105
+  },
+  "pope": {
+    "dataset": "POPE (400 balanced items: adversarial/popular/random)",
+    "n": 400,
+    "n_eval": 201,
+    "concepts": 71,
+    "yes_rate": 0.5025,
+    "zero_shot_yes_no_prompt_acc": 0.4975,
+    "presence_threshold0_acc": 0.5625,
+    "presence_only_head": {
+      "backend": "rust",
+      "top1": 0.801,
+      "params": 4,
+      "param_kb": 0.0,
+      "fit_ms": 0.02,
+      "predict_ms_per_item": 0.0
+    },
+    "concept_bank_head": {
+      "backend": "rust",
+      "top1": 0.806,
+      "params": 16,
+      "param_kb": 0.1,
+      "fit_ms": 0.03,
+      "predict_ms_per_item": 0.0,
+      "precision": 0.8163,
+      "recall": 0.7921,
+      "f1": 0.804,
+      "features": 7,
+      "lambda": 0.01
+    },
+    "direct_image_head": {
+      "backend": "rust",
+      "top1": 0.3831,
+      "params": 1538,
+      "param_kb": 6.0,
+      "fit_ms": 95.01,
+      "predict_ms_per_item": 0.001,
+      "lambda": 10.0
+    },
+    "concept_bank_kb": 213.0
+  },
+  "vqav2": {
+    "dataset": "VQAv2 (train 500 / val 250 subset)",
+    "n_train": 500,
+    "n_train_used": 392,
+    "n_eval": 250,
+    "answer_vocab": 100,
+    "gold_coverage": 0.616,
+    "majority_baseline_vqa_acc": 0.206,
+    "zero_shot_alignment_vqa_acc": 0.03,
+    "cross_attention_head_vqa_acc": 0.2832,
+    "cross_attention_head_closed_set_acc": 0.3701,
+    "patch_tokens": 49,
+    "max_memory_tokens": 57,
+    "backend": "rust",
+    "params": 81380,
+    "param_kb": 317.9,
+    "fit_ms": 6961.16,
+    "predict_ms_per_item": 1.81
+  },
+  "mmbench": {
+    "dataset": "MMBench dev (image multiple-choice subset)",
+    "n": 200,
+    "n_calibration_train": 100,
+    "n_calibration_eval": 100,
+    "max_options": 4,
+    "chance": 0.2667,
+    "zero_shot_alignment_acc": 0.58,
+    "calibrated_alignment_cv_acc": 0.575,
+    "calibrated_alphas": [
+      0.25,
+      0.45
+    ],
+    "pair_head_eval_acc": 0.29,
+    "pair_head": {
+      "backend": "rust",
+      "top1": 0.7389,
+      "params": 6146,
+      "param_kb": 24.0,
+      "fit_ms": 8223.66,
+      "predict_ms_per_item": 0.005
+    },
+    "conclusion": "no head beats frozen alignment at n=200; reported as a negative"
+  }
+}

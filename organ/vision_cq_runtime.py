@@ -16,7 +16,13 @@ from typing import Any, Optional, Sequence
 import numpy as np
 
 _ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CQ = _ROOT / "models" / "vision_cq" / "siglip2_vision_cq3_qat.rbcq"
+_CQ_DIR = _ROOT / "models" / "vision_cq"
+# The dense F32 export is the latest parity checkpoint and the default: the
+# CQ3 QAT export measured a 0.8355 cosine gap and changed zero-shot decisions
+# on real images, so it is only a fallback when the dense file is not installed.
+DEFAULT_CQ = (_CQ_DIR / "siglip2_vision_cq3_dense.rbcq"
+              if (_CQ_DIR / "siglip2_vision_cq3_dense.rbcq").is_file()
+              else _CQ_DIR / "siglip2_vision_cq3_qat.rbcq")
 DEFAULT_SO = _ROOT / "decoder-rs" / "target" / "release" / "librebar_decoder.so"
 
 _LOCK = threading.Lock()

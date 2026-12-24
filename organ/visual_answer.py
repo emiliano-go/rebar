@@ -413,30 +413,6 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
             )
 
     # 5b. Run verify-first span retrieval over row-grouped OCR lines (CQ core when loaded, else lexical)
-    # 5a-bis. The VQA organ routes the question to its specialised reader
-    # (layout fields, relational table joins, chart numbers) and only answers
-    # when its confidence beats an honest abstention.
-    if os.environ.get("REBAR_VISION_VQA", "0") in ("1", "true", "on"):
-        try:
-            from organ.visual_vqa import answer_vqa
-
-            vqa = answer_vqa(image, ocr, classification, q, min_confidence=0.6)
-            if vqa is not None:
-                md = f"{header}\n\n**Grounded answer:** {vqa.answer}"
-                if vqa.citations:
-                    md += "\n\n**Citations:**\n" + "\n".join(
-                        f"- `{c['source']}` {c['text']}" for c in vqa.citations[:5])
-                return VisualAnswer(
-                    answered=True,
-                    abstained=False,
-                    answer=vqa.answer,
-                    markdown=md,
-                    reason=vqa.reason,
-                    citations=vqa.citations,
-                    matched_records=matched_records,
-                )
-        except Exception:
-            pass
 
     spans = _ocr_spans(ocr, max_spans=60, rows=grouped_rows)
 
@@ -495,10 +471,36 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
             matched_records=matched_records,
         )
 
+    # The specialised VQA readers are the fallback when the generic OCR reader
+    # found no grounded span. They route form fields, table joins, chart
+    # numbers and grids; running them after the generic reader keeps a correct
+    # text answer from being replaced by a lower-precision layout guess.
+    if os.environ.get("REBAR_VISION_VQA", "1") in ("1", "true", "on"):
+        try:
+            from organ.visual_vqa import answer_vqa
+
+            vqa = answer_vqa(image, ocr, classification, q, min_confidence=0.6)
+            if vqa is not None:
+                md = f"{header}\n\n**Grounded answer:** {vqa.answer}"
+                if vqa.citations:
+                    md += "\n\n**Citations:**\n" + "\n".join(
+                        f"- `{c['source']}` {c['text']}" for c in vqa.citations[:5])
+                return VisualAnswer(
+                    answered=True,
+                    abstained=False,
+                    answer=vqa.answer,
+                    markdown=md,
+                    reason=vqa.reason,
+                    citations=vqa.citations,
+                    matched_records=matched_records,
+                )
+        except Exception:
+            pass
+
     # Last resort before abstaining: chart geometry. It only speaks when the
     # OCR readers found nothing, so a correct text answer can never be
     # replaced by a geometric guess; a grounded geometry answer can only add.
-    if os.environ.get("REBAR_CHART_GEOM", "0").strip().lower() not in ("0", "false", "off", "no", ""):
+    if os.environ.get("REBAR_CHART_GEOM", "1").strip().lower() not in ("0", "false", "off", "no", ""):
         try:
             from organ.visual_chart_geom import answer_chart_geometry, looks_like_chart
 

@@ -601,6 +601,34 @@ def cmd_bench(args):
     return bench_load.main(argv)
 
 
+def cmd_image(args):
+    """Read one attached image through the opt-in image organ.
+
+    The organ lives in the top-level `organ` package, which this deployment
+    script only sees once the repository root is on the path. It stays off
+    unless REBAR_IMAGE_ORGAN is set; the subcommand is the CLI entry, not a
+    second opt-in.
+    """
+    sys.path.insert(0, os.path.dirname(HERE))
+    from organ import image_organ
+    argv = ["--image", args.image]
+    if args.text:
+        argv += ["--text", args.text]
+    if args.labels:
+        argv += ["--labels", args.labels]
+    if args.topk is not None:
+        argv += ["--topk", str(args.topk)]
+    if args.min_conf is not None:
+        argv += ["--min-conf", str(args.min_conf)]
+    if args.min_margin is not None:
+        argv += ["--min-margin", str(args.min_margin)]
+    if args.json:
+        argv.append("--json")
+    if args.require:
+        argv.append("--require")
+    return image_organ.main(argv)
+
+
 def build_parser():
     """The one parser, so help, docs and tests read the same surface.
 
@@ -843,6 +871,19 @@ def build_parser():
     p.add_argument("--key", default=os.environ.get("REBAR_API_KEY", ""))
     p.add_argument("--url", default="")
     p.set_defaults(fn=cmd_bench)
+
+    p = sub.add_parser("image", help="read an attached image into a canonical command")
+    p.add_argument("image", help="image file to read")
+    p.add_argument("--text", default="",
+                   help="source text the verifier may copy slot values from")
+    p.add_argument("--labels", default=None, help="label registry JSON")
+    p.add_argument("--topk", type=int, default=None)
+    p.add_argument("--min-conf", dest="min_conf", type=float, default=None)
+    p.add_argument("--min-margin", dest="min_margin", type=float, default=None)
+    p.add_argument("--json", action="store_true", help="print the full result")
+    p.add_argument("--require", action="store_true",
+                   help="exit 1 when the organ does not return a command")
+    p.set_defaults(fn=cmd_image)
 
     return ap
 

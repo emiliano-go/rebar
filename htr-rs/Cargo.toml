@@ -1,0 +1,24 @@
+[package]
+name = "rebar-htr"
+version = "0.1.0"
+edition = "2021"
+description = "Handwritten text recognition organ: text-line detection, deskew, TrOCR-small ONNX inference via tract, Unigram tokenizer, beam decode, confusion correction and page merge."
+license = "MIT"
+
+[lib]
+name = "rebar_htr"
+# rlib for the CLI, cdylib so the Python organ can call the same kernels over FFI.
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "rebar-htr"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+
+[dependencies]
+tract-onnx = "0.23"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tiff", "bmp", "webp"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

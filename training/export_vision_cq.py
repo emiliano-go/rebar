@@ -33,6 +33,7 @@ def export_siglip_vision_rbcq(
     out_path: Path,
     body_bits: int = 3,
     emb_bits: int = 4,
+    dense: bool = False,
 ) -> int:
     """Export SigLIP/SigLIP2 `vision_model` weights to `RBCQ1` format; returns bytes written."""
     vcfg = vision_model.config
@@ -48,6 +49,11 @@ def export_siglip_vision_rbcq(
         "emb_bits": int(emb_bits),
     }
     header_bytes = json.dumps(header, separators=(",", ":")).encode("utf-8")
+    def write(fh, tensor, bits):
+        if dense:
+            _write_f32(fh, tensor)
+        else:
+            _write_cq(fh, tensor, bits)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("wb") as fh:
@@ -58,10 +64,10 @@ def export_siglip_vision_rbcq(
         # 1. Patch & position embeddings (CQ4 by default, like token embeddings)
         emb = vision_model.embeddings
         patch_w = emb.patch_embedding.weight.detach().reshape(vcfg.hidden_size, -1)
-        _write_cq(fh, patch_w, emb_bits)
+        write(fh, patch_w, emb_bits)
         if emb.patch_embedding.bias is not None:
             _write_f32(fh, emb.patch_embedding.bias)
-        _write_cq(fh, emb.position_embedding.weight, emb_bits)
+        write(fh, emb.position_embedding.weight, emb_bits)
 
         # 2. ViT encoder blocks
         for layer in vision_model.encoder.layers:
@@ -69,15 +75,15 @@ def export_siglip_vision_rbcq(
             _write_f32(fh, layer.layer_norm1.bias)
             for proj_name in ("q_proj", "k_proj", "v_proj", "out_proj"):
                 proj = getattr(layer.self_attn, proj_name)
-                _write_cq(fh, proj.weight, body_bits)
+                write(fh, proj.weight, body_bits)
                 if proj.bias is not None:
                     _write_f32(fh, proj.bias)
             _write_f32(fh, layer.layer_norm2.weight)
             _write_f32(fh, layer.layer_norm2.bias)
-            _write_cq(fh, layer.mlp.fc1.weight, body_bits)
+            write(fh, layer.mlp.fc1.weight, body_bits)
             if layer.mlp.fc1.bias is not None:
                 _write_f32(fh, layer.mlp.fc1.bias)
-            _write_cq(fh, layer.mlp.fc2.weight, body_bits)
+            write(fh, layer.mlp.fc2.weight, body_bits)
             if layer.mlp.fc2.bias is not None:
                 _write_f32(fh, layer.mlp.fc2.bias)
 
@@ -88,18 +94,18 @@ def export_siglip_vision_rbcq(
         head = getattr(vision_model, "head", None)
         if head is not None:
             _write_f32(fh, head.probe.reshape(-1))
-            _write_cq(fh, head.attention.in_proj_weight, body_bits)
+            write(fh, head.attention.in_proj_weight, body_bits)
             if head.attention.in_proj_bias is not None:
                 _write_f32(fh, head.attention.in_proj_bias)
-            _write_cq(fh, head.attention.out_proj.weight, body_bits)
+            write(fh, head.attention.out_proj.weight, body_bits)
             if head.attention.out_proj.bias is not None:
                 _write_f32(fh, head.attention.out_proj.bias)
             _write_f32(fh, head.layernorm.weight)
             _write_f32(fh, head.layernorm.bias)
-            _write_cq(fh, head.mlp.fc1.weight, body_bits)
+            write(fh, head.mlp.fc1.weight, body_bits)
             if head.mlp.fc1.bias is not None:
                 _write_f32(fh, head.mlp.fc1.bias)
-            _write_cq(fh, head.mlp.fc2.weight, body_bits)
+            write(fh, head.mlp.fc2.weight, body_bits)
             if head.mlp.fc2.bias is not None:
                 _write_f32(fh, head.mlp.fc2.bias)
 
@@ -132,6 +138,7 @@ def measure_vision_cq(
     emb_bits: int = 4,
     out_dir: Optional[Path] = None,
     eval_images: Optional[Sequence[Path]] = None,
+    dense: bool = False,
 ) -> Dict[str, Any]:
     """Export CQ2/CQ3 vision weights and measure footprint + embedding similarity."""
     from transformers import AutoModel
@@ -171,7 +178,8 @@ def measure_vision_cq(
     def _run_export(target_dir: Path) -> None:
         for bits in bits_list:
             out_file = target_dir / f"{backend}-vision-cq{bits}.rbcq"
-            nbytes = export_siglip_vision_rbcq(vmodel, out_file, body_bits=bits, emb_bits=emb_bits)
+            nbytes = export_siglip_vision_rbcq(vmodel, out_file, body_bits=bits,
+                                               emb_bits=emb_bits, dense=dense)
             cos_scores: Dict[str, float] = {}
             if eval_pixels:
                 vmodel.load_state_dict(_fake_quantize_vision_state(orig_sd, body_bits=bits, emb_bits=emb_bits))
@@ -217,6 +225,8 @@ def main() -> None:
     ap.add_argument("--bits", type=int, nargs="+", default=[3, 2], choices=[2, 3, 4])
     ap.add_argument("--emb-bits", type=int, default=4, choices=[2, 3, 4])
     ap.add_argument("--eval-images", type=Path, nargs="*", default=[])
+    ap.add_argument("--dense", action="store_true",
+                    help="write F32 matrices instead of CQ (exact torch weights)")
     args = ap.parse_args()
 
     report = measure_vision_cq(
@@ -225,6 +235,7 @@ def main() -> None:
         emb_bits=args.emb_bits,
         out_dir=args.out_dir,
         eval_images=args.eval_images,
+        dense=args.dense,
     )
     print(json.dumps(report, indent=2))
 

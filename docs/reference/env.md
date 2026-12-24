@@ -52,7 +52,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CARD_TEXT_CHIPS` | `-` | `core_py/answer_render.py` | 0 disables the text chips shown on answer cards; unset keeps them on. |
 | `REBAR_CHAIN` | `1` | `organ/consumer/relation_chain.py` | 0 disables the relation-chain override that answers possessive 'X of Y' questions from the facts chain; default 1 keeps it. |
 | `REBAR_CHAIN_DEBUG` | `-` | `organ/consumer/consumer_extract.py` | When set, prints each relation-chain gate and answer attempt to stderr; unset is silent. |
-| `REBAR_CHART_GEOM` | `0` | `organ/visual_chart_geom.py` | 1 enables the Rust chart-geometry reader (axis/frame/colour/bar-line-pie geometry) for chart images; unset keeps OCR-text pairing. |
+| `REBAR_CHART_GEOM` | `1` | `organ/visual_chart_geom.py` | 0 disables the Rust chart-geometry reader (axis/frame/colour/bar-line-pie geometry); on by default, with OCR-text fallback. |
 | `REBAR_CHAT_USER` | `default` | `tool_system/rebar_cli.py` | Workspace a turn acts as when the request names none. |
 | `REBAR_CKPT_` | `-` | `organ/window_profiles.py` | Per-profile checkpoint override, e.g. REBAR_CKPT_2K for the 2k attention arm. |
 | `REBAR_CKPT_2K` | `-` | `tool_system/harness_caps_test.py` | Checkpoint of the 2k attention arm, when it is not where the profile records it. |
@@ -60,6 +60,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CLAIM_SUMMARY` | `-` | `tool_system/session_context.py` | 0 disables the rolling summary of evicted session turns; default keeps cited extractive claims so long sessions keep their earlier facts. |
 | `REBAR_CLAUSE_GUARD` | `0` | `tools/learn_cmd_reason.py` | 1 replaces the substring ' and ' compound check with the conservative filler-aware clause detector before single-clause repair; default 0 keeps the old substring check. |
 | `REBAR_CLAUSE_SPLIT` | `0` | `tools/learn_cmd_split.py` | 1 chooses the first real request conjunction in _split_commands (skipping polite filler ' and ') and falls back to _reason_single when none; default 0 keeps substring splitting. |
+| `REBAR_CLIP_MODEL` | `-` | `organ/image_organ.py` | OpenCLIP model name used by the CLIP image organ (default ViT-B-32). |
+| `REBAR_CLIP_PRETRAINED` | `-` | `organ/image_organ.py` | OpenCLIP pretrained weights tag for the image organ (default laion2b_s34b_b79k). |
 | `REBAR_CODE` | `1` | `core_py/code_commands.py` | 0 disables code mode (scaffold/generate/review/outline handlers); default on. |
 | `REBAR_CODEGEN_EXAMPLE_TIMEOUT` | `30` | `tool_system/code_spec.py` | Seconds a generated-code `example:` subprocess may run during literal parameterization; default 30. |
 | `REBAR_CODE_CMD` | `-` | `core_py/rebar_code_client.py` | Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER. |
@@ -150,6 +152,13 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_GRAMMAR_TEMPLATES` | `-` | `tool_system/bfcl_run.py` | Grammar template file the constrained decoder uses. |
 | `REBAR_HOME` | `-` | `rebar_mcp_server/code_nav.py` | Named in rebar-mcp's server docstring for standalone use: the rebar checkout supplying core_py. The spawned server gets this checkout on PYTHONPATH automatically. |
 | `REBAR_HOOKS` | `-` | `tool_system/rebartools/tool_ctl.py` | 'module:factory' whose return value (one hook or a sequence) is installed on the serving ToolCtl. Unset = no hooks. A factory that fails to load refuses to boot. |
+| `REBAR_HTR_BIN` | `-` | `organ/htr_organ.py` | Path to the Rust rebar-htr binary; unset uses htr-rs/target/release/rebar-htr. |
+| `REBAR_HTR_MODEL_DIR` | `-` | `organ/htr_organ.py` | Directory holding the TrOCR-small handwritten ONNX export and tokenizer. |
+| `REBAR_IMAGE_LABELS` | `-` | `organ/image_organ.py` | Label registry JSON the image organ maps predictions to (default organ/image_labels.json). |
+| `REBAR_IMAGE_MIN_CONF` | `-` | `organ/image_organ.py` | Top-1 probability floor for an image-organ candidate (default 0.15). |
+| `REBAR_IMAGE_MIN_MARGIN` | `-` | `organ/image_organ.py` | Top-1 minus top-2 probability floor for an image-organ candidate (default 0.03). |
+| `REBAR_IMAGE_ORGAN` | `-` | `tool_system/rebar_cli.py` | 0 disables the CLIP image-to-command organ; on by default and degrades to an explicit abstention when no encoder is available. |
+| `REBAR_IMAGE_TOPK` | `-` | `organ/image_organ.py` | Shortlist size handed from the image organ to the verifier (default 5). |
 | `REBAR_IMPRINT` | `1` | `core_py/memory_imprint.py` | 1 (the default) keeps the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. 0 turns it off, so nothing is written automatically. |
 | `REBAR_IMPRINT_MAX_ENTRIES` | `-` | `core_py/harness_caps.py` | Active imprints kept per owner before capacity forgets the lowest-scored; default 2000. |
 | `REBAR_IMPRINT_MAX_PER_DOCUMENT` | `-` | `core_py/harness_caps.py` | Imprints one ingested document may contribute; default 40. |
@@ -261,6 +270,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_NEURAL_GATE` | `-` | `organ/consumer/neural_gate.py` | Gate for answer-changing neural arms: agree (default; keep only agreement or grounded abstention fill), grounded (also keep differing values fully grounded in cited text), off (accept stack output unchanged). |
 | `REBAR_OCR_CACHE` | `1` | `organ/visual_ocr.py` | 0/false/off/no disables the on-disk OCR result cache; default 1 caches. |
 | `REBAR_OCR_CACHE_DIR` | `-` | `organ/visual_ocr.py` | Directory for the OCR cache; unset uses ~/.cache/rebar/ocr. |
+| `REBAR_OCR_HTR` | `-` | `organ/visual_ocr.py` | auto (default) runs the HTR head only on pages Tesseract could not read; 1 also replaces low-confidence lines; 0 disables the handwritten head. |
 | `REBAR_OCR_MULTIPASS_PSM` | `-` | `organ/visual_ocr.py` | Optional second Tesseract page-segmentation mode to merge in besides the primary pass; only 4, 6, 11 or 12 are accepted, unset disables. |
 | `REBAR_OCR_TIMEOUT_S` | `15.0` | `organ/visual_core.py` | Seconds allowed for one Tesseract OCR call (default 15). |
 | `REBAR_OIDC_ALLOWED_DOMAINS` | `-` | `tool_system/identity.py` | Comma-separated email domains an OIDC login may come from; unset allows any address the provider verified. |
@@ -283,6 +293,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORGAN_FETCH_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Byte budget of the Rust organ's fetch cache; default 8 MiB. |
 | `REBAR_ORGAN_FETCH_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Fetched documents the Rust organ's fetch cache holds; default 128. |
 | `REBAR_ORGAN_JOIN_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Join results the Rust organ's join cache holds; default 64. |
+| `REBAR_ORGAN_LIB` | `-` | `organ/visual_head.py` | Path to the Rust organ shared library the vision head uses; unset searches the release/debug build paths. |
 | `REBAR_ORGAN_MODEL_FUSION` | `-` | `organ/fusion.py` | Organ-model fusion modes, a comma list of `route`, `score`, `veto`, `budget`, `spans` and `consistency` (`all` turns every mode on, `default` is the shipped set, `-name` removes one). Unset runs the shipped default (`spans`); `off` is the explicit opt-out; see `organ/fusion.py` for what each mode crosses and what it measured. |
 | `REBAR_ORGAN_MODEL_FUSION_TOPK` | `6` | `organ/fusion.py` | Templates the `route` fusion mode keeps from the organ's ranking; default 6. A grammar is a union, so a narrow value is what actually removes a template. |
 | `REBAR_ORGAN_RS` | `-` | `organ/consumer/ingest.py` | Wires the Rust organ into the Python consumer: ingest and retrieval serve from the Rust daemon, with abstention (never a Python index) on failure. Unset is on when the organ binary exists; `0` opts out (ingest then refuses, having no Python index) and `1` forces it on. |
@@ -445,11 +456,14 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_VERSION` | `-` | `tool_system/server_mode.py` | Version string reported by discovery; unset uses the installed distribution version. |
 | `REBAR_VISION_CHART` | `1` | `organ/visual_reader.py` | 0/false/off disables the chart reader for chart-worded visual questions; default keeps it on. |
-| `REBAR_VISION_CQ` | `0` | `organ/visual_encoding.py` | 1 routes image embeddings through the pure-Rust SigLIP2 CQ encoder; unset keeps the existing visual path. |
+| `REBAR_VISION_CQ` | `1` | `organ/visual_encoding.py` | 1 (default) uses the pure-Rust SigLIP2 CQ image encoder when the exact Python tower is unavailable; force selects CQ even with torch; 0 disables it. |
 | `REBAR_VISION_CQ_PATH` | `-` | `organ/vision_cq_runtime.py` | Path to the SigLIP2 vision CQ file used by the Rust vision encoder. |
 | `REBAR_VISION_GRID` | `1` | `organ/visual_reader.py` | 0/false/off disables the table/grid rescue reader after line reading fails; default keeps it on. |
+| `REBAR_VISION_HEAD` | `auto` | `organ/visual_organ.py` | Small vision-head backend: auto (default), rust, python, or off. |
+| `REBAR_VISION_HEAD_PATH` | `-` | `organ/visual_organ.py` | Override path for the shipped default-label vision probe (models/vision_head/classifier_head.npz). |
 | `REBAR_VISION_MODEL` | `-` | `organ/visual_core.py` | Path to the local CLIP/SigLIP vision model directory. |
-| `REBAR_VISION_VQA` | `0` | `organ/visual_answer.py` | 1/true/on routes visual questions through the specialised VQA organ first; default 0 uses the standard visual reader. |
+| `REBAR_VISION_VQA` | `1` | `organ/visual_answer.py` | 0 disables the routed visual VQA readers (layout, table, chart, grid, relational, learned VQA head); on by default. |
+| `REBAR_VQA_HEAD` | `-` | `organ/visual_vqa_head.py` | Override path for the cross-attention VQA checkpoint (default models/vision_head/vqa_head.pt). |
 | `REBAR_WATCH_` | `-` | `organ/consumer/folder_watch.py` | Common prefix for the folder watcher options: REBAR_WATCH_ROOTS, REBAR_WATCH_ARCHIVE, REBAR_WATCH_INTERVAL, REBAR_WATCH_DEBOUNCE, REBAR_WATCH_EXTS, REBAR_WATCH_MAX_MB, REBAR_WATCH_MAX_FILES, REBAR_WATCH_FOLLOW_SYMLINKS, REBAR_WATCH_ALLOW_UNSAFE_ROOT, and REBAR_WATCH_STATE. |
 | `REBAR_WATCH_ALLOW_UNSAFE_ROOT` | `-` | `organ/consumer/folder_watch.py` | 1 allows a watcher root such as the home directory or /; default refuses those. |
 | `REBAR_WATCH_ARCHIVE` | `-` | `organ/consumer/folder_watch.py` | Archive directory for indexed watcher documents; unset uses the default archive. |
@@ -477,4 +491,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-468 variables.
+482 variables.

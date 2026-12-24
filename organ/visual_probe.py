@@ -63,6 +63,7 @@ class MlpProbe:
         import torch
         from torch import nn
 
+        torch.manual_seed(0)
         xa = _l2(np.asarray(x, dtype=np.float32))
         self.classes = sorted(set(y))
         idx = {c: i for i, c in enumerate(self.classes)}
