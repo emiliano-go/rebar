@@ -41,6 +41,17 @@ The export has `onnx/encoder_model.onnx`, `onnx/decoder_model.onnx` and
 recomputes the prefix, which is the right trade for line-length sequences and
 keeps the ONNX interface to two inputs.
 
+Production setup, one command (fetches the model and builds `rebar-htr` into
+its default `htr-rs/target/release` location):
+
+```bash
+scripts/setup_htr.sh
+```
+
+The organ is then active by default in `extract_ocr`; set `REBAR_OCR_HTR=0`
+to opt out. `REBAR_HTR_PAGE_TIMEOUT_S` (default 30 s) and
+`REBAR_HTR_MAX_LINES` (default 16) bound per-page latency.
+
 ## CLI
 
 ```bash
