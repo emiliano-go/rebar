@@ -650,6 +650,31 @@ check(out[0]["calculate_area_under_curve"].get("method") == "value is",
       "skip_fields leaves a provenance-sensitive argument untouched")
 
 
+out = _one(
+    "I'm looking to relax this weekend and see an IMAX movie.",
+    "Movies_1_FindMovies",
+    {"location": "Berkeley, CA", "theater_name": "dontcare",
+     "genre": "Sci-fi", "show_type": "imax"},
+    {"location": {"type": "string"},
+     "theater_name": {"type": "string", "default": "dontcare"},
+     "genre": {"type": "string"}, "show_type": {"type": "string"}},
+    ["location"])
+check(out.get("theater_name") in (None, "dontcare"),
+      "a default placeholder is not replaced by a stray entity")
+
+out = _one(
+    "Validate an email address 'example@domain.com' with custom domain "
+    "validation using 'domain.com'.",
+    "emailFormatValidator",
+    {"email": "example@domain.com", "domain": "domain.com"},
+    {"email": {"type": "String"},
+     "domain": {"type": "String", "description":
+                "An optional domain parameter. Default is an empty string, "
+                "which means no custom validation."}}, ["email"])
+check(out.get("domain") == "domain.com",
+      "a prose 'empty string' default is not parsed as a literal default")
+
+
 # -- call envelope preserved ------------------------------------------------
 check(R.reconcile_calls("whatever", [{"unknown_tool": {"a": 1}}], {})
       == [{"unknown_tool": {"a": 1}}],

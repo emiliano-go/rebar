@@ -150,8 +150,16 @@ def _declared_default(prop):
         return prop.get("default")
     desc = str(prop.get("description") or "")
     m = re.search(r"\bdefaults?\s+(?:is|to|are|=|:)\s+"
-                  r"['\"]?([^'\".,;()]+)", desc, re.I)
-    return m.group(1).strip() if m else None
+                  r"(['\"])([^'\"]+)\1", desc, re.I)
+    if m:
+        return m.group(2).strip()
+    m = re.search(r"\bdefaults?\s+(?:is|to|are|=|:)\s+"
+                  r"([^\s'\",;()]+)", desc, re.I)
+    if not m:
+        return None
+    word = m.group(1).strip()
+    return None if word.lower() in {
+        "a", "an", "the", "empty", "no", "not", "none"} else word
 
 
 def _looks_like_unit(word):
@@ -1235,6 +1243,9 @@ def _repair_string_entities(query, props, args, required=()):
             continue
         cur = args.get(arg)
         if not isinstance(cur, str) or not cur.strip():
+            continue
+        if cur.strip().lower() in {
+                "dontcare", "any", "none", "all", "null", "n/a", "na"}:
             continue
         choices = enum_candidates(prop)
         if choices and cur.strip().lower() in {
