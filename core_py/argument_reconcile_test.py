@@ -446,6 +446,124 @@ check(out["database_name"] == "StudentDB"
       "their own phrases")
 
 
+# -- live API repairs: units, lists, addresses, actions, quotes ------------
+out = _one(
+    "list file in desktop using dir Desktop",
+    "cmd_controller.execute",
+    {"command": "dir Desktop", "unit": "dir Desktop"},
+    {"command": {"type": "string",
+                 "description": "The command line instruction to execute."},
+     "unit": {"type": "string", "enum": ["seconds", "milliseconds"],
+              "default": "N/A",
+              "description": "The unit of measurement for command execution "
+                             "time."}},
+    ["command"])
+check(out["command"] == "dir Desktop" and "unit" not in out,
+      "a command slot does not leak the command text into the unit slot")
+
+out = _one(
+    "Find a healthy lunch recipe under 500 calories that uses chicken and "
+    "mushrooms.",
+    "recipe_search",
+    {"ingredients": ["mushrooms"], "calories": 500},
+    {"ingredients": {"type": "array", "items": {"type": "string"}},
+     "calories": {"type": "integer"}},
+    ["ingredients", "calories"])
+check(sorted(out["ingredients"]) == ["chicken", "mushrooms"],
+      "an array slot takes the whole food list stated after 'uses'")
+
+out = _one(
+    "What are the current stats for LeBron James including points per game, "
+    "assists, and minutes per game.",
+    "player_stats",
+    {"player_name": "LeBron James",
+     "stats_fields": ["basketball player LeBron James including points per "
+                      "game", "assists", "minutes per game"]},
+    {"player_name": {"type": "string"},
+     "stats_fields": {"type": "array", "items": {"type": "string"}}},
+    ["player_name", "stats_fields"])
+check(out["stats_fields"] == ["points per game", "assists",
+                              "minutes per game"],
+      "an array slot drops the lead-in before the stated list")
+
+out = _one(
+    "What is the weather at coordinates 46.603354,1.8883340 on December 13, "
+    "2019?",
+    "weather.by_coordinates",
+    {"coordinates": [46.603354, 1.888334, 13.0, 2019.0],
+     "date": "2019-12-13"},
+    {"coordinates": {"type": "array",
+                     "items": {"type": "array",
+                               "items": {"type": "number"}}},
+     "date": {"type": "string"}},
+    ["coordinates"])
+check(out["coordinates"] == [[46.603354, 1.888334]],
+      "coordinate pairs stay nested and do not absorb the date")
+
+out = _one(
+    "Calculate cosine similarity between vector A [3, 2, 1] and vector B "
+    "[1, 2, 3].",
+    "cosine_similarity.calculate",
+    {"vector1": [1, 2, 3], "vector2": [3, 2, 1]},
+    {"vector1": {"type": "array", "items": {"type": "integer"}},
+     "vector2": {"type": "array", "items": {"type": "integer"}}},
+    ["vector1", "vector2"])
+check(out["vector1"] == [3, 2, 1] and out["vector2"] == [1, 2, 3],
+      "vector1/vector2 take bracket literals in stated order")
+
+out = _one(
+    "I need a ride from 2020 Addison Street, Berkeley, CA, USA, and I can "
+    "wait up to 600 seconds for it.",
+    "uber.ride",
+    {"loc": "Addison Street, Berkeley", "type": "comfort", "time": 600},
+    {"loc": {"type": "string", "description":
+             "Street Address, City, State (abbr), Country"},
+     "type": {"type": "string"}, "time": {"type": "integer"}},
+    ["loc", "type", "time"])
+check(out["loc"] == "2020 Addison Street, Berkeley, CA, USA",
+      "a street-address slot keeps number, city, state and country")
+
+out = _one(
+    "Sure, here is the answer to the question:\n\n**Logistic regression is "
+    "not present in the text.**",
+    "answer.string",
+    {"answer": "the question:\n\n**Logistic regression"},
+    {"answer": {"type": "string"}},
+    ["answer"])
+check(out["answer"] == "Logistic regression is not present in the text.",
+      "an answer slot takes the prose after the answer/question cue")
+
+out = _one(
+    "Hi, my name is Charlie. Remove the 'todo random' item from my todo list",
+    "todo", {"content": "todo random"},
+    {"type": {"type": "string", "enum": ["add", "delete", "update"],
+              "description": "The action to perform."},
+     "content": {"type": "string"}}, ["type", "content"])
+check(out["type"] == "delete",
+      "an action enum reads the verb the request uses")
+
+out = _one(
+    "I want a film with Duane Whitaker directed by Quentin Tarantino.",
+    "Movies_3_FindMovies",
+    {"directed_by": "Quentin Tarantino", "genre": "dontcare",
+     "cast": "dontcare"},
+    {"directed_by": {"type": "string", "description": "Director."},
+     "genre": {"type": "string", "description": "Genre."},
+     "cast": {"type": "string",
+              "description": "Names of leading actors or actresses."}})
+check(out["cast"] == "Duane Whitaker",
+      "a cast slot takes the performer named after 'with'")
+
+out = _one(
+    "Search memory for when is shishir's birthday",
+    "recall_memory_search", {"request_heartbeat": False},
+    {"query": {"type": "string", "required": True,
+               "description": "The search query."},
+     "request_heartbeat": {"type": "boolean"}}, ["query"])
+check(out["query"] == "when is shishir's birthday",
+      "a missing required query slot takes the request without its command")
+
+
 # -- call envelope preserved ------------------------------------------------
 check(R.reconcile_calls("whatever", [{"unknown_tool": {"a": 1}}], {})
       == [{"unknown_tool": {"a": 1}}],

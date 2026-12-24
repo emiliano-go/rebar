@@ -143,6 +143,30 @@ def enum_candidates(prop):
     return out
 
 
+def _declared_default(prop):
+    """The default a property declaration or its description names."""
+    prop = prop or {}
+    if prop.get("default") is not None:
+        return prop.get("default")
+    desc = str(prop.get("description") or "")
+    m = re.search(r"\bdefaults?\s+(?:is|to|are|=|:)\s+"
+                  r"['\"]?([^'\".,;()]+)", desc, re.I)
+    return m.group(1).strip() if m else None
+
+
+def _looks_like_unit(word):
+    low = str(word or "").strip().lower()
+    if not low:
+        return False
+    if low in {"n/a", "na", "none", "null", "metric", "imperial",
+               "auto", "default"}:
+        return True
+    if re.search(r"\s", low):
+        return False
+    parts = [p for p in low.split("/") if p]
+    return bool(parts) and all(_unit_info(p)[0] for p in parts)
+
+
 def normalize_value(value, prop):
     """Coerce one bound value to the schema's declared scalar/container kind."""
     ty = schema_type(prop)
@@ -691,6 +715,705 @@ def _repair_condition_lists(query, props, args):
             args[arg] = rows
 
 
+_LIST_CUE = re.compile(
+    r"\b(?:including|such as|especially|namely|uses?|using|contains?|"
+    r"consists of|made (?:with|of)|features?|featuring|serves?|offers?|"
+    r"includes?|remove|delete|add|drop|buy|order|ordering)\s+", re.I)
+_LIST_BREAK = re.compile(r"\s*(?:,|;|\band\b|&)\s*", re.I)
+_LIST_TAIL_STOP = re.compile(r"\s+(?:to|for|in|at|on|with|from|by|that|"
+                             r"which|who|where|when)\s+", re.I)
+_LIST_LEAD = {"the", "a", "an", "my", "your", "our", "their", "his", "her",
+              "its", "this", "that", "these", "those", "some", "any", "all"}
+
+
+def _strip_list_item(item):
+    words = str(item or "").strip().strip(".,;:!?'\"").split()
+    while words and words[0].lower() in _LIST_LEAD:
+        words.pop(0)
+    return " ".join(words).strip()
+
+
+def _enum_phrase(phrase, choices):
+    low = str(phrase or "").lower().strip()
+    if not low:
+        return None
+    toks = [t for t in re.findall(r"[a-z0-9]+", low) if len(t) >= 3]
+    stems = {t[:5] for t in toks}
+    best = None
+    for choice in choices:
+        c = str(choice).lower()
+        if c == low or c.replace("-", " ") == low.replace("-", " "):
+            return choice
+        ctoks = [t for t in re.findall(r"[a-z0-9]+", c) if len(t) >= 3]
+        if not ctoks:
+            continue
+        if all(t[:5] in stems for t in ctoks) and                 all(c[:5] in {x[:5] for x in toks} for c in ctoks):
+            best = choice
+        elif len(ctoks) >= 2 and any(
+                len(t) >= 6 and t[:5] in stems for t in ctoks):
+            best = best or choice
+    return best
+
+
+def _cue_lists(query):
+    """Comma/and lists introduced by a list cue ("including a, b and c")."""
+    out = []
+    for m in _LIST_CUE.finditer(query):
+        tail = query[m.end():]
+        # stop at a clause boundary or sentence punctuation
+        end = len(tail)
+        for sm in re.finditer(r"[.;!?\n]", tail):
+            end = min(end, sm.start())
+        stop = _LIST_TAIL_STOP.search(tail)
+        if stop:
+            end = min(end, stop.start())
+        body = tail[:end].strip()
+        if not body or len(body) > 160:
+            continue
+        items = [_strip_list_item(x)
+                 for x in _LIST_BREAK.split(body)]
+        items = [x for x in items if x and len(x) <= 50]
+        if items:
+            out.append(items)
+    return out
+
+
+def _repair_list_values(query, props, args):
+    """Rebuild scalar list arguments from the list the request states."""
+    cues = _cue_lists(query)
+    for arg, prop in props.items():
+        if schema_type(prop) not in ("array", "list", "tuple", "set"):
+            continue
+        items_schema = prop.get("items") if isinstance(prop, dict) else None
+        if not isinstance(items_schema, dict):
+            continue
+        item_type = schema_type(items_schema)
+        if item_type in ("object", "dict", "array", "list"):
+            continue
+        lname = str(arg).lower()
+        ldesc = str((prop or {}).get("description") or "").lower()
+        if ("coordinate" in lname or "latitude" in ldesc
+                or "longitude" in ldesc):
+            continue
+        cur = args.get(arg)
+        choices = [v for v in (items_schema.get("enum") or [])
+                   if isinstance(v, (str, int, float, bool))]
+        parsed = None
+        if choices:
+            vals = []
+            qwords = set(re.findall(r"[a-z]+", query.lower()))
+            qstems = {w[:5] for w in qwords}
+            generic = {"section", "room", "area", "service", "services",
+                       "hours", "inside", "access"}
+            for choice in choices:
+                text = str(choice)
+                if len(text) <= 2:
+                    hit = re.search(r"(?<![A-Za-z0-9])" + re.escape(text)
+                                    + r"(?![A-Za-z0-9])", query) is not None
+                else:
+                    pat = re.escape(text).replace(r"\-", "[- ]")
+                    hit = re.search(r"(?<![\w])" + pat + r"(?![\w])",
+                                    query, re.I) is not None
+                if hit:
+                    vals.append(choice)
+                    continue
+                ctoks = [t for t in re.findall(r"[a-z]{4,}",
+                                               text.lower())
+                         if t not in generic]
+                if ctoks and all(t[:5] in qstems for t in ctoks):
+                    vals.append(choice)
+                elif len(ctoks) >= 2 and any(
+                        len(t) >= 6 and t[:5] in qstems for t in ctoks):
+                    vals.append(choice)
+            if vals:
+                parsed = vals
+        fname = str(arg).lower()
+        fdesc = str((prop or {}).get("description") or "").lower()
+        if parsed is None and isinstance(cur, (list, type(None))) and (
+                set(re.findall(r"[a-z]+", fname + " " + fdesc))
+                & {"item", "items", "food", "foods", "ingredient",
+                   "ingredients", "topping", "toppings", "product",
+                   "products"}):
+            quotes = [(span, start) for span, start, _e in
+                      _quoted_spans_with_pos(query)]
+            picked = []
+            for span, start in quotes:
+                before = query[max(0, start - 12):start].lower()
+                if re.search(r"\bfrom\s*$", before):
+                    continue
+                if re.match(r"https?://", span):
+                    continue
+                picked.append(span)
+            if picked:
+                parsed = picked
+        if parsed is None and cues:
+            # the cue nearest the end usually names this argument's list
+            for cand in reversed(cues):
+                mapped = []
+                if choices:
+                    for phrase in cand:
+                        hit = _enum_phrase(phrase, choices)
+                        if hit is not None:
+                            mapped.append(hit)
+                    if len(mapped) == len(cand):
+                        parsed = mapped
+                        break
+                else:
+                    parsed = cand
+                    break
+        if parsed and parsed != cur:
+            cur_set = {str(x).strip().lower() for x in cur} \
+                if isinstance(cur, list) else set()
+            par_set = {str(y).strip().lower() for y in parsed}
+            if cur_set == par_set:
+                continue  # same items in the planner's order
+            if isinstance(cur, list) and cur and cur_set <= par_set:
+                args[arg] = parsed
+            elif not isinstance(cur, list) or not cur or not cur_set <= par_set:
+                args[arg] = parsed
+    # quantities correspond positionally to the sibling items list
+    for arg, prop in props.items():
+        name = str(arg).lower()
+        if "quantit" not in name and "count" not in name:
+            continue
+        if schema_type(prop) not in ("array", "list", "tuple", "set"):
+            continue
+        items_schema = prop.get("items") if isinstance(prop, dict) else None
+        if not isinstance(items_schema, dict):
+            continue
+        if schema_type(items_schema) not in ("integer", "int", "number"):
+            continue
+        cur = args.get(arg)
+        siblings = [v for k, v in args.items()
+                    if k != arg and isinstance(v, list) and v
+                    and str(k).lower() not in (name,)]
+        if not siblings:
+            continue
+        items = siblings[0]
+        counts = []
+        word_nums = dict(_NUMBER_WORDS)
+        word_nums.update({"a": 1, "an": 1, "single": 1, "pair": 2})
+        for item in items:
+            if not isinstance(item, str):
+                counts = []
+                break
+            hit = None
+            for m in re.finditer(
+                    r"\b([A-Za-z]+|\d+)\s+['\"]?" + re.escape(item),
+                    query, re.I):
+                raw = m.group(1).lower()
+                if raw.isdigit():
+                    hit = int(raw)
+                elif raw in word_nums:
+                    hit = word_nums[raw]
+                if hit is not None:
+                    break
+            counts.append(hit)
+        valid = isinstance(cur, list) and cur and all(
+            isinstance(x, (int, float)) and not isinstance(x, bool)
+            for x in cur) and len(cur) == len(items)
+        if counts and all(c is not None for c in counts):
+            args[arg] = counts
+        elif not valid:
+            args[arg] = [1] * len(items)
+
+
+def _repair_coordinate_lists(query, props, args):
+    """Coordinates are one or more (x, y) pairs, not a flat number list."""
+    for arg, prop in props.items():
+        if schema_type(prop) not in ("array", "list", "tuple", "set"):
+            continue
+        name = str(arg).lower()
+        desc = str((prop or {}).get("description") or "").lower()
+        if not ("coordinate" in name or "coordinates" in desc
+                or "latitude" in desc or "longitude" in desc):
+            continue
+        pairs = []
+        for m in re.finditer(
+                r"\bcoordinates?\b\s*(?:of|:)?\s*\[?\s*"
+                r"(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]?",
+                query, re.I):
+            pairs.append((float(m.group(1)), float(m.group(2))))
+        for m in re.finditer(
+                r"\[\s*(-?\d+(?:\.\d+)?)\s*,\s*"
+                r"(-?\d+(?:\.\d+)?)\s*\]", query):
+            pair = (float(m.group(1)), float(m.group(2)))
+            if pair not in pairs:
+                pairs.append(pair)
+        for m in re.finditer(
+                r"latitude\s*[:=]?\s*(-?\d+(?:\.\d+)?)[^\d-]+"
+                r"longitude\s*[:=]?\s*(-?\d+(?:\.\d+)?)", query, re.I):
+            pair = (float(m.group(1)), float(m.group(2)))
+            if pair not in pairs:
+                pairs.append(pair)
+        for m in re.finditer(
+                r"longitude\s*[:=]?\s*(-?\d+(?:\.\d+)?)[^\d-]+"
+                r"latitude\s*[:=]?\s*(-?\d+(?:\.\d+)?)", query, re.I):
+            pair = (float(m.group(2)), float(m.group(1)))
+            if pair not in pairs:
+                pairs.append(pair)
+        if not pairs:
+            continue
+        items_schema = prop.get("items") if isinstance(prop, dict) else None
+        if isinstance(items_schema, dict) and schema_type(items_schema) in (
+                "array", "list"):
+            args[arg] = [[int(a) if a.is_integer() else a,
+                          int(b) if b.is_integer() else b] for a, b in pairs]
+        else:
+            flat = []
+            for a, b in pairs:
+                flat.extend([int(a) if a.is_integer() else a,
+                             int(b) if b.is_integer() else b])
+            args[arg] = flat
+
+
+def _repair_ordinal_lists(query, props, args):
+    """vector1/vector2 take bracket literals in the order they are stated."""
+    lits = []
+    for m in re.finditer(
+            r"\[\s*([-+]?\d+(?:\.\d+)?(?:\s*,\s*"
+            r"[-+]?\d+(?:\.\d+)?)+)\s*\]", query):
+        vals = []
+        for raw in m.group(1).split(","):
+            num = float(raw.strip())
+            vals.append(int(num) if num.is_integer() else num)
+        lits.append(vals)
+    if not lits:
+        return
+    for arg, prop in props.items():
+        if schema_type(prop) not in ("array", "list"):
+            continue
+        items_schema = prop.get("items") if isinstance(prop, dict) else None
+        if not isinstance(items_schema, dict):
+            continue
+        if schema_type(items_schema) not in (
+                "integer", "int", "number", "float", "double"):
+            continue
+        ordinal = _ordinal_index(arg)
+        if not ordinal or ordinal > len(lits):
+            continue
+        args[arg] = list(lits[ordinal - 1])
+
+
+def _address_spans(query):
+    """Street-address spans: "2020 Addison Street, Berkeley, CA, USA"."""
+    text = str(query or "")
+    spans = []
+    for span in _quoted_spans(text):
+        if re.search(r"\d", span) and re.search(
+                r"\b(?:street|st|avenue|ave|road|rd|boulevard|blvd|drive|"
+                r"dr|lane|ln|way|court|ct|place|pl)\b", span, re.I):
+            spans.append(span.strip(" .,;"))
+    street = re.compile(
+        r"\b(\d+[A-Za-z]?\s+(?:[A-Z][\w.'-]*\s+){1,4}"
+        r"(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|"
+        r"Drive|Dr\.?|Lane|Ln\.?|Way|Court|Ct\.?|Place|Pl\.?))\b",
+        re.I)
+    for m in street.finditer(text):
+        parts = [m.group(1).strip()]
+        rest = text[m.end():]
+        # collect following comma-separated city/state/zip/country pieces
+        pos = 0
+        for cm in re.finditer(r"\s*,\s*([^,.;\n]+)", rest):
+            if cm.start() != pos:
+                break
+            seg = cm.group(1).strip()
+            if not seg or len(seg) > 40:
+                break
+            if not re.match(r"^(?:[A-Z][\w.'-]*(?:\s+[A-Z][\w.'-]*)*"
+                            r"(?:\s+\d{5})?|[A-Z]{2}|\d{5})$", seg):
+                break
+            parts.append(seg)
+            pos = cm.end()
+            if re.match(r"^(?:USA|US|UK|United States|Canada)$", seg):
+                break
+        span = ", ".join(parts)
+        if span not in spans:
+            spans.append(span)
+    return spans
+
+
+def _repair_addresses(query, props, args, required=()):
+    """Address-like slots take the full street address the request states."""
+    spans = _address_spans(query)
+    if not spans:
+        return
+    used = {str(v).strip().lower() for k, v in args.items()
+            if isinstance(v, str)}
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        name = str(arg).lower()
+        desc = str((prop or {}).get("description") or "").lower()
+        if not (name in ("loc", "location", "address", "start", "end",
+                         "origin", "destination", "start_location",
+                         "end_location", "from", "to")
+                or "address" in name or "address" in desc
+                or "location" in desc and "format" in desc):
+            continue
+        cur = args.get(arg)
+        other_vals = {str(v).strip().lower() for k, v in args.items()
+                      if k != arg and isinstance(v, str)}
+        for span in spans:
+            low = span.lower()
+            if isinstance(cur, str):
+                c = cur.strip().lower()
+                if c and (c == low or (c in low and len(low) > len(c)
+                                       and re.match(r"\d", span))):
+                    args[arg] = span
+                    break
+                if c and c not in low and (c in other_vals
+                                           or not grounded_soft(cur, query)):
+                    args[arg] = span
+                    break
+            elif arg in required or cur is None:
+                args[arg] = span
+                break
+        used.update(v.lower() for v in [args.get(arg)] if isinstance(v, str))
+
+
+def _quoted_spans_with_pos(text):
+    return [(m.group(1), m.start(), m.end())
+            for m in re.finditer(r"['\"]([^'\"]{1,200})['\"]",
+                                 str(text or ""))]
+
+
+def _repair_quoted_roles(query, props, args, required=()):
+    """Quoted values named by an explicit cue belong to that field."""
+    text = str(query or "")
+    quoted = _quoted_spans_with_pos(text)
+    if not quoted:
+        return
+    used = {str(v).strip().lower() for v in args.values()
+            if isinstance(v, str)}
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        name = str(arg).lower()
+        toks = set(re.findall(r"[a-z]+", name.replace("_", " ")))
+        cur = args.get(arg)
+        target = None
+        if toks & {"base", "branch", "source", "ref", "repository", "repo"}:
+            for span, start, _end in quoted:
+                before = text[max(0, start - 28):start].lower()
+                if re.search(r"(?:based on|based upon|from|off|on|"
+                             r"based\W*|\u57fa\u4e8e)\s*$", before):
+                    target = span
+        if target is None and toks & {"name", "title", "label"}:
+            for span, start, _end in quoted:
+                before = text[max(0, start - 24):start].lower()
+                if re.search(r"(?:named|called|titled|name|id|"
+                             r"\u540d\u4e3a)\s*$", before):
+                    target = span
+        if target is not None and cur != target:
+            args[arg] = target
+            used.add(target.lower())
+            continue
+        if arg in required and (cur is None or not str(cur).strip()):
+            # a required quoted value not claimed by another field
+            free = [span for span, _s, _e in quoted
+                    if span.strip().lower() not in used]
+            if len(free) == 1 and not (
+                    _is_date_like(free[0])
+                    or toks & {"url", "command", "content", "text",
+                               "message", "address"}):
+                args[arg] = free[0]
+                used.add(free[0].lower())
+
+
+def _repair_string_entities(query, props, args, required=()):
+    """A name/company/type slot keeps the entity, not the clause around it."""
+    entities = [v for v, _s, _e in _entities(query)]
+    used = {str(v).strip().lower() for k, v in args.items()
+            if isinstance(v, str)}
+    name_like = {"name", "company", "game", "product", "brand",
+                 "organization", "org", "artist", "title", "species",
+                 "religion", "era", "planet", "book", "platform", "gas",
+                 "substance", "material", "chemical", "element", "fluid",
+                 "compound", "genre", "cuisine", "movie", "song"}
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        if _is_date_like(args.get(arg)):
+            continue
+        name = str(arg).lower()
+        desc = str((prop or {}).get("description") or "").lower()
+        toks = set(re.findall(r"[a-z]+", name.replace("_", " ")))
+        if toks & {"location", "loc", "place", "area", "region", "city",
+                   "state", "country", "destination", "origin", "address",
+                   "url", "unit", "command", "content", "text", "body",
+                   "message", "description", "id"}:
+            continue
+        cur = args.get(arg)
+        if not isinstance(cur, str) or not cur.strip():
+            continue
+        choices = enum_candidates(prop)
+        if choices and cur.strip().lower() in {
+                str(c).strip().lower() for c in choices}:
+            continue
+        if any(cur.strip().lower() == q.strip().lower()
+               for q in _quoted_spans(query)):
+            continue
+        low = cur.strip().lower()
+        # trim trailing clause text after a leading stated entity
+        trimmed = False
+        if toks & name_like:
+            for ent in sorted(entities, key=len, reverse=True):
+                if not cur.startswith(ent) or len(cur) <= len(ent) + 1:
+                    continue
+                rest = cur[len(ent):]
+                if not rest.startswith(" "):
+                    continue
+                first = rest.strip().split()[0].lower().strip(".,;:")
+                if first and first not in {
+                        "del", "de", "la", "le", "van", "von", "der", "da",
+                        "di", "bin", "al", "el"}:
+                    args[arg] = ent
+                    trimmed = True
+                    break
+        if not trimmed:
+            # a substance/gas value leaked from a neighbouring figure clause
+            if toks & name_like and (
+                    not grounded_soft(cur, query)
+                    or any(w in low for w in (" is ", " of ", " from ",
+                                              " with ", " on "))):
+                if toks & {"gas", "substance", "material", "chemical",
+                           "element", "fluid", "compound"}:
+                    m = re.search(r"\b(?:for|of|with|in)\s+"
+                                  r"([a-z][\w-]+)", query, re.I)
+                    if m and m.group(1).lower() not in _LIST_LEAD:
+                        args[arg] = m.group(1)
+                elif not grounded_soft(cur, query):
+                    for ent in entities:
+                        if ent.lower() not in used:
+                            args[arg] = ent
+                            break
+        # a location slot that only repeats another argument's value
+        if toks & {"location", "loc", "place", "city"}:
+            cur = args.get(arg)
+            if isinstance(cur, str) and cur.strip().lower() in used - {
+                    cur.strip().lower()}:
+                pick = _pick_entity(query, used)
+                if pick:
+                    args[arg] = pick
+
+
+def _repair_time_expressions(query, props, args, required=()):
+    """A missing duration/months slot reads 'past decade' / 'next month'."""
+    for arg, prop in props.items():
+        if schema_type(prop) not in ("integer", "int", "number", "float",
+                                     "double", "decimal"):
+            continue
+        if args.get(arg) is not None:
+            continue
+        family = _field_family(arg, {})
+        if family != "time":
+            continue
+        text = str(query or "")
+        m = re.search(
+            r"\b(?:past|last|previous|next|coming|over the past|"
+            r"within the next|for the next)\s+"
+            r"(decade|century|month|year|week|day)\b", text, re.I)
+        if not m:
+            m = re.search(r"\b(decade|century)\b", text, re.I)
+        if not m:
+            continue
+        word = m.group(1).lower()
+        value, unit = {
+            "decade": (10, "year"), "century": (100, "year"),
+            "month": (1, "month"), "year": (1, "year"),
+            "week": (1, "week"), "day": (1, "day"),
+        }[word]
+        name = str(arg).lower()
+        desc = str((prop or {}).get("description") or "").lower()
+        target = None
+        for cand in ("year", "month", "week", "day", "hour", "minute",
+                     "second"):
+            if re.search(r"\b" + cand + r"s?\b", name + " " + desc):
+                target = cand
+                break
+        if target is None or target == unit:
+            args[arg] = value
+        else:
+            days = {"year": 365.0, "month": 30.4375, "week": 7.0,
+                    "day": 1.0}
+            if unit in days and target in days:
+                conv = value * days[unit] / days[target]
+                args[arg] = int(conv) if float(conv).is_integer() else conv
+
+
+def _repair_answer_text(query, props, args):
+    """An answer/response slot takes the answer prose after its cue."""
+    text = str(query or "")
+    m = re.search(r"(?:answer(?:\s+to\s+the\s+question)?|question)"
+                  r"\s*:\s*(.+)$", text, re.I | re.S)
+    if not m:
+        return
+    body = m.group(1).strip()
+    body = re.sub(r"^\*\*|\*\*$", "", body).strip()
+    if not body:
+        return
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        toks = set(re.findall(r"[a-z]+",
+                              (str(arg) + " " + str((prop or {}).get(
+                                  "description") or "")).lower()))
+        if not (toks & {"answer", "response", "reply"}):
+            continue
+        cur = args.get(arg)
+        if not isinstance(cur, str) or cur.strip() not in body \
+                or len(body) > len(str(cur)):
+            args[arg] = body
+
+
+def _repair_missing_queries(query, props, args, required=()):
+    """A required query/search slot the planner left empty is the request."""
+    text = str(query or "").strip()
+    cleaned = re.sub(
+        r"^\s*(?:please\s+)?(?:search\s+(?:memory\s+)?for|search|"
+        r"look\s+up|find|recall|remember|get)\s+", "", text,
+        flags=re.I).strip()
+    for arg, prop in props.items():
+        if schema_type(prop) != "string" or arg in args:
+            continue
+        if arg not in required:
+            continue
+        toks = set(re.findall(r"[a-z]+", str(arg).lower().replace("_", " ")))
+        desc = str((prop or {}).get("description") or "").lower()
+        if toks & {"query", "search", "prompt", "term"} \
+                and ("query" in arg.lower() or "search" in desc
+                     or "query" in desc or "prompt" in desc):
+            args[arg] = cleaned or text
+
+
+def _repair_named_roles(query, props, args):
+    """A venue/restaurant/repository slot takes the name after its cue."""
+    text = str(query or "")
+    quoted = [q.strip().lower() for q in _quoted_spans(text)]
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        name = str(arg).lower()
+        desc = str((prop or {}).get("description") or "").lower()
+        toks = set(re.findall(r"[a-z]+", name.replace("_", " ")))
+        cur = args.get(arg)
+        if toks & {"restaurant", "venue", "store", "brewery", "merchant",
+                   "shop"}:
+            bad = not isinstance(cur, str) or not cur.strip() \
+                or cur.strip().lower() in quoted \
+                or not grounded_soft(cur, text)
+            if bad:
+                m = re.search(r"\bfrom\s+([A-Za-z][\w' -]{1,40})",
+                              text, re.I)
+                if m:
+                    cand = m.group(1).strip().rstrip(".,;")
+                    if cand:
+                        args[arg] = cand
+        elif toks & {"repository", "repo"}:
+            if not isinstance(cur, str) or not grounded_soft(cur, text):
+                m = re.search(r"\b(?:repository|repo)\s+['\"]?"
+                              r"([\w./-]+)['\"]?", text, re.I)
+                if m:
+                    args[arg] = m.group(1)
+
+
+_ACTION_VERBS = {
+    "delete": ("remove", "delete", "erase", "clear", "drop", "dismiss"),
+    "add": ("add", "create", "new", "insert", "append"),
+    "update": ("update", "edit", "change", "modify", "rename", "set",
+               "move", "reschedule"),
+    "get": ("get", "list", "read", "fetch", "retrieve", "search", "find",
+            "show"),
+    "enable": ("enable", "turn on", "start", "activate", "open"),
+    "disable": ("disable", "turn off", "stop", "deactivate", "close"),
+    "start": ("start", "begin", "play", "run"),
+    "stop": ("stop", "pause", "halt", "end"),
+}
+
+
+def _repair_action_enums(query, props, args):
+    """An action/type enum slot reads the verb the request uses."""
+    low = str(query or "").lower()
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        toks = set(re.findall(r"[a-z]+", str(arg).lower().replace("_", " ")))
+        if not (toks & {"type", "action", "operation", "op", "mode", "verb",
+                        "kind"}):
+            continue
+        choices = [v for v in (prop.get("enum") or [])
+                   if isinstance(v, str)]
+        if not choices:
+            continue
+        cur = args.get(arg)
+        if isinstance(cur, str) and cur.strip().lower() in {
+                c.lower() for c in choices}:
+            continue
+        canon = {c.lower(): c for c in choices}
+        hit = None
+        for action, verbs in _ACTION_VERBS.items():
+            if action not in canon:
+                continue
+            for verb in verbs:
+                if re.search(r"\b" + re.escape(verb) + r"\b", low):
+                    hit = canon[action]
+                    break
+            if hit:
+                break
+        if hit:
+            args[arg] = hit
+
+
+def _repair_place_suffix(query, props, args):
+    """City/location slots take the City, State suffix the schema asks for."""
+    has_split = any(
+        any(x in str(k).lower() for x in ("country", "state"))
+        for k in props)
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        name = str(arg).lower()
+        desc = str((prop or {}).get("description") or "").lower()
+        toks = set(re.findall(r"[a-z]+", name.replace("_", " ")))
+        cur = args.get(arg)
+        if not isinstance(cur, str) or not cur.strip():
+            continue
+        if "city" in toks and "," in cur and not has_split and not any(
+                k in desc for k in ("format", "state", "country")) \
+                and cur.strip().lower() in str(query or "").lower():
+            args[arg] = cur.split(",", 1)[0].strip()
+        elif "location" in toks and "," not in cur and not has_split \
+                and "format" in desc:
+            m = re.search(r"\b" + re.escape(cur.strip()) + r"\s*,\s*"
+                          r"([A-Z]{2}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b",
+                          str(query or ""))
+            if m:
+                args[arg] = cur.strip() + ", " + m.group(1)
+
+
+def _repair_cast_roles(query, props, args):
+    """A cast/actor slot takes the performer named after with/starring."""
+    text = str(query or "")
+    for arg, prop in props.items():
+        if schema_type(prop) != "string":
+            continue
+        toks = set(re.findall(
+            r"[a-z]+", (str(arg) + " " + str((prop or {}).get(
+                "description") or "")).lower().replace("_", " ")))
+        if not (toks & {"cast", "actor", "actress", "star", "starring",
+                        "lead", "leads"}):
+            continue
+        cur = args.get(arg)
+        if isinstance(cur, str) and cur.strip() and cur.strip().lower() \
+                not in {"dontcare", "any", "none"} and grounded_soft(cur, text):
+            continue
+        m = re.search(r"\b(?:with|starring|featuring|cast(?:ing)?)\s+"
+                      r"([A-Z][\w.'-]+(?:\s+[A-Z][\w.'-]+){0,3})", text)
+        if m:
+            args[arg] = m.group(1).strip()
+
+
 def _repair_numeric_roles(query, props, args, required=()):
     """Bind a figure to the numeric field its words/units actually describe.
 
@@ -858,7 +1581,7 @@ def _is_unit_prop(arg, prop):
     return True
 
 
-def _repair_units(query, props, args):
+def _repair_units(query, props, args, required=()):
     """Canonicalise a unit/measurement slot from the schema and the request."""
     stated = _stated_units(query)
     # a unit slot measures something: a stated "2 hours" belongs to a
@@ -896,6 +1619,15 @@ def _repair_units(query, props, args):
             continue
         canon = _canon_unit(word, choices) if choices else None
         value = canon if canon is not None else word
+        if cur is not None and str(cur).strip() and canon is None \
+                and not _looks_like_unit(value):
+            if arg not in required:
+                args.pop(arg, None)
+                continue
+            default = _declared_default(prop)
+            if default is not None:
+                args[arg] = str(default)
+                continue
         if value != cur:
             args[arg] = value
 
@@ -1363,7 +2095,9 @@ def _repair_commands(query, props, args, fn):
             continue
         name = arg.lower()
         desc = str((prop or {}).get("description") or "").lower()
-        if not ("command" in name or "command" in desc or "cmd" in name):
+        if not ("command" in name or "cmd" in name
+                or re.search(r"\bcommand\s+(?:to|line|string|instruction|"
+                             r"that)\b", desc)):
             continue
         cur = args.get(arg)
         cand = None
@@ -1534,12 +2268,25 @@ def _reconcile_call(name, args, fn, query):
             None)
         if hit is not None:
             args[arg] = hit
-    _repair_units(query, props, args)
+    _repair_units(query, props, args, required)
     _repair_states(query, props, args)
     _repair_roles(query, props, args, required)
+    _repair_addresses(query, props, args, required)
     _repair_db_roles(query, props, args)
     _repair_nested_objects(query, props, args)
     _repair_condition_lists(query, props, args)
+    _repair_quoted_roles(query, props, args, required)
+    _repair_missing_queries(query, props, args, required)
+    _repair_answer_text(query, props, args)
+    _repair_named_roles(query, props, args)
+    _repair_cast_roles(query, props, args)
+    _repair_action_enums(query, props, args)
+    _repair_place_suffix(query, props, args)
+    _repair_string_entities(query, props, args, required)
+    _repair_list_values(query, props, args)
+    _repair_coordinate_lists(query, props, args)
+    _repair_ordinal_lists(query, props, args)
+    _repair_time_expressions(query, props, args, required)
     _repair_eval_point(query, props, args)
     _repair_numeric_roles(query, props, args, required)
     # optional values the request never states are invented, not inferred
