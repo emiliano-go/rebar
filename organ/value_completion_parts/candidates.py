@@ -1,7 +1,9 @@
 """The per-argument candidate set, gathered from every family."""
+from typing import Any
+
 from organ.value_completion_parts.booleans import (_bool_mentions,
                                                    _field_bool_candidates)
-from organ.value_completion_parts.common import (_description_enum,
+from organ.value_completion_parts.common import (Candidate, _description_enum,
                                                  _enum_cues, _enum_values,
                                                  _family, _valid_value)
 from organ.value_completion_parts.dates import _date_candidates
