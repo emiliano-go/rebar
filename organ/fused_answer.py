@@ -70,7 +70,10 @@ MAX_NAME = 24
 #: archive itself uses ("five issues"). The list is deliberately the same one
 #: the ledger's extractor understands, not a general number parser.
 _NUMBER_WORD = (r"(?:\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|"
-                r"eight|nine|ten|eleven|twelve|a couple|a few|several|dozen)")
+                r"eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
+                r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|"
+                r"fifty|sixty|seventy|eighty|ninety|hundred|thousand|"
+                r"a couple|a few|several|dozen)")
 _NUM_RE = re.compile(r"(?<![\w.])%s(?![\w.])" % _NUMBER_WORD, re.I)
 _ZERO_RE = re.compile(r"^\s*(?:0(?:\.0+)?|zero)\b", re.I)
 _DATE_RE = re.compile(

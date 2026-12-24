@@ -2,6 +2,28 @@
 
 REBAR combines three compact, specialized neural components: a frozen `ModernBERT-base` 4-head discriminative core, a `6.17 MiB` 5th Head pointer-copy generator, and an Apache-2.0 `SigLIP 2` visual organ. All production serving runs in Rust (`decoder-rs`) with zero PyTorch runtime dependency.
 
+## Full model (the system under test)
+
+The **full model** is the latest checkpoint of every active neural head plus the latest
+implementations of every organ, run together through the production runtime
+(`ToolCtl`/the served engine). It is not a single weight file and it is not one
+head or one module.
+
+- **Heads** include the 150M `ModernBERT-base` 4-head core (relevance, span,
+  verification, abstention), the 5th pointer-copy generative head, the
+  visual/SigLIP 2 head, and active learned task heads (for example the
+  schema-conditioned function planner and argument-span head when present in
+  the build). Experimental heads that exist only in unmerged worktrees (for
+  example the HTR head) are not active in the shipped model until merged.
+- **Organs** are the latest deterministic components: Rust archive/retrieval,
+  document ingest and consumer QA, memory, tools and records, symbolic
+  calculation, routing, claim verification, web research, and the safety/
+  contract gates.
+- **Tests and benchmarks** (BFCL, LongMemEval, Bible QA, fact-check, and any
+  subagent benchmark) must evaluate the full model as one system. Running a
+  single head or one organ in isolation is an ablation, not a product
+  measurement; a head or organ is never shipped on its own.
+
 ## 1. Frozen `ModernBERT-base` 4-Head Discriminative Core
 
 The discriminative core handles passage scoring, extractive span selection, claim verification, and abstention calibration.
