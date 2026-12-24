@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Offline checks for the deterministic structured QA layer.
+
+Uses a tiny synthetic markdown scripture archive so the checks need no Rust
+organ binary, no archive, and no model.  Covers the parser/index, KJV number
+words, directed kinship extraction, structure questions, concept/quantity
+answers, open-question abstention, and evidence-span shape.
+"""
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from organ.consumer import structured_qa as S  # noqa: E402
+
+SAMPLE = """# The Holy Bible
+
+## The First Book of Moses: Called Genesis
+
+### Chapter 1
+
+#### 1:1
+In the beginning God created the heaven and the earth.
+
+#### 1:2
+And Adam called his wife's name Eve; because she was the mother of all living.
+
+#### 1:3
+And Jesse begat David.
+
+#### 1:4
+And David was the father of Solomon.
+
+#### 1:5
+And God said, Let there be light: and there was light.
+
+### Chapter 2
+
+#### 2:1
+And on the seventh day God ended his work which he had made.
+
+## The Second Book of Moses: Called Exodus
+
+### Chapter 1
+
+#### 1:1
+Now these are the names of the children of Israel.
+
+### Chapter 2
+
+#### 2:1
+And God spake all these words, saying,
+
+#### 2:2
+Thou shalt have no other gods before me.
+
+#### 2:3
+Honour thy father and thy mother.
+
+## The Gospel According to Saint Matthew
+
+### Chapter 1
+
+#### 1:1
+Now when Jesus was born in Bethlehem of Judaea.
+
+#### 1:2
+And when he had fasted forty days and forty nights, he was afterward an hungred.
+
+#### 1:3
+Then was Jesus led up of the Spirit into the wilderness.
+"""
+
+
+def _ctx(text=SAMPLE):
+    ctx = {
+        "doc": text.encode("latin-1"),
+        "sections": [{"start": 0, "end": len(text), "file": "sample.md",
+                      "section": "The Holy Bible"}],
+        "spans": [(0, len(text), "sample.md")],
+        "rust_filemap": {"doc": "sample.md"},
+    }
+    return ctx
+
+
+class IndexParserTest(unittest.TestCase):
+    def setUp(self):
+        self.ctx = _ctx()
+        self.idx = S.Index(self.ctx, SAMPLE)
+
+    def test_book_chapter_verse_counts(self):
+        self.assertEqual([b.name for b in self.idx.books],
+                         ["Genesis", "Exodus", "Matthew"])
+        self.assertEqual(self.idx.by_name["Genesis"].chapter_count, 2)
+        self.assertEqual(len(self.idx.by_name["Genesis"].verses), 6)
+        self.assertEqual(len(self.idx.verses), 13)
+        self.assertEqual(self.idx.verses[0].ref, "1:1")
+        self.assertIn("In the beginning", self.idx.verses[0].text)
+
+    def test_number_words(self):
+        cases = {
+            "forty": 40,
+            "six hundred threescore and six": 666,
+            "an hundred and fifty and three": 153,
+            "three hundred sixty and five": 365,
+            "nine hundred and thirty": 930,
+            "thrice": 3,
+            "two": 2,
+        }
+        for phrase, want in cases.items():
+            self.assertEqual(S.parse_number_words(phrase), want, phrase)
+
+    def test_extract_numbers_phrases(self):
+        nums = S.extract_numbers("And he fasted forty days and forty nights:")
+        self.assertIn(40, [n[0] for n in nums])
+
+    def test_structure_questions(self):
+        ctx = self.ctx
+        idx = self.idx
+        r = S.solve_structure("Which book follows Genesis?", idx, ctx)
+        self.assertEqual(r[0], "answer")
+        self.assertIn("Exodus", r[1])
+        r = S.solve_structure("What is the first book of the Bible?", idx, ctx)
+        self.assertIn("Genesis", r[1])
+        r = S.solve_structure("What is the last book of the Bible?", idx, ctx)
+        self.assertIn("Matthew", r[1])
+        r = S.solve_structure("How many chapters are in Genesis?", idx, ctx)
+        self.assertEqual(r[1], "2")
+
+    def test_kinship_directed(self):
+        r = S.solve_kinship("Who was the father of David?", self.idx, self.ctx)
+        self.assertEqual(r[0], "answer")
+        self.assertEqual(r[1], "Jesse")
+        r = S.solve_kinship("Who was the wife of Adam?", self.idx, self.ctx)
+        self.assertEqual(r[0], "answer")
+        self.assertEqual(r[1], "Eve")
+
+    def test_concept_and_quantity(self):
+        r = S.solve_concepts("What is the first commandment?", self.idx, self.ctx)
+        self.assertEqual(r[0], "answer")
+        self.assertIn("no other gods", r[1].lower())
+        r = S.solve_concepts("How many days did Jesus fast?", self.idx, self.ctx)
+        self.assertEqual(r[0], "answer")
+        self.assertTrue(r[1].startswith("40 "), r[1])
+        r = S.solve_place("Where was Jesus born?", self.idx, self.ctx)
+        self.assertEqual(r[0], "answer")
+        self.assertEqual(r[1], "Bethlehem")
+
+    def test_open_abstention_reason(self):
+        why = S.open_reason("What is the best verse in the Bible?")
+        self.assertIsNotNone(why)
+        self.assertTrue(why.startswith("not_answerable_from_archive"))
+        self.assertNotIn(why, ("no_tool", "no_record", "no_value",
+                               "unknown_subject", "no_field", "nonexistent"))
+
+    def test_answer_span_resolves(self):
+        ctx = _ctx()
+        ctx["_structured_qa_index"] = S.Index(ctx, SAMPLE)
+        r = S.answer("Who was the father of David?", ctx)
+        self.assertEqual(r[0], "answer")
+        self.assertEqual(r[1], "Jesse")
+        span = r[2]
+        self.assertIsInstance(span, tuple)
+        text, header = span
+        self.assertEqual(header, "sample.md")
+        self.assertIn("Jesse begat David", str(text))
+        self.assertTrue(str(text) in SAMPLE)
+        self.assertEqual(getattr(text, "hit", {}).get("doc_id"), "doc")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

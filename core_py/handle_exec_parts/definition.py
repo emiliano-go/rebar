@@ -79,6 +79,33 @@ class DefinitionMixin:
                 # left and may be offered; otherwise routing still gets its
                 # chance before a definition question leaves for the web.
                 return self._web_definition(text, subject) if web_only else None
+        # A structured archive answer (or an explicit out-of-archive refusal)
+        # is already typed and cited; take it before the generic heading
+        # definition path, which can otherwise land on a weaker passage.
+        try:
+            from organ.consumer import structured_qa as _sqa
+            _sq = _sqa.answer(text, self.docs.get("ctx") or {})
+        except Exception:
+            _sq = None
+        if _sq is not None:
+            if _sq[0] == "abstain" and str(_sq[1]).startswith("not_answerable_from_archive"):
+                self._docs_note = _sq[1]
+                return {"status": "abstain", "reason": "not_answerable_from_archive",
+                        "detail": "documents say: %s" % _sq[1]}
+            if _sq[0] == "answer":
+                _span = _sq[2] if len(_sq) > 2 else None
+                _src = None
+                try:
+                    if isinstance(_span, tuple) and len(_span) > 1:
+                        _src = self._docs_source(_span[0], _span[1])
+                    elif _span:
+                        _src = str(_span)
+                except Exception:
+                    _src = None
+                self._docs_note = None
+                self._docs_last = text
+                return {"status": "done", "tool": "docs", "action": "query",
+                        "value": _sq[1], "source": _src}
         try:
             got = definition_answer(text, self.docs.get("ctx") or {})
         except Exception:

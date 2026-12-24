@@ -751,6 +751,53 @@ class HandleGatesMixin:
             low = text.lower().strip()
         return text, low, _raw
     def _handle_early(self, text, low):
+        # Structured QA owns a question over a book/chapter/verse archive
+        # once the archive is loaded: it either returns a typed, cited answer
+        # or an explicit out-of-archive refusal. This runs before the
+        # summarize, record-tool and generic definition lanes so those lanes
+        # cannot answer a different question with a nearby passage.
+        _docs = getattr(self, "docs", None)
+        if _docs is None:
+            try:
+                if os.path.exists(self._docs_manifest_path()):
+                    self._docs_reload()
+                    _docs = self.docs
+            except Exception:
+                _docs = None
+        if isinstance(_docs, dict):
+            _ctx = (_docs.get("ctx") or {})
+            if _ctx.get("_structured_qa_index") is None:
+                try:
+                    from organ.consumer import structured_qa as _sqa
+                    _sqa.answer("", _ctx)
+                except Exception:
+                    pass
+            if _ctx.get("_structured_qa_index"):
+                try:
+                    from organ.consumer import structured_qa as _sqa
+                    _sq = _sqa.answer(text, _ctx)
+                except Exception:
+                    _sq = None
+                if _sq is not None:
+                    if _sq[0] == "answer":
+                        _span = _sq[2] if len(_sq) > 2 else None
+                        _src = None
+                        try:
+                            if isinstance(_span, tuple) and len(_span) > 1:
+                                _src = self._docs_source(_span[0], _span[1])
+                            elif _span:
+                                _src = str(_span)
+                        except Exception:
+                            _src = None
+                        self._docs_note = None
+                        self._docs_last = text
+                        return {"status": "done", "tool": "docs",
+                                "action": "query", "value": _sq[1],
+                                "source": _src}
+                    if str(_sq[1]).startswith("not_answerable_from_archive"):
+                        self._docs_note = _sq[1]
+                        return {"status": "abstain", "reason": "not_answerable_from_archive",
+                                "detail": "documents say: %s" % _sq[1]}
         # summarize: the universal extractive summarizer owns a turn that
         # names a source it can read (a paste, a file/folder, a URL, a diff,
         # the last bash output). It runs before the docs layer, whose
@@ -1023,7 +1070,16 @@ class HandleGatesMixin:
                 if dg is not None:
                     return dg
                 d = self._docs_answer(text)
-                if d is not None and _docs_answer_relevant(text, d) \
+                _structured_ok = False
+                if d is not None and not _docs_answer_relevant(text, d):
+                    try:
+                        from organ.consumer import structured_qa as _sqa
+                        _ctx = (self.docs or {}).get("ctx") or {}
+                        _sqa_res = _sqa.answer(text, _ctx)
+                        _structured_ok = bool(_sqa_res and _sqa_res[0] == "answer")
+                    except Exception:
+                        _structured_ok = False
+                if d is not None and (_docs_answer_relevant(text, d) or _structured_ok) \
                         and not _docs_yields_to_record(self, text, d):
                     return d
 
