@@ -213,13 +213,27 @@ def test_latest_trip_and_assistant_filter():
          got and got["value"] == "Paris", got)
 
 
+
+def test_how_often_is_not_a_state_fallback():
+    led = FakeLedger([
+        stmt("2023-05-21", "I play table tennis with my friends at the local park "
+             "about 9 times a month.", turn=1),
+    ])
+    got = SR.best_state(
+        "How often do I play table tennis with my friends at the local park?",
+        led)
+    gate("a frequency question does not fall back to a bare number",
+         got is None, got)
+
+
 def main():
     for fn in (test_latest_count, test_unit_beats_distance, test_recurrence,
                test_speaker_and_polarity, test_empty,
                test_latest_non_numeric_value, test_same_date_message_order,
                test_claim_log_source, test_update_cues_same_sentence,
                test_previous_and_current_status, test_initial_place_and_update,
-               test_latest_trip_and_assistant_filter):
+               test_latest_trip_and_assistant_filter,
+               test_how_often_is_not_a_state_fallback):
         fn()
     print("\n%s" % ("ok" if not fails else "%d failed" % fails))
     return 1 if fails else 0

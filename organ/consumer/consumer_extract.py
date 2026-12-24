@@ -693,7 +693,13 @@ def _select(q, ctx, result):
     span = result[2] if len(result) > 2 else None
     cands = _as.collect(q, ctx, turns, primary=primary,
                         primary_detail={"date": _span_date(ctx, span)})
-    chosen = _as.choose(q, cands) if _as.mode() == "on" else None
+    # choose() arbitrates candidates against a primary answer; with no
+    # primary (the reader abstained) there is nothing to arbitrate against,
+    # and treating the first mechanism candidate as if it were the primary
+    # lets a weaker arm (rust count, etc.) win an abstention.  Only the
+    # explicit state fill below may answer an empty turn.
+    chosen = (_as.choose(q, cands)
+              if _as.mode() == "on" and primary is not None else None)
     if (chosen is None and primary is None and _as.mode() == "on"):
         # The reader abstained: a typed state candidate is the archive's own
         # statement of the asked value and may answer in its place.  Only
@@ -704,6 +710,7 @@ def _select(q, ctx, result):
                   and str(c.detail.get("intent") or "current")
                   not in ("previous", "initial")
                   and c.detail.get("cued")
+                  and not re.search(r"\bhow often\b", q or "", re.I)
                   and float(c.detail.get("score") or 0) >= 2.0]
         if strong:
             chosen = strong[0] if len(strong) == 1 else _as.arbitrate(

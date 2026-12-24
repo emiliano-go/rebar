@@ -487,6 +487,12 @@ def value_rows(q, led):
         import ledger as LED
     if isinstance(led, dict):
         led = LED.LedgerIndex.from_dict(led)
+    # "How often" is a recurrence question, owned by the numeric/recurrence
+    # arm above.  Its fallback extractor happily returns a bare count from a
+    # passing sentence; that is not a later state value and must not fill an
+    # abstention for an unanswerable frequency question.
+    if _OFTEN.search(str(q or "")):
+        return []
     q_stems = _topical_stems(q)
     if not q_stems:
         return []
