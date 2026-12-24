@@ -162,7 +162,7 @@ class IndexParserTest(unittest.TestCase):
         ctx["_structured_qa_index"] = S.Index(ctx, SAMPLE)
         r = S.answer("Who was the father of David?", ctx)
         self.assertEqual(r[0], "answer")
-        self.assertEqual(r[1], "Jesse")
+        self.assertEqual(r[1], "Jesse was the father of David.")
         span = r[2]
         self.assertIsInstance(span, tuple)
         text, header = span
@@ -204,6 +204,75 @@ class OpenPolicyTest(unittest.TestCase):
             "https://en.wikipedia.org/wiki/Book_of_Genesis"))
         self.assertIn("no single objective answer",
                       O.qualify("What is the best verse in the Bible?", "John 3:16"))
+
+
+class NaturalAnswerStyleTest(unittest.TestCase):
+    def test_closed_templates_natural_language(self):
+        from organ.consumer import answer_style as A
+        cases = [
+            ("Who created the heavens and the earth?",
+             "In the beginning God created the heaven and the earth.",
+             "God created the heavens and the earth."),
+            ("Who was the mother of Isaac?", "Sarah",
+             "Sarah was the mother of Isaac."),
+            ("How many disciples did Jesus have?", "12 (twelve)",
+             "Jesus had twelve disciples."),
+            ("What is the last book of the Bible?", "Revelation",
+             "The last book of the Bible is Revelation."),
+            ("What is the first commandment?",
+             "Thou shalt have no other gods before me.",
+             "The first commandment is: 'Thou shalt have no other gods before me.'"),
+            ("Where was Jesus born?", "Bethlehem",
+             "Jesus was born in Bethlehem."),
+            ("What did David use to kill Goliath?",
+             "So David prevailed over the Philistine with a sling and with a stone, and smote the Philistine, and slew him; but there was no sword in the hand of David.",
+             "David used a sling and a stone to kill Goliath."),
+        ]
+        for q, v, want in cases:
+            got = A.naturalize(q, v)
+            self.assertEqual(got, want, q)
+
+    def test_verses_are_quoted_not_dumped(self):
+        from organ.consumer import answer_style as A
+        out = A.naturalize(
+            "What does the Bible say about love?",
+            "He that loveth not knoweth not God; for God is love.")
+        self.assertEqual(out, "The Bible says about love: 'God is love.'")
+
+
+class OpenAnswerSynthesisTest(unittest.TestCase):
+    def test_synthesis_is_concise_and_cited(self):
+        from organ.consumer import open_answer as O
+        results = [{
+            "status": "done", "tool": "research", "query_mode": "research",
+            "query": "how many languages was the Bible written in",
+            "value": "The Bible was originally written in the ancient languages of Hebrew, Aramaic, and Greek over a period of many centuries. [1]\n\n**Sources**\n1. [Biblical languages](https://en.wikipedia.org/wiki/Biblical_languages)",
+            "source": "https://en.wikipedia.org/wiki/Biblical_languages",
+            "sources": [{"title": "Biblical languages", "url": "https://en.wikipedia.org/wiki/Biblical_languages"}],
+        }]
+        got = O.synthesize("How many languages was the Bible written in?", results)
+        self.assertIsNotNone(got)
+        self.assertIn("Hebrew, Aramaic, and Greek", got["value"])
+        self.assertIn("Sources:", got["value"])
+        self.assertIn("https://en.wikipedia.org/wiki/Biblical_languages", got["value"])
+        self.assertLessEqual(len(got["value"].splitlines()[0].split(". ")), 3)
+
+    def test_subjective_is_qualified_and_boilerplate_dropped(self):
+        from organ.consumer import open_answer as O
+        results = [{
+            "status": "done", "tool": "research", "query_mode": "research",
+            "query": "greatest person in the Bible",
+            "value": "- Top 10 Greatest Bible Characters According to the Gospels, Jesus Christ was born in Bethlehem. [1]\n- While it may be difficult to definitely determine who the greatest man in the Bible was, each exemplified faith and courage. [2]\n\n**Sources**\n[1] a https://a.example [2] b https://b.example",
+            "source": "https://a.example",
+            "sources": [{"title": "a", "url": "https://a.example"},
+                        {"title": "b", "url": "https://b.example"}],
+        }]
+        got = O.synthesize("Who was the greatest person in the Bible?", results)
+        self.assertIsNotNone(got)
+        self.assertIn("subjective or interpretive", got["value"])
+        self.assertIn("Sources:", got["value"])
+        self.assertNotIn("**Key Findings**", got["value"])
+        self.assertNotIn("**Sources**", got["value"])
 
 
 if __name__ == "__main__":

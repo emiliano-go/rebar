@@ -233,6 +233,9 @@ _EXPANSIONS = {
     "confront": ["confront", "stand", "meet", "gathered"],
     "wash": ["wash", "washed", "dipped"],
     "ladder": ["ladder", "stairs"],
+    "neighbor": ["neighbour", "neighbor"],
+    "neighbour": ["neighbour", "neighbor"],
+    "honor": ["honour", "honor"],
 }
 # a few very common KJV aliases / modern spellings
 _NAME_ALIASES = {
@@ -972,6 +975,39 @@ def _get_index(ctx: Dict[str, Any]) -> Optional[Index]:
     return idx
 
 
+def _naturalize_result(q: str, r: Optional[Tuple[str, str, Any]],
+                       ctx: Dict[str, Any]) -> Optional[Tuple[str, str, Any]]:
+    """Render a verified structured answer as a concise sentence."""
+    if not r or r[0] != "answer":
+        return r
+    try:
+        try:
+            from . import answer_style as _style
+        except ImportError:
+            import answer_style as _style
+        evidence = ""
+        span = r[2] if len(r) > 2 else None
+        if isinstance(span, tuple) and span:
+            evidence = str(span[0])
+        else:
+            evidence = str(r[1])
+        places = set()
+        try:
+            for aliases in _PLACE_GAZETTEER.values():
+                places.update(aliases)
+        except Exception:
+            pass
+        value = _style.naturalize(q, str(r[1]), evidence=evidence,
+                                  expansions=_EXPANSIONS,
+                                  stop_names=set(),
+                                  place_names=places)
+        if value:
+            return (r[0], value) + tuple(r[2:])
+    except Exception:
+        pass
+    return r
+
+
 def answer(q: str, ctx: Dict[str, Any]) -> Optional[Tuple[str, str, Any]]:
     idx = _get_index(ctx)
     if idx is None:
@@ -981,23 +1017,23 @@ def answer(q: str, ctx: Dict[str, Any]) -> Optional[Tuple[str, str, Any]]:
         return _abstain(reason)
     r = solve_structure(q, idx, ctx)
     if r is not None:
-        return r
+        return _naturalize_result(q, r, ctx)
     r = solve_kinship(q, idx, ctx)
     if r is not None:
-        return r
+        return _naturalize_result(q, r, ctx)
     r = solve_special(q, idx, ctx)
     if r is not None:
-        return r
+        return _naturalize_result(q, r, ctx)
     r = solve_concepts(q, idx, ctx)
     if r is not None:
-        return r
+        return _naturalize_result(q, r, ctx)
     qn = _quantity_search(idx, q)
     if qn is not None:
         value, _unit, verse = qn
-        return _answer(idx, value, verse, ctx)
+        return _naturalize_result(q, _answer(idx, value, verse, ctx), ctx)
     r = solve_place(q, idx, ctx)
     if r is not None:
-        return r
+        return _naturalize_result(q, r, ctx)
     return None
 
 
@@ -1282,11 +1318,11 @@ _CONCEPTS = [
     (r"\bsabbath\b", {"all": [r"\bseventh day\b", r"\bsabbath\b"]}),
     (r"\brich young ruler\b|\bsell\b.*\bfollow me\b", {"all": [r"\bsell\b", r"follow me"]}),
     (r"\bpeter\b.*\b(?:pentecost|repent)\b|\brepent\b.*\bpeter\b", {"all": [r"\bPeter\b", r"\brepent"]}),
-    (r"\bjohn the baptist\b.*\b(?:tell|repent|preach)\b", {"all": [r"\bJohn\b", r"repent"]}),
+    (r"\bjohn the baptist\b.*\b(?:tell|repent|preach)\b", {"all": [r"\bJohn\b", r"baptism of repentance|preach.*repent"]}),
     (r"\bhonou?r(?:ing|ing)?\b.*\bparents?\b|\bparents?\b.*\bhonou?r", {"all": [r"Honour thy father and thy mother"]}),
-    (r"\bcommand\b.*\babraham\b|\babraham\b.*\b(?:sacrifice|offer)\b", {"all": [r"\bAbraham\b|\bAbram\b", r"\bIsaac\b", r"\boffer|\bsacrifice"]}),
-    (r"\bcommand\b.*\badam\b|\badam\b.*\beat\b", {"all": [r"tree of (?:the )?knowledge"]}),
-    (r"\bnoah\b.*\b(?:build|built|make|made)\b|\b(?:tell|told|command|commanded)\b.*\bnoah\b", {"all": [r"\bNoah\b", r"\bark\b"]}),
+    (r"\bcommand\b.*\babraham\b|\babraham\b.*\b(?:sacrifice|offer)\b", {"all": [r"\bAbraham\b|\bAbram\b", r"\bIsaac\b", r"\boffer(?:ed)?\b"]}),
+    (r"\bcommand\b.*\badam\b|\badam\b.*\beat\b", {"all": [r"tree of (?:the )?knowledge", r"not eat|shalt not eat"]}),
+    (r"\bnoah\b.*\b(?:build|built|make|made)\b|\b(?:tell|told|command|commanded)\b.*\bnoah\b", {"chapter_all": [r"\bNoah\b", r"make thee an ark"], "pick": r"make thee an ark"}),
     (r"\bteach\b.*\bbaptiz|\bbaptiz.*\bteach", {"all": [r"teach all nations", r"baptizing"]}),
     (r"\bgiving\b|\bgive\b.*\bcheerful\b|\bcheerful\b", {"all": [r"cheerful giver"]}),
     (r"\bloving\b.*\benemies\b|\blove\b.*\benemies\b", {"all": [r"love your enemies"]}),
@@ -1310,18 +1346,18 @@ _CONCEPTS = [
 
     # Events & narratives
     (r"\bdavid\b.*\bgoliath\b|\bgoliath\b.*\bdavid\b", {"all": [r"\bDavid\b", r"\bsling\b", r"\bstone\b"]}),
-    (r"\bwedding\b.*\bcana\b|\bcana\b.*\b(?:water|wine)\b", {"chapter_all": [r"\bCana\b", r"\bwine\b"], "pick": r"\bwine\b"}),
+    (r"\bwedding\b.*\bcana\b|\bcana\b.*\b(?:water|wine)\b", {"chapter_all": [r"\bCana\b", r"\bwine\b"], "pick": r"made wine|wine\b"}),
     (r"\bwalked on (?:the )?water\b", {"all": [r"\bPeter\b", r"walked on the water"]}),
     (r"\bjudas\b.*\bbetray\b|\bhow did judas\b", {"chapter_all": [r"\bJudas\b", r"betray", r"\bkiss"], "pick": r"\bkiss"}),
     (r"\bisraelites?\b.*\b(?:make|made)\b.*\bsinai\b|\b(?:make|made)\b.*\bsinai\b", {"all": [r"molten calf", r"\bIsrael\b"]}),
     (r"\bwalls?\b.*\bjericho\b|\bjericho\b.*\bwalls?\b", {"all": [r"wall fell down flat|walls? fell"]}),
-    (r"\bsurvived?\b.*\b(?:fiery )?furnace\b", {"all": [r"Shadrach|Meshach|Abednego", r"furnace"]}),
+    (r"\bsurvived?\b.*\b(?:fiery )?furnace\b", {"all": [r"Shadrach", r"Meshach", r"Abednego", r"furnace"]}),
     (r"\bwhat did jesus do to lazarus\b|\blazarus\b.*\b(?:raise|raised|alive)\b", {"all": [r"\bLazarus\b", r"\braised\b|\brise\b"]}),
     (r"\bsamson\b.*\bpillars?\b|\bpillars?\b.*\bsamson\b", {"chapter_all": [r"\bSamson\b", r"\bpillars?\b", r"\bfell\b"], "pick": r"\bfell\b"}),
     (r"\bgod\b.*\b(?:after|do)\b.*\bflood\b|\bafter the flood\b", {"all": [r"\bcovenant\b", r"\bflood\b"]}),
     (r"\bwho slew sisera\b|\bsisera\b", {"all": [r"\bSisera\b", r"\bJael\b"]}),
     (r"\bnoah\b.*\b(?:send|sent)\b|\bsend\b.*\bark\b", {"chapter_all": [r"\bNoah\b", r"\bark\b", r"\braven\b|\bdove\b"], "pick": r"\braven\b|\bdove\b"}),
-    (r"\bfeed\b.*\bfive thousand\b|\bfive thousand\b", {"all": [r"five loaves", r"two fishes"]}),
+    (r"\bwhat did jesus feed\b.*\bfive thousand\b", {"all": [r"five loaves", r"two fishes"]}),
     (r"\bpentecost\b", {"chapter_all": [r"\bPentecost\b", r"Holy Ghost|tongues"], "pick": r"Holy Ghost|tongues"}),
     (r"\b(?:what did|how did)\b.*\b(?:peter|peter's)\b.*\bwater\b|\bwalk(?:ed)? on water\b", {"all": [r"\bPeter\b", r"walked on the water"]}),
 
@@ -1411,7 +1447,7 @@ def solve_special(q: str, idx: Index, ctx: Dict[str, Any]) -> Optional[Tuple[str
     if re.search(r"\bfirst day\b.*\b(?:create|made|make)\b|\bcreate\b.*\bfirst day\b", low):
         for v in idx.verses:
             if re.search(r"\bfirst day\b", v.text, re.I) and re.search(r"\blight\b", v.text, re.I):
-                return _answer(idx, v.text, v, ctx)
+                return _answer(idx, "light", v, ctx)
     return None
 
 

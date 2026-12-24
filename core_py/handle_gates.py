@@ -777,6 +777,10 @@ class HandleGatesMixin:
         except Exception:
             pass
         from organ.web_research import run_grounded_research
+        try:
+            from organ.consumer import open_answer as _oa
+        except Exception:
+            _oa = None
 
         def research(qv):
             try:
@@ -785,19 +789,76 @@ class HandleGatesMixin:
             except Exception:
                 return None
 
-        def package(qv, mode, result):
-            if not isinstance(result, dict) or result.get("status") != "done":
-                return None
-            val = str(result.get("value") or "")
-            srcs = result.get("sources")
+        def call(mode, qv):
+            return research(qv) if mode == "research" else self._web_lookup(qv, resort=True)
+
+        # Bounded multi-turn: first planned subquery through both organs;
+        # if synthesis still has no usable claim, try the next subquery.
+        candidates = []
+        calls = 0
+        sync = None
+        plan = _oq.query_plan(text)
+        for idx_plan, (qv, mode) in enumerate(plan[:3]):
+            if idx_plan > 0 and candidates and sync is None:
+                # only widen when the earlier pass did not synthesize
+                pass
+            other = "research" if mode == "web" else "web"
+            for m in (mode, other):
+                if calls >= 2 + idx_plan * 2 or calls >= 4:
+                    break
+                calls += 1
+                res = call(m, qv)
+                if isinstance(res, dict) and res.get("status") == "done":
+                    c = dict(res)
+                    c["query_mode"] = m
+                    c["query"] = qv
+                    candidates.append(c)
+            if _oa is not None and candidates:
+                try:
+                    sync = _oa.synthesize(text, candidates)
+                except Exception:
+                    sync = None
+            if sync is not None:
+                break
+            if calls >= 4:
+                break
+        if sync is not None:
+            out = {"status": "done", "tool": sync.get("tool") or "research",
+                   "action": "query", "value": sync["value"],
+                   "source": sync.get("source"),
+                   "sources": sync.get("sources") or []}
+            if sync.get("qualified") or _oq.is_subjective(text):
+                out["qualified"] = True
+            self._docs_note = None
+            return out
+        # Concise last-resort extract when strict synthesis found no claim.
+        if _oa is not None and candidates:
+            try:
+                _fb = _oa.fallback_answer(text, candidates)
+            except Exception:
+                _fb = None
+            if _fb is not None:
+                out = {"status": "done", "tool": _fb.get("tool") or "web",
+                       "action": "query", "value": _fb["value"],
+                       "source": _fb.get("source"),
+                       "sources": _fb.get("sources") or []}
+                if _fb.get("qualified") or _oq.is_subjective(text):
+                    out["qualified"] = True
+                self._docs_note = None
+                return out
+        # Fallback to a raw usable organ extract (only if even the concise
+        # fallback cannot produce a claim).  This still cites its source.
+        for c in candidates:
+            val = str(c.get("value") or "")
+            srcs = c.get("sources")
             if isinstance(srcs, list) and srcs:
                 src = str((srcs[0] or {}).get("url") or "") if isinstance(srcs[0], dict) else str(srcs[0])
             else:
-                src = str(result.get("source") or "")
+                src = str(c.get("source") or "")
             if not _oq.result_usable(text, val, src, srcs):
-                return None
-            out = {"status": "done", "tool": mode, "action": "query",
-                   "query": qv, "value": _oq.qualify(text, val),
+                continue
+            out = {"status": "done", "tool": c.get("query_mode") or c.get("tool") or "web",
+                   "action": "query", "value": _oq.qualify(text, val),
                    "source": src}
             if srcs:
                 out["sources"] = srcs
@@ -805,22 +866,6 @@ class HandleGatesMixin:
                 out["qualified"] = True
             self._docs_note = None
             return out
-
-        for qv, mode in _oq.query_plan(text):
-            if mode == "research":
-                got = package(qv, "research", research(qv))
-                if got is not None:
-                    return got
-                got = package(qv, "web", self._web_lookup(qv, resort=True))
-                if got is not None:
-                    return got
-            else:
-                got = package(qv, "web", self._web_lookup(qv, resort=True))
-                if got is not None:
-                    return got
-                got = package(qv, "research", research(qv))
-                if got is not None:
-                    return got
         return None
 
     def _handle_early(self, text, low):
