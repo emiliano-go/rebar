@@ -168,6 +168,30 @@ class TestHtrEnhance(unittest.TestCase):
         self.assertEqual(merged.lines[1].text, "written 0")
         self.assertEqual(merged.lines[2].text, "written 1")
 
+    def test_low_confidence_non_empty_page_uses_line_mode_not_page(self):
+        rows = [(f"garbled line {i}", 10.0, (10, 10 + 20 * i, 120, 14))
+                for i in range(8)]
+        base = _ocr(*rows)
+        merged = enhance_ocr_with_htr(_image(), base)
+        # The fake page mode would return "page line"; line mode replaces the
+        # low-confidence lines through the batch path instead.
+        self.assertNotIn("page line", [l.text for l in merged.lines])
+        self.assertEqual(merged.lines[0].text, "written 0")
+
+    def test_line_batch_is_capped_to_the_lowest_confidence_lines(self):
+        import organ.htr_organ as ho
+        rows = [(f"garbled line {i}", 10.0 + i, (10, 10 + 20 * i, 120, 14))
+                for i in range(30)]
+        base = _ocr(*rows)
+        old_cap = ho.MAX_HTR_LINES
+        ho.MAX_HTR_LINES = 5
+        try:
+            merged = enhance_ocr_with_htr(_image(), base)
+        finally:
+            ho.MAX_HTR_LINES = old_cap
+        # The five lowest-confidence lines (indices 0..4) are the ones read.
+        self.assertEqual([l.text for l in merged.lines[5:]], [f"garbled line {i}" for i in range(5, 30)])
+
     def test_page_mode_when_tesseract_read_nothing(self):
         base = OcrResult(True, "tesseract", "eng", "", lines=[], word_count=0,
                          mean_confidence=0.0)
