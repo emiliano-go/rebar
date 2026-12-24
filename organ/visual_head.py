@@ -18,6 +18,7 @@ other; ``tests/test_visual_head.py`` checks that parity.
 from __future__ import annotations
 
 import ctypes
+import json
 import os
 import threading
 from pathlib import Path
@@ -333,6 +334,34 @@ class VisionProbe:
                     p -= self.lr * (m / bc1) / (np.sqrt(v / bc2) + eps)
                     p *= 1 - self.lr * self.l2
         self.params = {"w1": w1, "b1": b1, "w2": w2, "b2": b2}
+
+
+def save_probe(probe: VisionProbe, path: str, labels: Sequence[str]) -> None:
+    """Persist a probe and the label order it was trained for."""
+    np.savez(path, params=probe.export())
+    meta = {"dim": probe.dim, "classes": probe.classes,
+            "kind": "linear" if probe.kind == HEAD_LINEAR else "mlp",
+            "hidden": probe.hidden, "labels": [str(x) for x in labels]}
+    with open(path + ".json", "w", encoding="utf-8") as fh:
+        json.dump(meta, fh, indent=1)
+
+
+def load_probe(path: str, labels: Sequence[str],
+               backend: Optional[str] = None) -> Optional[VisionProbe]:
+    """Load a saved probe only when its label order matches the task labels."""
+    try:
+        meta = json.load(open(path + ".json", encoding="utf-8"))
+        if [str(x) for x in (meta.get("labels") or [])] != [str(x) for x in labels]:
+            return None
+        probe = VisionProbe(int(meta["dim"]), int(meta["classes"]),
+                            kind=meta.get("kind", "linear"),
+                            hidden=int(meta.get("hidden", 128)),
+                            backend=backend)
+        with np.load(path) as data:
+            probe.load(data["params"])
+        return probe
+    except Exception:
+        return None
 
 
 # ---------------------------------------------------------------------------

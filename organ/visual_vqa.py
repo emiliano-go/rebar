@@ -16,7 +16,12 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from organ.visual_chart import answer_chart
-from organ.visual_core import ClassificationResult, ImagePayload, OcrResult
+from organ.visual_core import (
+    ClassificationResult,
+    ImagePayload,
+    OcrResult,
+    _STOPWORDS,
+)
 from organ.visual_grid import build_grid, grid_records, query_grid
 from organ.visual_layout import analyze_layout, find_value
 from organ.visual_relational import answer_relational
@@ -30,6 +35,10 @@ _TABLE_RE = re.compile(
     r"highest|lowest|maximum|minimum|difference|ratio|average)\b", re.I)
 _CHART_RE = re.compile(
     r"\b(?:graph|chart|line|bar|axis|legend|plotted?|series|pie)\b", re.I)
+_FORM_QUERY_STOP = {
+    "invoice", "receipt", "document", "form", "page", "image", "picture",
+    "photo", "screenshot", "attachment", "file",
+}
 
 
 @dataclass
@@ -84,7 +93,8 @@ def _candidates(image: ImagePayload, ocr: OcrResult,
 
     if intent.form:
         terms = [t for t in re.findall(r"[A-Za-z]+", question or "")
-                 if len(t) > 2]
+                 if len(t) > 2 and t.lower() not in _STOPWORDS
+                 and t.lower() not in _FORM_QUERY_STOP]
         pair = find_value(ocr, terms)
         if pair and pair.get("value"):
             out.append(VqaAnswer(pair["value"], 0.6, "vqa_form_field",
@@ -111,6 +121,24 @@ def _candidates(image: ImagePayload, ocr: OcrResult,
             if hit is not None:
                 ans, why, cites = hit
                 out.append(VqaAnswer(ans, 0.5, why, cites, reader="grid"))
+    # The learned cross-attention VQA head runs by default for open-ended
+    # questions, but only competes when its softmax is strong: it has no
+    # OCR grounding and its measured accuracy is well below the layout/table
+    # readers on documents. Lower-confidence predictions stay in metadata
+    # only and never replace a grounded answer.
+    if intent.kind == "generic":
+        try:
+            from organ.visual_vqa_head import predict_vqa
+
+            pred = predict_vqa(image, question)
+            if pred and pred.get("confidence", 0.0) >= 0.75:
+                out.append(VqaAnswer(
+                    pred["answer"], float(pred["confidence"]), "vqa_head",
+                    [{"source": "image:vqa_head",
+                      "text": pred.get("checkpoint", "vqa_head")}],
+                    reader="vqa_head"))
+        except Exception:
+            pass
     return out
 
 

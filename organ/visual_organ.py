@@ -20,7 +20,9 @@ OCR reader and grounded answering). This module is the facade: it keeps the
 chat/analysis entry points and re-exports every moved name for compatibility.
 """
 from __future__ import annotations
+import os
 import re
+import tempfile
 import time
 from typing import Any, Dict, List, Optional, Sequence, Union
 from organ.visual_core import (  # noqa: F401 - compatibility re-exports
@@ -147,6 +149,8 @@ def analyze_image(
     t0 = time.perf_counter()
     image = load_image_input(source)
     ocr = extract_ocr(image, lang=lang, user=user)
+    if head is None:
+        head = _default_vision_head(labels)
     classification = classify_image(image, ocr, labels=labels,
                                     cq_backend=cq_backend, head=head)
     embedding_vec: Optional[List[float]] = None
@@ -161,6 +165,15 @@ def analyze_image(
         ctl=ctl,
         cq_backend=cq_backend,
     )
+    image_organ_row = _image_organ_candidate(image, question)
+    vqa_head_row = None
+    if qa.abstained:
+        try:
+            from organ.visual_vqa_head import predict_vqa
+
+            vqa_head_row = predict_vqa(image, question)
+        except Exception:
+            vqa_head_row = None
     total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     out: Dict[str, Any] = {
         "ok": True,
@@ -174,6 +187,8 @@ def analyze_image(
         "markdown": qa.markdown,
         "citations": qa.citations,
         "matched_records": qa.matched_records,
+        "image_organ": image_organ_row,
+        "vqa_head": vqa_head_row,
         "latency_ms": total_ms,
         "engine": classification.backend,
     }
@@ -186,6 +201,61 @@ def analyze_image(
     if qa.visual_concepts is not None:
         out["visual_concepts"] = qa.visual_concepts
     return out
+
+def _default_vision_head(labels: Optional[Sequence[str]]) -> Any:
+    """Auto-load the shipped probe for the default task labels, if one exists.
+
+    The probe is only used when its saved label order matches the requested
+    labels exactly (``load_probe``); otherwise classification falls back to
+    the frozen encoder's zero-shot decision. ``REBAR_VISION_HEAD=off``
+    disables this path, and ``REBAR_VISION_HEAD_PATH`` overrides the file.
+    """
+    if (os.environ.get("REBAR_VISION_HEAD", "auto").strip().lower()
+            in ("0", "off", "false", "none", "no")):
+        return None
+    target = [str(x).strip() for x in (labels or DEFAULT_VISUAL_LABELS)
+              if str(x).strip()]
+    if not target:
+        target = list(DEFAULT_VISUAL_LABELS)
+    path = (os.environ.get("REBAR_VISION_HEAD_PATH", "").strip()
+            or os.path.join(str(_REPO_ROOT), "models", "vision_head",
+                            "classifier_head.npz"))
+    if not os.path.isfile(path):
+        return None
+    try:
+        from organ.visual_head import load_probe
+
+        return load_probe(path, target)
+    except Exception:
+        return None
+
+def _image_organ_candidate(image: ImagePayload, text: str) -> Optional[Dict[str, Any]]:
+    """Run the default-on image organ and return its canonical-command row.
+
+    The candidate is reported separately from the grounded visual answer: the
+    measured action-EM is low, so it is a confirmation chip/abstention, never
+    an override of an OCR-grounded answer. With ``REBAR_IMAGE_ORGAN=0`` the row
+    is ``disabled``; a missing encoder is ``abstain/backend_unavailable``.
+    """
+    try:
+        from organ import image_organ
+    except Exception:
+        return None
+    suffix = ".jpg" if image.fmt == "jpeg" else f".{image.fmt}"
+    fd, path = tempfile.mkstemp(prefix="rebar_image_organ_", suffix=suffix)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(image.data)
+        return image_organ.describe(path, text or "")
+    except Exception as exc:
+        return {"status": "error", "reason": "image_organ_failed:%s" % str(exc)[:120],
+                "command": None, "template": None}
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
 
 def _extract_receipt_total(res: Dict[str, Any]) -> Optional[str]:
     """Extract a clean numeric total string from a visual analysis result if grounded."""

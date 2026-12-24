@@ -257,6 +257,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_NARRATE` | `-` | `core_py/handle_core.py` | 1 records the last decoder decision trace (`trace`) on the turn result; unset or 0 omits it. |
 | `REBAR_NEURAL_GATE` | `-` | `organ/consumer/neural_gate.py` | undescribed |
 | `REBAR_OCR_TIMEOUT_S` | `15.0` | `organ/visual_core.py` | Seconds allowed for one Tesseract OCR call (default 15). |
+| `REBAR_CHART_GEOM` | `1` | `organ/visual_chart_geom.py` | 0 disables the Rust chart-geometry reader; on by default with OCR-text fallback. |
 | `REBAR_OIDC_ALLOWED_DOMAINS` | `-` | `tool_system/identity.py` | Comma-separated email domains an OIDC login may come from; unset allows any address the provider verified. |
 | `REBAR_OIDC_CLIENT_ID` | `-` | `tool_system/identity.py` | OIDC client id. |
 | `REBAR_OIDC_CLIENT_SECRET` | `-` | `tool_system/identity.py` | OIDC client secret, sent to the token endpoint. |
@@ -434,9 +435,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFIER_TRACE` | `-` | `organ/consumer/verifier.py` | Optional JSONL path for verifier traces. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_VERSION` | `-` | `tool_system/server_mode.py` | Version string reported by discovery; unset uses the installed distribution version. |
-| `REBAR_VISION_CQ` | `0` | `organ/visual_encoding.py` | 1 routes image embeddings through the pure-Rust SigLIP2 CQ encoder; unset keeps the existing visual path. |
+| `REBAR_VISION_CQ` | `1` | `organ/visual_encoding.py` | 1 (default) uses the pure-Rust SigLIP2 CQ image encoder when the exact Python tower is unavailable; `force` selects CQ even with torch; 0 disables it. |
 | `REBAR_VISION_CQ_PATH` | `-` | `organ/vision_cq_runtime.py` | Path to the SigLIP2 vision CQ file used by the Rust vision encoder. |
 | `REBAR_VISION_MODEL` | `-` | `organ/visual_core.py` | Path to the local CLIP/SigLIP vision model directory. |
+| `REBAR_VISION_VQA` | `1` | `organ/visual_answer.py` | 0 disables the routed visual VQA readers (layout, table, chart, grid, relational, learned VQA head); on by default. |
+| `REBAR_OCR_HTR` | `auto` | `organ/visual_ocr.py` | `auto` (default) runs the HTR head only on pages Tesseract could not read; 1 also replaces low-confidence lines; 0 disables it. |
+| `REBAR_IMAGE_ORGAN` | `1` | `organ/image_organ.py` | 0 disables the CLIP image-to-command organ; on by default and degrades to an explicit abstention without an encoder. |
+| `REBAR_VISION_HEAD` | `auto` | `organ/visual_head.py` | Small vision-head backend: auto (default), rust, python, or off. |
+| `REBAR_VISION_HEAD_PATH` | `-` | `organ/visual_organ.py` | Override path for the default-label vision probe (models/vision_head/classifier_head.npz). |
+| `REBAR_VQA_HEAD` | `-` | `organ/visual_vqa_head.py` | Override path for the cross-attention VQA checkpoint (default models/vision_head/vqa_head.pt). |
+| `REBAR_HTR_BIN` | `-` | `organ/htr_organ.py` | Path to the Rust rebar-htr binary; unset uses htr-rs/target/release/rebar-htr. |
+| `REBAR_HTR_MODEL_DIR` | `-` | `organ/htr_organ.py` | Directory holding the TrOCR-small handwritten ONNX export and tokenizer. |
 | `REBAR_WATCH_` | `-` | `organ/consumer/folder_watch.py` | Common prefix for the folder watcher options: REBAR_WATCH_ROOTS, REBAR_WATCH_ARCHIVE, REBAR_WATCH_INTERVAL, REBAR_WATCH_DEBOUNCE, REBAR_WATCH_EXTS, REBAR_WATCH_MAX_MB, REBAR_WATCH_MAX_FILES, REBAR_WATCH_FOLLOW_SYMLINKS, REBAR_WATCH_ALLOW_UNSAFE_ROOT, and REBAR_WATCH_STATE. |
 | `REBAR_WATCH_ALLOW_UNSAFE_ROOT` | `-` | `organ/consumer/folder_watch.py` | 1 allows a watcher root such as the home directory or /; default refuses those. |
 | `REBAR_WATCH_ARCHIVE` | `-` | `organ/consumer/folder_watch.py` | Archive directory for indexed watcher documents; unset uses the default archive. |

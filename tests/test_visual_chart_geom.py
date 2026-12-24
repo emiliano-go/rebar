@@ -115,8 +115,10 @@ def test_ocr_boxes_are_mapped_back_from_the_upscaled_ocr_image():
     assert _ocr_coord_scale(_Img()) == 1.0
 
 
-def test_geometry_flag_defaults_off(monkeypatch):
+def test_geometry_flag_defaults_on(monkeypatch):
     monkeypatch.delenv("REBAR_CHART_GEOM", raising=False)
+    assert chart_geometry_enabled()
+    monkeypatch.setenv("REBAR_CHART_GEOM", "0")
     assert not chart_geometry_enabled()
     monkeypatch.setenv("REBAR_CHART_GEOM", "1")
     assert chart_geometry_enabled()

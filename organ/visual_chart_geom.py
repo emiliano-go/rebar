@@ -12,7 +12,9 @@ missing shared library, a decode failure or a geometry result with no
 grounded answer all fall through to it. Nothing here is model-based and
 nothing is dataset-specific.
 
-Flag: ``REBAR_CHART_GEOM=1`` turns the geometry reader on (default off).
+Flag: ``REBAR_CHART_GEOM=0`` turns the geometry reader off (default on); the
+reader falls back to the existing OCR chart path when the Rust library or
+image analysis is unavailable.
 Library: ``REBAR_ORGAN_RS_LIB`` overrides the path, else the release/debug
 build of ``librebar_organ`` in this checkout is used.
 """
@@ -35,7 +37,7 @@ _FALSE = ("0", "false", "off", "no", "")
 
 def chart_geometry_enabled() -> bool:
     """Whether the Rust geometry chart reader is enabled for this process."""
-    return os.environ.get("REBAR_CHART_GEOM", "0").strip().lower() not in _FALSE
+    return os.environ.get("REBAR_CHART_GEOM", "1").strip().lower() not in _FALSE
 
 
 _CHART_Q = ("chart", "graph", "plot", "axis", "legend", "series", "bar",
@@ -57,6 +59,10 @@ def looks_like_chart(question: str, ocr: OcrResult, classification: Any = None) 
     top = str(getattr(classification, "top_label", "") or "")
     if top in ("diagram_chart",):
         return True
+    # A classified document/form/invoice is not a chart even when it is
+    # number-dense: a receipt total must never become a geometry guess.
+    if top:
+        return False
     words = list(getattr(ocr, "words", None) or [])
     if len(words) < 5:
         return False

@@ -288,8 +288,14 @@ def enhance_ocr_with_htr(
     base: OcrResult,
     lang: str = "eng",
     force_page: bool = False,
+    line_mode: bool = True,
 ) -> OcrResult:
-    """Enhance an existing Tesseract result with the HTR head."""
+    """Enhance an existing Tesseract result with the HTR head.
+
+    ``line_mode=False`` keeps the conservative default: page mode runs only
+    when Tesseract read almost nothing, and reliable page text is never
+    replaced line-by-line by a benchmark-specific handwritten read.
+    """
     if not htr_available() or not _has_pil():
         return base
 
@@ -307,6 +313,9 @@ def enhance_ocr_with_htr(
             merged = merge_htr_lines(
                 base, match_htr_to_base(base.lines, page.get("lines") or []))
             return merged
+
+    if not line_mode:
+        return base
 
     low = [ln for ln in base.lines
            if ln.confidence < LOW_TESS_CONFIDENCE or len(ln.text.strip()) < 2]

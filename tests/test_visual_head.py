@@ -197,7 +197,9 @@ class OrganIntegrationTests(unittest.TestCase):
         y = np.arange(40) % 4
         head = VisionProbe(64, 4, "linear", backend="python").fit(x, y.astype(np.uint32))
         labels = ["alpha", "beta", "gamma", "delta"]
-        with mock.patch.dict(os.environ, {"REBAR_VISION_HEAD": "python"}):
+        with mock.patch.dict(os.environ, {"REBAR_VISION_HEAD": "python"}), \
+                mock.patch("organ.visual_classify.compute_visual_embedding",
+                           return_value=([0.0] * 64, "structural_64d")):
             res = classify_image(load_image_input(self._png()),
                                  OcrResult(False, None, "eng", ""),
                                  labels=labels, head=head)

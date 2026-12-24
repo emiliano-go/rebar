@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Gates for the opt-in image organ.
+"""Gates for the default-on image organ.
 
 Every gate is a property of the organ as a contract, not a benchmark number:
 
-* it is inert unless opted in, and the opt-in is exactly one environment flag,
+* it is on by default and REBAR_IMAGE_ORGAN=0 is the single off switch,
 * a class whose template has no slots is already an exact command,
 * a template with slots is never filled from the image: without source text
   the organ returns the template and says the arguments are unresolved,
@@ -86,12 +86,13 @@ def run(backend=None, text="", label_set=None, **kw):
 
 
 def test_gate():
-    off = IO.describe(IMAGE, environ={})
-    gate("off by default", off["status"] == "disabled" and off["reason"] == "opt_in_required",
+    off = IO.describe(IMAGE, environ={IO.ENV: "0"})
+    gate("explicit off disables it",
+         off["status"] == "disabled" and off["reason"] == "opt_in_required",
          off["status"])
-    gate("one flag turns it on", IO.enabled({IO.ENV: "1"}) and not IO.enabled({}))
+    gate("on by default", IO.enabled({}) and IO.enabled({IO.ENV: "1"}))
     gate("truthy spellings", all(IO.enabled({IO.ENV: v}) for v in ("1", "true", "yes", "on")))
-    gate("other spellings stay off", not IO.enabled({IO.ENV: "0"}))
+    gate("false spellings disable it", not IO.enabled({IO.ENV: "0"}))
     on = IO.describe(IMAGE, environ={IO.ENV: "1"}, label_set=LABELS,
                      backend=Stub([1.0, 0.0, 0.0], VECS))
     gate("the gate does not change the result", on["status"] == "ok", on["status"])
@@ -190,8 +191,8 @@ def test_registry():
 
 
 def test_cli():
-    os.environ.pop(IO.ENV, None)
-    gate("the CLI is inert without the opt-in",
+    os.environ[IO.ENV] = "0"
+    gate("the CLI honors the explicit off switch",
          IO.main(["--image", IMAGE, "--json"]) == 0)
     gate("the CLI can require a command",
          IO.main(["--image", IMAGE, "--require"]) == 1)

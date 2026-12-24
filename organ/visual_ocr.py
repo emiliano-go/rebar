@@ -424,17 +424,35 @@ def extract_ocr(
 
 
 def _maybe_htr(image: ImagePayload, base: OcrResult, lang: str) -> OcrResult:
-    """Optional HTR enhancement, enabled with REBAR_OCR_HTR=1.
+    """HTR enhancement; on by default in conservative ``auto`` mode.
 
     The base Tesseract result is what gets cached; the handwritten head runs
     on top of it and is skipped entirely when its binary or model is absent.
+    ``auto`` (the default) uses HTR only for pages Tesseract could not read
+    (page mode), so printed forms/receipts keep the measured Tesseract text.
+    ``REBAR_OCR_HTR=1`` also replaces individual low-confidence lines;
+    ``REBAR_OCR_HTR=0`` disables the head.
     """
-    if os.environ.get("REBAR_OCR_HTR", "").lower() not in ("1", "true", "on", "yes"):
-        return base
+    raw = os.environ.get("REBAR_OCR_HTR")
+    if raw is None:
+        line_mode = False
+    else:
+        mode = raw.strip().lower()
+        if mode in ("0", "false", "off", "no", ""):
+            return base
+        line_mode = mode in ("1", "true", "on", "yes")
+    # An empty OCR page that is clearly a colour photograph is not a
+    # handwritten document. Running HTR page mode there hallucinates words
+    # out of image texture (measured on the kittens-on-train photo), so the
+    # auto path declines the page instead of fabricating text.
+    if not line_mode and base.word_count == 0 and image.pixel_stats is not None:
+        rgb = image.pixel_stats.mean_rgb
+        if max(rgb) - min(rgb) > 0.02:
+            return base
     try:
         from organ.htr_organ import enhance_ocr_with_htr
 
-        return enhance_ocr_with_htr(image, base, lang=lang)
+        return enhance_ocr_with_htr(image, base, lang=lang, line_mode=line_mode)
     except Exception:
         return base
 

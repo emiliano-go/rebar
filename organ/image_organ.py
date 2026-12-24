@@ -1,7 +1,8 @@
 """Opt-in image organ: an image becomes a canonical command, or an abstention.
 
-The organ is **off by default**. ``REBAR_IMAGE_ORGAN=1`` turns it on; nothing
-in the text path changes when it is off.
+The organ is **on by default**. ``REBAR_IMAGE_ORGAN=0`` turns it off; a missing
+CLIP stack or unreadable image degrades to an explicit abstention, never a
+fabricated command.
 
 One image goes through three stages:
 
@@ -23,7 +24,7 @@ the reason the image-only result is a template, not a command.
 
 Configuration (environment):
 
-  REBAR_IMAGE_ORGAN      1/true/yes/on enables the organ (default off)
+  REBAR_IMAGE_ORGAN      0/false/off/no disables the organ (default on)
   REBAR_IMAGE_LABELS     label registry JSON (default organ/image_labels.json)
   REBAR_IMAGE_TOPK       shortlist size handed to the verifier (default 5)
   REBAR_IMAGE_MIN_CONF   top-1 probability floor (default 0.15)
@@ -62,7 +63,10 @@ _IMAGE_CACHE_MAX = 64
 def enabled(environ=None):
     """Whether the opt-in gate is on in this environment."""
     env = os.environ if environ is None else environ
-    return str(env.get(ENV, "")).strip().lower() in TRUTHY
+    raw = env.get(ENV)
+    if raw is None:
+        return True
+    return str(raw).strip().lower() not in ("0", "false", "no", "off", "")
 
 
 def _number(env, name, default, cast):
@@ -185,6 +189,54 @@ class ClipBackend:
         return out
 
 
+class LocalEncoderBackend:
+    """The visual organ's cached SigLIP2/CLIP encoder, without open_clip.
+
+    Same frozen image/text tower the production visual path already loads, so
+    the image organ runs by default when that model is present. Text prompts
+    are L2-normalized exactly as in the zero-shot classifier.
+    """
+
+    def __init__(self):
+        from organ.visual_encoding import _load_local_clip
+
+        backend, model, _tokenizer, _device, preproc = _load_local_clip()
+        if backend is None or model is None or preproc is None:
+            raise RuntimeError("no local CLIP/SigLIP model available")
+        self._model = model
+        self.name = "local:%s" % backend
+
+    def logit_scale(self):
+        try:
+            return float(self._model.logit_scale.exp().item())
+        except Exception:
+            return 100.0
+
+    def embed_image(self, path):
+        import numpy as np
+
+        from organ.visual_encoding import _encode_image_features
+        from organ.visual_image import load_image_input
+
+        image = load_image_input(path)
+        _backend, _feats, vec = _encode_image_features(image)
+        if vec is None:
+            raise RuntimeError("image encoder returned no vector")
+        out = np.asarray(vec, dtype=np.float32)
+        return out / max(float(np.linalg.norm(out)), 1e-8)
+
+    def embed_texts(self, texts):
+        import numpy as np
+
+        from organ.visual_encoding import _encode_text_prompts
+
+        feats = _encode_text_prompts(list(texts))
+        if feats is None:
+            raise RuntimeError("text encoder returned no features")
+        arr = feats.detach().cpu().numpy().astype(np.float32)
+        return arr / np.maximum(np.linalg.norm(arr, axis=-1, keepdims=True), 1e-8)
+
+
 def _result(image, **fields):
     row = {
         "status": "abstain",
@@ -211,8 +263,8 @@ def describe(image, text="", *, label_set=None, backend=None, topk=None,
              min_conf=None, min_margin=None, environ=None):
     """Classify one image and return the structured organ result.
 
-    Passing ``backend`` explicitly is the programmatic opt-in (tests and
-    embedded callers); otherwise ``REBAR_IMAGE_ORGAN`` must be on.
+    Passing ``backend`` explicitly is the programmatic path (tests and embedded
+    callers); otherwise the organ is on unless ``REBAR_IMAGE_ORGAN=0``.
     """
     started = time.perf_counter()
     env = os.environ if environ is None else environ
@@ -229,11 +281,15 @@ def describe(image, text="", *, label_set=None, backend=None, topk=None,
                        ms=round(1000 * (time.perf_counter() - started), 2))
     if backend is None:
         try:
-            backend = ClipBackend()
+            backend = LocalEncoderBackend()
         except Exception as exc:
-            return _result(image, status="abstain",
-                           reason="backend_unavailable:%s" % str(exc)[:120],
-                           ms=round(1000 * (time.perf_counter() - started), 2))
+            try:
+                backend = ClipBackend()
+            except Exception as exc2:
+                return _result(
+                    image, status="abstain",
+                    reason="backend_unavailable:%s" % str(exc)[:120],
+                    ms=round(1000 * (time.perf_counter() - started), 2))
     topk = int(topk if topk is not None else _number(env, TOPK_ENV, 5, int))
     topk = max(1, min(topk, len(registry)))
     min_conf = float(min_conf if min_conf is not None
