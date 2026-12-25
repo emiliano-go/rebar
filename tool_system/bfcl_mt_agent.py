@@ -229,6 +229,12 @@ def is_statement(clause):
     would change state the ground truth leaves alone.
     """
     text = str(clause or "").strip()
+    # Phatic prefixes ("Hey there, I constructed...") are not part of the
+    # report; strip them before the speaker/state test.
+    text = re.sub(
+        r"^(?:hey|hi|hello|well|ok|okay|so|now|much appreciated|thanks|"
+        r"thank you)(?:\s+(?:there|everyone|folks|again))?[\s,!.:;]+",
+        "", text, flags=re.I).strip()
     if _REQUEST_AUX.search(text) or text.endswith("?"):
         return False
     if re.match(r"^(?:simona|alex|[A-Z][a-z]+)\s+(?:thinks|said|says|"
@@ -237,7 +243,8 @@ def is_statement(clause):
     if _looks_like_chatter(text):
         return True
     return bool(re.match(
-        r"^(?:i|we|you)(?:\s+(?:have|has|had|just|already|recently)\b|'ve\b)",
+        r"^(?:i|we|you)(?:\s+(?:have|has|had|just|already|recently)\b|"
+        r"\s+[a-z]+ed\b|'ve\b)",
         text, re.I) or re.match(r"^(?:it|this|that|there)\s+(?:is|was|has)\b",
                                 text, re.I))
 
@@ -620,6 +627,51 @@ class Unresolved:
     def __repr__(self):
         return "Unresolved(%r, %s)" % (self.text, self.reason)
 
+    def carryable(self):
+        """Whether this request should survive into the next turn.
+
+        Only a request that names a real method and is waiting on input
+        (arguments or a not-yet-offered function) is carried.  A chatter
+        fragment, an ambiguous clause, or a continuation of a clause that
+        was already handled would otherwise be planned again on every later
+        turn and re-execute stale work.
+        """
+        if os.environ.get("REBAR_MT_CARRY_LEGACY", "0").strip() == "1":
+            return True
+        reason = str(self.reason or "")
+        if reason.startswith("missing"):
+            return True
+        if self.method is None:
+            if reason == "no_method":
+                text = str(self.text or "")
+                low = text
+                if is_statement(text):
+                    return False
+                words_ = words(text)
+                if words_ and words_[-1] in {
+                        "a", "an", "the", "my", "your", "our", "their", "its",
+                        "of", "to", "for", "with", "and", "or", "in", "on",
+                        "at", "by", "as", "that", "this", "it", "from",
+                        "into"}:
+                    return False
+                # A context fragment ("tethering my budget", "Wanderlust
+                # is calling") can become actionable when a late function
+                # is offered later.  Keep it unless it is clearly not work.
+                return bool(words_) and not _looks_like_chatter(text)
+            return False
+        if reason.startswith(("plan_error", "no_fs_rule", "no_vehicle_rule",
+                              "no_math_rule", "no_filesystem", "no_vehicle")):
+            return False
+        if is_continuation(self.text):
+            return False
+        words_ = words(self.text)
+        if words_ and words_[-1] in {
+                "a", "an", "the", "my", "your", "our", "their", "its",
+                "of", "to", "for", "with", "and", "or", "in", "on", "at",
+                "by", "as", "that", "this", "it", "from", "into"}:
+            return False
+        return True
+
 
 
 # ---------------------------------------------------------------------------
@@ -832,6 +884,11 @@ class MultiTurnAgent:
         #: Optional grammar/schema constrained fallback.  A decoder component
         #: wires it with ``set_fallback_planner``; the agent never invents one.
         self.fallback_planner = None
+        # Runtime plan state: session-local memory and a scorer whose
+        # weights adapt within the session, never across benchmark episodes.
+        self.plan_window = None
+        self.plan_scorer = None
+        self.case_memory = None
 
     # -- catalogue ---------------------------------------------------------
     def available(self):
@@ -857,6 +914,16 @@ class MultiTurnAgent:
         self.turn_literals = []
         self.turn_entities = []
         self.trace = []
+        try:
+            from organ.mt_plan_score import PlanWindow, PlanWindowScorer
+            from organ.mt_case_memory import CaseMemory
+            self.plan_window = PlanWindow()
+            if self.plan_scorer is None:
+                self.plan_scorer = PlanWindowScorer()
+            if self.case_memory is None:
+                self.case_memory = CaseMemory()
+        except Exception:
+            self.plan_window = None
         prev = self.state
         state = TurnState(
             turn=self.turn_no,
@@ -890,10 +957,15 @@ class MultiTurnAgent:
 
         steps = []
         executed = {}
+        executed_methods = set()
         turn_methods_with_args = set()
         planned = []
         owed = None
         for index, item in enumerate(work):
+            clause_text = (item if isinstance(item, str)
+                           else getattr(item, "text", ""))
+            if self.plan_window is not None:
+                self.plan_window.add_goal(clause_text)
             if isinstance(item, Unresolved):
                 plan = self._retry(item)
             else:
@@ -921,17 +993,20 @@ class MultiTurnAgent:
                 if str(plan.reason).startswith("missing") and owed is None:
                     owed = plan  # may still be completed by this turn
                     continue
-                if len(self.pending) < self.MAX_PENDING:
+                if plan.carryable() and len(self.pending) < self.MAX_PENDING:
                     self.pending.append(plan)
                 continue
             calls = plan
             if not calls:
                 continue
-            clause_text = (item if isinstance(item, str)
-                           else getattr(item, "text", ""))
             if clause_text and self._redundant_followup(
                     clause_text, calls, planned):
                 continue
+            goal_plan = None
+            if os.environ.get("REBAR_MT_GOAL", "1").strip() != "0":
+                calls, goal_plan = self._goal_plan_calls(clause_text, calls)
+                if not calls:
+                    continue
             if os.environ.get("REBAR_MT_OPERATOR", "0") == "1":
                 try:
                     from organ.mt_operator import plan_turn
@@ -960,10 +1035,19 @@ class MultiTurnAgent:
                 # the plan would change state for a request that cannot finish.
                 request = (item if isinstance(item, str)
                            else getattr(item, "text", str(item)))
-                if len(self.pending) < self.MAX_PENDING:
-                    self.pending.append(Unresolved(
-                        request, "missing_function:%s" % unavailable[0]))
+                pending = Unresolved(
+                    request, "missing_function:%s" % unavailable[0])
+                if pending.carryable() and len(self.pending) < self.MAX_PENDING:
+                    self.pending.append(pending)
                 continue
+            before_digest = None
+            if self.case_memory is not None:
+                try:
+                    before_digest = self.replay([])[1]
+                except Exception:
+                    before_digest = None
+            if self.plan_window is not None:
+                self.plan_window.set_remaining(calls)
             rendered = []
             results = []
             for call in calls:
@@ -988,6 +1072,10 @@ class MultiTurnAgent:
                 if call.args:
                     turn_methods_with_args.add(call.name)
                 self._note_execution(call, result)
+                executed_methods.add(call.name)
+                self._refresh_state(self.state)
+                if self.plan_window is not None:
+                    self.plan_window.record(call, result, clause_text)
                 # one repair per failed call, from the environment's own error
                 for fix in self._repair(call, result):
                     if any(isinstance(value, Ref)
@@ -1006,11 +1094,33 @@ class MultiTurnAgent:
                     if fix.args:
                         turn_methods_with_args.add(fix.name)
                     self._note_execution(fix, fix_result)
+                    executed_methods.add(fix.name)
+                    self._refresh_state(self.state)
+                    if self.plan_window is not None:
+                        self.plan_window.record(fix, fix_result, clause_text)
             self.last_calls = calls
             if rendered:
                 steps.append(rendered)
-        if owed is not None and len(self.pending) < self.MAX_PENDING:
+            if (self.case_memory is not None and rendered and calls
+                    and all(error_of(r) is None for r in results)):
+                try:
+                    after_digest = self.replay([])[1]
+                    self.case_memory.record(clause_text, calls,
+                                            before_digest, after_digest)
+                except Exception:
+                    pass
+        if (owed is not None and owed.carryable()
+                and len(self.pending) < self.MAX_PENDING):
             self.pending.append(owed)
+        if executed_methods:
+            # A fragment that still lacks an argument for a method this turn
+            # already executed is a duplicate of the request just satisfied,
+            # not work to replay later.
+            self.pending = [
+                item for item in self.pending
+                if not (isinstance(item, Unresolved)
+                        and item.method is not None
+                        and item.method.name in executed_methods)]
         if not steps:
             # an empty turn against non-empty ground truth is an automatic
             # failure; finish a pending action the state now completes
@@ -1026,6 +1136,33 @@ class MultiTurnAgent:
         self._refresh_state(state)
         self.states.append(state)
         return steps
+
+    def _goal_plan_calls(self, clause_text, calls):
+        """Run the goal/effect gate and plan-window scorer on one clause."""
+        try:
+            from organ.mt_goal import plan_clause
+            if self.plan_window is None:
+                from organ.mt_plan_score import PlanWindow
+                self.plan_window = PlanWindow()
+            if self.plan_scorer is None:
+                from organ.mt_plan_score import PlanWindowScorer
+                self.plan_scorer = PlanWindowScorer()
+            case_calls = None
+            if (self.case_memory is not None
+                    and os.environ.get("REBAR_MT_CASE_MEMORY", "1").strip()
+                    != "0"):
+                methods = [getattr(c, "name", "") for c in calls]
+                case_calls = self.case_memory.propose(self, clause_text,
+                                                      methods=methods)
+            goal = plan_clause(self, clause_text, calls,
+                               case_calls=case_calls,
+                               window=self.plan_window,
+                               scorer=self.plan_scorer)
+            if goal.calls:
+                return list(goal.calls), goal
+        except Exception:
+            pass
+        return list(calls), None
 
     _SUBORDINATE = re.compile(
         r"^(?:while|as|having|after|before|once|upon|with|now that)\b", re.I)
@@ -1331,19 +1468,31 @@ class MultiTurnAgent:
         return os.environ.get("REBAR_MT_PLANNER", "0").strip() == "1"
 
     def _mt_query(self, text):
-        """The multi-turn prompt for this turn: last result, then the request.
+        """The multi-turn prompt: state ledger, plan window, then the request.
 
-        The shape is the one the head was trained on
-        (``training/mt_planner_data.normalise_query``): one previous tool
-        result followed by the user turn.
+        The base shape (previous tool result followed by the user turn) is
+        kept for compatibility with the shipped head; the typed state lines
+        and executed plan window are additive context so a state-conditioned
+        head sees cwd, open files, pending work, and what the plan already
+        did.  No benchmark field is read here: the lines come only from the
+        live agent state.
         """
         from organ.mt_plan import compose_query
+        from organ.mt_state import compile_state
 
         previous = []
         last = self.state.last_result or {}
         if last.get("result") is not None:
             previous.append(last.get("result"))
-        return compose_query(text, previous=previous)
+        if os.environ.get("REBAR_MT_HEAD_CONTEXT", "1").strip() == "0":
+            return compose_query(text, previous=previous)
+        state = compile_state(self)
+        state_lines = state.lines()
+        window = getattr(self, "plan_window", None)
+        if window is not None:
+            state_lines = state_lines + window.lines()
+        return compose_query(text, previous=previous, pending=state.pending,
+                             state_lines=state_lines)
 
     def _mt_turn_plan(self, text):
         """One learned call for a turn the symbolic planner left empty.
@@ -2494,6 +2643,12 @@ class MultiTurnAgent:
             method = offered[0]
         else:
             fam = _deep_family(_main_part(match_text)) if self.holdout else set()
+            if self.holdout and not fam:
+                # a late-injected function may be named later in the sentence
+                # ("I have noticed ... lines sorted") than the head verb.
+                for word in words(match_text):
+                    fam |= (_VERB_FAMILY.get(word)
+                            or _VERB_FAMILY.get(_stem(word)) or set())
             if fam and not any(_method_in_family(m, fam)
                                for m in self.catalogue.values()):
                 future = build_catalogue([
@@ -3189,6 +3344,7 @@ _VERB_FAMILY = {
     "remove": {"rm", "remove", "delete"}, "delete": {"rm", "delete"},
     "erase": {"rm", "remove"}, "discard": {"rm", "remove"},
     "create": {"mkdir", "touch", "create", "add", "post", "register"},
+    "generate": {"mkdir", "create", "touch"},
     "make": {"mkdir", "create"}, "draft": {"create", "touch", "post"},
     "initiate": {"create", "place", "start"},
     "produce": {"create", "touch"},

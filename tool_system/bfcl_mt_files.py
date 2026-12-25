@@ -8,8 +8,8 @@ of the target call instead of special cases in the caller.
 """
 import re
 
-from bfcl_mt_agent import (Call, Unresolved, looks_like_file, numbers,
-                           quoted_literals)
+from bfcl_mt_agent import (Call, Unresolved, content_words, looks_like_file,
+                           numbers, quoted_literals)
 
 _FILEISH = (".txt", ".pdf", ".md", ".csv", ".json", ".log", ".doc", ".docx",
             ".xls", ".xlsx", ".py", ".js", ".java", ".xml", ".yaml", ".yml",
@@ -281,6 +281,13 @@ def _plan_mkdir(agent, inst, method, clause):
             new = lit
             break
     if new is None:
+        match = re.search(
+            r"(?:name(?:d)?(?:\s+should)?\s*(?:be|is|:)?|called|"
+            r"labeled|labelled)\s*['\"]?([A-Za-z0-9_.-]+)",
+            str(clause or ""), re.I)
+        if match:
+            new = match.group(1).rstrip(".,;")
+    if new is None:
         return Unresolved(clause, "no_dir_name", method)
     parent = _target_dir(agent, inst, clause)
     return _cd_calls(inst, parent) + [Call("mkdir", {"dir_name": new})]
@@ -514,9 +521,16 @@ def _transfer(agent, inst, method, clause, verb):
     pool = files + dirs + other
     source = None
     for lit in pool:
-        if _find(inst, lit, want_dir=None):
-            source = lit
-            break
+        if not _find(inst, lit, want_dir=None):
+            continue
+        # "into 'Projects'" names the destination, not the source.
+        if _find(inst, lit, want_dir=True) and re_search(
+                r"\b(?:to|into|inside|within|under)\s+"
+                r"(?:(?:the|this|that|my|our|a|an)\s+)?"
+                r"['\"]?%s" % re_escape(str(lit)), clause):
+            continue
+        source = lit
+        break
     if source is None and re_words(clause, r"\bit\b|\bthe file\b|"
                                   r"\bthat file\b|\bthis file\b"):
         # "copy it over": the file the conversation just established
@@ -530,6 +544,28 @@ def _transfer(agent, inst, method, clause, verb):
                                                     want_dir=None):
                     source = value
                     break
+    if source is None:
+        # "rename it to X": resolve the pronoun from the file the same turn
+        # already named or the conversation ledger has open, not from the
+        # destination literal in this fragment.
+        for literal in reversed(getattr(agent, "turn_literals", ()) or ()):
+            if (_find(inst, literal, want_dir=False)
+                    and literal not in pool):
+                source = literal
+                break
+    if source is None:
+        # "move the proposal document": a unique file whose name carries the
+        # request's content word resolves the noun phrase.
+        existing = [name for _p, dir_obj in _walk(inst)
+                    for name in dir_obj.contents
+                    if not dir_obj.contents[name].__class__.__name__ == "Directory"]
+        for noun in content_words(clause):
+            if noun in {"file", "document", "folder", "directory", "project"}:
+                continue
+            hits = [name for name in existing if noun in name.lower()]
+            if len(hits) == 1:
+                source = hits[0]
+                break
     if source is None:
         source = pool[0] if pool else None
     if source is None:
@@ -570,14 +606,22 @@ def _transfer(agent, inst, method, clause, verb):
         calls.append(Call("mkdir", {"dir_name": dest}))
         dest_is_dir = True
     calls.append(Call(verb, {"source": source, "destination": dest}))
-    if dest_is_dir and re_words(clause,
+    rename_text = clause
+    if not re_words(clause,
+                    r"\brename\b|\brenaming\b|\bunder the name\b|"
+                    r"\bnamed\b|\bcall it\b|\bas\b"):
+        full = str(getattr(agent, "turn_text", "") or "")
+        if re_words(full, r"\brename\b|\brenaming\b|\bunder the name\b|"
+                         r"\bnamed\b|\bcall it\b"):
+            rename_text = full
+    if dest_is_dir and re_words(rename_text,
                                 r"\brename\b|\brenaming\b|\bunder the name\b|"
                                 r"\bnamed\b|\bcall it\b|\bas\b"):
-        quoted = quoted_literals(clause)
+        quoted = quoted_literals(rename_text)
         new_name = quoted[-1] if quoted else None
         if new_name is None:
             m = re_search(r"(?:under the name|named|called|as|"
-                          r"rename(?:d)?(?: it)? to)\s+([\w.-]+)", clause)
+                          r"rename(?:d)?(?: it)? to)\s+([\w.-]+)", rename_text)
             new_name = m.group(1) if m else None
         if new_name and new_name != dest:
             dest_path = _find(inst, dest, want_dir=True)[0] + (dest,)
