@@ -72,3 +72,19 @@ mismatches.
    FunReason-MT pattern, replay-validate them, and retrain `MTPlanner`.
 3. Rerun BFCL v4 multi-turn four categories and report per-category error
    deltas; do not add benchmark-specific rules.
+
+## Implemented in REBAR (2026-12-24)
+
+- **StateAlign / OODA:** `organ/mt_state.py`
+  - `compile_state` -> `StateSnapshot`; `classify` and `gate_calls` implement
+    the execute / ask / retrieve / decline gate; `OODAController` exposes
+    Observe -> Orient -> Decide -> Act; `contrastive_examples` builds the
+    four-way state contrast set.
+  - Wired into `tool_system/bfcl_mt_agent.py` for the learned MT fallback; calls must pass the state gate before replay. Head proposals on unmatched symbolic clauses were measured at 8.38% and are disabled.
+- **APIGen-MT:** `training/mt_synthesis.py` `APIGenMT` simulates human/agent
+  interplay over a supplied function catalogue and emits verified rows.
+- **FunReason-MT:** `training/mt_synthesis.py` `build_api_graph` /
+  `generate_tool_chains` / `FunReasonMT` build output-to-input API chains and
+  emit verified multi-turn rows.
+- Verification: `tests/test_mt_state.py`, `tests/test_mt_synthesis.py`.
+- Current MT score after v2 head + pending fallback: 80/800 = 10.00%; the state gate keeps that score (no regression).

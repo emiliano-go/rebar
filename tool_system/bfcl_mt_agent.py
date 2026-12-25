@@ -1301,6 +1301,14 @@ class MultiTurnAgent:
                 return None
             query = self._mt_query(text)
             calls = organ.calls(query, specs_from_catalogue(self.catalogue))
+            from organ.mt_state import OODAController
+
+            controller = OODAController()
+            decision = controller.decide(controller.observe(self), calls,
+                                         self.catalogue)
+            if decision.mode != "execute":
+                return None
+            calls = list(decision.calls)
         except Exception:  # an unwired organ declines, never raises
             return None
         plan = []
