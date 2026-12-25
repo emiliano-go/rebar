@@ -932,6 +932,15 @@ class MultiTurnAgent:
             if clause_text and self._redundant_followup(
                     clause_text, calls, planned):
                 continue
+            if os.environ.get("REBAR_MT_OPERATOR", "0") == "1":
+                try:
+                    from organ.mt_operator import plan_turn
+
+                    repaired = plan_turn(self, [(clause_text, calls)])
+                    if repaired is not None:
+                        calls = [op.call for op in repaired.operators]
+                except Exception:
+                    pass
             planned.extend(calls)
             if os.environ.get("REBAR_MT_TRANSACTIONAL", "0") == "1":
                 try:
