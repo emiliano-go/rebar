@@ -887,6 +887,7 @@ class MultiTurnAgent:
 
         steps = []
         executed = {}
+        turn_methods_with_args = set()
         owed = None
         for index, item in enumerate(work):
             if isinstance(item, Unresolved):
@@ -922,6 +923,16 @@ class MultiTurnAgent:
             calls = plan
             if not calls:
                 continue
+            if os.environ.get("REBAR_MT_TRANSACTIONAL", "0") == "1":
+                try:
+                    from organ.mt_transaction import choose_plan
+
+                    item_text = (item if isinstance(item, str)
+                                 else getattr(item, "text", str(item)))
+                    chosen, _choice = choose_plan(self, calls, item_text)
+                    calls = list(chosen)
+                except Exception:
+                    pass
             unavailable = [call.name for call in calls
                            if self.method(call.name) is None]
             if unavailable:
@@ -937,6 +948,10 @@ class MultiTurnAgent:
             rendered = []
             results = []
             for call in calls:
+                if not call.args and call.name in turn_methods_with_args:
+                    # A zero-argument retry after the same method already ran
+                    # with arguments in this turn adds no new state or answer.
+                    continue
                 if any(isinstance(value, Ref) and value.index >= len(results)
                        for value in call.args.values()):
                     continue  # a dependency the planner never emitted
@@ -951,6 +966,8 @@ class MultiTurnAgent:
                 result = self.env.execute([text])[0]
                 executed[text] = result
                 results.append(result)
+                if call.args:
+                    turn_methods_with_args.add(call.name)
                 self._note_execution(call, result)
                 # one repair per failed call, from the environment's own error
                 for fix in self._repair(call, result):
@@ -967,6 +984,8 @@ class MultiTurnAgent:
                     fix_result = self.env.execute([fix_text])[0]
                     executed[fix_text] = fix_result
                     results.append(fix_result)
+                    if fix.args:
+                        turn_methods_with_args.add(fix.name)
                     self._note_execution(fix, fix_result)
             self.last_calls = calls
             if rendered:

@@ -88,3 +88,18 @@ mismatches.
   emit verified multi-turn rows.
 - Verification: `tests/test_mt_state.py`, `tests/test_mt_synthesis.py`.
 - Current MT score after v2 head + pending fallback: 80/800 = 10.00%; the state gate keeps that score (no regression).
+
+## Transactional planner + transition data (2026-12-24)
+
+- `organ/mt_transaction.py`: replay-clean candidate evaluation, redundant
+  zero-argument duplicate trimming, grounding/state-change scoring,
+  `choose_plan` fallback to the original plan.
+- Enabled by `REBAR_MT_TRANSACTIONAL=1`; default off.
+- `training/mt_synthesis.py`: APIGen-MT / FunReason-MT rows now carry
+  `state_before`, `observation`, `state_after`, `success`, `negative_kind`;
+  `contrastive_rows` adds wrong-method, missing-argument and extra-call
+  negatives.
+- Measured MT with transactional mode: 80/800 = 10.00% (0 changed episodes);
+  zero-argument repeat filter: 80/800, 7 changed episodes, 0 wins.
+- Autopsy (720 failures): extra_call 286, wrong_args 116, wrong_method 104,
+  empty_turn 72, missing_call 67.

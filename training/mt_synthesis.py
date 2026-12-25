@@ -187,13 +187,19 @@ class APIGenMT:
                 text = "Using the previous result, " + text[0].lower() + text[1:]
             call = {"name": name, "args": args}
             query = compose_query(text, previous=previous)
+            result = self._result(name, args)
             row = {"query": query, "functions": list(self.functions),
-                   "calls": [call]}
+                   "calls": [call],
+                   "state_before": {"turn": turn, "previous": list(previous),
+                                    "pending": []},
+                   "observation": result,
+                   "state_after": {"turn": turn + 1,
+                                   "previous": [result], "pending": []},
+                   "success": True, "negative_kind": None}
             ok, _reasons = verify_row(row, self.functions)
             if not ok:
                 break
             rows.append(row)
-            result = self._result(name, args)
             previous = [result]
         return rows
 
@@ -276,8 +282,13 @@ class FunReasonMT:
         rows = []
         q1 = "Please call %s with %s." % (
             first, ", ".join("%s=%r" % item for item in first_args.items()))
-        r1 = {"query": compose_query(q1), "functions": list(self.functions),
-              "calls": [{"name": first, "args": first_args}]}
+        r1 = {"query": compose_query(q1),
+              "functions": list(self.functions),
+              "calls": [{"name": first, "args": first_args}],
+              "state_before": {"turn": 0, "previous": [], "pending": []},
+              "observation": result,
+              "state_after": {"turn": 1, "previous": [result], "pending": []},
+              "success": True, "negative_kind": None}
         if verify_row(r1, self.functions)[0]:
             rows.append(r1)
         q2 = ("Using the %s result, call %s with %s." %
@@ -285,7 +296,13 @@ class FunReasonMT:
                                         for item in second_args.items())))
         r2 = {"query": compose_query(q2, previous=[result]),
               "functions": list(self.functions),
-              "calls": [{"name": second, "args": second_args}]}
+              "calls": [{"name": second, "args": second_args}],
+              "state_before": {"turn": 0, "previous": [result],
+                               "pending": []},
+              "observation": result,
+              "state_after": {"turn": 1, "previous": [result],
+                              "pending": []},
+              "success": True, "negative_kind": None}
         if verify_row(r2, self.functions)[0]:
             rows.append(r2)
         return rows
@@ -298,6 +315,51 @@ class FunReasonMT:
         for index in range(max(0, int(count))):
             rows.extend(self.chain_rows(chains[index % len(chains)]))
         return rows
+
+
+def contrastive_rows(row: Mapping[str, Any],
+                     functions: Iterable[Mapping[str, Any]]
+                     ) -> list[dict[str, Any]]:
+    """Negative variants of a positive transition row.
+
+    Produces wrong-tool, missing-argument and extra-call negatives; each is
+    tagged with ``negative_kind`` so a state-transition trainer can weight
+    the failure mode it needs.  The source rows use the same JSON shape.
+    """
+    base = json.loads(json.dumps(dict(row)))
+    calls = base.get("calls") or []
+    if not calls:
+        return []
+    docs = [dict(f) for f in functions if _func_name(f)]
+    names = [_func_name(f) for f in docs]
+    negatives = []
+
+    first = calls[0]
+    if "name" in first:
+        current = str(first.get("name") or "")
+        replacement = next((name for name in names if name != current), "")
+        if replacement:
+            wrong = json.loads(json.dumps(base))
+            wrong["calls"][0]["name"] = replacement
+            wrong["calls"][0]["args"] = {}
+            wrong.update(success=False, negative_kind="wrong_method")
+            negatives.append(wrong)
+
+    func = next((f for f in docs
+                 if _func_name(f) == first.get("name")), None)
+    if func is not None and _required(func):
+        missing = json.loads(json.dumps(base))
+        drop = _required(func)[0]
+        if "name" in missing["calls"][0]:
+            missing["calls"][0]["args"].pop(drop, None)
+            missing.update(success=False, negative_kind="missing_argument")
+            negatives.append(missing)
+
+    extra = json.loads(json.dumps(base))
+    extra["calls"] = list(extra["calls"]) + [json.loads(json.dumps(first))]
+    extra.update(success=False, negative_kind="extra_call")
+    negatives.append(extra)
+    return negatives
 
 
 def _load_functions(path: str) -> list[dict[str, Any]]:

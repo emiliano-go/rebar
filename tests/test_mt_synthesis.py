@@ -43,3 +43,21 @@ def test_funreason_generates_dependency_chain_and_verifies():
     assert rows[1]["query"].startswith("Previous tool result:")
     names = [row["calls"][0]["name"] for row in rows[:2]]
     assert names == ["search", "read_file"]
+
+
+def test_rows_carry_state_transition_fields():
+    rows = FunReasonMT(functions(), seed=5).synthesize(count=1)
+    assert rows and all("state_before" in r and "state_after" in r for r in rows)
+    assert all(r["success"] for r in rows)
+
+
+def test_contrastive_rows_cover_failure_modes():
+    from training.mt_synthesis import contrastive_rows
+
+    row = FunReasonMT(functions(), seed=5).synthesize(count=1)[0]
+    negs = contrastive_rows(row, functions())
+    kinds = {n["negative_kind"] for n in negs}
+    assert "wrong_method" in kinds
+    assert "missing_argument" in kinds
+    assert "extra_call" in kinds
+    assert all(n["success"] is False for n in negs)
