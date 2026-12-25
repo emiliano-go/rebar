@@ -743,6 +743,9 @@ class Facts:
         data = as_data(result)
         flat = _flatten(data) if isinstance(data, dict) else {}
         for key, value in flat.items():
+            if key == "sorted_content" and isinstance(value, str):
+                from organ.mt_plan import sort_fragments
+                value = sort_fragments(value)
             self.last[key] = value
             self.by_key.setdefault(key, []).append(value)
             if (key.endswith("_id") or key == "id") \
@@ -888,6 +891,7 @@ class MultiTurnAgent:
         steps = []
         executed = {}
         turn_methods_with_args = set()
+        planned = []
         owed = None
         for index, item in enumerate(work):
             if isinstance(item, Unresolved):
@@ -907,7 +911,7 @@ class MultiTurnAgent:
                 if isinstance(plan, list) and plan \
                         and self._subordinate_read_only(item, plan) \
                         and any(isinstance(later, str)
-                                and _ACTION_WORDS & set(words(later))
+                                and _ACTION_FORMS & set(words(later))
                                 for later in work[index + 1:]):
                     # an observation in a subordinate clause ("while we head
                     # over to check the tires, post this") is context for the
@@ -923,6 +927,12 @@ class MultiTurnAgent:
             calls = plan
             if not calls:
                 continue
+            clause_text = (item if isinstance(item, str)
+                           else getattr(item, "text", ""))
+            if clause_text and self._redundant_followup(
+                    clause_text, calls, planned):
+                continue
+            planned.extend(calls)
             if os.environ.get("REBAR_MT_TRANSACTIONAL", "0") == "1":
                 try:
                     from organ.mt_transaction import choose_plan
@@ -1019,6 +1029,35 @@ class MultiTurnAgent:
         known = [method for method in methods if method is not None]
         return bool(known) and len(known) == len(methods) and all(
             is_read_only(method) for method in known)
+
+    def _redundant_followup(self, clause, plan, planned):
+        """Drop a read-only follow-up that repeats an earlier planned read."""
+        if not plan or not planned:
+            return False
+        text = str(clause or "")
+        if quoted_literals(text) or numbers(text):
+            return False
+        if re.search(r"\b(?:again|twice|repeat|second time|once more|"
+                     r"another time)\b", text, re.I):
+            return False
+        if not re.search(r"\b(?:it|its|that|those|these|them|they|this|"
+                         r"same|ones?|there|locate)\b", text, re.I):
+            return False
+        by_name = {}
+        for call in planned:
+            by_name.setdefault(call.name, []).append(call)
+        for call in plan:
+            method = self.method(call.name)
+            if method is None or not is_read_only(method):
+                return False
+            earlier = by_name.get(call.name) or []
+            if not earlier:
+                return False
+            if not any(all(prev.args.get(key) == value
+                           for key, value in call.args.items())
+                       for prev in earlier):
+                return False
+        return True
 
     # -- plan execution ----------------------------------------------------
     def _resolve_call(self, call, results):
@@ -1898,7 +1937,8 @@ class MultiTurnAgent:
         """The last result as text a follow-up request can reuse."""
         sorted_text = self.facts.get("sorted_content")
         if sorted_text is not None:
-            return _content_text(sorted_text)
+            from organ.mt_plan import sort_fragments
+            return _content_text(sort_fragments(sorted_text))
         return _content_text((self.state.last_result or {}).get("result"))
 
     def _social_plan(self, clause):
@@ -2385,7 +2425,8 @@ class MultiTurnAgent:
         password = re.search(r"password\s*(?:is|:)?\s*['\"]?([\w.@#$!-]+)",
                              str(text or ""), re.I)
         if user and password:
-            return user.group(1), password.group(1)
+            return (user.group(1).rstrip(".,;"),
+                    password.group(1).rstrip(".,;"))
         return None, None
 
     # -- repair ------------------------------------------------------------
@@ -2518,6 +2559,19 @@ class MultiTurnAgent:
     def _intent_method(self, clause):
         """The method the sentence's own verb asks for, when it is explicit."""
         text = str(clause or "")
+        dest = r"\b(?:to|into|inside|within|under)\b|\bsame director"
+        if re.search(dest, text, re.I):
+            for pattern, name in (
+                    (r"\b(?:copy|copies|copied|copying|duplicate|duplicated)\b",
+                     "cp"),
+                    (r"\b(?:move|moves|moved|moving|transfer|transferred|"
+                     r"relocate|relocated)\b", "mv"),
+                    (r"\b(?:delete|deletes|deleted|remove|removes|removed|"
+                     r"erase|erased)\b", "rm")):
+                if re.search(pattern, text, re.I):
+                    method = self.method(name)
+                    if method is not None:
+                        return method
         if re.search(r"\b(?:post|tweet|draft a post|social media)\b", text,
                      re.I) and not re.search(
                          r"\btweet_id\b|\bcomment\w*\b|\bretweet\w*\b", text, re.I):
@@ -3114,7 +3168,15 @@ _VERB_FAMILY = {
     "move": {"mv", "move"}, "relocate": {"mv", "move"},
     "transfer": {"mv", "move"}, "shift": {"mv"},
     "copy": {"cp", "copy"}, "duplicate": {"cp", "copy"},
-    "clone": {"cp", "copy"},
+    "clone": {"cp", "copy"}, "copied": {"cp", "copy"},
+    "copying": {"cp", "copy"}, "copies": {"cp", "copy"},
+    "moved": {"mv", "move"}, "moving": {"mv", "move"},
+    "moves": {"mv", "move"}, "removed": {"rm", "remove", "delete"},
+    "removing": {"rm", "remove"}, "deleted": {"rm", "delete"},
+    "deleting": {"rm", "delete"}, "created": {"mkdir", "create"},
+    "creating": {"mkdir", "create"}, "sorted": {"sort", "order"},
+    "sorting": {"sort", "order"},
+    "reading": {"cat", "read"}, "writing": {"echo", "write"},
     "remove": {"rm", "remove", "delete"}, "delete": {"rm", "delete"},
     "erase": {"rm", "remove"}, "discard": {"rm", "remove"},
     "create": {"mkdir", "touch", "create", "add", "post", "register"},
@@ -3194,6 +3256,20 @@ _ACTION_WORDS = {"move", "copy", "remove", "delete", "create", "make", "write",
                  "set", "adjust", "resolve", "close", "edit", "register",
                  "purchase", "retweet", "follow", "unfollow", "login",
                  "authenticate", "logout", "update", "add", "rename"}
+
+#: Inflected action forms, used only to recognise that a later clause asks
+#: for a real change; the matcher keeps the base forms so a narrative
+#: "after booking my flight" is not mistaken for a new booking request.
+_ACTION_FORMS = _ACTION_WORDS | {
+    "moved", "moving", "copied", "copying", "removed", "deleted",
+    "created", "creating", "making", "wrote", "written", "writing",
+    "sent", "sending", "posted", "posting", "booked", "booking",
+    "cancelled", "canceled", "bought", "buying", "sold", "selling",
+    "placed", "placing", "filled", "filling", "adjusted", "resolved",
+    "resolving", "closed", "closing", "edited", "editing", "registered",
+    "registering", "purchased", "purchasing", "retweeted", "followed",
+    "following", "logged", "authenticated", "updated", "updating",
+    "added", "adding", "renamed", "renaming"}
 
 #: Methods that only read state.  Everything else is an action.
 _READ_ONLY_PREFIX = ("get_", "list_", "search_", "view_", "display_",

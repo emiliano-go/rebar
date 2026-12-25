@@ -8,7 +8,8 @@ of the target call instead of special cases in the caller.
 """
 import re
 
-from bfcl_mt_agent import Call, Unresolved, quoted_literals, numbers
+from bfcl_mt_agent import (Call, Unresolved, looks_like_file, numbers,
+                           quoted_literals)
 
 _FILEISH = (".txt", ".pdf", ".md", ".csv", ".json", ".log", ".doc", ".docx",
             ".xls", ".xlsx", ".py", ".js", ".java", ".xml", ".yaml", ".yml",
@@ -134,6 +135,16 @@ def _named_entities(inst, clause):
             dirs.append(lit)
         else:
             other.append(lit)
+    masked = re.sub(r"['\"`][^'\"`]*['\"`]", " ", str(clause or ""))
+    for match in re.finditer(
+            r"(?<![\w/.-])([\w][\w.-]*\.(?:%s))(?![\w.-])"
+            % "|".join(re.escape(ext.lstrip(".")) for ext in _FILEISH),
+            masked, re.I):
+        name = match.group(1).rstrip(".,")
+        if name in files or name in quoted_literals(clause):
+            continue
+        if _find(inst, name, want_dir=False) or looks_like_file(name):
+            files.append(name)
     return files, dirs, other
 
 
@@ -353,22 +364,90 @@ def _pattern(clause):
     return None
 
 
+def _rel_path(inst, target):
+    cwd = _cwd_path(inst)
+    target = tuple(target or ())
+    if target[:len(cwd)] == cwd:
+        return "/".join(target[len(cwd):]) or "."
+    return "/" + "/".join(target)
+
+
+def _find_query(clause, target):
+    text = str(clause or "")
+    match = re.search(r"\b(?:find|locate|search(?: for)?|identify|gather|explore)\b",
+                      text, re.I)
+    if not match:
+        return None
+    tail = text[match.end():]
+    action = re.search(r"\b(move|transfer|copy|rename|delete|remove)\b",
+                       tail, re.I)
+    if not action:
+        return None
+    verb = action.group(1).lower()
+    rest = tail[action.start():]
+    if target:
+        rest = re.sub(r"\b(?:it|them|those files|the files?|that file|"
+                      r"this file|those)\b", "'%s'" % target, rest,
+                      count=1, flags=re.I)
+        if target not in rest:
+            rest = "move '%s' %s" % (target, rest)
+    if verb in ("move", "transfer", "rename"):
+        return "mv", rest
+    if verb == "copy":
+        return "cp", rest
+    if verb in ("delete", "remove"):
+        return "rm", rest
+    return None
+
+
+def _find_target(agent, inst, clause):
+    files, _dirs, other = _named_entities(inst, clause)
+    if files:
+        return files[0]
+    if other:
+        return other[0]
+    match = re.search(
+        r"\b(?:files?|directories|subdirectories|items?|folders?)\s+"
+        r"(?:with|containing|that contain|whose name contains|named|titled|"
+        r"called)\s+['\"]?([\w.-]+)", str(clause or ""), re.I)
+    if match:
+        return match.group(1).strip(".,")
+    return None
+
+
 def _plan_find(agent, inst, method, clause):
+    target = _find_target(agent, inst, clause)
+    if target:
+        compound = _find_query(clause, target)
+        if compound:
+            verb, action_clause = compound
+            action_method = agent.method(verb)
+            if action_method is not None:
+                handler = globals().get("_plan_" + verb)
+                if handler is not None:
+                    plan = handler(agent, inst, action_method, action_clause)
+                    if isinstance(plan, list) and plan:
+                        return plan
     args = {}
-    files, dirs, other = _named_entities(inst, clause)
-    target = files[0] if files else (other[0] if other else None)
     if target:
         args["name"] = target
-    if re_words(clause, r"current director|\.".strip()):
+    current = re_words(
+        clause, r"\b(?:current|present|this|my)\s+(?:directory|folder)\b|"
+                r"\bhere\b|\bwithin this (?:directory|folder)\b")
+    mentioned = list(_named_entities(inst, clause)[1])
+    if not mentioned:
+        for name in _mention_dirs(inst, clause):
+            if re.search(r"\b(?:in|inside|within|under|explore|search(?:ing)?)\b"
+                         r"[^.;]{0,24}\b%s\b" % re.escape(name), clause,
+                         re.I):
+                mentioned.append(name)
+    if current or not mentioned:
         args["path"] = "."
-    calls = []
-    dirs = _mention_dirs(inst, clause)
-    if dirs:
-        locs = _find(inst, dirs[0], want_dir=True)
-        if locs:
-            calls.extend(_cd_calls(inst, locs[0] + (dirs[0],)))
-    calls.append(Call("find", args))
-    return calls
+    else:
+        locs = _find(inst, mentioned[0], want_dir=True)
+        args["path"] = (_rel_path(inst, locs[0] + (mentioned[0],))
+                        if locs else ".")
+    return [Call("find", args)]
 
 
 def _plan_du(agent, inst, method, clause):

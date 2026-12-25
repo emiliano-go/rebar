@@ -33,7 +33,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
+from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 _HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -215,6 +217,99 @@ class MTPlanner:
             return planner.generate(query, offered)
         except Exception:
             return []
+
+
+
+@dataclass
+class AgendaItem:
+    """One unit of owed work: a pending request, a request, or a fragment."""
+
+    kind: str
+    text: str
+    turn: int = 0
+    payload: Any = None
+
+    def render(self) -> str:
+        return str(self.text or "")
+
+
+class TurnAgenda:
+    """Ordered work for one turn, with fragment merging in source order."""
+
+    def __init__(self, turn: int = 0, pending: Iterable[Any] = (),
+                 clauses: Iterable[Any] = (), is_fragment=None) -> None:
+        self.turn = int(turn)
+        self.items: list[AgendaItem] = []
+        for item in pending or ():
+            self.items.append(AgendaItem(
+                kind="pending", text=str(getattr(item, "text", item)),
+                turn=self.turn, payload=item))
+        previous = self.items[-1] if self.items else None
+        for clause in clauses or ():
+            text = str(clause)
+            fragment = bool(is_fragment and is_fragment(text))
+            if (fragment and previous is not None
+                    and previous.payload is None and previous.kind == "request"):
+                previous.text = (previous.text.rstrip(" .,?") + ", " + text)
+                continue
+            item = AgendaItem(kind="fragment" if fragment else "request",
+                              text=text, turn=self.turn)
+            self.items.append(item)
+            previous = item
+
+    def work(self) -> list[Any]:
+        return [item.payload if item.payload is not None else item.text
+                for item in self.items]
+
+    def texts(self) -> list[str]:
+        return [item.text for item in self.items]
+
+    def pending(self) -> list[Any]:
+        return [item.payload for item in self.items
+                if item.payload is not None]
+
+
+_FRAGMENT_BREAK = re.compile(r"(?<=[.!?])\s+")
+
+
+def split_fragments(text: str) -> list[str]:
+    """Split prose into sentence fragments, preserving their order."""
+    raw = str(text or "")
+    if not raw.strip():
+        return []
+    if "\n" in raw:
+        return [line for line in raw.splitlines() if line.strip()]
+    parts = [part for part in _FRAGMENT_BREAK.split(raw) if part.strip()]
+    if len(parts) > 1:
+        return parts
+    chunks = re.findall(r"[A-Z][A-Za-z0-9]*(?:\s+[a-z0-9]+)+", raw.strip())
+    if len(chunks) > 1 and " ".join(chunks) == raw.strip():
+        return chunks
+    return parts
+
+
+def sort_fragments(text: str) -> str:
+    """Sort fragments as units (the general rule behind sorted content)."""
+    raw = str(text or "")
+    if not raw.strip():
+        return raw
+    if "\n" in raw:
+        lines = raw.splitlines()
+        return "\n".join(sorted(lines))
+    parts = split_fragments(raw)
+    return " ".join(sorted(parts)) if len(parts) > 1 else raw
+
+
+def ordered_fragments(texts: Iterable[str]) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for text in texts or ():
+        norm = " ".join(str(text or "").split()).casefold()
+        if not norm or norm in seen:
+            continue
+        seen.add(norm)
+        out.append(str(text))
+    return out
 
 
 _SINGLETON: MTPlanner | None = None
