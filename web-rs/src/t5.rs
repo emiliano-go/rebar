@@ -14,7 +14,6 @@ const D_MODEL: usize = 512;
 const D_KV: usize = 64;
 const HEADS: usize = 8;
 const LAYERS: usize = 6;
-const VOCAB: usize = 32128;
 const NUM_BUCKETS: usize = 32;
 const MAX_DISTANCE: i64 = 128;
 
