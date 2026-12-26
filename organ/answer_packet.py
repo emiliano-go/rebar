@@ -95,9 +95,166 @@ def from_result(organ: str, result: Dict[str, Any], style: str = "explain") -> A
     return packet
 
 
+# ------------------------------------------------- organ adapters (M1)
+
+def _evidence_rows(items: Sequence[Any]) -> List[Dict[str, Any]]:
+    rows: List[Dict[str, Any]] = []
+    for i, ev in enumerate(items or [], 1):
+        if isinstance(ev, dict):
+            text = str(ev.get("text") or ev.get("quote") or ev.get("sentence")
+                       or ev.get("row") or "")
+            if not text.strip():
+                continue
+            rows.append({
+                "text": " ".join(text.split()),
+                "citation": str(ev.get("citation") or "S%d" % i),
+                "url": str(ev.get("url") or ""),
+                "title": str(ev.get("title") or ""),
+            })
+        else:
+            text = " ".join(str(ev or "").split())
+            if text:
+                rows.append({"text": text, "citation": "S%d" % i,
+                             "url": "", "title": ""})
+    return rows
+
+
+def _source_rows(items: Sequence[Any]) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    for i, src in enumerate(items or [], 1):
+        if isinstance(src, dict):
+            out.append({
+                "index": int(src.get("index") or i),
+                "title": str(src.get("title") or src.get("label") or ""),
+                "url": str(src.get("url") or ""),
+            })
+        else:
+            out.append({"index": i, "title": str(src or ""), "url": ""})
+    return out
+
+
+def from_generic_result(organ: str, result: Dict[str, Any],
+                        style: str = "explain") -> AnswerPacket:
+    """Adapt a dict result from tools/archive/memory/vision/explain.
+
+    The answer key may be ``answer``, ``value``, ``text`` or ``summary``;
+    evidence spans may be dict rows or strings.  The short answer is never
+    rewritten; callers only get a grounded card when prose is needed.
+    """
+    data = result if isinstance(result, dict) else {}
+    answer = str(data.get("answer") or data.get("value") or data.get("text")
+                 or data.get("summary") or "").strip()
+    evidence = _evidence_rows(data.get("evidence") or data.get("rows")
+                              or data.get("spans") or [])
+    sources = _source_rows(data.get("sources") or [])
+    answer_low = answer.lower()
+    supporting = [ev for ev in evidence if answer_low and answer_low in ev["text"].lower()]
+    facts = (supporting or evidence)[:3]
+    grounded = bool(answer) and (not evidence or bool(supporting))
+    caveats = [str(c) for c in (data.get("caveats") or []) if str(c)]
+    if answer and not evidence:
+        caveats.append("No supporting evidence was returned.")
+    next_action = str(data.get("next_action") or "").strip()
+    if not next_action and answer:
+        next_action = "Open the cited source to verify the quoted evidence before relying on it."
+    return AnswerPacket(
+        organ=str(organ or ""),
+        question=str(data.get("question") or data.get("query")
+                     or data.get("final_question") or ""),
+        answer=answer,
+        kind=str(data.get("kind") or ""),
+        confidence=str(data.get("confidence") or "medium"),
+        grounded=grounded,
+        facts=facts,
+        evidence=evidence,
+        sources=sources,
+        caveats=caveats,
+        next_action=next_action,
+        style=style,
+    )
+
+
+def from_explain_card(card: Any, style: str = "explain") -> AnswerPacket:
+    """Adapt an explain_card.Card (already copy-gated) to a packet."""
+    rows: List[Dict[str, Any]] = []
+    row_sources: List[Any] = []
+    seen_src = set()
+    for section in getattr(card, "sections", []) or []:
+        title = str(getattr(section, "title", "") or "")
+        for row in getattr(section, "rows", []) or []:
+            text = " ".join(str(getattr(row, "text", "") or "").split())
+            if text:
+                rsrc = getattr(row, "source", None)
+                rows.append({"text": text, "citation": "S%d" % (len(rows) + 1),
+                             "url": str(getattr(rsrc, "url", "") or ""),
+                             "title": (str(getattr(rsrc, "label", "") or "")
+                                       or title)})
+                if rsrc is not None:
+                    key = (getattr(rsrc, "kind", ""), getattr(rsrc, "label", ""),
+                           getattr(rsrc, "url", ""), getattr(rsrc, "path", ""))
+                    if key not in seen_src:
+                        seen_src.add(key)
+                        row_sources.append(rsrc)
+    evidence = _evidence_rows(rows)
+    sources: List[Dict[str, Any]] = []
+    for i, src in enumerate(getattr(card, "sources", []) or row_sources, 1):
+        sources.append({"index": i,
+                        "title": str(getattr(src, "label", "") or ""),
+                        "url": str(getattr(src, "url", "") or "")})
+    prose = str(getattr(card, "prose", "") or "").strip()
+    if not prose:
+        try:
+            prose = str(card.plain() or "").strip()
+        except Exception:
+            prose = ""
+    return AnswerPacket(
+        organ="explain",
+        question=str(getattr(card, "title", "") or ""),
+        answer=prose,
+        kind="explanation",
+        confidence="high" if evidence or prose else "low",
+        grounded=bool(evidence or prose),
+        facts=evidence[:3],
+        evidence=evidence,
+        sources=sources,
+        caveats=[],
+        next_action="",
+        style=style,
+    )
+
+
+def from_archive_result(result: Dict[str, Any], style: str = "explain") -> AnswerPacket:
+    return from_generic_result("archive", result, style=style)
+
+
+def from_memory_result(result: Dict[str, Any], style: str = "explain") -> AnswerPacket:
+    return from_generic_result("memory", result, style=style)
+
+
+def from_tool_result(result: Dict[str, Any], style: str = "explain") -> AnswerPacket:
+    return from_generic_result("tool", result, style=style)
+
+
+def from_vision_result(result: Dict[str, Any], style: str = "explain") -> AnswerPacket:
+    return from_generic_result("vision", result, style=style)
+
+
+def from_explain_result(result: Any, style: str = "explain") -> AnswerPacket:
+    if hasattr(result, "sections") and hasattr(result, "render"):
+        return from_explain_card(result, style=style)
+    return from_generic_result("explain", result, style=style)
+
+
 __all__ = [
     "AnswerPacket",
     "ComposedAnswer",
-    "from_web_result",
+    "from_archive_result",
+    "from_explain_card",
+    "from_explain_result",
+    "from_generic_result",
+    "from_memory_result",
     "from_result",
+    "from_tool_result",
+    "from_vision_result",
+    "from_web_result",
 ]
