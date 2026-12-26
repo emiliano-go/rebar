@@ -245,10 +245,12 @@ def from_explain_result(result: Any, style: str = "explain") -> AnswerPacket:
     return from_generic_result("explain", result, style=style)
 
 
-# Serving loop budget by requested length.  k=1 is the default because on the
-# 10k val set it had the best gate pass-rate (96.7% vs 91.7-93.3% for k>1) and
-# the lowest latency; longer presets opt into extra loops explicitly.
-LENGTH_LOOPS = {"short": 1, "medium": 1, "long": 2, "longest": 3}
+# Serving loop budget by requested length.  k=1 is the default for every
+# length: on the 10k val set it had the best gate pass-rate (96.7% vs
+# 91.7-93.3% for k>1) and the lowest latency, and the length presets were not
+# trained with distinct targets.  Opt into deeper loops explicitly with
+# REBAR_ANSWER_LOOPS=1..4.
+LENGTH_LOOPS = {"short": 1, "medium": 1, "long": 1, "longest": 1}
 
 
 def loops_for_length(length: str) -> int:
