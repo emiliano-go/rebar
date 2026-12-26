@@ -88,9 +88,10 @@ def main():
     assert host.calls[0] == "repo_clone"
     assert host.calls[1] == "repo_tree"
     assert host.calls.count("repo_read") == len(FILES), host.calls
-    assert "Architecture overview" in final
-    assert "Dependency flow" in final and "pkg/api.py" in final
-    assert "pkg/cli.py" in final and "entry point" in final
+    assert "**Overview**" in final and "**How it works**" in final
+    assert "**Assessment**" in final and "Dependency direction" in final
+    assert "pkg/api.py" in final and "pkg/cli.py" in final
+    assert "entry point" in final and "depends on" in final
     assert turn(ctl, "hello", TOOLS, [{"role": "user", "content": "hello"}]) is None
     print("REPO-AGENT-TEST PASS calls=%d" % len(host.calls))
 

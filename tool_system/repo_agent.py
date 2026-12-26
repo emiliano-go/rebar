@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 
 _TASK_RE = re.compile(
     r"\bclone\b[\s\S]{0,220}\b(?:architect\w*|overview|structure|layers?|"
@@ -316,8 +317,34 @@ def _select_files(files):
     return (source + tests)[:_MAX_FILES]
 
 
+def _chain(node):
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        base = _chain(node.value)
+        return (base + "." + node.attr) if base else node.attr
+    if isinstance(node, ast.Call):
+        return _chain(node.func)
+    return ""
+
+
+def _calls_strings(node):
+    calls, strings = [], []
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Call):
+            chain = _chain(sub.func)
+            if chain and chain not in calls:
+                calls.append(chain)
+        elif isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+            if sub.value and len(sub.value) < 120 and sub.value not in strings:
+                strings.append(sub.value)
+    return calls, strings
+
+
 def _parse_file(rel, text):
     imports, classes, functions = [], [], []
+    methods, calls, strings = {}, {}, {}
+    fields, state_attrs = {}, []
     entry = False
     # Tool output often arrives with `123: ` line-number prefixes; strip them
     # before parsing so the AST and regexes see the source, not the display.
@@ -332,8 +359,48 @@ def _parse_file(rel, text):
                     imports.append(("." * int(node.level or 0)) + (node.module or ""))
                 elif isinstance(node, ast.ClassDef):
                     classes.append(node.name)
+                    method_names = []
+                    is_dc = any("dataclass" in (ast.unparse(d) or "")
+                                for d in node.decorator_list)
+                    dc_fields = []
+                    for child in node.body:
+                        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                            key = "%s.%s" % (node.name, child.name)
+                            method_names.append(child.name)
+                            calls[key], strings[key] = _calls_strings(child)
+                        elif is_dc and isinstance(child, ast.AnnAssign):
+                            if isinstance(child.target, ast.Name):
+                                dc_fields.append(child.target.id)
+                    methods[node.name] = method_names
+                    if dc_fields:
+                        fields[node.name] = dc_fields
+                    for sub in ast.walk(node):
+                        if isinstance(sub, ast.Assign):
+                            for tgt in sub.targets:
+                                if (isinstance(tgt, ast.Attribute)
+                                        and isinstance(tgt.value, ast.Name)
+                                        and tgt.value.id == "self"
+                                        and isinstance(sub.value,
+                                                       (ast.Dict, ast.List, ast.Set))):
+                                    kind = {ast.Dict: "dict", ast.List: "list",
+                                            ast.Set: "set"}[type(sub.value)]
+                                    pair = (tgt.attr, kind)
+                                    if pair not in state_attrs:
+                                        state_attrs.append(pair)
+                        elif isinstance(sub, ast.AnnAssign) and isinstance(sub.target, ast.Attribute):
+                            tgt = sub.target
+                            if (isinstance(tgt.value, ast.Name)
+                                    and tgt.value.id == "self"
+                                    and isinstance(sub.value,
+                                                   (ast.Dict, ast.List, ast.Set))):
+                                kind = {ast.Dict: "dict", ast.List: "list",
+                                        ast.Set: "set"}[type(sub.value)]
+                                pair = (tgt.attr, kind)
+                                if pair not in state_attrs:
+                                    state_attrs.append(pair)
                 elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     functions.append(node.name)
+                    calls[node.name], strings[node.name] = _calls_strings(node)
                 elif isinstance(node, ast.If):
                     src = ast.get_source_segment(clean, node) or ""
                     if "__name__" in src and "__main__" in src:
@@ -352,7 +419,8 @@ def _parse_file(rel, text):
     entry = entry or bool(re.search(r"\b(?:if\s+__name__|fn\s+main\s*\(|"
                                     r"func\s+main\s*\(|function\s+main\s*\()", clean))
     return {"imports": imports, "classes": classes, "functions": functions,
-            "entry": entry, "text": clean}
+            "entry": entry, "text": clean, "methods": methods, "calls": calls,
+            "strings": strings, "fields": fields, "state_attrs": state_attrs}
 
 
 def _internal_deps(rel, parsed, files):
@@ -401,50 +469,303 @@ def _role(rel, parsed):
     return "supporting module"
 
 
+def _words(items):
+    xs = [str(x) for x in items if str(x)]
+    if not xs:
+        return ""
+    if len(xs) == 1:
+        return xs[0]
+    if len(xs) == 2:
+        return xs[0] + " and " + xs[1]
+    return ", ".join(xs[:-1]) + ", and " + xs[-1]
+
+
 def _compose_review(state, files, contents):
+    """Write a prose explanation from the source actually read."""
     parsed = {rel: _parse_file(rel, contents.get(rel, "")) for rel in files}
     deps = {rel: _internal_deps(rel, parsed[rel], files) for rel in files}
-    lines = [
-        "Architecture overview of `%s` (reviewed %d source file%s; no docs used):"
-        % (state.get("path") or "", len(files), "" if len(files) == 1 else "s"),
-        "",
-        "**Modules and responsibilities**",
-    ]
+    ordered_classes = [c for rel in files for c in parsed[rel]["classes"]]
+    class_rel = {}
+    func_rel = {}
+    method_owner = {}
     for rel in files:
         p = parsed[rel]
-        bits = []
-        if p["classes"]:
-            bits.append("classes: " + ", ".join("`%s`" % c for c in p["classes"][:4]))
-        if p["functions"]:
-            bits.append("functions: " + ", ".join("`%s`" % f for f in p["functions"][:5]))
-        if rel in deps and deps[rel]:
-            bits.append("uses " + ", ".join("`%s`" % d for d in deps[rel][:5]))
-        detail = (" — " + "; ".join(bits)) if bits else ""
-        lines.append("- `%s` — **%s**%s" % (rel, _role(rel, p), detail))
-    edges = []
+        for cls in p["classes"]:
+            class_rel.setdefault(cls, rel)
+        for fn in p["functions"]:
+            func_rel.setdefault(fn, rel)
+        for cls, names in p["methods"].items():
+            for name in names:
+                method_owner.setdefault(name, []).append("%s.%s" % (cls, name))
+
+    def resolve(chain):
+        parts = str(chain).split(".")
+        leaf = parts[-1]
+        if len(parts) == 1:
+            if leaf in class_rel:
+                return leaf
+            if leaf in func_rel:
+                return leaf
+            owners = method_owner.get(leaf, [])
+            return owners[0] if len(owners) == 1 else None
+        owners = method_owner.get(leaf, [])
+        if len(owners) == 1:
+            return owners[0]
+        if leaf in class_rel:
+            return leaf
+        return None
+
+    def targets_of(rel, key):
+        out = []
+        for chain in parsed[rel]["calls"].get(key, []):
+            target = resolve(chain)
+            if target and target != key and target not in out:
+                out.append(target)
+        return out
+
+    def role_of_class(cls):
+        rel = class_rel.get(cls)
+        return _role(rel, parsed[rel]) if rel else ""
+
+    api_cls = next((c for c in ordered_classes
+                    if role_of_class(c) in ("API / transport", "API")), None)
+    storage_cls = next((c for c in ordered_classes
+                        if role_of_class(c) == "storage"
+                        or parsed[class_rel[c]]["state_attrs"]), None)
+    service_cls = next((c for c in ordered_classes
+                        if role_of_class(c) == "service / orchestration"), None)
+    model_cls = next((c for c in ordered_classes
+                      if parsed[class_rel[c]]["fields"]), None)
+
+    paragraphs = []
+    packages = sorted({
+        rel.split("/", 1)[0] for rel in files
+        if "/" in rel and rel.split("/", 1)[0] not in ("tests", "test")
+    })
+    intro = ("This repository is a %s codebase%s (%d reviewed source file%s; "
+             "no docs were used)." % (
+                 "Python" if any(r.endswith(".py") for r in files) else "source",
+                 (" built around the `%s` package" % packages[0]) if packages else "",
+                 len(files), "" if len(files) == 1 else "s"))
+    parts = []
+    if model_cls:
+        parts.append("`%s` (`%s`) as the data model"
+                     % (model_cls, class_rel.get(model_cls, "")))
+    if storage_cls:
+        parts.append("`%s` (`%s`) as the storage layer"
+                     % (storage_cls, class_rel.get(storage_cls, "")))
+    if service_cls:
+        parts.append("`%s` (`%s`) as the business/service layer"
+                     % (service_cls, class_rel.get(service_cls, "")))
+    if api_cls:
+        parts.append("`%s` (`%s`) as the transport/API boundary"
+                     % (api_cls, class_rel.get(api_cls, "")))
+    if parts:
+        intro += " Its core is built from " + _words(parts) + "."
+    else:
+        intro += " Its structure is inferred from the modules and imports below."
+    paragraphs.append("**Overview** — " + intro)
+
+    entry_rels = [rel for rel in files if parsed[rel]["entry"]]
+    entry_parts = []
+    entry_rel = entry_rels[0] if entry_rels else ""
+    if entry_rel:
+        p = parsed[entry_rel]
+        keys = [k for k in p["calls"] if k == "main" or k.endswith(".main")]
+        if not keys:
+            keys = list(p["calls"])
+        tgts = []
+        for key in keys:
+            for target in targets_of(entry_rel, key):
+                if target not in tgts:
+                    tgts.append(target)
+        wired = [t for t in tgts if t in class_rel]
+        called = [t for t in tgts if "." in t and t not in wired]
+        tail = []
+        if wired:
+            tail.append("constructs " + _words(["`%s`" % c for c in wired]))
+        if called:
+            tail.append("calls " + _words(["`%s`" % c for c in called[:4]]))
+        entry_parts.append("`%s` is the entry point" % entry_rel)
+        if tail:
+            entry_parts.append("its `main` " + " and ".join(tail))
+    flow_sentences = []
+    if entry_parts:
+        flow_sentences.append("; ".join(entry_parts) + ".")
+    if api_cls:
+        rel = class_rel[api_cls]
+        p = parsed[rel]
+        dispatch = next((m for m in ("handle", "route", "dispatch", "serve",
+                                     "process")
+                         if m in p["methods"].get(api_cls, [])),
+                        next(iter(p["methods"].get(api_cls, [])), None))
+        if dispatch:
+            key = "%s.%s" % (api_cls, dispatch)
+            tgts = targets_of(rel, key)
+            delegates = [t for t in tgts if t not in class_rel]
+            constructed = [t for t in tgts if t in class_rel]
+            strings = p["strings"].get(key, [])
+            routes = [s for s in strings if s.startswith("/")][:4]
+            verbs = [s for s in strings
+                     if s in ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD")]
+            bits = []
+            if routes or verbs:
+                check = "method/path checks"
+                labels = []
+                if verbs:
+                    labels.append("verbs " + _words(verbs))
+                if routes:
+                    labels.append("routes " + _words(["`%s`" % r for r in routes]))
+                bits.append("dispatches on %s (%s)" % (check, "; ".join(labels)))
+            if delegates:
+                bits.append("delegates to " + _words(
+                    ["`%s`" % t for t in delegates[:5]]))
+            if constructed:
+                bits.append("constructs " + _words(
+                    ["`%s`" % t for t in constructed[:4]]))
+            if bits:
+                flow_sentences.append(
+                    "`%s.%s` is the transport boundary: it %s."
+                    % (api_cls, dispatch, " and ".join(bits)))
+    if service_cls:
+        rel = class_rel[service_cls]
+        p = parsed[rel]
+        method_parts = []
+        for name in p["methods"].get(service_cls, []):
+            if name == "__init__":
+                continue
+            tgts = targets_of(rel, "%s.%s" % (service_cls, name))
+            ctors = [t for t in tgts if t in class_rel]
+            calls = [t for t in tgts if t not in ctors]
+            if tgts:
+                phrase = "`%s`" % name
+                if ctors:
+                    phrase += " constructs " + _words(["`%s`" % c for c in ctors])
+                if calls:
+                    phrase += (" and calls " if ctors else " calls ") + _words(
+                        ["`%s`" % c for c in calls[:5]])
+                method_parts.append(phrase)
+        if method_parts:
+            flow_sentences.append(
+                "`%s` implements the service rules: %s."
+                % (service_cls, "; ".join(method_parts)))
+    if flow_sentences:
+        paragraphs.append("**How it works** — " + " ".join(flow_sentences))
+
+    component_parts = []
+    if storage_cls:
+        rel = class_rel[storage_cls]
+        p = parsed[rel]
+        attrs = p["state_attrs"]
+        methods = [m for m in p["methods"].get(storage_cls, []) if m != "__init__"]
+        sentence = "`%s` owns the mutable state" % storage_cls
+        if attrs:
+            sentence += " via " + _words(["`%s` (%s)" % (a, k) for a, k in attrs])
+        if methods:
+            sentence += ", exposed through " + _words(
+                ["`%s`" % m for m in methods[:6]])
+        component_parts.append(sentence + ".")
+    if model_cls:
+        fields = parsed[class_rel[model_cls]]["fields"].get(model_cls, [])
+        if fields:
+            component_parts.append(
+                "`%s` is the record shape: a dataclass with fields %s."
+                % (model_cls, _words(["`%s`" % f for f in fields[:8]])))
+    # Class-level dependency direction from module imports.
+    dep_bits = []
+    for cls in ordered_classes:
+        rel = class_rel[cls]
+        targets = []
+        for dep_rel in deps.get(rel, []):
+            for dep_cls in parsed[dep_rel]["classes"]:
+                if dep_cls != cls and dep_cls not in targets:
+                    targets.append(dep_cls)
+        if targets:
+            dep_bits.append("`%s` depends on %s" % (
+                cls, _words(["`%s`" % t for t in targets[:5]])))
+    if dep_bits:
+        component_parts.append("Dependency direction: " + "; ".join(dep_bits) + ".")
+    test_rels = [rel for rel in files if _role(rel, parsed[rel]) == "tests"]
+    if test_rels:
+        names = []
+        for rel in test_rels:
+            for fn in parsed[rel]["functions"]:
+                if fn.startswith("test"):
+                    names.append("`%s`" % fn)
+        suffix = (" (%s)" % _words(names[:5])) if names else ""
+        component_parts.append("Tests live in %s%s and exercise the same stack."
+                               % (_words(["`%s`" % t for t in test_rels[:4]]),
+                                  suffix))
+    else:
+        component_parts.append("No test file appears in the reviewed source set.")
+    paragraphs.append("**Components and state** — " + " ".join(component_parts))
+
+    # External/stdlib imports, for the design paragraph.
+    internal_names = set()
     for rel in files:
-        if deps.get(rel):
-            edges.append("`%s` → %s" % (
-                rel, ", ".join("`%s`" % d for d in deps[rel])))
-    if edges:
-        lines.extend(["", "**Dependency flow**"] + ["- " + e for e in edges[:16]])
-    entries = [rel for rel in files if parsed[rel]["entry"]]
-    tests = [rel for rel in files if _role(rel, parsed[rel]) == "tests"]
-    lines.extend(["", "**Wiring and tests**"])
-    if entries:
-        lines.append("- Entry point(s): " + ", ".join("`%s`" % e for e in entries) + ".")
+        if "/" in rel:
+            internal_names.add(rel.split("/", 1)[0])
+    stdlib, third_party = [], []
+    for rel in files:
+        for imp in parsed[rel]["imports"]:
+            raw = str(imp)
+            local = raw.startswith(".")
+            raw = raw.lstrip(".")
+            if not raw:
+                continue
+            top = raw.split(".", 1)[0]
+            if local or top in internal_names:
+                continue
+            if top in getattr(sys, "stdlib_module_names", set()):
+                if top not in stdlib:
+                    stdlib.append(top)
+            elif top not in third_party:
+                third_party.append(top)
+    design = []
+    if third_party:
+        design.append("Third-party imports: " + _words(["`%s`" % x for x in third_party[:8]]) + ".")
+    elif stdlib:
+        design.append("Only standard-library modules are imported (%s)."
+                      % _words(["`%s`" % x for x in sorted(stdlib)[:10]]))
+    if storage_cls:
+        text_all = " ".join(parsed[r]["text"] for r in files).lower()
+        if not re.search(r"\b(?:sqlite|psycopg|redis|sqlalchemy|pymongo|"
+                         r"tinydb|duckdb|lmdb)\b", text_all):
+            design.append("State is process-memory only; no database driver appears "
+                          "in the reviewed imports, so a restart loses it.")
+    methods_all = [m for cls in ordered_classes
+                   for m in parsed[class_rel[cls]]["methods"].get(cls, [])]
+    if methods_all and not any(re.search(r"delete|remove|drop|destroy", m, re.I)
+                               for m in methods_all):
+        design.append("There is no deletion path in the reviewed methods.")
+    if any(re.search(r"id\s*=\s*len\([^\n]*?\)\s*\+\s*1",
+                     parsed[r]["text"]) for r in files):
+        design.append("New IDs are derived from the current item count, which "
+                      "would need revisiting once deletion exists.")
+    if api_cls and not any(re.search(r"flask|fastapi|django|starlette|aiohttp",
+                                     x, re.I) for x in third_party):
+        design.append("The API uses hand-written method/path checks rather than "
+                      "a web framework.")
+    if not entry_rels:
+        design.append("No explicit entry point was found in the reviewed files.")
+    paragraphs.append("**Design notes** — " + " ".join(design or [
+        "The repository was read directly through the tools; no docs were used."]))
+
+    assessment = []
+    if api_cls and service_cls and storage_cls:
+        assessment.append(
+            "Overall this is a small layered design: `%s` owns transport, "
+            "`%s` owns rules, `%s` owns state, and `%s` defines the record. "
+            "To extend it, add a service method and expose it from `%s`; to "
+            "persist it, replace `%s` with a persistent implementation."
+            % (api_cls, service_cls, storage_cls,
+               model_cls or "the data model", api_cls, storage_cls))
     else:
-        lines.append("- No explicit entry point was found in the reviewed files.")
-    if tests:
-        lines.append("- Test coverage: " + ", ".join("`%s`" % t for t in tests) + ".")
-    else:
-        lines.append("- No test file appeared in the reviewed source set.")
-    lines.extend([
-        "",
-        "**Assessment** — the structure is inferred only from the files read "
-        "through the tools; review the cited paths before relying on it.",
-    ])
-    return "\n".join(lines).strip()
+        assessment.append(
+            "The structure above is inferred from imports, symbols and calls in "
+            "the files actually read; review the paths before relying on it.")
+    paragraphs.append("**Assessment** — " + " ".join(assessment))
+    return "\n\n".join(paragraphs).strip()
 
 
 def _state_store(ctl):

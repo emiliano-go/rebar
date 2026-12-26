@@ -1,24 +1,9 @@
-Architecture overview of `/tmp/rebar-repo-mcp-concrete/rebar-arch-fixture` (reviewed 8 source files; no docs used):
+**Overview** — This repository is a Python codebase built around the `archdemo` package (8 reviewed source files; no docs were used). Its core is built from `Item` (`archdemo/models.py`) as the data model, `Store` (`archdemo/store.py`) as the storage layer, `CatalogService` (`archdemo/service.py`) as the business/service layer, and `Api` (`archdemo/api.py`) as the transport/API boundary.
 
-**Modules and responsibilities**
-- `archdemo/__init__.py` — **supporting module**
-- `archdemo/api.py` — **API / transport** — classes: `Api`; functions: `__init__`, `handle`; uses `archdemo/service.py`
-- `archdemo/cli.py` — **entry point** — functions: `main`; uses `archdemo/store.py`, `archdemo/service.py`, `archdemo/api.py`
-- `archdemo/models.py` — **domain model** — classes: `Item`
-- `archdemo/service.py` — **service / orchestration** — classes: `CatalogService`; functions: `__init__`, `create_item`, `total_value`; uses `archdemo/store.py`, `archdemo/models.py`
-- `archdemo/store.py` — **storage** — classes: `Store`; functions: `__init__`, `put`, `get`, `all`; uses `archdemo/models.py`
-- `pyproject.toml` — **supporting module**
-- `tests/test_api.py` — **tests** — functions: `test_create_and_total`; uses `archdemo/api.py`, `archdemo/service.py`, `archdemo/store.py`
+**How it works** — `archdemo/cli.py` is the entry point; its `main` constructs `Api`, `CatalogService`, and `Store` and calls `Api.handle`. `Api.handle` is the transport boundary: it dispatches on method/path checks (verbs POST and GET; routes `/items` and `/total`) and delegates to `CatalogService.create_item` and `CatalogService.total_value`. `CatalogService` implements the service rules: `create_item` constructs `Item` and calls `Store.put` and `Store.all`; `total_value` calls `Store.all`.
 
-**Dependency flow**
-- `archdemo/api.py` → `archdemo/service.py`
-- `archdemo/cli.py` → `archdemo/store.py`, `archdemo/service.py`, `archdemo/api.py`
-- `archdemo/service.py` → `archdemo/store.py`, `archdemo/models.py`
-- `archdemo/store.py` → `archdemo/models.py`
-- `tests/test_api.py` → `archdemo/api.py`, `archdemo/service.py`, `archdemo/store.py`
+**Components and state** — `Store` owns the mutable state via `_items` (dict), exposed through `put`, `get`, and `all`. `Item` is the record shape: a dataclass with fields `id`, `name`, and `price`. Dependency direction: `Api` depends on `CatalogService`; `CatalogService` depends on `Store` and `Item`; `Store` depends on `Item`. Tests live in `tests/test_api.py` (`test_create_and_total`) and exercise the same stack.
 
-**Wiring and tests**
-- Entry point(s): `archdemo/cli.py`.
-- Test coverage: `tests/test_api.py`.
+**Design notes** — Only standard-library modules are imported (`dataclasses` and `json`). State is process-memory only; no database driver appears in the reviewed imports, so a restart loses it. There is no deletion path in the reviewed methods. New IDs are derived from the current item count, which would need revisiting once deletion exists. The API uses hand-written method/path checks rather than a web framework.
 
-**Assessment** — the structure is inferred only from the files read through the tools; review the cited paths before relying on it.
+**Assessment** — Overall this is a small layered design: `Api` owns transport, `CatalogService` owns rules, `Store` owns state, and `Item` defines the record. To extend it, add a service method and expose it from `Api`; to persist it, replace `Store` with a persistent implementation.
