@@ -42,6 +42,8 @@ def main():
             "doc": r.get("doc"), "question": r.get("question"),
             "section_topic": r.get("section_topic"), "words": len(r["target"].split()),
             "ngram_overlap": r.get("ngram_overlap", 0.0),
+            "evidence": r.get("evidence") or [], "sources": r.get("sources") or [],
+            "state": r.get("state") or "", "word_limit": int(r.get("word_limit") or 0),
         })
     tr, va = [], []
     for r in rows:
