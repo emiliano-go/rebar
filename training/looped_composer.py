@@ -215,6 +215,26 @@ class LoopedT5Composer(nn.Module):
                 break
         return dec
 
+    @torch.no_grad()
+    def sample_generate(self, input_ids, attention_mask, k: int = 1,
+                        max_new_tokens: int = 96, temperature: float = 1.0):
+        """Sample tokens from the student (used by depth distillation)."""
+        self.eval()
+        pad = self.config.pad_token_id if self.config.pad_token_id is not None else 0
+        eos = self.config.eos_token_id
+        enc = self.base.encoder(input_ids=input_ids, attention_mask=attention_mask)
+        enc_h = enc.last_hidden_state
+        dec = torch.full((input_ids.shape[0], 1), pad, dtype=torch.long,
+                         device=input_ids.device)
+        for _ in range(max_new_tokens):
+            logits = self.decode(enc_h, dec, encoder_attention_mask=attention_mask, k=k)
+            probs = torch.softmax(logits[:, -1].float() / max(temperature, 1e-5), dim=-1)
+            nxt = torch.multinomial(probs, 1)
+            dec = torch.cat([dec, nxt], dim=1)
+            if eos is not None and bool((nxt == eos).all()):
+                break
+        return dec
+
     def save(self, path: str):
         torch.save({
             "format": "looped_t5_composer_v1",
