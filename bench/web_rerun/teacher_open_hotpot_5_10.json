@@ -1,0 +1,76 @@
+[
+  {
+    "index": 5,
+    "id": "5abd94525542992ac4f382d2",
+    "question": "2014 S/S is the debut album of a South Korean boy group that was formed by who?",
+    "final_answer": "YG Entertainment",
+    "final_question": "Which entertainment company formed Winner, the South Korean boy group whose debut album was 2014 S/S?",
+    "intermediate": [
+      "Winner (South Korean boy group whose debut album was 2014 S/S)"
+    ],
+    "subquestions": [
+      "Which South Korean boy group released 2014 S/S as its debut album?",
+      "Which entertainment company formed Winner, the South Korean boy group whose debut album was 2014 S/S?"
+    ]
+  },
+  {
+    "index": 6,
+    "id": "5a85b2d95542997b5ce40028",
+    "question": "Who was known by his stage name Aladin and helped organizations improve their performance as a consultant?",
+    "final_answer": "Eenasul Fateh",
+    "final_question": "Who was known by the stage name Aladin and worked as a management consultant helping organizations improve their performance?",
+    "intermediate": [
+      "Management consulting (field in which consultants help organizations improve their performance)"
+    ],
+    "subquestions": [
+      "Which consulting field involves helping organizations improve their performance?",
+      "Who was known by the stage name Aladin and worked as a management consultant helping organizations improve their performance?"
+    ]
+  },
+  {
+    "index": 7,
+    "id": "5a87ab905542996e4f3088c1",
+    "question": "The arena where the Lewiston Maineiacs played their home games can seat how many people?",
+    "final_answer": "3,677 seated",
+    "final_question": "How many people can the Androscoggin Bank Colisée—the arena where the Lewiston Maineiacs played their home games—seat?",
+    "intermediate": [
+      "Androscoggin Bank Colisée (arena where the Lewiston Maineiacs played their home games)"
+    ],
+    "subquestions": [
+      "Which arena did the Lewiston Maineiacs use for their home games?",
+      "How many people can the Androscoggin Bank Colisée—the arena where the Lewiston Maineiacs played their home games—seat?"
+    ]
+  },
+  {
+    "index": 8,
+    "id": "5a7bbb64554299042af8f7cc",
+    "question": "Who is older, Annie Morton or Terry Richardson?",
+    "final_answer": "Terry Richardson",
+    "final_question": "Who is older, Annie Morton or Terry Richardson?",
+    "intermediate": [
+      "Annie Morton",
+      "Terry Richardson"
+    ],
+    "subquestions": [
+      "When was Annie Morton born?",
+      "When was Terry Richardson born?",
+      "Who is older, Annie Morton or Terry Richardson?"
+    ]
+  },
+  {
+    "index": 9,
+    "id": "5a8db19d5542994ba4e3dd00",
+    "question": "Are Local H and For Against both from the United States?",
+    "final_answer": "yes",
+    "final_question": "Are Local H and For Against both from the United States?",
+    "intermediate": [
+      "Local H",
+      "For Against"
+    ],
+    "subquestions": [
+      "Where is the band Local H from?",
+      "Where is the band For Against from?",
+      "Are Local H and For Against both from the United States?"
+    ]
+  }
+]

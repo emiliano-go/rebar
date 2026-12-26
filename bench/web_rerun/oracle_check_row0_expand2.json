@@ -1,0 +1,82 @@
+{
+  "category": "base",
+  "start": 0,
+  "end": 1,
+  "summary": {
+    "n": 1,
+    "primary": 0.0,
+    "official": 0.0,
+    "empty": 0.0,
+    "passage_any": 100.0,
+    "passage_final": 100.0,
+    "ranked_top1_final": 0.0,
+    "ranked_top3_final": 0.0,
+    "ranked_top8_final": 100.0,
+    "candidate_final": 100.0,
+    "candidate_any": 100.0
+  },
+  "rows": [
+    {
+      "id": "web_search_0",
+      "category": "web_search_base",
+      "question": "Some countries are known for producing luxury goods, including the world's most expensive tea. In April 2025, who is the richest billionaire (according to Forbes) from the country that produces the most expensive tea?",
+      "gold": [
+        "Zhang Yiming"
+      ],
+      "answer": "TikTok Billionaire Zhang",
+      "empty": false,
+      "primary_valid": false,
+      "official_valid": false,
+      "reason": "",
+      "final_question": "In April 2025, who is the richest billionaire from china (according to Forbes)?",
+      "final_query": "In April 2025, who is the richest billionaire from china (according to Forbes)?",
+      "n_hops": 2,
+      "passage_any": true,
+      "passage_final": true,
+      "ranked_top1_final": false,
+      "ranked_top3_final": false,
+      "ranked_top8_final": true,
+      "candidate_final": true,
+      "candidate_any": true,
+      "first_passage_hop": 2,
+      "first_candidate_hop": 2,
+      "n_events": 2,
+      "events": [
+        {
+          "role": "hop",
+          "hop": 1,
+          "subquestion": "Which country produces the most expensive tea?",
+          "query": "Which country produces the most expensive tea?",
+          "expected": "place",
+          "answer": "china",
+          "score": 13.121852040290833,
+          "n_passages": 24,
+          "n_ranked": 8,
+          "n_candidates": 2,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "final",
+          "hop": 2,
+          "subquestion": "In April 2025, who is the richest billionaire from china (according to Forbes)?",
+          "query": "In April 2025, who is the richest billionaire from china (according to Forbes)?",
+          "expected": "person",
+          "answer": "zhang",
+          "score": 7.574005126953125,
+          "n_passages": 25,
+          "n_ranked": 8,
+          "n_candidates": 19,
+          "passage_hit": true,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": true,
+          "candidate_hit": true
+        }
+      ]
+    }
+  ]
+}

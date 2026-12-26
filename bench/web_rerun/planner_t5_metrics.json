@@ -1,0 +1,58 @@
+{
+  "n_train": 1842,
+  "n_val": 268,
+  "val_exact_match": 0.7723880597014925,
+  "val_examples": [
+    {
+      "input": "question: Aside from the Apple Remote, what other device can control the program Apple Remote was originally designed to interact with? || resolved: none",
+      "target": "Which program was the Apple Remote originally designed to interact with?",
+      "prediction": "What other device can control the program Apple Remote was originally designed to interact with?"
+    },
+    {
+      "input": "question: Aside from the Apple Remote, what other device can control the program Apple Remote was originally designed to interact with? || resolved: Front Row (Apple media center software for Macintosh)",
+      "target": "Aside from the Apple Remote, what other device can control Front Row?",
+      "prediction": "What other device can control the program Front Row (Apple media center software for Macintosh)?"
+    },
+    {
+      "input": "question: Alfred Balk served as the secretary of the Committee on the Employment of Minority Groups in the News Media under which United States Vice President? || resolved: none",
+      "target": "Alfred Balk served as secretary of what committee concerning the employment of minority groups in the news media?",
+      "prediction": "Under which United States Vice President was Alfred Balk the secretary of the Committee on the Employment of Minority Groups?"
+    },
+    {
+      "input": "question: Alfred Balk served as the secretary of the Committee on the Employment of Minority Groups in the News Media under which United States Vice President? || resolved: Committee on the Employment of Minority Groups in the News Media",
+      "target": "Under which United States Vice President did Alfred Balk serve as secretary of the Committee on the Employment of Minority Groups in the News Media?",
+      "prediction": "Under which United States Vice President?"
+    },
+    {
+      "input": "question: Who is the writer of this song that was inspired by words on a tombstone and was the first track on the box set Back to Mono? || resolved: none",
+      "target": "Which song inspired by words on a tombstone was the first track on the box set Back to Mono?",
+      "prediction": "Which song inspired the song Back to Mono?"
+    },
+    {
+      "input": "question: Who is the writer of this song that was inspired by words on a tombstone and was the first track on the box set Back to Mono? || resolved: \u201cTo Know Him Is to Love Him\u201d (the song inspired by words on a tombstone and the first track on the box set Back to Mono)",
+      "target": "Who wrote the song \u201cTo Know Him Is to Love Him\u201d?",
+      "prediction": "Who is the writer of \u201cTo Know Him Is to Love Him\u201d (the song inspired by words on a tombstone and the first track on the box set Back to Mono)?"
+    },
+    {
+      "input": "question: Which British first-generation jet-powered medium bomber was used in the South West Pacific theatre of World War II? || resolved: none",
+      "target": "Which RAAF squadron saw action as a bomber unit in the South West Pacific theatre of World War II and later flew British jet bombers?",
+      "prediction": "Which British first-generation jet-powered medium bomber was used in the South West Pacific theatre of World War II?"
+    },
+    {
+      "input": "question: Which British first-generation jet-powered medium bomber was used in the South West Pacific theatre of World War II? || resolved: No. 2 Squadron RAAF (the RAAF squadron that saw action as a bomber unit in the South West Pacific theatre of World War II)",
+      "target": "Which British first-generation jet-powered medium bomber was used by No. 2 Squadron RAAF, which saw action as a bomber unit in the South West Pacific theatre of World War II?",
+      "prediction": "Which British first-generation jet-powered medium bomber was used in the South West Pacific theatre of World War II?"
+    },
+    {
+      "input": "question: In what city did the \"Prince of tenors\" star in a film based on an opera by Giacomo Puccini? || resolved: none",
+      "target": "Which tenor was dubbed the \u201cPrince of tenors\u201d?",
+      "prediction": "Which opera was directed by Giacomo Puccini?"
+    },
+    {
+      "input": "question: In what city did the \"Prince of tenors\" star in a film based on an opera by Giacomo Puccini? || resolved: Franco Corelli (the tenor dubbed the \u201cPrince of tenors\u201d)",
+      "target": "In which film based on an opera by Giacomo Puccini did Franco Corelli star?",
+      "prediction": "In which city did Franco Corelli star in a film based on an opera by Giacomo Puccini?"
+    }
+  ],
+  "epochs": 4
+}

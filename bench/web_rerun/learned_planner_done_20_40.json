@@ -1,0 +1,513 @@
+{
+  "n": 20,
+  "last_primary": 0.0,
+  "original_primary": 5.0,
+  "rows": [
+    {
+      "id": "web_search_20",
+      "question": "University presidents often balance academic leadership with personal responsibilities, including family life. How many children does the president of the largest university in the U.S. by acreage in 2024 have?",
+      "gold": [
+        "3"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the largest university in the U.S. by acreage in 2024?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_21",
+      "question": "Corporate ownership structures play a crucial role in determining the leadership of major brands. As of April 2025, who is the CEO of the company that owns the largest equity stake in the brand producing Crystal Light lemonade powder mix?",
+      "gold": [
+        "Warren Buffett",
+        "Warren Edward Buffett"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the largest equity stake in Crystal Light lemonade powder mix?",
+          "answer": "Crystal Light Brand"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the CEO of Crystal Light Brand?",
+          "answer": "Chief Executive Officer"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Who is the CEO of Crystal Light Brand?",
+          "answer": "Chief Executive Officer"
+        }
+      ],
+      "last_answer": "Chief Executive Officer",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_22",
+      "question": "National parks preserve the natural beauty and biodiversity of a country, often holding deep historical significance. In which year was the first national park established in the birth country of the driver who won the 2024 Formula 1 World Championship?",
+      "gold": [
+        "2006"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which driver won the 2024 Formula 1 World Championship?",
+          "answer": "Franco Colapinto"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which national park did Franco Colapinto win the 2024 Formula 1 World Championship?",
+          "answer": "Imola"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Which national park did Imola have established?",
+          "answer": "San Marino"
+        }
+      ],
+      "last_answer": "San Marino",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_23",
+      "question": "Presidents' personal histories often attract public interest, including details about their families. In which country was the first wife of the 2025 president of the country that won the most medals at the 2024 Summer Olympics born?",
+      "gold": [
+        "Czechoslovakia",
+        "Czechoslovak",
+        "\u010cSSR",
+        "CSSR",
+        "CS"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which country won the most medals at the 2024 Summer Olympics?",
+          "answer": "French"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the first wife of the 2025 president of French?",
+          "answer": "Brigitte"
+        },
+        {
+          "hop": 3,
+          "subquestion": "In which country was Brigitte born?",
+          "answer": "Paris"
+        }
+      ],
+      "last_answer": "Paris",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_24",
+      "question": "Leading a sports league in home runs is a prestigious achievement for any baseball player. In what year was the MLB player born who led the league in home runs during the 2024 season?",
+      "gold": [
+        "1992"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which sports league in home runs is the MLB player born?",
+          "answer": "Baseball"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who led the league in home runs during the 2024 season?",
+          "answer": "Aaron Judge"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Which sports league in home runs is Aaron Judge born?",
+          "answer": "baseball"
+        }
+      ],
+      "last_answer": "baseball",
+      "original_answer": "1992",
+      "last_valid": false,
+      "original_valid": true
+    },
+    {
+      "id": "web_search_25",
+      "question": "Winning Album of the Year at the Grammy Awards is a major milestone for any artist. What was the release date (in MM/DD/YYYY) of the album that won Album of the Year at the 67th annual Grammy Awards ceremony?",
+      "gold": [
+        "03/29/2024"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which album won Album of the Year at the 67th annual Grammy Awards?",
+          "answer": "beyonce"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which album won Album of the Year at the 67th annual Grammy Awards?",
+          "answer": "beyonce"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Which album won Album of the Year at the 67th annual Grammy Awards?",
+          "answer": "beyonce"
+        }
+      ],
+      "last_answer": "beyonce",
+      "original_answer": "November 8, 2024",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_26",
+      "question": "Billie Eilish continues to be a dominant force in the music industry, releasing albums that captivate global audiences. Who is the producer for the second single of Billie Eilish's latest studio album that was released in 2024?",
+      "gold": [
+        "Finneas O'Connell",
+        "Finneas",
+        "Finneas Baird O'Connell"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which album was released in 2024?",
+          "answer": "armin van buuren"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which album did armin van buuren release?",
+          "answer": "Imagine"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Who is the producer for Imagine?",
+          "answer": "Second City Entertainment"
+        }
+      ],
+      "last_answer": "Second City Entertainment",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_27",
+      "question": "AI benchmarks provide insights into the most advanced models shaping the future of artificial intelligence. What is the release date (in YYYY-MM-DD) of the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025?",
+      "gold": [
+        "2025-01-31"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the highest performance on the ARC-AGI benchmark as of January 2025?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_28",
+      "question": "Some of the world's most influential leaders have reshaped their nations through visionary infrastructure projects. Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024?",
+      "gold": [
+        "Charlie Campbell"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which country launched the second-highest number of satellites in 2024?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_29",
+      "question": "Mayors play a critical role in shaping city policies and governance. Who is the party leader of the political party that the current mayor (as of April 2025) belongs to in the capital city of the country that hosted the 2024 Summer Olympics?",
+      "gold": [
+        "Olivier Faure"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which political party is the capital city of the country that hosted the 2024 Summer Olympics?",
+          "answer": "USOC"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the party leader of USOC?",
+          "answer": "Avery Brundage"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Who is the party leader of Avery Brundage?",
+          "answer": "republican"
+        }
+      ],
+      "last_answer": "republican",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_30",
+      "question": "Art auctions set records for the most valuable works sold, often highlighting renowned artists. Which country does the artist who created the artwork that sold for the highest price at auction in 2024 come from?",
+      "gold": [
+        "Belgium"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the highest price at auction in 2024?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_31",
+      "question": "Political landscapes are often influenced by prominent business figures, including young billionaires. As of April 2025, who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from?",
+      "gold": [
+        "Valdemar Costa Neto"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which political party received the most votes nationwide in the 2024 municipal election?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_32",
+      "question": "Game development studios create some of the most culturally significant entertainment products worldwide. Who is the current mayor of the city where the studio is located that created the game that won Game of the Year at the 2024 Game Awards?",
+      "gold": [
+        "Yuriko Koike",
+        "Koike Yuriko"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which game won Game of the Year at the 2024 Game Awards?",
+          "answer": "Astro Bot"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the current mayor of Astro Bot?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "Astro Bot",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_33",
+      "question": "Museums serve as cultural landmarks, preserving history and art for future generations. Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located?",
+      "gold": [
+        "Alice Walton",
+        "Alice Louise Walton"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the city where the headquarters of the world's largest non-government employer in 2024 is located?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_34",
+      "question": "Hollywood's highest-paid actors often headline major animated films with global releases. Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere?",
+      "gold": [
+        "Hawaii"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the highest-paid actor of 2024?",
+          "answer": "Tom Cruise"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the highest-paid actor of 2024?",
+          "answer": "Ryan Reynolds"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Where did Ryan Reynolds first premiere?",
+          "answer": "The Croods"
+        }
+      ],
+      "last_answer": "The Croods",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_35",
+      "question": "Professional athletes often balance their careers with personal lives, including raising families. How many children does the golfer who won the 2024 Masters Tournament have as of April 2025? Format your answer as a single number.",
+      "gold": [
+        "one",
+        "1"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the 2024 Masters Tournament title of the 2024 Masters Tournament?",
+          "answer": "Scottie Scheffler"
+        },
+        {
+          "hop": 2,
+          "subquestion": "How many children does Scottie Scheffler have as of April 2025?",
+          "answer": "four"
+        },
+        {
+          "hop": 3,
+          "subquestion": "How many children does Scottie Scheffler have as of April 2025?",
+          "answer": "four"
+        }
+      ],
+      "last_answer": "four",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_36",
+      "question": "Scientific breakthroughs are often driven by visionary leaders in the pharmaceutical industry. Where did the CEO of the company that developed the drug recognized as the breakthrough of the year in science in 2024 complete their undergraduate studies?",
+      "gold": [
+        "Georgetown University",
+        "GU"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the drug recognized as the breakthrough of the year in science in 2024?",
+          "answer": "Lenacapavir"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which company developed Lenacapavir?",
+          "answer": "Gilead Sciences"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Who is the CEO of Gilead Sciences?",
+          "answer": "John C."
+        },
+        {
+          "hop": 4,
+          "subquestion": "Where did John C. C. complete their undergraduate studies?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "John C.",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_37",
+      "question": "The electric vehicle market has grown rapidly, with competition driving innovation. Where did the chief financial officer of the company that produced the best-selling electric vehicle in 2024 recieve his/her bachelor's degree?",
+      "gold": [
+        "2003"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the best-selling electric vehicle in 2024?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_38",
+      "question": "Supercomputers play a vital role in scientific research, running complex simulations and computations. What is the operating system used by the world's fastest supercomputing system in 2024?",
+      "gold": [
+        "TOSS"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the world's fastest supercomputing system in 2024?",
+          "answer": "El Capitan"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which operating system is El Capitan?",
+          "answer": "OS X"
+        },
+        {
+          "hop": 3,
+          "subquestion": "What is the operating system used by OS X?",
+          "answer": "macOS"
+        }
+      ],
+      "last_answer": "macOS",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_39",
+      "question": "Filmmakers often have early career experiences that shape their directorial approach. What year was the company where the director of the highest-grossing movie of 2024 first started working launched?",
+      "gold": [
+        "1992"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the highest-grossing movie of 2024?",
+          "answer": "The Garfield Movie"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the director of The Garfield Movie?",
+          "answer": "Dindal"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Where did Dindal first start working?",
+          "answer": "California Institute of the Arts"
+        },
+        {
+          "hop": 4,
+          "subquestion": "What year was California Institute of the Arts launched?",
+          "answer": "1961"
+        }
+      ],
+      "last_answer": "1961",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    }
+  ]
+}

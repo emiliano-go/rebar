@@ -1,0 +1,58 @@
+{
+  "n_train": 2383,
+  "n_val": 347,
+  "val_exact_match": 0.5850144092219021,
+  "val_examples": [
+    {
+      "input": "question: Aside from the Apple Remote, what other device can control the program Apple Remote was originally designed to interact with? || resolved: none",
+      "target": "Which program was the Apple Remote originally designed to interact with?",
+      "prediction": "What other device controls the Apple Remote?"
+    },
+    {
+      "input": "question: Aside from the Apple Remote, what other device can control the program Apple Remote was originally designed to interact with? || resolved: Front Row (Apple media center software for Macintosh)",
+      "target": "Aside from the Apple Remote, what other device can control Front Row?",
+      "prediction": "Which device controls Front Row?"
+    },
+    {
+      "input": "question: Aside from the Apple Remote, what other device can control the program Apple Remote was originally designed to interact with? || resolved: Front Row (Apple media center software for Macintosh); keyboard function keys",
+      "target": "<DONE>",
+      "prediction": "DONE>"
+    },
+    {
+      "input": "question: Alfred Balk served as the secretary of the Committee on the Employment of Minority Groups in the News Media under which United States Vice President? || resolved: none",
+      "target": "Alfred Balk served as secretary of what committee concerning the employment of minority groups in the news media?",
+      "prediction": "Under which United States Vice President was Alfred Balk appointed secretary of the Committee on the Employment of Minority Groups?"
+    },
+    {
+      "input": "question: Alfred Balk served as the secretary of the Committee on the Employment of Minority Groups in the News Media under which United States Vice President? || resolved: Committee on the Employment of Minority Groups in the News Media",
+      "target": "Under which United States Vice President did Alfred Balk serve as secretary of the Committee on the Employment of Minority Groups in the News Media?",
+      "prediction": "Under which United States Vice President was Alfred Balk appointed secretary of the Committee on the Employment of Minority Groups in the News Media?"
+    },
+    {
+      "input": "question: Alfred Balk served as the secretary of the Committee on the Employment of Minority Groups in the News Media under which United States Vice President? || resolved: Committee on the Employment of Minority Groups in the News Media; Nelson Rockefeller",
+      "target": "<DONE>",
+      "prediction": "DONE>"
+    },
+    {
+      "input": "question: Who is the writer of this song that was inspired by words on a tombstone and was the first track on the box set Back to Mono? || resolved: none",
+      "target": "Which song inspired by words on a tombstone was the first track on the box set Back to Mono?",
+      "prediction": "What is the title of the song Back to Mono?"
+    },
+    {
+      "input": "question: Who is the writer of this song that was inspired by words on a tombstone and was the first track on the box set Back to Mono? || resolved: \u201cTo Know Him Is to Love Him\u201d (the song inspired by words on a tombstone and the first track on the box set Back to Mono)",
+      "target": "Who wrote the song \u201cTo Know Him Is to Love Him\u201d?",
+      "prediction": "Who wrote the song \u201cTo Know Him Is to Love Him\u201d which was inspired by words on a tombstone and the first track on the box set Back to Mono?"
+    },
+    {
+      "input": "question: Who is the writer of this song that was inspired by words on a tombstone and was the first track on the box set Back to Mono? || resolved: \u201cTo Know Him Is to Love Him\u201d (the song inspired by words on a tombstone and the first track on the box set Back to Mono); Phil Spector",
+      "target": "<DONE>",
+      "prediction": "DONE>"
+    },
+    {
+      "input": "question: Which British first-generation jet-powered medium bomber was used in the South West Pacific theatre of World War II? || resolved: none",
+      "target": "Which RAAF squadron saw action as a bomber unit in the South West Pacific theatre of World War II and later flew British jet bombers?",
+      "prediction": "What is the name of the first-generation jet-powered medium bomber used in the South West Pacific theatre of World War II?"
+    }
+  ],
+  "epochs": 4
+}

@@ -1,0 +1,99 @@
+{
+  "category": "base",
+  "start": 10,
+  "end": 11,
+  "summary": {
+    "n": 1,
+    "primary": 0.0,
+    "official": 0.0,
+    "empty": 0.0,
+    "passage_any": 0.0,
+    "passage_final": 0.0,
+    "ranked_top1_final": 0.0,
+    "ranked_top3_final": 0.0,
+    "ranked_top8_final": 0.0,
+    "candidate_final": 0.0,
+    "candidate_any": 0.0
+  },
+  "rows": [
+    {
+      "id": "web_search_10",
+      "category": "web_search_base",
+      "question": "Historical buildings offer a glimpse into a city's past, preserving its architectural and cultural legacy. In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?",
+      "gold": [
+        "27"
+      ],
+      "answer": "600 bc",
+      "empty": false,
+      "primary_valid": false,
+      "official_valid": false,
+      "reason": "",
+      "final_question": "In which year B.C., was the oldest building paris, marseille, and lyon?",
+      "final_query": "In which year B.C., was the oldest building paris, marseille, and lyon",
+      "n_hops": 3,
+      "passage_any": false,
+      "passage_final": false,
+      "ranked_top1_final": false,
+      "ranked_top3_final": false,
+      "ranked_top8_final": false,
+      "candidate_final": false,
+      "candidate_any": false,
+      "first_passage_hop": null,
+      "first_candidate_hop": null,
+      "n_events": 3,
+      "events": [
+        {
+          "role": "hop",
+          "hop": 1,
+          "subquestion": "Which country hosted the G7 summit?",
+          "query": "Which country hosted the G7 summit",
+          "expected": "place",
+          "answer": "france",
+          "score": 14.721188068389893,
+          "n_passages": 25,
+          "n_ranked": 8,
+          "n_candidates": 3,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "hop",
+          "hop": 2,
+          "subquestion": "What is the still use city largest population 2024 country of france?",
+          "query": "What is the still use city largest population 2024 country of france",
+          "expected": "name",
+          "answer": "paris, marseille, and lyon",
+          "score": 3.762342929840088,
+          "n_passages": 25,
+          "n_ranked": 8,
+          "n_candidates": 2,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "final",
+          "hop": 3,
+          "subquestion": "In which year B.C., was the oldest building paris, marseille, and lyon?",
+          "query": "In which year B.C., was the oldest building paris, marseille, and lyon",
+          "expected": "date",
+          "answer": "600 bc",
+          "score": 2.6998119354248047,
+          "n_passages": 23,
+          "n_ranked": 8,
+          "n_candidates": 10,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        }
+      ]
+    }
+  ]
+}

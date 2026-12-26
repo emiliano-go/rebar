@@ -1,0 +1,529 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 20,
+  "end": 30,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.2,
+    "correct_count": 2,
+    "primary_correct_count": 1,
+    "total_count": 10,
+    "instances_with_calls": 10,
+    "latency_s": 158.3,
+    "error_types": {
+      "agentic:answer_not_found": 8
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_20",
+      "valid": true,
+      "primary_valid": false,
+      "error_type": "",
+      "query": "University presidents often balance academic leadership with personal responsibilities, including family life. How many children does the president of the largest university in the U.S. by acreage in 2024 have?",
+      "answer": "Answer: two\nEvidence: \"In Greek , two letters were adapted from the Phoenician waw.\" [S1]\nOther candidates: one [https://en.m.wikipedia.org/wiki/U], three [https://en.wikipedia.org/wiki/Ancient_university]\nHop trail:\n  1. u.s acreage 2024 university presidents often balance academic leadership -> British English, Canadian English, Middle Ages, Vulgar Latin, Western Greek\n  2. British English Canadian English Middle Ages largest university -> Medieval, England, Europe, List, America Imperial Universities\n  3. How many children does the president of the largest university in the U.S. by acreage in 2024 have British English Canadian English Middle Ages -> -\n  3. many children president British English Canadian English -> -\nSources:\n[S1] U - Wikipedia - https://en.m.wikipedia.org/wiki/U\n[S2] Ancient university - Wikipedia - https://en.wikipedia.org/wiki/Ancient_university\n[S3] https://en.wikipedia.org/wiki/List_of_medieval_universities - https://en.wikipedia.org/wiki/List_of_medieval_universities\n[S4] https://historylearning.com/medieval-england/medieval-universities-index/medieval-universities/ - https://historylearning.com/medieval-england/medieval-universities-index/medieval-universities/\n[S5] https://995wlov.com/2024/08/20/largest-college-campuses-in-the-us-by-acreage/ - https://995wlov.com/2024/08/20/largest-college-campuses-in-the-us-by-acreage/\n[S6] https://en.wikipedia.org/wiki/List_of_children_of_presidents_of_the_United_States - https://en.wikipedia.org/wiki/List_of_children_of_presidents_of_the_United_States\n[S7] https://www.lawnstarter.com/blog/college-rankings/biggest-college-campuses-in-us/ - https://www.lawnstarter.com/blog/college-rankings/biggest-college-campuses-in-us/\n[S8] https://en.wikipedia.org/wiki/British_Canadians - https://en.wikipedia.org/wiki/British_Canadians",
+      "primary_answer": "two",
+      "sources": [
+        {
+          "index": 1,
+          "title": "U - Wikipedia",
+          "url": "https://en.m.wikipedia.org/wiki/U"
+        },
+        {
+          "index": 2,
+          "title": "Ancient university - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ancient_university"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/List_of_medieval_universities",
+          "url": "https://en.wikipedia.org/wiki/List_of_medieval_universities"
+        },
+        {
+          "index": 4,
+          "title": "https://historylearning.com/medieval-england/medieval-universities-index/medieval-universities/",
+          "url": "https://historylearning.com/medieval-england/medieval-universities-index/medieval-universities/"
+        },
+        {
+          "index": 5,
+          "title": "https://995wlov.com/2024/08/20/largest-college-campuses-in-the-us-by-acreage/",
+          "url": "https://995wlov.com/2024/08/20/largest-college-campuses-in-the-us-by-acreage/"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/List_of_children_of_presidents_of_the_United_States",
+          "url": "https://en.wikipedia.org/wiki/List_of_children_of_presidents_of_the_United_States"
+        },
+        {
+          "index": 7,
+          "title": "https://www.lawnstarter.com/blog/college-rankings/biggest-college-campuses-in-us/",
+          "url": "https://www.lawnstarter.com/blog/college-rankings/biggest-college-campuses-in-us/"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/British_Canadians",
+          "url": "https://en.wikipedia.org/wiki/British_Canadians"
+        },
+        {
+          "index": 9,
+          "title": "https://linguix.com/english/common-mistake/much_countable",
+          "url": "https://linguix.com/english/common-mistake/much_countable"
+        },
+        {
+          "index": 10,
+          "title": "https://www.contentpowered.com/tools/us-uk-canada-spelling-converter/",
+          "url": "https://www.contentpowered.com/tools/us-uk-canada-spelling-converter/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 9.61
+    },
+    {
+      "id": "web_search_21",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Corporate ownership structures play a crucial role in determining the leadership of major brands. As of April 2025, who is the CEO of the company that owns the largest equity stake in the brand producing Crystal Light lemonade powder mix?",
+      "answer": "Answer: American Airlines\nEvidence: \"You can help by adding missing information . ( May 2012 ) AMR Corporation was formed in 1982, as part of American Airlines ' non-bankruptcy reorganization into a Delaware corporation , its name derived from American Airlines's former ticker symbol on the New York Stock Exchange .\" [S1]\nOther candidates: Chairman [https://en.wikipedia.org/wiki/AMR_Corporation], Thomas W [https://en.wikipedia.org/wiki/AMR_Corporation]\nHop trail:\n  1. owns largest equity stake brand producing crystal light lemonade powder mix company corporate ownership structures play crucial role -> Parent Company, American, Kraft Heinz, Mondelez International, North America\n  2. April 2025 who is the CEO of the company that owns the largest equity stake in the brand producing Crystal Light lemonade powder mix Parent Company American Kraft Heinz -> -\n  2. ceo company Parent Company American -> -\nSources:\n[S1] AMR Corporation - Wikipedia - https://en.wikipedia.org/wiki/AMR_Corporation\n[S2] https://brandrootmap.com/brand/crystal-light - https://brandrootmap.com/brand/crystal-light\n[S3] https://en.wikipedia.org/wiki/Crystal_Light - https://en.wikipedia.org/wiki/Crystal_Light\n[S4] https://www.cbinsights.com/company/crystal-light - https://www.cbinsights.com/company/crystal-light\n[S5] https://www.linkedin.com/jobs/largest-equity-stake-owner-of-crystal-light-brand-producing-crystal-light-lemonade-powder-mix-who-owns-crystal-light-brand-equity-stake-ceo-april-2025-jobs - https://www.linkedin.com/jobs/largest-equity-stake-owner-of-crystal-light-brand-producing-crystal-light-lemonade-powder-mix-who-owns-crystal-light-brand-equity-stake-ceo-april-2025-jobs\n[S6] https://businesschief.com/leadership-and-strategy/top-10-ceos-1 - https://businesschief.com/leadership-and-strategy/top-10-ceos-1\n[S7] https://en.wikipedia.org/wiki/American_Airlines_Group - https://en.wikipedia.org/wiki/American_Airlines_Group",
+      "primary_answer": "American Airlines",
+      "sources": [
+        {
+          "index": 1,
+          "title": "AMR Corporation - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/AMR_Corporation"
+        },
+        {
+          "index": 2,
+          "title": "https://brandrootmap.com/brand/crystal-light",
+          "url": "https://brandrootmap.com/brand/crystal-light"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Crystal_Light",
+          "url": "https://en.wikipedia.org/wiki/Crystal_Light"
+        },
+        {
+          "index": 4,
+          "title": "https://www.cbinsights.com/company/crystal-light",
+          "url": "https://www.cbinsights.com/company/crystal-light"
+        },
+        {
+          "index": 5,
+          "title": "https://www.linkedin.com/jobs/largest-equity-stake-owner-of-crystal-light-brand-producing-crystal-light-lemonade-powder-mix-who-owns-crystal-light-brand-equity-stake-ceo-april-2025-jobs",
+          "url": "https://www.linkedin.com/jobs/largest-equity-stake-owner-of-crystal-light-brand-producing-crystal-light-lemonade-powder-mix-who-owns-crystal-light-brand-equity-stake-ceo-april-2025-jobs"
+        },
+        {
+          "index": 6,
+          "title": "https://businesschief.com/leadership-and-strategy/top-10-ceos-1",
+          "url": "https://businesschief.com/leadership-and-strategy/top-10-ceos-1"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/American_Airlines_Group",
+          "url": "https://en.wikipedia.org/wiki/American_Airlines_Group"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 5.74
+    },
+    {
+      "id": "web_search_22",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "National parks preserve the natural beauty and biodiversity of a country, often holding deep historical significance. In which year was the first national park established in the birth country of the driver who won the 2024 Formula 1 World Championship?",
+      "answer": "Answer: 2026\nEvidence: \"Alfa Romeo ended their partnership with Sauber and left Formula One following the conclusion of the 2023 season as Sauber prepared to become the Audi works team from 2026. The team was rebranded as Stake F1 Team Kick Sauber, competing with the constructor name Kick Sauber. AlphaTauri rebranded as RB and relocated the aerodynamics operations of the team to Milton Keynes in the United Kingdom amidst a management restructure. Franco Colapinto (top left) replaced Logan Sargeant (top right) at Williams from the Italian Grand Prix onwards.\" [S1]\nOther candidates: 2023 [https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship], 2025 [https://sports.yahoo.com/articles/4-time-f1-champion-max-053508783.html?fr=sycsrp_catchall]\nHop trail:\n  1. won 2024 formula world championship driver national parks preserve natural beauty biodiversity -> Max Verstappen, Las Vegas Grand Prix, Formula One, Formula One World Championship, Wikipedia From Wikipedia\n  2. Max Verstappen Las Vegas Grand Prix Formula One driver -> Formula One Las Vegas Grand Prix, AP Photo, Red Bull, John Locher\n  3. Max Verstappen Las Vegas Grand Prix Formula One birth country -> Formula One World Drivers' Championship, Hasselt, FIA European Formula, Verstappen\n  4. In which year was the first national park established in the birth country of the driver who won the 2024 Formula 1 World Championship Max Verstappen Las Vegas Grand Prix Formula One -> -\n  4. year first national park established Max Verstappen Las Vegas Grand Prix -> -\nSources:\n[S1] 2024 Formula One World Championship - Wikipedia - https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship\n[S2] Max Verstappen wins the Las Vegas Grand Prix for the third ... - https://sports.yahoo.com/articles/4-time-f1-champion-max-053508783.html?fr=sycsrp_catchall\n[S3] https://www.gpblog.com/en/news/max-verstappen-crowed-2024-formula-1-world-champion.html - https://www.gpblog.com/en/news/max-verstappen-crowed-2024-formula-1-world-champion.html\n[S4] https://www.planetf1.com/features/las-vegas-grand-prix-2026-driver-ratings - https://www.planetf1.com/features/las-vegas-grand-prix-2026-driver-ratings\n[S5] https://en.wikipedia.org/wiki/Max_Verstappen - https://en.wikipedia.org/wiki/Max_Verstappen\n[S6] https://www.nps.gov/articles/npshistory-origins.htm - https://www.nps.gov/articles/npshistory-origins.htm\n[S7] https://www.nps.gov/yell/learn/historyculture/yellowstoneestablishment.htm - https://www.nps.gov/yell/learn/historyculture/yellowstoneestablishment.htm\n[S8] https://en.wikipedia.org/wiki/2025_Las_Vegas_Grand_Prix - https://en.wikipedia.org/wiki/2025_Las_Vegas_Grand_Prix",
+      "primary_answer": "2026",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Formula One World Championship - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship"
+        },
+        {
+          "index": 2,
+          "title": "Max Verstappen wins the Las Vegas Grand Prix for the third ...",
+          "url": "https://sports.yahoo.com/articles/4-time-f1-champion-max-053508783.html?fr=sycsrp_catchall"
+        },
+        {
+          "index": 3,
+          "title": "https://www.gpblog.com/en/news/max-verstappen-crowed-2024-formula-1-world-champion.html",
+          "url": "https://www.gpblog.com/en/news/max-verstappen-crowed-2024-formula-1-world-champion.html"
+        },
+        {
+          "index": 4,
+          "title": "https://www.planetf1.com/features/las-vegas-grand-prix-2026-driver-ratings",
+          "url": "https://www.planetf1.com/features/las-vegas-grand-prix-2026-driver-ratings"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Max_Verstappen",
+          "url": "https://en.wikipedia.org/wiki/Max_Verstappen"
+        },
+        {
+          "index": 6,
+          "title": "https://www.nps.gov/articles/npshistory-origins.htm",
+          "url": "https://www.nps.gov/articles/npshistory-origins.htm"
+        },
+        {
+          "index": 7,
+          "title": "https://www.nps.gov/yell/learn/historyculture/yellowstoneestablishment.htm",
+          "url": "https://www.nps.gov/yell/learn/historyculture/yellowstoneestablishment.htm"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/2025_Las_Vegas_Grand_Prix",
+          "url": "https://en.wikipedia.org/wiki/2025_Las_Vegas_Grand_Prix"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Las_Vegas_Grand_Prix",
+          "url": "https://en.wikipedia.org/wiki/Las_Vegas_Grand_Prix"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.8
+    },
+    {
+      "id": "web_search_23",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Presidents' personal histories often attract public interest, including details about their families. In which country was the first wife of the 2025 president of the country that won the most medals at the 2024 Summer Olympics born?",
+      "answer": "Answer: London\nEvidence: \"London, in particular, serves as a global advertising and media hub, hosting offices for major international agencies such as Ogilvy, Saatchi & Saatchi, and WPP and countless innovative startups in the tech and media spheres.\" [S1]\nOther candidates: Please [https://www.msci.com/indexes/index-resources/market-classification], Restoration [https://en.wikipedia.org/wiki/The_Country_Wife]\nHop trail:\n  1. won medals 2024 summer olympics born country presidents personal histories often attract public -> Development, List, Marketing, Olympics Go, Summer Olympics Bid\n  2. Development List Marketing country -> Build, Career, Countries, United States\n  3. Development List Marketing 2025 president -> Sales Consultants, Chipotle Being, Leaders, Please, Chief Brand Officer\n  4. In which country was the first wife of the 2025 president of the country that won the most medals at the 2024 Summer Olympics born Development List Marketing -> -\n  4. country first wife Development List -> -\nSources:\n[S1] Top 15 Countries to Build a Career in Marketing - DigitalDefynd - https://digitaldefynd.com/IQ/countries-to-build-a-career-in-marketing/\n[S2] Market Classification - MSCI - https://www.msci.com/indexes/index-resources/market-classification\n[S3] The Country Wife - Wikipedia - https://en.wikipedia.org/wiki/The_Country_Wife\n[S4] https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table - https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table\n[S5] https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners - https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners\n[S6] https://worldpopulationreview.com/country-rankings/developed-countries - https://worldpopulationreview.com/country-rankings/developed-countries\n[S7] https://www.adweek.com/brand-marketing/innovator-50-better-industries-through-technology/ - https://www.adweek.com/brand-marketing/innovator-50-better-industries-through-technology/\n[S8] https://www.theconsultingreport.com/the-top-25-marketing-and-sales-consultants-and-leaders-of-2025/ - https://www.theconsultingreport.com/the-top-25-marketing-and-sales-consultants-and-leaders-of-2025/",
+      "primary_answer": "London",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Top 15 Countries to Build a Career in Marketing - DigitalDefynd",
+          "url": "https://digitaldefynd.com/IQ/countries-to-build-a-career-in-marketing/"
+        },
+        {
+          "index": 2,
+          "title": "Market Classification - MSCI",
+          "url": "https://www.msci.com/indexes/index-resources/market-classification"
+        },
+        {
+          "index": 3,
+          "title": "The Country Wife - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/The_Country_Wife"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table",
+          "url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners",
+          "url": "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners"
+        },
+        {
+          "index": 6,
+          "title": "https://worldpopulationreview.com/country-rankings/developed-countries",
+          "url": "https://worldpopulationreview.com/country-rankings/developed-countries"
+        },
+        {
+          "index": 7,
+          "title": "https://www.adweek.com/brand-marketing/innovator-50-better-industries-through-technology/",
+          "url": "https://www.adweek.com/brand-marketing/innovator-50-better-industries-through-technology/"
+        },
+        {
+          "index": 8,
+          "title": "https://www.theconsultingreport.com/the-top-25-marketing-and-sales-consultants-and-leaders-of-2025/",
+          "url": "https://www.theconsultingreport.com/the-top-25-marketing-and-sales-consultants-and-leaders-of-2025/"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Country",
+          "url": "https://en.wikipedia.org/wiki/Country"
+        },
+        {
+          "index": 10,
+          "title": "https://www.worldatlas.com/articles/what-is-a-country.html",
+          "url": "https://www.worldatlas.com/articles/what-is-a-country.html"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 35.61
+    },
+    {
+      "id": "web_search_24",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Leading a sports league in home runs is a prestigious achievement for any baseball player. In what year was the MLB player born who led the league in home runs during the 2024 season?",
+      "answer": "Answer: 2026\nEvidence: \"MLB Player Stat Leaders, 2026 Regular Season - ESPN MLB Stat Leaders 2026 Team Statistics Arizona Diamondbacks Athletics Atlanta Braves Baltimore Orioles Boston Red Sox Chicago Cubs Chicago White Sox Cincinnati Reds Cleveland Guardians Colorado Rockies Detroit Tigers Houston Astros Kansas City Royals Los Angeles Angels Los Angeles Dodgers Miami Marlins Milwaukee Brewers Minnesota Twins New York Mets New York Yankees Philadelphia Phillies Pittsburgh Pirates San Diego Padres San Francisco Giants Seattle Mariners St.\" [S1]\nOther candidates: 2025 [https://www.espn.com/mlb/stats/_/season/2025/seasontype/2]\nHop trail:\n  1. led league home runs during 2024 season born leading sports prestigious -> ESPN MLB Stat Leaders, MLB Player Stat Leaders, Regular Season, GAMBLING PROBLEM, Boot Hill Casino\n  2. In what year was the MLB player born who led the league in home runs during the 2024 season ESPN MLB Stat Leaders MLB Player Stat Leaders Regular Season -> -\n  2. year mlb player born ESPN MLB Stat Leaders MLB Player Stat Leaders -> -\nSources:\n[S1] MLB Player Stat Leaders, 2026 Regular Season - ESPN - https://www.espn.com/mlb/stats\n[S2] MLB Player Stat Leaders, 2025 Regular Season - ESPN - https://www.espn.com/mlb/stats/_/season/2025/seasontype/2\n[S3] MLB Player Stat Leaders, 2024 Regular Season - ESPN - https://www.espn.com/mlb/stats/_/season/2024/seasontype/2\n[S4] https://insider.espn.com/mlb/history - https://insider.espn.com/mlb/history",
+      "primary_answer": "2026",
+      "sources": [
+        {
+          "index": 1,
+          "title": "MLB Player Stat Leaders, 2026 Regular Season - ESPN",
+          "url": "https://www.espn.com/mlb/stats"
+        },
+        {
+          "index": 2,
+          "title": "MLB Player Stat Leaders, 2025 Regular Season - ESPN",
+          "url": "https://www.espn.com/mlb/stats/_/season/2025/seasontype/2"
+        },
+        {
+          "index": 3,
+          "title": "MLB Player Stat Leaders, 2024 Regular Season - ESPN",
+          "url": "https://www.espn.com/mlb/stats/_/season/2024/seasontype/2"
+        },
+        {
+          "index": 4,
+          "title": "https://insider.espn.com/mlb/history",
+          "url": "https://insider.espn.com/mlb/history"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 7.84
+    },
+    {
+      "id": "web_search_25",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Winning Album of the Year at the Grammy Awards is a major milestone for any artist. What was the release date (in MM/DD/YYYY) of the album that won Album of the Year at the 67th annual Grammy Awards ceremony?",
+      "answer": "Answer: 29\nEvidence: \"It was released on March 29, 2024, by Parkwood Entertainment and Columbia Records .\" [S1]\nOther candidates: 2024 [https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards], March 29 [https://en.wikipedia.org/wiki/Cowboy_Carter]\nHop trail:\n  1. won album year 67th annual grammy awards ceremony winning major -> Cowboy Carter, Kendrick Lamar, Music's Biggest Night, Beyonc, Black\n  2. Cowboy Carter Kendrick Lamar Music's Biggest Night album -> Cowboy Carter Tour, Southern United States, Billie Eilish\n  3. What was the release date of the album that won Album of the Year at the 67th annual Grammy Awards ceremony Cowboy Carter Kendrick Lamar Music's Biggest Night in MM/DD/YYYY -> -\n  3. release date Cowboy Carter Kendrick Lamar -> -\nSources:\n[S1] Cowboy Carter - https://en.wikipedia.org/wiki/Cowboy_Carter\n[S2] 67th Annual Grammy Awards - https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards\n[S3] https://www.grammy.com/awards/67th-annual-grammy-awards-2024/ - https://www.grammy.com/awards/67th-annual-grammy-awards-2024/\n[S4] https://www.grammy.com/news/2025-grammys-nominations-full-winners-nominees-list/ - https://www.grammy.com/news/2025-grammys-nominations-full-winners-nominees-list/\n[S5] https://www.grammy.com/albums/cowboy-carter/ - https://www.grammy.com/albums/cowboy-carter/\n[S6] https://www.the-independent.com/arts-entertainment/music/news/grammys-beyonce-kendrick-lamar-highlights-2025-b2691404.html - https://www.the-independent.com/arts-entertainment/music/news/grammys-beyonce-kendrick-lamar-highlights-2025-b2691404.html\n[S7] https://www.nbcnews.com/pop-culture/music/beyonce-wins-album-year-grammy-cowboy-carter-rcna190356 - https://www.nbcnews.com/pop-culture/music/beyonce-wins-album-year-grammy-cowboy-carter-rcna190356\n[S8] https://www.prnewswire.com/news-releases/beyonce-releases-cowboy-carter-302103403.html - https://www.prnewswire.com/news-releases/beyonce-releases-cowboy-carter-302103403.html",
+      "primary_answer": "29",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Cowboy Carter",
+          "url": "https://en.wikipedia.org/wiki/Cowboy_Carter"
+        },
+        {
+          "index": 2,
+          "title": "67th Annual Grammy Awards",
+          "url": "https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards"
+        },
+        {
+          "index": 3,
+          "title": "https://www.grammy.com/awards/67th-annual-grammy-awards-2024/",
+          "url": "https://www.grammy.com/awards/67th-annual-grammy-awards-2024/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.grammy.com/news/2025-grammys-nominations-full-winners-nominees-list/",
+          "url": "https://www.grammy.com/news/2025-grammys-nominations-full-winners-nominees-list/"
+        },
+        {
+          "index": 5,
+          "title": "https://www.grammy.com/albums/cowboy-carter/",
+          "url": "https://www.grammy.com/albums/cowboy-carter/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.the-independent.com/arts-entertainment/music/news/grammys-beyonce-kendrick-lamar-highlights-2025-b2691404.html",
+          "url": "https://www.the-independent.com/arts-entertainment/music/news/grammys-beyonce-kendrick-lamar-highlights-2025-b2691404.html"
+        },
+        {
+          "index": 7,
+          "title": "https://www.nbcnews.com/pop-culture/music/beyonce-wins-album-year-grammy-cowboy-carter-rcna190356",
+          "url": "https://www.nbcnews.com/pop-culture/music/beyonce-wins-album-year-grammy-cowboy-carter-rcna190356"
+        },
+        {
+          "index": 8,
+          "title": "https://www.prnewswire.com/news-releases/beyonce-releases-cowboy-carter-302103403.html",
+          "url": "https://www.prnewswire.com/news-releases/beyonce-releases-cowboy-carter-302103403.html"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 10.38
+    },
+    {
+      "id": "web_search_26",
+      "valid": true,
+      "primary_valid": true,
+      "error_type": "",
+      "query": "Billie Eilish continues to be a dominant force in the music industry, releasing albums that captivate global audiences. Who is the producer for the second single of Billie Eilish's latest studio album that was released in 2024?",
+      "answer": "Answer: Finneas O'Connell\nEvidence: \"She co-wrote it with her brother and frequent collaborator, Finneas O'Connell , who also serves as its producer.\" [S1]\nOther candidates: Hit Me Hard [https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft], Rolling Stone [https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft]\nHop trail:\n  1. released 2024 album billie eilish continues dominant force music -> Hit Me Hard, Ma Vie, L'Amour, Soft, Birds\n  2. Hit Me Hard Ma Vie L'Amour second single billie eilish's latest studio album -> Happier Than Ever, Dark Blue, Hit Me Hard And Soft, Orange Splatter, Rough Trade\n  3. Who is the producer for the second single of Billie Eilish's latest studio album that was released in 2024 Hit Me Hard Ma Vie L'Amour -> -\n  3. producer Hit Me Hard Ma Vie -> -\nSources:\n[S1] Hit Me Hard and Soft - Wikipedia - https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft\n[S2] https://genius.com/albums/Billie-eilish/Hit-me-hard-and-soft - https://genius.com/albums/Billie-eilish/Hit-me-hard-and-soft\n[S3] https://en.wikipedia.org/wiki/Billie_Eilish_discography - https://en.wikipedia.org/wiki/Billie_Eilish_discography\n[S4] https://www.roughtrade.com/en-us/product/billie-eilish/hit-me-hard-and-soft-2 - https://www.roughtrade.com/en-us/product/billie-eilish/hit-me-hard-and-soft-2",
+      "primary_answer": "Finneas O'Connell",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Hit Me Hard and Soft - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft"
+        },
+        {
+          "index": 2,
+          "title": "https://genius.com/albums/Billie-eilish/Hit-me-hard-and-soft",
+          "url": "https://genius.com/albums/Billie-eilish/Hit-me-hard-and-soft"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Billie_Eilish_discography",
+          "url": "https://en.wikipedia.org/wiki/Billie_Eilish_discography"
+        },
+        {
+          "index": 4,
+          "title": "https://www.roughtrade.com/en-us/product/billie-eilish/hit-me-hard-and-soft-2",
+          "url": "https://www.roughtrade.com/en-us/product/billie-eilish/hit-me-hard-and-soft-2"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 20.57
+    },
+    {
+      "id": "web_search_27",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "AI benchmarks provide insights into the most advanced models shaping the future of artificial intelligence. What is the release date (in YYYY-MM-DD) of the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025?",
+      "answer": "Answer: 2026\nEvidence: \"I anticipate these will push AI reasoning further in 2026.\" [S1]\nOther candidates: 10 [https://arxiv.org/html/2601.10904v1], 12 November 2026 [https://nhimg.org/llm-release-tracker]\nHop trail:\n  1. achieved highest performance arc-agi benchmark january 2025 model ai benchmarks insights advanced models shaping -> Google DeepMind, Anthropic, OpenAI, Reasoning Corpus, Abstraction\n  2. Google DeepMind Anthropic OpenAI ai model -> Google, Google Search, Discontinued Google, Google Quantum AI, Play Music\n  3. What is the release date of the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025 Google DeepMind Anthropic OpenAI in YYYY-MM-DD -> -\n  3. release date Google DeepMind Anthropic -> -\nSources:\n[S1] ARC Prize 2025 Results & Analysis - https://arcprize.org/blog/arc-prize-2025-results-analysis\n[S2] ARC Prize 2025: Technical Report - arXiv.org - https://arxiv.org/html/2601.10904v1\n[S3] LLM Release Tracker: New AI Models by Date (2026) - nhimg.org - https://nhimg.org/llm-release-tracker\n[S4] https://about.google/company-info/ - https://about.google/company-info/\n[S5] https://en.m.wikipedia.org/wiki/Google - https://en.m.wikipedia.org/wiki/Google\n[S6] https://www.google.com/ - https://www.google.com/\n[S7] https://arcprize.org/leaderboard - https://arcprize.org/leaderboard",
+      "primary_answer": "2026",
+      "sources": [
+        {
+          "index": 1,
+          "title": "ARC Prize 2025 Results & Analysis",
+          "url": "https://arcprize.org/blog/arc-prize-2025-results-analysis"
+        },
+        {
+          "index": 2,
+          "title": "ARC Prize 2025: Technical Report - arXiv.org",
+          "url": "https://arxiv.org/html/2601.10904v1"
+        },
+        {
+          "index": 3,
+          "title": "LLM Release Tracker: New AI Models by Date (2026) - nhimg.org",
+          "url": "https://nhimg.org/llm-release-tracker"
+        },
+        {
+          "index": 4,
+          "title": "https://about.google/company-info/",
+          "url": "https://about.google/company-info/"
+        },
+        {
+          "index": 5,
+          "title": "https://en.m.wikipedia.org/wiki/Google",
+          "url": "https://en.m.wikipedia.org/wiki/Google"
+        },
+        {
+          "index": 6,
+          "title": "https://www.google.com/",
+          "url": "https://www.google.com/"
+        },
+        {
+          "index": 7,
+          "title": "https://arcprize.org/leaderboard",
+          "url": "https://arcprize.org/leaderboard"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.32
+    },
+    {
+      "id": "web_search_28",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Some of the world's most influential leaders have reshaped their nations through visionary infrastructure projects. Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024?",
+      "answer": "Answer: Hart\nEvidence: \"Hart {{cite web |title=Publisher: Hart Pub.\" [S1]\nOther candidates: Charles Ward [https://en.wikipedia.org/wiki/The_100:_A_Ranking_of_the_Most_Influential_Persons_in_History], Steven Skiena [https://en.wikipedia.org/wiki/The_100:_A_Ranking_of_the_Most_Influential_Persons_in_History]\nHop trail:\n  1. launched second-highest number satellites 2024 country world's influential leaders reshaped nations through -> Cicis, ASAP, DoorDash, Grubhub, Uber Eats\n  2. Cicis ASAP DoorDash country -> Country Roads Magazine, Waitr, Everywhere, Cicis Pizza, Canada\n  3. Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024 Cicis ASAP DoorDash -> -\n  3. wrote 2024 influential people article profiling Cicis ASAP -> -\nSources:\n[S1] The 100: A Ranking of the Most Influential Persons in History - https://en.wikipedia.org/wiki/The_100:_A_Ranking_of_the_Most_Influential_Persons_in_History\n[S2] https://www.cicis.com/locations/tx-el-paso-8855-viscount-blvd - https://www.cicis.com/locations/tx-el-paso-8855-viscount-blvd\n[S3] https://www.peterpiperpizza.com/lunch-buffet/ - https://www.peterpiperpizza.com/lunch-buffet/\n[S4] https://en.wikipedia.org/wiki/ASAP_(food_delivery) - https://en.wikipedia.org/wiki/ASAP_(food_delivery)\n[S5] https://www.cicis.com/ - https://www.cicis.com/\n[S6] https://mentionagent.ai/free-tools/author-finder/ - https://mentionagent.ai/free-tools/author-finder/",
+      "primary_answer": "Hart",
+      "sources": [
+        {
+          "index": 1,
+          "title": "The 100: A Ranking of the Most Influential Persons in History",
+          "url": "https://en.wikipedia.org/wiki/The_100:_A_Ranking_of_the_Most_Influential_Persons_in_History"
+        },
+        {
+          "index": 2,
+          "title": "https://www.cicis.com/locations/tx-el-paso-8855-viscount-blvd",
+          "url": "https://www.cicis.com/locations/tx-el-paso-8855-viscount-blvd"
+        },
+        {
+          "index": 3,
+          "title": "https://www.peterpiperpizza.com/lunch-buffet/",
+          "url": "https://www.peterpiperpizza.com/lunch-buffet/"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/ASAP_(food_delivery)",
+          "url": "https://en.wikipedia.org/wiki/ASAP_(food_delivery)"
+        },
+        {
+          "index": 5,
+          "title": "https://www.cicis.com/",
+          "url": "https://www.cicis.com/"
+        },
+        {
+          "index": 6,
+          "title": "https://mentionagent.ai/free-tools/author-finder/",
+          "url": "https://mentionagent.ai/free-tools/author-finder/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 7.69
+    },
+    {
+      "id": "web_search_29",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Mayors play a critical role in shaping city policies and governance. Who is the party leader of the political party that the current mayor (as of April 2025) belongs to in the capital city of the country that hosted the 2024 Summer Olympics?",
+      "answer": "Answer: Progressive Alliance\nEvidence: \"As social democrat mayors continue to dominate Europe's capital cities, they represent a similar showing for the Progressive Alliance, which has since eclipsed the Socialist International for member parties shown here.\" [S1]\nOther candidates: Americas Conference [https://progressive-alliance.info/], Arab World Conference [https://progressive-alliance.info/]\nHop trail:\n  1. hosted 2024 summer olympics country mayors play critical role shaping city -> -\n  2. current mayor belongs capital city country party -> Progressive Alliance, Socialist International, Europe, Chinese Communist Party, Global Greens\n  3. Progressive Alliance Socialist International Europe political party -> Wikipedia From Wikipedia, Americas Conference, Amman International Solidarity Delegation, Arab World Conference\n  4. Who is the party leader of the political party that the current mayor belongs to in the capital city of the country that hosted the 2024 Summer Olympics Progressive Alliance Socialist International Europe as of April 2025 -> -\n  4. party leader Progressive Alliance Socialist International -> -\nSources:\n[S1] City Mayors: Global mayors, their parties and politcs - http://www.citymayors.com/politics/political-parties-mayors.html\n[S2] Progressive Alliance – A Progressive Network for the 21st Century - https://progressive-alliance.info/\n[S3] https://en.wikipedia.org/wiki/List_of_mayors_of_the_50_largest_cities_in_the_United_States - https://en.wikipedia.org/wiki/List_of_mayors_of_the_50_largest_cities_in_the_United_States\n[S4] https://en.wikipedia.org/wiki/Sadiq_Khan - https://en.wikipedia.org/wiki/Sadiq_Khan\n[S5] https://en.wikipedia.org/wiki/Progressive_Alliance - https://en.wikipedia.org/wiki/Progressive_Alliance\n[S6] https://en.wikipedia.org/wiki/Progressive_Alliance_of_Socialists_and_Democrats - https://en.wikipedia.org/wiki/Progressive_Alliance_of_Socialists_and_Democrats\n[S7] https://en.wikipedia.org/wiki/Balen_Shah - https://en.wikipedia.org/wiki/Balen_Shah\n[S8] https://en.wikipedia.org/wiki/Zohran_Mamdani - https://en.wikipedia.org/wiki/Zohran_Mamdani",
+      "primary_answer": "Progressive Alliance",
+      "sources": [
+        {
+          "index": 1,
+          "title": "City Mayors: Global mayors, their parties and politcs",
+          "url": "http://www.citymayors.com/politics/political-parties-mayors.html"
+        },
+        {
+          "index": 2,
+          "title": "Progressive Alliance – A Progressive Network for the 21st Century",
+          "url": "https://progressive-alliance.info/"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/List_of_mayors_of_the_50_largest_cities_in_the_United_States",
+          "url": "https://en.wikipedia.org/wiki/List_of_mayors_of_the_50_largest_cities_in_the_United_States"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Sadiq_Khan",
+          "url": "https://en.wikipedia.org/wiki/Sadiq_Khan"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Progressive_Alliance",
+          "url": "https://en.wikipedia.org/wiki/Progressive_Alliance"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Progressive_Alliance_of_Socialists_and_Democrats",
+          "url": "https://en.wikipedia.org/wiki/Progressive_Alliance_of_Socialists_and_Democrats"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Balen_Shah",
+          "url": "https://en.wikipedia.org/wiki/Balen_Shah"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Zohran_Mamdani",
+          "url": "https://en.wikipedia.org/wiki/Zohran_Mamdani"
+        },
+        {
+          "index": 9,
+          "title": "https://www.abc.net.au/news/2025-11-06/zohran-mamdani-political-landscape/105980512",
+          "url": "https://www.abc.net.au/news/2025-11-06/zohran-mamdani-political-landscape/105980512"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 34.71
+    }
+  ]
+}

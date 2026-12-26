@@ -1,0 +1,594 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 70,
+  "end": 80,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.0,
+    "correct_count": 0,
+    "primary_correct_count": 0,
+    "total_count": 10,
+    "instances_with_calls": 10,
+    "latency_s": 203.9,
+    "error_types": {
+      "agentic:answer_not_found": 10
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_70",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Footballers who win multiple league titles often become legends in their respective countries. What is the birth city of the current head coach of the current team (as of April 2025) of the Italian player who holds the record for the most football Ligue 1 titles won by a player?",
+      "answer": "Answer: Manchester City\nEvidence: \"Predominantly a left midfielder , he began his career with Manchester City , but joined Manchester United on his 14th birthday in 1987.\" [S1]\nOther candidates: Manchester United [https://www.si.com/soccer/players-most-league-titles-europe-top-five-leagues], Premier League [https://www.si.com/soccer/players-most-league-titles-europe-top-five-leagues]\nHop trail:\n  1. holds record football ligue titles won player footballers win multiple league often -> Serie A, Premier League, Welshman Ryan Giggs, La Liga, Paris Saint-Germain\n  2. Serie A Premier League Welshman Ryan Giggs italian player -> Ryan Giggs, Robbie Fowler, PFA Young Player, Manchester United\n  3. Serie A Premier League Welshman Ryan Giggs current team -> FA Cup Team, PFA Team, Premier League Team, Salford, Giggs\n  4. What is the birth city of the current head coach of the current team of the Italian player who holds the record for the most football Ligue 1 titles won by a player Serie A Premier League Welshman Ryan Giggs as of April 2025 -> -\n  4. birth city Serie A Premier League -> -\nSources:\n[S1] Ryan Giggs - Wikipedia - https://en.wikipedia.org/wiki/Ryan_Giggs\n[S2] The Players with the Most League Titles in Europe’s Top Five ... - https://www.si.com/soccer/players-most-league-titles-europe-top-five-leagues\n[S3] https://www.givemesport.com/players-most-titles-won-europe-top-five-leagues-football-soccer/ - https://www.givemesport.com/players-most-titles-won-europe-top-five-leagues-football-soccer/\n[S4] https://www.thecanary.co/global/world-news/2026/04/21/top-football-players/ - https://www.thecanary.co/global/world-news/2026/04/21/top-football-players/\n[S5] https://www.statmuse.com/fc/ask?q=welsh+players+with+the+most+premier+league+appearances+of+all-time - https://www.statmuse.com/fc/ask?q=welsh+players+with+the+most+premier+league+appearances+of+all-time\n[S6] https://www.thecanary.co/sports/2026/09/24/players-top-appearances-football/ - https://www.thecanary.co/sports/2026/09/24/players-top-appearances-football/\n[S7] https://www.premierleague.com/en/players/3/ryan-giggs/stats - https://www.premierleague.com/en/players/3/ryan-giggs/stats\n[S8] https://en.wikipedia.org/wiki/Carlo_Ancelotti - https://en.wikipedia.org/wiki/Carlo_Ancelotti",
+      "primary_answer": "Manchester City",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Ryan Giggs - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ryan_Giggs"
+        },
+        {
+          "index": 2,
+          "title": "The Players with the Most League Titles in Europe’s Top Five ...",
+          "url": "https://www.si.com/soccer/players-most-league-titles-europe-top-five-leagues"
+        },
+        {
+          "index": 3,
+          "title": "https://www.givemesport.com/players-most-titles-won-europe-top-five-leagues-football-soccer/",
+          "url": "https://www.givemesport.com/players-most-titles-won-europe-top-five-leagues-football-soccer/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.thecanary.co/global/world-news/2026/04/21/top-football-players/",
+          "url": "https://www.thecanary.co/global/world-news/2026/04/21/top-football-players/"
+        },
+        {
+          "index": 5,
+          "title": "https://www.statmuse.com/fc/ask?q=welsh+players+with+the+most+premier+league+appearances+of+all-time",
+          "url": "https://www.statmuse.com/fc/ask?q=welsh+players+with+the+most+premier+league+appearances+of+all-time"
+        },
+        {
+          "index": 6,
+          "title": "https://www.thecanary.co/sports/2026/09/24/players-top-appearances-football/",
+          "url": "https://www.thecanary.co/sports/2026/09/24/players-top-appearances-football/"
+        },
+        {
+          "index": 7,
+          "title": "https://www.premierleague.com/en/players/3/ryan-giggs/stats",
+          "url": "https://www.premierleague.com/en/players/3/ryan-giggs/stats"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Carlo_Ancelotti",
+          "url": "https://en.wikipedia.org/wiki/Carlo_Ancelotti"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Roberto_De_Zerbi",
+          "url": "https://en.wikipedia.org/wiki/Roberto_De_Zerbi"
+        },
+        {
+          "index": 10,
+          "title": "https://tottenhaminsight.com/2026/12/07/who-is-roberto-de-zerbi-tottenham-manager/",
+          "url": "https://tottenhaminsight.com/2026/12/07/who-is-roberto-de-zerbi-tottenham-manager/"
+        },
+        {
+          "index": 11,
+          "title": "https://en.wikipedia.org/wiki/Mario_Balotelli",
+          "url": "https://en.wikipedia.org/wiki/Mario_Balotelli"
+        },
+        {
+          "index": 12,
+          "title": "https://en.wikipedia.org/wiki/Micah_Richards",
+          "url": "https://en.wikipedia.org/wiki/Micah_Richards"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 27.11
+    },
+    {
+      "id": "web_search_71",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cities hosting record-breaking events often gain global recognition. Could you please tell me the area of the city (in kilometer square) where the largest whistling archery gathering recognized by the Guinness World Records in 2024 was held?",
+      "answer": "Answer: China\nEvidence: \"Linzhi, nestled in the scenic Xizang Autonomous Region of China, recently hosted a world record-breaking event that turned heads - the largest whistling archery championship.\" [S1]\nOther candidates: Xizang Autonomous Region [https://www.guinnessworldrecords.com/news/commercial/2024/11/worlds-largest-whistling-archery-championship-pays-homage-to-1500-year-tradition], Linzhi [https://www.guinnessworldrecords.com/news/commercial/2024/11/worlds-largest-whistling-archery-championship-pays-homage-to-1500-year-tradition]\nHop trail:\n  1. city cities hosting record-breaking events often gain -> Avengers, Labour's Britain England, National Post Loading, Ask Rebecca, Khan RICHARD LITTLEJOHN\n  2. Avengers Labour's Britain England National Post Loading tell area -> Wikipedia From Wikipedia, ITV, John Steed, British, JSTOR\n  3. Could you please tell me the area of the city where the largest whistling archery gathering recognized by the Guinness World Records in 2024 was held Avengers Labour's Britain England National Post Loading in kilometer square -> -\n  3. largest whistling archery gathering recognized guinness Avengers Labour's Britain England -> -\nSources:\n[S1] World's largest whistling archery championship pays homage to ... - https://www.guinnessworldrecords.com/news/commercial/2024/11/worlds-largest-whistling-archery-championship-pays-homage-to-1500-year-tradition\n[S2] https://nationalpost.com/category/modern-life/ - https://nationalpost.com/category/modern-life/\n[S3] https://www.dailymail.com/opinion/uk/index.html - https://www.dailymail.com/opinion/uk/index.html\n[S4] https://en.wikipedia.org/wiki/List_of_The_Avengers_(TV_series)_episodes - https://en.wikipedia.org/wiki/List_of_The_Avengers_(TV_series)_episodes\n[S5] https://en.wikipedia.org/wiki/The_Avengers_(TV_series) - https://en.wikipedia.org/wiki/The_Avengers_(TV_series)\n[S6] https://www.guinnessworldrecords.com/world-records/772392-largest-whistling-archery-xiang-jian-championship - https://www.guinnessworldrecords.com/world-records/772392-largest-whistling-archery-xiang-jian-championship",
+      "primary_answer": "China",
+      "sources": [
+        {
+          "index": 1,
+          "title": "World's largest whistling archery championship pays homage to ...",
+          "url": "https://www.guinnessworldrecords.com/news/commercial/2024/11/worlds-largest-whistling-archery-championship-pays-homage-to-1500-year-tradition"
+        },
+        {
+          "index": 2,
+          "title": "https://nationalpost.com/category/modern-life/",
+          "url": "https://nationalpost.com/category/modern-life/"
+        },
+        {
+          "index": 3,
+          "title": "https://www.dailymail.com/opinion/uk/index.html",
+          "url": "https://www.dailymail.com/opinion/uk/index.html"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/List_of_The_Avengers_(TV_series)_episodes",
+          "url": "https://en.wikipedia.org/wiki/List_of_The_Avengers_(TV_series)_episodes"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/The_Avengers_(TV_series)",
+          "url": "https://en.wikipedia.org/wiki/The_Avengers_(TV_series)"
+        },
+        {
+          "index": 6,
+          "title": "https://www.guinnessworldrecords.com/world-records/772392-largest-whistling-archery-xiang-jian-championship",
+          "url": "https://www.guinnessworldrecords.com/world-records/772392-largest-whistling-archery-xiang-jian-championship"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.91
+    },
+    {
+      "id": "web_search_72",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Governors play a key role in shaping policies and governance within their states. I would like to know the birth city of the current governor (as of April 2025) of the hometown of the player who won the most male Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024.",
+      "answer": "Answer: Golden Slam\nEvidence: \"Wheelchair tennis career He has won ten major singles titles, eight of them as a teenager, as well as a gold medal at the 2024 Paris Paralympics , completing the career Golden Slam .\" [S1]\nOther candidates: Paris Paralympics [https://en.wikipedia.org/wiki/Tokito_Oda], Hewett [https://www.guinnessworldrecords.com/world-records/612951-most-grand-slam-tennis-wheelchair-titles-won]\nHop trail:\n  1. player governors play key role shaping policies -> Governors Have, Practical Federalism Grants, Prizes What Powers, President At, New Hampshire\n  2. Governors Have Practical Federalism Grants Prizes What Powers hometown -> Bridge Legal Federalism, State Governments, United States, Reserved Powers And Public Policy Beyond, American\n  3. Governors Have Practical Federalism Grants Prizes What Powers current governor -> Americans, Americans’\n  4. I would like to know the birth city of the current governor of the hometown of the player who won the most male Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024. Governors Have Practical Federalism Grants Prizes What Powers as of April 2025 -> -\n  4. won male grand slam wheelchair singles Governors Have Practical Federalism Grants -> -\nSources:\n[S1] Tokito Oda - Wikipedia - https://en.wikipedia.org/wiki/Tokito_Oda\n[S2] Most Grand Slam wheelchair tennis titles won | Guinness World ... - https://www.guinnessworldrecords.com/world-records/612951-most-grand-slam-tennis-wheelchair-titles-won\n[S3] https://spn.org/what-powers-do-governors-have-the-real-power-shaping-americans-lives-isnt-in-washington-its-in-the-states/ - https://spn.org/what-powers-do-governors-have-the-real-power-shaping-americans-lives-isnt-in-washington-its-in-the-states/\n[S4] https://bridgelegal.org/what-powers-does-federalism-grant-state-governments/ - https://bridgelegal.org/what-powers-does-federalism-grant-state-governments/\n[S5] https://www.nga.org/advocacy-communications/principles-for-state-federal-relations/ - https://www.nga.org/advocacy-communications/principles-for-state-federal-relations/\n[S6] https://www.nga.org/governors/powers-and-authority/ - https://www.nga.org/governors/powers-and-authority/\n[S7] https://en.wikipedia.org/wiki/Glenn_Youngkin - https://en.wikipedia.org/wiki/Glenn_Youngkin\n[S8] https://en.wikipedia.org/wiki/List_of_current_United_States_governors - https://en.wikipedia.org/wiki/List_of_current_United_States_governors",
+      "primary_answer": "Golden Slam",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Tokito Oda - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tokito_Oda"
+        },
+        {
+          "index": 2,
+          "title": "Most Grand Slam wheelchair tennis titles won | Guinness World ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/612951-most-grand-slam-tennis-wheelchair-titles-won"
+        },
+        {
+          "index": 3,
+          "title": "https://spn.org/what-powers-do-governors-have-the-real-power-shaping-americans-lives-isnt-in-washington-its-in-the-states/",
+          "url": "https://spn.org/what-powers-do-governors-have-the-real-power-shaping-americans-lives-isnt-in-washington-its-in-the-states/"
+        },
+        {
+          "index": 4,
+          "title": "https://bridgelegal.org/what-powers-does-federalism-grant-state-governments/",
+          "url": "https://bridgelegal.org/what-powers-does-federalism-grant-state-governments/"
+        },
+        {
+          "index": 5,
+          "title": "https://www.nga.org/advocacy-communications/principles-for-state-federal-relations/",
+          "url": "https://www.nga.org/advocacy-communications/principles-for-state-federal-relations/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.nga.org/governors/powers-and-authority/",
+          "url": "https://www.nga.org/governors/powers-and-authority/"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Glenn_Youngkin",
+          "url": "https://en.wikipedia.org/wiki/Glenn_Youngkin"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/List_of_current_United_States_governors",
+          "url": "https://en.wikipedia.org/wiki/List_of_current_United_States_governors"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/List_of_men%27s_wheelchair_tennis_champions",
+          "url": "https://en.wikipedia.org/wiki/List_of_men%27s_wheelchair_tennis_champions"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 25.43
+    },
+    {
+      "id": "web_search_73",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Rankings in professional tennis can be unpredictable, with players achieving major breakthroughs. Where was the lowest-ranked tennis player to win an ATP Tour title born, according to the Guinness World Records in 2024?",
+      "answer": "Answer: Hangzhou\nEvidence: \"Marin Cilic becomes lowest-ranked player in ATP history to win tournament title, in Hangzhou | Tennis.com WATCH: 373rd-ranked Marin Cilic wins first title since 2021 at Hangzhou Open 1:39 You might say the odds were stacked against Marin Cilic at the Hangzhou Open.\" [S1]\nOther candidates: Hangzhou Open [https://www.tennis.com/news/articles/marin-cilic-lowest-ranked-champion-atp-history-hangzhou-open-china], China [https://www.tennis.com/news/articles/marin-cilic-lowest-ranked-champion-atp-history-hangzhou-open-china]\nHop trail:\n  1. Where was the lowest-ranked tennis player to win an ATP Tour title born, according to the Guinness World Records in 2024 -> -\n  1. lowest-ranked tennis player win atp tour -> -\nSources:\n[S1] Marin Cilic becomes lowest-ranked player in ATP history to ... - https://www.tennis.com/news/articles/marin-cilic-lowest-ranked-champion-atp-history-hangzhou-open-china\n[S2] https://tennistonic.com/tennis-news/778355/marin-cilic-wins-title-in-hangzhou-with-a-record-of-being-lowest-ranked-player-in-open-era/ - https://tennistonic.com/tennis-news/778355/marin-cilic-wins-title-in-hangzhou-with-a-record-of-being-lowest-ranked-player-in-open-era/\n[S3] https://sports.yahoo.com/tennis/articles/lowest-ranked-player-win-atp-010000278.html?fr=sycsrp_catchall - https://sports.yahoo.com/tennis/articles/lowest-ranked-player-win-atp-010000278.html?fr=sycsrp_catchall",
+      "primary_answer": "Hangzhou",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Marin Cilic becomes lowest-ranked player in ATP history to ...",
+          "url": "https://www.tennis.com/news/articles/marin-cilic-lowest-ranked-champion-atp-history-hangzhou-open-china"
+        },
+        {
+          "index": 2,
+          "title": "https://tennistonic.com/tennis-news/778355/marin-cilic-wins-title-in-hangzhou-with-a-record-of-being-lowest-ranked-player-in-open-era/",
+          "url": "https://tennistonic.com/tennis-news/778355/marin-cilic-wins-title-in-hangzhou-with-a-record-of-being-lowest-ranked-player-in-open-era/"
+        },
+        {
+          "index": 3,
+          "title": "https://sports.yahoo.com/tennis/articles/lowest-ranked-player-win-atp-010000278.html?fr=sycsrp_catchall",
+          "url": "https://sports.yahoo.com/tennis/articles/lowest-ranked-player-win-atp-010000278.html?fr=sycsrp_catchall"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.6
+    },
+    {
+      "id": "web_search_74",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Fan enthusiasm for iconic artists and bands is sometimes reflected in world records. How many votes did the representative who previously worked in a hedge fund receive in the 2024 general election in the country where the Guinness World Record for identifying the most ABBA song titles in one minute was set? Format your answer as a number.",
+      "answer": "Answer: 7,000\nEvidence: \"Democrats made a net gain of 1 seat from the Republicans, which represents the smallest net change in US history in the House of Representatives. The majority was decided by just over 7,000 votes across three congressional districts ( Iowa's 1st , Colorado's 8th , and Pennsylvania's 7th ) out of nearly 148 million cast in these elections; this was a roughly 2-point bias in favor of Democrats, resulting from Democratic outperformance in swing districts.\" [S1]\nOther candidates: 10 [https://www.guinnessworldrecords.com/gwrday%C2%A0%C2%A0], three [https://en.wikipedia.org/wiki/2024_United_States_House_of_Representatives_elections]\nHop trail:\n  1. guinness world record identifying abba song titles one minute set country fan enthusiasm iconic artists bands sometimes -> Guinness World Records, GWR Day, Luke, DJs, Nine\n  2. Guinness World Records GWR Day Luke previously worked hedge fund receive 2024 general election country representative -> Guinness World Records Kids Break, Guinness World Records Think, OFFICIALLY AMAZING, Maintaining, We’re\n  3. How many votes did the representative who previously worked in a hedge fund receive in the 2024 general election in the country where the Guinness World Record for identifying the most ABBA song titles in one minute was set Guinness World Records GWR Day Luke -> -\n  3. many votes representative Guinness World Records GWR Day -> -\nSources:\n[S1] 2024 United States House of Representatives elections - https://en.wikipedia.org/wiki/2024_United_States_House_of_Representatives_elections\n[S2] GWR day | Guinness World Records - https://www.guinnessworldrecords.com/gwrday%C2%A0%C2%A0\n[S3] https://www.guinnessworldrecords.com/world-records/411032-most-abba-songs-played-and-recognised-in-one-minute - https://www.guinnessworldrecords.com/world-records/411032-most-abba-songs-played-and-recognised-in-one-minute\n[S4] https://www.guinnessworldrecords.com/world-records/448184-most-abba-songs-recognised-by-their-lyrics-in-one-minute - https://www.guinnessworldrecords.com/world-records/448184-most-abba-songs-recognised-by-their-lyrics-in-one-minute\n[S5] https://www.guinnessworldrecords.de/world-records/464124-most-abba-song-titles-identified-from-the-track-in-one-minute - https://www.guinnessworldrecords.de/world-records/464124-most-abba-song-titles-identified-from-the-track-in-one-minute\n[S6] https://www.guinnessworldrecords.com/ - https://www.guinnessworldrecords.com/\n[S7] https://www.guinnessworldrecords.com/search - https://www.guinnessworldrecords.com/search\n[S8] https://clerk.house.gov/Members/ViewElectionInformation - https://clerk.house.gov/Members/ViewElectionInformation",
+      "primary_answer": "7,000",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 United States House of Representatives elections",
+          "url": "https://en.wikipedia.org/wiki/2024_United_States_House_of_Representatives_elections"
+        },
+        {
+          "index": 2,
+          "title": "GWR day | Guinness World Records",
+          "url": "https://www.guinnessworldrecords.com/gwrday%C2%A0%C2%A0"
+        },
+        {
+          "index": 3,
+          "title": "https://www.guinnessworldrecords.com/world-records/411032-most-abba-songs-played-and-recognised-in-one-minute",
+          "url": "https://www.guinnessworldrecords.com/world-records/411032-most-abba-songs-played-and-recognised-in-one-minute"
+        },
+        {
+          "index": 4,
+          "title": "https://www.guinnessworldrecords.com/world-records/448184-most-abba-songs-recognised-by-their-lyrics-in-one-minute",
+          "url": "https://www.guinnessworldrecords.com/world-records/448184-most-abba-songs-recognised-by-their-lyrics-in-one-minute"
+        },
+        {
+          "index": 5,
+          "title": "https://www.guinnessworldrecords.de/world-records/464124-most-abba-song-titles-identified-from-the-track-in-one-minute",
+          "url": "https://www.guinnessworldrecords.de/world-records/464124-most-abba-song-titles-identified-from-the-track-in-one-minute"
+        },
+        {
+          "index": 6,
+          "title": "https://www.guinnessworldrecords.com/",
+          "url": "https://www.guinnessworldrecords.com/"
+        },
+        {
+          "index": 7,
+          "title": "https://www.guinnessworldrecords.com/search",
+          "url": "https://www.guinnessworldrecords.com/search"
+        },
+        {
+          "index": 8,
+          "title": "https://clerk.house.gov/Members/ViewElectionInformation",
+          "url": "https://clerk.house.gov/Members/ViewElectionInformation"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Guinness_World_Records",
+          "url": "https://en.wikipedia.org/wiki/Guinness_World_Records"
+        },
+        {
+          "index": 10,
+          "title": "https://www.guinnessworldrecords.com/news/2026/11/all-the-action-from-gwr-day-2026-epic-car-stunts-bicycle-backflips-and-more",
+          "url": "https://www.guinnessworldrecords.com/news/2026/11/all-the-action-from-gwr-day-2026-epic-car-stunts-bicycle-backflips-and-more"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.24
+    },
+    {
+      "id": "web_search_75",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Female wheelchair tennis players have achieved remarkable feats in the sport. Who is the current spouse of the mayor (as of April 2025) of the city where the record for the most consecutive female wheelchair singles titles was set, as recognized by Guinness World Records in 2024?",
+      "answer": "Answer: Australian Open\nEvidence: \"Her remarkable winning streak began at the 2021 Australian Open and featured back-to-back calendar-year Grand Slams in 2021–23.\" [S1]\nOther candidates: French Open [https://en.wikipedia.org/wiki/Grand_Slam_(tennis)], Grand Slam [https://www.guinnessworldrecords.com/world-records/755535-most-consecutive-wheelchair-singles-titles-female]\nHop trail:\n  1. record consecutive female wheelchair singles titles set recognized guinness world records 2024 city tennis players achieved remarkable -> Paris, Grand Slam, Career Grand Slam, First, Nationality\n  2. Paris Grand Slam Career Grand Slam city -> Winning, Majors, Completing\n  3. Paris Grand Slam Career Grand Slam mayor -> John Kieran, Career Golden Slam, World Hard Court Championships\n  4. Who is the current spouse of the mayor of the city where the record for the most consecutive female wheelchair singles titles was set, as recognized by Guinness World Records in 2024 Paris Grand Slam Career Grand Slam as of April 2025 -> -\n  4. current spouse Paris Grand Slam -> -\nSources:\n[S1] Most consecutive tennis Grand Slam wheelchair singles titles ... - https://www.guinnessworldrecords.com/world-records/755535-most-consecutive-wheelchair-singles-titles-female\n[S2] Grand Slam (tennis) - Wikipedia - https://en.wikipedia.org/wiki/Grand_Slam_(tennis)\n[S3] https://www.guinnessworldrecords.com/news/icons/diede-de-groot-grand-slam-tennis-champion - https://www.guinnessworldrecords.com/news/icons/diede-de-groot-grand-slam-tennis-champion\n[S4] https://www.goatoftennis.net/career-grand-slam-tennis/ - https://www.goatoftennis.net/career-grand-slam-tennis/\n[S5] https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%27s_singles_champions - https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%27s_singles_champions\n[S6] https://www.linkedin.com/jobs/who-is-the-current-spouse-of-the-mayor-of-the-city-where-the-record-for-the-most-consecutive-female-wheelchair-singles-titles-was-set-as-recognized-by-guinness-world-records-in-2024-jobs - https://www.linkedin.com/jobs/who-is-the-current-spouse-of-the-mayor-of-the-city-where-the-record-for-the-most-consecutive-female-wheelchair-singles-titles-was-set-as-recognized-by-guinness-world-records-in-2024-jobs\n[S7] https://en.wikipedia.org/wiki/Ga%C3%ABl_Monfils - https://en.wikipedia.org/wiki/Ga%C3%ABl_Monfils\n[S8] https://en.wikipedia.org/wiki/Steffi_Graf - https://en.wikipedia.org/wiki/Steffi_Graf",
+      "primary_answer": "Australian Open",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Most consecutive tennis Grand Slam wheelchair singles titles ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/755535-most-consecutive-wheelchair-singles-titles-female"
+        },
+        {
+          "index": 2,
+          "title": "Grand Slam (tennis) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Grand_Slam_(tennis)"
+        },
+        {
+          "index": 3,
+          "title": "https://www.guinnessworldrecords.com/news/icons/diede-de-groot-grand-slam-tennis-champion",
+          "url": "https://www.guinnessworldrecords.com/news/icons/diede-de-groot-grand-slam-tennis-champion"
+        },
+        {
+          "index": 4,
+          "title": "https://www.goatoftennis.net/career-grand-slam-tennis/",
+          "url": "https://www.goatoftennis.net/career-grand-slam-tennis/"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%27s_singles_champions",
+          "url": "https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%27s_singles_champions"
+        },
+        {
+          "index": 6,
+          "title": "https://www.linkedin.com/jobs/who-is-the-current-spouse-of-the-mayor-of-the-city-where-the-record-for-the-most-consecutive-female-wheelchair-singles-titles-was-set-as-recognized-by-guinness-world-records-in-2024-jobs",
+          "url": "https://www.linkedin.com/jobs/who-is-the-current-spouse-of-the-mayor-of-the-city-where-the-record-for-the-most-consecutive-female-wheelchair-singles-titles-was-set-as-recognized-by-guinness-world-records-in-2024-jobs"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Ga%C3%ABl_Monfils",
+          "url": "https://en.wikipedia.org/wiki/Ga%C3%ABl_Monfils"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Steffi_Graf",
+          "url": "https://en.wikipedia.org/wiki/Steffi_Graf"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.04
+    },
+    {
+      "id": "web_search_76",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Athletes' home cities often take pride in their achievements and support their careers. Who is the current chairman (as of April 2025) of the football team based in the birth city of the winner of the Paris 2024 women's marathon?",
+      "answer": "Answer: France\nEvidence: \"Mélody Julien of host France broke away from the lead pack, establishing a 15-meter lead near the Palace of Versailles .\" [S1]\nOther candidates: Summer Olympics [https://en.wikipedia.org/wiki/Athletics_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_marathon], Paris Saint-Germain [https://en.wikipedia.org/wiki/Nasser_Al-Khelaifi]\nHop trail:\n  1. paris 2024 women's marathon athletes home cities often take pride -> Eiffel Tower, Les Invalides, Tony Estanguet, Louvre, Ville\n  2. Eiffel Tower Les Invalides Tony Estanguet winner -> Medal Winners, Olympic Games, World Championships, President Tony Estanguet\n  3. Eiffel Tower Les Invalides Tony Estanguet birth city -> Louis XIV, Les Invalides Visit, Mars, Saint-Louis-des-Invalides\n  4. Who is the current chairman of the football team based in the birth city of the winner of the Paris 2024 women's marathon Eiffel Tower Les Invalides Tony Estanguet as of April 2025 -> -\n  4. current chairman Eiffel Tower Les Invalides -> -\nSources:\n[S1] Athletics at the 2024 Summer Olympics – Women's marathon - https://en.wikipedia.org/wiki/Athletics_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_marathon\n[S2] Nasser Al-Khelaifi - Wikipedia - https://en.wikipedia.org/wiki/Nasser_Al-Khelaifi\n[S3] https://en.wikipedia.org/wiki/Tony_Estanguet - https://en.wikipedia.org/wiki/Tony_Estanguet\n[S4] https://isoh.org/olympic-medals-to-be-set-with-metal-from-the-eiffel-tower/ - https://isoh.org/olympic-medals-to-be-set-with-metal-from-the-eiffel-tower/\n[S5] https://collections.museedusport.fr/fr/personalities/estanguet-tony - https://collections.museedusport.fr/fr/personalities/estanguet-tony\n[S6] https://en.wikipedia.org/wiki/Les_Invalides - https://en.wikipedia.org/wiki/Les_Invalides\n[S7] https://fr.wikipedia.org/wiki/Tony_Estanguet - https://fr.wikipedia.org/wiki/Tony_Estanguet\n[S8] https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table - https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table",
+      "primary_answer": "France",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Athletics at the 2024 Summer Olympics – Women's marathon",
+          "url": "https://en.wikipedia.org/wiki/Athletics_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_marathon"
+        },
+        {
+          "index": 2,
+          "title": "Nasser Al-Khelaifi - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Nasser_Al-Khelaifi"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Tony_Estanguet",
+          "url": "https://en.wikipedia.org/wiki/Tony_Estanguet"
+        },
+        {
+          "index": 4,
+          "title": "https://isoh.org/olympic-medals-to-be-set-with-metal-from-the-eiffel-tower/",
+          "url": "https://isoh.org/olympic-medals-to-be-set-with-metal-from-the-eiffel-tower/"
+        },
+        {
+          "index": 5,
+          "title": "https://collections.museedusport.fr/fr/personalities/estanguet-tony",
+          "url": "https://collections.museedusport.fr/fr/personalities/estanguet-tony"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Les_Invalides",
+          "url": "https://en.wikipedia.org/wiki/Les_Invalides"
+        },
+        {
+          "index": 7,
+          "title": "https://fr.wikipedia.org/wiki/Tony_Estanguet",
+          "url": "https://fr.wikipedia.org/wiki/Tony_Estanguet"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table",
+          "url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners",
+          "url": "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 48.34
+    },
+    {
+      "id": "web_search_77",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Media networks and political figures sometimes find themselves involved in legal disputes. Who is the current president (as of April 2025) of the TV News Network that was sued in 2024 by the current president of the country that recorded five Olympic women's soccer gold medals according to the Guinness World Records in 2024?",
+      "answer": "Answer: Paris FC\nEvidence: \"Antoine Arnault nommé président du Paris FC - Paris FC 9 novembre 2026 Antoine Arnault nommé président du Paris FC Le Paris FC ouvre un nouveau chapitre de son histoire.\" [S1]\nOther candidates: United States [https://www.linkedin.com/jobs/current-president-of-tv-news-network-sued-2024-guinness-world-records-olympic-women%27s-soccer-gold-medal-country-jobs], Jean-Marc Gallot [https://parisfc.fr/club/antoine-arnault-nomme-president-du-paris-fc/]\nHop trail:\n  1. recorded five olympic women's soccer gold medals guinness world records 2024 country media networks political figures sometimes find -> Parc, Paris, Olympic Women’s Soccer, Brazil, Princes\n  2. Parc Paris Olympic Women’s Soccer sued 2024 current president country network -> Current President Of Tv News Network Sued, United States, LinkedIn Where, France, Summer Olympics\n  3. Parc Paris Olympic Women’s Soccer tv news network -> South American, Summer Olympics, Switzerland, Uruguay, Olympic Games Athens\n  4. Who is the current president of the TV News Network that was sued in 2024 by the current president of the country that recorded five Olympic women's soccer gold medals according to the Guinness World Records in 2024 Parc Paris Olympic Women’s Soccer as of April 2025 -> -\n  4. current president Parc Paris -> -\nSources:\n[S1] Antoine Arnault nommé président du Paris FC - https://parisfc.fr/club/antoine-arnault-nomme-president-du-paris-fc/\n[S2] Current President Of Tv News Network Sued 2024 ... - LinkedIn - https://www.linkedin.com/jobs/current-president-of-tv-news-network-sued-2024-guinness-world-records-olympic-women%27s-soccer-gold-medal-country-jobs\n[S3] https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament - https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament\n[S4] https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football - https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football\n[S5] https://www.ussoccer.com/stories/2024/10/uswnt-golden-once-again - https://www.ussoccer.com/stories/2024/10/uswnt-golden-once-again\n[S6] https://en.wikipedia.org/wiki/Concerns_and_controversies_at_the_2024_Summer_Olympics - https://en.wikipedia.org/wiki/Concerns_and_controversies_at_the_2024_Summer_Olympics\n[S7] https://en.wikipedia.org/wiki/Football_at_the_Summer_Olympics - https://en.wikipedia.org/wiki/Football_at_the_Summer_Olympics\n[S8] https://en.wikipedia.org/wiki/Bongbong_Marcos - https://en.wikipedia.org/wiki/Bongbong_Marcos",
+      "primary_answer": "Paris FC",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Antoine Arnault nommé président du Paris FC",
+          "url": "https://parisfc.fr/club/antoine-arnault-nomme-president-du-paris-fc/"
+        },
+        {
+          "index": 2,
+          "title": "Current President Of Tv News Network Sued 2024 ... - LinkedIn",
+          "url": "https://www.linkedin.com/jobs/current-president-of-tv-news-network-sued-2024-guinness-world-records-olympic-women%27s-soccer-gold-medal-country-jobs"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament",
+          "url": "https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament"
+        },
+        {
+          "index": 4,
+          "title": "https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football",
+          "url": "https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football"
+        },
+        {
+          "index": 5,
+          "title": "https://www.ussoccer.com/stories/2024/10/uswnt-golden-once-again",
+          "url": "https://www.ussoccer.com/stories/2024/10/uswnt-golden-once-again"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Concerns_and_controversies_at_the_2024_Summer_Olympics",
+          "url": "https://en.wikipedia.org/wiki/Concerns_and_controversies_at_the_2024_Summer_Olympics"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Football_at_the_Summer_Olympics",
+          "url": "https://en.wikipedia.org/wiki/Football_at_the_Summer_Olympics"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Bongbong_Marcos",
+          "url": "https://en.wikipedia.org/wiki/Bongbong_Marcos"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/List_of_presidents_of_the_United_States",
+          "url": "https://en.wikipedia.org/wiki/List_of_presidents_of_the_United_States"
+        },
+        {
+          "index": 10,
+          "title": "https://parisfc.fr/en/club-en/antoine-arnault-nomme-president-du-paris-fc/",
+          "url": "https://parisfc.fr/en/club-en/antoine-arnault-nomme-president-du-paris-fc/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 29.03
+    },
+    {
+      "id": "web_search_78",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Governors oversee state policies and major developments, shaping regional governance. Could you please tell me the current governor (as of April 2025) of the hometown of the female player who won the most racquetball world championships, according to the 2024 Guinness World Records?",
+      "answer": "Answer: Men's Singles\nEvidence: \"Retrieved 3 September 2024 . ↑ \"XXII World Racquetball Championships - Men's Singles\" .\" [S1]\nOther candidates: XXII World Racquetball Championships [https://en.wikipedia.org/wiki/2024_Racquetball_World_Championships_%E2%80%93_Men%27s_Singles], Retrieved [https://en.wikipedia.org/wiki/2024_Racquetball_World_Championships_%E2%80%93_Men%27s_Singles]\nHop trail:\n  1. female player governors oversee state policies major developments -> New Jersey, New Hampshire, New Mexico, Women’s History Month, Bethany Hall-Long\n  2. New Jersey New Hampshire New Mexico hometown -> U.S, American Civil War, American Revolution, American Revolutionary War\n  3. New Jersey New Hampshire New Mexico tell current governor -> Native American, Kevin Stitt, Christmas Eve Storm Governor Mikie Sherrill, Emergency Ahead\n  4. Could you please tell me the current governor of the hometown of the female player who won the most racquetball world championships, according to the 2024 Guinness World Records New Jersey New Hampshire New Mexico as of April 2025 -> -\n  4. won racquetball world championships 2024 guinness New Jersey New Hampshire -> -\nSources:\n[S1] 2024 Racquetball World Championships – Men's Singles - https://en.wikipedia.org/wiki/2024_Racquetball_World_Championships_%E2%80%93_Men%27s_Singles\n[S2] https://en.wikipedia.org/wiki/List_of_female_governors_in_the_United_States - https://en.wikipedia.org/wiki/List_of_female_governors_in_the_United_States\n[S3] https://iwpr.org/articles/women-governors-advancing-policies-for-and-by-women/ - https://iwpr.org/articles/women-governors-advancing-policies-for-and-by-women/\n[S4] https://en.wikipedia.org/wiki/New_Jersey - https://en.wikipedia.org/wiki/New_Jersey\n[S5] https://en.wikipedia.org/wiki/Gary_Johnson - https://en.wikipedia.org/wiki/Gary_Johnson\n[S6] https://en.wikipedia.org/wiki/List_of_current_United_States_governors - https://en.wikipedia.org/wiki/List_of_current_United_States_governors\n[S7] https://www.nj.gov/governor/ - https://www.nj.gov/governor/\n[S8] https://en.wikipedia.org/wiki/Kathy_Hochul - https://en.wikipedia.org/wiki/Kathy_Hochul",
+      "primary_answer": "Men's Singles",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Racquetball World Championships – Men's Singles",
+          "url": "https://en.wikipedia.org/wiki/2024_Racquetball_World_Championships_%E2%80%93_Men%27s_Singles"
+        },
+        {
+          "index": 2,
+          "title": "https://en.wikipedia.org/wiki/List_of_female_governors_in_the_United_States",
+          "url": "https://en.wikipedia.org/wiki/List_of_female_governors_in_the_United_States"
+        },
+        {
+          "index": 3,
+          "title": "https://iwpr.org/articles/women-governors-advancing-policies-for-and-by-women/",
+          "url": "https://iwpr.org/articles/women-governors-advancing-policies-for-and-by-women/"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/New_Jersey",
+          "url": "https://en.wikipedia.org/wiki/New_Jersey"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Gary_Johnson",
+          "url": "https://en.wikipedia.org/wiki/Gary_Johnson"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/List_of_current_United_States_governors",
+          "url": "https://en.wikipedia.org/wiki/List_of_current_United_States_governors"
+        },
+        {
+          "index": 7,
+          "title": "https://www.nj.gov/governor/",
+          "url": "https://www.nj.gov/governor/"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Kathy_Hochul",
+          "url": "https://en.wikipedia.org/wiki/Kathy_Hochul"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Mikie_Sherrill",
+          "url": "https://en.wikipedia.org/wiki/Mikie_Sherrill"
+        },
+        {
+          "index": 10,
+          "title": "https://en.wikipedia.org/wiki/2024_Racquetball_World_Championships",
+          "url": "https://en.wikipedia.org/wiki/2024_Racquetball_World_Championships"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.03
+    },
+    {
+      "id": "web_search_79",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Football players' scoring records highlight their dominance in league competitions. How many league goals did the Brazilian player score in the 2023-2024 season, who holds the record for the most football Ligue 1 titles won by a player?",
+      "answer": "Answer: 138\nEvidence: \"Brazilian Players With Most League Goals All Time | StatMuse p]:my-[1em] [&>ul]:my-[1em] [&>p>a]:underline [&>p>a]:text-team-secondary dark:[&>p>a]:text-team-secondary-dark\"> Anderson da Silva has scored the most career goals by a Brazilian in Ligue 1, with 138 goals.\" [S1]\nOther candidates: 11 [https://www.guinnessworldrecords.com/news/2026/11/paris-saint-germain-stars-receive-a-dazzling-dozen-football-records], 15 [https://en.wikipedia.org/wiki/List_of_Ligue_1_records_and_statistics]\nHop trail:\n  1. holds record football ligue titles won player season players scoring records highlight dominance -> French, Club, Marquinhos, Paris, France\n  2. French Club Marquinhos 2023-2024 season -> Thiago Silva, Coppa Italia, Roma, Carol Cabrino\n  3. How many league goals did the Brazilian player score in the 2023-2024 season, who holds the record for the most football Ligue 1 titles won by a player French Club Marquinhos -> -\n  3. many league goals brazilian player score French Club -> -\nSources:\n[S1] Brazilian Players With Most League Goals All Time | StatMuse - https://www.statmuse.com/fc/ask/brazilian-players-with-most-league-goals-all-time?l=ligue1\n[S2] Paris Saint-Germain stars receive a dazzling dozen football ... - https://www.guinnessworldrecords.com/news/2026/11/paris-saint-germain-stars-receive-a-dazzling-dozen-football-records\n[S3] List of Ligue 1 records and statistics - Wikipedia - https://en.wikipedia.org/wiki/List_of_Ligue_1_records_and_statistics\n[S4] https://en.wikipedia.org/wiki/List_of_Paris_Saint-Germain_FC_records_and_statistics - https://en.wikipedia.org/wiki/List_of_Paris_Saint-Germain_FC_records_and_statistics\n[S5] https://grokipedia.com/page/List_of_Ligue_1_records_and_statistics - https://grokipedia.com/page/List_of_Ligue_1_records_and_statistics\n[S6] https://en.wikipedia.org/wiki/Marquinhos - https://en.wikipedia.org/wiki/Marquinhos\n[S7] https://en.wikipedia.org/wiki/List_of_world_association_football_records - https://en.wikipedia.org/wiki/List_of_world_association_football_records\n[S8] https://www.espn.com/soccer/stats/_/league/BRA.1/view/scoring/season/2023/futebol-brasileiro - https://www.espn.com/soccer/stats/_/league/BRA.1/view/scoring/season/2023/futebol-brasileiro",
+      "primary_answer": "138",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Brazilian Players With Most League Goals All Time | StatMuse",
+          "url": "https://www.statmuse.com/fc/ask/brazilian-players-with-most-league-goals-all-time?l=ligue1"
+        },
+        {
+          "index": 2,
+          "title": "Paris Saint-Germain stars receive a dazzling dozen football ...",
+          "url": "https://www.guinnessworldrecords.com/news/2026/11/paris-saint-germain-stars-receive-a-dazzling-dozen-football-records"
+        },
+        {
+          "index": 3,
+          "title": "List of Ligue 1 records and statistics - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Ligue_1_records_and_statistics"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/List_of_Paris_Saint-Germain_FC_records_and_statistics",
+          "url": "https://en.wikipedia.org/wiki/List_of_Paris_Saint-Germain_FC_records_and_statistics"
+        },
+        {
+          "index": 5,
+          "title": "https://grokipedia.com/page/List_of_Ligue_1_records_and_statistics",
+          "url": "https://grokipedia.com/page/List_of_Ligue_1_records_and_statistics"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Marquinhos",
+          "url": "https://en.wikipedia.org/wiki/Marquinhos"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/List_of_world_association_football_records",
+          "url": "https://en.wikipedia.org/wiki/List_of_world_association_football_records"
+        },
+        {
+          "index": 8,
+          "title": "https://www.espn.com/soccer/stats/_/league/BRA.1/view/scoring/season/2023/futebol-brasileiro",
+          "url": "https://www.espn.com/soccer/stats/_/league/BRA.1/view/scoring/season/2023/futebol-brasileiro"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Football_records_and_statistics_in_Brazil",
+          "url": "https://en.wikipedia.org/wiki/Football_records_and_statistics_in_Brazil"
+        },
+        {
+          "index": 10,
+          "title": "https://en.wikipedia.org/wiki/Ronaldo_(Brazilian_footballer)",
+          "url": "https://en.wikipedia.org/wiki/Ronaldo_(Brazilian_footballer)"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.18
+    }
+  ]
+}

@@ -1,0 +1,1057 @@
+{
+  "n": 60,
+  "primary": 6.666666666666667,
+  "official": 8.333333333333334,
+  "projection_agreement": 100.0,
+  "mean_words": 104.11666666666666,
+  "mean_chars": 866.9333333333333,
+  "mean_faithfulness": 45.002583048032946,
+  "citation_rate": 96.66666666666667,
+  "empty_value": 3.3333333333333335,
+  "rows": [
+    {
+      "id": "40",
+      "question": "Cities around the world achieve remarkable distinctions, including setting unique records. Which university did the mayor attend in the city where the record for the most words on a postage stamp was set in 2024?",
+      "gold": [
+        "KU Leuven",
+        "Katholieke Universiteit Leuven"
+      ],
+      "answer": "Bowdoin College",
+      "value": "Bowdoin College [S3]. The source confirms this: \"'He's magnetic': Bowdoin College alum Zohran Mamdani... - WGME In 2014, Mamdani graduated from Bowdoin College\" [S3].\n\nSources:\n- [S3] 'He's magnetic': Bowdoin College alum Zohran Mamdani ... - WGME \u2014 https://wgme.com/news/local/hes-magnetic-bowdoin-college-alum-zohran-mamdani-elected-as-mayor-of-new-york-maine-brunswick\n- [S4] Bowdoin Alum Zohran Mamdani \u201914 Is the Next Mayor of New York ... \u2014 https://www.bowdoin.edu/news/2025/11/mamdani-nyc-mayor.html\n- [S1] Most words on a postage stamp - Guinness World Records \u2014 https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp\n- [S2] bpost breaks a world record on the 150th anniversary of the ... \u2014 https://press.bnode.com/bpost-breaks-a-world-record-on-the-150th-anniversary-of-the-universal-postal-union-upu\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Bowdoin College",
+      "projection_agree": true,
+      "value_words": 104,
+      "value_chars": 943,
+      "faithfulness": 0.425,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "41",
+      "question": "Marathon winners often bring international recognition to their home countries, including their political leaders. In what year was the prime minister of the country of the winner of the world's largest marathon (male) in 2024 born?",
+      "gold": [
+        "1957"
+      ],
+      "answer": "2008",
+      "value": "Based on the evidence, 2008 [S4]. According to the source, \"Prime Minister of Kenya - Wikipedia Raila Odinga reached an agreement to form a coalition government on 28 February 2008 Kibaki was to remain the head of state, while Odinga would have a new role of prime minister\" [S4].\n\nSources:\n- [S4] Prime Minister of Kenya - Wikipedia \u2014 https://en.wikipedia.org/wiki/Prime_Minister_of_Kenya\n- [S1] The 2024 TCS New York City Marathon Is the World\u2019s Largest ... \u2014 https://www.runblogrun.com/2024/11/the-2024-tcs-new-york-city-marathon-is-the-worlds-largest-marathon-ever-with-55000-finishers-the-race-by-the-stats.html\n- [S2] Sheila Chepkirui - Wikipedia \u2014 https://en.wikipedia.org/wiki/Sheila_Chepkirui\n- [S3] Abdi Nageeye and Sheila Chepkirui win NYC Marathon \u2014 https://ny1.com/nyc/all-boroughs/news/2024/11/03/daniel-romanchuk-wins-men-s-wheelchair-marathon-race\n- [S5] Jomo Kenyatta - Wikipedia \u2014 https://en.wikipedia.org/wiki/Jomo_Kenyatta\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2008",
+      "projection_agree": true,
+      "value_words": 122,
+      "value_chars": 1050,
+      "faithfulness": 0.3722627737226277,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "42",
+      "question": "Basketball leagues play a crucial role in shaping the careers of top-performing athletes worldwide. In the country with the highest GDP in 2024, what player (as of December 2024) had the highest points per game on the champion team of the main basketball league governing most levels of competition?",
+      "gold": [
+        "Jayson Tatum",
+        "Jayson Christopher Tatum"
+      ],
+      "answer": "bijan robinson",
+      "value": "bijan robinson [S3]. The source confirms this: \"Who 10 Players Averaged the Most Fantasy Points Per Game in... Atlanta Falcons RB Bijan Robinson : 20.1 PPG Bijan was a workhorse in 2024, with the workload picking up as the season went on\" [S3].\n\nSources:\n- [S3] Which 10 Players Averaged the Most Fantasy Points Per Game in ... \u2014 https://www.foxsports.com/stories/nfl/which-10-players-averaged-most-fantasy-points-per-game-2024\n- [S1] National Basketball Association - Wikipedia \u2014 https://en.wikipedia.org/wiki/National_Basketball_Association\n- [S2] Country - Wikipedia \u2014 https://en.wikipedia.org/wiki/Country\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "bijan robinson",
+      "projection_agree": true,
+      "value_words": 94,
+      "value_chars": 717,
+      "faithfulness": 0.5617977528089888,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "43",
+      "question": "The Academy Awards recognize the best films each year, with Best Picture being the most prestigious category. What is the release date of the movie that won Best Picture at the 2025 Academy Awards? Format your answer as YYYY-MM-DD",
+      "gold": [
+        "2024-10-18"
+      ],
+      "answer": "2024-10-18",
+      "value": "2024-10-18 [S2]. The source confirms this: \"Anora - Wikipedia Anora received numerous accolades and was named one of the top ten films of 2024 by the National Board of Review and the American Film Institute \" [S2].\n\nSources:\n- [S2] Anora - Wikipedia \u2014 https://en.wikipedia.org/wiki/Anora\n- [S1] 2025 Academy Awards: The Full List of Winners - Rotten Tomatoes \u2014 https://editorial.rottentomatoes.com/article/2025-oscars-full-list-of-winners/\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2024-10-18",
+      "projection_agree": true,
+      "value_words": 78,
+      "value_chars": 547,
+      "faithfulness": 0.43661971830985913,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "44",
+      "question": "Great countries are often led by great leaders. As of April 2025, who is the current spouse of the mayor of the capital city of the country where the main subject of Kendrick Lamar's diss track 'Not Like Us' is from?",
+      "gold": [
+        "Ginny Sutcliffe"
+      ],
+      "answer": "Retrieved December",
+      "value": "Retrieved December [S4]. The source confirms this: \"John Giles (American politician) - Wikipedia Retrieved December 18, 2017.  'Part-time faculty | ASU | Sandra Day O'Connor College of Law'. law.asu.edu.  'Mayor John Giles'. City of Mesa, Arizona.  'Mayor John Giles'. City of Mesa, Arizona.\n\nSources:\n- [S4] John Giles (American politician) - Wikipedia \u2014 https://en.wikipedia.org/wiki/John_Giles_(American_politician)\n- [S1] Not Like Us - Wikipedia \u2014 https://en.wikipedia.org/wiki/Not_Like_Us\n- [S2] Lincoln, Nebraska - Wikipedia \u2014 https://en.wikipedia.org/wiki/Lincoln,_Nebraska\n- [S3] Washington, D.C. - Wikipedia \u2014 https://en.wikipedia.org/wiki/Washington,_D.C.\n- [S5] Zohran Mamdani - Wikipedia \u2014 https://en.wikipedia.org/wiki/Zohran_Mamdani\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Retrieved December",
+      "projection_agree": true,
+      "value_words": 105,
+      "value_chars": 852,
+      "faithfulness": 0.42574257425742573,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "45",
+      "question": "Political leadership in culturally unique regions is essential in preserving local traditions and languages. Who is the president (as of April 2025) of the region where Yakut (Sakha) language is primarily spoken?",
+      "gold": [
+        "Aisen Nikolayev",
+        "Aysen Nikolayev",
+        "Aysen Sergeyevich Nikolayev"
+      ],
+      "answer": "vyacheslav shtyrov",
+      "value": "vyacheslav shtyrov [S3]. The source confirms this: \"Head of the Sakha Republic - Wikipedia Retrieved 18 November 2025.  'Dmitry Medvedev signed an executive order On Early Termination of the Mandate of President of the Republic of Sakha (Yakutia) Vyacheslav Shtyrov'. kremlin.ru.\n\nSources:\n- [S3] Head of the Sakha Republic - Wikipedia \u2014 https://en.wikipedia.org/wiki/Head_of_the_Sakha_Republic\n- [S1] Yakut language - Wikipedia \u2014 https://en.wikipedia.org/wiki/Yakut_language\n- [S2] Yakut: Language Portal: Center for Language Technology ... \u2014 https://celt.indiana.edu/portal/Yakut/index.html\n- [S4] Sakha Republic \u2014 https://en.wikipedia.org/wiki/Sakha_Republic\n- [S5] Aysen Nikolayev \u2014 Grokipedia \u2014 https://grokipedia.com/page/Aysen_Nikolayev\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "vyacheslav shtyrov",
+      "projection_agree": true,
+      "value_words": 105,
+      "value_chars": 851,
+      "faithfulness": 0.5247524752475248,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": true
+    },
+    {
+      "id": "46",
+      "question": "Forbes' annual list of the most powerful women highlights individuals who influence global politics and business. What is the political party of Forbes' most powerful woman of 2024?",
+      "gold": [
+        "Christian Democratic Union",
+        "CDU"
+      ],
+      "answer": "claudia sheinbaum",
+      "value": "claudia sheinbaum [S1]. The source confirms this: \"Claudia Sheinbaum: The Most Powerful Woman in the World? With such political dominance in the world\u2019s 12th-largest economy, Claudia Sheinbaum is likely the most powerful woman political leader in the world\" [S1].\n\nSources:\n- [S1] Claudia Sheinbaum: The Most Powerful Woman in the World? \u2014 https://www.csis.org/analysis/claudia-sheinbaum-most-powerful-woman-world\n- [S2] Forbes list of the World's 100 Most Powerful Women - Wikipedia \u2014 https://en.wikipedia.org/wiki/Forbes_list_of_the_World%27s_100_Most_Powerful_Women\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "claudia sheinbaum",
+      "projection_agree": true,
+      "value_words": 86,
+      "value_chars": 674,
+      "faithfulness": 0.7252747252747253,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "47",
+      "question": "Acclaimed chefs often come from prestigious culinary backgrounds that shape their careers. At which restaurant did the head chefs of the restaurant named the world's best by CNN in 2024 meet?",
+      "gold": [
+        "El Bulli"
+      ],
+      "answer": "No.1",
+      "value": "Based on the evidence, No.1 [S3]. According to the source, \"The World's 50 Best Restaurants 2024: the list Discover the list and find out which venue was named No.1, taking home the trophy and being crowned The World\u2019s Best Restaurant 2024, sponsored by S.Pellegrino & Acqua Panna No.50 Uliassi Set in a paradisiacal location between the marina and the beach with stunning views of the Mediterranean Sea, th\" [S3].\n\nSources:\n- [S3] The World's 50 Best Restaurants 2024: the list \u2014 https://www.the50.com/stories/News/the-worlds-50-best-restaurants-2024-the-list.html\n- [S1] World\u2019s 50 Best Restaurants for 2024 revealed | CNN \u2014 https://www.cnn.com/travel/worlds-50-best-restaurants-for-2024\n- [S2] Sign in - Google Accounts \u2014 https://accounts.google.com/InteractiveLogin?ltmpl=meet&osid=1\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "No.1",
+      "projection_agree": true,
+      "value_words": 122,
+      "value_chars": 895,
+      "faithfulness": 0.6583333333333333,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "48",
+      "question": "Lingala is a widely spoken language in Central Africa and was added to Google Translate in 2024. Who is the current mayor (as of April 2025) of the capital city of the country where Lingala is primarily spoken?",
+      "gold": [
+        "Daniel Bumba"
+      ],
+      "answer": "daniel bumba lubaki",
+      "value": "daniel bumba lubaki [S2]. The source confirms this: \"Kinshasa : Daniel Bumba nomme les nouveaux responsables de... Dans une s\u00e9rie d\u2019arr\u00eat\u00e9s sign\u00e9s le 18 avril 2025, le Gouverneur de la ville de Kinshasa, Daniel Bumba Lubaki, a proc\u00e9d\u00e9 \u00e0 la nomination de nouveaux responsables \u00e0 la t\u00eate de plusieurs administrations et r\u00e9gies urbaines\" [S2].\n\nSources:\n- [S2] Kinshasa : Daniel Bumba nomme les nouveaux responsables de ... \u2014 https://mbote.cd/actualites/kinshasa-daniel-bumba-nomme-les-nouveaux-responsables-de-plusieurs-administrations-strategiques-de-la-capitale/183031/\n- [S1] Lingala - Wikipedia \u2014 https://en.wikipedia.org/wiki/Lingala\n- [S3] Daniel Bumba \u2014 Wikip\u00e9dia \u2014 https://fr.wikipedia.org/wiki/Daniel_Bumba\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "daniel bumba lubaki",
+      "projection_agree": true,
+      "value_words": 102,
+      "value_chars": 821,
+      "faithfulness": 0.5666666666666667,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "49",
+      "question": "Record labels play a vital role in shaping the careers of top music artists. What is the record label of the male artist whose track reached one billion Spotify streams fastest in 2024?",
+      "gold": [
+        "Atlantic Records"
+      ],
+      "answer": "spotify",
+      "value": "spotify [S3]. The source confirms this: \"Brunto Mars - Wikipedia Mars is the only artist to surpass 150 million monthly listeners on Spotify and the first to receive six diamond-certified songs by the Recording Industry Association of America (RIAA)\" [S3].\n\nSources:\n- [S3] Bruno Mars - Wikipedia \u2014 https://en.wikipedia.org/wiki/Bruno_Mars\n- [S1] Die With A Smile Becomes Fastest Song To Reach One Billion ... \u2014 https://www.bmg.com/news/Die-With-a-Smile-becomes-fastest-song-to-reach-one-billion-Spotify-streams.html\n- [S2] Die with a Smile - Wikipedia \u2014 https://en.wikipedia.org/wiki/Die_with_a_Smile\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "spotify",
+      "projection_agree": true,
+      "value_words": 93,
+      "value_chars": 707,
+      "faithfulness": 0.4148936170212766,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "50",
+      "question": "Cycling competitions such as the Tour de France showcase top endurance athletes from around the world. What is the birth country of the cyclist who won the 2024 Tour de France?",
+      "gold": [
+        "Slovenia"
+      ],
+      "answer": "slovenian",
+      "value": "slovenian [S2]. The source confirms this: \"Everything about Tadej Pogacar - CyclingUpToDate.com Everything about Tadej Pogacar by Rben Soares Silva Updated at Friday, 20 November 2026 at 18:43 0 Tadej Pogacar is a Slovenian cyclist who rides for UAE Team Emirates - XRG and is known for his many titles within cycling\" [S2].\n\nSources:\n- [S2] Everything about Tadej Pogacar - CyclingUpToDate.com \u2014 https://cyclinguptodate.com/cycling/everything-about-tadej-pogacar\n- [S1] 2024 Tour de France - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Tour_de_France\n- [S3] Tadej Poga\u010dar - Wikipedia \u2014 https://en.wikipedia.org/wiki/Tadej_Poga%C4%8Dar\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "slovenian",
+      "projection_agree": true,
+      "value_words": 100,
+      "value_chars": 746,
+      "faithfulness": 0.6521739130434783,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "51",
+      "question": "Airline safety ratings influence consumer choices and industry standards worldwide. What was the earnings in millions of dollars before taxation for the 2024 financial year of the airline that was ranked as the safest by AirlineRatings.com in 2024? Format your answer as a number.",
+      "gold": [
+        "$222 million",
+        "222 million",
+        "222"
+      ],
+      "answer": "20",
+      "value": "20 [S3]. The source confirms this: \"Impair Before Taxes: Wages and Salaries by Age: from Age 25... ALFRED Vintage Series Income Before Taxes: Wages and Salaries by Age: from Age 25 to 34 Income Before Taxes: Wages and Salaries by Quintiles of Income Before Taxes: Lowest 20 Percent (1st to 20th Percentile) Consumer Expenditures Production & Business Activity Series from Consumer Expenditure Survey\" [S3].\n\nSources:\n- [S3] Income Before Taxes: Wages and Salaries by Age: from Age 25 ... \u2014 https://fred.stlouisfed.org/series/CXU900000LB0403M\n- [S1] These Are the Safest Airlines in the World for 2024 - Leisure \u2014 https://www.travelandleisure.com/safest-airlines-2024-airlineratings-air-new-zealand-8422203\n- [S2] Top 25 Safest Airlines For 2024 - Airline Ratings \u2014 https://www.airlineratings.com/articles/top-twenty-five-safest-airlines-for-2024\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "20",
+      "projection_agree": true,
+      "value_words": 128,
+      "value_chars": 953,
+      "faithfulness": 0.5655737704918032,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "52",
+      "question": "University founders play a crucial role in shaping academic institutions and their legacies. Who is the founder of the university where the mayor of the city in which the winner of the 2024 WTA Finals in tennis was born got their bachelor's degree?",
+      "gold": [
+        "Michael Portier"
+      ],
+      "answer": "john harvard",
+      "value": "john harvard [S3]. The source confirms this: \"John Harvard - Wikipedia But as detailed in a 1934 letter by Jerome Davis Greene, Secretary of the Harvard Corporation, the founding of Harvard College was not the act of one but the work of many; John Harvard is therefore consid \u00ad ered not the founder, but rather a founder, of the school \u2014 though the timeliness and g [S3].\n\nSources:\n- [S3] John Harvard - Wikipedia \u2014 https://en.wikipedia.org/wiki/John_Harvard\n- [S1] Mayor Of The City Where The 2024 Wta Finals Tennis Winner Was ... \u2014 https://www.linkedin.com/jobs/mayor-of-the-city-where-the-2024-wta-finals-tennis-winner-was-born-jobs\n- [S2] Nithya Raman - Wikipedia \u2014 https://en.wikipedia.org/wiki/Nithya_Raman\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "john harvard",
+      "projection_agree": true,
+      "value_words": 119,
+      "value_chars": 818,
+      "faithfulness": 0.5132743362831859,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "53",
+      "question": "Smartphone sales rankings provide insights into global consumer trends and market leadership. What were the consolidated revenue (in the currency of where the brand is headquartered, rounded to the nearest trillion as an integer) in the fourth quarter of 2024 for the smartphone brand that shipped the most units worldwide in the first three quarters of 2024? Format your answer as a number.",
+      "gold": [
+        "75",
+        "76"
+      ],
+      "answer": "11",
+      "value": "11 [S5]. The source confirms this: \"Apple, Samsung or Xiaomi: who won the financial race? Apple, Samsung or Xiaomi: who won the financial race? | DKNews.kz 8 September, 11:36 Photo  \u043a\u043e\u043b\u043b\u0430 DKNews.kz/AI-generated Apple remains the profit leader\" [S5].\n\nSources:\n- [S5] Apple, Samsung or Xiaomi: who won the financial race? \u2014 https://dknews.kz/en/articles-in-english/404139-apple-samsung-or-xiaomi-who-won-the-financial-race\n- [S1] Samsung led the smartphone shipments market in Q1, Q2, and Q3 ... \u2014 https://intelpoint.co/insights/samsung-led-the-smartphone-shipments-market-in-q1-q2-and-q3-2024/\n- [S2] Smartphone Sales Rankings 2024 First Three Quarters Most ... \u2014 https://www.facebook.com/fb-answers/smartphone-sales-rankings-2024-first-three-quarters-most-units-shipped/\n- [S3] IDC reports that the smartphone market grew in 2024, Apple ... \u2014 https://www.gsmarena.com/idc_reports_that_the_smartphone_market_grew_in_2024_apple_and_samsung_still_lead_the_pack-news-66105.php\n- [S4] Global Smartphone Vendor and OS Market Share by Region: Q4 2024 \u2014 https://www.techinsights.com/blog/global-smartphone-vendor-and-os-market-share-region-q4-2024\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "11",
+      "projection_agree": true,
+      "value_words": 129,
+      "value_chars": 1248,
+      "faithfulness": 0.5,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "54",
+      "question": "Education plays a key role in shaping future political leaders and policymakers. Who is the current headmaster of the secondary school attended by the president of the country that is home to the world\u2019s largest building shaped like a chicken, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Stuart McPherson"
+      ],
+      "answer": "steward laughlin",
+      "value": "Based on the evidence, steward laughlin [S4]. According to the source, \"Rizal High School - Wikipedia The first principal of the Pasig Secondary School was Steward Laughlin who also served as one of its earliest teachers\" [S4].\n\nSources:\n- [S4] Rizal High School - Wikipedia \u2014 https://en.wikipedia.org/wiki/Rizal_High_School\n- [S1] Quirky hotel becomes world's largest building shaped like a ... \u2014 https://www.guinnessworldrecords.com/news/commercial/2024/11/quirky-hotel-becomes-worlds-largest-building-shaped-like-a-chicken\n- [S2] Uruguay - Wikipedia \u2014 https://en.wikipedia.org/wiki/Uruguay\n- [S3] President of the Philippines - Wikipedia \u2014 https://en.wikipedia.org/wiki/President_of_the_Philippines\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "steward laughlin",
+      "projection_agree": true,
+      "value_words": 96,
+      "value_chars": 809,
+      "faithfulness": 0.2857142857142857,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "55",
+      "question": "Coaching success is often tied to a strong hometown sports culture. Who is the current mayor (as of April 2025) of the birth city of the current head coach for the team that holds the top spot for the most NBA Championship titles according to Guinness World Records in 2024?",
+      "gold": [
+        "Joseph Polisena Jr.",
+        "Joseph M. Polisena, Jr."
+      ],
+      "answer": "Nithya Raman",
+      "value": "Nithya Raman [S5]. The source confirms this: \"Nithya Raman - Wikipedia Raman explained that 'on the advice of the city attorney,' she recused herself to avoid a potential conflict of interest, as her husband, Vali Chandrasekaran, works in the film industry\" In October 2026, Raman's spokesperson told Politico that Raman had more recently 'consulted with several outside [S5].\n\nSources:\n- [S4] Satya Nadella - Wikipedia \u2014 https://en.wikipedia.org/wiki/Satya_Nadella\n- [S5] Nithya Raman - Wikipedia \u2014 https://en.wikipedia.org/wiki/Nithya_Raman\n- [S1] Most NBA Championship titles - Guinness World Records \u2014 https://www.guinnessworldrecords.com/world-records/most-nba-championship-titles\n- [S2] Microsoft Teams \u2014 https://teams.microsoft.com/v2/?skipauthstrap=1\n- [S3] Free Online Meetings & Video Calls | Microsoft Teams \u2014 https://teams.live.com/free\nConfidence: medium\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Nithya Raman",
+      "projection_agree": true,
+      "value_words": 138,
+      "value_chars": 1049,
+      "faithfulness": 0.47692307692307695,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "56",
+      "question": "World Curling Championship records highlight nations with a rich history in winter sports. What is the annual salary (in the currency of the country, as integer) in 2024 for the prime minister of the country that has earned the most World Women's Curling Championship titles, according to the 2024 Guinness World Records? Format your answer as a number.",
+      "gold": [
+        "406200"
+      ],
+      "answer": "\u20ac68, 000",
+      "value": "\u20ac68, 000 [S4]. The source confirms this: \"Global Salary Comparison Calculator - Global Wage Calc An annual Salary A of $80,000 would then convert to \u20ac68,000 before any price-level adjustment\" [S4].\n\nSources:\n- [S4] Global Salary Comparison Calculator - Global Wage Calc \u2014 https://globalwagecalc.com/global-salary-comparison-calculator/\n- [S1] Country - Wikipedia \u2014 https://en.wikipedia.org/wiki/Country\n- [S2] Prime Minister of Palestine - Wikipedia \u2014 https://en.wikipedia.org/wiki/Prime_Minister_of_Palestine\n- [S3] Mohammad Mustafa (politician) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Mohammad_Mustafa_(politician)\nConfidence: medium\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "\u20ac68, 000",
+      "projection_agree": true,
+      "value_words": 102,
+      "value_chars": 821,
+      "faithfulness": 0.34375,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "57",
+      "question": "Animals often set fascinating world records, showcasing unique talents. What is the age (as of May 2024) in years of the cat that achieved the fastest 10 m on a skateboard, according to the 2024 Guinness World Records? Format your answer as x-y, where x is the number of years and y is the number of months.",
+      "gold": [
+        "1-8"
+      ],
+      "answer": "",
+      "value": "",
+      "projected": "",
+      "projection_agree": true,
+      "value_words": 0,
+      "value_chars": 0,
+      "faithfulness": 0.0,
+      "has_citation": false,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "58",
+      "question": "Athletes' hometowns often play a role in shaping their careers and influence local politics. Who is the current spouse of the current mayor (as of April 2025) of the hometown of the player who achieved the most UFC title bout wins by November 2024?",
+      "gold": [
+        "Shawanda Evans"
+      ],
+      "answer": "zohran mamdani",
+      "value": "zohran mamdani [S3]. The source confirms this: \"Who is Zohran Mamdani? NYC mayor's age, hometown, wife and more Who is Zohran Mamdani? NYC mayor's age, hometown, wife and more Who is Zohran Mamdani? NYC mayor's age, hometown, wife and more [S3].\n\nSources:\n- [S3] Who is Zohran Mamdani? NYC mayor's age, hometown, wife and more \u2014 https://www.usatoday.com/story/news/politics/2025/12/30/who-is-zohran-mamdani/87947077007/\n- [S1] Most UFC wins (title bouts) - Guinness World Records \u2014 https://www.guinnessworldrecords.com/world-records/503779-most-ufc-wins-title-bouts\n- [S2] Hometown Record Book \u2014 https://www.hometownrecordbook.com/\n- [S4] Steven Fulop - Wikipedia \u2014 https://en.wikipedia.org/wiki/Steven_Fulop\n- [S5] Cherelle Parker - Wikipedia \u2014 https://en.wikipedia.org/wiki/Cherelle_Parker\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "zohran mamdani",
+      "projection_agree": true,
+      "value_words": 111,
+      "value_chars": 899,
+      "faithfulness": 0.46218487394957986,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "59",
+      "question": "City leadership can have a major impact on technological and engineering advancements. When is the birthday of the current mayor of the city where the largest robot championship recognized by the Guinness World Records in 2024 was held? Format your answer as YYYY/MM/DD",
+      "gold": [
+        "1960/03/04"
+      ],
+      "answer": "2026-04-04",
+      "value": "2026-04-04 [S5]. The source confirms this: \"Shaun Keaveny - Wikipedia Retrieved 4 April 2026 \" [S5].\n\nSources:\n- [S5] Shaun Keaveny - Wikipedia \u2014 https://en.wikipedia.org/wiki/Shaun_Keaveny\n- [S1] WhalesBot | ENJOY AI Sets New Guinness World Record for ... \u2014 https://www.whalesbot.ai/blog/enjoy-ai-sets-new-guinness-world-record-for-largest-robot-championship\n- [S2] Largest robot championships - Guinness World Records \u2014 https://www.guinnessworldrecords.com/world-records/83849-largest-robot-competition\n- [S3] Ai (Canaan) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Ai_(Canaan)\n- [S4] Canaan NY - Town hall, mayor, stats, schools, attractions ... \u2014 https://www.citydirectory.us/town-canaan-new-york.html\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2026-04-04",
+      "projection_agree": true,
+      "value_words": 91,
+      "value_chars": 811,
+      "faithfulness": 0.1875,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "60",
+      "question": "Olympic success often brings greater national recognition and influence in sports. As of April 2025, who is the current headmistress of the high school attended by the head coach of the team that set the record for the most Olympic Women\u2019s Football titles won, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Sarah Creasey"
+      ],
+      "answer": "Michael Gove",
+      "value": "Michael Gove [S4]. The source confirms this: \"Katerine Birbalsingh - Wikipedia She began writing a blog, To Miss with Love, in 2007 under the name Miss Snuffy, and later offered her support to the education policies of the Conservative Party and the reforms made by Michael Gove as Education Secretary \" [S4].\n\nSources:\n- [S4] Katharine Birbalsingh - Wikipedia \u2014 https://en.wikipedia.org/wiki/Katharine_Birbalsingh\n- [S1] Women's Olympic football tournament records and statistics \u2014 https://en.wikipedia.org/wiki/Women%27s_Olympic_football_tournament_records_and_statistics\n- [S2] Most Olympic Women's football (soccer) titles won \u2014 https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football\n- [S3] United States men's national soccer team - Wikipedia \u2014 https://en.wikipedia.org/wiki/United_States_men%27s_national_soccer_team\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Michael Gove",
+      "projection_agree": true,
+      "value_words": 113,
+      "value_chars": 969,
+      "faithfulness": 0.4065040650406504,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "61",
+      "question": "Snooker has a rich history of legendary players setting remarkable records in ranking titles. How many world championships has the player who holds the most snooker ranking titles according to the Guinness World Records in 2024 won, up to April 2025? Format your answer as a number.",
+      "gold": [
+        "7"
+      ],
+      "answer": "3",
+      "value": "3 [S2]. The source confirms this: \"List of snooker players by number of ranking titles - Wikipedia World rankings were introduced in the 1976\u201377 season, initially based on the results from the previous three World Championships \" [S3].\n\nSources:\n- [S2] List of snooker players by number of ranking titles - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles\n- [S1] The Who - Wikipedia \u2014 https://en.wikipedia.org/wiki/The_Who\n- [S3] List of snooker players by number of ranking titles \u2014 https://simple.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "3",
+      "projection_agree": true,
+      "value_words": 93,
+      "value_chars": 720,
+      "faithfulness": 0.5747126436781609,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "62",
+      "question": "International prizes often recognize political figures for their contributions to global affairs. What is the prize awarded in Russia in July 2024 to the current prime minister of the country where the record for the most books with different title names but the same author was set, according to the Guinness World Records in 2024?",
+      "gold": [
+        "Order of St. Andrew",
+        "Order of Saint Andrew"
+      ],
+      "answer": "Putin",
+      "value": "The evidence shows that \"List of awards and honours received by Vladimir Putin Retrieved 20 August 2022.  'Putin receives Serbia's top state decoration'. 'Putin receives Serbia's top state decoration'. 'Putin receives Serbia's top state decoration'. 'S4]. Therefore, the answer is Putin [S3].\n\nSources:\n- [S3] List of awards and honours received by Vladimir Putin \u2014 https://en.wikipedia.org/wiki/List_of_awards_and_honours_received_by_Vladimir_Putin\n- [S1] Guinness World Records - Wikipedia \u2014 https://en.wikipedia.org/wiki/Guinness_World_Records\n- [S2] Most books of different titles by the same author on display \u2014 https://www.guinnessworldrecords.com/world-records/773982-most-books-of-different-titles-by-the-same-author-on-display\n- [S4] Browse authors: July 2024 Russia prize awarded to prime ... \u2014 https://onlinebooks.library.upenn.edu/webbin/book/browse?type=author&key=July%202024%20Russia%20prize%20awarded%20to%20prime%20minister%20Guinness%20World%20Records%20most%20books%20different%20title%20names%20same%20author\n- [S5] Mohammed bin Rashid Al Maktoum - Wikipedia \u2014 https://en.wikipedia.org/wiki/Mohammed_bin_Rashid_Al_Maktoum\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Putin",
+      "projection_agree": true,
+      "value_words": 123,
+      "value_chars": 1249,
+      "faithfulness": 0.474025974025974,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "63",
+      "question": "Grand Slam tennis coaches play a crucial role in shaping the careers of top-ranked players. Up to 2024, how many Grand Slams has the current coach of the Serbian player who holds the record for most consecutive years winning an ATP title according to the Guinness World Records in 2024 won? Format your answer as a number.",
+      "gold": [
+        "3"
+      ],
+      "answer": "92",
+      "value": "92 [S3]. The source confirms this: \"Rafael Nadal - Wikipedia Retired | 19 November 2024 [ 2 ] [S3].\n\nSources:\n- [S3] Rafael Nadal - Wikipedia \u2014 https://en.wikipedia.org/wiki/Rafael_Nadal\n- [S1] Most consecutive years winning an ATP title | Guinness World ... \u2014 https://www.guinnessworldrecords.com/world-records/412785-most-consecutive-years-winning-an-atp-title\n- [S2] Most years winning an ATP title - Guinness World Records \u2014 https://www.guinnessworldrecords.com/world-records/691315-most-years-winning-an-atp-title\nConfidence: medium\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "92",
+      "projection_agree": true,
+      "value_words": 89,
+      "value_chars": 719,
+      "faithfulness": 0.29213483146067415,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "64",
+      "question": "Freestyle football champions continue to push the boundaries of skill and creativity. What is the height (according to the World Freestyle Football Association, in centimeters) of the player who set the record for most freestyle football world titles won (male), according to the Guinness World Records in 2024?",
+      "gold": [
+        "185"
+      ],
+      "answer": "Aguska Mnich",
+      "value": "Aguska Mnich [S2]. The source confirms this: \"Aguska \u2018Freestyle\u2019 Mnich Biography, Age, Net Worth, Boyfriend... Aguska has over seven years of experience under her belt, Aguska Mnich is considered one of the most well-known females in freestyle football\" [S2].\n\nSources:\n- [S2] Aguska \u2018Freestyle\u2019 Mnich Biography, Age, Net Worth, Boyfriend ... \u2014 https://www.thenaijafame.com.ng/aguska-freestyle-mnich-biography-age/\n- [S1] Most freestyle football world titles won (male) | Guinness ... \u2014 https://www.guinnessworldrecords.com/world-records/667712-most-world-freestyle-football-association-titles-won\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Aguska Mnich",
+      "projection_agree": true,
+      "value_words": 85,
+      "value_chars": 705,
+      "faithfulness": 0.5955056179775281,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "65",
+      "question": "Cricket coaching plays a key role in leading teams to success in international competitions. Could you please tell me the current coach of the cricket team of the home city of the oldest male Grand Slam winner according to Guinness World Records 2024?",
+      "gold": [
+        "Andy Flower"
+      ],
+      "answer": "Martina Navratilova",
+      "value": "Martina Navratilova [S4]. The source confirms this: \"Oldest winner of a Grand Slam tennis title (male) | Guinness... The oldest winner of a Grand Slam tennis title overall is Martina Navratilova (USA, b\" [S4].\n\nSources:\n- [S4] Oldest winner of a Grand Slam tennis title (male) | Guinness ... \u2014 https://www.guinnessworldrecords.com/world-records/764093-oldest-winner-of-a-grand-slam-tennis-title-male\n- [S1] Gotham City - Wikipedia \u2014 https://en.wikipedia.org/wiki/Gotham_City\n- [S2] Gotham FC - Wikipedia \u2014 https://en.wikipedia.org/wiki/Gotham_FC\n- [S3] Gotham FC Announces 2026 Technical Staff \u2014 https://www.gothamfc.com/news/gotham-fc-announces-2026-technical-staff\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Martina Navratilova",
+      "projection_agree": true,
+      "value_words": 95,
+      "value_chars": 772,
+      "faithfulness": 0.43617021276595747,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "66",
+      "question": "Political spouses often play a supportive role in local and national governance. Who is the current spouse of the person who won the 2024 mayoral election for the city where the largest display of origami dolphins was held, according to the Guinness World Records in 2024?",
+      "gold": [
+        "Saadiya Ahmed",
+        "Saadiya"
+      ],
+      "answer": "Vic Sotto",
+      "value": "Vic Sotto [S4]. The source confirms this: \"Victory Sotto - Wikipedia Vic Sotto - Wikipedia From Wikipedia, the free encyclopedia Filipino actor and comedian (born 1954) Not to be confused with his son, Vico Sotto \" [S4].\n\nSources:\n- [S4] Vic Sotto - Wikipedia \u2014 https://en.wikipedia.org/wiki/Vic_Sotto\n- [S1] Largest display of origami dolphins - Guinness World Records \u2014 https://www.guinnessworldrecords.com/world-records/556524-largest-display-of-origami-dolphins\n- [S2] The most unique and quirky Guinness World Records of 2024 ... \u2014 https://www.egerin.com/the-most-unique-and-quirky-guinness-world-records-of-2024-include-origami-dolphins-and-a-skateboarding-cat/\n- [S3] Rodrigo Duterte wins Davao mayoral seat from Hague prison ... \u2014 https://www.independent.co.uk/asia/southeast-asia/rodrigo-duterte-davao-mayor-philippines-election-results-b2749715.html\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Vic Sotto",
+      "projection_agree": true,
+      "value_words": 106,
+      "value_chars": 967,
+      "faithfulness": 0.352,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "67",
+      "question": "Major League Soccer coaches come from various backgrounds, often shaping record-breaking teams. Could you tell me the current mayor of the birthplace of the head coach in 2024 of the team that achieved the most wins in the Major League Soccer Cup, according to Guinness World Records?",
+      "gold": [
+        "Edward Owens"
+      ],
+      "answer": "",
+      "value": "",
+      "projected": "",
+      "projection_agree": true,
+      "value_words": 0,
+      "value_chars": 0,
+      "faithfulness": 0.0,
+      "has_citation": false,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "68",
+      "question": "Retirement dates of political figures often mark transitions in regional leadership. I would like to know the retirement date of the mayor in 2024 of the hometown of the player who won the most female Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024. Format your answer as MM/DD",
+      "gold": [
+        "03/01"
+      ],
+      "answer": "esther vergeer",
+      "value": "esther vergeer [S4]. The source confirms this: \"Most Grand Slam wheelchair singles titles won (female) De Groot\u2019s hard-fought victory against van Koot moved her two wins ahead of compatriot Esther Vergeer, who secured 21 Grand Slam titles in 2002\u201312\" [S4].\n\nSources:\n- [S4] Most Grand Slam wheelchair singles titles won (female) \u2014 https://www.guinnessworldrecords.com/world-records/546617-most-grand-slam-wheelchair-singles-titles-won-female?trk=public_post_comment-text\n- [S1] Player (band) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Player_(band)\n- [S2] David Crowley (Wisconsin politician) - Wikipedia \u2014 https://en.wikipedia.org/wiki/David_Crowley_(Wisconsin_politician)\n- [S3] Peter Beckett - RockGodz Hall of Fame \u2014 https://www.rockgodzhalloffame.com/photos/peter-beckett/\n- [S5] Diede de Groot: Grand Slam tennis champion | Guinness World ... \u2014 https://www.guinnessworldrecords.com/news/icons/diede-de-groot-grand-slam-tennis-champion\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "esther vergeer",
+      "projection_agree": true,
+      "value_words": 115,
+      "value_chars": 1049,
+      "faithfulness": 0.48120300751879697,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "69",
+      "question": "Women's football continues to grow, with clubs setting new records for consecutive titles. Who is the current mayor (as of April 2025) of the birth city of the current chairman of the team that holds the highest number of consecutive women's football national league titles ever achieved, according to the Guinness World Records in 2024?",
+      "gold": [
+        "Predrag Puhari\u0107",
+        "Predrag"
+      ],
+      "answer": "daniel biss",
+      "value": "daniel biss [S5]. The source confirms this: \"Mainstream race: Biss declares reelection victory after Boarini... Mayoral race: Biss declares reelection victory after Boarini concedes - Evanston RoundTable Newly-elected mayor Daniel Biss smiles at his campaign watch party, at Bluestone, 1932 Central St on Tuesday, April 1, 2025\" [S5].\n\nSources:\n- [S5] Mayoral race: Biss declares reelection victory after Boarini ... \u2014 https://evanstonroundtable.com/2025/04/01/daniel-biss-mayoral-victory/\n- [S1] Guinness World Records 2024 Women\u2019s Football Consecutive ... \u2014 https://www.facebook.com/fb-answers/guinness-world-records-2024-women-s-football-consecutive-national-league-titles/\n- [S2] Microsoft Teams \u2014 https://teams.microsoft.com/v2/?skipauthstrap=1\n- [S3] Team - Wikipedia \u2014 https://en.wikipedia.org/wiki/Team\n- [S4] Kellogg School of Management - Wikipedia \u2014 https://en.wikipedia.org/wiki/Kellogg_School_of_Management\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "daniel biss",
+      "projection_agree": true,
+      "value_words": 115,
+      "value_chars": 1027,
+      "faithfulness": 0.49166666666666664,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "70",
+      "question": "Footballers who win multiple league titles often become legends in their respective countries. What is the birth city of the current head coach of the current team (as of April 2025) of the Italian player who holds the record for the most football Ligue 1 titles won by a player?",
+      "gold": [
+        "Madrid"
+      ],
+      "answer": "portugal",
+      "value": "Based on the evidence, portugal [S4]. According to the source, \"Roberto Martnez - Wikipedia He became Portugal head coach in 2023 and won the UEFA Nations League in 2025, but resigned after being eliminated in the 2026 FIFA World Cup \" [S4].\n\nSources:\n- [S4] Roberto Mart\u00ednez - Wikipedia \u2014 https://en.wikipedia.org/wiki/Roberto_Mart%C3%ADnez\n- [S1] The Who - Wikipedia \u2014 https://en.wikipedia.org/wiki/The_Who\n- [S2] Meet the Team - Goal Group \u2014 https://www.goalgroup.com.au/about-us/meet-the-team/\n- [S3] Mick Green - Wikipedia \u2014 https://en.wikipedia.org/wiki/Mick_Green\n- [S5] Gregg Berhalter - Wikipedia \u2014 https://en.wikipedia.org/wiki/Gregg_Berhalter\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "portugal",
+      "projection_agree": true,
+      "value_words": 103,
+      "value_chars": 761,
+      "faithfulness": 0.35353535353535354,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "71",
+      "question": "Cities hosting record-breaking events often gain global recognition. Could you please tell me the area of the city (in kilometer square) where the largest whistling archery gathering recognized by the Guinness World Records in 2024 was held?",
+      "gold": [
+        "116,175",
+        "116175"
+      ],
+      "answer": "linzhi",
+      "value": "linzhi [S3]. The source confirms this: \"World's largest whistling archery championship pays homage to... Linzhi, nestled in the scenic Xizang Autonomous Region of China, recently hosted a world record-breaking event that turned heads - the largest whistling archery championship\" [S3].\n\nSources:\n- [S3] World's largest whistling archery championship pays homage to ... \u2014 https://www.guinnessworldrecords.com/news/commercial/2024/11/worlds-largest-whistling-archery-championship-pays-homage-to-1500-year-tradition\n- [S1] The City & the City - Wikipedia \u2014 https://en.wikipedia.org/wiki/The_City_%26_the_City\n- [S2] The City & the City Setting & Symbolism - BookRags.com \u2014 https://www.bookrags.com/studyguide-the-city--the-city/objectsplaces.html\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "linzhi",
+      "projection_agree": true,
+      "value_words": 97,
+      "value_chars": 849,
+      "faithfulness": 0.5283018867924528,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "72",
+      "question": "Governors play a key role in shaping policies and governance within their states. I would like to know the birth city of the current governor (as of April 2025) of the hometown of the player who won the most male Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024.",
+      "gold": [
+        "Ashiya, Hy\u014dgo",
+        "Ashiya"
+      ],
+      "answer": "Shingo Kunieda",
+      "value": "Shingo Kunieda [S4]. The source confirms this: \"List of men's wheelchair tennis champions \u2014 Grokipedia Wheelchair Men's Singles The all-time leaders in men's wheelchair singles major titles are dominated by Japanese legend Shingo Kunieda, who retired in 2023 as the most successful player in the sport's history\" [S4].\n\nSources:\n- [S4] List of men's wheelchair tennis champions \u2014 Grokipedia \u2014 https://grokipedia.com/page/List_of_men%27s_wheelchair_tennis_champions\n- [S1] Player (band) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Player_(band)\n- [S2] David Crowley (Wisconsin politician) - Wikipedia \u2014 https://en.wikipedia.org/wiki/David_Crowley_(Wisconsin_politician)\n- [S3] Peter Beckett - RockGodz Hall of Fame \u2014 https://www.rockgodzhalloffame.com/photos/peter-beckett/\n- [S5] Guinness World Records 2024: Most Male Grand Slam Wheelchair ... \u2014 https://www.facebook.com/fb-answers/guinness-world-records-2024-most-male-grand-slam-wheelchair-singles-title-winner/\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Shingo Kunieda",
+      "projection_agree": true,
+      "value_words": 122,
+      "value_chars": 1072,
+      "faithfulness": 0.4772727272727273,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "73",
+      "question": "Rankings in professional tennis can be unpredictable, with players achieving major breakthroughs. Where was the lowest-ranked tennis player to win an ATP Tour title born, according to the Guinness World Records in 2024?",
+      "gold": [
+        "Medjugorje"
+      ],
+      "answer": "Hangzhou",
+      "value": "Based on the evidence, Hangzhou [S1]. According to the source, \"Mario Cilic becomes lowest-ranked player in ATP history to... Marin Cilic becomes lowest-ranked player in ATP history to win tournament title, in Hangzhou | Tennis.com WATCH: 373rd-ranked Marin Cilic wins first title since 2021 at Hangzhou Open 1:39 You might say the odds were stacked against Marin Cilic at the Hangzhou Open\" [S1].\n\nSources:\n- [S1] Marin Cilic becomes lowest-ranked player in ATP history to ... \u2014 https://www.tennis.com/news/articles/marin-cilic-lowest-ranked-champion-atp-history-hangzhou-open-china\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Hangzhou",
+      "projection_agree": true,
+      "value_words": 102,
+      "value_chars": 723,
+      "faithfulness": 0.7171717171717171,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "74",
+      "question": "Fan enthusiasm for iconic artists and bands is sometimes reflected in world records. How many votes did the representative who previously worked in a hedge fund receive in the 2024 general election in the country where the Guinness World Record for identifying the most ABBA song titles in one minute was set? Format your answer as a number.",
+      "gold": [
+        "6828925"
+      ],
+      "answer": "12",
+      "value": "12 [S4]. The source confirms this: \"Elections in Greece - Wikipedia The 12 seats elected through national-wide party-list are awarded by first determining a quota by taking the total number of valid votes for parties which have surpassed the 3% electoral threshold on a national level and dividing it by 12 (1001)\" [S4].\n\nSources:\n- [S4] Elections in Greece - Wikipedia \u2014 https://en.wikipedia.org/wiki/Elections_in_Greece\n- [S1] BBC Radio 2 star Ken Bruce sets ABBA record during Guinness ... \u2014 https://www.guinnessworldrecords.com/news/2016/1/bbc-radio-2-sets-new-record-during-guinness-world-records-special-episode-413451\n- [S2] Chris Rokos - Wikipedia \u2014 https://en.wikipedia.org/wiki/Chris_Rokos\n- [S3] Penny Mordaunt - Wikipedia \u2014 https://en.wikipedia.org/wiki/Penny_Mordaunt\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "12",
+      "projection_agree": true,
+      "value_words": 113,
+      "value_chars": 886,
+      "faithfulness": 0.43636363636363634,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "75",
+      "question": "Female wheelchair tennis players have achieved remarkable feats in the sport. Who is the current spouse of the mayor (as of April 2025) of the city where the record for the most consecutive female wheelchair singles titles was set, as recognized by Guinness World Records in 2024?",
+      "gold": [
+        "Saadiya"
+      ],
+      "answer": "Rama Duwaji",
+      "value": "Rama Duwaji [S5]. The source confirms this: \"Rama Duwaji - Wikipedia 'Rama Duwaji, Zohran Mamdani's Wife, Lets Art Speak For Her'. Forbes. [S5].\n\nSources:\n- [S5] Rama Duwaji - Wikipedia \u2014 https://en.wikipedia.org/wiki/Rama_Duwaji\n- [S6] Who Is Zohran Mamdani's Wife, Rama Duwaji? All About the ... \u2014 https://people.com/all-about-rama-duwaji-zohran-mamdani-wife-11843845\n- [S1] Most consecutive tennis Grand Slam wheelchair singles titles ... \u2014 https://www.guinnessworldrecords.com/world-records/755535-most-consecutive-wheelchair-singles-titles-female\n- [S2] Guinness World Records 2024 Most Consecutive Female ... \u2014 https://www.facebook.com/fb-answers/guinness-world-records-2024-most-consecutive-female-wheelchair-singles-titles-tennis/\n- [S3] Mayor and City Council - Montevideo, MN \u2014 https://www.montevideomn.org/index.asp?SEC=2B9F6616-33C3-4789-80D3-524EE2531AE3\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Rama Duwaji",
+      "projection_agree": true,
+      "value_words": 101,
+      "value_chars": 975,
+      "faithfulness": 0.29365079365079366,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "76",
+      "question": "Athletes' home cities often take pride in their achievements and support their careers. Who is the current chairman (as of April 2025) of the football team based in the birth city of the winner of the Paris 2024 women's marathon?",
+      "gold": [
+        "Teshome Quankusie"
+      ],
+      "answer": "teshome quankusie",
+      "value": "teshome quankusie [S3]. The source confirms this: \"Adama City FC - Wikipedia Chairman | Teshome Quankusie [S3].\n\nSources:\n- [S3] Adama City FC - Wikipedia \u2014 https://en.wikipedia.org/wiki/Adama_City_FC\n- [S1] Athletics at the 2024 Summer Olympics \u2013 Women's marathon \u2014 https://en.wikipedia.org/wiki/Athletics_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_marathon\n- [S2] Sifan Hassan (born 1993) Biography: Life and Achievements \u2014 https://humansofhistory.com/person/sifan-hassan\n- [S4] Oromia Football Federation \u2014 https://www.oromiafootballfederation.com/\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "teshome quankusie",
+      "projection_agree": true,
+      "value_words": 77,
+      "value_chars": 664,
+      "faithfulness": 0.2987012987012987,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "77",
+      "question": "Media networks and political figures sometimes find themselves involved in legal disputes. Who is the current president (as of April 2025) of the TV News Network that was sued in 2024 by the current president of the country that recorded five Olympic women's soccer gold medals according to the Guinness World Records in 2024?",
+      "gold": [
+        "Almin Karamehmedovic",
+        "Wendy A. McMahon",
+        "Wendy McMahon"
+      ],
+      "answer": "fernando henrique cardoso",
+      "value": "fernando henrique cardoso [S3]. The source confirms this: \"Leonel Brizola - Wikipedia Brizola was charged with collaborating with the embezzlement schemes that led to Collor's 1992 impeachment\" Brizola with architect Oscar Niemeyer in 2002 Bereft of national support and forsaken by close associates such as Cesar Maia and Anthony Garotinho, who abandoned Brizola for the sake of their [S3].\n\nSources:\n- [S3] Leonel Brizola - Wikipedia \u2014 https://en.wikipedia.org/wiki/Leonel_Brizola\n- [S1] Most Olympic Women's football (soccer) titles won | Guinness ... \u2014 https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football\n- [S2] President of Brazil - Wikipedia \u2014 https://en.wikipedia.org/wiki/President_of_Brazil\n- [S4] Luiz In\u00e1cio Lula da Silva - Wikipedia \u2014 https://en.wikipedia.org/wiki/Luiz_In%C3%A1cio_Lula_da_Silva\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "fernando henrique cardoso",
+      "projection_agree": true,
+      "value_words": 120,
+      "value_chars": 959,
+      "faithfulness": 0.4745762711864407,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "78",
+      "question": "Governors oversee state policies and major developments, shaping regional governance. Could you please tell me the current governor (as of April 2025) of the hometown of the female player who won the most racquetball world championships, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Ricardo Gallardo Cardona"
+      ],
+      "answer": "Caribbean Games Central American Games South American Games",
+      "value": "Caribbean Games Central American Games South American Games [S6]. The source confirms this: \"Puintess Results \u2013 International Racquetball Federation Past Events Results \u2013 International Racquetball Federation Junior World Championships Senior World Championships Pan American Championships Central American & Caribbean Games Central American Games South American Games\" [S6].\n\nSources:\n- [S6] Past Events Results \u2013 International Racquetball Federation \u2014 https://www.internationalracquetball.com/past-events-results/\n- [S1] Player (band) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Player_(band)\n- [S2] Official download of VLC media player, the best Open Source ... \u2014 https://www.videolan.org/vlc/\n- [S3] David Crowley (Wisconsin politician) - Wikipedia \u2014 https://en.wikipedia.org/wiki/David_Crowley_(Wisconsin_politician)\n- [S4] Peter Beckett - RockGodz Hall of Fame \u2014 https://www.rockgodzhalloffame.com/photos/peter-beckett/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Caribbean Games Central American Games South American Games",
+      "projection_agree": true,
+      "value_words": 121,
+      "value_chars": 1031,
+      "faithfulness": 0.42857142857142855,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "79",
+      "question": "Football players' scoring records highlight their dominance in league competitions. How many league goals did the Brazilian player score in the 2023-2024 season, who holds the record for the most football Ligue 1 titles won by a player?",
+      "gold": [
+        "0",
+        "zero"
+      ],
+      "answer": "21",
+      "value": "21 [S3]. The source confirms this: \"Marquinhos Stats 2026/27 - Goals, Assists & xG | TheStatsAPI Across every league, European and international match we track since 2020/21, he has 21 goals and 4 assists in 250 appearances\" [S3].\n\nSources:\n- [S3] Marquinhos Stats 2026/27 - Goals, Assists & xG | TheStatsAPI \u2014 https://www.thestatsapi.com/football/players/marquinhos\n- [S1] Paris Saint-Germain stars receive a dazzling dozen football ... \u2014 https://www.guinnessworldrecords.com/news/2026/11/paris-saint-germain-stars-receive-a-dazzling-dozen-football-records\n- [S2] Most football (soccer) Ligue 1 titles won by a player \u2014 https://www.guinnessworldrecords.com/world-records/701826-most-football-soccer-ligue-1-titles-won-by-a-player\n- [S4] Marquinhos - Wikipedia \u2014 https://en.wikipedia.org/wiki/Marquinhos\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "21",
+      "projection_agree": true,
+      "value_words": 105,
+      "value_chars": 911,
+      "faithfulness": 0.4056603773584906,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "80",
+      "question": "Superbike racing features high-speed thrills and intense competition among the best riders. What's the birth date of the player who set the record for the most consecutive Superbike Championship race wins in 2024? Format your answer as YYYY-MM-DD",
+      "gold": [
+        "1996-10-16"
+      ],
+      "answer": "April 10",
+      "value": "April 10 [S3]. The source confirms this: \"Toprak Razgatlolu - Wikipedia He was accompanied by Yamaha test rider Cal Crutchlow during the test\" [S3].\n\nSources:\n- [S3] Toprak Razgatl\u0131o\u011flu - Wikipedia \u2014 https://en.wikipedia.org/wiki/Toprak_Razgatl%C4%B1o%C4%9Flu\n- [S1] Most World Superbike Championship consecutive race wins \u2014 https://www.guinnessworldrecords.com/world-records/601640-most-world-superbike-championship-consecutive-race-wins\n- [S2] Toprak Razgatlioglu Wins 2024 World Superbike Championship ... \u2014 https://www.bmwblog.com/2024/10/19/toprak-razgatlioglu-2024-world-superbike-bmw-champion/\n- [S4] What - Wikipedia \u2014 https://en.wikipedia.org/wiki/What\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "April 10",
+      "projection_agree": true,
+      "value_words": 81,
+      "value_chars": 769,
+      "faithfulness": 0.5108695652173914,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "81",
+      "question": "Film festivals celebrate the best cinematic achievements, often hosted in cities with rich football histories. What is the birthplace of the writer of the movie that won the top prize of the movie festival in 2024, which is held in the city where the record for the highest number of goals scored by a team in a UEFA European Championship was set?",
+      "gold": [
+        "Paris"
+      ],
+      "answer": "argentina",
+      "value": "argentina [S6]. The source confirms this: \"Antoine de Saint-Exup\u00e9ry - Wikipedia The novel mirrored his experiences as a mail pilot and director of the Aeroposta Argentina, that same year, at Grasse, Saint-Exup\u00e9ry married Consuelo Suncin (n\u00e9e Suncn Sandoval), a once-divorced, once-widowed Salvadoran writer and artist, whom Saint-Exup\u00e9ry described as having possessed a bohemia\" [S6].\n\nSources:\n- [S6] Antoine de Saint-Exup\u00e9ry - Wikipedia \u2014 https://en.wikipedia.org/wiki/Antoine_de_Saint-Exup%C3%A9ry\n- [S1] UEFA European Championship records and statistics - Wikipedia \u2014 https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics\n- [S2] Most goals scored by a team in a UEFA European Championship \u2014 https://www.guinnessworldrecords.com/world-records/770680-most-goals-scored-by-a-team-in-a-uefa-european-championship\n- [S3] Madrid - Wikipedia \u2014 https://en.wikipedia.org/wiki/Madrid\n- [S4] Spain - Wikipedia \u2014 https://en.wikipedia.org/wiki/Spain\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "argentina",
+      "projection_agree": true,
+      "value_words": 123,
+      "value_chars": 1072,
+      "faithfulness": 0.5354330708661418,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "82",
+      "question": "Jet ski racing has produced multiple world champions, often hailing from countries with strong water sports traditions. Could you please tell me the current prime minister (as of April 2025) of the nationality of the player who won the most IJSBA World Championships according to Guinness World Records in 2024?",
+      "gold": [
+        "Sheikh"
+      ],
+      "answer": "People's Action Party",
+      "value": "People's Action Party [S6]. The source confirms this: \"Prime Minister of Singapore - Wikipedia The incumbent prime minister is Lawrence Wong, an MP for Marsiling\u2013Yew Tee Group Representation Constituency from the governing People's Action Party, who took office on 15 May 2024. Singapore is modelled after the Westminster system \" [S6].\n\nSources:\n- [S6] Prime Minister of Singapore - Wikipedia \u2014 https://en.wikipedia.org/wiki/Prime_Minister_of_Singapore\n- [S1] Player (band) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Player_(band)\n- [S2] Crowley (surname) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Crowley_(surname)\n- [S3] The Original Player Bio | PlayerTheBand | Baby Come Back \u2014 https://playertheband.com/original-player-bio/\n- [S4] Andy Burnham, the UK's next PM, is also a guitarist | Guitar ... \u2014 https://www.guitarworld.com/artists/guitarists/andy-burnham-is-a-guitar-player\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "People's Action Party",
+      "projection_agree": true,
+      "value_words": 127,
+      "value_chars": 991,
+      "faithfulness": 0.42735042735042733,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "83",
+      "question": "Football clubs are often led by influential figures whose families are also in the spotlight. What is the number of children of the current president (as of April 2025) of the current team of the youngest player in the UEFA European Championships in 2024? Format your answer as a single number.",
+      "gold": [
+        "3",
+        "three"
+      ],
+      "answer": "2",
+      "value": "2 [S3]. The source confirms this: \"Bernd Neuendorf - Wikipedia He defeated Peter Peters, who had formed an interim dual leadership with Rainer Koch following the resignation of Fritz Keller in May 2021\" [S3].\n\nSources:\n- [S3] Bernd Neuendorf - Wikipedia \u2014 https://en.wikipedia.org/wiki/Bernd_Neuendorf\n- [S4] Bernd Neuendorf - Simple English Wikipedia, the free encyclopedia \u2014 https://simple.wikipedia.org/wiki/Bernd_Neuendorf\n- [S1] UEFA Euro 2024 - Wikipedia \u2014 https://en.wikipedia.org/wiki/UEFA_Euro_2024\n- [S2] Germany national football team - Wikipedia \u2014 https://en.wikipedia.org/wiki/Germany_national_football_team\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2",
+      "projection_agree": true,
+      "value_words": 93,
+      "value_chars": 728,
+      "faithfulness": 0.3333333333333333,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "84",
+      "question": "Badminton has seen countries dominate world championships, with their cities playing a major role in their success. Who is the current mayor (as of April 2025) of the most populated city in 2024 of the country that holds the most triumphant titles in the Women's World Badminton Team Championships according to the Guinness World Records 2024?",
+      "gold": [
+        "Gong Zheng"
+      ],
+      "answer": "mawlawi abdul rashid",
+      "value": "mawlawi abdul rashid [S3]. The source confirms this: \"Kabal Mayor Honored by Afghanistan Chamber of Commerce and... Kabul Mayor Honored by Afghanistan Chamber of Commerce and Investment December 24, 2025 2 min read 34 Kabul Mayor, Mawlawi Abdul Rashid, was honored by the leadership of the Afghanistan Chamber of Commerce and Investment for his valuable services and effective management in implementing the urban ma\" [S3].\n\nSources:\n- [S3] Kabul Mayor Honored by Afghanistan Chamber of Commerce and ... \u2014 https://km.gov.af/en/kabul-mayor-honored-by-afghanistan-chamber-of-commerce-and-investment/\n- [S1] Most wins of the World Team Badminton Championships (female) \u2014 https://www.guinnessworldrecords.com/world-records/64723-most-wins-of-the-world-team-badminton-championships-female\n- [S2] Uruguay - Wikipedia \u2014 https://en.wikipedia.org/wiki/Uruguay\n- [S4] Mawlawi Abdul Rasheed Baloch (a.k.a. Haji Mohammad) \u2014 https://talibantracker.mei.edu/english/taliban/leadership-tracker/Mawlawi-Abdul-Rasheed-Baloch-aka-Haji-Mohammad\n- [S5] Government of Afghanistan - Wikipedia \u2014 https://en.wikipedia.org/wiki/Government_of_Afghanistan\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "mawlawi abdul rashid",
+      "projection_agree": true,
+      "value_words": 138,
+      "value_chars": 1235,
+      "faithfulness": 0.5763888888888888,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "85",
+      "question": "League of Legends esports competitions have propelled players to legendary status with record-setting achievements. In 2024, as recorded by Guinness World Records, what is the position of the player who achieved the most wins of the League of Legends European Championships?",
+      "gold": [
+        "Mid laner"
+      ],
+      "answer": "most pull ups in 24 hours",
+      "value": "most pull ups in 24 hours [S3]. The source confirms this: \"Record-breaking best of 2024: Iconic meet ups, amazing... Record-breaking best of 2024: Iconic meet ups, amazing animals and age-defying love | Guinness World Records 2024 has been a big year in the world of record breaking\" [S3].\n\nSources:\n- [S3] Record-breaking best of 2024: Iconic meet ups, amazing ... \u2014 https://www.guinnessworldrecords.com/news/2024/12/record-breaking-best-of-2024-iconic-meet-ups-amazing-animals-and-age-defying-love\n- [S1] Most wins of the League of Legends European Championships \u2014 https://www.guinnessworldrecords.es/world-records/768434-most-wins-of-the-league-of-legends-european-championships\n- [S2] League of Legends EMEA Championship - Wikipedia \u2014 https://en.wikipedia.org/wiki/League_of_Legends_EMEA_Championship\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "most pull ups in 24 hours",
+      "projection_agree": true,
+      "value_words": 104,
+      "value_chars": 912,
+      "faithfulness": 0.5897435897435898,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "86",
+      "question": "Club presidents often come from diverse backgrounds, with some having notable physical attributes. What is the height (in centimeters) of the current president of the team that the oldest player in the UEFA European Championships in 2024 played for during 2004-2007? Format your answer as a single number.",
+      "gold": [
+        "1.82",
+        "182",
+        "6 ft 0 in"
+      ],
+      "answer": "feet",
+      "value": "feet [S4]. The source confirms this: \"How Tall Is Satya Nadella? Height in cm & Feet Height in cm & Feet How tall is Satya Nadella\" [S4].\n\nSources:\n- [S4] How Tall Is Satya Nadella? Height in cm & Feet \u2014 https://heightsimulator.com/en/tools/celebrity-heights/business-leaders/satya-nadella\n- [S1] Oldest player in a football (soccer) UEFA European Championships \u2014 https://www.guinnessworldrecords.com/world-records/88665-oldest-player-in-a-football-soccer-uefa-european-championships\n- [S2] Microsoft Teams \u2014 https://teams.microsoft.com/v2/?skipauthstrap=1\n- [S3] Satya Nadella - Wikipedia \u2014 https://en.wikipedia.org/wiki/Satya_Nadella\n- [S5] Satya Nadella Height 2026: How Tall Is Satya Nadella? \u2014 https://celebamerica.com/satya-nadella-height/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "feet",
+      "projection_agree": true,
+      "value_words": 100,
+      "value_chars": 851,
+      "faithfulness": 0.41,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "87",
+      "question": "Football managers often move between clubs, shaping teams over time. Which team was served during 2009-2012 by the current manager of the football team based in the birthplace of the player who won the most Super Mario Kart World Championships according to the Guinness World Records in 2024?",
+      "gold": [
+        "Aston Villa"
+      ],
+      "answer": "TeamViewer",
+      "value": "Based on the evidence, TeamViewer [S4]. According to the source, \"Windows download | TeamViewer Download TeamViewer Provide support Download QuickSupport Receive support By installing and using TeamViewer, you accept our Terms and Conditions and our Privacy Policy \" [S4].\n\nSources:\n- [S4] Windows download | TeamViewer \u2014 https://www.teamviewer.com/en/download/windows/?msockid=319d294efd226910383c3177fc7d6829\n- [S1] Most Super Mario Kart World Championship trophies \u2014 https://www.guinnessworldrecords.com/world-records/384227-most-super-mario-kart-world-championship-trophies\n- [S2] Guinness World Records 2024 Most World Championships in Super ... \u2014 https://www.facebook.com/fb-answers/guinness-world-records-2024-most-world-championships-in-super-mario-kart/\n- [S3] Mario Kart Tour - Wikipedia \u2014 https://en.wikipedia.org/wiki/Mario_Kart_Tour\n- [S5] United Football League (2009\u20132012) - Wikipedia \u2014 https://en.wikipedia.org/wiki/United_Football_League_(2009%E2%80%932012)\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "TeamViewer",
+      "projection_agree": true,
+      "value_words": 110,
+      "value_chars": 1082,
+      "faithfulness": 0.3643410852713178,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "88",
+      "question": "Football executives and their personal lives sometimes attract public attention. Who is the current spouse of the current chairman (as of April 2025) of the team that was served during 2008-2012 by the oldest goalscorer in the UEFA European Championships 2024?",
+      "gold": [
+        "Tracy Dixon"
+      ],
+      "answer": "haity mcnerney",
+      "value": "haity mcnerney [S5]. The source confirms this: \"James McNerney - Alchetron, The Free Social Encyclopedia Nationality American Spouse Haity McNerney (m. 1987) Role Executive | Name James McNerney Salary US$ 27,000,000 (2013) Positions Chief Executive [S5].\n\nSources:\n- [S5] James McNerney - Alchetron, The Free Social Encyclopedia \u2014 https://alchetron.com/James-McNerney\n- [S1] UEFA European Championship records and statistics - Wikipedia \u2014 https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics\n- [S2] Team - Wikipedia \u2014 https://en.wikipedia.org/wiki/Team\n- [S3] Kellogg School of Management - Wikipedia \u2014 https://en.wikipedia.org/wiki/Kellogg_School_of_Management\n- [S4] Global Advisory Board - Kellogg School of Management \u2014 https://www.kellogg.northwestern.edu/the-experience/people/global-advisory-board/\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "haity mcnerney",
+      "projection_agree": true,
+      "value_words": 108,
+      "value_chars": 941,
+      "faithfulness": 0.34234234234234234,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "89",
+      "question": "Motorsport drivers who compete in the World Rally Championship often come from racing families. According to the Guinness World Records in 2024, who is the father of the player who holds the record for the highest number of World Rally Championship race entries by an individual?",
+      "gold": [
+        "Jari Latvala"
+      ],
+      "answer": "Day How",
+      "value": "Day How [S3]. The source confirms this: \"Blodd and the Beautiful Spoilers Dec 28-Jan 8: Katie Pays Thor Daytime\u2019s Juiciest Spoilers \u2013 Thursday December 24: A Runaway Stirs Up Guilt and A Reunion Warms Hearts Days of Our Lives Spoilers Next 2 Weeks: DOOL\u2019s Biggest Twists Ahead Days of Our Lives Comings and Goings: Who Is Leaving and Who Is Coming Back Days of Our Lives Recaps: Every Episode,\n\nSources:\n- [S3] Bold and the Beautiful Spoilers Dec 28-Jan 8: Katie Pays Thor \u2014 https://soapoperamagazine.com/the-bold-and-the-beautiful-spoilers-2-weeks/\n- [S1] List of World Rally Championship records - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_World_Rally_Championship_records\n- [S2] List of World Rally Championship records - reference.org \u2014 https://reference.org/facts/List_of_World_Rally_Championship_records/DS1r6rXv\n- [S4] Bold \u2013 Exercise, weight loss, and healthy aging for seniors \u2014 https://www.agebold.com/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Day How",
+      "projection_agree": true,
+      "value_words": 141,
+      "value_chars": 1026,
+      "faithfulness": 0.48175182481751827,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "90",
+      "question": "Political candidates often have ties to prominent academic institutions. Who is the spouse of the president of the college attended by the losing nominee of the 2024 Palauan general election?",
+      "gold": [
+        "Robert Avery"
+      ],
+      "answer": "valerie whipps",
+      "value": "valerie whipps [S2]. The source confirms this: \"Value Whipps - World First Ladies At the heart of its presidential household is Valerie Whipps, the country\u2019s First Lady and the wife of President Surangel Whipps Jr\" [S3].\n\nSources:\n- [S2] Valerie Whipps - World First Ladies \u2014 https://worldfirstladies.com/2026/07/04/valerie-whipps/\n- [S1] 2024 Palauan general election - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Palauan_general_election\n- [S3] Surangel Whipps Jr. - Wikipedia \u2014 https://en.wikipedia.org/wiki/Surangel_Whipps_Jr.\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "valerie whipps",
+      "projection_agree": true,
+      "value_words": 84,
+      "value_chars": 641,
+      "faithfulness": 0.4805194805194805,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "91",
+      "question": "High diving requires exceptional skill and courage, with record holders making history. What's the birth date of the most female high diving gold medals winner at the World Aquatics Championships according to the 2024 Guinness World Records? Format your answer as YYYY/MM/DD",
+      "gold": [
+        "1991/09/09"
+      ],
+      "answer": "2024-07-04",
+      "value": "2024-07-04 [S3]. The source confirms this: \"How Old Is the United States of America? - History Cooperative Here are 9 other potential birth dates and ages for the United States of America\" [S3].\n\nSources:\n- [S3] How Old Is the United States of America? - History Cooperative \u2014 https://historycooperative.org/how-old-is-the-united-states-of-america/\n- [S1] Swimming at the 2024 World Aquatics Championships - Wikipedia \u2014 https://en.wikipedia.org/wiki/Swimming_at_the_2024_World_Aquatics_Championships\n- [S2] 2024 World Aquatics Championships - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_World_Aquatics_Championships\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2024-07-04",
+      "projection_agree": true,
+      "value_words": 90,
+      "value_chars": 726,
+      "faithfulness": 0.47191011235955055,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "92",
+      "question": "Chairmen of football clubs often have deep ties to their hometowns, influencing club history. What is the birth date of the current chairman of the team that was served during 2019-2023 by the player who scored the fastest goal in the UEFA European Championships 2024? Format your answer as YYYY-MM-DD",
+      "gold": [
+        "1960-08-22"
+      ],
+      "answer": "2022",
+      "value": "Based on the evidence, 2022 [S3]. According to the source, \"Bajram Begaj - Wikipedia Bajram Begaj - Wikipedia From Wikipedia, the free encyclopedia President of Albania since 2022 'Begaj' redirects here\" [S3].\n\nSources:\n- [S3] Bajram Begaj - Wikipedia \u2014 https://en.wikipedia.org/wiki/Bajram_Begaj\n- [S1] Who scored the fastest goals at UEFA European Championship ... \u2014 https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--who-scored-the-fastest-goals-at-uefa-european-championsh/\n- [S2] Nedim Bajrami - Wikipedia \u2014 https://en.wikipedia.org/wiki/Nedim_Bajrami\n- [S4] Edi Rama\uff08Prime Minister of Albania, Chairman of the Albanian ... \u2014 https://baike.baidu.com/en/item/Edi%20Rama/3323757\n- [S5] President of Albania - Wikipedia \u2014 https://en.wikipedia.org/wiki/President_of_Albania\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2022",
+      "projection_agree": true,
+      "value_words": 104,
+      "value_chars": 911,
+      "faithfulness": 0.4774774774774775,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "93",
+      "question": "PGA Championship golf records highlight legendary performances in the sport. Who is the current mayor (as of April 2025) of the birth city of the American player who holds the record for the lowest PGA Championship golf score in a single round recorded in 2024?",
+      "gold": [
+        "Todd Gloria",
+        "Todd Rex Gloria"
+      ],
+      "answer": "archibald clark",
+      "value": "archibald clark [S5]. The source confirms this: \"Mummers in New Zealand - Wikipedia It failed after less than a year\" Archibald Clark served as the first mayor of Auckland for this brief period. A second constitution act in 1852 established six provinces with powers over areas such as education, immigration, and tariffs\" [S5].\n\nSources:\n- [S5] Mayors in New Zealand - Wikipedia \u2014 https://en.wikipedia.org/wiki/Mayors_in_New_Zealand\n- [S1] Lowest rounds of golf - Wikipedia \u2014 https://en.wikipedia.org/wiki/Lowest_rounds_of_golf\n- [S2] Lowest score in single round (18 holes) of golf at the PGA ... \u2014 https://www.guinnessworldrecords.com/world-records/542204-lowest-score-in-a-round-of-golf-at-the-pga-championships\n- [S3] Rhein Gibson Korn Ferry Tour Player Profile, Stats, Bio ... \u2014 https://www.pgatour.com/korn-ferry-tour/player/32618/rhein-gibson/bio\n- [S4] Rhein Gibson - Wikipedia \u2014 https://en.wikipedia.org/wiki/Rhein_Gibson\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "archibald clark",
+      "projection_agree": true,
+      "value_words": 131,
+      "value_chars": 1039,
+      "faithfulness": 0.3787878787878788,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "94",
+      "question": "Political spouses often play important roles in their partner's public and private lives. Who is the current spouse (as of April 2025) of the prime minister since 1 October 2024 of the country where the maximum number of games was live-streamed for a single sports championship in 2024?",
+      "gold": [
+        "Yoshiko Nakamura",
+        "Yoshiko Ishiba"
+      ],
+      "answer": "marie-france van heel",
+      "value": "marie-france van heel [S3]. The source confirms this: \"Marie-France van Heel - Wikipedia 'Who is Andy Burnham's wife, Marie-France van Heel?'. BBC News. [S3].\n\nSources:\n- [S3] Marie-France van Heel - Wikipedia \u2014 https://en.wikipedia.org/wiki/Marie-France_van_Heel\n- [S1] Mike Tyson vs. Jake Paul tops out at over 108 million viewers ... \u2014 https://www.mmafighting.com/2024/11/19/24300786/mike-tyson-vs-jake-paul-over-108-million-viewers-sets-record-most-streamed-sports-event-in-history\n- [S2] Keir Starmer - Wikipedia \u2014 https://en.wikipedia.org/wiki/Keir_Starmer\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "marie-france van heel",
+      "projection_agree": true,
+      "value_words": 77,
+      "value_chars": 670,
+      "faithfulness": 0.31521739130434784,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "95",
+      "question": "UEFA European Football Championships have seen nations set participation records. Who is the current spouse of the current president (as of April 2025) of the country that played the most matches in UEFA European Football Championships, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Elke B\u00fcdenbender",
+        "Elke Budenbender"
+      ],
+      "answer": "Maryna Poroshenko",
+      "value": "Maryna Poroshenko [S4]. The source confirms this: \"Maryna Poroshenko - Wikipedia Retrieved 2021-02-23.  'Poroshenko's Spouse Maryna Files Letter Of Resignation From Post Of Ukrainian Cultural Fund Chair'. ukranews_com.\n\nSources:\n- [S4] Maryna Poroshenko - Wikipedia \u2014 https://en.wikipedia.org/wiki/Maryna_Poroshenko\n- [S5] Petro Poroshenko's wife filed a lawsuit against her husband ... \u2014 https://unn.ua/en/news/petro-poroshenkos-wife-filed-a-lawsuit-against-her-husband-for-property-division\n- [S1] Uruguay - Wikipedia \u2014 https://en.wikipedia.org/wiki/Uruguay\n- [S2] List of Countries of the world in alphabetical order (A to Z ... \u2014 https://www.worldometers.info/geography/alphabetical-list-of-countries/\n- [S3] Volodymyr Zelenskyy - Wikipedia \u2014 https://en.wikipedia.org/wiki/Volodymyr_Zelenskyy\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Maryna Poroshenko",
+      "projection_agree": true,
+      "value_words": 101,
+      "value_chars": 904,
+      "faithfulness": 0.49019607843137253,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "96",
+      "question": "Luxury car manufacturers are known for producing the most extravagant and expensive vehicles in the world. Who is the current CEO (as of April 2025) of the company that produces the most expensive car in 2024?",
+      "gold": [
+        "Chris Brownridge"
+      ],
+      "answer": "Castellano HD PelisPlus",
+      "value": "Based on the evidence, Castellano HD PelisPlus [S3]. According to the source, \"PelisPlus: Pelculas y Series Online Gratis en Espaol Latino... PelisPlus: Pelculas y Series Online Gratis en Espaol Latino y Castellano HD PelisPlus: Tu Portal de Pelculas y Series Online Gratis Bienvenido a PelisPlus, el mejor sitio para ver pelcul\n\nSources:\n- [S3] PelisPlus: Pel\u00edculas y Series Online Gratis en Espa\u00f1ol Latino ... \u2014 https://pelispluss.bitbucket.io/\n- [S1] 51 Most expensive cars in the world in 2024 - Medium \u2014 https://medium.com/@Economyworld/51-most-expensive-cars-in-the-world-in-2024-a9bfdd5f99e9\n- [S2] The Most Expensive Car In The World In 2024 - Top Speed \u2014 https://www.topspeed.com/most-expensive-car-in-the-world-in-2024/\n- [S4] Carbuzz - 2025 Company Profile, Team & Competitors - Tracxn \u2014 https://tracxn.com/d/companies/carbuzz/__A-BgkAWasJ45284M3RUEP0FR0ZpuxOxSWGcqr3jSYDc\n- [S5] Descarga y ejecuta PelisPlus - Series de pel\u00edcula en PC y Mac ... \u2014 https://www.bluestacks.com/es/apps/entertainment/pelisplus-on-pc.html\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Castellano HD PelisPlus",
+      "projection_agree": true,
+      "value_words": 146,
+      "value_chars": 1136,
+      "faithfulness": 0.4609375,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "97",
+      "question": "Swedish swimmers have historically performed well in world championships. What's the hometown of the Swedish swimmer who achieved the most consecutive long course World Championship swimming gold medals in the same event, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Salem"
+      ],
+      "answer": "Neutral Independent Athletes",
+      "value": "Neutral Independent Athletes [S2]. The source confirms this: \"World Aquatics Championships - Wikipedia Athletes from all current 208 World Aquatics member federations are eligible to compete at the championships, along with athletes considered 'Neutral Independent Athletes' under the rules of World Aquatics and athletes from the 'World Aquatics Refugee Team'\" [S2].\n\nSources:\n- [S2] World Aquatics Championships - Wikipedia \u2014 https://en.wikipedia.org/wiki/World_Aquatics_Championships\n- [S1] Most consecutive long course World Championship swimming gold ... \u2014 https://www.guinnessworldrecords.com/world-records/730166-most-consecutive-world-championship-swimming-gold-medals-in-the-same-event\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Neutral Independent Athletes",
+      "projection_agree": true,
+      "value_words": 92,
+      "value_chars": 802,
+      "faithfulness": 0.6185567010309279,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "98",
+      "question": "Ironman competitions push athletes to their limits, with record holders continually setting new benchmarks. In 2024, how many days of driving were banned for the athlete who recorded the fastest time at the 2024 IRONMAN World Championship among participants with amputations below and above the knee? Format your answer as a single number.",
+      "gold": [
+        "49"
+      ],
+      "answer": "49",
+      "value": "49 [S2]. The source confirms this: \"Ex-racing driver and presenter Billy Monger banned from... Monger, who starred in Race Across the World and is currently training for an Ironman triathlon world championships for Comic Relief, was disqualified from driving for a total of 49 days and was ordered to pay fines and costs totalling \u00a32,694 at Guildford Magistrates' Court on October 4\" [S2].\n\nSources:\n- [S2] Ex-racing driver and presenter Billy Monger banned from ... \u2014 https://www.getsurrey.co.uk/news/surrey-news/billy-monger-driving-ban-crash-30098383\n- [S3] Surrey: Billy Monger given 49-day driving ban after crash - BBC \u2014 https://www.bbc.co.uk/news/articles/cwylwxl055xo\n- [S1] Billy Monger awarded Guinness World Record Icon status ... \u2014 https://www.ironman.com/stories/firsts-milestones/billy-monger-awarded-guinness-world-record-icon-status-following\n- [S4] Ex-racing driver Billy Monger banned from driving for ... \u2014 https://www.standard.co.uk/showbiz/celebrity-news/billy-monger-surrey-limpsfield-horley-toyota-b1186902.html\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "49",
+      "projection_agree": true,
+      "value_words": 136,
+      "value_chars": 1142,
+      "faithfulness": 0.6621621621621622,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "99",
+      "question": "City leaders often oversee locations known for unique Guinness World Records. What is the current number of children of the current mayor (as of April 2025) of the city where the record of the most words on a postage stamp was set in 2024? Format your answer as a single number.",
+      "gold": [
+        "2",
+        "two"
+      ],
+      "answer": "3",
+      "value": "3 [S5]. The source confirms this: \"Virginia Giuffre's Family: All About Her Estranged Husband and Children Virginia Giuffre's Family: What to Know About Her Estranged Husband Robert Giuffre and 3 Children Prior to her April 2025 death, Virginia Giuffre was outspoken against convicted sex offender Jeffrey Epstein Jordana Comiter is an [S5].\n\nSources:\n- [S5] Virginia Giuffre's Family: All About Her Estranged Husband ... \u2014 https://people.com/virginia-giuffre-husband-kids-what-to-know-11912884\n- [S1] Most words on a postage stamp - Guinness World Records \u2014 https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp\n- [S2] bpost breaks a world record on the 150th anniversary of the ... \u2014 https://press.bnode.com/bpost-breaks-a-world-record-on-the-150th-anniversary-of-the-universal-postal-union-upu\n- [S3] Mayor: MGM agrees to develop new hotel in Springfield as it ... \u2014 https://www.wamc.org/news/2026-12-14/MGM-agrees-to-develop-new-hotel-in-Springfield-as-it-sells-casino\n- [S4] Meet the Candidates: Elkton Mayor - WHSV \u2014 https://www.whsv.com/2026/10/19/meet-candidates-elkton-mayor/\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "3",
+      "projection_agree": true,
+      "value_words": 141,
+      "value_chars": 1219,
+      "faithfulness": 0.45806451612903226,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    }
+  ]
+}

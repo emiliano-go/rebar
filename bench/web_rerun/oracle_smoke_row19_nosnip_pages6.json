@@ -1,0 +1,99 @@
+{
+  "category": "no_snippet",
+  "start": 19,
+  "end": 20,
+  "summary": {
+    "n": 1,
+    "primary": 0.0,
+    "official": 0.0,
+    "empty": 0.0,
+    "passage_any": 0.0,
+    "passage_final": 0.0,
+    "ranked_top1_final": 0.0,
+    "ranked_top3_final": 0.0,
+    "ranked_top8_final": 0.0,
+    "candidate_final": 0.0,
+    "candidate_any": 0.0
+  },
+  "rows": [
+    {
+      "id": "web_search_19",
+      "category": "web_search_no_snippet",
+      "question": "Cantonal elections play an important role in local governance, particularly in populous cities. As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election? Answer in the format of YYYY-MM-DD.",
+      "gold": [
+        "2023-02-12"
+      ],
+      "answer": "18 May 2025",
+      "empty": false,
+      "primary_valid": false,
+      "official_valid": false,
+      "reason": "",
+      "final_question": "In April 2025, when was the last time zagreb held a cantonal election?",
+      "final_query": "In April 2025, when was the last time zagreb held a cantonal election",
+      "n_hops": 3,
+      "passage_any": false,
+      "passage_final": false,
+      "ranked_top1_final": false,
+      "ranked_top3_final": false,
+      "ranked_top8_final": false,
+      "candidate_final": false,
+      "candidate_any": false,
+      "first_passage_hop": null,
+      "first_candidate_hop": null,
+      "n_events": 3,
+      "events": [
+        {
+          "role": "hop",
+          "hop": 1,
+          "subquestion": "Which country won Eurovision 2024?",
+          "query": "Which country won Eurovision 2024",
+          "expected": "place",
+          "answer": "croatia",
+          "score": 14.959779024124146,
+          "n_passages": 124,
+          "n_ranked": 8,
+          "n_candidates": 4,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "hop",
+          "hop": 3,
+          "subquestion": "What is the most populous city of croatia?",
+          "query": "What is the most populous city of croatia",
+          "expected": "place",
+          "answer": "zagreb",
+          "score": 15.17802095413208,
+          "n_passages": 116,
+          "n_ranked": 8,
+          "n_candidates": 1,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "final",
+          "hop": 3,
+          "subquestion": "In April 2025, when was the last time zagreb held a cantonal election?",
+          "query": "In April 2025, when was the last time zagreb held a cantonal election",
+          "expected": "date",
+          "answer": "",
+          "score": null,
+          "n_passages": 225,
+          "n_ranked": 8,
+          "n_candidates": 11,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        }
+      ]
+    }
+  ]
+}

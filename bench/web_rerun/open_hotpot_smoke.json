@@ -1,0 +1,75 @@
+{
+  "summary": {
+    "n": 2,
+    "primary": 0.0,
+    "empty": 0.0,
+    "model": "default"
+  },
+  "rows": [
+    {
+      "id": "5a8b57f25542995d1e6f1371",
+      "question": "Were Scott Derrickson and Ed Wood of the same nationality?",
+      "gold": "yes",
+      "answer": "English",
+      "correct": false,
+      "latency_s": 13.43,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Which wood Were Scott Derrickson and Ed Wood?",
+          "query": "Which wood Were Scott Derrickson and Ed Wood",
+          "expected": "name",
+          "target": "wood",
+          "resolved": [
+            "scott derrickson"
+          ],
+          "score": 8.7837,
+          "evidence": "In 1948, Wood wrote, produced, directed, and starred in The Casual Company , a play derived from his own unpublished novel which was based on his service in the United States Marine Corps .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8c7595554299585d9e36b6",
+      "question": "What government position was held by the woman who portrayed Corliss Archer in the film Kiss and Tell?",
+      "gold": "Chief of Protocol",
+      "answer": "Canadian National Exhibition",
+      "correct": false,
+      "latency_s": 10.26,
+      "hops": [
+        {
+          "index": 1,
+          "part": 2,
+          "subquestion": "who portrayed Corliss Archer in the film Kiss and Tell?",
+          "query": "who portrayed Corliss Archer in the film Kiss and Tell",
+          "expected": "person",
+          "target": "woman",
+          "resolved": [
+            "jimmy earhart"
+          ],
+          "score": 7.2773,
+          "evidence": "That same night, Corliss pretends to be older than she is and starts flirting shamelessly with young Private Jimmy Earhart, who has been invited into the Archer home for dinner.",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 1,
+          "subquestion": "",
+          "query": "",
+          "expected": "person",
+          "resolved": [
+            "jimmy earhart"
+          ],
+          "skipped": "already-resolved",
+          "sources": []
+        }
+      ]
+    }
+  ]
+}

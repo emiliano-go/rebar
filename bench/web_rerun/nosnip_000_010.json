@@ -1,0 +1,569 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 0,
+  "end": 10,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.2,
+    "correct_count": 2,
+    "primary_correct_count": 0,
+    "total_count": 10,
+    "instances_with_calls": 10,
+    "latency_s": 187.2,
+    "error_types": {
+      "agentic:answer_not_found": 8
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_0",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Some countries are known for producing luxury goods, including the world's most expensive tea. In April 2025, who is the richest billionaire (according to Forbes) from the country that produces the most expensive tea?",
+      "answer": "Answer: China\nEvidence: \"The cradle of tea and first world producer, China offers the largest variety of tea in the world.\" [S1]\nOther candidates: Southeast Asia [https://seasiastats.com/statistic/southeast-asias-richest-people-2026-7OPAM], Southeast Asian [https://us.palaisdesthes.com/en_us/blog/about-tea/countries/]\nHop trail:\n  1. produces expensive tea country countries known producing luxury goods including -> Southeast Asian, Japanese, Guria, Morocco, Morning Calm\n  2. April 2025 who is the richest billionaire from the country that produces the most expensive tea Southeast Asian Japanese Guria according to Forbes -> -\n  2. richest billionaire country Southeast Asian Japanese -> -\nSources:\n[S1] Tea Map: Explore Top Tea Producing Countries | Palais des Thés - https://us.palaisdesthes.com/en_us/blog/about-tea/countries/\n[S2] Southeast Asia's Richest People 2026 - Seasia Stats - https://seasiastats.com/statistic/southeast-asias-richest-people-2026-7OPAM\n[S3] https://www.vinhood.com/en/magazine-en/the-countries-that-produce-high-end-premium-teas/ - https://www.vinhood.com/en/magazine-en/the-countries-that-produce-high-end-premium-teas/\n[S4] https://www.mountainproject.com/area/105739298/maple-canyon - https://www.mountainproject.com/area/105739298/maple-canyon\n[S5] https://www.mountainproject.com/area/105841134/red-river-gorge - https://www.mountainproject.com/area/105841134/red-river-gorge\n[S6] https://en.wikipedia.org/wiki/List_of_Southeast_Asian_people_by_net_worth - https://en.wikipedia.org/wiki/List_of_Southeast_Asian_people_by_net_worth\n[S7] https://seasiastats.com/statistic/10-asian-countries-with-the-most-billionaires-in-2026-80GrU - https://seasiastats.com/statistic/10-asian-countries-with-the-most-billionaires-in-2026-80GrU",
+      "primary_answer": "China",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Tea Map: Explore Top Tea Producing Countries | Palais des Thés",
+          "url": "https://us.palaisdesthes.com/en_us/blog/about-tea/countries/"
+        },
+        {
+          "index": 2,
+          "title": "Southeast Asia's Richest People 2026 - Seasia Stats",
+          "url": "https://seasiastats.com/statistic/southeast-asias-richest-people-2026-7OPAM"
+        },
+        {
+          "index": 3,
+          "title": "https://www.vinhood.com/en/magazine-en/the-countries-that-produce-high-end-premium-teas/",
+          "url": "https://www.vinhood.com/en/magazine-en/the-countries-that-produce-high-end-premium-teas/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.mountainproject.com/area/105739298/maple-canyon",
+          "url": "https://www.mountainproject.com/area/105739298/maple-canyon"
+        },
+        {
+          "index": 5,
+          "title": "https://www.mountainproject.com/area/105841134/red-river-gorge",
+          "url": "https://www.mountainproject.com/area/105841134/red-river-gorge"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/List_of_Southeast_Asian_people_by_net_worth",
+          "url": "https://en.wikipedia.org/wiki/List_of_Southeast_Asian_people_by_net_worth"
+        },
+        {
+          "index": 7,
+          "title": "https://seasiastats.com/statistic/10-asian-countries-with-the-most-billionaires-in-2026-80GrU",
+          "url": "https://seasiastats.com/statistic/10-asian-countries-with-the-most-billionaires-in-2026-80GrU"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 10.59
+    },
+    {
+      "id": "web_search_1",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "The Super Bowl halftime show is one of the most anticipated performances each year, often featuring globally renowned artists. In 2024, how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win? Format your answer as a number.",
+      "answer": "Answer: 24\nEvidence: \"Headliner announcement Usher headlined the halftime show as part of Super Bowl LVIII on February 11, 2024, two days after the release date of his ninth studio album Coming Home . On September 24, 2023, it was announced that Usher would headline the show with this being his second appearance at a halftime show following the Super Bowl XLV halftime show which was headlined by American musical group the Black Eyed Peas where he was a guest alongside Slash , making Raymond the first act to perform during both a Super Bowl and an NBA Finals .\" [S1]\nOther candidates: 2023 [https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show], 11 [https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show]\nHop trail:\n  1. 2024 super bowl halftime show win one anticipated -> Usher, Coming Home, NBA Finals, Several Very Specific Reasons, Super Bowl Halftime Show With Special Guests Alicia Keys\n  2. Usher Coming Home NBA Finals performer -> WNBA Finals, Atlanta Marcus D, Ranking NBA Christmas, Winks' Fantasy Blueprint NFL\n  3. Usher Coming Home NBA Finals birthplace -> Chris Brown, NME, Brittany Spanos\n  4. 2024 how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win Usher Coming Home NBA Finals -> -\n  4. many games nfl team Usher Coming Home -> -\nSources:\n[S1] Super Bowl LVIII halftime show - Wikipedia - https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show\n[S2] https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/ - https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/\n[S3] https://en.wikipedia.org/wiki/Coming_Home_(Usher_album) - https://en.wikipedia.org/wiki/Coming_Home_(Usher_album)\n[S4] https://sports.yahoo.com/articles/usher-leads-star-studded-game-184955327.html?fr=sycsrp_catchall - https://sports.yahoo.com/articles/usher-leads-star-studded-game-184955327.html?fr=sycsrp_catchall\n[S5] https://theblast.com/877064/angel-reese-celebrates-usher-wnba-finals-history/ - https://theblast.com/877064/angel-reese-celebrates-usher-wnba-finals-history/",
+      "primary_answer": "24",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Super Bowl LVIII halftime show - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show"
+        },
+        {
+          "index": 2,
+          "title": "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/",
+          "url": "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Coming_Home_(Usher_album)",
+          "url": "https://en.wikipedia.org/wiki/Coming_Home_(Usher_album)"
+        },
+        {
+          "index": 4,
+          "title": "https://sports.yahoo.com/articles/usher-leads-star-studded-game-184955327.html?fr=sycsrp_catchall",
+          "url": "https://sports.yahoo.com/articles/usher-leads-star-studded-game-184955327.html?fr=sycsrp_catchall"
+        },
+        {
+          "index": 5,
+          "title": "https://theblast.com/877064/angel-reese-celebrates-usher-wnba-finals-history/",
+          "url": "https://theblast.com/877064/angel-reese-celebrates-usher-wnba-finals-history/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 32.43
+    },
+    {
+      "id": "web_search_2",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Many Nobel laureates have attended prestigious universities that shaped their literary careers. As of April 2025, who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?",
+      "answer": "Answer: Han Kang\nEvidence: \"Han Kang's odds to win the prize were 33/1, behind perennial favourites such as Kenyan Ngugi Wa Thiong’o , Indian-born British-American Salman Rushdie , Hungarians Péter Nádas and László Krasznahorkai (awarded in 2025 ), Romanian Mircea Cărtărescu , Russian Lyudmila Ulitskaya , American Don DeLillo and French Michel Houellebecq . In 2016, Han Kang's novel The Vegetarian [채식주의자] that was translated into English by Deborah Smith won the International Booker Prize .\" [S1]\nOther candidates: Han [https://en.wikipedia.org/wiki/2024_Nobel_Prize_in_Literature]\nHop trail:\n  1. 2024 nobel prize literature winner received alma mater university many laureates attended prestigious universities -> Chinese, Han Kang, Nobel Prize Winners, American Thomas Pynchon, Australian Gerald Murnane\n  2. April 2025 who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater Chinese Han Kang Nobel Prize Winners -> -\n  2. current president university Chinese Han Kang -> -\nSources:\n[S1] 2024 Nobel Prize in Literature - Wikipedia - https://en.wikipedia.org/wiki/2024_Nobel_Prize_in_Literature\n[S2] List of Nobel laureates by university affiliation - Wikipedia - https://en.wikipedia.org/wiki/List_of_Nobel_laureates_by_university_affiliation\n[S3] https://en.wikipedia.org/wiki/Muhammad_Yunus - https://en.wikipedia.org/wiki/Muhammad_Yunus\n[S4] https://www.nobelprize.org/all-nobel-prizes-2025/ - https://www.nobelprize.org/all-nobel-prizes-2025/\n[S5] https://www.nobelprize.org/prizes/lists/all-nobel-prizes/ - https://www.nobelprize.org/prizes/lists/all-nobel-prizes/\n[S6] https://en.wikipedia.org/wiki/Han_Kang - https://en.wikipedia.org/wiki/Han_Kang\n[S7] https://en.wikipedia.org/wiki/Han_Zheng - https://en.wikipedia.org/wiki/Han_Zheng",
+      "primary_answer": "Han Kang",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Nobel Prize in Literature - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Nobel_Prize_in_Literature"
+        },
+        {
+          "index": 2,
+          "title": "List of Nobel laureates by university affiliation - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Nobel_laureates_by_university_affiliation"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Muhammad_Yunus",
+          "url": "https://en.wikipedia.org/wiki/Muhammad_Yunus"
+        },
+        {
+          "index": 4,
+          "title": "https://www.nobelprize.org/all-nobel-prizes-2025/",
+          "url": "https://www.nobelprize.org/all-nobel-prizes-2025/"
+        },
+        {
+          "index": 5,
+          "title": "https://www.nobelprize.org/prizes/lists/all-nobel-prizes/",
+          "url": "https://www.nobelprize.org/prizes/lists/all-nobel-prizes/"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Han_Kang",
+          "url": "https://en.wikipedia.org/wiki/Han_Kang"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Han_Zheng",
+          "url": "https://en.wikipedia.org/wiki/Han_Zheng"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.97
+    },
+    {
+      "id": "web_search_3",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Film directors often hone their craft at renowned fine arts institutions, which play a significant role in shaping cinematic excellence. In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied?",
+      "answer": "Answer: 1970\nEvidence: \"Enrique MEDINA, ARTEUY, Galeria de Arte, Uruguayan Fine Arts Gallery, Pintor, Painter, Latin, Latino America, Mercosur, Uruguay, Montevideo, Punta del Este Nace en 1935 en Montevideo, Uruguay. destacadas 1970 I Bienal del Uruguay.\" [S1]\nOther candidates: 1935 [http://arteuy.com.uy/MedinaE/Bio.htm]\nHop trail:\n  1. won best picture 2024 academy awards studied movie film directors often hone craft renowned -> CW-102E Enrique, Calle Uruguay, Radio Libertadores Sitio, Audiencia Nacional, Delcy Rodr\n  2. CW-102E Enrique Calle Uruguay Radio Libertadores Sitio director movie university -> Inocencio Di Giacomo, Radio Libertadores, Salto, Uruguay\n  3. CW-102E Enrique Calle Uruguay Radio Libertadores Sitio university -> Live College Football, Giacomo, Indicativo, Marcelo\n  4. In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied CW-102E Enrique Calle Uruguay Radio Libertadores Sitio -> -\n  4. year school fine arts founded CW-102E Enrique Calle Uruguay -> -\nSources:\n[S1] Enrique MEDINA, ARTEUY, Galeria de Arte, Uruguayan Fine Arts ... - http://arteuy.com.uy/MedinaE/Bio.htm\n[S2] Radio Libertadores celebró el pasado 17 de febrero su 28 ... - https://radiolibertadores.com/radio-libertadores-celebra-este-17-de-febrero-su-28-aniversario-2/\n[S3] https://radiolibertad.es/ - https://radiolibertad.es/\n[S4] https://radiolibertadores.com/programacion/ - https://radiolibertadores.com/programacion/\n[S5] https://radios-online-uruguay.com/radio-libertadores - https://radios-online-uruguay.com/radio-libertadores\n[S6] https://radiolibertadores.com/radio-libertadores-celebra-este-17-de-febrero-su-26-aniversario/ - https://radiolibertadores.com/radio-libertadores-celebra-este-17-de-febrero-su-26-aniversario/\n[S7] https://tunein.com/radio/Radio-Libertadores-1020-s203384/ - https://tunein.com/radio/Radio-Libertadores-1020-s203384/\n[S8] https://me.sh/profile/somender-chaudhary - https://me.sh/profile/somender-chaudhary",
+      "primary_answer": "1970",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Enrique MEDINA, ARTEUY, Galeria de Arte, Uruguayan Fine Arts ...",
+          "url": "http://arteuy.com.uy/MedinaE/Bio.htm"
+        },
+        {
+          "index": 2,
+          "title": "Radio Libertadores celebró el pasado 17 de febrero su 28 ...",
+          "url": "https://radiolibertadores.com/radio-libertadores-celebra-este-17-de-febrero-su-28-aniversario-2/"
+        },
+        {
+          "index": 3,
+          "title": "https://radiolibertad.es/",
+          "url": "https://radiolibertad.es/"
+        },
+        {
+          "index": 4,
+          "title": "https://radiolibertadores.com/programacion/",
+          "url": "https://radiolibertadores.com/programacion/"
+        },
+        {
+          "index": 5,
+          "title": "https://radios-online-uruguay.com/radio-libertadores",
+          "url": "https://radios-online-uruguay.com/radio-libertadores"
+        },
+        {
+          "index": 6,
+          "title": "https://radiolibertadores.com/radio-libertadores-celebra-este-17-de-febrero-su-26-aniversario/",
+          "url": "https://radiolibertadores.com/radio-libertadores-celebra-este-17-de-febrero-su-26-aniversario/"
+        },
+        {
+          "index": 7,
+          "title": "https://tunein.com/radio/Radio-Libertadores-1020-s203384/",
+          "url": "https://tunein.com/radio/Radio-Libertadores-1020-s203384/"
+        },
+        {
+          "index": 8,
+          "title": "https://me.sh/profile/somender-chaudhary",
+          "url": "https://me.sh/profile/somender-chaudhary"
+        },
+        {
+          "index": 9,
+          "title": "https://www.anep.edu.uy/territorios/mas-cerca/soriano/escuela-102",
+          "url": "https://www.anep.edu.uy/territorios/mas-cerca/soriano/escuela-102"
+        },
+        {
+          "index": 10,
+          "title": "https://www.uas.edu.uy/",
+          "url": "https://www.uas.edu.uy/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 27.04
+    },
+    {
+      "id": "web_search_4",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Authors' birthplaces can influence their storytelling, and natural landmarks often play a role in their narratives. What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction?",
+      "answer": "Answer: Rhode Island\nEvidence: \"And now, the winners of the 2024 Goodreads Choice Awards… Readers’ Favorite Fiction : The Wedding People The year’s surprise sensation, Alison Espach’s improbably fun novel follows the adventures of a severely bummed out young woman who finds herself accidentally crashing a lavish wedding at a posh Rhode Island inn.\" [S1]\nOther candidates: Alison Espach [https://en.wikipedia.org/wiki/Alison_Espach]\nHop trail:\n  1. novel won 2024 goodreads choice award fiction author authors birthplaces influence storytelling natural landmarks -> Alison Espach’s, Goodreads Choice Awards, Readers’ Favorite Fiction, Goodreads Choice Award Debut Author, Cerulean Chronicles Series\n  2. Alison Espach’s Goodreads Choice Awards Readers’ Favorite Fiction author -> Readers' Favorite Fiction, Eligibility The, Albert J, Beveridge Award, Booker Prize\n  3. Alison Espach’s Goodreads Choice Awards Readers’ Favorite Fiction birth state -> Alison Espach, Rhode Island, Electric City Options Alison Espach Novel, Newport, R.I\n  4. What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction Alison Espach’s Goodreads Choice Awards Readers’ Favorite Fiction -> -\n  4. largest lake Alison Espach’s Goodreads Choice Awards -> -\nSources:\n[S1] Meet the Winners of the 2024 Goodreads Choice Awards - https://www.goodreads.com/blog/show/2879-meet-the-winners-of-the-2024-goodreads-choice-awards\n[S2] Alison Espach - Wikipedia - https://en.wikipedia.org/wiki/Alison_Espach\n[S3] https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm - https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm\n[S4] https://readingrate.com/awards/goodreads-choice-fiction-2024 - https://readingrate.com/awards/goodreads-choice-fiction-2024\n[S5] https://www.goodreads.com/book/show/198902277-the-wedding-people - https://www.goodreads.com/book/show/198902277-the-wedding-people\n[S6] https://www.goodreads.com/choiceawards/readers-favorite-fiction-books-2024 - https://www.goodreads.com/choiceawards/readers-favorite-fiction-books-2024\n[S7] https://bookawards.info/en/authors/alison-espach - https://bookawards.info/en/authors/alison-espach\n[S8] https://en.wikipedia.org/wiki/Creation_Lake - https://en.wikipedia.org/wiki/Creation_Lake",
+      "primary_answer": "Rhode Island",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Meet the Winners of the 2024 Goodreads Choice Awards",
+          "url": "https://www.goodreads.com/blog/show/2879-meet-the-winners-of-the-2024-goodreads-choice-awards"
+        },
+        {
+          "index": 2,
+          "title": "Alison Espach - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Alison_Espach"
+        },
+        {
+          "index": 3,
+          "title": "https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm",
+          "url": "https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm"
+        },
+        {
+          "index": 4,
+          "title": "https://readingrate.com/awards/goodreads-choice-fiction-2024",
+          "url": "https://readingrate.com/awards/goodreads-choice-fiction-2024"
+        },
+        {
+          "index": 5,
+          "title": "https://www.goodreads.com/book/show/198902277-the-wedding-people",
+          "url": "https://www.goodreads.com/book/show/198902277-the-wedding-people"
+        },
+        {
+          "index": 6,
+          "title": "https://www.goodreads.com/choiceawards/readers-favorite-fiction-books-2024",
+          "url": "https://www.goodreads.com/choiceawards/readers-favorite-fiction-books-2024"
+        },
+        {
+          "index": 7,
+          "title": "https://bookawards.info/en/authors/alison-espach",
+          "url": "https://bookawards.info/en/authors/alison-espach"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Creation_Lake",
+          "url": "https://en.wikipedia.org/wiki/Creation_Lake"
+        },
+        {
+          "index": 9,
+          "title": "https://www.goodreads.com/award",
+          "url": "https://www.goodreads.com/award"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 23.03
+    },
+    {
+      "id": "web_search_5",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cities that attract the most international tourists often boast impressive skylines with towering landmarks. How many floors are in the tallest building in the city that received the most international tourists in 2024? Format your answer as a single number.",
+      "answer": "Answer: 2026\nEvidence: \"Defence Ministry Reveals Limits of Military Capabilities Believers around the World celebrate Christmas, the Day of the Birth of Jesus Christ Becirovic after the Meeting with Meloni: “Italy is our Great Friend, we want to deepen Relations” December 24, 2026 Nice Move by Bosnian House in Birmingham: Free Christmas Lunch for Everyone Go to mobile version Welcome Back!\" [S1]\nOther candidates: two [https://seasia.co/2025/06/15/which-cities-got-the-most-visitors-in-2024-here-they-are], 10 [https://pickytraveller.com/article/the-most-visited-cities-in-the-world-and-a-few-of-the-least-visited-ones-1767936188]\nHop trail:\n  1. received international tourists 2024 city cities attract often boast -> Thailand, Bangkok, Euromonitor International, Fascinating Destinations, Portuguese\n  2. Thailand Bangkok Euromonitor International city -> Market Research Report, Euromonitor’s City Scorecard, Household Durables Bangkok\n  3. Thailand Bangkok Euromonitor International tallest building -> Chao Phraya, Chao Phraya River, Four Seasons Private Residences Bangkok Luxury\n  4. How many floors are in the tallest building in the city that received the most international tourists in 2024 Thailand Bangkok Euromonitor International -> -\n  4. many floors Thailand Bangkok -> -\nSources:\n[S1] Most visited Cities in 2024: Fascinating Destinations attract ... - https://sarajevotimes.com/most-visited-cities-in-2024-fascinating-destinations-attract-millions-of-tourists/\n[S2] Which Cities Got the Most Visitors in 2024? Here They Are - https://seasia.co/2025/06/15/which-cities-got-the-most-visitors-in-2024-here-they-are\n[S3] Top 10 Most Visited Cities in the World: 2024 Rankings ... - https://pickytraveller.com/article/the-most-visited-cities-in-the-world-and-a-few-of-the-least-visited-ones-1767936188\n[S4] https://www.euromonitor.com/bangkok-in-thailand/report - https://www.euromonitor.com/bangkok-in-thailand/report\n[S5] https://www.tatnews.org/2025/12/bangkok-tops-euromonitor-global-city-rankings-for-international-arrivals-in-2025/ - https://www.tatnews.org/2025/12/bangkok-tops-euromonitor-global-city-rankings-for-international-arrivals-in-2025/\n[S6] https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Bangkok - https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Bangkok\n[S7] https://en.wikipedia.org/wiki/List_of_tallest_structures_in_Thailand - https://en.wikipedia.org/wiki/List_of_tallest_structures_in_Thailand\n[S8] https://thairanked.com/rankings/tallest-buildings-bangkok/ - https://thairanked.com/rankings/tallest-buildings-bangkok/",
+      "primary_answer": "2026",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Most visited Cities in 2024: Fascinating Destinations attract ...",
+          "url": "https://sarajevotimes.com/most-visited-cities-in-2024-fascinating-destinations-attract-millions-of-tourists/"
+        },
+        {
+          "index": 2,
+          "title": "Which Cities Got the Most Visitors in 2024? Here They Are",
+          "url": "https://seasia.co/2025/06/15/which-cities-got-the-most-visitors-in-2024-here-they-are"
+        },
+        {
+          "index": 3,
+          "title": "Top 10 Most Visited Cities in the World: 2024 Rankings ...",
+          "url": "https://pickytraveller.com/article/the-most-visited-cities-in-the-world-and-a-few-of-the-least-visited-ones-1767936188"
+        },
+        {
+          "index": 4,
+          "title": "https://www.euromonitor.com/bangkok-in-thailand/report",
+          "url": "https://www.euromonitor.com/bangkok-in-thailand/report"
+        },
+        {
+          "index": 5,
+          "title": "https://www.tatnews.org/2025/12/bangkok-tops-euromonitor-global-city-rankings-for-international-arrivals-in-2025/",
+          "url": "https://www.tatnews.org/2025/12/bangkok-tops-euromonitor-global-city-rankings-for-international-arrivals-in-2025/"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Bangkok",
+          "url": "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Bangkok"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/List_of_tallest_structures_in_Thailand",
+          "url": "https://en.wikipedia.org/wiki/List_of_tallest_structures_in_Thailand"
+        },
+        {
+          "index": 8,
+          "title": "https://thairanked.com/rankings/tallest-buildings-bangkok/",
+          "url": "https://thairanked.com/rankings/tallest-buildings-bangkok/"
+        },
+        {
+          "index": 9,
+          "title": "https://maisonoffice.vn/en/news/the-tallest-building-in-thailand/",
+          "url": "https://maisonoffice.vn/en/news/the-tallest-building-in-thailand/"
+        },
+        {
+          "index": 10,
+          "title": "https://www.comansa.com/en/tower-mahanakhon-bangkok",
+          "url": "https://www.comansa.com/en/tower-mahanakhon-bangkok"
+        },
+        {
+          "index": 11,
+          "title": "https://en.wikipedia.org/wiki/King_Power_MahaNakhon",
+          "url": "https://en.wikipedia.org/wiki/King_Power_MahaNakhon"
+        },
+        {
+          "index": 12,
+          "title": "https://www.kingpowermahanakhon.co.th/experience/mahanakhon-skywalk",
+          "url": "https://www.kingpowermahanakhon.co.th/experience/mahanakhon-skywalk"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.55
+    },
+    {
+      "id": "web_search_6",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Many renowned artists have humble beginnings, and their birthplaces often include significant local institutions. How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born? Format your answer as a single number.",
+      "answer": "Answer: one\nEvidence: \"34 (NE) Linkin Park – 5.68 billion streams One of the year’s most remarkable comebacks belongs to Linkin Park .\" [S1]\nOther candidates: two [https://chartmasters.org/spotify-most-streamed-artists-2024/], 2015 [https://en.wikipedia.org/wiki/List_of_most-streamed_artists_on_Spotify]\nHop trail:\n  1. artist highest spotify streams 2024 born hospital many renowned artists humble beginnings birthplaces -> Entertainment Weekly, Ed Sheeran, British, Guinness World Records, Taylor Swift Is Most-Streamed Artist\n  2. Entertainment Weekly Ed Sheeran British hospital -> Ipswich Hospital, Ipswich General Hospital, BBC News Image, Getty Images Sheeran\n  3. How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born Entertainment Weekly Ed Sheeran British -> -\n  3. many beds Entertainment Weekly Ed Sheeran -> -\nSources:\n[S1] Spotify most streamed artists of 2024 - ChartMasters - https://chartmasters.org/spotify-most-streamed-artists-2024/\n[S2] List of most-streamed artists on Spotify - Wikipedia - https://en.wikipedia.org/wiki/List_of_most-streamed_artists_on_Spotify\n[S3] https://metro.co.uk/2018/04/08/hospital-staff-asked-ed-sheeran-selfies-broke-arm-7450904/ - https://metro.co.uk/2018/04/08/hospital-staff-asked-ed-sheeran-selfies-broke-arm-7450904/\n[S4] https://www.bbc.co.uk/news/uk-england-suffolk-43670433 - https://www.bbc.co.uk/news/uk-england-suffolk-43670433\n[S5] https://en.wikipedia.org/wiki/Ed_Sheeran - https://en.wikipedia.org/wiki/Ed_Sheeran\n[S6] https://ryanseacrestfoundation.org/news/ed-sheeran-surprises-patients-at-boston-children-s-hospital/ - https://ryanseacrestfoundation.org/news/ed-sheeran-surprises-patients-at-boston-children-s-hospital/\n[S7] https://www.boston25news.com/news/local/ed-sheeran-hospital/N6EDFYMEQVDCREPXGKEMWHTOYE/ - https://www.boston25news.com/news/local/ed-sheeran-hospital/N6EDFYMEQVDCREPXGKEMWHTOYE/\n[S8] https://www.edsheeran.com/ - https://www.edsheeran.com/",
+      "primary_answer": "one",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Spotify most streamed artists of 2024 - ChartMasters",
+          "url": "https://chartmasters.org/spotify-most-streamed-artists-2024/"
+        },
+        {
+          "index": 2,
+          "title": "List of most-streamed artists on Spotify - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_most-streamed_artists_on_Spotify"
+        },
+        {
+          "index": 3,
+          "title": "https://metro.co.uk/2018/04/08/hospital-staff-asked-ed-sheeran-selfies-broke-arm-7450904/",
+          "url": "https://metro.co.uk/2018/04/08/hospital-staff-asked-ed-sheeran-selfies-broke-arm-7450904/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.bbc.co.uk/news/uk-england-suffolk-43670433",
+          "url": "https://www.bbc.co.uk/news/uk-england-suffolk-43670433"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Ed_Sheeran",
+          "url": "https://en.wikipedia.org/wiki/Ed_Sheeran"
+        },
+        {
+          "index": 6,
+          "title": "https://ryanseacrestfoundation.org/news/ed-sheeran-surprises-patients-at-boston-children-s-hospital/",
+          "url": "https://ryanseacrestfoundation.org/news/ed-sheeran-surprises-patients-at-boston-children-s-hospital/"
+        },
+        {
+          "index": 7,
+          "title": "https://www.boston25news.com/news/local/ed-sheeran-hospital/N6EDFYMEQVDCREPXGKEMWHTOYE/",
+          "url": "https://www.boston25news.com/news/local/ed-sheeran-hospital/N6EDFYMEQVDCREPXGKEMWHTOYE/"
+        },
+        {
+          "index": 8,
+          "title": "https://www.edsheeran.com/",
+          "url": "https://www.edsheeran.com/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.81
+    },
+    {
+      "id": "web_search_7",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "The education of tech leaders plays a crucial role in their contributions to AI and business innovation. In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025?",
+      "answer": "Answer: 2023\nEvidence: \"OpenAI holds 25% , down from 50% in 2023.\" [S1]\nOther candidates: 2024 [https://menlovc.com/perspective/2025-mid-year-llm-market-update/], 2026 [https://en.wikipedia.org/wiki/DeepSeek]\nHop trail:\n  1. released high-performing low-cost large language model early 2025 company education tech leaders plays crucial role -> LLMs, Large Language Models, Large Language Model Market Report, LLM, Market Report\n  2. LLMs Large Language Models Large Language Model Market Report attended ceo chinese company founded -> Wikipedia From Wikipedia, DeepSeek, Chinese AI, MIT Technology Review, Time Weekly\n  3. In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025 LLMs Large Language Models Large Language Model Market Report -> -\n  3. year university founded LLMs Large Language Models -> -\nSources:\n[S1] 2025 Mid-Year LLM Market Update: Foundation Model Landscape ... - https://menlovc.com/perspective/2025-mid-year-llm-market-update/\n[S2] DeepSeek - Wikipedia - https://en.wikipedia.org/wiki/DeepSeek\n[S3] https://www.linkedin.com/pulse/evolving-landscape-large-language-models-llms-early-2025-jackson-1pbvc - https://www.linkedin.com/pulse/evolving-landscape-large-language-models-llms-early-2025-jackson-1pbvc\n[S4] https://www.startus-insights.com/innovators-guide/large-language-model-market-report/ - https://www.startus-insights.com/innovators-guide/large-language-model-market-report/\n[S5] https://faxiangongchang.com/en/reports/china-ai-llm-application-2026 - https://faxiangongchang.com/en/reports/china-ai-llm-application-2026\n[S6] https://en.wikipedia.org/wiki/Moonshot_AI - https://en.wikipedia.org/wiki/Moonshot_AI\n[S7] https://en.wikipedia.org/wiki/Large_language_model - https://en.wikipedia.org/wiki/Large_language_model\n[S8] https://www.geeksforgeeks.org/blogs/history-and-evolution-of-llms/ - https://www.geeksforgeeks.org/blogs/history-and-evolution-of-llms/",
+      "primary_answer": "2023",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2025 Mid-Year LLM Market Update: Foundation Model Landscape ...",
+          "url": "https://menlovc.com/perspective/2025-mid-year-llm-market-update/"
+        },
+        {
+          "index": 2,
+          "title": "DeepSeek - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/DeepSeek"
+        },
+        {
+          "index": 3,
+          "title": "https://www.linkedin.com/pulse/evolving-landscape-large-language-models-llms-early-2025-jackson-1pbvc",
+          "url": "https://www.linkedin.com/pulse/evolving-landscape-large-language-models-llms-early-2025-jackson-1pbvc"
+        },
+        {
+          "index": 4,
+          "title": "https://www.startus-insights.com/innovators-guide/large-language-model-market-report/",
+          "url": "https://www.startus-insights.com/innovators-guide/large-language-model-market-report/"
+        },
+        {
+          "index": 5,
+          "title": "https://faxiangongchang.com/en/reports/china-ai-llm-application-2026",
+          "url": "https://faxiangongchang.com/en/reports/china-ai-llm-application-2026"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Moonshot_AI",
+          "url": "https://en.wikipedia.org/wiki/Moonshot_AI"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Large_language_model",
+          "url": "https://en.wikipedia.org/wiki/Large_language_model"
+        },
+        {
+          "index": 8,
+          "title": "https://www.geeksforgeeks.org/blogs/history-and-evolution-of-llms/",
+          "url": "https://www.geeksforgeeks.org/blogs/history-and-evolution-of-llms/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 21.41
+    },
+    {
+      "id": "web_search_8",
+      "valid": true,
+      "primary_valid": false,
+      "error_type": "",
+      "query": "An author's first published work often sets the foundation for their literary career and future success. What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?",
+      "answer": "Answer: Phillips\nEvidence: \"MacDowell is unique, a dynamic, creative refuge for artists.\" After working on the beginning of the book project at MacDowell in 2016, Phillips returned in the summer of 2018 to write in Garland Studio, where she finished two sections of the novel.\" [S1]\nOther candidates: Black Tickets [https://en.wikipedia.org/wiki/Jayne_Anne_Phillips], Year [https://scroll.in/article/1062038/i-am-a-profoundly-profane-writer-hernan-diaz-2023-pulitzer-prize-winner-in-fiction]\nHop trail:\n  1. won 2024 pulitzer prize fiction author author's first published work often sets -> Hernan Diaz, Fiction Jayne Anne Phillips, Jayne Anne Phillips' Night Watch Wins Pulitzer, MacDowell Jayne Anne Phillips' Night Watch Wins Pulitzer, Night Watch\n  2. Hernan Diaz Fiction Jayne Anne Phillips Jayne Anne Phillips' Night Watch Wins Pulitzer author -> Civil War, Jayne Anne Phillips, MacDowell Fellow Jayne Anne Phillips, Pulitzer Prize-winning Night Watch\n  3. What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction Hernan Diaz Fiction Jayne Anne Phillips Jayne Anne Phillips' Night Watch Wins Pulitzer -> -\n  3. first book stories published Hernan Diaz Fiction Jayne Anne Phillips -> -\nSources:\n[S1] Jayne Anne Phillips' Night Watch Wins Pulitzer - MacDowell - https://www.macdowell.org/made-at-macdowell/jayne-anne-phillipss-night-watch-wins-pulitzer\n[S2] Jayne Anne Phillips - Wikipedia - https://en.wikipedia.org/wiki/Jayne_Anne_Phillips\n[S3] ‘I am a profoundly profane writer’: Hernan Diaz, 2023 ... - https://scroll.in/article/1062038/i-am-a-profoundly-profane-writer-hernan-diaz-2023-pulitzer-prize-winner-in-fiction\n[S4] https://en.wikipedia.org/wiki/2024_Pulitzer_Prize - https://en.wikipedia.org/wiki/2024_Pulitzer_Prize\n[S5] https://en.wikipedia.org/wiki/Night_Watch_(Phillips_novel) - https://en.wikipedia.org/wiki/Night_Watch_(Phillips_novel)\n[S6] https://jayneannephillips.com/night-watch/ - https://jayneannephillips.com/night-watch/\n[S7] https://en.wikipedia.org/wiki/Hernan_Diaz_(writer) - https://en.wikipedia.org/wiki/Hernan_Diaz_(writer)\n[S8] https://literaryarts.brown.edu/writers-online/hernan-diaz - https://literaryarts.brown.edu/writers-online/hernan-diaz",
+      "primary_answer": "Phillips",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Jayne Anne Phillips' Night Watch Wins Pulitzer - MacDowell",
+          "url": "https://www.macdowell.org/made-at-macdowell/jayne-anne-phillipss-night-watch-wins-pulitzer"
+        },
+        {
+          "index": 2,
+          "title": "Jayne Anne Phillips - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Jayne_Anne_Phillips"
+        },
+        {
+          "index": 3,
+          "title": "‘I am a profoundly profane writer’: Hernan Diaz, 2023 ...",
+          "url": "https://scroll.in/article/1062038/i-am-a-profoundly-profane-writer-hernan-diaz-2023-pulitzer-prize-winner-in-fiction"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/2024_Pulitzer_Prize",
+          "url": "https://en.wikipedia.org/wiki/2024_Pulitzer_Prize"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Night_Watch_(Phillips_novel)",
+          "url": "https://en.wikipedia.org/wiki/Night_Watch_(Phillips_novel)"
+        },
+        {
+          "index": 6,
+          "title": "https://jayneannephillips.com/night-watch/",
+          "url": "https://jayneannephillips.com/night-watch/"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Hernan_Diaz_(writer)",
+          "url": "https://en.wikipedia.org/wiki/Hernan_Diaz_(writer)"
+        },
+        {
+          "index": 8,
+          "title": "https://literaryarts.brown.edu/writers-online/hernan-diaz",
+          "url": "https://literaryarts.brown.edu/writers-online/hernan-diaz"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.72
+    },
+    {
+      "id": "web_search_9",
+      "valid": true,
+      "primary_valid": false,
+      "error_type": "",
+      "query": "Business school leadership shapes the future of corporate and entrepreneurial success. Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended?",
+      "answer": "Answer: Everette Taylor\nEvidence: \"As I step into this new role as Chief Marketing Officer, I’m even more inspired than ever to engage, educate, and empower the community that has made us who we are and introduce our brand to a whole new generation of creators and backers. ” — Courtney Brown Warren Courtney will continue to report to Everette Taylor, CEO of Kickstarter. “Courtney's passion for storytelling and her proven marketing expertise have already made a mark on our brand.\" [S1]\nOther candidates: Datar [https://www.hbs.edu/about/leadership/dean-srikant-datar], Courtney Brown Warren [https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/]\nHop trail:\n  1. kickstarter's new chief marketing officer appointed 2024 attended school business leadership shapes future corporate -> Courtney Brown Warren, Kickstarter’s, Courtney, Courtney Brown Warren Named Kickstarter’s CMO We're, Courtney Brown Warren Courtney\n  2. Courtney Brown Warren Kickstarter’s Courtney business school -> Harvard Business School I, Courtney Brown Warren New York, I’m, Courtney Join\n  3. Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended Courtney Brown Warren Kickstarter’s Courtney -> -\n  3. eleventh dean Courtney Brown Warren Kickstarter’s -> -\nSources:\n[S1] Courtney Brown Warren Named Kickstarter's New Chief Marketing ... - https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/\n[S2] Dean Srikant Datar | About - Harvard Business School - https://www.hbs.edu/about/leadership/dean-srikant-datar\n[S3] https://updates.kickstarter.com/tag/team-kickstarter/ - https://updates.kickstarter.com/tag/team-kickstarter/\n[S4] https://www.linkedin.com/in/cbwandco - https://www.linkedin.com/in/cbwandco\n[S5] https://www.courtneybrownwarren.com/ - https://www.courtneybrownwarren.com/\n[S6] https://www.marketingsociety.com/courtney-brown-warren - https://www.marketingsociety.com/courtney-brown-warren\n[S7] https://grokipedia.com/page/Srikant_Datar - https://grokipedia.com/page/Srikant_Datar\n[S8] https://www.hbs.edu/faculty/profile/6443 - https://www.hbs.edu/faculty/profile/6443",
+      "primary_answer": "Everette Taylor",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Courtney Brown Warren Named Kickstarter's New Chief Marketing ...",
+          "url": "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/"
+        },
+        {
+          "index": 2,
+          "title": "Dean Srikant Datar | About - Harvard Business School",
+          "url": "https://www.hbs.edu/about/leadership/dean-srikant-datar"
+        },
+        {
+          "index": 3,
+          "title": "https://updates.kickstarter.com/tag/team-kickstarter/",
+          "url": "https://updates.kickstarter.com/tag/team-kickstarter/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.linkedin.com/in/cbwandco",
+          "url": "https://www.linkedin.com/in/cbwandco"
+        },
+        {
+          "index": 5,
+          "title": "https://www.courtneybrownwarren.com/",
+          "url": "https://www.courtneybrownwarren.com/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.marketingsociety.com/courtney-brown-warren",
+          "url": "https://www.marketingsociety.com/courtney-brown-warren"
+        },
+        {
+          "index": 7,
+          "title": "https://grokipedia.com/page/Srikant_Datar",
+          "url": "https://grokipedia.com/page/Srikant_Datar"
+        },
+        {
+          "index": 8,
+          "title": "https://www.hbs.edu/faculty/profile/6443",
+          "url": "https://www.hbs.edu/faculty/profile/6443"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 13.64
+    }
+  ]
+}

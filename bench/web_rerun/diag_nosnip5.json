@@ -1,0 +1,1130 @@
+{
+  "category": "web_search_no_snippet",
+  "counts": {
+    "rows": 5,
+    "valid": 1,
+    "gold_in_passage": 2,
+    "gold_in_candidates": 0,
+    "gold_in_evidence": 0,
+    "retrieval_miss": [
+      "web_search_4",
+      "web_search_12",
+      "web_search_23"
+    ],
+    "selection_miss": [
+      "web_search_1"
+    ]
+  },
+  "rows": [
+    {
+      "id": "web_search_1",
+      "gold": [
+        "7",
+        "seven"
+      ],
+      "valid": false,
+      "primary_valid": false,
+      "answer": "24",
+      "selected": "24",
+      "status": "done",
+      "reason": null,
+      "confidence": "low",
+      "gold_in_passage": true,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 386,
+      "candidate_count": 4,
+      "candidates": [
+        {
+          "kind": "name",
+          "target_hop": null,
+          "values": [
+            "Usher",
+            "Coming Home",
+            "NBA Finals",
+            "Several Very Specific Reasons",
+            "Super Bowl Halftime Show With Special Guests Alicia Keys",
+            "Super Bowl LVIII",
+            "Taylor Swift Won't Do",
+            "Usher Electrifies",
+            "Billboard",
+            "Headline Super Bowl",
+            "NSYNC Actually Playing",
+            "Rihanna Says Kendrick Lamar",
+            "BBC News",
+            "LOS ANGELES",
+            "Las Vegas' Allegiant Stadium",
+            "NFL Super Bowl",
+            "Sportsnet.ca Usher",
+            "Steve Luciano",
+            "American",
+            "Black Eyed Peas"
+          ]
+        },
+        {
+          "kind": "person",
+          "target_hop": null,
+          "values": [
+            "WNBA Finals",
+            "Usher",
+            "Atlanta Marcus D",
+            "Ranking NBA Christmas",
+            "Winks' Fantasy Blueprint NFL",
+            "Yahoo Sports Jake Paul",
+            "Atlanta Dream",
+            "Las Vegas Aces",
+            "Lock Up A’ja Wilson",
+            "Jon Pareles",
+            "Rolling Stone",
+            "Angel Reese",
+            "WNBA",
+            "Game",
+            "Coming Home",
+            "Add The Blast",
+            "Angel Reese Celebrates Game",
+            "Angel Reese Celebrates With Usher After Winning Game",
+            "A’ja Wilson",
+            "Google Add"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": null,
+          "values": [
+            "Usher",
+            "Chris Brown",
+            "Coming Home",
+            "NME",
+            "Brittany Spanos",
+            "Jon Pareles",
+            "Rolling Stone",
+            "Burna Boy",
+            "Good Good",
+            "H.E.R",
+            "Martin",
+            "Savage",
+            "Summer Walker",
+            "Abraham-Joseph",
+            "Annual Grammy Awards",
+            "B Album",
+            "Billboard Hot",
+            "Dancin",
+            "Deluxe",
+            "French"
+          ]
+        },
+        {
+          "kind": "number",
+          "target_hop": 4,
+          "values": [
+            "24",
+            "2023",
+            "11",
+            "16",
+            "21",
+            "20",
+            "26",
+            "12",
+            "two",
+            "200",
+            "58",
+            "2026",
+            "13",
+            "100",
+            "30",
+            "31",
+            "15",
+            "32",
+            "22",
+            "2025"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "2024 super bowl halftime show win one anticipated",
+          "expected": "name",
+          "resolved": [
+            "Usher",
+            "Coming Home",
+            "NBA Finals",
+            "Several Very Specific Reasons",
+            "Super Bowl Halftime Show With Special Guests Alicia Keys"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show",
+            "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Usher Coming Home NBA Finals performer",
+          "expected": "person",
+          "resolved": [
+            "WNBA Finals",
+            "Atlanta Marcus D",
+            "Ranking NBA Christmas",
+            "Winks' Fantasy Blueprint NFL"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Coming_Home_(Usher_album)",
+            "https://sports.yahoo.com/articles/usher-leads-star-studded-game-184955327.html?fr=sycsrp_catchall",
+            "https://theblast.com/877064/angel-reese-celebrates-usher-wnba-finals-history/"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Usher Coming Home NBA Finals birthplace",
+          "expected": "place",
+          "resolved": [
+            "Chris Brown",
+            "NME",
+            "Brittany Spanos"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Coming_Home_(Usher_album)"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "2024 how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win Usher Coming Home NBA Finals",
+          "expected": "number",
+          "resolved": [],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "many games nfl team Usher Coming Home",
+          "expected": "number",
+          "resolved": [],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Coming_Home_(Usher_album)"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show",
+          "title": "Super Bowl LVIII halftime show - Wikipedia"
+        },
+        {
+          "index": 2,
+          "url": "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/",
+          "title": "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/"
+        },
+        {
+          "index": 3,
+          "url": "https://en.wikipedia.org/wiki/Coming_Home_(Usher_album)",
+          "title": "https://en.wikipedia.org/wiki/Coming_Home_(Usher_album)"
+        },
+        {
+          "index": 4,
+          "url": "https://sports.yahoo.com/articles/usher-leads-star-studded-game-184955327.html?fr=sycsrp_catchall",
+          "title": "https://sports.yahoo.com/articles/usher-leads-star-studded-game-184955327.html?fr=sycsrp_catchall"
+        },
+        {
+          "index": 5,
+          "url": "https://theblast.com/877064/angel-reese-celebrates-usher-wnba-finals-history/",
+          "title": "https://theblast.com/877064/angel-reese-celebrates-usher-wnba-finals-history/"
+        }
+      ],
+      "latency_s": 6.95
+    },
+    {
+      "id": "web_search_4",
+      "gold": [
+        "Candlewood",
+        "Candlewood Lake"
+      ],
+      "valid": false,
+      "primary_valid": false,
+      "answer": "Rhode Island",
+      "selected": "Rhode Island",
+      "status": "done",
+      "reason": null,
+      "confidence": "medium",
+      "gold_in_passage": false,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 388,
+      "candidate_count": 4,
+      "candidates": [
+        {
+          "kind": "person",
+          "target_hop": null,
+          "values": [
+            "Alison Espach’s",
+            "Goodreads Choice Awards",
+            "Readers’ Favorite Fiction",
+            "Goodreads Choice Award Debut Author",
+            "Cerulean Chronicles Series",
+            "Contemporary Fantasy Sep-2024",
+            "Goodreads Choice Award Fiction",
+            "Goodreads Choice Award Historical Fiction",
+            "Goodreads Choice Award Science Fiction",
+            "Rhode Island",
+            "Readers’ Favorite Romantasy",
+            "Sarah J",
+            "Book",
+            "Winner",
+            "Aug-2024",
+            "Crescent City Series",
+            "Shadow This",
+            "Science Fiction GCA",
+            "Kelly Bishop",
+            "Kristin Hannah’s"
+          ]
+        },
+        {
+          "kind": "person",
+          "target_hop": null,
+          "values": [
+            "Readers' Favorite Fiction",
+            "Eligibility The",
+            "Albert J",
+            "Beveridge Award",
+            "Booker Prize",
+            "Costa Novel Award",
+            "Dublin Literary Award",
+            "Faulkner Award",
+            "Hugo Award",
+            "Nebula Award",
+            "Nobel Prize",
+            "Prix Goncourt",
+            "Pulitzer Prize",
+            "Women's Prize",
+            "Eastern",
+            "Five Chapters",
+            "Writer's Digest",
+            "Alison Espach’s The Wedding People",
+            "Goodreads Choice Awards",
+            "Alison Espach’s"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": null,
+          "values": [
+            "Alison Espach",
+            "Rhode Island",
+            "Electric City Options Alison Espach Novel",
+            "Newport",
+            "R.I",
+            "Providence",
+            "Age With",
+            "Connecticut",
+            "St",
+            "Trumbull",
+            "U.S",
+            "World Literary Awards",
+            "Alison Espach Read",
+            "AudioFile",
+            "Audiobook Review",
+            "Deadline",
+            "Retrieved February",
+            "Active Interest Media",
+            "Alison",
+            "Biblioracle"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": 4,
+          "values": [
+            "Rhode Island",
+            "Lake George",
+            "Iliamna Lake",
+            "Lake Superior",
+            "Trumbull",
+            "Alison Espach",
+            "St",
+            "Connecticut",
+            "Providence",
+            "Great Lakes",
+            "United States",
+            "Newport",
+            "Kirkus Reviews",
+            "New York City",
+            "High Cliff State Park",
+            "Providence College",
+            "Creation Lake",
+            "Lake Winnebago",
+            "Becharof Lake",
+            "Natural Resources"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "novel won 2024 goodreads choice award fiction author authors birthplaces influence storytelling natural landmarks",
+          "expected": "person",
+          "resolved": [
+            "Alison Espach’s",
+            "Goodreads Choice Awards",
+            "Readers’ Favorite Fiction",
+            "Goodreads Choice Award Debut Author",
+            "Cerulean Chronicles Series"
+          ],
+          "sources": [
+            "https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm",
+            "https://www.goodreads.com/blog/show/2879-meet-the-winners-of-the-2024-goodreads-choice-awards"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Alison Espach’s Goodreads Choice Awards Readers’ Favorite Fiction author",
+          "expected": "person",
+          "resolved": [
+            "Readers' Favorite Fiction",
+            "Eligibility The",
+            "Albert J",
+            "Beveridge Award",
+            "Booker Prize"
+          ],
+          "sources": [
+            "https://readingrate.com/awards/goodreads-choice-fiction-2024",
+            "https://www.goodreads.com/book/show/198902277-the-wedding-people",
+            "https://www.goodreads.com/choiceawards/readers-favorite-fiction-books-2024"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Alison Espach’s Goodreads Choice Awards Readers’ Favorite Fiction birth state",
+          "expected": "place",
+          "resolved": [
+            "Alison Espach",
+            "Rhode Island",
+            "Electric City Options Alison Espach Novel",
+            "Newport",
+            "R.I"
+          ],
+          "sources": [
+            "https://bookawards.info/en/authors/alison-espach",
+            "https://en.wikipedia.org/wiki/Alison_Espach"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction Alison Espach’s Goodreads Choice Awards Readers’ Favorite Fiction",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Creation_Lake",
+            "https://www.goodreads.com/choiceawards/readers-favorite-fiction-books-2024"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "largest lake Alison Espach’s Goodreads Choice Awards",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Alison_Espach",
+            "https://www.goodreads.com/award",
+            "https://www.goodreads.com/book/show/198902277-the-wedding-people"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://www.goodreads.com/blog/show/2879-meet-the-winners-of-the-2024-goodreads-choice-awards",
+          "title": "Meet the Winners of the 2024 Goodreads Choice Awards"
+        },
+        {
+          "index": 2,
+          "url": "https://en.wikipedia.org/wiki/Alison_Espach",
+          "title": "Alison Espach - Wikipedia"
+        },
+        {
+          "index": 3,
+          "url": "https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm",
+          "title": "https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm"
+        },
+        {
+          "index": 4,
+          "url": "https://readingrate.com/awards/goodreads-choice-fiction-2024",
+          "title": "https://readingrate.com/awards/goodreads-choice-fiction-2024"
+        },
+        {
+          "index": 5,
+          "url": "https://www.goodreads.com/book/show/198902277-the-wedding-people",
+          "title": "https://www.goodreads.com/book/show/198902277-the-wedding-people"
+        },
+        {
+          "index": 6,
+          "url": "https://www.goodreads.com/choiceawards/readers-favorite-fiction-books-2024",
+          "title": "https://www.goodreads.com/choiceawards/readers-favorite-fiction-books-2024"
+        },
+        {
+          "index": 7,
+          "url": "https://bookawards.info/en/authors/alison-espach",
+          "title": "https://bookawards.info/en/authors/alison-espach"
+        },
+        {
+          "index": 8,
+          "url": "https://en.wikipedia.org/wiki/Creation_Lake",
+          "title": "https://en.wikipedia.org/wiki/Creation_Lake"
+        },
+        {
+          "index": 9,
+          "url": "https://www.goodreads.com/award",
+          "title": "https://www.goodreads.com/award"
+        }
+      ],
+      "latency_s": 17.26
+    },
+    {
+      "id": "web_search_9",
+      "gold": [
+        "Srikant Madhav Datar",
+        "Srikant M. Datar",
+        "Srikant Datar"
+      ],
+      "valid": true,
+      "primary_valid": false,
+      "answer": "Everette Taylor",
+      "selected": "Everette Taylor",
+      "status": "done",
+      "reason": null,
+      "confidence": "low",
+      "gold_in_passage": true,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 299,
+      "candidate_count": 3,
+      "candidates": [
+        {
+          "kind": "org",
+          "target_hop": null,
+          "values": [
+            "Courtney Brown Warren",
+            "Kickstarter’s",
+            "Courtney",
+            "Courtney Brown Warren Named Kickstarter’s CMO We're",
+            "Courtney Brown Warren Courtney",
+            "I’m",
+            "Everette Taylor",
+            "Jul",
+            "CEO",
+            "Chief Marketing Officer",
+            "Harvard Business School I",
+            "Announcing Kickstarter's New CEO",
+            "Everette Taylor His",
+            "Everette",
+            "Oct",
+            "Introducing Kickstarter's New Partner Program A",
+            "FOX’s Food Stars",
+            "New York Liberty",
+            "Spotify’s Findaway Voices",
+            "Courtney Brown Warren New York"
+          ]
+        },
+        {
+          "kind": "org",
+          "target_hop": null,
+          "values": [
+            "Harvard Business School I",
+            "Courtney Brown Warren",
+            "Courtney Brown Warren New York",
+            "I’m",
+            "Courtney Join",
+            "New York",
+            "United States",
+            "Everette Taylor Courtney",
+            "Business Insider",
+            "Fandom Fund",
+            "WFC9-Es Read",
+            "Courtney Brown Warren Courtney",
+            "LinkedIn New",
+            "NEY",
+            "Shopify",
+            "FOX’s Food Stars",
+            "New York Liberty",
+            "Spotify’s Findaway Voices",
+            "LinkedIn",
+            "Everette Taylor"
+          ]
+        },
+        {
+          "kind": "person",
+          "target_hop": 3,
+          "values": [
+            "Everette Taylor",
+            "Datar",
+            "Courtney Brown Warren",
+            "I’m",
+            "Courtney Brown Warren New York",
+            "Courtney Join",
+            "New York",
+            "HBS",
+            "LinkedIn New",
+            "Harvard Business School",
+            "Executive Education",
+            "Faculty Development",
+            "Faculty Recruiting",
+            "Senior Associate Dean",
+            "Brand Marketing",
+            "Fandom Fund",
+            "United States",
+            "Faculty Chair",
+            "Harvard Innovation Lab",
+            "FOX’s Food Stars"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "kickstarter's new chief marketing officer appointed 2024 attended school business leadership shapes future corporate",
+          "expected": "org",
+          "resolved": [
+            "Courtney Brown Warren",
+            "Kickstarter’s",
+            "Courtney",
+            "Courtney Brown Warren Named Kickstarter’s CMO We're",
+            "Courtney Brown Warren Courtney"
+          ],
+          "sources": [
+            "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+            "https://updates.kickstarter.com/tag/team-kickstarter/",
+            "https://www.linkedin.com/in/cbwandco"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Courtney Brown Warren Kickstarter’s Courtney business school",
+          "expected": "org",
+          "resolved": [
+            "Harvard Business School I",
+            "Courtney Brown Warren New York",
+            "I’m",
+            "Courtney Join"
+          ],
+          "sources": [
+            "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+            "https://www.courtneybrownwarren.com/",
+            "https://www.linkedin.com/in/cbwandco",
+            "https://www.marketingsociety.com/courtney-brown-warren"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended Courtney Brown Warren Kickstarter’s Courtney",
+          "expected": "person",
+          "resolved": [],
+          "sources": [
+            "https://grokipedia.com/page/Srikant_Datar",
+            "https://www.hbs.edu/about/leadership/dean-srikant-datar",
+            "https://www.hbs.edu/faculty/profile/6443"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "eleventh dean Courtney Brown Warren Kickstarter’s",
+          "expected": "person",
+          "resolved": [],
+          "sources": [
+            "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+            "https://www.courtneybrownwarren.com/",
+            "https://www.linkedin.com/in/cbwandco"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+          "title": "Courtney Brown Warren Named Kickstarter's New Chief Marketing ..."
+        },
+        {
+          "index": 2,
+          "url": "https://www.hbs.edu/about/leadership/dean-srikant-datar",
+          "title": "Dean Srikant Datar | About - Harvard Business School"
+        },
+        {
+          "index": 3,
+          "url": "https://updates.kickstarter.com/tag/team-kickstarter/",
+          "title": "https://updates.kickstarter.com/tag/team-kickstarter/"
+        },
+        {
+          "index": 4,
+          "url": "https://www.linkedin.com/in/cbwandco",
+          "title": "https://www.linkedin.com/in/cbwandco"
+        },
+        {
+          "index": 5,
+          "url": "https://www.courtneybrownwarren.com/",
+          "title": "https://www.courtneybrownwarren.com/"
+        },
+        {
+          "index": 6,
+          "url": "https://www.marketingsociety.com/courtney-brown-warren",
+          "title": "https://www.marketingsociety.com/courtney-brown-warren"
+        },
+        {
+          "index": 7,
+          "url": "https://grokipedia.com/page/Srikant_Datar",
+          "title": "https://grokipedia.com/page/Srikant_Datar"
+        },
+        {
+          "index": 8,
+          "url": "https://www.hbs.edu/faculty/profile/6443",
+          "title": "https://www.hbs.edu/faculty/profile/6443"
+        }
+      ],
+      "latency_s": 13.5
+    },
+    {
+      "id": "web_search_12",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "valid": false,
+      "primary_valid": false,
+      "answer": "Dr",
+      "selected": "Dr",
+      "status": "done",
+      "reason": null,
+      "confidence": "low",
+      "gold_in_passage": false,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 318,
+      "candidate_count": 3,
+      "candidates": [
+        {
+          "kind": "org",
+          "target_hop": null,
+          "values": [
+            "National Student Clearinghouse Research Center",
+            "Getty Images Plus Of",
+            "Black",
+            "NSCRC’s Time",
+            "Asian",
+            "Blueastro",
+            "Stock",
+            "Nearly",
+            "Greater",
+            "Affordability Report",
+            "Access",
+            "Measuring",
+            "Report",
+            "Among",
+            "Associate",
+            "Women",
+            "Even",
+            "Holsapple",
+            "Native American",
+            "Hispanic"
+          ]
+        },
+        {
+          "kind": "org",
+          "target_hop": null,
+          "values": [
+            "Historically Black Colleges",
+            "Claflin University",
+            "M University",
+            "Jackson State University",
+            "North Carolina Central University",
+            "Getty Images The Claflin University",
+            "Prairie View A",
+            "Research Center",
+            "Greg Jackson",
+            "Getty Images Students",
+            "Credit",
+            "Universities",
+            "Getty Images Photo Archive Grant",
+            "Getty Images Young",
+            "February's Black History Month",
+            "Getty Family",
+            "Stand Together",
+            "America's HBCUs",
+            "Mashable It",
+            "Universities Collection"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": 3,
+          "values": [
+            "Dr",
+            "U.S",
+            "State Boards",
+            "American",
+            "Education Ms",
+            "Administration",
+            "National Student Clearinghouse Dr",
+            "National Student Clearinghouse Melba Amissi",
+            "Sean McTighe",
+            "HBCUs",
+            "Black",
+            "Research",
+            "Clearinghouse’s",
+            "Vice President",
+            "Clearinghouse Research Center Advisory Board Dr",
+            "Getty Images",
+            "New York City",
+            "National Association",
+            "National Center",
+            "Trump"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "time's 2024 person year completed undergraduate studies earn bachelor's degree university leaders often distinguished academic backgrounds",
+          "expected": "org",
+          "resolved": [
+            "National Student Clearinghouse Research Center",
+            "Getty Images Plus Of",
+            "Black",
+            "NSCRC’s Time",
+            "Asian"
+          ],
+          "sources": [
+            "https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/",
+            "https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time",
+            "https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "National Student Clearinghouse Research Center Getty Images Plus Of Black university",
+          "expected": "org",
+          "resolved": [
+            "Historically Black Colleges",
+            "Claflin University",
+            "M University",
+            "Jackson State University",
+            "North Carolina Central University"
+          ],
+          "sources": [
+            "https://mashable.com/article/hbcu-photo-archive-getty",
+            "https://www.studentclearinghouse.org/"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree National Student Clearinghouse Research Center Getty Images Plus Of Black",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://crr.bc.edu/publication-type/squared-away-blog/page/3/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true",
+            "https://time.com/7200212/person-of-the-year-2024-donald-trump/"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "president National Student Clearinghouse Research Center Getty Images Plus Of",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://www.studentclearinghouse.org/about/leadership/"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://mashable.com/article/hbcu-photo-archive-getty",
+          "title": "These newly digitized images preserve the history of Black ..."
+        },
+        {
+          "index": 2,
+          "url": "https://www.studentclearinghouse.org/about/leadership/",
+          "title": "Leadership - National Student Clearinghouse"
+        },
+        {
+          "index": 3,
+          "url": "https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/",
+          "title": "https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/"
+        },
+        {
+          "index": 4,
+          "url": "https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time",
+          "title": "https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time"
+        },
+        {
+          "index": 5,
+          "url": "https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/",
+          "title": "https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/"
+        },
+        {
+          "index": 6,
+          "url": "https://www.studentclearinghouse.org/",
+          "title": "https://www.studentclearinghouse.org/"
+        },
+        {
+          "index": 7,
+          "url": "https://crr.bc.edu/publication-type/squared-away-blog/page/3/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true",
+          "title": "https://crr.bc.edu/publication-type/squared-away-blog/page/3/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true"
+        },
+        {
+          "index": 8,
+          "url": "https://time.com/7200212/person-of-the-year-2024-donald-trump/",
+          "title": "https://time.com/7200212/person-of-the-year-2024-donald-trump/"
+        }
+      ],
+      "latency_s": 15.66
+    },
+    {
+      "id": "web_search_23",
+      "gold": [
+        "Czechoslovakia",
+        "Czechoslovak",
+        "ČSSR",
+        "CSSR",
+        "CS"
+      ],
+      "valid": false,
+      "primary_valid": false,
+      "answer": "London",
+      "selected": "London",
+      "status": "done",
+      "reason": null,
+      "confidence": "low",
+      "gold_in_passage": false,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 306,
+      "candidate_count": 4,
+      "candidates": [
+        {
+          "kind": "place",
+          "target_hop": null,
+          "values": [
+            "Development",
+            "List",
+            "Marketing",
+            "Olympics Go",
+            "Summer Olympics Bid",
+            "Wikipedia From Wikipedia",
+            "AIN",
+            "Australia",
+            "Chilean",
+            "Eleanor Patterson",
+            "Francisca Crovetto",
+            "Iryna Herashchenko",
+            "NOC",
+            "Nicola Olyslagers",
+            "Ukraine",
+            "Women",
+            "Yaroslava Mahuchikh",
+            "IOC",
+            "Individual Neutral Athletes",
+            "International Olympic Committee"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": null,
+          "values": [
+            "Build",
+            "Marketing",
+            "Career",
+            "Countries",
+            "United States",
+            "Career Opportunities Avg",
+            "DigitalDefynd Education Marketing",
+            "Quick Overview",
+            "Manchester",
+            "Economics",
+            "London",
+            "Bottom",
+            "Developed Countries",
+            "Europe Caribbean Middle East Southeast Asia Full",
+            "Showing",
+            "American",
+            "Apple",
+            "Bristol",
+            "Edinburgh",
+            "Facebook"
+          ]
+        },
+        {
+          "kind": "person",
+          "target_hop": null,
+          "values": [
+            "Sales Consultants",
+            "Chipotle Being",
+            "Leaders",
+            "Please",
+            "Chief Brand Officer",
+            "Bo Finneman Firm",
+            "Consumer Packaged Goods Practices",
+            "Global Marketing",
+            "Global People",
+            "Global People Leader",
+            "Global Retail Leader",
+            "Mat Zucker Title",
+            "McKinsey’s Profitable Growth Navigator",
+            "Prophet’s New York",
+            "Sales Practice",
+            "Senior Partner",
+            "Marketing",
+            "Finneman’s",
+            "McKinsey",
+            "Wetpaint.com"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": 4,
+          "values": [
+            "London",
+            "Please",
+            "Restoration",
+            "Drury Lane The Country Wife",
+            "Wikipedia From Wikipedia",
+            "French",
+            "William Wycherley",
+            "Theatre Royal",
+            "Lady Fidget",
+            "English",
+            "Marketing",
+            "Infobox",
+            "Mr",
+            "United Nations",
+            "Economy",
+            "Geography",
+            "Myth",
+            "United Kingdom",
+            "AIN",
+            "Countries"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "won medals 2024 summer olympics born country presidents personal histories often attract public",
+          "expected": "place",
+          "resolved": [
+            "Development",
+            "List",
+            "Marketing",
+            "Olympics Go",
+            "Summer Olympics Bid"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table",
+            "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Development List Marketing country",
+          "expected": "place",
+          "resolved": [
+            "Build",
+            "Career",
+            "Countries",
+            "United States"
+          ],
+          "sources": [
+            "https://digitaldefynd.com/IQ/countries-to-build-a-career-in-marketing/",
+            "https://worldpopulationreview.com/country-rankings/developed-countries"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Development List Marketing 2025 president",
+          "expected": "person",
+          "resolved": [
+            "Sales Consultants",
+            "Chipotle Being",
+            "Leaders",
+            "Please",
+            "Chief Brand Officer"
+          ],
+          "sources": [
+            "https://www.adweek.com/brand-marketing/innovator-50-better-industries-through-technology/",
+            "https://www.theconsultingreport.com/the-top-25-marketing-and-sales-consultants-and-leaders-of-2025/"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "In which country was the first wife of the 2025 president of the country that won the most medals at the 2024 Summer Olympics born Development List Marketing",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Country",
+            "https://www.worldatlas.com/articles/what-is-a-country.html"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "country first wife Development List",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Country",
+            "https://en.wikipedia.org/wiki/The_Country_Wife"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://digitaldefynd.com/IQ/countries-to-build-a-career-in-marketing/",
+          "title": "Top 15 Countries to Build a Career in Marketing - DigitalDefynd"
+        },
+        {
+          "index": 2,
+          "url": "https://www.msci.com/indexes/index-resources/market-classification",
+          "title": "Market Classification - MSCI"
+        },
+        {
+          "index": 3,
+          "url": "https://en.wikipedia.org/wiki/The_Country_Wife",
+          "title": "The Country Wife - Wikipedia"
+        },
+        {
+          "index": 4,
+          "url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table",
+          "title": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table"
+        },
+        {
+          "index": 5,
+          "url": "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners",
+          "title": "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners"
+        },
+        {
+          "index": 6,
+          "url": "https://worldpopulationreview.com/country-rankings/developed-countries",
+          "title": "https://worldpopulationreview.com/country-rankings/developed-countries"
+        },
+        {
+          "index": 7,
+          "url": "https://www.adweek.com/brand-marketing/innovator-50-better-industries-through-technology/",
+          "title": "https://www.adweek.com/brand-marketing/innovator-50-better-industries-through-technology/"
+        },
+        {
+          "index": 8,
+          "url": "https://www.theconsultingreport.com/the-top-25-marketing-and-sales-consultants-and-leaders-of-2025/",
+          "title": "https://www.theconsultingreport.com/the-top-25-marketing-and-sales-consultants-and-leaders-of-2025/"
+        },
+        {
+          "index": 9,
+          "url": "https://en.wikipedia.org/wiki/Country",
+          "title": "https://en.wikipedia.org/wiki/Country"
+        },
+        {
+          "index": 10,
+          "url": "https://www.worldatlas.com/articles/what-is-a-country.html",
+          "title": "https://www.worldatlas.com/articles/what-is-a-country.html"
+        }
+      ],
+      "latency_s": 29.54
+    }
+  ]
+}

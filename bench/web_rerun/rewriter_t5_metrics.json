@@ -1,0 +1,58 @@
+{
+  "n_train": 16000,
+  "n_val": 1838,
+  "val_exact_match": 0.44940152339499456,
+  "val_examples": [
+    {
+      "input": "question: Who is the current minister of health in the country where Kaabong is? || hop: 1 || queries: none || resolved: none || evidence: none",
+      "target": "In which country is Kaabong located?",
+      "prediction": "In which country is Kaabong located?"
+    },
+    {
+      "input": "question: Who is the current minister of health in the country where Kaabong is? || hop: 2 || queries: In which country is Kaabong located? || resolved: Uganda || evidence: Kaabong is a town in the Northern Region of Uganda.",
+      "target": "who is the current minister of health in Uganda",
+      "prediction": "who is the current minister of health in Uganda"
+    },
+    {
+      "input": "question: What is the name of the airport in the city which held the 16th Vietnam Film Festival? || hop: 1 || queries: none || resolved: none || evidence: none",
+      "target": "What is the location of 16th Vietnam Film Festival?",
+      "prediction": "What city held the 16th Vietnam Film Festival?"
+    },
+    {
+      "input": "question: What is the name of the airport in the city which held the 16th Vietnam Film Festival? || hop: 2 || queries: What is the location of 16th Vietnam Film Festival? || resolved: Ho Chi Minh City || evidence: The 16th Vietnam Film Festival was held from December 8 to December 12, 2009 in Ho Chi Minh City, Vietnam.",
+      "target": "what is the name of the airport in Ho Chi Minh City",
+      "prediction": "what is the name of the airport in Ho Chi Minh City"
+    },
+    {
+      "input": "question: In which country is Tuolumne, a city in the county sharing a border with Tamarack's county in the state where Some Like It Hot was filmed? || hop: 1 || queries: none || resolved: none || evidence: none",
+      "target": "Where is Tamarack located?",
+      "prediction": "Where is Tamarack located?"
+    },
+    {
+      "input": "question: In which country is Tuolumne, a city in the county sharing a border with Tamarack's county in the state where Some Like It Hot was filmed? || hop: 2 || queries: Where is Tamarack located? || resolved: Calaveras County || evidence: Tamarack, formerly known as Camp Tamarack, is an unincorporated community in Calaveras County, California, in the United States.",
+      "target": "What is the shares border with of Calaveras County?",
+      "prediction": "What is the shares border with of Calaveras County?"
+    },
+    {
+      "input": "question: In which country is Tuolumne, a city in the county sharing a border with Tamarack's county in the state where Some Like It Hot was filmed? || hop: 3 || queries: Where is Tamarack located? | What is the shares border with of Calaveras County? || resolved: Calaveras County | Stanislaus County || evidence: Tamarack, formerly known as Camp Tamarack, is an unincorporated community in Calaveras County, California, in the United States. || Rancho del R\u00edo Estanislao (also called Rancher\u00eda Del Rio Estanislao) was a Mexican land grant in present-day Stanislaus County and Calaveras County, California given in 1843 by Governor Manuel Micheltorena to Francisco Rico and Jos\u00e9 Castro.",
+      "target": "where did they film some like it hot",
+      "prediction": "where was some like it hot filmed"
+    },
+    {
+      "input": "question: In which country is Tuolumne, a city in the county sharing a border with Tamarack's county in the state where Some Like It Hot was filmed? || hop: 4 || queries: Where is Tamarack located? | What is the shares border with of Calaveras County? | where did they film some like it hot || resolved: Calaveras County | Stanislaus County | in California || evidence: Tamarack, formerly known as Camp Tamarack, is an unincorporated community in Calaveras County, California, in the United States. || Rancho del R\u00edo Estanislao (also called Rancher\u00eda Del Rio Estanislao) was a Mexican land grant in present-day Stanislaus County and Calaveras County, California given in 1843 by Governor Manuel Micheltorena to Francisco Rico and Jos\u00e9 Castro. || The film was made in California during the summer and autumn of 1958.",
+      "target": "In which country is Tuolumne, Stanislaus County , in California located?",
+      "prediction": "In which country is Tuolumne, Stanislaus County, in California located?"
+    },
+    {
+      "input": "question: What is the rate of interreligious marriage in the place where Spectre's pre-title scene was filmed? || hop: 1 || queries: none || resolved: none || evidence: none",
+      "target": "Where was the pre-title scene in Spectre filmed?",
+      "prediction": "What is the location of Spectre's pre-title scene?"
+    },
+    {
+      "input": "question: What is the rate of interreligious marriage in the place where Spectre's pre-title scene was filmed? || hop: 2 || queries: Where was the pre-title scene in Spectre filmed? || resolved: Mexico || evidence: In February 2015 over fifteen hundred extras were hired for the pre-title sequence set in Mexico, though they were duplicated in the film, giving the effect of around ten thousand extras.",
+      "target": "What is the rate of interreligious marriage in Mexico ?",
+      "prediction": "what is the rate of interreligious marriage in Mexico"
+    }
+  ],
+  "epochs": 3
+}

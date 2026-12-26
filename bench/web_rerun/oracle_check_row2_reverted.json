@@ -1,0 +1,101 @@
+{
+  "category": "base",
+  "start": 2,
+  "end": 3,
+  "summary": {
+    "n": 1,
+    "primary": 100.0,
+    "official": 100.0,
+    "empty": 0.0,
+    "passage_any": 100.0,
+    "passage_final": 100.0,
+    "ranked_top1_final": 0.0,
+    "ranked_top3_final": 100.0,
+    "ranked_top8_final": 100.0,
+    "candidate_final": 100.0,
+    "candidate_any": 100.0
+  },
+  "rows": [
+    {
+      "id": "web_search_2",
+      "category": "web_search_base",
+      "question": "Many Nobel laureates have attended prestigious universities that shaped their literary careers. As of April 2025, who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?",
+      "gold": [
+        "Dong-Sup Yoon",
+        "Yoo Dong-Sup",
+        "Yoon Dong-Sup"
+      ],
+      "answer": "yoon dong-sup",
+      "empty": false,
+      "primary_valid": true,
+      "official_valid": true,
+      "reason": "",
+      "final_question": "In April 2025, who is the current president of yonsei university?",
+      "final_query": "In April 2025, who is the current president of yonsei university",
+      "n_hops": 2,
+      "passage_any": true,
+      "passage_final": true,
+      "ranked_top1_final": false,
+      "ranked_top3_final": true,
+      "ranked_top8_final": true,
+      "candidate_final": true,
+      "candidate_any": true,
+      "first_passage_hop": 2,
+      "first_candidate_hop": 2,
+      "n_events": 3,
+      "events": [
+        {
+          "role": "subject",
+          "hop": 1,
+          "subquestion": "Who is the 2024 Nobel Prize in Literature winner?",
+          "query": "Who is the 2024 Nobel Prize in Literature winner",
+          "expected": "person",
+          "answer": "han kang",
+          "score": 16.535333156585693,
+          "n_passages": 21,
+          "n_ranked": 8,
+          "n_candidates": 2,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "hop",
+          "hop": 1,
+          "subquestion": "Which university did han kang receive?",
+          "query": "Which university did han kang receive",
+          "expected": "org",
+          "answer": "yonsei university",
+          "score": 15.953935146331787,
+          "n_passages": 24,
+          "n_ranked": 8,
+          "n_candidates": 2,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "final",
+          "hop": 2,
+          "subquestion": "In April 2025, who is the current president of yonsei university?",
+          "query": "In April 2025, who is the current president of yonsei university",
+          "expected": "person",
+          "answer": "yoon dong - sup",
+          "score": 2.1754913330078125,
+          "n_passages": 30,
+          "n_ranked": 8,
+          "n_candidates": 29,
+          "passage_hit": true,
+          "ranked_top1": false,
+          "ranked_top3": true,
+          "ranked_top8": true,
+          "candidate_hit": true
+        }
+      ]
+    }
+  ]
+}

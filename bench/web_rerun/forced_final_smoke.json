@@ -1,0 +1,32 @@
+[
+  {
+    "category": "web_search_base",
+    "id": "web_search_0",
+    "final_question": "Who is the richest billionaire from China in April 2025?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_1",
+    "final_question": "How many games did the Dallas Cowboys win in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_2",
+    "final_question": "Who is the current president of Yonsei University?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_0",
+    "final_question": "Who is the richest billionaire from China in April 2025?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_1",
+    "final_question": "How many games did the Dallas Cowboys win in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_2",
+    "final_question": "Who is the current president of Yonsei University?"
+  }
+]

@@ -1,0 +1,82 @@
+{
+  "summary": {
+    "n": 3,
+    "primary": 0.0,
+    "empty": 33.33,
+    "model": "default"
+  },
+  "rows": [
+    {
+      "id": "5a8b57f25542995d1e6f1371",
+      "question": "Were Scott Derrickson and Ed Wood of the same nationality?",
+      "gold": "yes",
+      "answer": "they both are of the same nationality",
+      "correct": false,
+      "latency_s": 7.38,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Were Scott Derrickson and Ed Wood of the same nationality?",
+          "query": "Were Scott Derrickson and Ed Wood of the same nationality?",
+          "expected": "bool",
+          "resolved": [
+            "they both are of the same nationality"
+          ],
+          "evidence": "E.g. let the LLM check if the conclusion \"Therefore, they both are of the same nationality, which is American\" is supported by the context.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8c7595554299585d9e36b6",
+      "question": "What government position was held by the woman who portrayed Corliss Archer in the film Kiss and Tell?",
+      "gold": "Chief of Protocol",
+      "answer": "Canadian National Exhibition",
+      "correct": false,
+      "latency_s": 1.19,
+      "hops": [
+        {
+          "index": 1,
+          "part": 2,
+          "subquestion": "who portrayed Corliss Archer in the film Kiss and Tell?",
+          "query": "who portrayed Corliss Archer in the film Kiss and Tell",
+          "expected": "person",
+          "target": "woman",
+          "resolved": [
+            "jimmy earhart"
+          ],
+          "score": 7.2773,
+          "evidence": "That same night, Corliss pretends to be older than she is and starts flirting shamelessly with young Private Jimmy Earhart, who has been invited into the Archer home for dinner.",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 1,
+          "subquestion": "",
+          "query": "",
+          "expected": "person",
+          "resolved": [
+            "jimmy earhart"
+          ],
+          "skipped": "already-resolved",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "5a85ea095542994775f606a8",
+      "question": "What science fantasy young adult series, told in first person, has a set of companion books narrating the stories of enslaved worlds and alien species?",
+      "gold": "Animorphs",
+      "answer": "",
+      "correct": false,
+      "latency_s": 0.71,
+      "hops": []
+    }
+  ]
+}

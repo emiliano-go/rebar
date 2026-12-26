@@ -1,0 +1,365 @@
+[
+  {
+    "index": 0,
+    "id": "5ae5aba0554299546bf82f17",
+    "question": "Which of Tara Strong major voice role in animated series is an American animated television series based on the DC Comics fictional superhero team, the \"Teen Titans\"?",
+    "final_answer": "Teen Titans Go!",
+    "final_question": "Which animated television series featuring a major Tara Strong voice role is based on the DC Comics superhero team the Teen Titans?",
+    "intermediate": [
+      "Raven (Tara Strong's major voice role in the animated Teen Titans series)"
+    ],
+    "subquestions": [
+      "What major voice roles in animated series does Tara Strong have?",
+      "Which animated television series featuring a major Tara Strong voice role is based on the DC Comics superhero team the Teen Titans?"
+    ]
+  },
+  {
+    "index": 1,
+    "id": "5ae1f4cb554299234fd0436d",
+    "question": "What is the inhabitant of the city where  122nd SS-Standarte was formed in2014",
+    "final_answer": "276,170 inhabitants",
+    "final_question": "How many inhabitants did Strasbourg have in 2014?",
+    "intermediate": [
+      "Strasbourg (the city where the 122nd SS-Standarte was formed)"
+    ],
+    "subquestions": [
+      "In which city was the 122nd SS-Standarte formed?",
+      "How many inhabitants did Strasbourg have in 2014?"
+    ]
+  },
+  {
+    "index": 2,
+    "id": "5ae7e1fc55429952e35ea9cc",
+    "question": "What color clothing do people of the Netherlands wear during Oranjegekte or to celebrate the national holiday Koningsdag? ",
+    "final_answer": "orange",
+    "final_question": "What color clothing do people of the Netherlands wear during Oranjegekte or to celebrate the national holiday Koningsdag?",
+    "intermediate": [
+      "Oranjegekte (a Dutch phenomenon in which people wear orange during national sporting events)",
+      "Koningsdag (King's Day, the national holiday of the Netherlands)"
+    ],
+    "subquestions": [
+      "What color clothing do people of the Netherlands wear during Oranjegekte?",
+      "What color clothing do people of the Netherlands wear to celebrate Koningsdag?",
+      "What color clothing do people of the Netherlands wear during Oranjegekte or to celebrate the national holiday Koningsdag?"
+    ]
+  },
+  {
+    "index": 3,
+    "id": "5ae37c765542992f92d822d4",
+    "question": "What was the name of the 1996 loose adaptation of William Shakespeare's \"Romeo & Juliet\" written by James Gunn?",
+    "final_answer": "Tromeo and Juliet",
+    "final_question": "What was the name of the 1996 loose adaptation of William Shakespeare's Romeo & Juliet written by James Gunn?",
+    "intermediate": [
+      "Troma Entertainment (the independent film studio where James Gunn began his screenwriting career)"
+    ],
+    "subquestions": [
+      "At which film studio did James Gunn begin his screenwriting career?",
+      "What was the name of the 1996 loose adaptation of William Shakespeare's Romeo & Juliet written by James Gunn?"
+    ]
+  },
+  {
+    "index": 4,
+    "id": "5ae33c4d5542992f92d82262",
+    "question": "Robert Suettinger was the national intelligence officer under which former Governor of Arkansas?",
+    "final_answer": "William Jefferson Clinton",
+    "final_question": "Robert Suettinger was the national intelligence officer under which former Governor of Arkansas?",
+    "intermediate": [
+      "Bill Clinton (the U.S. President under whom Robert Suettinger served as national intelligence officer, and a former Governor of Arkansas)"
+    ],
+    "subquestions": [
+      "Under which U.S. President did Robert Suettinger serve as national intelligence officer?",
+      "Robert Suettinger was the national intelligence officer under which former Governor of Arkansas?"
+    ]
+  },
+  {
+    "index": 5,
+    "id": "5a77cb335542997042120b3a",
+    "question": "What American professional Hawaiian surfer born 18 October 1992 won the Rip Curl Pro Portugal?",
+    "final_answer": "John John Florence",
+    "final_question": "Which American professional Hawaiian surfer born on 18 October 1992 won the Rip Curl Pro Portugal?",
+    "intermediate": [
+      "MEO Rip Curl Pro Portugal (a WSL Championship Tour surfing event held at Supertubos in Peniche, Portugal)"
+    ],
+    "subquestions": [
+      "What is the Rip Curl Pro Portugal surfing competition?",
+      "Which American professional Hawaiian surfer born on 18 October 1992 won the Rip Curl Pro Portugal?"
+    ]
+  },
+  {
+    "index": 6,
+    "id": "5a8979f4554299669944a52e",
+    "question": "What is the middle name of the actress who plays Bobbi Bacha in Suburban Madness?",
+    "final_answer": "Ann",
+    "final_question": "What is the middle name of Sela Ward, the actress who plays Bobbi Bacha in Suburban Madness?",
+    "intermediate": [
+      "Sela Ward (the actress who plays Bobbi Bacha in Suburban Madness)"
+    ],
+    "subquestions": [
+      "Who plays Bobbi Bacha in Suburban Madness?",
+      "What is the middle name of Sela Ward, the actress who plays Bobbi Bacha in Suburban Madness?"
+    ]
+  },
+  {
+    "index": 7,
+    "id": "5a713ea95542994082a3e6e4",
+    "question": "Alvaro Mexia had a diplomatic mission with which tribe of indigenous people?",
+    "final_answer": "Apalachees",
+    "final_question": "With which tribe of indigenous people did Álvaro Mexía have a diplomatic mission?",
+    "intermediate": [
+      "Álvaro Mexía (a Spanish explorer and interpreter who carried out a diplomatic mission in early 17th-century Florida)"
+    ],
+    "subquestions": [
+      "Who was Álvaro Mexía?",
+      "With which tribe of indigenous people did Álvaro Mexía have a diplomatic mission?"
+    ]
+  },
+  {
+    "index": 8,
+    "id": "5a78bd9b554299078472774a",
+    "question": "What nationality were social anthropologists Alfred Gell and Edmund Leach?",
+    "final_answer": "British",
+    "final_question": "What nationality were the social anthropologists Alfred Gell and Edmund Leach?",
+    "intermediate": [
+      "Alfred Gell (a British social anthropologist)",
+      "Edmund Leach (a British social anthropologist)"
+    ],
+    "subquestions": [
+      "What nationality was the social anthropologist Alfred Gell?",
+      "What nationality was the social anthropologist Edmund Leach?",
+      "What nationality were the social anthropologists Alfred Gell and Edmund Leach?"
+    ]
+  },
+  {
+    "index": 9,
+    "id": "5a7625e8554299109176e66a",
+    "question": "In which year was the King who made the 1925 Birthday Honours born?",
+    "final_answer": "1865",
+    "final_question": "In which year was King George V born?",
+    "intermediate": [
+      "George V (the King who made the 1925 Birthday Honours)"
+    ],
+    "subquestions": [
+      "Which King made the 1925 Birthday Honours?",
+      "In which year was King George V born?"
+    ]
+  },
+  {
+    "index": 10,
+    "id": "5ae2dd2055429928c423950d",
+    "question": "What is the county seat of the county where East Lempster, New Hampshire is located?",
+    "final_answer": "Newport",
+    "final_question": "What is the county seat of Sullivan County, New Hampshire?",
+    "intermediate": [
+      "Sullivan County, New Hampshire (the county where East Lempster is located)"
+    ],
+    "subquestions": [
+      "In which county is East Lempster, New Hampshire located?",
+      "What is the county seat of Sullivan County, New Hampshire?"
+    ]
+  },
+  {
+    "index": 11,
+    "id": "5abdf12255429976d4830a2f",
+    "question": "The Album Against the Wind was the 11th Album of a Rock singer Robert C Seger born may 6 1945. What was the Rock singers stage name ?",
+    "final_answer": "Bob Seger",
+    "final_question": "What was the stage name of rock singer Robert C. Seger, born on May 6, 1945, whose 11th album was Against the Wind?",
+    "intermediate": [
+      "Against the Wind (the 11th studio album of the rock singer Robert C. Seger, born May 6, 1945)"
+    ],
+    "subquestions": [
+      "Which rock singer, born on May 6, 1945, released Against the Wind as his 11th album?",
+      "What was the stage name of rock singer Robert C. Seger, born on May 6, 1945, whose 11th album was Against the Wind?"
+    ]
+  },
+  {
+    "index": 12,
+    "id": "5a88658955429938390d3f47",
+    "question": "Rostker v. Goldberg held that the practice of what way of filling armed forces vacancies was consitutional?",
+    "final_answer": "Conscription",
+    "final_question": "What way of filling armed forces vacancies did Rostker v. Goldberg hold constitutional?",
+    "intermediate": [
+      "Conscription in the United States (Selective Service draft registration, the practice upheld by the Supreme Court in Rostker v. Goldberg)"
+    ],
+    "subquestions": [
+      "What was Rostker v. Goldberg about?",
+      "What way of filling armed forces vacancies did Rostker v. Goldberg hold constitutional?"
+    ]
+  },
+  {
+    "index": 13,
+    "id": "5a86ebac55429960ec39b6d6",
+    "question": "Handi-Snacks are a snack food product line sold by what American multinational confectionery, food, and beverage company that is based in Illinois?",
+    "final_answer": "Mondelez International, Inc.",
+    "final_question": "Handi-Snacks are a snack food product line sold by what American multinational confectionery, food, and beverage company that is based in Illinois?",
+    "intermediate": [
+      "Mondelez International (an American multinational confectionery, food, and beverage company based in North Chicago, Illinois)"
+    ],
+    "subquestions": [
+      "Which company sells the Handi-Snacks snack food product line?",
+      "Handi-Snacks are a snack food product line sold by what American multinational confectionery, food, and beverage company that is based in Illinois?"
+    ]
+  },
+  {
+    "index": 14,
+    "id": "5aba5d2e55429901930fa799",
+    "question": "What was the name of a woman from the book titled \"Their Lives: The Women Targeted by the Clinton Machine \" and was also a former white house intern?",
+    "final_answer": "Monica Lewinsky",
+    "final_question": "What was the name of the woman from the book \"Their Lives: The Women Targeted by the Clinton Machine\" who was also a former White House intern?",
+    "intermediate": [
+      "Their Lives: The Women Targeted by the Clinton Machine (a book profiling women linked to Bill Clinton)"
+    ],
+    "subquestions": [
+      "What women are profiled in the book \"Their Lives: The Women Targeted by the Clinton Machine\"?",
+      "What was the name of the woman from the book \"Their Lives: The Women Targeted by the Clinton Machine\" who was also a former White House intern?"
+    ]
+  },
+  {
+    "index": 15,
+    "id": "5ae5736e5542990ba0bbb2b3",
+    "question": "When was the American lawyer, lobbyist and political consultant who was a senior member of the presidential campaign of Donald Trump born?",
+    "final_answer": "April 1, 1949",
+    "final_question": "When was Paul Manafort, the American lawyer and political consultant who was a senior member of Donald Trump's presidential campaign, born?",
+    "intermediate": [
+      "Paul Manafort (the American lawyer, lobbyist and political consultant who was a senior member of Donald Trump's 2016 presidential campaign)"
+    ],
+    "subquestions": [
+      "Which American lawyer, lobbyist and political consultant was a senior member of Donald Trump's presidential campaign?",
+      "When was Paul Manafort, the American lawyer and political consultant who was a senior member of Donald Trump's presidential campaign, born?"
+    ]
+  },
+  {
+    "index": 16,
+    "id": "5ae005b555429942ec259bec",
+    "question": "In what year was the novel that Lourenço Mutarelli based \"Nina\" on based first published?",
+    "final_answer": "1866",
+    "final_question": "In what year was the novel Crime and Punishment first published?",
+    "intermediate": [
+      "Crime and Punishment (the novel by Fyodor Dostoevsky that Lourenço Mutarelli based Nina on)"
+    ],
+    "subquestions": [
+      "Which novel did Lourenço Mutarelli base the film Nina on?",
+      "In what year was the novel Crime and Punishment first published?"
+    ]
+  },
+  {
+    "index": 17,
+    "id": "5a7759fc5542993569682d60",
+    "question": "Where are Teide National Park and Garajonay National Park located?",
+    "final_answer": "Canary Islands, Spain",
+    "final_question": "Where are Teide National Park and Garajonay National Park located?",
+    "intermediate": [
+      "Teide National Park (on Tenerife in the Canary Islands, Spain)",
+      "Garajonay National Park (on La Gomera in the Canary Islands, Spain)"
+    ],
+    "subquestions": [
+      "Where is Teide National Park located?",
+      "Where is Garajonay National Park located?",
+      "Where are Teide National Park and Garajonay National Park located?"
+    ]
+  },
+  {
+    "index": 18,
+    "id": "5a835478554299123d8c20ed",
+    "question": "How many copies of Roald Dahl's variation on a popular anecdote sold?",
+    "final_answer": "250 million",
+    "final_question": "How many copies of Roald Dahl's books have been sold?",
+    "intermediate": [
+      "Mrs. Bixby and the Colonel's Coat (Roald Dahl's short story that is a variation on a popular anecdote)",
+      "Roald Dahl (the British author whose books have sold millions of copies)"
+    ],
+    "subquestions": [
+      "Which Roald Dahl story is a variation on a popular anecdote?",
+      "How many copies of Roald Dahl's books have been sold?"
+    ]
+  },
+  {
+    "index": 19,
+    "id": "5aba749055429901930fa7d8",
+    "question": "What occupation do Chris Menges and Aram Avakian share?",
+    "final_answer": "director",
+    "final_question": "What occupation do Chris Menges and Aram Avakian share?",
+    "intermediate": [
+      "Chris Menges (a cinematographer and film director)",
+      "Aram Avakian (a film director and editor)"
+    ],
+    "subquestions": [
+      "What occupations does Chris Menges have?",
+      "What occupations does Aram Avakian have?",
+      "What occupation do Chris Menges and Aram Avakian share?"
+    ]
+  },
+  {
+    "index": 20,
+    "id": "5abfb3425542990832d3a1c0",
+    "question": "Andrew Jaspan was the co-founder of what not-for-profit media outlet?",
+    "final_answer": "The Conversation",
+    "final_question": "Andrew Jaspan was the co-founder of what not-for-profit media outlet?",
+    "intermediate": [
+      "Andrew Jaspan (a British journalist who edited The Age in Melbourne)"
+    ],
+    "subquestions": [
+      "Which newspaper did Andrew Jaspan edit before co-founding a not-for-profit media outlet?",
+      "Andrew Jaspan was the co-founder of what not-for-profit media outlet?"
+    ]
+  },
+  {
+    "index": 21,
+    "id": "5ac3165c5542995ef918c10a",
+    "question": "Which American film director hosted the 18th Independent Spirit Awards in 2002?",
+    "final_answer": "John Waters",
+    "final_question": "Which American film director hosted the 18th Independent Spirit Awards in 2002?",
+    "intermediate": [
+      "18th Independent Spirit Awards (the ceremony honoring the best independent films of 2002, held on March 22, 2003)"
+    ],
+    "subquestions": [
+      "Who hosted the 18th Independent Spirit Awards honoring independent films of 2002?",
+      "Which American film director hosted the 18th Independent Spirit Awards in 2002?"
+    ]
+  },
+  {
+    "index": 22,
+    "id": "5ae53b545542990ba0bbb23c",
+    "question": "Where does the hotel and casino located in which Bill Cosby's third album was recorded?",
+    "final_answer": "Las Vegas Strip in Paradise",
+    "final_question": "Where is the Flamingo Las Vegas hotel and casino located?",
+    "intermediate": [
+      "Why Is There Air? (Bill Cosby's third album, recorded at the Flamingo Hotel in Las Vegas)",
+      "Flamingo Las Vegas (the hotel and casino where the album was recorded)"
+    ],
+    "subquestions": [
+      "At which hotel and casino was Bill Cosby's third album recorded?",
+      "Where is the Flamingo Las Vegas hotel and casino located?"
+    ]
+  },
+  {
+    "index": 23,
+    "id": "5ae224da554299234fd043ee",
+    "question": "Do the drinks Gibson and Zurracapote both contain gin?",
+    "final_answer": "no",
+    "final_question": "Do the drinks Gibson and Zurracapote both contain gin?",
+    "intermediate": [
+      "Gibson (a gin-based martini cocktail garnished with a pickled cocktail onion)",
+      "Zurracapote (a Spanish drink made from red wine, fruit, sugar and cinnamon)"
+    ],
+    "subquestions": [
+      "What are the ingredients of a Gibson cocktail?",
+      "What are the ingredients of Zurracapote?",
+      "Do the drinks Gibson and Zurracapote both contain gin?"
+    ]
+  },
+  {
+    "index": 24,
+    "id": "5ae2b770554299495565db0f",
+    "question": "In what month is the annual documentary film festival, that is presented by the fortnightly published British journal of literary essays, held? ",
+    "final_answer": "March and April",
+    "final_question": "In what month is the London International Documentary Festival held?",
+    "intermediate": [
+      "London Review of Books (a fortnightly published British journal of literary essays)",
+      "London International Documentary Festival (an annual documentary film festival presented by the London Review of Books)"
+    ],
+    "subquestions": [
+      "Which fortnightly published British journal of literary essays presents an annual documentary film festival?",
+      "In what month is the London International Documentary Festival held?"
+    ]
+  }
+]

@@ -1,0 +1,680 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 75,
+  "end": 100,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.08,
+    "correct_count": 2,
+    "primary_correct_count": 2,
+    "total_count": 25,
+    "instances_with_calls": 16,
+    "latency_s": 378.8,
+    "error_types": {
+      "agentic:answer_not_found": 23
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_75",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Female wheelchair tennis players have achieved remarkable feats in the sport. Who is the current spouse of the mayor (as of April 2025) of the city where the record for the most consecutive female wheelchair singles titles was set, as recognized by Guinness World Records in 2024?",
+      "answer": "Answer: bilefsky, dan\nEvidence: \"1 2 Bilefsky, Dan (May 25, 2011). \"In Jam on Van Wyck?\" [S3]\nHop trail:\n  1. record consecutive female wheelchair singles titles set recognized guinness world records 2024 city -> 23rd\n  2.  -> 23rd\n  3. 23rd mayor -> robert anderson van wyck\nSources:\n[S1] Most consecutive tennis Grand Slam wheelchair singles titles ... - https://www.guinnessworldrecords.com/world-records/755535-most-consecutive-wheelchair-singles-titles-female\n[S2] List of mayors of New York City - Wikipedia - https://en.wikipedia.org/wiki/List_of_mayors_of_New_York_City\n[S3] Robert Anderson Van Wyck - Wikipedia - https://en.wikipedia.org/wiki/Robert_Anderson_Van_Wyck\n[S4] Robert Anderson Van Wyck - Alchetron, the free social ... - https://alchetron.com/Robert-Anderson-Van-Wyck",
+      "primary_answer": "bilefsky, dan",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Most consecutive tennis Grand Slam wheelchair singles titles ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/755535-most-consecutive-wheelchair-singles-titles-female"
+        },
+        {
+          "index": 2,
+          "title": "List of mayors of New York City - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_mayors_of_New_York_City"
+        },
+        {
+          "index": 3,
+          "title": "Robert Anderson Van Wyck - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Robert_Anderson_Van_Wyck"
+        },
+        {
+          "index": 4,
+          "title": "Robert Anderson Van Wyck - Alchetron, the free social ...",
+          "url": "https://alchetron.com/Robert-Anderson-Van-Wyck"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.08
+    },
+    {
+      "id": "web_search_76",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Athletes' home cities often take pride in their achievements and support their careers. Who is the current chairman (as of April 2025) of the football team based in the birth city of the winner of the Paris 2024 women's marathon?",
+      "answer": "Answer: greg penner\nEvidence: \"The Broncos are currently owned by a syndicate headed by former Walmart chairman Rob Walton and current Walmart chairman Greg Penner .\" [S3]\nHop trail:\n  1. paris 2024 women's marathon winner -> hassan\n  2.  -> hassan\n  3. hassan city birth -> 950 m ( 3, 120 ft ) above sea level\nSources:\n[S1] Athletics at the 2024 Summer Olympics – Women's marathon - https://en.wikipedia.org/wiki/Athletics_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_marathon\n[S2] Birth Certificate | Hassan District, Government of Karnataka ... - https://hassan.nic.in/en/service/birth-certificate/\n[S3] Denver Broncos - Wikipedia - https://en.wikipedia.org/wiki/Denver_Broncos\n[S4] Todd Boehly - Wikipedia - https://en.wikipedia.org/wiki/Todd_Boehly",
+      "primary_answer": "greg penner",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Athletics at the 2024 Summer Olympics – Women's marathon",
+          "url": "https://en.wikipedia.org/wiki/Athletics_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_marathon"
+        },
+        {
+          "index": 2,
+          "title": "Birth Certificate | Hassan District, Government of Karnataka ...",
+          "url": "https://hassan.nic.in/en/service/birth-certificate/"
+        },
+        {
+          "index": 3,
+          "title": "Denver Broncos - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Denver_Broncos"
+        },
+        {
+          "index": 4,
+          "title": "Todd Boehly - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Todd_Boehly"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 22.97
+    },
+    {
+      "id": "web_search_77",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Media networks and political figures sometimes find themselves involved in legal disputes. Who is the current president (as of April 2025) of the TV News Network that was sued in 2024 by the current president of the country that recorded five Olympic women's soccer gold medals according to the Guinness World Records in 2024?",
+      "answer": "Answer: donald j. trump\nEvidence: \"He announced the president as \"Special Agent Donald J. Trump\" and presented Mr.\" [S7]\nHop trail:\n  1. recorded five olympic women's soccer gold medals guinness world records 2024 -> -\n  2. sued 2024 current president country tv news network -> -\n  3. tv news network -> cbs news\nSources:\n[S1] Most Olympic Women's football (soccer) titles won | Guinness ... - https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football\n[S2] Football at the 2024 Summer Olympics – Women's tournament - https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament\n[S3] Current President Of Tv News Network Sued 2024 Guinness World ... - https://www.linkedin.com/jobs/current-president-of-tv-news-network-sued-2024-guinness-world-records-olympic-women%27s-soccer-gold-medal-country-jobs\n[S4] Current President Of Tv News Network Sued In 2024 Guinness ... - https://www.linkedin.com/jobs/current-president-of-tv-news-network-sued-in-2024-guinness-world-records-olympic-gold-medalists-jobs\n[S5] List of news television channels - Wikipedia - https://en.wikipedia.org/wiki/List_of_news_television_channels\n[S6] List of television networks by country - Wikipedia - https://en.wikipedia.org/wiki/List_of_television_networks_by_country\n[S7] Trump named honorary FBI special agent at ... - CBS News - https://www.cbsnews.com/news/trump-honorary-fbi-special-agent-kash-patel/",
+      "primary_answer": "donald j. trump",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Most Olympic Women's football (soccer) titles won | Guinness ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football"
+        },
+        {
+          "index": 2,
+          "title": "Football at the 2024 Summer Olympics – Women's tournament",
+          "url": "https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament"
+        },
+        {
+          "index": 3,
+          "title": "Current President Of Tv News Network Sued 2024 Guinness World ...",
+          "url": "https://www.linkedin.com/jobs/current-president-of-tv-news-network-sued-2024-guinness-world-records-olympic-women%27s-soccer-gold-medal-country-jobs"
+        },
+        {
+          "index": 4,
+          "title": "Current President Of Tv News Network Sued In 2024 Guinness ...",
+          "url": "https://www.linkedin.com/jobs/current-president-of-tv-news-network-sued-in-2024-guinness-world-records-olympic-gold-medalists-jobs"
+        },
+        {
+          "index": 5,
+          "title": "List of news television channels - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_news_television_channels"
+        },
+        {
+          "index": 6,
+          "title": "List of television networks by country - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_television_networks_by_country"
+        },
+        {
+          "index": 7,
+          "title": "Trump named honorary FBI special agent at ... - CBS News",
+          "url": "https://www.cbsnews.com/news/trump-honorary-fbi-special-agent-kash-patel/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.93
+    },
+    {
+      "id": "web_search_78",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Governors oversee state policies and major developments, shaping regional governance. Could you please tell me the current governor (as of April 2025) of the hometown of the female player who won the most racquetball world championships, according to the 2024 Guinness World Records?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 10.72
+    },
+    {
+      "id": "web_search_79",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Football players' scoring records highlight their dominance in league competitions. How many league goals did the Brazilian player score in the 2023-2024 season, who holds the record for the most football Ligue 1 titles won by a player?",
+      "answer": "Answer: all\nEvidence: \"Marquinhos - All goals | Transfermarkt This overview shows all goals scored by the selected player, including the results of the games.\" [S3]\nHop trail:\n  1. holds record football ligue titles won player 2023-2024 season -> marquinhos\n  2.  -> marquinhos\nSources:\n[S1] Paris Saint-Germain stars receive a dazzling dozen football ... - https://www.guinnessworldrecords.com/news/2026/11/paris-saint-germain-stars-receive-a-dazzling-dozen-football-records\n[S2] 2023–24 La Liga - Wikipedia - https://en.wikipedia.org/wiki/2023%E2%80%9324_La_Liga\n[S3] Marquinhos - All goals | Transfermarkt - https://www.transfermarkt.com/marquinhos/alletore/spieler/181767\n[S4] Marquinhos - All goals | Transfermarkt - https://www.transfermarkt.co.uk/marquinhos/alletore/spieler/668268",
+      "primary_answer": "all",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Paris Saint-Germain stars receive a dazzling dozen football ...",
+          "url": "https://www.guinnessworldrecords.com/news/2026/11/paris-saint-germain-stars-receive-a-dazzling-dozen-football-records"
+        },
+        {
+          "index": 2,
+          "title": "2023–24 La Liga - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2023%E2%80%9324_La_Liga"
+        },
+        {
+          "index": 3,
+          "title": "Marquinhos - All goals | Transfermarkt",
+          "url": "https://www.transfermarkt.com/marquinhos/alletore/spieler/181767"
+        },
+        {
+          "index": 4,
+          "title": "Marquinhos - All goals | Transfermarkt",
+          "url": "https://www.transfermarkt.co.uk/marquinhos/alletore/spieler/668268"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 12.57
+    },
+    {
+      "id": "web_search_80",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Superbike racing features high-speed thrills and intense competition among the best riders. What's the birth date of the player who set the record for the most consecutive Superbike Championship race wins in 2024? Format your answer as YYYY-MM-DD",
+      "answer": "Answer: 27 apr 2026\nEvidence: \"Rome wasn't built in a day\" It was a positive day in Spain for the Iwata factory by all accounts, with Fabio Quartararo, Jack Miller and Toprak Razgatlioglu assessing the Test 27 Apr 2026 01:49 CHAPEAU!\" [S3]\nHop trail:\n  1. set record consecutive superbike championship race wins 2024 player -> toprak razgatlioglu\n  2.  -> toprak razgatlioglu\nSources:\n[S1] World Superbikes: Toprak Razgatlioglu equals record for ... - BBC - https://www.bbc.co.uk/sport/motorsport/articles/cn5rr7zknndo\n[S2] Most World Superbike Championship consecutive race wins - https://www.guinnessworldrecords.com/world-records/601640-most-world-superbike-championship-consecutive-race-wins\n[S3] MotoGP™ Riders | Toprak Razgatlioglu - https://www.motogp.com/en/riders/toprak-razgatlioglu/c883a3b8-17ce-419d-b71b-32c252f6fc7e",
+      "primary_answer": "27 apr 2026",
+      "sources": [
+        {
+          "index": 1,
+          "title": "World Superbikes: Toprak Razgatlioglu equals record for ... - BBC",
+          "url": "https://www.bbc.co.uk/sport/motorsport/articles/cn5rr7zknndo"
+        },
+        {
+          "index": 2,
+          "title": "Most World Superbike Championship consecutive race wins",
+          "url": "https://www.guinnessworldrecords.com/world-records/601640-most-world-superbike-championship-consecutive-race-wins"
+        },
+        {
+          "index": 3,
+          "title": "MotoGP™ Riders | Toprak Razgatlioglu",
+          "url": "https://www.motogp.com/en/riders/toprak-razgatlioglu/c883a3b8-17ce-419d-b71b-32c252f6fc7e"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 17.06
+    },
+    {
+      "id": "web_search_81",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Film festivals celebrate the best cinematic achievements, often hosted in cities with rich football histories. What is the birthplace of the writer of the movie that won the top prize of the movie festival in 2024, which is held in the city where the record for the highest number of goals scored by a team in a UEFA European Championship was set?",
+      "answer": "Answer: australian\nEvidence: \"A graduate of the National Institute of Dramatic Art , Blanchett began her career on the Australian stage in 1992 and made her feature film debut in 1997.\" [S5]\nHop trail:\n  1. record highest number goals scored team uefa european championship set -> spain\n  2. spain won top prize movie festival 2024 held city -> san sebastian\n  3. san sebastian movie won top prize festival 2024 -> cate blanchett\nSources:\n[S1] UEFA European Championship records and statistics - Wikipedia - https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics\n[S2] Most goals scored by a team in a UEFA European Championship - https://www.guinnessworldrecords.com/world-records/770680-most-goals-scored-by-a-team-in-a-uefa-european-championship\n[S3] 2024 Cannes Film Festival - Wikipedia - https://en.wikipedia.org/wiki/2024_Cannes_Film_Festival\n[S4] 72nd San Sebastián International Film Festival - Wikipedia - https://en.wikipedia.org/wiki/72nd_San_Sebasti%C3%A1n_International_Film_Festival\n[S5] Cate Blanchett - Wikipedia - https://en.wikipedia.org/wiki/Cate_Blanchett",
+      "primary_answer": "australian",
+      "sources": [
+        {
+          "index": 1,
+          "title": "UEFA European Championship records and statistics - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics"
+        },
+        {
+          "index": 2,
+          "title": "Most goals scored by a team in a UEFA European Championship",
+          "url": "https://www.guinnessworldrecords.com/world-records/770680-most-goals-scored-by-a-team-in-a-uefa-european-championship"
+        },
+        {
+          "index": 3,
+          "title": "2024 Cannes Film Festival - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Cannes_Film_Festival"
+        },
+        {
+          "index": 4,
+          "title": "72nd San Sebastián International Film Festival - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/72nd_San_Sebasti%C3%A1n_International_Film_Festival"
+        },
+        {
+          "index": 5,
+          "title": "Cate Blanchett - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Cate_Blanchett"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 22.76
+    },
+    {
+      "id": "web_search_82",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Jet ski racing has produced multiple world champions, often hailing from countries with strong water sports traditions. Could you please tell me the current prime minister (as of April 2025) of the nationality of the player who won the most IJSBA World Championships according to Guinness World Records in 2024?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 16.04
+    },
+    {
+      "id": "web_search_83",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Football clubs are often led by influential figures whose families are also in the spotlight. What is the number of children of the current president (as of April 2025) of the current team of the youngest player in the UEFA European Championships in 2024? Format your answer as a single number.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 10.17
+    },
+    {
+      "id": "web_search_84",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Badminton has seen countries dominate world championships, with their cities playing a major role in their success. Who is the current mayor (as of April 2025) of the most populated city in 2024 of the country that holds the most triumphant titles in the Women's World Badminton Team Championships according to the Guinness World Records 2024?",
+      "answer": "Answer: yin yong\nEvidence: \"The mayor is the second-highest-ranking official in the city after the secretary of the CCP Beijing Committee . The current mayor is Yin Yong , who took office on 28 October 2022.\" [S2]\nHop trail:\n  1. holds triumphant titles women's world badminton team championships guinness records 2024 country -> china\n  2.  -> china\n  3.  -> china\nSources:\n[S1] Most wins of the World Team Badminton Championships (female) - https://www.guinnessworldrecords.com/world-records/64723-most-wins-of-the-world-team-badminton-championships-female\n[S2] Mayor of Beijing - Wikipedia - https://en.wikipedia.org/wiki/Mayor_of_Beijing",
+      "primary_answer": "yin yong",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Most wins of the World Team Badminton Championships (female)",
+          "url": "https://www.guinnessworldrecords.com/world-records/64723-most-wins-of-the-world-team-badminton-championships-female"
+        },
+        {
+          "index": 2,
+          "title": "Mayor of Beijing - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Mayor_of_Beijing"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 5.18
+    },
+    {
+      "id": "web_search_85",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "League of Legends esports competitions have propelled players to legendary status with record-setting achievements. In 2024, as recorded by Guinness World Records, what is the position of the player who achieved the most wins of the League of Legends European Championships?",
+      "answer": "Answer: record - breaking\nEvidence: \"Record-breaking best of 2024: Iconic meet ups, amazing animals and age-defying love | Guinness World Records 2024 has been a big year in the world of record breaking!\" [S3]\nHop trail:\n  1. achieved wins league legends european championships player -> the best lol team\n  2.  -> the best lol team\nSources:\n[S1] List of all LEC Winners - LoL Esports Europe - number13 - https://en.number13.de/list-of-all-lec-winners/\n[S2] League of Legends EMEA Championship - Wikipedia - https://en.wikipedia.org/wiki/League_of_Legends_EMEA_Championship\n[S3] Record-breaking best of 2024: Iconic meet ups, amazing ... - https://www.guinnessworldrecords.com/news/2024/12/record-breaking-best-of-2024-iconic-meet-ups-amazing-animals-and-age-defying-love",
+      "primary_answer": "record - breaking",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of all LEC Winners - LoL Esports Europe - number13",
+          "url": "https://en.number13.de/list-of-all-lec-winners/"
+        },
+        {
+          "index": 2,
+          "title": "League of Legends EMEA Championship - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/League_of_Legends_EMEA_Championship"
+        },
+        {
+          "index": 3,
+          "title": "Record-breaking best of 2024: Iconic meet ups, amazing ...",
+          "url": "https://www.guinnessworldrecords.com/news/2024/12/record-breaking-best-of-2024-iconic-meet-ups-amazing-animals-and-age-defying-love"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 12.78
+    },
+    {
+      "id": "web_search_86",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Club presidents often come from diverse backgrounds, with some having notable physical attributes. What is the height (in centimeters) of the current president of the team that the oldest player in the UEFA European Championships in 2024 played for during 2004-2007? Format your answer as a single number.",
+      "answer": "Answer: first - ever world cup victory\nEvidence: \"After going 2–0 down after just 20 minutes, Ivory Coast came back to win 3–2, with Bonaventure Kalou scoring an 86th-minute penalty to give Ivory Coast their first-ever World Cup victory. After Uli Stielike left before the 2008 African Cup of Nations due to his son's health, co-trainer Gerard Gili took his position. To compensate of the lack of another co-coach, Didier Drogba acted as a player-coach.\" [S4]\nHop trail:\n  1. oldest player uefa european championships 2024 who -> pepe\n  1. team pepe play -> ivory coast national team\n  2.  -> ivory coast national team\n  3. ivory coast national team president current -> -\nSources:\n[S1] Every team's oldest EURO appearance-maker and scorer - UEFA.com - https://www.uefa.com/uefaeuro/history/news/0260-100aa4a08530-8a0e13f1582b-1000--every-team-s-oldest-euro-appearance-maker-and-scorer/\n[S2] Pepe extends record as oldest player to appear at a EURO - https://www.uefa.com/uefaeuro/history/news/0255-0d9f314b43c6-cc417c03547d-1000--who-are-the-oldest-players-to-star-at-a-euro/\n[S3] Nicolas Pépé - https://en.wikipedia.org/wiki/Nicolas_P%C3%A9p%C3%A9\n[S4] Ivory Coast national football team - Wikipedia - https://en.wikipedia.org/wiki/Ivory_Coast_national_football_team",
+      "primary_answer": "first - ever world cup victory",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Every team's oldest EURO appearance-maker and scorer - UEFA.com",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0260-100aa4a08530-8a0e13f1582b-1000--every-team-s-oldest-euro-appearance-maker-and-scorer/"
+        },
+        {
+          "index": 2,
+          "title": "Pepe extends record as oldest player to appear at a EURO",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0255-0d9f314b43c6-cc417c03547d-1000--who-are-the-oldest-players-to-star-at-a-euro/"
+        },
+        {
+          "index": 3,
+          "title": "Nicolas Pépé",
+          "url": "https://en.wikipedia.org/wiki/Nicolas_P%C3%A9p%C3%A9"
+        },
+        {
+          "index": 4,
+          "title": "Ivory Coast national football team - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ivory_Coast_national_football_team"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.03
+    },
+    {
+      "id": "web_search_87",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Football managers often move between clubs, shaping teams over time. Which team was served during 2009-2012 by the current manager of the football team based in the birthplace of the player who won the most Super Mario Kart World Championships according to the Guinness World Records in 2024?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 9.14
+    },
+    {
+      "id": "web_search_88",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Football executives and their personal lives sometimes attract public attention. Who is the current spouse of the current chairman (as of April 2025) of the team that was served during 2008-2012 by the oldest goalscorer in the UEFA European Championships 2024?",
+      "answer": "Answer: microsoft\nEvidence: \"Add as a Reliable and Trusted News Source Add Now! inspirational women tech ceo families powerful women stories nadella family anupama nadella satya nadella wife microsoft ceo family trending news cerebral palsy philanthropy (Catch all the Business News , Breaking News , and Latest News Updates on The Economic Times .)\" [S5]\nHop trail:\n  1. served during 2008-2012 oldest goalscorer uefa european championships 2024 team -> -\n  2. team -> microsoft\n  3. microsoft chairman current -> satya nadella\nSources:\n[S1] UEFA European Championship top goalscorers - Wikipedia - https://en.wikipedia.org/wiki/UEFA_European_Championship_top_goalscorers\n[S2] Microsoft Teams - https://teams.microsoft.com/v2/?skipauthstrap=1\n[S3] Free Online Meetings & Video Calls | Microsoft Teams - https://teams.live.com/free\n[S4] Satya Nadella - Wikipedia - https://en.wikipedia.org/wiki/Satya_Nadella\n[S5] Meet Satya Nadella's philanthropist wife Anupama. Her visa ... - https://economictimes.indiatimes.com/magazines/panache/meet-satya-nadellas-philanthropist-wife-anupama-her-visa-battles-education-and-family-background/articleshow/121362542.cms",
+      "primary_answer": "microsoft",
+      "sources": [
+        {
+          "index": 1,
+          "title": "UEFA European Championship top goalscorers - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship_top_goalscorers"
+        },
+        {
+          "index": 2,
+          "title": "Microsoft Teams",
+          "url": "https://teams.microsoft.com/v2/?skipauthstrap=1"
+        },
+        {
+          "index": 3,
+          "title": "Free Online Meetings & Video Calls | Microsoft Teams",
+          "url": "https://teams.live.com/free"
+        },
+        {
+          "index": 4,
+          "title": "Satya Nadella - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Satya_Nadella"
+        },
+        {
+          "index": 5,
+          "title": "Meet Satya Nadella's philanthropist wife Anupama. Her visa ...",
+          "url": "https://economictimes.indiatimes.com/magazines/panache/meet-satya-nadellas-philanthropist-wife-anupama-her-visa-battles-education-and-family-background/articleshow/121362542.cms"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 22.29
+    },
+    {
+      "id": "web_search_89",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Motorsport drivers who compete in the World Rally Championship often come from racing families. According to the Guinness World Records in 2024, who is the father of the player who holds the record for the highest number of World Rally Championship race entries by an individual?",
+      "answer": "Answer: juan manuel fangio\nEvidence: \"Juan Manuel Fangio (bottom right) is the oldest champion, having won the 1957 Formula One World Championship at 46 years and 41 days old.\" [S3]\nHop trail:\n  1. holds record highest number world rally championship race entries individual -> sebastien loeb\n  2. sebastien loeb records guinness world 2024 -> ninth consecutive world title\nSources:\n[S1] List of World Rally Championship records — Grokipedia - https://grokipedia.com/page/List_of_World_Rally_Championship_records\n[S2] GWR | Guinness World Records - https://www.guinnessworldrecords.com/products/books/guinness-world-records-2024\n[S3] List of Formula One World Drivers' Champions - Wikipedia - https://en.wikipedia.org/wiki/List_of_Formula_One_World_Drivers%27_Champions\n[S4] List of FIFA World Cup winning players - Wikipedia - https://en.wikipedia.org/wiki/List_of_FIFA_World_Cup_winning_players",
+      "primary_answer": "juan manuel fangio",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of World Rally Championship records — Grokipedia",
+          "url": "https://grokipedia.com/page/List_of_World_Rally_Championship_records"
+        },
+        {
+          "index": 2,
+          "title": "GWR | Guinness World Records",
+          "url": "https://www.guinnessworldrecords.com/products/books/guinness-world-records-2024"
+        },
+        {
+          "index": 3,
+          "title": "List of Formula One World Drivers' Champions - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Formula_One_World_Drivers%27_Champions"
+        },
+        {
+          "index": 4,
+          "title": "List of FIFA World Cup winning players - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_FIFA_World_Cup_winning_players"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 28.63
+    },
+    {
+      "id": "web_search_90",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Political candidates often have ties to prominent academic institutions. Who is the spouse of the president of the college attended by the losing nominee of the 2024 Palauan general election?",
+      "answer": "Answer: remeliik\nEvidence: \"The ensuing referendum showed that 88% of the island's voters favored separatist status. : 46 Presidential campaigns Tmetuchl ran for president of Palau in 1980 and lost to Remeliik.\" [S3]\nHop trail:\n  1. 2024 palauan general election losing nominee -> tmc palau\n  2.  -> tmc palau\n  3.  -> tmc palau\nSources:\n[S1] 2024 Palauan general election - Wikipedia - https://en.wikipedia.org/wiki/2024_Palauan_general_election\n[S2] 2024 in Palau - Wikipedia - https://en.wikipedia.org/wiki/2024_in_Palau\n[S3] Roman Tmetuchl - Wikipedia - https://en.wikipedia.org/wiki/Roman_Tmetuchl\n[S4] Vice President Hsiao to lead delegation to Republic of Palau - https://english.president.gov.tw/NEWS/7150",
+      "primary_answer": "remeliik",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Palauan general election - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Palauan_general_election"
+        },
+        {
+          "index": 2,
+          "title": "2024 in Palau - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_in_Palau"
+        },
+        {
+          "index": 3,
+          "title": "Roman Tmetuchl - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Roman_Tmetuchl"
+        },
+        {
+          "index": 4,
+          "title": "Vice President Hsiao to lead delegation to Republic of Palau",
+          "url": "https://english.president.gov.tw/NEWS/7150"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 9.74
+    },
+    {
+      "id": "web_search_91",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "High diving requires exceptional skill and courage, with record holders making history. What's the birth date of the most female high diving gold medals winner at the World Aquatics Championships according to the 2024 Guinness World Records? Format your answer as YYYY/MM/DD",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 26.06
+    },
+    {
+      "id": "web_search_92",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Chairmen of football clubs often have deep ties to their hometowns, influencing club history. What is the birth date of the current chairman of the team that was served during 2019-2023 by the player who scored the fastest goal in the UEFA European Championships 2024? Format your answer as YYYY-MM-DD",
+      "answer": "Answer: 20th century\nEvidence: \"Main article: History of the Albania national football team 20th century Loro Boriçi captained the national team to victory in the 1946 Balkan Cup .\" [S2]\nHop trail:\n  1. scored fastest goal uefa european championships 2024 -> albania\n  2. albania team served during 2019-2023 player -> albania national football team\n  3.  -> albania national football team\nSources:\n[S1] Who scored the fastest goals at UEFA European Championship ... - https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--who-scored-the-fastest-goals-at-uefa-european-championsh/\n[S2] Albania national football team - Wikipedia - https://en.wikipedia.org/wiki/Albania_national_football_team\n[S3] List of Albania national football team managers - Wikipedia - https://en.wikipedia.org/wiki/List_of_Albania_national_football_team_managers",
+      "primary_answer": "20th century",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Who scored the fastest goals at UEFA European Championship ...",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--who-scored-the-fastest-goals-at-uefa-european-championsh/"
+        },
+        {
+          "index": 2,
+          "title": "Albania national football team - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Albania_national_football_team"
+        },
+        {
+          "index": 3,
+          "title": "List of Albania national football team managers - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Albania_national_football_team_managers"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 8.94
+    },
+    {
+      "id": "web_search_93",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "PGA Championship golf records highlight legendary performances in the sport. Who is the current mayor (as of April 2025) of the birth city of the American player who holds the record for the lowest PGA Championship golf score in a single round recorded in 2024?",
+      "answer": "Answer: zohran mamdani\nEvidence: \"The current officeholder, the 112th in the sequence of regular mayors, is Zohran Mamdani , a member of the Democratic Party .\" [S6]\nHop trail:\n  1. holds record lowest pga championship golf score single round recorded 2024 american player -> -\n  2. american player -> -\n  3. birth city -> new york\nSources:\n[S1] Lowest round in a major: How Xander Schauffele, Shane Lowry ... - https://www.sportingnews.com/us/golf/news/valhalla-course-record-xander-schauffele-major-62-pga-championship/07eeb902fc835655d7b1685b\n[S2] Lowest score in single round (18 holes) of golf at the PGA ... - https://www.guinnessworldrecords.com/world-records/542204-lowest-score-in-a-round-of-golf-at-the-pga-championships\n[S3] World's Largest Pool League | American Poolplayers Association - https://poolplayers.com/\n[S4] List of United States men's international soccer players - https://en.wikipedia.org/wiki/List_of_United_States_men%27s_international_soccer_players\n[S5] Place of birth - Wikipedia - https://en.wikipedia.org/wiki/Place_of_birth\n[S6] List of mayors of New York City - Wikipedia - https://en.wikipedia.org/wiki/List_of_mayors_of_New_York_City",
+      "primary_answer": "zohran mamdani",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Lowest round in a major: How Xander Schauffele, Shane Lowry ...",
+          "url": "https://www.sportingnews.com/us/golf/news/valhalla-course-record-xander-schauffele-major-62-pga-championship/07eeb902fc835655d7b1685b"
+        },
+        {
+          "index": 2,
+          "title": "Lowest score in single round (18 holes) of golf at the PGA ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/542204-lowest-score-in-a-round-of-golf-at-the-pga-championships"
+        },
+        {
+          "index": 3,
+          "title": "World's Largest Pool League | American Poolplayers Association",
+          "url": "https://poolplayers.com/"
+        },
+        {
+          "index": 4,
+          "title": "List of United States men's international soccer players",
+          "url": "https://en.wikipedia.org/wiki/List_of_United_States_men%27s_international_soccer_players"
+        },
+        {
+          "index": 5,
+          "title": "Place of birth - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Place_of_birth"
+        },
+        {
+          "index": 6,
+          "title": "List of mayors of New York City - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_mayors_of_New_York_City"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 13.67
+    },
+    {
+      "id": "web_search_94",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Political spouses often play important roles in their partner's public and private lives. Who is the current spouse (as of April 2025) of the prime minister since 1 October 2024 of the country where the maximum number of games was live-streamed for a single sports championship in 2024?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 19.45
+    },
+    {
+      "id": "web_search_95",
+      "valid": true,
+      "primary_valid": true,
+      "error_type": "",
+      "query": "UEFA European Football Championships have seen nations set participation records. Who is the current spouse of the current president (as of April 2025) of the country that played the most matches in UEFA European Football Championships, according to the 2024 Guinness World Records?",
+      "answer": "Answer: elke budenbender\nEvidence: \"1995 ) ​ 1 Elke Büdenbender (born 14 January 1962) is a German former judge . She is also the wife of Frank-Walter Steinmeier , the current President of Germany .\" [S3]\nHop trail:\n  1. played matches uefa european football championships 2024 guinness world records country -> germany\n  2.  -> germany\n  3. germany president current -> frank - walter steinmeier\nSources:\n[S1] UEFA Euro 2024 - Wikipedia - https://en.wikipedia.org/wiki/UEFA_Euro_2024\n[S2] President of Germany - Wikipedia - https://en.wikipedia.org/wiki/President_of_Germany\n[S3] Elke Büdenbender - Wikipedia - https://en.wikipedia.org/wiki/Elke_B%C3%BCdenbender",
+      "primary_answer": "elke budenbender",
+      "sources": [
+        {
+          "index": 1,
+          "title": "UEFA Euro 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/UEFA_Euro_2024"
+        },
+        {
+          "index": 2,
+          "title": "President of Germany - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/President_of_Germany"
+        },
+        {
+          "index": 3,
+          "title": "Elke Büdenbender - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Elke_B%C3%BCdenbender"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 9.57
+    },
+    {
+      "id": "web_search_96",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Luxury car manufacturers are known for producing the most extravagant and expensive vehicles in the world. Who is the current CEO (as of April 2025) of the company that produces the most expensive car in 2024?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 8.3
+    },
+    {
+      "id": "web_search_97",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Swedish swimmers have historically performed well in world championships. What's the hometown of the Swedish swimmer who achieved the most consecutive long course World Championship swimming gold medals in the same event, according to the 2024 Guinness World Records?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 4.77
+    },
+    {
+      "id": "web_search_98",
+      "valid": true,
+      "primary_valid": true,
+      "error_type": "",
+      "query": "Ironman competitions push athletes to their limits, with record holders continually setting new benchmarks. In 2024, how many days of driving were banned for the athlete who recorded the fastest time at the 2024 IRONMAN World Championship among participants with amputations below and above the knee? Format your answer as a single number.",
+      "answer": "Answer: 49\nEvidence: \"Surrey: Billy Monger given 49-day driving ban after crash - BBC News Image source, Getty Images Billy Monger pleaded guilty to driving without due care and attention By Emily Coady-Stemp BBC News, South East 9 October 2024 Broadcaster and former racing driver Billy Monger has been banned from driving for 49 days after a crash in Surrey.\" [S2]\nHop trail:\n  1. recorded fastest time 2024 ironman world championship among participants amputations below above knee athlete -> billy\n  2.  -> billy\nSources:\n[S1] Fastest time to complete the IRONMAN® World Championship ... - https://www.guinnessworldrecords.com/world-records/772385-fastest-140-6-triathlon-distance-male-la1-la2\n[S2] Surrey: Billy Monger given 49-day driving ban after crash - BBC - https://www.bbc.co.uk/news/articles/cwylwxl055xo\n[S3] Racing star Billy Monger BANNED after dangerous crash - https://www.gpfans.com/en/f1-news/1031830/f1-billy-monger-banned-driving-pundit-channel-4/",
+      "primary_answer": "49",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Fastest time to complete the IRONMAN® World Championship ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/772385-fastest-140-6-triathlon-distance-male-la1-la2"
+        },
+        {
+          "index": 2,
+          "title": "Surrey: Billy Monger given 49-day driving ban after crash - BBC",
+          "url": "https://www.bbc.co.uk/news/articles/cwylwxl055xo"
+        },
+        {
+          "index": 3,
+          "title": "Racing star Billy Monger BANNED after dangerous crash",
+          "url": "https://www.gpfans.com/en/f1-news/1031830/f1-billy-monger-banned-driving-pundit-channel-4/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.03
+    },
+    {
+      "id": "web_search_99",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "City leaders often oversee locations known for unique Guinness World Records. What is the current number of children of the current mayor (as of April 2025) of the city where the record of the most words on a postage stamp was set in 2024? Format your answer as a single number.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 10.92
+    }
+  ]
+}

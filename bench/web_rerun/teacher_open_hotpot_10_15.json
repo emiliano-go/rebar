@@ -1,0 +1,76 @@
+[
+  {
+    "index": 10,
+    "id": "5a7166395542994082a3e814",
+    "question": "What is the name of the fight song of the university whose main campus is in Lawrence, Kansas and whose branch campuses are in the Kansas City metropolitan area?",
+    "final_answer": "Kansas Song",
+    "final_question": "What is the name of the fight song of the University of Kansas—the university whose main campus is in Lawrence, Kansas and whose branch campuses are in the Kansas City metropolitan area?",
+    "intermediate": [
+      "University of Kansas (university whose main campus is in Lawrence, Kansas and whose branch campuses are in the Kansas City metropolitan area)"
+    ],
+    "subquestions": [
+      "Which university has its main campus in Lawrence, Kansas and branch campuses in the Kansas City metropolitan area?",
+      "What is the name of the fight song of the University of Kansas—the university whose main campus is in Lawrence, Kansas and whose branch campuses are in the Kansas City metropolitan area?"
+    ]
+  },
+  {
+    "index": 11,
+    "id": "5a877e5d5542993e715abf7d",
+    "question": "What screenwriter with credits for \"Evolution\" co-wrote a film starring Nicolas Cage and Téa Leoni?",
+    "final_answer": "David Weissman",
+    "final_question": "What screenwriter with credits for Evolution co-wrote The Family Man—a film starring Nicolas Cage and Téa Leoni?",
+    "intermediate": [
+      "The Family Man (film starring Nicolas Cage and Téa Leoni)"
+    ],
+    "subquestions": [
+      "Which film starring Nicolas Cage and Téa Leoni was co-written by a screenwriter with credits for Evolution?",
+      "What screenwriter with credits for Evolution co-wrote The Family Man—a film starring Nicolas Cage and Téa Leoni?"
+    ]
+  },
+  {
+    "index": 12,
+    "id": "5ab3b0bf5542992ade7c6e39",
+    "question": "What year did Guns N Roses perform a promo for a movie starring Arnold Schwarzenegger as a former New York Police detective?",
+    "final_answer": "1999",
+    "final_question": "What year did Guns N' Roses release \"Oh My God\" as a promotional single for End of Days—a film starring Arnold Schwarzenegger as a former New York Police detective?",
+    "intermediate": [
+      "End of Days (film starring Arnold Schwarzenegger as a former New York Police detective)",
+      "Oh My God (Guns N' Roses song)"
+    ],
+    "subquestions": [
+      "In which film did Arnold Schwarzenegger play a former New York Police detective?",
+      "Which Guns N' Roses song was released as a promotional single for End of Days?",
+      "What year did Guns N' Roses release \"Oh My God\" as a promotional single for End of Days—a film starring Arnold Schwarzenegger as a former New York Police detective?"
+    ]
+  },
+  {
+    "index": 13,
+    "id": "5ab56e32554299637185c594",
+    "question": "Are Random House Tower and 888 7th Avenue both used for real estate?",
+    "final_answer": "no",
+    "final_question": "Are Random House Tower and 888 7th Avenue both used for real estate?",
+    "intermediate": [
+      "Random House Tower",
+      "888 7th Avenue"
+    ],
+    "subquestions": [
+      "What is Random House Tower used for?",
+      "What is 888 7th Avenue used for?",
+      "Are Random House Tower and 888 7th Avenue both used for real estate?"
+    ]
+  },
+  {
+    "index": 14,
+    "id": "5ab6d09255429954757d337d",
+    "question": "The football manager who recruited David Beckham managed Manchester United during what timeframe?",
+    "final_answer": "from 1986 to 2013",
+    "final_question": "During what timeframe did Alex Ferguson—the football manager who recruited David Beckham—manage Manchester United?",
+    "intermediate": [
+      "Alex Ferguson (football manager who recruited David Beckham)"
+    ],
+    "subquestions": [
+      "Which football manager recruited David Beckham?",
+      "During what timeframe did Alex Ferguson—the football manager who recruited David Beckham—manage Manchester United?"
+    ]
+  }
+]

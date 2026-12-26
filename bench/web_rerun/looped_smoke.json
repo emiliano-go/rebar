@@ -1,0 +1,27 @@
+{
+  "args": {
+    "data": "data/open_plan/extractor_train.jsonl",
+    "val_data": "data/open_plan/extractor_val.jsonl",
+    "base": "deepset/minilm-uncased-squad2",
+    "out": "models/web_looped_smoke",
+    "metrics": "bench/web_rerun/looped_smoke.json",
+    "unique_layers": 3,
+    "loops": 4,
+    "init": "group_avg",
+    "epochs": 1,
+    "batch_size": 16,
+    "lr": 3e-05,
+    "max_length": 384,
+    "max_train": 64,
+    "seed": 47
+  },
+  "total_params": 17242754,
+  "epoch_1": {
+    "loss": 5.659000635147095,
+    "em": 1.5367727771679474,
+    "f1": 5.968126271987632,
+    "none_acc": 53.89681668496158,
+    "n_pos": 911,
+    "n_none": 911
+  }
+}

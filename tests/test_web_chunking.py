@@ -145,5 +145,40 @@ class BetterHtmlChunkingTest(unittest.TestCase):
             web_fetch._page_fetch_enabled = old_enabled
 
 
+class LegacyTextPathDefaultTest(unittest.TestCase):
+    """Installing betterhtmlchunking must not change the default text path."""
+
+    def test_default_text_path_ignores_betterhtmlchunking(self):
+        from organ import web_research
+        old = os.environ.pop("REBAR_WEB_BHC_TEXT", None)
+        try:
+            html = ("<html><body><nav>Navigation menu</nav>"
+                    "<main><p>The useful sentence is here.</p></main>"
+                    "<footer>Footer text</footer></body></html>")
+            self.assertEqual(web_research.clean_html_chunks(html), [])
+            text = web_research.clean_html_to_text(html)
+            self.assertIn("The useful sentence is here.", text)
+            self.assertNotIn("Navigation menu", text)
+        finally:
+            if old is not None:
+                os.environ["REBAR_WEB_BHC_TEXT"] = old
+
+    def test_opt_in_text_path_uses_dom_chunks(self):
+        if web_fetch._better_chunk_html is None:
+            self.skipTest("betterhtmlchunking is not installed")
+        from organ import web_research
+        old = os.environ.get("REBAR_WEB_BHC_TEXT")
+        os.environ["REBAR_WEB_BHC_TEXT"] = "1"
+        try:
+            html = ("<html><body><main><p>The useful sentence is here.</p>"
+                    "</main></body></html>")
+            self.assertTrue(web_research.clean_html_chunks(html))
+        finally:
+            if old is None:
+                os.environ.pop("REBAR_WEB_BHC_TEXT", None)
+            else:
+                os.environ["REBAR_WEB_BHC_TEXT"] = old
+
+
 if __name__ == "__main__":
     unittest.main()

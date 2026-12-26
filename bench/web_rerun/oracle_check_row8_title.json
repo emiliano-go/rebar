@@ -1,0 +1,82 @@
+{
+  "category": "base",
+  "start": 8,
+  "end": 9,
+  "summary": {
+    "n": 1,
+    "primary": 0.0,
+    "official": 0.0,
+    "empty": 0.0,
+    "passage_any": 100.0,
+    "passage_final": 100.0,
+    "ranked_top1_final": 100.0,
+    "ranked_top3_final": 100.0,
+    "ranked_top8_final": 100.0,
+    "candidate_final": 100.0,
+    "candidate_any": 100.0
+  },
+  "rows": [
+    {
+      "id": "web_search_8",
+      "category": "web_search_base",
+      "question": "An author's first published work often sets the foundation for their literary career and future success. What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?",
+      "gold": [
+        "Black Tickets"
+      ],
+      "answer": "story one : destiny",
+      "empty": false,
+      "primary_valid": false,
+      "official_valid": false,
+      "reason": "",
+      "final_question": "What was the first book of stories published by Night Watch?",
+      "final_query": "What was the first book of stories published by Night Watch",
+      "n_hops": 3,
+      "passage_any": true,
+      "passage_final": true,
+      "ranked_top1_final": true,
+      "ranked_top3_final": true,
+      "ranked_top8_final": true,
+      "candidate_final": true,
+      "candidate_any": true,
+      "first_passage_hop": 3,
+      "first_candidate_hop": 3,
+      "n_events": 2,
+      "events": [
+        {
+          "role": "hop",
+          "hop": 1,
+          "subquestion": "who won the 2024 Pulitzer Prize for Fiction?",
+          "query": "who won the 2024 Pulitzer Prize for Fiction",
+          "expected": "person",
+          "answer": "Night Watch",
+          "score": 1.5273373100894976,
+          "n_passages": 23,
+          "n_ranked": 8,
+          "n_candidates": 3,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "final",
+          "hop": 3,
+          "subquestion": "What was the first book of stories published by Night Watch?",
+          "query": "What was the first book of stories published by Night Watch",
+          "expected": "name",
+          "answer": "story one : destiny",
+          "score": 13.681650280952454,
+          "n_passages": 23,
+          "n_ranked": 8,
+          "n_candidates": 29,
+          "passage_hit": true,
+          "ranked_top1": true,
+          "ranked_top3": true,
+          "ranked_top8": true,
+          "candidate_hit": true
+        }
+      ]
+    }
+  ]
+}

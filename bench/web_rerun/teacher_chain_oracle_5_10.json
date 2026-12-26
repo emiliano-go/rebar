@@ -1,0 +1,52 @@
+[
+  {
+    "id": "web_search_5",
+    "final_question": "How many floors are in Magnolias Waterfront Residences at ICONSIAM—the tallest building in Bangkok, which Euromonitor International ranked as the city receiving the most international tourists in 2024? Format your answer as a single number.",
+    "answer": "70",
+    "intermediate": [
+      "Bangkok (city receiving the most international tourists in 2024, per Euromonitor International)",
+      "Magnolias Waterfront Residences at ICONSIAM (tallest building in Bangkok)",
+      "70"
+    ]
+  },
+  {
+    "id": "web_search_6",
+    "final_question": "How many beds are in Reading Hospital in West Reading, Pennsylvania—the hospital where Taylor Swift, Spotify's most-streamed artist in 2024, was born? Format your answer as a single number.",
+    "answer": "697",
+    "intermediate": [
+      "Taylor Swift (Spotify's most-streamed artist in 2024)",
+      "Reading Hospital (West Reading, Pennsylvania)",
+      "697"
+    ]
+  },
+  {
+    "id": "web_search_7",
+    "final_question": "In which year was Zhejiang University founded—the university attended by Liang Wenfeng, CEO of DeepSeek, the Chinese company that released the high-performing, low-cost large language model DeepSeek-R1 in early 2025?",
+    "answer": "1897",
+    "intermediate": [
+      "DeepSeek (released DeepSeek-R1 in early 2025)",
+      "Liang Wenfeng (CEO of DeepSeek)",
+      "Zhejiang University",
+      "1897"
+    ]
+  },
+  {
+    "id": "web_search_8",
+    "final_question": "What was the first book of stories published by Jayne Anne Phillips, the author who won the 2024 Pulitzer Prize for Fiction for Night Watch?",
+    "answer": "Black Tickets",
+    "intermediate": [
+      "Jayne Anne Phillips (2024 Pulitzer Prize for Fiction winner)",
+      "Black Tickets"
+    ]
+  },
+  {
+    "id": "web_search_9",
+    "final_question": "Who is the eleventh dean of Harvard Business School—the business school attended by Courtney Brown Warren, Kickstarter's new Chief Marketing Officer appointed in 2024?",
+    "answer": "Srikant Datar",
+    "intermediate": [
+      "Courtney Brown Warren (Kickstarter's new Chief Marketing Officer appointed in 2024)",
+      "Harvard Business School",
+      "Srikant Datar"
+    ]
+  }
+]

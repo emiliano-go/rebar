@@ -1,0 +1,1057 @@
+{
+  "n": 60,
+  "primary": 6.666666666666667,
+  "official": 6.666666666666667,
+  "projection_agreement": 98.33,
+  "mean_words": 42.333333333333336,
+  "mean_chars": 265.03333333333336,
+  "mean_faithfulness": 81.04806831830061,
+  "citation_rate": 96.66666666666667,
+  "empty_value": 3.3333333333333335,
+  "rows": [
+    {
+      "id": "40",
+      "question": "Cities around the world achieve remarkable distinctions, including setting unique records. Which university did the mayor attend in the city where the record for the most words on a postage stamp was set in 2024?",
+      "gold": [
+        "KU Leuven",
+        "Katholieke Universiteit Leuven"
+      ],
+      "answer": "Bowdoin College",
+      "value": "The answer is Bowdoin College [S3]. The source states: \"'He's magnetic': Bowdoin College alum Zohran Mamdani... - WGME In 2014, Mamdani graduated from Bowdoin College\" [S3].",
+      "projected": "Bowdoin College",
+      "projection_agree": true,
+      "value_words": 26,
+      "value_chars": 173,
+      "faithfulness": 0.8,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "41",
+      "question": "Marathon winners often bring international recognition to their home countries, including their political leaders. In what year was the prime minister of the country of the winner of the world's largest marathon (male) in 2024 born?",
+      "gold": [
+        "1957"
+      ],
+      "answer": "2008",
+      "value": "Based on the evidence, 2008 [S4]. According to the source, \"Prime Minister of Kenya - Wikipedia Raila Odinga reached an agreement to form a coalition government on 28 February 2008 Kibaki was to remain the head of state, while Odinga would have a new role of prime minister\" [S4].",
+      "projected": "2008",
+      "projection_agree": true,
+      "value_words": 49,
+      "value_chars": 280,
+      "faithfulness": 0.8529411764705882,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "42",
+      "question": "Basketball leagues play a crucial role in shaping the careers of top-performing athletes worldwide. In the country with the highest GDP in 2024, what player (as of December 2024) had the highest points per game on the champion team of the main basketball league governing most levels of competition?",
+      "gold": [
+        "Jayson Tatum",
+        "Jayson Christopher Tatum"
+      ],
+      "answer": "bijan robinson",
+      "value": "The evidence shows that \"Who 10 Players Averaged the Most Fantasy Points Per Game in... Atlanta Falcons RB Bijan Robinson : 20.1 PPG Bijan was a workhorse in 2024, with the workload picking up as the season went on\" [S3]. Therefore, the answer is bijan robinson [S3].",
+      "projected": "bijan robinson",
+      "projection_agree": true,
+      "value_words": 47,
+      "value_chars": 267,
+      "faithfulness": 0.8235294117647058,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "43",
+      "question": "The Academy Awards recognize the best films each year, with Best Picture being the most prestigious category. What is the release date of the movie that won Best Picture at the 2025 Academy Awards? Format your answer as YYYY-MM-DD",
+      "gold": [
+        "2024-10-18"
+      ],
+      "answer": "2024-10-18",
+      "value": "The answer is 2024-10-18 [S2]. The source states: \"Anora - Wikipedia Anora received numerous accolades and was named one of the top ten films of 2024 by the National Board of Review and the American Film Institute \" [S2].",
+      "projected": "2024-10-18",
+      "projection_agree": true,
+      "value_words": 39,
+      "value_chars": 221,
+      "faithfulness": 0.9,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "44",
+      "question": "Great countries are often led by great leaders. As of April 2025, who is the current spouse of the mayor of the capital city of the country where the main subject of Kendrick Lamar's diss track 'Not Like Us' is from?",
+      "gold": [
+        "Ginny Sutcliffe"
+      ],
+      "answer": "Retrieved December",
+      "value": "The evidence shows that \"John Giles (American politician) - Wikipedia Retrieved December 18, 2017.  'Part-time faculty | ASU | Sandra Day O'Connor College of Law'. law.asu.edu.  'Mayor John Giles'. City of Mesa, Arizona. [S4]. Therefore, the answer is Retrieved December [S4].",
+      "projected": "Retrieved December",
+      "projection_agree": true,
+      "value_words": 41,
+      "value_chars": 276,
+      "faithfulness": 0.8,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "45",
+      "question": "Political leadership in culturally unique regions is essential in preserving local traditions and languages. Who is the president (as of April 2025) of the region where Yakut (Sakha) language is primarily spoken?",
+      "gold": [
+        "Aisen Nikolayev",
+        "Aysen Nikolayev",
+        "Aysen Sergeyevich Nikolayev"
+      ],
+      "answer": "vyacheslav shtyrov",
+      "value": "The answer is vyacheslav shtyrov [S3]. The source states: \"Head of the Sakha Republic - Wikipedia Retrieved 18 November 2025.  'Dmitry Medvedev signed an executive order On Early Termination of the Mandate of President of the Republic of Sakha (Yakutia) Vyacheslav Shtyrov'. kremlin.ru.",
+      "projected": "vyacheslav shtyrov",
+      "projection_agree": true,
+      "value_words": 43,
+      "value_chars": 286,
+      "faithfulness": 0.875,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "46",
+      "question": "Forbes' annual list of the most powerful women highlights individuals who influence global politics and business. What is the political party of Forbes' most powerful woman of 2024?",
+      "gold": [
+        "Christian Democratic Union",
+        "CDU"
+      ],
+      "answer": "claudia sheinbaum",
+      "value": "The evidence shows that \"Cristian Sheinbaum: The Most Powerful Woman in the World? With such political dominance in the world\u2019s 12th-largest economy, Claudia Sheinbaum is likely the most powerful woman political leader in the world\" [S1]. Therefore, the answer is claudia sheinbaum [S1].",
+      "projected": "claudia sheinbaum",
+      "projection_agree": true,
+      "value_words": 43,
+      "value_chars": 287,
+      "faithfulness": 0.8378378378378378,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "47",
+      "question": "Acclaimed chefs often come from prestigious culinary backgrounds that shape their careers. At which restaurant did the head chefs of the restaurant named the world's best by CNN in 2024 meet?",
+      "gold": [
+        "El Bulli"
+      ],
+      "answer": "No.1",
+      "value": "The answer is No.1 [S3]. The source states: \"The World's 50 Best Restaurants 2024: the list Discover the list and find out which venue was named No.1, taking home the trophy and being crowned The World\u2019s Best Restaurant 2024, sponsored by S.Pellegrino & Acqua Panna No.50 Uliassi Set in a paradisiacal location between the marina and the beach with stunning views of the Mediterranean Sea, th\" [S3].",
+      "projected": "No",
+      "projection_agree": false,
+      "value_words": 67,
+      "value_chars": 399,
+      "faithfulness": 0.9444444444444444,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "48",
+      "question": "Lingala is a widely spoken language in Central Africa and was added to Google Translate in 2024. Who is the current mayor (as of April 2025) of the capital city of the country where Lingala is primarily spoken?",
+      "gold": [
+        "Daniel Bumba"
+      ],
+      "answer": "daniel bumba lubaki",
+      "value": "The answer is daniel bumba lubaki [S2]. The source states: \"Kinshasa : Daniel Bumba nomme les nouveaux responsables de... Dans une s\u00e9rie d\u2019arr\u00eat\u00e9s sign\u00e9s le 18 avril 2025, le Gouverneur de la ville de Kinshasa, Daniel Bumba Lubaki, a proc\u00e9d\u00e9 \u00e0 la nomination de nouveaux responsables \u00e0 la t\u00eate de plusieurs administrations et r\u00e9gies urbaines\" [S2].",
+      "projected": "daniel bumba lubaki",
+      "projection_agree": true,
+      "value_words": 56,
+      "value_chars": 347,
+      "faithfulness": 0.8888888888888888,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "49",
+      "question": "Record labels play a vital role in shaping the careers of top music artists. What is the record label of the male artist whose track reached one billion Spotify streams fastest in 2024?",
+      "gold": [
+        "Atlantic Records"
+      ],
+      "answer": "spotify",
+      "value": "spotify [S3]. The source confirms this: \"Brunto Mars - Wikipedia Mars is the only artist to surpass 150 million monthly listeners on Spotify and the first to receive six diamond-certified songs by the Recording Industry Association of America (RIAA)\" [S3].",
+      "projected": "spotify",
+      "projection_agree": true,
+      "value_words": 40,
+      "value_chars": 256,
+      "faithfulness": 0.84375,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "50",
+      "question": "Cycling competitions such as the Tour de France showcase top endurance athletes from around the world. What is the birth country of the cyclist who won the 2024 Tour de France?",
+      "gold": [
+        "Slovenia"
+      ],
+      "answer": "slovenian",
+      "value": "The answer is slovenian [S2]. The source states: \"Everything about Tadej Pogacar - CyclingUpToDate.com Everything about Tadej Pogacar by Rben Soares Silva Updated at Friday, 20 November 2026 at 18:43 0 Tadej Pogacar is a Slovenian cyclist who rides for UAE Team Emirates - XRG and is known for his many titles within cycling\" [S2].",
+      "projected": "slovenian",
+      "projection_agree": true,
+      "value_words": 55,
+      "value_chars": 331,
+      "faithfulness": 0.8809523809523809,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "51",
+      "question": "Airline safety ratings influence consumer choices and industry standards worldwide. What was the earnings in millions of dollars before taxation for the 2024 financial year of the airline that was ranked as the safest by AirlineRatings.com in 2024? Format your answer as a number.",
+      "gold": [
+        "$222 million",
+        "222 million",
+        "222"
+      ],
+      "answer": "20",
+      "value": "The answer is 20 [S3]. The source states: \"Revenue Before Taxes: Wages and Salaries by Age: from Age 25... ALFRED Vintage Series Income Before Taxes: Wages and Salaries by Age: from Age 25 to 34 Income Before Taxes: Wages and Salaries by Quintiles of Income Before Taxes: Lowest 20 Percent (1st to 20th Percentile) Consumer Expenditures Production & Business Activity Series from Consumer Expenditure Survey\" [S3].",
+      "projected": "20",
+      "projection_agree": true,
+      "value_words": 66,
+      "value_chars": 414,
+      "faithfulness": 0.9411764705882353,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "52",
+      "question": "University founders play a crucial role in shaping academic institutions and their legacies. Who is the founder of the university where the mayor of the city in which the winner of the 2024 WTA Finals in tennis was born got their bachelor's degree?",
+      "gold": [
+        "Michael Portier"
+      ],
+      "answer": "john harvard",
+      "value": "The answer is john harvard [S3]. The source states: \"John Harvard - Wikipedia But as detailed in a 1934 letter by Jerome Davis Greene, Secretary of the Harvard Corporation, the founding of Harvard College was not the act of one but the work of many; John Harvard is therefore consid \u00ad ered not the founder, but rather a founder, of the school \u2014 though the timeliness and g\" [S3].",
+      "projected": "john harvard",
+      "projection_agree": true,
+      "value_words": 69,
+      "value_chars": 379,
+      "faithfulness": 0.9215686274509803,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "53",
+      "question": "Smartphone sales rankings provide insights into global consumer trends and market leadership. What were the consolidated revenue (in the currency of where the brand is headquartered, rounded to the nearest trillion as an integer) in the fourth quarter of 2024 for the smartphone brand that shipped the most units worldwide in the first three quarters of 2024? Format your answer as a number.",
+      "gold": [
+        "75",
+        "76"
+      ],
+      "answer": "11",
+      "value": "The answer is 11 [S5]. The source states: \"Apple, Samsung or Xiaomi: who won the financial race? Apple, Samsung or Xiaomi: who won the financial race? | DKNews.kz 8 September, 11:36 Photo  \u043a\u043e\u043b\u043b\u0430 DKNews.kz/AI-generated Apple remains the profit leader\" [S5].",
+      "projected": "11",
+      "projection_agree": true,
+      "value_words": 40,
+      "value_chars": 256,
+      "faithfulness": 0.9032258064516129,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "54",
+      "question": "Education plays a key role in shaping future political leaders and policymakers. Who is the current headmaster of the secondary school attended by the president of the country that is home to the world\u2019s largest building shaped like a chicken, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Stuart McPherson"
+      ],
+      "answer": "steward laughlin",
+      "value": "The answer is steward laughlin [S4]. The source states: \"Rizal High School - Wikipedia The first principal of the Pasig Secondary School was Steward Laughlin who also served as one of its earliest teachers\" [S4].",
+      "projected": "steward laughlin",
+      "projection_agree": true,
+      "value_words": 35,
+      "value_chars": 212,
+      "faithfulness": 0.7857142857142857,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "55",
+      "question": "Coaching success is often tied to a strong hometown sports culture. Who is the current mayor (as of April 2025) of the birth city of the current head coach for the team that holds the top spot for the most NBA Championship titles according to Guinness World Records in 2024?",
+      "gold": [
+        "Joseph Polisena Jr.",
+        "Joseph M. Polisena, Jr."
+      ],
+      "answer": "Nithya Raman",
+      "value": "Based on the evidence, Nithya Raman [S5]. According to the source, \"Nithya Raman - Wikipedia Raman explained that 'on the advice of the city attorney,' she recused herself to avoid a potential conflict of interest, as her husband, Vali Chandrasekaran, works in the film industry\" [S5].",
+      "projected": "Nithya Raman",
+      "projection_agree": true,
+      "value_words": 46,
+      "value_chars": 285,
+      "faithfulness": 0.8529411764705882,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "56",
+      "question": "World Curling Championship records highlight nations with a rich history in winter sports. What is the annual salary (in the currency of the country, as integer) in 2024 for the prime minister of the country that has earned the most World Women's Curling Championship titles, according to the 2024 Guinness World Records? Format your answer as a number.",
+      "gold": [
+        "406200"
+      ],
+      "answer": "\u20ac68, 000",
+      "value": "According to the source, \"Global Salary Comparison Calculator - Global Wage Calc An annual Salary A of $80,000 would then convert to \u20ac68,000 before any price-level adjustment\" [S4]. This means the answer is \u20ac68, 000 [S4].",
+      "projected": "\u20ac68, 000",
+      "projection_agree": true,
+      "value_words": 36,
+      "value_chars": 221,
+      "faithfulness": 0.7407407407407407,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "57",
+      "question": "Animals often set fascinating world records, showcasing unique talents. What is the age (as of May 2024) in years of the cat that achieved the fastest 10 m on a skateboard, according to the 2024 Guinness World Records? Format your answer as x-y, where x is the number of years and y is the number of months.",
+      "gold": [
+        "1-8"
+      ],
+      "answer": "",
+      "value": "",
+      "projected": "",
+      "projection_agree": true,
+      "value_words": 0,
+      "value_chars": 0,
+      "faithfulness": 0.0,
+      "has_citation": false,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "58",
+      "question": "Athletes' hometowns often play a role in shaping their careers and influence local politics. Who is the current spouse of the current mayor (as of April 2025) of the hometown of the player who achieved the most UFC title bout wins by November 2024?",
+      "gold": [
+        "Shawanda Evans"
+      ],
+      "answer": "zohran mamdani",
+      "value": "The answer is zohran mamdani [S3]. The source states: \"Who is Zohran Mamdani? NYC mayor's age, hometown, wife and more Who is Zohran Mamdani? NYC mayor's age, hometown, wife and more Who is Zohran Mamdani? NYC mayor's age, hometown, wife and more [S3].",
+      "projected": "zohran mamdani",
+      "projection_agree": true,
+      "value_words": 43,
+      "value_chars": 252,
+      "faithfulness": 0.918918918918919,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "59",
+      "question": "City leadership can have a major impact on technological and engineering advancements. When is the birthday of the current mayor of the city where the largest robot championship recognized by the Guinness World Records in 2024 was held? Format your answer as YYYY/MM/DD",
+      "gold": [
+        "1960/03/04"
+      ],
+      "answer": "2026-04-04",
+      "value": "Based on the evidence, 2026-04-04 [S5]. According to the source, \"Shaun Keaveny - Wikipedia Retrieved 4 April 2026 \" [S5].",
+      "projected": "2026-04-04",
+      "projection_agree": true,
+      "value_words": 20,
+      "value_chars": 122,
+      "faithfulness": 0.5384615384615384,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "60",
+      "question": "Olympic success often brings greater national recognition and influence in sports. As of April 2025, who is the current headmistress of the high school attended by the head coach of the team that set the record for the most Olympic Women\u2019s Football titles won, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Sarah Creasey"
+      ],
+      "answer": "Michael Gove",
+      "value": "The evidence shows that \"Katerine Birbalsingh - Wikipedia She began writing a blog, To Miss with Love, in 2007 under the name Miss Snuffy, and later offered her support to the education policies of the Conservative Party and the reforms made by Michael Gove as Education Secretary \" [S4]. Therefore, the answer is Michael Gove [S4].",
+      "projected": "Michael Gove",
+      "projection_agree": true,
+      "value_words": 56,
+      "value_chars": 332,
+      "faithfulness": 0.8636363636363636,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "61",
+      "question": "Snooker has a rich history of legendary players setting remarkable records in ranking titles. How many world championships has the player who holds the most snooker ranking titles according to the Guinness World Records in 2024 won, up to April 2025? Format your answer as a number.",
+      "gold": [
+        "7"
+      ],
+      "answer": "3",
+      "value": "The answer is 3 [S2]. The source states: \"List of snooker players by number of ranking titles - Wikipedia World rankings were introduced in the 1976\u201377 season, initially based on the results from the previous three World Championships \" [S3].",
+      "projected": "3",
+      "projection_agree": true,
+      "value_words": 40,
+      "value_chars": 242,
+      "faithfulness": 0.8620689655172413,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "62",
+      "question": "International prizes often recognize political figures for their contributions to global affairs. What is the prize awarded in Russia in July 2024 to the current prime minister of the country where the record for the most books with different title names but the same author was set, according to the Guinness World Records in 2024?",
+      "gold": [
+        "Order of St. Andrew",
+        "Order of Saint Andrew"
+      ],
+      "answer": "Putin",
+      "value": "The answer is Putin [S3]. The source states: \"List of awards and honours received by Vladimir Putin Retrieved 20 August 2022.  'Putin receives Serbia's top state decoration'. [S3].",
+      "projected": "Putin",
+      "projection_agree": true,
+      "value_words": 28,
+      "value_chars": 180,
+      "faithfulness": 0.6363636363636364,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "63",
+      "question": "Grand Slam tennis coaches play a crucial role in shaping the careers of top-ranked players. Up to 2024, how many Grand Slams has the current coach of the Serbian player who holds the record for most consecutive years winning an ATP title according to the Guinness World Records in 2024 won? Format your answer as a number.",
+      "gold": [
+        "3"
+      ],
+      "answer": "92",
+      "value": "The answer is 92 [S3]. The source states: \"Rafael Nadal - Wikipedia Retired | 19 November 2024 [ 2 ] [S3].",
+      "projected": "92",
+      "projection_agree": true,
+      "value_words": 21,
+      "value_chars": 106,
+      "faithfulness": 0.5454545454545454,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "64",
+      "question": "Freestyle football champions continue to push the boundaries of skill and creativity. What is the height (according to the World Freestyle Football Association, in centimeters) of the player who set the record for most freestyle football world titles won (male), according to the Guinness World Records in 2024?",
+      "gold": [
+        "185"
+      ],
+      "answer": "Aguska Mnich",
+      "value": "The answer is Aguska Mnich [S2]. The source states: \"Aguska \u2018Freestyle\u2019 Mnich Biography, Age, Net Worth, Boyfriend... Aguska has over seven years of experience under her belt, Aguska Mnich is considered one of the most well-known females in freestyle football\" [S2].",
+      "projected": "Aguska Mnich",
+      "projection_agree": true,
+      "value_words": 41,
+      "value_chars": 266,
+      "faithfulness": 0.9142857142857143,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "65",
+      "question": "Cricket coaching plays a key role in leading teams to success in international competitions. Could you please tell me the current coach of the cricket team of the home city of the oldest male Grand Slam winner according to Guinness World Records 2024?",
+      "gold": [
+        "Andy Flower"
+      ],
+      "answer": "Martina Navratilova",
+      "value": "The answer is Martina Navratilova [S4]. The source states: \"Oldest winner of a Grand Slam tennis title (male) | Guinness... The oldest winner of a Grand Slam tennis title overall is Martina Navratilova (USA, b\" [S4].",
+      "projected": "Martina Navratilova",
+      "projection_agree": true,
+      "value_words": 36,
+      "value_chars": 216,
+      "faithfulness": 0.8846153846153846,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "66",
+      "question": "Political spouses often play a supportive role in local and national governance. Who is the current spouse of the person who won the 2024 mayoral election for the city where the largest display of origami dolphins was held, according to the Guinness World Records in 2024?",
+      "gold": [
+        "Saadiya Ahmed",
+        "Saadiya"
+      ],
+      "answer": "Vic Sotto",
+      "value": "Vic Sotto [S4]. The source confirms this: \"Victoria Sotto - Wikipedia Vic Sotto - Wikipedia From Wikipedia, the free encyclopedia Filipino actor and comedian (born 1954) Not to be confused with his son, Vico Sotto \" [S4].",
+      "projected": "Vic Sotto",
+      "projection_agree": true,
+      "value_words": 37,
+      "value_chars": 221,
+      "faithfulness": 0.8666666666666667,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "67",
+      "question": "Major League Soccer coaches come from various backgrounds, often shaping record-breaking teams. Could you tell me the current mayor of the birthplace of the head coach in 2024 of the team that achieved the most wins in the Major League Soccer Cup, according to Guinness World Records?",
+      "gold": [
+        "Edward Owens"
+      ],
+      "answer": "",
+      "value": "",
+      "projected": "",
+      "projection_agree": true,
+      "value_words": 0,
+      "value_chars": 0,
+      "faithfulness": 0.0,
+      "has_citation": false,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "68",
+      "question": "Retirement dates of political figures often mark transitions in regional leadership. I would like to know the retirement date of the mayor in 2024 of the hometown of the player who won the most female Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024. Format your answer as MM/DD",
+      "gold": [
+        "03/01"
+      ],
+      "answer": "esther vergeer",
+      "value": "Based on the evidence, esther vergeer [S4]. According to the source, \"Most Grand Slam wheelchair singles titles won (female) De Groot\u2019s hard-fought victory against van Koot moved her two wins ahead of compatriot Esther Vergeer, who secured 21 Grand Slam titles in 2002\u201312\" [S4].",
+      "projected": "esther vergeer",
+      "projection_agree": true,
+      "value_words": 44,
+      "value_chars": 278,
+      "faithfulness": 0.8918918918918919,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "69",
+      "question": "Women's football continues to grow, with clubs setting new records for consecutive titles. Who is the current mayor (as of April 2025) of the birth city of the current chairman of the team that holds the highest number of consecutive women's football national league titles ever achieved, according to the Guinness World Records in 2024?",
+      "gold": [
+        "Predrag Puhari\u0107",
+        "Predrag"
+      ],
+      "answer": "daniel biss",
+      "value": "The answer is daniel biss [S5]. The source states: \"Mainoral race: Biss declares reelection victory after Boarini... Mayoral race: Biss declares reelection victory after Boarini concedes - Evanston RoundTable Newly-elected mayor Daniel Biss smiles at his campaign watch party, at Bluestone, 1932 Central St on Tuesday, April 1, 2025\" [S5].",
+      "projected": "daniel biss",
+      "projection_agree": true,
+      "value_words": 50,
+      "value_chars": 339,
+      "faithfulness": 0.9047619047619048,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "70",
+      "question": "Footballers who win multiple league titles often become legends in their respective countries. What is the birth city of the current head coach of the current team (as of April 2025) of the Italian player who holds the record for the most football Ligue 1 titles won by a player?",
+      "gold": [
+        "Madrid"
+      ],
+      "answer": "portugal",
+      "value": "The answer is portugal [S4]. The source states: \"Roberto Martnez - Wikipedia He became Portugal head coach in 2023 and won the UEFA Nations League in 2025, but resigned after being eliminated in the 2026 FIFA World Cup \" [S4].",
+      "projected": "portugal",
+      "projection_agree": true,
+      "value_words": 40,
+      "value_chars": 226,
+      "faithfulness": 0.8064516129032258,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "71",
+      "question": "Cities hosting record-breaking events often gain global recognition. Could you please tell me the area of the city (in kilometer square) where the largest whistling archery gathering recognized by the Guinness World Records in 2024 was held?",
+      "gold": [
+        "116,175",
+        "116175"
+      ],
+      "answer": "linzhi",
+      "value": "The answer is linzhi [S3]. The source states: \"World's largest whistling archery championship pays homage to... Linzhi, nestled in the scenic Xizang Autonomous Region of China, recently hosted a world record-breaking event that turned heads - the largest whistling archery championship\" [S3].",
+      "projected": "linzhi",
+      "projection_agree": true,
+      "value_words": 42,
+      "value_chars": 292,
+      "faithfulness": 0.9142857142857143,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "72",
+      "question": "Governors play a key role in shaping policies and governance within their states. I would like to know the birth city of the current governor (as of April 2025) of the hometown of the player who won the most male Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024.",
+      "gold": [
+        "Ashiya, Hy\u014dgo",
+        "Ashiya"
+      ],
+      "answer": "Shingo Kunieda",
+      "value": "The answer is Shingo Kunieda [S4]. The source states: \"List of men's wheelchair tennis champions \u2014 Grokipedia Wheelchair Men's Singles The all-time leaders in men's wheelchair singles major titles are dominated by Japanese legend Shingo Kunieda, who retired in 2023 as the most successful player in the sport's history\" [S4].",
+      "projected": "Shingo Kunieda",
+      "projection_agree": true,
+      "value_words": 50,
+      "value_chars": 325,
+      "faithfulness": 0.8292682926829268,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "73",
+      "question": "Rankings in professional tennis can be unpredictable, with players achieving major breakthroughs. Where was the lowest-ranked tennis player to win an ATP Tour title born, according to the Guinness World Records in 2024?",
+      "gold": [
+        "Medjugorje"
+      ],
+      "answer": "Hangzhou",
+      "value": "The answer is Hangzhou [S1]. The source states: \"Mario Cilic becomes lowest-ranked player in ATP history to... Marin Cilic becomes lowest-ranked player in ATP history to win tournament title, in Hangzhou | Tennis.com WATCH: 373rd-ranked Marin Cilic wins first title since 2021 at Hangzhou Open 1:39 You might say the odds were stacked against Marin Cilic at the Hangzhou Open\" [S1].",
+      "projected": "Hangzhou",
+      "projection_agree": true,
+      "value_words": 61,
+      "value_chars": 382,
+      "faithfulness": 0.9245283018867925,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "74",
+      "question": "Fan enthusiasm for iconic artists and bands is sometimes reflected in world records. How many votes did the representative who previously worked in a hedge fund receive in the 2024 general election in the country where the Guinness World Record for identifying the most ABBA song titles in one minute was set? Format your answer as a number.",
+      "gold": [
+        "6828925"
+      ],
+      "answer": "12",
+      "value": "The answer is 12 [S4]. The source states: \"Elections in Greece - Wikipedia The 12 seats elected through national-wide party-list are awarded by first determining a quota by taking the total number of valid votes for parties which have surpassed the 3% electoral threshold on a national level and dividing it by 12 (1001)\" [S4].",
+      "projected": "12",
+      "projection_agree": true,
+      "value_words": 55,
+      "value_chars": 327,
+      "faithfulness": 0.9,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "75",
+      "question": "Female wheelchair tennis players have achieved remarkable feats in the sport. Who is the current spouse of the mayor (as of April 2025) of the city where the record for the most consecutive female wheelchair singles titles was set, as recognized by Guinness World Records in 2024?",
+      "gold": [
+        "Saadiya"
+      ],
+      "answer": "Rama Duwaji",
+      "value": "The answer is Rama Duwaji [S5]. The source states: \"Rama Duwaji - Wikipedia 'Rama Duwaji, Zohran Mamdani's Wife, Lets Art Speak For Her'. Forbes. [S5].",
+      "projected": "Rama Duwaji",
+      "projection_agree": true,
+      "value_words": 25,
+      "value_chars": 151,
+      "faithfulness": 0.8095238095238095,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "76",
+      "question": "Athletes' home cities often take pride in their achievements and support their careers. Who is the current chairman (as of April 2025) of the football team based in the birth city of the winner of the Paris 2024 women's marathon?",
+      "gold": [
+        "Teshome Quankusie"
+      ],
+      "answer": "teshome quankusie",
+      "value": "The evidence shows that \"Adama City FC - Wikipedia Chairman | Teshome Quankusie [S3]. Therefore, the answer is teshome quankusie [S3].",
+      "projected": "teshome quankusie",
+      "projection_agree": true,
+      "value_words": 21,
+      "value_chars": 134,
+      "faithfulness": 0.6,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "77",
+      "question": "Media networks and political figures sometimes find themselves involved in legal disputes. Who is the current president (as of April 2025) of the TV News Network that was sued in 2024 by the current president of the country that recorded five Olympic women's soccer gold medals according to the Guinness World Records in 2024?",
+      "gold": [
+        "Almin Karamehmedovic",
+        "Wendy A. McMahon",
+        "Wendy McMahon"
+      ],
+      "answer": "fernando henrique cardoso",
+      "value": "The evidence shows that \"Leonel Brizola - Wikipedia Brizola was charged with collaborating with the embezzlement schemes that led to Collor's 1992 impeachment\" [S3]. Therefore, the answer is fernando henrique cardoso [S3].",
+      "projected": "fernando henrique cardoso",
+      "projection_agree": true,
+      "value_words": 32,
+      "value_chars": 222,
+      "faithfulness": 0.7777777777777778,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "78",
+      "question": "Governors oversee state policies and major developments, shaping regional governance. Could you please tell me the current governor (as of April 2025) of the hometown of the female player who won the most racquetball world championships, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Ricardo Gallardo Cardona"
+      ],
+      "answer": "Caribbean Games Central American Games South American Games",
+      "value": "Based on the evidence, Caribbean Games Central American Games South American Games [S6]. According to the source, \"Puintes Results \u2013 International Racquetball Federation Past Events Results \u2013 International Racquetball Federation Junior World Championships Senior World Championships Pan American Championships Central American & Caribbean Games Central American Games South American Games\" [S6].",
+      "projected": "Caribbean Games Central American Games South American Games",
+      "projection_agree": true,
+      "value_words": 51,
+      "value_chars": 395,
+      "faithfulness": 0.8863636363636364,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "79",
+      "question": "Football players' scoring records highlight their dominance in league competitions. How many league goals did the Brazilian player score in the 2023-2024 season, who holds the record for the most football Ligue 1 titles won by a player?",
+      "gold": [
+        "0",
+        "zero"
+      ],
+      "answer": "21",
+      "value": "The answer is 21 [S3]. The source states: \"Marquinhos Stats 2026/27 - Goals, Assists & xG | TheStatsAPI Across every league, European and international match we track since 2020/21, he has 21 goals and 4 assists in 250 appearances\" [S3].",
+      "projected": "21",
+      "projection_agree": true,
+      "value_words": 40,
+      "value_chars": 237,
+      "faithfulness": 0.7777777777777778,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "80",
+      "question": "Superbike racing features high-speed thrills and intense competition among the best riders. What's the birth date of the player who set the record for the most consecutive Superbike Championship race wins in 2024? Format your answer as YYYY-MM-DD",
+      "gold": [
+        "1996-10-16"
+      ],
+      "answer": "April 10",
+      "value": "April 10 [S3]. The source confirms this: \"Toprak Razgatlolu - Wikipedia He was accompanied by Yamaha test rider Cal Crutchlow during the test\" [S3].",
+      "projected": "April 10",
+      "projection_agree": true,
+      "value_words": 24,
+      "value_chars": 148,
+      "faithfulness": 0.8888888888888888,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "81",
+      "question": "Film festivals celebrate the best cinematic achievements, often hosted in cities with rich football histories. What is the birthplace of the writer of the movie that won the top prize of the movie festival in 2024, which is held in the city where the record for the highest number of goals scored by a team in a UEFA European Championship was set?",
+      "gold": [
+        "Paris"
+      ],
+      "answer": "argentina",
+      "value": "The evidence shows that \"Antoine de Saint-Exup\u00e9ry - Wikipedia The novel mirrored his experiences as a mail pilot and director of the Aeroposta Argentina, that same year, at Grasse, Saint-Exup\u00e9ry married Consuelo Suncin (n\u00e9e Suncn Sandoval), a once-divorced, once-widowed Salvadoran writer and artist, whom Saint-Exup\u00e9ry described as having possessed a bohemia\" [S6]. Therefore, the answer is argentina [S6]",
+      "projected": "argentina",
+      "projection_agree": true,
+      "value_words": 58,
+      "value_chars": 406,
+      "faithfulness": 0.88,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "82",
+      "question": "Jet ski racing has produced multiple world champions, often hailing from countries with strong water sports traditions. Could you please tell me the current prime minister (as of April 2025) of the nationality of the player who won the most IJSBA World Championships according to Guinness World Records in 2024?",
+      "gold": [
+        "Sheikh"
+      ],
+      "answer": "People's Action Party",
+      "value": "People's Action Party [S6]. The source confirms this: \"Prime Minister of Singapore - Wikipedia The incumbent prime minister is Lawrence Wong, an MP for Marsiling\u2013Yew Tee Group Representation Constituency from the governing People's Action Party, who took office on 15 May 2024\" [S6].",
+      "projected": "People's Action Party",
+      "projection_agree": true,
+      "value_words": 43,
+      "value_chars": 283,
+      "faithfulness": 0.8857142857142857,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "83",
+      "question": "Football clubs are often led by influential figures whose families are also in the spotlight. What is the number of children of the current president (as of April 2025) of the current team of the youngest player in the UEFA European Championships in 2024? Format your answer as a single number.",
+      "gold": [
+        "3",
+        "three"
+      ],
+      "answer": "2",
+      "value": "The answer is 2 [S3]. The source states: \"Bernd Neuendorf - Wikipedia He defeated Peter Peters, who had formed an interim dual leadership with Rainer Koch following the resignation of Fritz Keller in May 2021\" [S3].",
+      "projected": "2",
+      "projection_agree": true,
+      "value_words": 36,
+      "value_chars": 215,
+      "faithfulness": 0.8148148148148148,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "84",
+      "question": "Badminton has seen countries dominate world championships, with their cities playing a major role in their success. Who is the current mayor (as of April 2025) of the most populated city in 2024 of the country that holds the most triumphant titles in the Women's World Badminton Team Championships according to the Guinness World Records 2024?",
+      "gold": [
+        "Gong Zheng"
+      ],
+      "answer": "mawlawi abdul rashid",
+      "value": "The evidence shows that \"Kabal Mayor Honored by Afghanistan Chamber of Commerce and... Kabul Mayor Honored by Afghanistan Chamber of Commerce and Investment December 24, 2025 2 min read 34 Kabul Mayor, Mawlawi Abdul Rashid, was honored by the leadership of the Afghanistan Chamber of Commerce and Investment for his valuable services and effective management in implementing the urban ma\" [S3]. Therefore, the answer is mawlawi abdul rashid [S3].",
+      "projected": "mawlawi abdul rashid",
+      "projection_agree": true,
+      "value_words": 69,
+      "value_chars": 446,
+      "faithfulness": 0.8888888888888888,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "85",
+      "question": "League of Legends esports competitions have propelled players to legendary status with record-setting achievements. In 2024, as recorded by Guinness World Records, what is the position of the player who achieved the most wins of the League of Legends European Championships?",
+      "gold": [
+        "Mid laner"
+      ],
+      "answer": "most pull ups in 24 hours",
+      "value": "Based on the evidence, most pull ups in 24 hours [S3]. According to the source, \"Record-breaking best of 2024: Iconic meet ups, amazing... Record-breaking best of 2024: Iconic meet ups, amazing animals and age-defying love | Guinness World Records 2024 has been a big year in the world of record breaking\" [S3].",
+      "projected": "most pull ups in 24 hours",
+      "projection_agree": true,
+      "value_words": 52,
+      "value_chars": 311,
+      "faithfulness": 0.9069767441860465,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "86",
+      "question": "Club presidents often come from diverse backgrounds, with some having notable physical attributes. What is the height (in centimeters) of the current president of the team that the oldest player in the UEFA European Championships in 2024 played for during 2004-2007? Format your answer as a single number.",
+      "gold": [
+        "1.82",
+        "182",
+        "6 ft 0 in"
+      ],
+      "answer": "feet",
+      "value": "feet [S4]. The source confirms this: \"How Tall Is Satya Nadella? Height in cm & Feet Height in cm & Feet How tall is Satya Nadella\" [S4].",
+      "projected": "feet",
+      "projection_agree": true,
+      "value_words": 27,
+      "value_chars": 137,
+      "faithfulness": 0.8823529411764706,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "87",
+      "question": "Football managers often move between clubs, shaping teams over time. Which team was served during 2009-2012 by the current manager of the football team based in the birthplace of the player who won the most Super Mario Kart World Championships according to the Guinness World Records in 2024?",
+      "gold": [
+        "Aston Villa"
+      ],
+      "answer": "TeamViewer",
+      "value": "Based on the evidence, TeamViewer [S4]. According to the source, \"Windows download | TeamViewer Download TeamViewer Provide support Download QuickSupport Receive support By installing and using TeamViewer, you accept our Terms and Conditions and our Privacy Policy \" [S4].",
+      "projected": "TeamViewer",
+      "projection_agree": true,
+      "value_words": 39,
+      "value_chars": 272,
+      "faithfulness": 0.84375,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "88",
+      "question": "Football executives and their personal lives sometimes attract public attention. Who is the current spouse of the current chairman (as of April 2025) of the team that was served during 2008-2012 by the oldest goalscorer in the UEFA European Championships 2024?",
+      "gold": [
+        "Tracy Dixon"
+      ],
+      "answer": "haity mcnerney",
+      "value": "The answer is haity mcnerney [S5]. The source states: \"James McNerney - Alchetron, The Free Social Encyclopedia Nationality American Spouse Haity McNerney (m. 1987) Role Executive | Name James McNerney Salary US$ 27,000,000 (2013) Positions Chief Executive [S5].",
+      "projected": "haity mcnerney",
+      "projection_agree": true,
+      "value_words": 38,
+      "value_chars": 262,
+      "faithfulness": 0.78125,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "89",
+      "question": "Motorsport drivers who compete in the World Rally Championship often come from racing families. According to the Guinness World Records in 2024, who is the father of the player who holds the record for the highest number of World Rally Championship race entries by an individual?",
+      "gold": [
+        "Jari Latvala"
+      ],
+      "answer": "Day How",
+      "value": "Day How [S3]. The source confirms this: \"Blod and the Beautiful Spoilers Dec 28-Jan 8: Katie Pays Thor Daytime\u2019s Juiciest Spoilers \u2013 Thursday December 24: A Runaway Stirs Up Guilt and A Reunion Warms Hearts Days of Our Lives Spoilers Next 2 Weeks: DOOL\u2019s Biggest Twists Ahead Days of Our Lives Comings and Goings: Who Is Leaving and Who Is Coming Back Days of Our Lives Recaps: Every Episode, Day",
+      "projected": "Day How",
+      "projection_agree": true,
+      "value_words": 70,
+      "value_chars": 396,
+      "faithfulness": 0.8421052631578947,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "90",
+      "question": "Political candidates often have ties to prominent academic institutions. Who is the spouse of the president of the college attended by the losing nominee of the 2024 Palauan general election?",
+      "gold": [
+        "Robert Avery"
+      ],
+      "answer": "valerie whipps",
+      "value": "The answer is valerie whipps [S2]. The source states: \"Valerie Whipps - World First Ladies At the heart of its presidential household is Valerie Whipps, the country\u2019s First Lady and the wife of President Surangel Whipps Jr\" [S3].",
+      "projected": "valerie whipps",
+      "projection_agree": true,
+      "value_words": 38,
+      "value_chars": 229,
+      "faithfulness": 0.8275862068965517,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "91",
+      "question": "High diving requires exceptional skill and courage, with record holders making history. What's the birth date of the most female high diving gold medals winner at the World Aquatics Championships according to the 2024 Guinness World Records? Format your answer as YYYY/MM/DD",
+      "gold": [
+        "1991/09/09"
+      ],
+      "answer": "2024-07-04",
+      "value": "Based on the evidence, 2024-07-04 [S3]. According to the source, \"How Old Is the United States of America? - History Cooperative Here are 9 other potential birth dates and ages for the United States of America\" [S3].",
+      "projected": "2024-07-04",
+      "projection_agree": true,
+      "value_words": 37,
+      "value_chars": 216,
+      "faithfulness": 0.7857142857142857,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "92",
+      "question": "Chairmen of football clubs often have deep ties to their hometowns, influencing club history. What is the birth date of the current chairman of the team that was served during 2019-2023 by the player who scored the fastest goal in the UEFA European Championships 2024? Format your answer as YYYY-MM-DD",
+      "gold": [
+        "1960-08-22"
+      ],
+      "answer": "2022",
+      "value": "Based on the evidence, 2022 [S3]. According to the source, \"Bajram Begaj - Wikipedia Bajram Begaj - Wikipedia From Wikipedia, the free encyclopedia President of Albania since 2022 'Begaj' redirects here\" [S3].",
+      "projected": "2022",
+      "projection_agree": true,
+      "value_words": 32,
+      "value_chars": 209,
+      "faithfulness": 0.84,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "93",
+      "question": "PGA Championship golf records highlight legendary performances in the sport. Who is the current mayor (as of April 2025) of the birth city of the American player who holds the record for the lowest PGA Championship golf score in a single round recorded in 2024?",
+      "gold": [
+        "Todd Gloria",
+        "Todd Rex Gloria"
+      ],
+      "answer": "archibald clark",
+      "value": "According to the source, \"Mummers in New Zealand - Wikipedia It failed after less than a year\" [S5]. This means the answer is archibald clark [S5].",
+      "projected": "archibald clark",
+      "projection_agree": true,
+      "value_words": 26,
+      "value_chars": 147,
+      "faithfulness": 0.6666666666666666,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "94",
+      "question": "Political spouses often play important roles in their partner's public and private lives. Who is the current spouse (as of April 2025) of the prime minister since 1 October 2024 of the country where the maximum number of games was live-streamed for a single sports championship in 2024?",
+      "gold": [
+        "Yoshiko Nakamura",
+        "Yoshiko Ishiba"
+      ],
+      "answer": "marie-france van heel",
+      "value": "The evidence shows that \"Marie-France van Heel - Wikipedia 'Who is Andy Burnham's wife, Marie-France van Heel?'. BBC News. \"Marie-France van Heel - Wikipedia She is married to Andy Burnham, who has been the prime minister of the United Kingdom and the leader of the Labour Party since July 2026\" [S3]. Therefore, the answer is marie-france van heel [S3].",
+      "projected": "marie-france van heel",
+      "projection_agree": true,
+      "value_words": 59,
+      "value_chars": 354,
+      "faithfulness": 0.8679245283018868,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "95",
+      "question": "UEFA European Football Championships have seen nations set participation records. Who is the current spouse of the current president (as of April 2025) of the country that played the most matches in UEFA European Football Championships, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Elke B\u00fcdenbender",
+        "Elke Budenbender"
+      ],
+      "answer": "Maryna Poroshenko",
+      "value": "The answer is Maryna Poroshenko [S4]. The source states: \"Maryna Poroshenko - Wikipedia Retrieved 2021-02-23.  'Poroshenko's Spouse Maryna Files Letter Of Resignation From Post Of Ukrainian Cultural Fund Chair'. ukranews_com.",
+      "projected": "Maryna Poroshenko",
+      "projection_agree": true,
+      "value_words": 30,
+      "value_chars": 225,
+      "faithfulness": 0.8846153846153846,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "96",
+      "question": "Luxury car manufacturers are known for producing the most extravagant and expensive vehicles in the world. Who is the current CEO (as of April 2025) of the company that produces the most expensive car in 2024?",
+      "gold": [
+        "Chris Brownridge"
+      ],
+      "answer": "Castellano HD PelisPlus",
+      "value": "The answer is Castellano HD PelisPlus [S3]. The source states: \"PelisPlus: Pelculas y Series Online Gratis en Espaol Latino... PelisPlus: Pelculas y Series Online Gratis en Espaol Latino y Castellano HD PelisPlus: Tu Portal de Pelculas y Series Online Gratis Bienvenido a PelisPlus, el mejor sitio para ver pelculas",
+      "projected": "Castellano HD PelisPlus",
+      "projection_agree": true,
+      "value_words": 49,
+      "value_chars": 315,
+      "faithfulness": 0.7142857142857143,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "97",
+      "question": "Swedish swimmers have historically performed well in world championships. What's the hometown of the Swedish swimmer who achieved the most consecutive long course World Championship swimming gold medals in the same event, according to the 2024 Guinness World Records?",
+      "gold": [
+        "Salem"
+      ],
+      "answer": "Neutral Independent Athletes",
+      "value": "The answer is Neutral Independent Athletes [S2]. The source states: \"World Aquatics Championships - Wikipedia Athletes from all current 208 World Aquatics member federations are eligible to compete at the championships, along with athletes considered 'Neutral Independent Athletes' under the rules of World Aquatics and athletes from the 'World Aquatics Refugee Team'\" [S2].",
+      "projected": "Neutral Independent Athletes",
+      "projection_agree": true,
+      "value_words": 53,
+      "value_chars": 374,
+      "faithfulness": 0.9130434782608695,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "98",
+      "question": "Ironman competitions push athletes to their limits, with record holders continually setting new benchmarks. In 2024, how many days of driving were banned for the athlete who recorded the fastest time at the 2024 IRONMAN World Championship among participants with amputations below and above the knee? Format your answer as a single number.",
+      "gold": [
+        "49"
+      ],
+      "answer": "49",
+      "value": "The answer is 49 [S2]. The source states: \"Ex-racing driver and presenter Billy Monger banned from... Monger, who starred in Race Across the World and is currently training for an Ironman triathlon world championships for Comic Relief, was disqualified from driving for a total of 49 days and was ordered to pay fines and costs totalling \u00a32,694 at Guildford Magistrates' Court on October 4\" [S2].",
+      "projected": "49",
+      "projection_agree": true,
+      "value_words": 65,
+      "value_chars": 396,
+      "faithfulness": 0.9411764705882353,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "99",
+      "question": "City leaders often oversee locations known for unique Guinness World Records. What is the current number of children of the current mayor (as of April 2025) of the city where the record of the most words on a postage stamp was set in 2024? Format your answer as a single number.",
+      "gold": [
+        "2",
+        "two"
+      ],
+      "answer": "3",
+      "value": "The evidence shows that \"Virginia Giuffre's Family: All About Her Estranged Husband... Virginia Giuffre's Family: All About Her Estranged Husband and Children Virginia Giuffre's Family: What to Know About Her Estranged Husband Robert Giuffre and 3 Children Prior to her April 2025 death, Virginia Giuffre was outspoken against convicted sex offender Jeffrey Epstein Jordana Comiter is an [S5]. Therefore, the answer is 3 [S5].",
+      "projected": "3",
+      "projection_agree": true,
+      "value_words": 64,
+      "value_chars": 426,
+      "faithfulness": 0.9272727272727272,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    }
+  ]
+}

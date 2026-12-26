@@ -1,0 +1,614 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 60,
+  "end": 70,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.1,
+    "correct_count": 1,
+    "primary_correct_count": 0,
+    "total_count": 10,
+    "instances_with_calls": 10,
+    "latency_s": 173.4,
+    "error_types": {
+      "agentic:answer_not_found": 9
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_60",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Olympic success often brings greater national recognition and influence in sports. As of April 2025, who is the current headmistress of the high school attended by the head coach of the team that set the record for the most Olympic Women’s Football titles won, according to the 2024 Guinness World Records?",
+      "answer": "Answer: Wikipedia From Wikipedia\nEvidence: \"Katharine Birbalsingh - Wikipedia From Wikipedia, the free encyclopedia British teacher (born 1973) Some of this article's listed sources may not be reliable .\" [S1]\nOther candidates: Andy Reid [https://en.wikipedia.org/wiki/List_of_current_NFL_head_coaches], Jane Lunnon [https://en.wikipedia.org/wiki/Jane_Lunnon]\nHop trail:\n  1. set record olympic women’s football titles won 2024 guinness world records team success often brings greater national -> Princes, Guinness World Records For, Women’s National Teamreturned, FIFA Women’s World Cup, Brazil\n  2. April 2025 who is the current headmistress of the high school attended by the head coach of the team that set the record for the most Olympic Women’s Football titles won, according to the 2024 Guinness World Records Princes Guinness World Records For Women’s National Teamreturned -> -\n  2. current headmistress high school attended head Princes Guinness World Records For -> -\nSources:\n[S1] Katharine Birbalsingh - Wikipedia - https://en.wikipedia.org/wiki/Katharine_Birbalsingh\n[S2] List of current NFL head coaches - Wikipedia - https://en.wikipedia.org/wiki/List_of_current_NFL_head_coaches\n[S3] Jane Lunnon - Wikipedia - https://en.wikipedia.org/wiki/Jane_Lunnon\n[S4] https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament - https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament\n[S5] https://www.guinnessworldrecords.com/news/2025/1/the-record-breaking-us-womens-national-soccer-team-before-their-first-2025-appearance - https://www.guinnessworldrecords.com/news/2025/1/the-record-breaking-us-womens-national-soccer-team-before-their-first-2025-appearance\n[S6] https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football - https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football\n[S7] https://www.ussoccer.com/stories/2024/10/uswnt-golden-once-again - https://www.ussoccer.com/stories/2024/10/uswnt-golden-once-again\n[S8] https://www.linkedin.com/jobs/who-is-the-headmistress-of-the-high-school-attended-by-jill-ellis-the-head-coach-of-the-united-states-women%27s-national-soccer-team%3F-jobs?f_AL=true&f_EA=true - https://www.linkedin.com/jobs/who-is-the-headmistress-of-the-high-school-attended-by-jill-ellis-the-head-coach-of-the-united-states-women%27s-national-soccer-team%3F-jobs?f_AL=true&f_EA=true",
+      "primary_answer": "Wikipedia From Wikipedia",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Katharine Birbalsingh - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Katharine_Birbalsingh"
+        },
+        {
+          "index": 2,
+          "title": "List of current NFL head coaches - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_current_NFL_head_coaches"
+        },
+        {
+          "index": 3,
+          "title": "Jane Lunnon - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Jane_Lunnon"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament",
+          "url": "https://en.wikipedia.org/wiki/Football_at_the_2024_Summer_Olympics_%E2%80%93_Women%27s_tournament"
+        },
+        {
+          "index": 5,
+          "title": "https://www.guinnessworldrecords.com/news/2025/1/the-record-breaking-us-womens-national-soccer-team-before-their-first-2025-appearance",
+          "url": "https://www.guinnessworldrecords.com/news/2025/1/the-record-breaking-us-womens-national-soccer-team-before-their-first-2025-appearance"
+        },
+        {
+          "index": 6,
+          "title": "https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football",
+          "url": "https://www.guinnessworldrecords.com/world-records/76593-most-olympic-titles-won-women-football"
+        },
+        {
+          "index": 7,
+          "title": "https://www.ussoccer.com/stories/2024/10/uswnt-golden-once-again",
+          "url": "https://www.ussoccer.com/stories/2024/10/uswnt-golden-once-again"
+        },
+        {
+          "index": 8,
+          "title": "https://www.linkedin.com/jobs/who-is-the-headmistress-of-the-high-school-attended-by-jill-ellis-the-head-coach-of-the-united-states-women%27s-national-soccer-team%3F-jobs?f_AL=true&f_EA=true",
+          "url": "https://www.linkedin.com/jobs/who-is-the-headmistress-of-the-high-school-attended-by-jill-ellis-the-head-coach-of-the-united-states-women%27s-national-soccer-team%3F-jobs?f_AL=true&f_EA=true"
+        },
+        {
+          "index": 9,
+          "title": "https://www.guinnessworldrecords.com/search",
+          "url": "https://www.guinnessworldrecords.com/search"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 5.69
+    },
+    {
+      "id": "web_search_61",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Snooker has a rich history of legendary players setting remarkable records in ranking titles. How many world championships has the player who holds the most snooker ranking titles according to the Guinness World Records in 2024 won, up to April 2025? Format your answer as a number.",
+      "answer": "Answer: 15\nEvidence: \"O'Sullivan made his first competitive century break at age 10 and his first competitive maximum break at age 15.\" [S1]\nOther candidates: three [https://en.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles], 17 [https://www.guinnessworldrecords.com/world-records/108338-most-career-ranking-titles-won-in-snooker]\nHop trail:\n  1. holds snooker ranking titles guinness world records 2024 won up april 2025 player rich history legendary players setting -> Ray Reardon, World Open Ronnie O'Sullivan, Ronnie O'Sullivan, Scottish Open, Wikipedia From Wikipedia\n  2. How many world championships has the player who holds the most snooker ranking titles according to the Guinness World Records in 2024 won, up to April 2025 Ray Reardon World Open Ronnie O'Sullivan Ronnie O'Sullivan -> -\n  2. many world championships player Ray Reardon World Open Ronnie O'Sullivan -> -\nSources:\n[S1] Ronnie O'Sullivan - Wikipedia - https://en.wikipedia.org/wiki/Ronnie_O%27Sullivan\n[S2] List of snooker players by number of ranking titles - Wikipedia - https://en.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles\n[S3] Most career ranking titles won in snooker | Guinness World ... - https://www.guinnessworldrecords.com/world-records/108338-most-career-ranking-titles-won-in-snooker\n[S4] https://simple.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles - https://simple.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles\n[S5] https://en.wikipedia.org/wiki/Ray_Reardon - https://en.wikipedia.org/wiki/Ray_Reardon\n[S6] https://metro.co.uk/2024/07/22/ray-reardon-taught-ronnie-osullivan-things-didnt-know-existed-says-snooker-legend-21275999/ - https://metro.co.uk/2024/07/22/ray-reardon-taught-ronnie-osullivan-things-didnt-know-existed-says-snooker-legend-21275999/",
+      "primary_answer": "15",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Ronnie O'Sullivan - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ronnie_O%27Sullivan"
+        },
+        {
+          "index": 2,
+          "title": "List of snooker players by number of ranking titles - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles"
+        },
+        {
+          "index": 3,
+          "title": "Most career ranking titles won in snooker | Guinness World ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/108338-most-career-ranking-titles-won-in-snooker"
+        },
+        {
+          "index": 4,
+          "title": "https://simple.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles",
+          "url": "https://simple.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Ray_Reardon",
+          "url": "https://en.wikipedia.org/wiki/Ray_Reardon"
+        },
+        {
+          "index": 6,
+          "title": "https://metro.co.uk/2024/07/22/ray-reardon-taught-ronnie-osullivan-things-didnt-know-existed-says-snooker-legend-21275999/",
+          "url": "https://metro.co.uk/2024/07/22/ray-reardon-taught-ronnie-osullivan-things-didnt-know-existed-says-snooker-legend-21275999/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 8.23
+    },
+    {
+      "id": "web_search_62",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "International prizes often recognize political figures for their contributions to global affairs. What is the prize awarded in Russia in July 2024 to the current prime minister of the country where the record for the most books with different title names but the same author was set, according to the Guinness World Records in 2024?",
+      "answer": "Answer: Japan\nEvidence: \"It occurred as the Studio Ghibli film Castle in the Sky aired on Japan television because of a tradition of tweeting the word balse as it is said on screen.\" [S1]\nOther candidates: Tokyo [https://en.wikipedia.org/wiki/Guinness_World_Records], Guinness World Records [https://www.guinnessworldrecords.com/products/books/guinness-world-records-2024]\nHop trail:\n  1. record books different title names author set guinness world records 2024 country international prizes often recognize political figures -> Dive, GWR, Guinness World Records Guinness World Records, Egypt, Environmentally\n  2. Dive GWR Guinness World Records Guinness World Records country -> County Wexford, River Slaney, Dublin, Guinness World Records Kids Break, Guinness World Records Think\n  3. What is the prize awarded in Russia in July 2024 to the current prime minister of the country where the record for the most books with different title names but the same author was set, according to the Guinness World Records in 2024 Dive GWR Guinness World Records Guinness World Records -> -\n  3. prize awarded russia july 2024 current Dive GWR -> -\nSources:\n[S1] Guinness World Records - Wikipedia - https://en.wikipedia.org/wiki/Guinness_World_Records\n[S2] GWR | Guinness World Records - https://www.guinnessworldrecords.com/products/books/guinness-world-records-2024\n[S3] https://www.guinnessworldrecords.com/?sid=gwr - https://www.guinnessworldrecords.com/?sid=gwr\n[S4] https://www.guinnessworldrecords.com/search - https://www.guinnessworldrecords.com/search\n[S5] https://en.wikipedia.org/wiki/Fields_Medal - https://en.wikipedia.org/wiki/Fields_Medal\n[S6] https://en.wikipedia.org/wiki/List_of_awards_and_honours_received_by_Vladimir_Putin - https://en.wikipedia.org/wiki/List_of_awards_and_honours_received_by_Vladimir_Putin",
+      "primary_answer": "Japan",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Guinness World Records - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Guinness_World_Records"
+        },
+        {
+          "index": 2,
+          "title": "GWR | Guinness World Records",
+          "url": "https://www.guinnessworldrecords.com/products/books/guinness-world-records-2024"
+        },
+        {
+          "index": 3,
+          "title": "https://www.guinnessworldrecords.com/?sid=gwr",
+          "url": "https://www.guinnessworldrecords.com/?sid=gwr"
+        },
+        {
+          "index": 4,
+          "title": "https://www.guinnessworldrecords.com/search",
+          "url": "https://www.guinnessworldrecords.com/search"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Fields_Medal",
+          "url": "https://en.wikipedia.org/wiki/Fields_Medal"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/List_of_awards_and_honours_received_by_Vladimir_Putin",
+          "url": "https://en.wikipedia.org/wiki/List_of_awards_and_honours_received_by_Vladimir_Putin"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.56
+    },
+    {
+      "id": "web_search_63",
+      "valid": true,
+      "primary_valid": false,
+      "error_type": "",
+      "query": "Grand Slam tennis coaches play a crucial role in shaping the careers of top-ranked players. Up to 2024, how many Grand Slams has the current coach of the Serbian player who holds the record for most consecutive years winning an ATP title according to the Guinness World Records in 2024 won? Format your answer as a number.",
+      "answer": "Answer: 24\nEvidence: \"Djokovic has won 102 ATP Tour –level singles titles, including a record 24 majors (among which a record ten Australian Open titles), a record 40 Masters titles, a record seven year-end championships , and an Olympic gold medal.\" [S1]\nOther candidates: 11 [https://www.si.com/onsi/serve/news/longest-streaks-consecutive-atp-tour-seasons-title-01m4dtfw2ay7], two [https://en.wikipedia.org/wiki/Novak_Djokovic]\nHop trail:\n  1. holds record consecutive years winning atp title guinness world records 2024 won player grand slam tennis coaches play crucial -> Olympic, Paris, French Open, China Open, Rafael Nadal\n  2. Olympic Paris French Open serbian player -> Novak Djokovic, Wikipedia From Wikipedia, Big Titles, Djokovic, Summer Olympics\n  3. Up to 2024, how many Grand Slams has the current coach of the Serbian player who holds the record for most consecutive years winning an ATP title according to the Guinness World Records in 2024 won Olympic Paris French Open -> -\n  3. up 2024 many grand slams current Olympic Paris -> -\nSources:\n[S1] Novak Djokovic - Wikipedia - https://en.wikipedia.org/wiki/Novak_Djokovic\n[S2] Longest Streaks of Consecutive ATP Tour Seasons With a Title - https://www.si.com/onsi/serve/news/longest-streaks-consecutive-atp-tour-seasons-title-01m4dtfw2ay7\n[S3] https://en.wikipedia.org/wiki/Open_Era_tennis_records_%E2%80%93_Men%27s_singles - https://en.wikipedia.org/wiki/Open_Era_tennis_records_%E2%80%93_Men%27s_singles\n[S4] https://www.tennismajors.com/atp/novak-djokovic-who-he-really-is-79752.html - https://www.tennismajors.com/atp/novak-djokovic-who-he-really-is-79752.html\n[S5] https://en.wikipedia.org/wiki/2024_Summer_Olympics - https://en.wikipedia.org/wiki/2024_Summer_Olympics\n[S6] https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table - https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table",
+      "primary_answer": "24",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Novak Djokovic - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Novak_Djokovic"
+        },
+        {
+          "index": 2,
+          "title": "Longest Streaks of Consecutive ATP Tour Seasons With a Title",
+          "url": "https://www.si.com/onsi/serve/news/longest-streaks-consecutive-atp-tour-seasons-title-01m4dtfw2ay7"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Open_Era_tennis_records_%E2%80%93_Men%27s_singles",
+          "url": "https://en.wikipedia.org/wiki/Open_Era_tennis_records_%E2%80%93_Men%27s_singles"
+        },
+        {
+          "index": 4,
+          "title": "https://www.tennismajors.com/atp/novak-djokovic-who-he-really-is-79752.html",
+          "url": "https://www.tennismajors.com/atp/novak-djokovic-who-he-really-is-79752.html"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/2024_Summer_Olympics",
+          "url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table",
+          "url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 22.55
+    },
+    {
+      "id": "web_search_64",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Freestyle football champions continue to push the boundaries of skill and creativity. What is the height (according to the World Freestyle Football Association, in centimeters) of the player who set the record for most freestyle football world titles won (male), according to the Guinness World Records in 2024?",
+      "answer": "Answer: GitHub\nEvidence: \"GitHub - ethanplusai/sellbird: Sellbird (formerly Harvey): the open-source outreach platform that runs on your Claude or ChatGPT plan.\" [S1]\nOther candidates: GitHub You [https://github.com/ethanplusai/sellbird], Weight Estimation From Unconstrained Images [https://github.com/canaltinigne/DeepHeightWeight]\nHop trail:\n  1. set record freestyle football world titles won guinness records 2024 player champions continue push boundaries -> GitHub You, ChatGPT, Claude, Commits, Finds\n  2. GitHub You ChatGPT Claude player -> GitHub Desktop, GitHub, Active Directory-managed, Ask Copilot, Copilot Chat Download GitHub Desktop About GitHub Desktop\n  3. What is the height of the player who set the record for most freestyle football world titles won , according to the Guinness World Records in 2024 GitHub You ChatGPT Claude according to the World Freestyle Football Association, in centimeters male -> -\n  3. height GitHub You ChatGPT -> -\nSources:\n[S1] GitHub - ethanplusai/sellbird: Sellbird (formerly Harvey): the open ... - https://github.com/ethanplusai/sellbird\n[S2] GitHub - canaltinigne/DeepHeightWeight: Repository for ... - https://github.com/canaltinigne/DeepHeightWeight\n[S3] https://docs.github.com/en/desktop/installing-and-authenticating-to-github-desktop/installing-github-desktop - https://docs.github.com/en/desktop/installing-and-authenticating-to-github-desktop/installing-github-desktop\n[S4] https://gist.github.com/search?ref=simplesearch - https://gist.github.com/search?ref=simplesearch\n[S5] https://github.com/ - https://github.com/\n[S6] https://github.com/login - https://github.com/login\n[S7] https://en.wikipedia.org/wiki/Ash_Randall - https://en.wikipedia.org/wiki/Ash_Randall\n[S8] https://www.guinnessworldrecords.com/search?term=freestyle%20football&page=1&type=all&max=20&partial=_results - https://www.guinnessworldrecords.com/search?term=freestyle%20football&page=1&type=all&max=20&partial=_results",
+      "primary_answer": "GitHub",
+      "sources": [
+        {
+          "index": 1,
+          "title": "GitHub - ethanplusai/sellbird: Sellbird (formerly Harvey): the open ...",
+          "url": "https://github.com/ethanplusai/sellbird"
+        },
+        {
+          "index": 2,
+          "title": "GitHub - canaltinigne/DeepHeightWeight: Repository for ...",
+          "url": "https://github.com/canaltinigne/DeepHeightWeight"
+        },
+        {
+          "index": 3,
+          "title": "https://docs.github.com/en/desktop/installing-and-authenticating-to-github-desktop/installing-github-desktop",
+          "url": "https://docs.github.com/en/desktop/installing-and-authenticating-to-github-desktop/installing-github-desktop"
+        },
+        {
+          "index": 4,
+          "title": "https://gist.github.com/search?ref=simplesearch",
+          "url": "https://gist.github.com/search?ref=simplesearch"
+        },
+        {
+          "index": 5,
+          "title": "https://github.com/",
+          "url": "https://github.com/"
+        },
+        {
+          "index": 6,
+          "title": "https://github.com/login",
+          "url": "https://github.com/login"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Ash_Randall",
+          "url": "https://en.wikipedia.org/wiki/Ash_Randall"
+        },
+        {
+          "index": 8,
+          "title": "https://www.guinnessworldrecords.com/search?term=freestyle%20football&page=1&type=all&max=20&partial=_results",
+          "url": "https://www.guinnessworldrecords.com/search?term=freestyle%20football&page=1&type=all&max=20&partial=_results"
+        },
+        {
+          "index": 9,
+          "title": "https://www.guinnessworldrecords.com/world-records/667712-most-world-freestyle-football-association-titles-won",
+          "url": "https://www.guinnessworldrecords.com/world-records/667712-most-world-freestyle-football-association-titles-won"
+        },
+        {
+          "index": 10,
+          "title": "https://chatgpt.com/g/g-jRGbh0HIp-height-estimator",
+          "url": "https://chatgpt.com/g/g-jRGbh0HIp-height-estimator"
+        },
+        {
+          "index": 11,
+          "title": "https://github.com/topics/chatgpt",
+          "url": "https://github.com/topics/chatgpt"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.3
+    },
+    {
+      "id": "web_search_65",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cricket coaching plays a key role in leading teams to success in international competitions. Could you please tell me the current coach of the cricket team of the home city of the oldest male Grand Slam winner according to Guinness World Records 2024?",
+      "answer": "Answer: Australia\nEvidence: \"Trevor Chappell – 2001 to 2002 One of the cousins of the legendary Chappell brothers from Australia, Trevor Chappell, has also worked as the coaching head for Bangladesh.\" [S1]\nOther candidates: Ken Rosewall [https://www.guinnessworldrecords.com/world-records/762231-oldest-tennis-grand-slam-singles-winner-male], Martina Navratilova [https://www.guinnessworldrecords.com/world-records/764093-oldest-winner-of-a-grand-slam-tennis-title-male]\nHop trail:\n  1. home city cricket coaching plays key role leading -> Coaches Behind, Improve Your Game, Bangladesh, Club, Community\n  2. Coaches Behind Improve Your Game Bangladesh cricket team -> Bangladesh National Cricket Team Coaches Skip, Bangladesh National Cricket Team Coaches No, Various Cricket Teams, Wikipedia From Wikipedia\n  3. Coaches Behind Improve Your Game Bangladesh tell current coach -> Bangladesh The, Transfermarkt Current, Spanish, Bruz, Coaches Explore\n  4. Could you please tell me the current coach of the cricket team of the home city of the oldest male Grand Slam winner according to Guinness World Records 2024 Coaches Behind Improve Your Game Bangladesh -> -\n  4. oldest male grand slam winner guinness Coaches Behind Improve Your Game -> -\nSources:\n[S1] Bangladesh National Cricket Team Coaches - CricSchedule.Com - https://www.cricschedule.com/cricket/bangladesh-national-cricket-team-coaches/\n[S2] Oldest tennis Grand Slam singles winner (male, open era) - https://www.guinnessworldrecords.com/world-records/762231-oldest-tennis-grand-slam-singles-winner-male\n[S3] Oldest winner of a Grand Slam tennis title (male) | Guinness ... - https://www.guinnessworldrecords.com/world-records/764093-oldest-winner-of-a-grand-slam-tennis-title-male\n[S4] https://www.cricketcalculator.info/cricket-rules-and-terms/cricket-coaching-roles.html - https://www.cricketcalculator.info/cricket-rules-and-terms/cricket-coaching-roles.html\n[S5] https://www.homecoachcricket.com/ - https://www.homecoachcricket.com/\n[S6] https://www.zapcricket.com/blogs/newsroom/the-role-of-a-cricket-coach - https://www.zapcricket.com/blogs/newsroom/the-role-of-a-cricket-coach\n[S7] https://en.wikipedia.org/wiki/Category:Coaches_of_the_Bangladesh_national_cricket_team - https://en.wikipedia.org/wiki/Category:Coaches_of_the_Bangladesh_national_cricket_team\n[S8] https://bashundharakings-bd.com/expert-team/ - https://bashundharakings-bd.com/expert-team/",
+      "primary_answer": "Australia",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Bangladesh National Cricket Team Coaches - CricSchedule.Com",
+          "url": "https://www.cricschedule.com/cricket/bangladesh-national-cricket-team-coaches/"
+        },
+        {
+          "index": 2,
+          "title": "Oldest tennis Grand Slam singles winner (male, open era)",
+          "url": "https://www.guinnessworldrecords.com/world-records/762231-oldest-tennis-grand-slam-singles-winner-male"
+        },
+        {
+          "index": 3,
+          "title": "Oldest winner of a Grand Slam tennis title (male) | Guinness ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/764093-oldest-winner-of-a-grand-slam-tennis-title-male"
+        },
+        {
+          "index": 4,
+          "title": "https://www.cricketcalculator.info/cricket-rules-and-terms/cricket-coaching-roles.html",
+          "url": "https://www.cricketcalculator.info/cricket-rules-and-terms/cricket-coaching-roles.html"
+        },
+        {
+          "index": 5,
+          "title": "https://www.homecoachcricket.com/",
+          "url": "https://www.homecoachcricket.com/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.zapcricket.com/blogs/newsroom/the-role-of-a-cricket-coach",
+          "url": "https://www.zapcricket.com/blogs/newsroom/the-role-of-a-cricket-coach"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Category:Coaches_of_the_Bangladesh_national_cricket_team",
+          "url": "https://en.wikipedia.org/wiki/Category:Coaches_of_the_Bangladesh_national_cricket_team"
+        },
+        {
+          "index": 8,
+          "title": "https://bashundharakings-bd.com/expert-team/",
+          "url": "https://bashundharakings-bd.com/expert-team/"
+        },
+        {
+          "index": 9,
+          "title": "https://www.transfermarkt.com/bangladesch/mitarbeiterhistorie/verein/15033",
+          "url": "https://www.transfermarkt.com/bangladesch/mitarbeiterhistorie/verein/15033"
+        },
+        {
+          "index": 10,
+          "title": "https://en.wikipedia.org/wiki/Gautam_Gambhir",
+          "url": "https://en.wikipedia.org/wiki/Gautam_Gambhir"
+        },
+        {
+          "index": 11,
+          "title": "https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%27s_singles_champions",
+          "url": "https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%27s_singles_champions"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 20.02
+    },
+    {
+      "id": "web_search_66",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Political spouses often play a supportive role in local and national governance. Who is the current spouse of the person who won the 2024 mayoral election for the city where the largest display of origami dolphins was held, according to the Guinness World Records in 2024?",
+      "answer": "Answer: Campuestohan Highland Resort\nEvidence: \"The building depicts a rooster and is a hotel within the Campuestohan Highland Resort.\" [S1]\nOther candidates: Tan [https://en.wikipedia.org/wiki/Ricardo_Tan], Cano Gwapo [https://en.wikipedia.org/wiki/Ricardo_Tan]\nHop trail:\n  1. largest display origami dolphins held guinness world records 2024 city political spouses often play supportive role -> China, Ricardo Cano Gwapo Tan, Here, Phillippines, Sept\n  2. China Ricardo Cano Gwapo Tan Here won 2024 mayoral election city person -> Retrieved January, Tan-owned Campuestohan Highland Resort, ELECTION RESULTS, Negros Occidental, Bacolod City\n  3. China Ricardo Cano Gwapo Tan Here person -> Campuestohan Highland Resort, Cano Gwapo, Tan, Barangay Villamonte, Burgos-Circumferential Road\n  4. Who is the current spouse of the person who won the 2024 mayoral election for the city where the largest display of origami dolphins was held, according to the Guinness World Records in 2024 China Ricardo Cano Gwapo Tan Here -> -\n  4. current spouse China Ricardo Cano Gwapo Tan -> -\nSources:\n[S1] Quirky Guinness World Records of 2024 include a ... - Yahoo - https://www.yahoo.com/news/quirky-guinness-world-records-2024-171903952.html?fr=sycsrp_catchall\n[S2] Ricardo Tan - Wikipedia - https://en.wikipedia.org/wiki/Ricardo_Tan\n[S3] https://guinnessworldrecords.com.br/world-records/556524-largest-display-of-origami-dolphins - https://guinnessworldrecords.com.br/world-records/556524-largest-display-of-origami-dolphins\n[S4] https://www.guinnessworldrecords.com/world-records/556524-largest-display-of-origami-dolphins - https://www.guinnessworldrecords.com/world-records/556524-largest-display-of-origami-dolphins\n[S5] https://en.wikipedia.org/wiki/Manok_ni_Cano_Gwapo - https://en.wikipedia.org/wiki/Manok_ni_Cano_Gwapo\n[S6] https://en.wikipedia.org/wiki/Katie_Wilson - https://en.wikipedia.org/wiki/Katie_Wilson\n[S7] https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani - https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani\n[S8] https://www.facebook.com/tanyagnews/videos/honorable-dr-ricardo-cano-gwapo-tan-and-his-wife-mrs-nenita-tan-graciously-showe/1065375055928870/ - https://www.facebook.com/tanyagnews/videos/honorable-dr-ricardo-cano-gwapo-tan-and-his-wife-mrs-nenita-tan-graciously-showe/1065375055928870/",
+      "primary_answer": "Campuestohan Highland Resort",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Quirky Guinness World Records of 2024 include a ... - Yahoo",
+          "url": "https://www.yahoo.com/news/quirky-guinness-world-records-2024-171903952.html?fr=sycsrp_catchall"
+        },
+        {
+          "index": 2,
+          "title": "Ricardo Tan - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ricardo_Tan"
+        },
+        {
+          "index": 3,
+          "title": "https://guinnessworldrecords.com.br/world-records/556524-largest-display-of-origami-dolphins",
+          "url": "https://guinnessworldrecords.com.br/world-records/556524-largest-display-of-origami-dolphins"
+        },
+        {
+          "index": 4,
+          "title": "https://www.guinnessworldrecords.com/world-records/556524-largest-display-of-origami-dolphins",
+          "url": "https://www.guinnessworldrecords.com/world-records/556524-largest-display-of-origami-dolphins"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Manok_ni_Cano_Gwapo",
+          "url": "https://en.wikipedia.org/wiki/Manok_ni_Cano_Gwapo"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Katie_Wilson",
+          "url": "https://en.wikipedia.org/wiki/Katie_Wilson"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani",
+          "url": "https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani"
+        },
+        {
+          "index": 8,
+          "title": "https://www.facebook.com/tanyagnews/videos/honorable-dr-ricardo-cano-gwapo-tan-and-his-wife-mrs-nenita-tan-graciously-showe/1065375055928870/",
+          "url": "https://www.facebook.com/tanyagnews/videos/honorable-dr-ricardo-cano-gwapo-tan-and-his-wife-mrs-nenita-tan-graciously-showe/1065375055928870/"
+        },
+        {
+          "index": 9,
+          "title": "https://www.facebook.com/watch/?v=1241707040494407",
+          "url": "https://www.facebook.com/watch/?v=1241707040494407"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 24.03
+    },
+    {
+      "id": "web_search_67",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Major League Soccer coaches come from various backgrounds, often shaping record-breaking teams. Could you tell me the current mayor of the birthplace of the head coach in 2024 of the team that achieved the most wins in the Major League Soccer Cup, according to Guinness World Records?",
+      "answer": "Answer: United States\nEvidence: \"Major League Soccer is a Division 1 professional soccer league, with 30 teams — 27 in the United States and 3 in Canada.\" [S1]\nOther candidates: LA Galaxy [https://sportsfoundation.org/mls-teams/], Major League Soccer [https://en.wikipedia.org/wiki/List_of_Major_League_Soccer_head_coaches]\nHop trail:\n  1. team major league soccer coaches come various -> Eastern Conference Teams The Eastern Conference, United States, MLS, Canada, Current Head Coaches\n  2. Eastern Conference Teams The Eastern Conference United States MLS head coach 2024 -> MLS Cup, Supporters' Shield, Eastern Conference Breakdown Inter Miami, MLS Cup Playoffs, Google Published Oct\n  3. Eastern Conference Teams The Eastern Conference United States MLS birthplace -> State Major League Soccer, Eastern Conference, Western Conference, City\n  4. Could you tell me the current mayor of the birthplace of the head coach in 2024 of the team that achieved the most wins in the Major League Soccer Cup, according to Guinness World Records Eastern Conference Teams The Eastern Conference United States MLS -> -\n  4. achieved wins major league soccer cup Eastern Conference Teams The Eastern Conference United States -> -\nSources:\n[S1] List of Major League Soccer head coaches - Wikipedia - https://en.wikipedia.org/wiki/List_of_Major_League_Soccer_head_coaches\n[S2] MLS Teams: All 30 Teams by Conference (2026 Season) - https://sportsfoundation.org/mls-teams/\n[S3] https://en.wikipedia.org/wiki/Category:Major_League_Soccer_head_coaches - https://en.wikipedia.org/wiki/Category:Major_League_Soccer_head_coaches\n[S4] https://grokipedia.com/page/List_of_Major_League_Soccer_head_coaches - https://grokipedia.com/page/List_of_Major_League_Soccer_head_coaches\n[S5] https://www.transfermarkt.us/major-league-soccer/trainervergleich/wettbewerb/MLS1/ - https://www.transfermarkt.us/major-league-soccer/trainervergleich/wettbewerb/MLS1/\n[S6] https://en.wikipedia.org/wiki/2024_Major_League_Soccer_season - https://en.wikipedia.org/wiki/2024_Major_League_Soccer_season\n[S7] https://en.wikipedia.org/wiki/Eastern_Conference_(MLS) - https://en.wikipedia.org/wiki/Eastern_Conference_(MLS)\n[S8] https://www.si.com/soccer/mls-cup-playoffs-2024-qualification-eastern-conference-breakdown - https://www.si.com/soccer/mls-cup-playoffs-2024-qualification-eastern-conference-breakdown",
+      "primary_answer": "United States",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of Major League Soccer head coaches - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Major_League_Soccer_head_coaches"
+        },
+        {
+          "index": 2,
+          "title": "MLS Teams: All 30 Teams by Conference (2026 Season)",
+          "url": "https://sportsfoundation.org/mls-teams/"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Category:Major_League_Soccer_head_coaches",
+          "url": "https://en.wikipedia.org/wiki/Category:Major_League_Soccer_head_coaches"
+        },
+        {
+          "index": 4,
+          "title": "https://grokipedia.com/page/List_of_Major_League_Soccer_head_coaches",
+          "url": "https://grokipedia.com/page/List_of_Major_League_Soccer_head_coaches"
+        },
+        {
+          "index": 5,
+          "title": "https://www.transfermarkt.us/major-league-soccer/trainervergleich/wettbewerb/MLS1/",
+          "url": "https://www.transfermarkt.us/major-league-soccer/trainervergleich/wettbewerb/MLS1/"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/2024_Major_League_Soccer_season",
+          "url": "https://en.wikipedia.org/wiki/2024_Major_League_Soccer_season"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Eastern_Conference_(MLS)",
+          "url": "https://en.wikipedia.org/wiki/Eastern_Conference_(MLS)"
+        },
+        {
+          "index": 8,
+          "title": "https://www.si.com/soccer/mls-cup-playoffs-2024-qualification-eastern-conference-breakdown",
+          "url": "https://www.si.com/soccer/mls-cup-playoffs-2024-qualification-eastern-conference-breakdown"
+        },
+        {
+          "index": 9,
+          "title": "https://www.mlsschedule.net/blog/mls-teams-map-2026",
+          "url": "https://www.mlsschedule.net/blog/mls-teams-map-2026"
+        },
+        {
+          "index": 10,
+          "title": "https://en.wikipedia.org/wiki/Gregg_Berhalter",
+          "url": "https://en.wikipedia.org/wiki/Gregg_Berhalter"
+        },
+        {
+          "index": 11,
+          "title": "https://mx.edairynews.com/que-es-el-danonino-la-verdad-detras-del-yogur-famoso/",
+          "url": "https://mx.edairynews.com/que-es-el-danonino-la-verdad-detras-del-yogur-famoso/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 26.36
+    },
+    {
+      "id": "web_search_68",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Retirement dates of political figures often mark transitions in regional leadership. I would like to know the retirement date of the mayor in 2024 of the hometown of the player who won the most female Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024. Format your answer as MM/DD",
+      "answer": "Answer: Wikipedia From Wikipedia\nEvidence: \"List of American sportsperson-politicians - Wikipedia From Wikipedia, the free encyclopedia This article needs more citations .\" [S1]\nOther candidates: France [https://en.wikipedia.org/wiki/Baby_boomers], List [https://en.wikipedia.org/wiki/List_of_American_sportsperson-politicians]\nHop trail:\n  1. player retirement dates political figures often mark -> AC Milan, Even, Howard French, Supreme Court, Wikipedia From Wikipedia\n  2. AC Milan Even Howard French hometown -> Milan, AC Milan Women, Brett Yormark\n  3. AC Milan Even Howard French mayor 2024 -> Live AC Milan, Coppa Italia, UEFA Champions League, UEFA Europa League, AC Milan News\n  4. I would like to know the retirement date of the mayor in 2024 of the hometown of the player who won the most female Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024. AC Milan Even Howard French -> -\n  4. won female grand slam wheelchair singles AC Milan Even -> -\nSources:\n[S1] List of American sportsperson-politicians - Wikipedia - https://en.wikipedia.org/wiki/List_of_American_sportsperson-politicians\n[S2] Baby boomers - Wikipedia - https://en.wikipedia.org/wiki/Baby_boomers\n[S3] https://www.givemesport.com/football-soccer-players-who-retired-2026/ - https://www.givemesport.com/football-soccer-players-who-retired-2026/\n[S4] https://www.planetfootball.com/quick-reads/footballers-turned-politicians-romario-pele-weah - https://www.planetfootball.com/quick-reads/footballers-turned-politicians-romario-pele-weah\n[S5] https://en.wikipedia.org/wiki/AC_Milan - https://en.wikipedia.org/wiki/AC_Milan\n[S6] https://en.wikipedia.org/wiki/History_of_AC_Milan - https://en.wikipedia.org/wiki/History_of_AC_Milan\n[S7] https://www.howardwfrench.com/howard-french-about.html - https://www.howardwfrench.com/howard-french-about.html\n[S8] https://en.wikipedia.org/wiki/2023%E2%80%9324_AC_Milan_season - https://en.wikipedia.org/wiki/2023%E2%80%9324_AC_Milan_season",
+      "primary_answer": "Wikipedia From Wikipedia",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of American sportsperson-politicians - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_American_sportsperson-politicians"
+        },
+        {
+          "index": 2,
+          "title": "Baby boomers - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Baby_boomers"
+        },
+        {
+          "index": 3,
+          "title": "https://www.givemesport.com/football-soccer-players-who-retired-2026/",
+          "url": "https://www.givemesport.com/football-soccer-players-who-retired-2026/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.planetfootball.com/quick-reads/footballers-turned-politicians-romario-pele-weah",
+          "url": "https://www.planetfootball.com/quick-reads/footballers-turned-politicians-romario-pele-weah"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/AC_Milan",
+          "url": "https://en.wikipedia.org/wiki/AC_Milan"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/History_of_AC_Milan",
+          "url": "https://en.wikipedia.org/wiki/History_of_AC_Milan"
+        },
+        {
+          "index": 7,
+          "title": "https://www.howardwfrench.com/howard-french-about.html",
+          "url": "https://www.howardwfrench.com/howard-french-about.html"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/2023%E2%80%9324_AC_Milan_season",
+          "url": "https://en.wikipedia.org/wiki/2023%E2%80%9324_AC_Milan_season"
+        },
+        {
+          "index": 9,
+          "title": "https://www.acmilan.com/en/news/articles/internationals/2024-06-18/maignan-and-theo-did-well-for-an-alright-france",
+          "url": "https://www.acmilan.com/en/news/articles/internationals/2024-06-18/maignan-and-theo-did-well-for-an-alright-france"
+        },
+        {
+          "index": 10,
+          "title": "https://en.wikipedia.org/wiki/Nithya_Raman",
+          "url": "https://en.wikipedia.org/wiki/Nithya_Raman"
+        },
+        {
+          "index": 11,
+          "title": "https://www.guinnessworldrecords.com/world-records/546617-most-grand-slam-wheelchair-singles-titles-won-female",
+          "url": "https://www.guinnessworldrecords.com/world-records/546617-most-grand-slam-wheelchair-singles-titles-won-female"
+        },
+        {
+          "index": 12,
+          "title": "https://en.wikipedia.org/wiki/List_of_Grand_Slam_wheelchair_Girls%27_singles_champions",
+          "url": "https://en.wikipedia.org/wiki/List_of_Grand_Slam_wheelchair_Girls%27_singles_champions"
+        },
+        {
+          "index": 13,
+          "title": "https://en.wikipedia.org/wiki/List_of_women%27s_wheelchair_tennis_champions",
+          "url": "https://en.wikipedia.org/wiki/List_of_women%27s_wheelchair_tennis_champions"
+        },
+        {
+          "index": 14,
+          "title": "https://www.guinnessworldrecords.com/world-records/755535-most-consecutive-wheelchair-singles-titles-female",
+          "url": "https://www.guinnessworldrecords.com/world-records/755535-most-consecutive-wheelchair-singles-titles-female"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.55
+    },
+    {
+      "id": "web_search_69",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Women's football continues to grow, with clubs setting new records for consecutive titles. Who is the current mayor (as of April 2025) of the birth city of the current chairman of the team that holds the highest number of consecutive women's football national league titles ever achieved, according to the Guinness World Records in 2024?",
+      "answer": "Answer: Tottenham Hotspur\nEvidence: \"13 Manchester City v Tottenham Hotspur 21 March 2026 16 <img resource=\"https://en.wikipedia.org/wiki/File:Flag_of_England.svg\" src=\"//thumb.wikimedia.org/wikipedia/en/thumb\" [S1]\nOther candidates: WSL [https://en.wikipedia.org/wiki/Women%27s_Super_League_records_and_statistics], Manchester City [https://en.wikipedia.org/wiki/Women%27s_Super_League_records_and_statistics]\nHop trail:\n  1. holds highest number consecutive women's football national league titles ever achieved guinness world records 2024 team continues grow clubs setting -> Football Association, Women's Super League, Wikipedia From Wikipedia, National Women's Soccer League, Emirates Stadium\n  2. Football Association Women's Super League Wikipedia From Wikipedia team -> Premier League, WSL, Women's Championship\n  3. Football Association Women's Super League Wikipedia From Wikipedia current chairman -> England, Association, England This, WSL Football\n  4. Who is the current mayor of the birth city of the current chairman of the team that holds the highest number of consecutive women's football national league titles ever achieved, according to the Guinness World Records in 2024 Football Association Women's Super League Wikipedia From Wikipedia as of April 2025 -> -\n  4. current mayor Football Association Women's Super League -> -\nSources:\n[S1] Women's Super League records and statistics - Wikipedia - https://en.wikipedia.org/wiki/Women%27s_Super_League_records_and_statistics\n[S2] https://en.wikipedia.org/wiki/NWSL_records_and_statistics - https://en.wikipedia.org/wiki/NWSL_records_and_statistics\n[S3] https://grokipedia.com/page/Women%27s_Super_League_records_and_statistics - https://grokipedia.com/page/Women%27s_Super_League_records_and_statistics\n[S4] https://en.wikipedia.org/wiki/List_of_Women%27s_Super_League_clubs - https://en.wikipedia.org/wiki/List_of_Women%27s_Super_League_clubs\n[S5] https://en.wikipedia.org/wiki/Women%27s_Super_League - https://en.wikipedia.org/wiki/Women%27s_Super_League\n[S6] https://en.wikipedia.org/wiki/WSL_Football - https://en.wikipedia.org/wiki/WSL_Football\n[S7] https://www.kcur.org/sports/2026-11-22/kansas-city-current-nwsl-championship - https://www.kcur.org/sports/2026-11-22/kansas-city-current-nwsl-championship\n[S8] https://www.wslfootball.com/ - https://www.wslfootball.com/",
+      "primary_answer": "Tottenham Hotspur",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Women's Super League records and statistics - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Women%27s_Super_League_records_and_statistics"
+        },
+        {
+          "index": 2,
+          "title": "https://en.wikipedia.org/wiki/NWSL_records_and_statistics",
+          "url": "https://en.wikipedia.org/wiki/NWSL_records_and_statistics"
+        },
+        {
+          "index": 3,
+          "title": "https://grokipedia.com/page/Women%27s_Super_League_records_and_statistics",
+          "url": "https://grokipedia.com/page/Women%27s_Super_League_records_and_statistics"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/List_of_Women%27s_Super_League_clubs",
+          "url": "https://en.wikipedia.org/wiki/List_of_Women%27s_Super_League_clubs"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Women%27s_Super_League",
+          "url": "https://en.wikipedia.org/wiki/Women%27s_Super_League"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/WSL_Football",
+          "url": "https://en.wikipedia.org/wiki/WSL_Football"
+        },
+        {
+          "index": 7,
+          "title": "https://www.kcur.org/sports/2026-11-22/kansas-city-current-nwsl-championship",
+          "url": "https://www.kcur.org/sports/2026-11-22/kansas-city-current-nwsl-championship"
+        },
+        {
+          "index": 8,
+          "title": "https://www.wslfootball.com/",
+          "url": "https://www.wslfootball.com/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 29.1
+    }
+  ]
+}

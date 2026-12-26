@@ -1,0 +1,529 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 40,
+  "end": 50,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.0,
+    "correct_count": 0,
+    "primary_correct_count": 0,
+    "total_count": 10,
+    "instances_with_calls": 10,
+    "latency_s": 186.2,
+    "error_types": {
+      "agentic:answer_not_found": 10
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_40",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cities around the world achieve remarkable distinctions, including setting unique records. Which university did the mayor attend in the city where the record for the most words on a postage stamp was set in 2024?",
+      "answer": "Answer: UPU\nEvidence: \"bpost breaks a world record on the 150th anniversary of the Universal Postal Union (UPU) | Bnode The stamp, which goes on sale on June 10, contains a world-record 2024 words!\" [S1]\nOther candidates: Universal Postal Union [https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp], New York City [https://en.wikipedia.org/wiki/Zohran_Mamdani]\nHop trail:\n  1. record words postage stamp set 2024 city cities around world achieve remarkable distinctions -> International Women’s Day, Universal Postal Union, UPU, Bnode The, Designed\n  2. International Women’s Day Universal Postal Union UPU city -> Bern, United Nations, International Bureau, Administration\n  3. Which university did the mayor attend in the city where the record for the most words on a postage stamp was set in 2024 International Women’s Day Universal Postal Union UPU -> -\n  3. university mayor attend International Women’s Day Universal Postal Union -> -\nSources:\n[S1] bpost breaks a world record on the 150th anniversary of the ... - https://press.bnode.com/bpost-breaks-a-world-record-on-the-150th-anniversary-of-the-universal-postal-union-upu\n[S2] Most words on a postage stamp - Guinness World Records - https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp\n[S3] Zohran Mamdani - Wikipedia - https://en.wikipedia.org/wiki/Zohran_Mamdani\n[S4] https://en.wikipedia.org/wiki/Universal_Postal_Union - https://en.wikipedia.org/wiki/Universal_Postal_Union\n[S5] https://www.upu.int/en/Universal-Postal-Union/Outreach-Campaigns/150-years-of-the-UPU - https://www.upu.int/en/Universal-Postal-Union/Outreach-Campaigns/150-years-of-the-UPU\n[S6] https://www.upu.int/en/Universal-Postal-Union/Outreach-Campaigns/World-Post-Day - https://www.upu.int/en/Universal-Postal-Union/Outreach-Campaigns/World-Post-Day\n[S7] https://en.wikipedia.org/wiki/Nithya_Raman - https://en.wikipedia.org/wiki/Nithya_Raman\n[S8] https://www.upu.int/en/newsletter/the-upu-at-150-a-legacy-of-global-cooperation-and-communication - https://www.upu.int/en/newsletter/the-upu-at-150-a-legacy-of-global-cooperation-and-communication",
+      "primary_answer": "UPU",
+      "sources": [
+        {
+          "index": 1,
+          "title": "bpost breaks a world record on the 150th anniversary of the ...",
+          "url": "https://press.bnode.com/bpost-breaks-a-world-record-on-the-150th-anniversary-of-the-universal-postal-union-upu"
+        },
+        {
+          "index": 2,
+          "title": "Most words on a postage stamp - Guinness World Records",
+          "url": "https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp"
+        },
+        {
+          "index": 3,
+          "title": "Zohran Mamdani - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Zohran_Mamdani"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Universal_Postal_Union",
+          "url": "https://en.wikipedia.org/wiki/Universal_Postal_Union"
+        },
+        {
+          "index": 5,
+          "title": "https://www.upu.int/en/Universal-Postal-Union/Outreach-Campaigns/150-years-of-the-UPU",
+          "url": "https://www.upu.int/en/Universal-Postal-Union/Outreach-Campaigns/150-years-of-the-UPU"
+        },
+        {
+          "index": 6,
+          "title": "https://www.upu.int/en/Universal-Postal-Union/Outreach-Campaigns/World-Post-Day",
+          "url": "https://www.upu.int/en/Universal-Postal-Union/Outreach-Campaigns/World-Post-Day"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Nithya_Raman",
+          "url": "https://en.wikipedia.org/wiki/Nithya_Raman"
+        },
+        {
+          "index": 8,
+          "title": "https://www.upu.int/en/newsletter/the-upu-at-150-a-legacy-of-global-cooperation-and-communication",
+          "url": "https://www.upu.int/en/newsletter/the-upu-at-150-a-legacy-of-global-cooperation-and-communication"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 25.78
+    },
+    {
+      "id": "web_search_41",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Marathon winners often bring international recognition to their home countries, including their political leaders. In what year was the prime minister of the country of the winner of the world's largest marathon (male) in 2024 born?",
+      "answer": "Answer: 2026\nEvidence: \"Back to Search Results Newsletter – Free weekly updates Horse & Carriage Rides Copyright © 2004 - 2026 Greensward Group, LLC. All rights reserved.\" [S1]\nOther candidates: 2025 [https://sports.yahoo.com/articles/2026-tcs-york-city-marathon-133608478.html?fr=sycsrp_catchall], 14 [https://sports.yahoo.com/articles/2026-tcs-york-city-marathon-133608478.html?fr=sycsrp_catchall]\nHop trail:\n  1. world's largest marathon 2024 born winners often bring international recognition -> TCS New York City Marathon, New York Road Runners, Daniel Romanchuk, New York City, Wheelchair Division\n  2. TCS New York City Marathon New York Road Runners Daniel Romanchuk winner -> Marcel Hug, American Daniel Romanchuk, NEW YORK, Enter\n  3. TCS New York City Marathon New York Road Runners Daniel Romanchuk country -> Capture New York City Marathon Wheelchair Crown, New York City Marathon, New York City Marathon Daniel Romanchuk, Switzerland\n  4. In what year was the prime minister of the country of the winner of the world's largest marathon in 2024 born TCS New York City Marathon New York Road Runners Daniel Romanchuk male -> -\n  4. year prime minister TCS New York City Marathon New York Road Runners -> -\nSources:\n[S1] 2024 TCS New York City Marathon Was Largest Ever - Central Park - https://www.centralpark.com/news/2024-tcs-new-york-city-marathon-was-largest-ever/\n[S2] 2026 TCS New York City Marathon: How to track live results - https://sports.yahoo.com/articles/2026-tcs-york-city-marathon-133608478.html?fr=sycsrp_catchall\n[S3] https://www.runningusa.org/industry-news/2024-tcs-new-york-city-marathon-is-worlds-largest-marathon-ever-with-55000-finishers/ - https://www.runningusa.org/industry-news/2024-tcs-new-york-city-marathon-is-worlds-largest-marathon-ever-with-55000-finishers/\n[S4] https://americasparalympic.org/en/noticias/maraton-nueva-york-romanchuk-mcfadden-scaroni/ - https://americasparalympic.org/en/noticias/maraton-nueva-york-romanchuk-mcfadden-scaroni/\n[S5] https://en.wikipedia.org/wiki/Daniel_Romanchuk - https://en.wikipedia.org/wiki/Daniel_Romanchuk\n[S6] https://www.paralympic.org/news/daniel-romanchuk-and-susannah-scaroni-lead-usa-sweep-2024-nyc-marathon - https://www.paralympic.org/news/daniel-romanchuk-and-susannah-scaroni-lead-usa-sweep-2024-nyc-marathon\n[S7] https://en.wikipedia.org/wiki/2024_New_York_City_Marathon - https://en.wikipedia.org/wiki/2024_New_York_City_Marathon\n[S8] https://en.wikipedia.org/wiki/Keir_Starmer - https://en.wikipedia.org/wiki/Keir_Starmer",
+      "primary_answer": "2026",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 TCS New York City Marathon Was Largest Ever - Central Park",
+          "url": "https://www.centralpark.com/news/2024-tcs-new-york-city-marathon-was-largest-ever/"
+        },
+        {
+          "index": 2,
+          "title": "2026 TCS New York City Marathon: How to track live results",
+          "url": "https://sports.yahoo.com/articles/2026-tcs-york-city-marathon-133608478.html?fr=sycsrp_catchall"
+        },
+        {
+          "index": 3,
+          "title": "https://www.runningusa.org/industry-news/2024-tcs-new-york-city-marathon-is-worlds-largest-marathon-ever-with-55000-finishers/",
+          "url": "https://www.runningusa.org/industry-news/2024-tcs-new-york-city-marathon-is-worlds-largest-marathon-ever-with-55000-finishers/"
+        },
+        {
+          "index": 4,
+          "title": "https://americasparalympic.org/en/noticias/maraton-nueva-york-romanchuk-mcfadden-scaroni/",
+          "url": "https://americasparalympic.org/en/noticias/maraton-nueva-york-romanchuk-mcfadden-scaroni/"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Daniel_Romanchuk",
+          "url": "https://en.wikipedia.org/wiki/Daniel_Romanchuk"
+        },
+        {
+          "index": 6,
+          "title": "https://www.paralympic.org/news/daniel-romanchuk-and-susannah-scaroni-lead-usa-sweep-2024-nyc-marathon",
+          "url": "https://www.paralympic.org/news/daniel-romanchuk-and-susannah-scaroni-lead-usa-sweep-2024-nyc-marathon"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/2024_New_York_City_Marathon",
+          "url": "https://en.wikipedia.org/wiki/2024_New_York_City_Marathon"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Keir_Starmer",
+          "url": "https://en.wikipedia.org/wiki/Keir_Starmer"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/New_York_City_Marathon",
+          "url": "https://en.wikipedia.org/wiki/New_York_City_Marathon"
+        },
+        {
+          "index": 10,
+          "title": "https://www.worldmarathonmajors.com/content-hub/ny-rr-and-tcs-sign-premier-partnership-and-title-sponsorship-of-new-york-city-marathon",
+          "url": "https://www.worldmarathonmajors.com/content-hub/ny-rr-and-tcs-sign-premier-partnership-and-title-sponsorship-of-new-york-city-marathon"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 23.94
+    },
+    {
+      "id": "web_search_42",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Basketball leagues play a crucial role in shaping the careers of top-performing athletes worldwide. In the country with the highest GDP in 2024, what player (as of December 2024) had the highest points per game on the champion team of the main basketball league governing most levels of competition?",
+      "answer": "Answer: World Bank\nEvidence: \"Country GDP Higher or Lower Game Guide | WhichHigher Compare country GDP in a higher or lower game Play a country GDP higher or lower game using one World Bank 2024 nominal-GDP snapshot, with source rules and strategy. Play it on this page.\" [S1]\nOther candidates: Lower Game Guide [https://whichhigher.com/guides/country-gdp-higher-or-lower-game/], WhichHigher Compare [https://whichhigher.com/guides/country-gdp-higher-or-lower-game/]\nHop trail:\n  1. main basketball league governing levels competition leagues play crucial role shaping -> United States, Different Tiers, Net Worth Exploring, Regional Leagues The Basketball League, NBA\n  2. United States Different Tiers Net Worth Exploring champion team -> Selected United States, United States Net Worth Brackets, Net Worth Tiers Explained, Fed\n  3. United States Different Tiers Net Worth Exploring country -> United States Net Worth Brackets, Wealth, United States Net Worth Percentiles On\n  4. In the country with the highest GDP in 2024, what player had the highest points per game on the champion team of the main basketball league governing most levels of competition United States Different Tiers Net Worth Exploring as of December 2024 -> -\n  4. highest gdp 2024 player points game United States Different Tiers -> -\nSources:\n[S1] Country GDP Higher or Lower Game Guide | WhichHigher - https://whichhigher.com/guides/country-gdp-higher-or-lower-game/\n[S2] https://en.wikipedia.org/wiki/Basketball_in_the_United_States - https://en.wikipedia.org/wiki/Basketball_in_the_United_States\n[S3] https://networth.us/the-different-tiers-of-basketball-leagues-in-the-us/ - https://networth.us/the-different-tiers-of-basketball-leagues-in-the-us/\n[S4] https://www.superprof.com/blog/basketball-associations/ - https://www.superprof.com/blog/basketball-associations/\n[S5] https://dqydj.com/net-worth-percentiles/ - https://dqydj.com/net-worth-percentiles/\n[S6] https://www.wealthauthority.org/article/levels-of-wealth - https://www.wealthauthority.org/article/levels-of-wealth\n[S7] https://axis-intelligence.com/us-high-net-worth-statistics/ - https://axis-intelligence.com/us-high-net-worth-statistics/\n[S8] https://en.wikipedia.org/wiki/Country - https://en.wikipedia.org/wiki/Country",
+      "primary_answer": "World Bank",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Country GDP Higher or Lower Game Guide | WhichHigher",
+          "url": "https://whichhigher.com/guides/country-gdp-higher-or-lower-game/"
+        },
+        {
+          "index": 2,
+          "title": "https://en.wikipedia.org/wiki/Basketball_in_the_United_States",
+          "url": "https://en.wikipedia.org/wiki/Basketball_in_the_United_States"
+        },
+        {
+          "index": 3,
+          "title": "https://networth.us/the-different-tiers-of-basketball-leagues-in-the-us/",
+          "url": "https://networth.us/the-different-tiers-of-basketball-leagues-in-the-us/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.superprof.com/blog/basketball-associations/",
+          "url": "https://www.superprof.com/blog/basketball-associations/"
+        },
+        {
+          "index": 5,
+          "title": "https://dqydj.com/net-worth-percentiles/",
+          "url": "https://dqydj.com/net-worth-percentiles/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.wealthauthority.org/article/levels-of-wealth",
+          "url": "https://www.wealthauthority.org/article/levels-of-wealth"
+        },
+        {
+          "index": 7,
+          "title": "https://axis-intelligence.com/us-high-net-worth-statistics/",
+          "url": "https://axis-intelligence.com/us-high-net-worth-statistics/"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Country",
+          "url": "https://en.wikipedia.org/wiki/Country"
+        },
+        {
+          "index": 9,
+          "title": "https://www.worldatlas.com/articles/what-is-a-country.html",
+          "url": "https://www.worldatlas.com/articles/what-is-a-country.html"
+        },
+        {
+          "index": 10,
+          "title": "https://wisechecker.com/country-gdp-game/",
+          "url": "https://wisechecker.com/country-gdp-game/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 20.55
+    },
+    {
+      "id": "web_search_43",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "The Academy Awards recognize the best films each year, with Best Picture being the most prestigious category. What is the release date of the movie that won Best Picture at the 2025 Academy Awards? Format your answer as YYYY-MM-DD",
+      "answer": "Answer: 23\nEvidence: \"Makeup and Hairstyling The Substance — WINNER Best Documentary Short Instruments of a Beating Heart The Only Girl in the Orchestra — WINNER Kingdom of the Planet of the Apes Best Live-Action Short I’m Not a Robot — WINNER The Man Who Could Not Remain Silent Thumbnail image by Mike Coppola/Getty Images 25 Most Popular TV Shows Right Now: What to Watch on Streaming December 23, 2026 Werwulf First Reviews: A Dark, Twisted, Grimy Tale That Will Push Your Buttons Dune : Did Denis Villeneuve “Kill” the Books?\" [S1]\nOther candidates: 2024 [https://en.wikipedia.org/wiki/97th_Academy_Awards], 13 [https://en.wikipedia.org/wiki/Emilia_P%C3%A9rez]\nHop trail:\n  1. won best picture 2025 academy awards movie recognize films year -> Academy Award, Emilia P, THANKS TO OUR SPONSOR, Anora, Latvia’s\n  2. Academy Award Emilia P THANKS TO OUR SPONSOR movie -> El Mal, British Academy Film Awards, Salda, Gasc\n  3. What is the release date of the movie that won Best Picture at the 2025 Academy Awards Academy Award Emilia P THANKS TO OUR SPONSOR -> -\n  3. release date Academy Award Emilia P -> -\nSources:\n[S1] 2025 Academy Awards: The Full List of Winners - Rotten Tomatoes - https://editorial.rottentomatoes.com/article/2025-oscars-full-list-of-winners/\n[S2] 97th Academy Awards - Wikipedia - https://en.wikipedia.org/wiki/97th_Academy_Awards\n[S3] Emilia Pérez - Wikipedia - https://en.wikipedia.org/wiki/Emilia_P%C3%A9rez\n[S4] https://editorial.rottentomatoes.com/article/awards-leaderboard-best-movies-of-2025/ - https://editorial.rottentomatoes.com/article/awards-leaderboard-best-movies-of-2025/\n[S5] https://www.opb.org/article/2025/03/03/oscars-winners-2025-list/ - https://www.opb.org/article/2025/03/03/oscars-winners-2025-list/\n[S6] https://au.rollingstone.com/movies/movie-features/emilia-perez-music-actually-good-enough-win-oscar-73386/ - https://au.rollingstone.com/movies/movie-features/emilia-perez-music-actually-good-enough-win-oscar-73386/\n[S7] https://en.wikipedia.org/wiki/List_of_accolades_received_by_Emilia_P%C3%A9rez - https://en.wikipedia.org/wiki/List_of_accolades_received_by_Emilia_P%C3%A9rez\n[S8] https://en.wikipedia.org/wiki/List_of_Academy_Award%E2%80%93winning_films - https://en.wikipedia.org/wiki/List_of_Academy_Award%E2%80%93winning_films",
+      "primary_answer": "23",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2025 Academy Awards: The Full List of Winners - Rotten Tomatoes",
+          "url": "https://editorial.rottentomatoes.com/article/2025-oscars-full-list-of-winners/"
+        },
+        {
+          "index": 2,
+          "title": "97th Academy Awards - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/97th_Academy_Awards"
+        },
+        {
+          "index": 3,
+          "title": "Emilia Pérez - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Emilia_P%C3%A9rez"
+        },
+        {
+          "index": 4,
+          "title": "https://editorial.rottentomatoes.com/article/awards-leaderboard-best-movies-of-2025/",
+          "url": "https://editorial.rottentomatoes.com/article/awards-leaderboard-best-movies-of-2025/"
+        },
+        {
+          "index": 5,
+          "title": "https://www.opb.org/article/2025/03/03/oscars-winners-2025-list/",
+          "url": "https://www.opb.org/article/2025/03/03/oscars-winners-2025-list/"
+        },
+        {
+          "index": 6,
+          "title": "https://au.rollingstone.com/movies/movie-features/emilia-perez-music-actually-good-enough-win-oscar-73386/",
+          "url": "https://au.rollingstone.com/movies/movie-features/emilia-perez-music-actually-good-enough-win-oscar-73386/"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/List_of_accolades_received_by_Emilia_P%C3%A9rez",
+          "url": "https://en.wikipedia.org/wiki/List_of_accolades_received_by_Emilia_P%C3%A9rez"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/List_of_Academy_Award%E2%80%93winning_films",
+          "url": "https://en.wikipedia.org/wiki/List_of_Academy_Award%E2%80%93winning_films"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 14.93
+    },
+    {
+      "id": "web_search_44",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Great countries are often led by great leaders. As of April 2025, who is the current spouse of the mayor of the capital city of the country where the main subject of Kendrick Lamar's diss track 'Not Like Us' is from?",
+      "answer": "Answer: Kendrick Lamar’s\nEvidence: \"Kendrick Lamar’s ‘Not Like Us’ started as a diss.\" [S1]\nOther candidates: Ethan Weaver [https://en.wikipedia.org/wiki/Nithya_Raman], Vali Chandrasekaran [https://en.wikipedia.org/wiki/Nithya_Raman]\nHop trail:\n  1. main subject kendrick lamar's diss track like country great countries often led leaders -> Drake, Kendrick Lamar's Not Like Us, Kendrick Lamar This, Wikipedia From Wikipedia, American\n  2. April 2025 who is the current spouse of the mayor of the capital city of the country where the main subject of Kendrick Lamar's diss track 'Not Like Us' is from Drake Kendrick Lamar's Not Like Us Kendrick Lamar This -> -\n  2. current spouse mayor capital city country Drake Kendrick Lamar's Not Like Us -> -\nSources:\n[S1] Kendrick Lamar’s ‘Not Like Us’ started as a diss. Now, it’s a ... - https://www.cnn.com/2025/02/09/entertainment/not-like-us-kendrick-lamar-super-bowl-cec\n[S2] Nithya Raman - Wikipedia - https://en.wikipedia.org/wiki/Nithya_Raman\n[S3] https://en.wikipedia.org/wiki/Not_Like_Us - https://en.wikipedia.org/wiki/Not_Like_Us\n[S4] https://thebehavioralreview.com/articles/beyond-the-diss-track-a-sociological-analysis-of-kendrick-lamars-not-like-us.html - https://thebehavioralreview.com/articles/beyond-the-diss-track-a-sociological-analysis-of-kendrick-lamars-not-like-us.html\n[S5] https://www.scmp.com/magazines/style/entertainment/article/3269738/who-kendrick-lamars-rarely-seen-fiancee-whitney-alford-who-appears-his-not-us-diss-track-against - https://www.scmp.com/magazines/style/entertainment/article/3269738/who-kendrick-lamars-rarely-seen-fiancee-whitney-alford-who-appears-his-not-us-diss-track-against",
+      "primary_answer": "Kendrick Lamar’s",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Kendrick Lamar’s ‘Not Like Us’ started as a diss. Now, it’s a ...",
+          "url": "https://www.cnn.com/2025/02/09/entertainment/not-like-us-kendrick-lamar-super-bowl-cec"
+        },
+        {
+          "index": 2,
+          "title": "Nithya Raman - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Nithya_Raman"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Not_Like_Us",
+          "url": "https://en.wikipedia.org/wiki/Not_Like_Us"
+        },
+        {
+          "index": 4,
+          "title": "https://thebehavioralreview.com/articles/beyond-the-diss-track-a-sociological-analysis-of-kendrick-lamars-not-like-us.html",
+          "url": "https://thebehavioralreview.com/articles/beyond-the-diss-track-a-sociological-analysis-of-kendrick-lamars-not-like-us.html"
+        },
+        {
+          "index": 5,
+          "title": "https://www.scmp.com/magazines/style/entertainment/article/3269738/who-kendrick-lamars-rarely-seen-fiancee-whitney-alford-who-appears-his-not-us-diss-track-against",
+          "url": "https://www.scmp.com/magazines/style/entertainment/article/3269738/who-kendrick-lamars-rarely-seen-fiancee-whitney-alford-who-appears-his-not-us-diss-track-against"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 9.02
+    },
+    {
+      "id": "web_search_45",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Political leadership in culturally unique regions is essential in preserving local traditions and languages. Who is the president (as of April 2025) of the region where Yakut (Sakha) language is primarily spoken?",
+      "answer": "Answer: Yakutia\nEvidence: \"Consequently, as a result of the mixing with Northern aborigines, the southern ancestors of the Yakuts supplemented their culture and language with new features distinguishing them from other steppe tribes.\" Traditional Yakut histories contain stories of the aboriginal peoples of Yakutia.\" [S1]\nOther candidates: Russian [https://en.wikipedia.org/wiki/Yakut_language], Yakutsk [https://en.wikipedia.org/wiki/Yakuts]\nHop trail:\n  1. yakut language primarily spoken region political leadership culturally unique regions essential -> Yakuts, Krasnoyarsk Region, Even, Evenki, KHAH\n  2. Yakuts Krasnoyarsk Region Even region -> Lake Yessey, Yakutia, Verkhoyansky Districts, Altai-Sayan, Lena River\n  3. Who is the president of the region where Yakut language is primarily spoken Yakuts Krasnoyarsk Region Even as of April 2025 Sakha -> -\n  3. president Yakuts Krasnoyarsk Region -> -\nSources:\n[S1] Yakuts - Wikipedia - https://en.wikipedia.org/wiki/Yakuts\n[S2] Yakut language - Wikipedia - https://en.wikipedia.org/wiki/Yakut_language\n[S3] https://www.inalco.fr/en/turkic-languages-sakha-republic-yakutia - https://www.inalco.fr/en/turkic-languages-sakha-republic-yakutia\n[S4] https://journal.sfu-kras.ru/en/article/34778 - https://journal.sfu-kras.ru/en/article/34778\n[S5] https://en.wikipedia.org/wiki/Head_of_the_Sakha_Republic - https://en.wikipedia.org/wiki/Head_of_the_Sakha_Republic\n[S6] https://en.wikipedia.org/wiki/Sakha_Republic - https://en.wikipedia.org/wiki/Sakha_Republic\n[S7] https://en.wikipedia.org/wiki/Yakutsk - https://en.wikipedia.org/wiki/Yakutsk",
+      "primary_answer": "Yakutia",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Yakuts - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Yakuts"
+        },
+        {
+          "index": 2,
+          "title": "Yakut language - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Yakut_language"
+        },
+        {
+          "index": 3,
+          "title": "https://www.inalco.fr/en/turkic-languages-sakha-republic-yakutia",
+          "url": "https://www.inalco.fr/en/turkic-languages-sakha-republic-yakutia"
+        },
+        {
+          "index": 4,
+          "title": "https://journal.sfu-kras.ru/en/article/34778",
+          "url": "https://journal.sfu-kras.ru/en/article/34778"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Head_of_the_Sakha_Republic",
+          "url": "https://en.wikipedia.org/wiki/Head_of_the_Sakha_Republic"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Sakha_Republic",
+          "url": "https://en.wikipedia.org/wiki/Sakha_Republic"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Yakutsk",
+          "url": "https://en.wikipedia.org/wiki/Yakutsk"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 26.52
+    },
+    {
+      "id": "web_search_46",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Forbes' annual list of the most powerful women highlights individuals who influence global politics and business. What is the political party of Forbes' most powerful woman of 2024?",
+      "answer": "Answer: Claudia Sheinbaum\nEvidence: \"Claudia Sheinbaum: The Most Powerful Woman in the World?\" [S1]\nOther candidates: Yet [https://www.csis.org/analysis/claudia-sheinbaum-most-powerful-woman-world], Forbes’ [https://www.forbes.com.au/news/leadership/the-worlds-most-powerful-women-2024/]\nHop trail:\n  1. What is the political party of Forbes' most powerful woman of 2024 -> -\n  1. political party forbes powerful woman 2024 -> -\nSources:\n[S1] Claudia Sheinbaum: The Most Powerful Woman in the World? - https://www.csis.org/analysis/claudia-sheinbaum-most-powerful-woman-world\n[S2] The World’s Most Powerful Women 2024 - forbes.com.au - https://www.forbes.com.au/news/leadership/the-worlds-most-powerful-women-2024/\n[S3] https://en.wikipedia.org/wiki/Forbes_list_of_the_World%27s_100_Most_Powerful_Women - https://en.wikipedia.org/wiki/Forbes_list_of_the_World%27s_100_Most_Powerful_Women",
+      "primary_answer": "Claudia Sheinbaum",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Claudia Sheinbaum: The Most Powerful Woman in the World?",
+          "url": "https://www.csis.org/analysis/claudia-sheinbaum-most-powerful-woman-world"
+        },
+        {
+          "index": 2,
+          "title": "The World’s Most Powerful Women 2024 - forbes.com.au",
+          "url": "https://www.forbes.com.au/news/leadership/the-worlds-most-powerful-women-2024/"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Forbes_list_of_the_World%27s_100_Most_Powerful_Women",
+          "url": "https://en.wikipedia.org/wiki/Forbes_list_of_the_World%27s_100_Most_Powerful_Women"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.47
+    },
+    {
+      "id": "web_search_47",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Acclaimed chefs often come from prestigious culinary backgrounds that shape their careers. At which restaurant did the head chefs of the restaurant named the world's best by CNN in 2024 meet?",
+      "answer": "Answer: Mingles\nEvidence: \"No.44 Mingles – NEW ENTRY Acclaimed Korean chef Mingoo Kang is the creative head behind Mingles, named The Best Restaurant in Korea 2024 as part of Asia’s 50 Best Restaurants .\" [S1]\nOther candidates: No [https://nanrofoundation.com/press/30], Las Vegas [https://nanrofoundation.com/press/30]\nHop trail:\n  1. restaurant named world's best cnn 2024 meet acclaimed chefs often come prestigious culinary -> No.1, No.44 Mingles, Asia’s, Acqua Panna No.50 Uliassi Set, Catia Uliassi\n  2. At which restaurant did the head chefs of the restaurant named the world's best by CNN in 2024 meet No.1 No.44 Mingles Asia’s -> -\n  2. restaurant head chefs No.1 No.44 Mingles -> -\nSources:\n[S1] The World's 50 Best Restaurants 2024: the list - https://www.the50.com/stories/News/the-worlds-50-best-restaurants-2024-the-list.html\n[S2] Chef Mingoo Kang's Mingles debuts at No. 44 on the World's 50 ... - https://nanrofoundation.com/press/30\n[S3] https://binus.sch.id/binusian-community/alumni-story - https://binus.sch.id/binusian-community/alumni-story\n[S4] https://graduation.apps.binus.ac.id/ - https://graduation.apps.binus.ac.id/\n[S5] https://guide.michelin.com/kr/en/article/people/mingles-clinches-michelin-three-stars-korean-cuisine-aged-to-perfection - https://guide.michelin.com/kr/en/article/people/mingles-clinches-michelin-three-stars-korean-cuisine-aged-to-perfection",
+      "primary_answer": "Mingles",
+      "sources": [
+        {
+          "index": 1,
+          "title": "The World's 50 Best Restaurants 2024: the list",
+          "url": "https://www.the50.com/stories/News/the-worlds-50-best-restaurants-2024-the-list.html"
+        },
+        {
+          "index": 2,
+          "title": "Chef Mingoo Kang's Mingles debuts at No. 44 on the World's 50 ...",
+          "url": "https://nanrofoundation.com/press/30"
+        },
+        {
+          "index": 3,
+          "title": "https://binus.sch.id/binusian-community/alumni-story",
+          "url": "https://binus.sch.id/binusian-community/alumni-story"
+        },
+        {
+          "index": 4,
+          "title": "https://graduation.apps.binus.ac.id/",
+          "url": "https://graduation.apps.binus.ac.id/"
+        },
+        {
+          "index": 5,
+          "title": "https://guide.michelin.com/kr/en/article/people/mingles-clinches-michelin-three-stars-korean-cuisine-aged-to-perfection",
+          "url": "https://guide.michelin.com/kr/en/article/people/mingles-clinches-michelin-three-stars-korean-cuisine-aged-to-perfection"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 27.99
+    },
+    {
+      "id": "web_search_48",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Lingala is a widely spoken language in Central Africa and was added to Google Translate in 2024. Who is the current mayor (as of April 2025) of the capital city of the country where Lingala is primarily spoken?",
+      "answer": "Answer: Kinshasa\nEvidence: \"Lingala (or Ngala , Lingala: Lingála ) is a Bantu language spoken in the northwest of the Democratic Republic of the Congo , the northern half of the Republic of the Congo , in their capitals, Kinshasa and Brazzaville , and to a lesser degree as a trade language because of emigration in neighbouring Angola or Central African Republic .\" [S1]\nOther candidates: Wikipedia From Wikipedia [https://en.wikipedia.org/wiki/Languages_of_the_Democratic_Republic_of_the_Congo], Congo [https://en.wikipedia.org/wiki/Lingala]\nHop trail:\n  1. lingala primarily spoken country widely language central africa -> Democratic Republic, Kinshasa, Kingwana, Republic, Congo\n  2. Democratic Republic Kinshasa Kingwana country -> Francophone, DRC, Music\n  3. Democratic Republic Kinshasa Kingwana capital city -> DRC, China, Music, Ngaliema Bay\n  4. Who is the current mayor of the capital city of the country where Lingala is primarily spoken Democratic Republic Kinshasa Kingwana as of April 2025 -> -\n  4. current mayor Democratic Republic Kinshasa -> -\nSources:\n[S1] Lingala - Wikipedia - https://en.wikipedia.org/wiki/Lingala\n[S2] Languages of the Democratic Republic of the Congo - Wikipedia - https://en.wikipedia.org/wiki/Languages_of_the_Democratic_Republic_of_the_Congo\n[S3] https://www.ebsco.com/research-starters/language-and-linguistics/lingala-language/ - https://www.ebsco.com/research-starters/language-and-linguistics/lingala-language/\n[S4] https://en.wikipedia.org/wiki/Democratic_Republic_of_the_Congo - https://en.wikipedia.org/wiki/Democratic_Republic_of_the_Congo\n[S5] https://en.wikipedia.org/wiki/Kinshasa - https://en.wikipedia.org/wiki/Kinshasa\n[S6] https://en.wikipedia.org/wiki/Provinces_of_the_Democratic_Republic_of_the_Congo - https://en.wikipedia.org/wiki/Provinces_of_the_Democratic_Republic_of_the_Congo\n[S7] https://en.wikipedia.org/wiki/List_of_Governors_of_Kinshasa - https://en.wikipedia.org/wiki/List_of_Governors_of_Kinshasa\n[S8] https://fr.wikipedia.org/wiki/Daniel_Bumba - https://fr.wikipedia.org/wiki/Daniel_Bumba",
+      "primary_answer": "Kinshasa",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Lingala - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Lingala"
+        },
+        {
+          "index": 2,
+          "title": "Languages of the Democratic Republic of the Congo - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Languages_of_the_Democratic_Republic_of_the_Congo"
+        },
+        {
+          "index": 3,
+          "title": "https://www.ebsco.com/research-starters/language-and-linguistics/lingala-language/",
+          "url": "https://www.ebsco.com/research-starters/language-and-linguistics/lingala-language/"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Democratic_Republic_of_the_Congo",
+          "url": "https://en.wikipedia.org/wiki/Democratic_Republic_of_the_Congo"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Kinshasa",
+          "url": "https://en.wikipedia.org/wiki/Kinshasa"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Provinces_of_the_Democratic_Republic_of_the_Congo",
+          "url": "https://en.wikipedia.org/wiki/Provinces_of_the_Democratic_Republic_of_the_Congo"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/List_of_Governors_of_Kinshasa",
+          "url": "https://en.wikipedia.org/wiki/List_of_Governors_of_Kinshasa"
+        },
+        {
+          "index": 8,
+          "title": "https://fr.wikipedia.org/wiki/Daniel_Bumba",
+          "url": "https://fr.wikipedia.org/wiki/Daniel_Bumba"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Vocational_education",
+          "url": "https://en.wikipedia.org/wiki/Vocational_education"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 17.23
+    },
+    {
+      "id": "web_search_49",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Record labels play a vital role in shaping the careers of top music artists. What is the record label of the male artist whose track reached one billion Spotify streams fastest in 2024?",
+      "answer": "Answer: Sheeran\nEvidence: \"In 2024, Sheeran lost his position as the most-followed artist on Spotify , now ranking third.\" [S1]\nOther candidates: Billboard [https://en.wikipedia.org/wiki/Dua_Lipa], YouTube [https://en.wikipedia.org/wiki/Dua_Lipa]\nHop trail:\n  1. track reached one billion spotify streams fastest 2024 artist record labels play vital role shaping -> Ed Sheeran, British, Dua Lipa, Unlike Spotify Wrapped, Linkin Park\n  2. Ed Sheeran British Dua Lipa male artist -> Viberate Popularity, Artists Right Now, Viberate\n  3. What is the record label of the male artist whose track reached one billion Spotify streams fastest in 2024 Ed Sheeran British Dua Lipa -> -\n  3. record label Ed Sheeran British -> -\nSources:\n[S1] Spotify most streamed artists of 2024 - ChartMasters - https://chartmasters.org/spotify-most-streamed-artists-2024/\n[S2] Dua Lipa - Wikipedia - https://en.wikipedia.org/wiki/Dua_Lipa\n[S3] https://www.mirror.co.uk/3am/celebrity-news/ed-sheeran-beats-dua-lipa-26102816 - https://www.mirror.co.uk/3am/celebrity-news/ed-sheeran-beats-dua-lipa-26102816\n[S4] https://www.viberate.com/music-charts/top-artists-from-united-kingdom/ - https://www.viberate.com/music-charts/top-artists-from-united-kingdom/\n[S5] https://en.wikipedia.org/wiki/List_of_Spotify_streaming_records - https://en.wikipedia.org/wiki/List_of_Spotify_streaming_records\n[S6] https://en.wikipedia.org/wiki/List_of_most-streamed_artists_on_Spotify - https://en.wikipedia.org/wiki/List_of_most-streamed_artists_on_Spotify\n[S7] https://www.guinnessworldrecords.com/world-records/758773-fastest-time-for-a-music-track-to-reach-1-billion-streams-on-spotify-male - https://www.guinnessworldrecords.com/world-records/758773-fastest-time-for-a-music-track-to-reach-1-billion-streams-on-spotify-male\n[S8] https://en.wikipedia.org/wiki/Ed_Sheeran - https://en.wikipedia.org/wiki/Ed_Sheeran",
+      "primary_answer": "Sheeran",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Spotify most streamed artists of 2024 - ChartMasters",
+          "url": "https://chartmasters.org/spotify-most-streamed-artists-2024/"
+        },
+        {
+          "index": 2,
+          "title": "Dua Lipa - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Dua_Lipa"
+        },
+        {
+          "index": 3,
+          "title": "https://www.mirror.co.uk/3am/celebrity-news/ed-sheeran-beats-dua-lipa-26102816",
+          "url": "https://www.mirror.co.uk/3am/celebrity-news/ed-sheeran-beats-dua-lipa-26102816"
+        },
+        {
+          "index": 4,
+          "title": "https://www.viberate.com/music-charts/top-artists-from-united-kingdom/",
+          "url": "https://www.viberate.com/music-charts/top-artists-from-united-kingdom/"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/List_of_Spotify_streaming_records",
+          "url": "https://en.wikipedia.org/wiki/List_of_Spotify_streaming_records"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/List_of_most-streamed_artists_on_Spotify",
+          "url": "https://en.wikipedia.org/wiki/List_of_most-streamed_artists_on_Spotify"
+        },
+        {
+          "index": 7,
+          "title": "https://www.guinnessworldrecords.com/world-records/758773-fastest-time-for-a-music-track-to-reach-1-billion-streams-on-spotify-male",
+          "url": "https://www.guinnessworldrecords.com/world-records/758773-fastest-time-for-a-music-track-to-reach-1-billion-streams-on-spotify-male"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Ed_Sheeran",
+          "url": "https://en.wikipedia.org/wiki/Ed_Sheeran"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Gingerbread_Man_Records",
+          "url": "https://en.wikipedia.org/wiki/Gingerbread_Man_Records"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 13.75
+    }
+  ]
+}

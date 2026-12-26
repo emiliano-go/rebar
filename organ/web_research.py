@@ -189,7 +189,15 @@ def _clean_text_lines(text: str) -> str:
 
 
 def clean_html_chunks(html_str: str, max_chars: int = 550) -> List[str]:
-    """DOM-aware readable chunks; empty when the optional chunker is absent."""
+    """DOM-aware readable chunks; empty unless the opt-in text path is on.
+
+    The legacy tag stripper is the default sentence source (Phase 1/2 gates
+    were measured on it).  Installing betterhtmlchunking must not silently
+    change that stream: only REBAR_WEB_BHC_TEXT=1 turns this on.
+    """
+    if os.environ.get("REBAR_WEB_BHC_TEXT", "0").strip().lower() in (
+            "0", "false", "off", "no", ""):
+        return []
     if not html_str or _better_chunk_html is None:
         return []
     try:

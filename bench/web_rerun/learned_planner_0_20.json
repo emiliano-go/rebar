@@ -1,0 +1,547 @@
+{
+  "n": 20,
+  "last_primary": 0.0,
+  "original_primary": 0.0,
+  "rows": [
+    {
+      "id": "web_search_0",
+      "question": "Some countries are known for producing luxury goods, including the world's most expensive tea. In April 2025, who is the richest billionaire (according to Forbes) from the country that produces the most expensive tea?",
+      "gold": [
+        "Zhang Yiming"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which country produces the world's most expensive tea?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_1",
+      "question": "The Super Bowl halftime show is one of the most anticipated performances each year, often featuring globally renowned artists. In 2024, how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win? Format your answer as a number.",
+      "gold": [
+        "7",
+        "seven"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the most anticipated performance each year, often featuring globally renowned artists?",
+          "answer": "2026"
+        },
+        {
+          "hop": 2,
+          "subquestion": "In 2024, how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl win?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "2026",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_2",
+      "question": "Many Nobel laureates have attended prestigious universities that shaped their literary careers. As of April 2025, who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?",
+      "gold": [
+        "Dong-Sup Yoon",
+        "Yoo Dong-Sup",
+        "Yoon Dong-Sup"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the name of the university where the 2024 Nobel Prize in Literature winner received their alma mater?",
+          "answer": "Yonsei University"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the current president of Yonsei University?",
+          "answer": "moon jae - in"
+        }
+      ],
+      "last_answer": "moon jae - in",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_3",
+      "question": "Film directors often hone their craft at renowned fine arts institutions, which play a significant role in shaping cinematic excellence. In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied?",
+      "gold": [
+        "1871"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the name of the film that won Best Picture at the 2024 Academy Awards?",
+          "answer": "Hollywood"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the director of Hollywood?",
+          "answer": "Spielberg"
+        },
+        {
+          "hop": 3,
+          "subquestion": "In what year was the School of Fine Arts founded?",
+          "answer": "1648"
+        }
+      ],
+      "last_answer": "1648",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_4",
+      "question": "Authors' birthplaces can influence their storytelling, and natural landmarks often play a role in their narratives. What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction?",
+      "gold": [
+        "Candlewood",
+        "Candlewood Lake"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Who won the 2024 Goodreads Choice Award for Fiction?",
+          "answer": "Alison Espach"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Where did Alison Espach win the 2024 Goodreads Choice Award for Fiction?",
+          "answer": "The Wedding People"
+        },
+        {
+          "hop": 3,
+          "subquestion": "In which country did The Wedding People win the 2024 Goodreads Choice Award for Fiction?",
+          "answer": "Afghanistan"
+        }
+      ],
+      "last_answer": "Afghanistan",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_5",
+      "question": "Cities that attract the most international tourists often boast impressive skylines with towering landmarks. How many floors are in the tallest building in the city that received the most international tourists in 2024? Format your answer as a single number.",
+      "gold": [
+        "70"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the tallest building in the city that received the most international tourists in 2024?",
+          "answer": "Dubai"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which city attracts the most international tourists in 2024?",
+          "answer": "Bangkok"
+        },
+        {
+          "hop": 3,
+          "subquestion": "How many floors are in the tallest building in Bangkok?",
+          "answer": "314 meters"
+        },
+        {
+          "hop": 4,
+          "subquestion": "How many floors are in the tallest building in the city that received the most international tourists in 2024?",
+          "answer": "163 stories"
+        }
+      ],
+      "last_answer": "163 stories",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_6",
+      "question": "Many renowned artists have humble beginnings, and their birthplaces often include significant local institutions. How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born? Format your answer as a single number.",
+      "gold": [
+        "697"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the highest Spotify streams in 2024?",
+          "answer": "Taylor Swift"
+        },
+        {
+          "hop": 2,
+          "subquestion": "What is the highest Spotify streams in 2024?",
+          "answer": "Taylor Swift"
+        },
+        {
+          "hop": 3,
+          "subquestion": "How many beds are in the hospital where Taylor Swift was born?",
+          "answer": "13"
+        }
+      ],
+      "last_answer": "13",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_7",
+      "question": "The education of tech leaders plays a crucial role in their contributions to AI and business innovation. In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025?",
+      "gold": [
+        "1897"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which company is the Chinese company that released the high-performing, low-cost large language model in early 2025?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_8",
+      "question": "An author's first published work often sets the foundation for their literary career and future success. What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?",
+      "gold": [
+        "Black Tickets"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?",
+          "answer": "james michener ' s tales of the south pacific"
+        },
+        {
+          "hop": 2,
+          "subquestion": "What was the first book of stories published by james michener's tales of the south pacific?",
+          "answer": "1946"
+        },
+        {
+          "hop": 3,
+          "subquestion": "What was the first book of stories published by james michener's tales of the south pacific; 1946?",
+          "answer": "World War II"
+        },
+        {
+          "hop": 4,
+          "subquestion": "What was the first book of stories published by james michener's tales of the south pacific; 1946; World War II?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "World War II",
+      "original_answer": "Tales of the South Pacific",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_9",
+      "question": "Business school leadership shapes the future of corporate and entrepreneurial success. Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended?",
+      "gold": [
+        "Srikant Madhav Datar",
+        "Srikant M. Datar",
+        "Srikant Datar"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024?",
+          "answer": "Datar"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the eleventh dean of Datar?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "Datar",
+      "original_answer": "Datar",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_10",
+      "question": "Historical buildings offer a glimpse into a city's past, preserving its architectural and cultural legacy. In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?",
+      "gold": [
+        "27"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which city hosted the G7 summit?",
+          "answer": "Jakarta"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which city hosted the G7 summit in Jakarta?",
+          "answer": "jakarta"
+        },
+        {
+          "hop": 3,
+          "subquestion": "In which year B.C. was the oldest building that is still in use in jakarta?",
+          "answer": "1693"
+        },
+        {
+          "hop": 4,
+          "subquestion": "In which year B.C. was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?",
+          "answer": "3800 BCE"
+        }
+      ],
+      "last_answer": "3800 BCE",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_11",
+      "question": "Airports play a crucial role in global connectivity, often reflecting a city's significance through their infrastructure. How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have? Format your answer as a single number.",
+      "gold": [
+        "51"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the name of the main airport in the birthplace of the actor most searched on Google in 2024?",
+          "answer": "Acceso gratuito"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which airports play a crucial role in global connectivity, often reflecting a city's significance through their infrastructure?",
+          "answer": "low - cost carrier airports low - cost megahubs"
+        }
+      ],
+      "last_answer": "low - cost carrier airports low - cost megahubs",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_12",
+      "question": "University leaders often have distinguished academic backgrounds that shape their leadership approach. Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which university leaders often have distinguished academic backgrounds that shape their leadership approach?",
+          "answer": "Presidents"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the president of TIME's 2024 Person of the Year?",
+          "answer": "Trump"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Who is the president of Trump?",
+          "answer": "donald j. president trump"
+        }
+      ],
+      "last_answer": "donald j. president trump",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_13",
+      "question": "A company's founding year can play a crucial role in its journey to achieving significant financial milestones, including IPOs. What was the founding year of the company that had the largest IPO in 2024?",
+      "gold": [
+        "2012"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the largest IPO in 2024?",
+          "answer": "lineage, inc."
+        },
+        {
+          "hop": 2,
+          "subquestion": "What is the largest IPO in 2024?",
+          "answer": "lineage, inc."
+        },
+        {
+          "hop": 3,
+          "subquestion": "What was the name of the company that had the largest IPO in 2024?",
+          "answer": "Lineage"
+        },
+        {
+          "hop": 4,
+          "subquestion": "What was the founding year of Lineage?",
+          "answer": "2017"
+        }
+      ],
+      "last_answer": "2017",
+      "original_answer": "2021",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_14",
+      "question": "Football stadiums often serve as historic venues for legendary matches and unforgettable moments. In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated?",
+      "gold": [
+        "1947"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which team won the 2024 UEFA Champions League?",
+          "answer": "Paris"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who won the 2024 UEFA Champions League?",
+          "answer": "dortmund"
+        },
+        {
+          "hop": 3,
+          "subquestion": "In which year was dortmund inaugurated?",
+          "answer": "1909"
+        }
+      ],
+      "last_answer": "1909",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_15",
+      "question": "Many of the world's largest waterfalls are surrounded by vast jungles that contribute to their ecological richness. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which national park has the largest waterfall in the country with the highest GDP growth in 2024?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_16",
+      "question": "Video games that top sales charts often have massive cultural and economic impacts. What is the official release date of the game that sold the most copies in the U.S. in 2024? I want it in the format of YYYY-MM-DD",
+      "gold": [
+        "2024-10-25"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the official release date of the game that sold the most copies in the U.S. in 2024?",
+          "answer": "June"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which game sold the most copies in the U.S. in 2024?",
+          "answer": "call of duty : black ops 6"
+        },
+        {
+          "hop": 3,
+          "subquestion": "Which game sold the most copies in the U.S. in 2024?",
+          "answer": "call of duty : black ops 6"
+        },
+        {
+          "hop": 4,
+          "subquestion": "What is the official release date of the game that sold the most copies in the U.S. in 2024?",
+          "answer": "June"
+        }
+      ],
+      "last_answer": "June",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_17",
+      "question": "Actors and directors often transition between different roles in the entertainment industry, leaving a lasting impact on various productions. What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 (according to Forbes) played?",
+      "gold": [
+        "Samuel",
+        "Sam"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "Which actor and director transition between different roles in the entertainment industry, leaving a lasting impact on various productions?",
+          "answer": "Clooney"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Which role did Clooney play?",
+          "answer": "Murrow"
+        }
+      ],
+      "last_answer": "Murrow",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_18",
+      "question": "Major research universities serve as innovation hubs in cities that host leading global corporations. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the name of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+          "answer": "IBM DJIA"
+        },
+        {
+          "hop": 2,
+          "subquestion": "Who is the mascot of IBM DJIA?",
+          "answer": ""
+        }
+      ],
+      "last_answer": "IBM DJIA",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    },
+    {
+      "id": "web_search_19",
+      "question": "Cantonal elections play an important role in local governance, particularly in populous cities. As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election? Answer in the format of YYYY-MM-DD.",
+      "gold": [
+        "2023-02-12"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "subquestion": "What is the name of the most populous city of the country that won Eurovision 2024?",
+          "answer": "Switzerland"
+        },
+        {
+          "hop": 2,
+          "subquestion": "As of April 2025, when was the last time the most populous city of Switzerland held a cantonal election?",
+          "answer": "april 2025"
+        },
+        {
+          "hop": 3,
+          "subquestion": "As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election?",
+          "answer": "1993"
+        },
+        {
+          "hop": 4,
+          "subquestion": "As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election?",
+          "answer": "1993"
+        }
+      ],
+      "last_answer": "1993",
+      "original_answer": "",
+      "last_valid": false,
+      "original_valid": false
+    }
+  ]
+}

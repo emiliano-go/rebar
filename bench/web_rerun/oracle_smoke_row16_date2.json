@@ -1,0 +1,82 @@
+{
+  "category": "base",
+  "start": 16,
+  "end": 17,
+  "summary": {
+    "n": 1,
+    "primary": 0.0,
+    "official": 0.0,
+    "empty": 0.0,
+    "passage_any": 0.0,
+    "passage_final": 0.0,
+    "ranked_top1_final": 0.0,
+    "ranked_top3_final": 0.0,
+    "ranked_top8_final": 0.0,
+    "candidate_final": 0.0,
+    "candidate_any": 0.0
+  },
+  "rows": [
+    {
+      "id": "web_search_16",
+      "category": "web_search_base",
+      "question": "Video games that top sales charts often have massive cultural and economic impacts. What is the official release date of the game that sold the most copies in the U.S. in 2024? I want it in the format of YYYY-MM-DD",
+      "gold": [
+        "2024-10-25"
+      ],
+      "answer": "October 25, 2024",
+      "empty": false,
+      "primary_valid": false,
+      "official_valid": false,
+      "reason": "",
+      "final_question": "What is the official release date of black ops 6?",
+      "final_query": "What is the official release date of black ops 6",
+      "n_hops": 3,
+      "passage_any": false,
+      "passage_final": false,
+      "ranked_top1_final": false,
+      "ranked_top3_final": false,
+      "ranked_top8_final": false,
+      "candidate_final": false,
+      "candidate_any": false,
+      "first_passage_hop": null,
+      "first_candidate_hop": null,
+      "n_events": 2,
+      "events": [
+        {
+          "role": "hop",
+          "hop": 1,
+          "subquestion": "Which game sold the most copies in the U.S. in 2024?",
+          "query": "Which game sold the most copies in the U.S. in 2024",
+          "expected": "name",
+          "answer": "black ops 6",
+          "score": 14.411899238824844,
+          "n_passages": 28,
+          "n_ranked": 8,
+          "n_candidates": 2,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "final",
+          "hop": 3,
+          "subquestion": "What is the official release date of black ops 6?",
+          "query": "What is the official release date of black ops 6",
+          "expected": "date",
+          "answer": "october 25",
+          "score": 15.932947158813477,
+          "n_passages": 26,
+          "n_ranked": 8,
+          "n_candidates": 5,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        }
+      ]
+    }
+  ]
+}

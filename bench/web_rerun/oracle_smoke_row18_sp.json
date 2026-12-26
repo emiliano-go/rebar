@@ -1,0 +1,100 @@
+{
+  "category": "base",
+  "start": 18,
+  "end": 19,
+  "summary": {
+    "n": 1,
+    "primary": 0.0,
+    "official": 0.0,
+    "empty": 0.0,
+    "passage_any": 0.0,
+    "passage_final": 0.0,
+    "ranked_top1_final": 0.0,
+    "ranked_top3_final": 0.0,
+    "ranked_top8_final": 0.0,
+    "candidate_final": 0.0,
+    "candidate_any": 0.0
+  },
+  "rows": [
+    {
+      "id": "web_search_18",
+      "category": "web_search_base",
+      "question": "Major research universities serve as innovation hubs in cities that host leading global corporations. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "answer": "the razorback",
+      "empty": false,
+      "primary_valid": false,
+      "official_valid": false,
+      "reason": "",
+      "final_question": "What was the mascot of the largest research university in bentonville, arkansas?",
+      "final_query": "What was the mascot of the largest research university in bentonville, arkansas",
+      "n_hops": 4,
+      "passage_any": false,
+      "passage_final": false,
+      "ranked_top1_final": false,
+      "ranked_top3_final": false,
+      "ranked_top8_final": false,
+      "candidate_final": false,
+      "candidate_any": false,
+      "first_passage_hop": null,
+      "first_candidate_hop": null,
+      "n_events": 3,
+      "events": [
+        {
+          "role": "hop",
+          "hop": 1,
+          "subquestion": "Which s&p 500 company achieved the highest revenue growth in 2024?",
+          "query": "Which s&p 500 company achieved the highest revenue growth in 2024",
+          "expected": "org",
+          "answer": "walmart",
+          "score": 9.108914375305176,
+          "n_passages": 27,
+          "n_ranked": 8,
+          "n_candidates": 5,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "hop",
+          "hop": 3,
+          "subquestion": "What is the city of walmart?",
+          "query": "What is the city of walmart",
+          "expected": "place",
+          "answer": "bentonville, arkansas",
+          "score": 7.706132650375366,
+          "n_passages": 27,
+          "n_ranked": 8,
+          "n_candidates": 2,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "final",
+          "hop": 4,
+          "subquestion": "What was the mascot of the largest research university in bentonville, arkansas?",
+          "query": "What was the mascot of the largest research university in bentonville, arkansas",
+          "expected": "name",
+          "answer": "the razorback",
+          "score": 11.934150576591492,
+          "n_passages": 27,
+          "n_ranked": 8,
+          "n_candidates": 20,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        }
+      ]
+    }
+  ]
+}

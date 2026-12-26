@@ -1,0 +1,49 @@
+[
+  {
+    "id": "web_search_10",
+    "final_question": "In which year B.C. was the oldest building still in use in Rome—the most populous city in Italy in 2024, in the country that hosted the 2024 G7 summit—built?",
+    "answer": "27",
+    "intermediate": [
+      "Italy (host of the 2024 G7 summit)",
+      "Rome (largest city in Italy by population in 2024)",
+      "Pantheon (oldest building still in use in Rome)"
+    ]
+  },
+  {
+    "id": "web_search_11",
+    "final_question": "How many gates does the main airport serving Cincinnati, Ohio—the birthplace of Katt Williams, the actor most searched on Google in 2024—have? Format your answer as a single number.",
+    "answer": "51",
+    "intermediate": [
+      "Katt Williams (most searched actor on Google in 2024)",
+      "Cincinnati, Ohio (birthplace of Katt Williams)",
+      "Cincinnati/Northern Kentucky International Airport (main airport)"
+    ]
+  },
+  {
+    "id": "web_search_12",
+    "final_question": "Where did the president of the University of Pennsylvania—the university where TIME's 2024 Person of the Year, Donald Trump, completed his undergraduate studies—earn their bachelor's degree?",
+    "answer": "University of North Carolina at Chapel Hill",
+    "intermediate": [
+      "Donald Trump (TIME's 2024 Person of the Year)",
+      "University of Pennsylvania (where Trump completed his undergraduate studies)",
+      "J. Larry Jameson (president of the University of Pennsylvania)"
+    ]
+  },
+  {
+    "id": "web_search_13",
+    "final_question": "What was the founding year of the company that had the largest IPO in 2024?",
+    "answer": "2012",
+    "intermediate": [
+      "Lineage, Inc. (company with the largest IPO in 2024)"
+    ]
+  },
+  {
+    "id": "web_search_14",
+    "final_question": "In which year was the Santiago Bernabéu Stadium—the home stadium of Real Madrid, the team that won the 2024 UEFA Champions League—inaugurated?",
+    "answer": "1947",
+    "intermediate": [
+      "Real Madrid (winner of the 2024 UEFA Champions League)",
+      "Santiago Bernabéu Stadium (home stadium of Real Madrid)"
+    ]
+  }
+]

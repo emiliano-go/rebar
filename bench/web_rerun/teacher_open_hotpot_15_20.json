@@ -1,0 +1,74 @@
+[
+  {
+    "index": 15,
+    "id": "5ab6d09255429954757d337d",
+    "question": "The football manager who recruited David Beckham managed Manchester United during what timeframe?",
+    "final_answer": "from 1986 to 2013",
+    "final_question": "During what timeframe did Alex Ferguson—the football manager who recruited David Beckham—manage Manchester United?",
+    "intermediate": [
+      "Alex Ferguson (football manager who recruited David Beckham)"
+    ],
+    "subquestions": [
+      "Which football manager recruited David Beckham?",
+      "During what timeframe did Alex Ferguson manage Manchester United?"
+    ]
+  },
+  {
+    "index": 16,
+    "id": "5a75e05c55429976ec32bc5f",
+    "question": "Brown State Fishing Lake is in a country that has a population of how many inhabitants ?",
+    "final_answer": "9,984",
+    "final_question": "What was the population of Brown County, Kansas—the county where Brown State Fishing Lake is located—according to the 2010 census?",
+    "intermediate": [
+      "Brown County, Kansas (county where Brown State Fishing Lake is located)"
+    ],
+    "subquestions": [
+      "In which county is Brown State Fishing Lake located?",
+      "What was the population of Brown County, Kansas, according to the 2010 census?"
+    ]
+  },
+  {
+    "index": 17,
+    "id": "5ab3e45655429976abd1bcd4",
+    "question": "The Vermont Catamounts men's soccer team currently competes in a conference that was formerly known as what from 1988 to 1996?",
+    "final_answer": "the North Atlantic Conference",
+    "final_question": "What was the America East Conference—the conference in which the Vermont Catamounts men's soccer team currently competes—formerly known as from 1988 to 1996?",
+    "intermediate": [
+      "America East Conference (conference in which the Vermont Catamounts men's soccer team currently competes)"
+    ],
+    "subquestions": [
+      "Which conference does the Vermont Catamounts men's soccer team currently compete in?",
+      "What was the America East Conference formerly known as from 1988 to 1996?"
+    ]
+  },
+  {
+    "index": 18,
+    "id": "5ab29c24554299449642c932",
+    "question": "Are Giuseppe Verdi and Ambroise Thomas both Opera composers ?",
+    "final_answer": "yes",
+    "final_question": "Are Giuseppe Verdi and Ambroise Thomas both opera composers?",
+    "intermediate": [
+      "Giuseppe Verdi",
+      "Ambroise Thomas"
+    ],
+    "subquestions": [
+      "Was Giuseppe Verdi an opera composer?",
+      "Was Ambroise Thomas an opera composer?",
+      "Are Giuseppe Verdi and Ambroise Thomas both opera composers?"
+    ]
+  },
+  {
+    "index": 19,
+    "id": "5ae0d4c9554299603e418468",
+    "question": "Roger O. Egeberg was Assistant Secretary for Health and Scientific Affairs during the administration of a president that served during what years?",
+    "final_answer": "1969 until 1974",
+    "final_question": "During what years did U.S. president Richard Nixon serve, the administration in which Roger O. Egeberg was Assistant Secretary for Health and Scientific Affairs?",
+    "intermediate": [
+      "Richard Nixon (U.S. president whose administration included Roger O. Egeberg as Assistant Secretary for Health and Scientific Affairs)"
+    ],
+    "subquestions": [
+      "Under which U.S. president did Roger O. Egeberg serve as Assistant Secretary for Health and Scientific Affairs?",
+      "During what years did Richard Nixon serve as U.S. president?"
+    ]
+  }
+]

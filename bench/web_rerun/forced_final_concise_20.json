@@ -1,0 +1,202 @@
+[
+  {
+    "category": "web_search_base",
+    "id": "web_search_0",
+    "final_question": "Who was the richest billionaire from China in April 2025 according to Forbes?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_1",
+    "final_question": "How many games did the Dallas Cowboys win in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_2",
+    "final_question": "Who is the current president of Yonsei University as of April 2025?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_3",
+    "final_question": "In what year was the Slade School of Fine Art founded?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_4",
+    "final_question": "What is the largest lake in Connecticut?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_5",
+    "final_question": "How many floors are in Magnolias Waterfront Residences at ICONSIAM?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_6",
+    "final_question": "How many beds are in Reading Hospital in West Reading, Pennsylvania?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_7",
+    "final_question": "In which year was Zhejiang University founded?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_8",
+    "final_question": "What was the first book of stories published by Jayne Anne Phillips?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_9",
+    "final_question": "Who is the eleventh dean of Harvard Business School?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_10",
+    "final_question": "In which year B.C. was the oldest building still in use in Rome built?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_11",
+    "final_question": "How many gates does Cincinnati/Northern Kentucky International Airport have?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_12",
+    "final_question": "Where did the president of the University of Pennsylvania earn their bachelor's degree?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_13",
+    "final_question": "What was the founding year of the company that had the largest IPO in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_14",
+    "final_question": "In which year was the Santiago Bernabéu Stadium inaugurated?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_15",
+    "final_question": "Which jungle surrounds Kaieteur National Park?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_16",
+    "final_question": "What is the official release date of Call of Duty: Black Ops 6? Format your answer as YYYY-MM-DD."
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_17",
+    "final_question": "What is the first name of the character Tom Verica played in How to Get Away with Murder?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_18",
+    "final_question": "What was the mascot of the University of Colorado Denver?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_19",
+    "final_question": "When did Zurich, Switzerland last hold a cantonal election? Format your answer as YYYY-MM-DD."
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_0",
+    "final_question": "Who was the richest billionaire from China in April 2025 according to Forbes?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_1",
+    "final_question": "How many games did the Dallas Cowboys win in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_2",
+    "final_question": "Who is the current president of Yonsei University as of April 2025?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_3",
+    "final_question": "In what year was the Slade School of Fine Art founded?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_4",
+    "final_question": "What is the largest lake in Connecticut?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_5",
+    "final_question": "How many floors are in Magnolias Waterfront Residences at ICONSIAM?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_6",
+    "final_question": "How many beds are in Reading Hospital in West Reading, Pennsylvania?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_7",
+    "final_question": "In which year was Zhejiang University founded?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_8",
+    "final_question": "What was the first book of stories published by Jayne Anne Phillips?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_9",
+    "final_question": "Who is the eleventh dean of Harvard Business School?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_10",
+    "final_question": "In which year B.C. was the oldest building still in use in Rome built?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_11",
+    "final_question": "How many gates does Cincinnati/Northern Kentucky International Airport have?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_12",
+    "final_question": "Where did the president of the University of Pennsylvania earn their bachelor's degree?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_13",
+    "final_question": "What was the founding year of the company that had the largest IPO in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_14",
+    "final_question": "In which year was the Santiago Bernabéu Stadium inaugurated?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_15",
+    "final_question": "Which jungle surrounds Kaieteur National Park?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_16",
+    "final_question": "What is the official release date of Call of Duty: Black Ops 6? Format your answer as YYYY-MM-DD."
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_17",
+    "final_question": "What is the first name of the character Tom Verica played in How to Get Away with Murder?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_18",
+    "final_question": "What was the mascot of the University of Colorado Denver?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_19",
+    "final_question": "When did Zurich, Switzerland last hold a cantonal election? Format your answer as YYYY-MM-DD."
+  }
+]

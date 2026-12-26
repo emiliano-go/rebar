@@ -1,0 +1,579 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 90,
+  "end": 100,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.2,
+    "correct_count": 2,
+    "primary_correct_count": 1,
+    "total_count": 10,
+    "instances_with_calls": 10,
+    "latency_s": 210.4,
+    "error_types": {
+      "agentic:answer_not_found": 8
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_90",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Political candidates often have ties to prominent academic institutions. Who is the spouse of the president of the college attended by the losing nominee of the 2024 Palauan general election?",
+      "answer": "Answer: Palau\nEvidence: \"118 Taiwanese president Lai Ching-te sent congratulations to Whipps and his vice president, Raynold Oilouch , upon their reelection and election respectively. \"Primary Election Decision Pending as Filing Deadline Approaches in Palau\" . Island Times .\" [S1]\nOther candidates: Wikipedia From Wikipedia [https://en.wikipedia.org/wiki/2024_Palauan_general_election], Surangel WHIPPS Jr [https://www.electionguide.org/elections/id/4341/]\nHop trail:\n  1. 2024 palauan general election political candidates often ties prominent academic -> Wikipedia From Wikipedia, Key Issues, Platforms The, General Nov, General Palauan Presidency\n  2. Wikipedia From Wikipedia Key Issues Platforms The losing nominee -> Wikipedia, Avignon Papacy, Black Sea, Christ Child, Kaspar F\n  3. Wikipedia From Wikipedia Key Issues Platforms The college attended -> Avignon Papacy, Pope Innocent XII, Cardinals, Pontificem, Renaissance-era\n  4. Who is the spouse of the president of the college attended by the losing nominee of the 2024 Palauan general election Wikipedia From Wikipedia Key Issues Platforms The -> -\n  4. spouse Wikipedia From Wikipedia Key Issues -> -\nSources:\n[S1] 2024 Palauan general election - Wikipedia - https://en.wikipedia.org/wiki/2024_Palauan_general_election\n[S2] IFES Election Guide | Elections: Palauan Presidency 2024 General - https://www.electionguide.org/elections/id/4341/\n[S3] https://grokipedia.com/page/2024_palauan_general_election - https://grokipedia.com/page/2024_palauan_general_election\n[S4] https://en.wikipedia.org/wiki/Main_Page - https://en.wikipedia.org/wiki/Main_Page\n[S5] https://en.wikipedia.org/wiki/Wikipedia - https://en.wikipedia.org/wiki/Wikipedia\n[S6] https://www.wikipedia.org/ - https://www.wikipedia.org/\n[S7] https://en.wikipedia.org/wiki/Surangel_Whipps_Jr. - https://en.wikipedia.org/wiki/Surangel_Whipps_Jr.\n[S8] https://huggingface.co/datasets/arcee-ai/bfcl_v4_web_search/blob/main/validation.jsonl - https://huggingface.co/datasets/arcee-ai/bfcl_v4_web_search/blob/main/validation.jsonl",
+      "primary_answer": "Palau",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Palauan general election - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Palauan_general_election"
+        },
+        {
+          "index": 2,
+          "title": "IFES Election Guide | Elections: Palauan Presidency 2024 General",
+          "url": "https://www.electionguide.org/elections/id/4341/"
+        },
+        {
+          "index": 3,
+          "title": "https://grokipedia.com/page/2024_palauan_general_election",
+          "url": "https://grokipedia.com/page/2024_palauan_general_election"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Main_Page",
+          "url": "https://en.wikipedia.org/wiki/Main_Page"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Wikipedia"
+        },
+        {
+          "index": 6,
+          "title": "https://www.wikipedia.org/",
+          "url": "https://www.wikipedia.org/"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Surangel_Whipps_Jr.",
+          "url": "https://en.wikipedia.org/wiki/Surangel_Whipps_Jr."
+        },
+        {
+          "index": 8,
+          "title": "https://huggingface.co/datasets/arcee-ai/bfcl_v4_web_search/blob/main/validation.jsonl",
+          "url": "https://huggingface.co/datasets/arcee-ai/bfcl_v4_web_search/blob/main/validation.jsonl"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Marriage",
+          "url": "https://en.wikipedia.org/wiki/Marriage"
+        },
+        {
+          "index": 10,
+          "title": "https://en.wikipedia.org/wiki/Spouse",
+          "url": "https://en.wikipedia.org/wiki/Spouse"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 17.78
+    },
+    {
+      "id": "web_search_91",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "High diving requires exceptional skill and courage, with record holders making history. What's the birth date of the most female high diving gold medals winner at the World Aquatics Championships according to the 2024 Guinness World Records? Format your answer as YYYY/MM/DD",
+      "answer": "Answer: 11\nEvidence: \"Browser not supported We recommend using WhatsApp with one of the following browsers: WhatsApp also supports: Safari (macOS 11+ Only)\" [S1]\nOther candidates: 2023 [https://en.wikipedia.org/wiki/High_diving_at_the_2024_World_Aquatics_Championships], 10 [https://www.caixinglobal.com/2024-02-06/gallery-high-diving-for-gold-102164508.html]\nHop trail:\n  1. world aquatics championships 2024 guinness records high diving requires exceptional skill courage -> Doha, World Championships, Image Source, Istvan Derencsenyi, Old Doha Port\n  2. Doha World Championships Image Source female high diving gold medals winner -> Getty Images, Shi Tang, China’s Quan Hongchan, Doha Swimming World Championships, VCG Quan\n  3. What's the birth date of the most female high diving gold medals winner at the World Aquatics Championships according to the 2024 Guinness World Records Doha World Championships Image Source -> -\n  3. what's birth date Doha World Championships -> -\nSources:\n[S1] WhatsApp Web - https://web.whatsapp.com/\n[S2] High diving at the 2024 World Aquatics Championships - https://en.wikipedia.org/wiki/High_diving_at_the_2024_World_Aquatics_Championships\n[S3] Gallery: High-Diving for Gold - Caixin Global - https://www.caixinglobal.com/2024-02-06/gallery-high-diving-for-gold-102164508.html\n[S4] https://www.worldaquatics.com/competitions/2969/world-championships2024 - https://www.worldaquatics.com/competitions/2969/world-championships2024\n[S5] https://www.worldaquatics.com/news/3896973/doha-2024-high-diving-champions-milestones-world-aquatics-championships - https://www.worldaquatics.com/news/3896973/doha-2024-high-diving-champions-milestones-world-aquatics-championships\n[S6] https://www.abc.net.au/news/2024-02-15/rhiannan-iffland-high-diving-world-aquatics-championships-doha/103469114 - https://www.abc.net.au/news/2024-02-15/rhiannan-iffland-high-diving-world-aquatics-championships-doha/103469114\n[S7] https://www.worldaquatics.com/news/3895513/iffland-nabs-4th-high-diving-world-title-in-doha - https://www.worldaquatics.com/news/3895513/iffland-nabs-4th-high-diving-world-title-in-doha\n[S8] https://www.whatsapp.com/ - https://www.whatsapp.com/",
+      "primary_answer": "11",
+      "sources": [
+        {
+          "index": 1,
+          "title": "WhatsApp Web",
+          "url": "https://web.whatsapp.com/"
+        },
+        {
+          "index": 2,
+          "title": "High diving at the 2024 World Aquatics Championships",
+          "url": "https://en.wikipedia.org/wiki/High_diving_at_the_2024_World_Aquatics_Championships"
+        },
+        {
+          "index": 3,
+          "title": "Gallery: High-Diving for Gold - Caixin Global",
+          "url": "https://www.caixinglobal.com/2024-02-06/gallery-high-diving-for-gold-102164508.html"
+        },
+        {
+          "index": 4,
+          "title": "https://www.worldaquatics.com/competitions/2969/world-championships2024",
+          "url": "https://www.worldaquatics.com/competitions/2969/world-championships2024"
+        },
+        {
+          "index": 5,
+          "title": "https://www.worldaquatics.com/news/3896973/doha-2024-high-diving-champions-milestones-world-aquatics-championships",
+          "url": "https://www.worldaquatics.com/news/3896973/doha-2024-high-diving-champions-milestones-world-aquatics-championships"
+        },
+        {
+          "index": 6,
+          "title": "https://www.abc.net.au/news/2024-02-15/rhiannan-iffland-high-diving-world-aquatics-championships-doha/103469114",
+          "url": "https://www.abc.net.au/news/2024-02-15/rhiannan-iffland-high-diving-world-aquatics-championships-doha/103469114"
+        },
+        {
+          "index": 7,
+          "title": "https://www.worldaquatics.com/news/3895513/iffland-nabs-4th-high-diving-world-title-in-doha",
+          "url": "https://www.worldaquatics.com/news/3895513/iffland-nabs-4th-high-diving-world-title-in-doha"
+        },
+        {
+          "index": 8,
+          "title": "https://www.whatsapp.com/",
+          "url": "https://www.whatsapp.com/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 20.39
+    },
+    {
+      "id": "web_search_92",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Chairmen of football clubs often have deep ties to their hometowns, influencing club history. What is the birth date of the current chairman of the team that was served during 2019-2023 by the player who scored the fastest goal in the UEFA European Championships 2024? Format your answer as YYYY-MM-DD",
+      "answer": "Answer: 23\nEvidence: \"UEFA EURO 2028 UEFA EURO - Who scored the fastest goals at UEFA European Championship final tournaments? - News Nedim Bajrami scored for Albania after just 23 seconds against Italy – the fastest goal in EURO history – with Türkiye's Merih Demiral also hitting the tournament's earliest knockout goal at EURO 2024.\" [S1]\nOther candidates: 2024 [https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--who-scored-the-fastest-goals-at-uefa-european-championsh/], 21 [https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--who-scored-the-fastest-goals-at-uefa-european-championsh/]\nHop trail:\n  1. scored fastest goal uefa european championships 2024 player chairmen football clubs often deep ties -> UEFA European Championship, Albania's Nedim Bajrami, UEFA EURO, Merih Demiral, Microsoft Edge\n  2. UEFA European Championship Albania's Nedim Bajrami UEFA EURO served during 2019-2023 player team -> Nedim Bajrami, Group B, Albania, Italy, European Championship\n  3. UEFA European Championship Albania's Nedim Bajrami UEFA EURO team -> National Football Teams, Serie B, Albanian, Retrieved\n  4. What is the birth date of the current chairman of the team that was served during 2019-2023 by the player who scored the fastest goal in the UEFA European Championships 2024 UEFA European Championship Albania's Nedim Bajrami UEFA EURO -> -\n  4. birth date UEFA European Championship Albania's Nedim Bajrami -> -\nSources:\n[S1] Who scored the fastest goals at UEFA European Championship ... - https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--who-scored-the-fastest-goals-at-uefa-european-championsh/\n[S2] https://www.sportingnews.com/uk/football/news/fastest-goal-euros-history-all-time-record-quickest-opening/f1b9a58c883e5cf4d992c9a3 - https://www.sportingnews.com/uk/football/news/fastest-goal-euros-history-all-time-record-quickest-opening/f1b9a58c883e5cf4d992c9a3\n[S3] https://en.wikipedia.org/wiki/Nedim_Bajrami - https://en.wikipedia.org/wiki/Nedim_Bajrami\n[S4] https://www.trtworld.com/article/18173706 - https://www.trtworld.com/article/18173706\n[S5] https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--shaw-scores-fastest-final-goal/ - https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--shaw-scores-fastest-final-goal/\n[S6] https://en.wikipedia.org/wiki/Albania_at_the_UEFA_European_Championship - https://en.wikipedia.org/wiki/Albania_at_the_UEFA_European_Championship\n[S7] https://www.uefa.com/european-qualifiers/teams/players/250089373--nedim-bajrami/ - https://www.uefa.com/european-qualifiers/teams/players/250089373--nedim-bajrami/\n[S8] https://en.wikipedia.org/wiki/List_of_current_NFL_head_coaches - https://en.wikipedia.org/wiki/List_of_current_NFL_head_coaches",
+      "primary_answer": "23",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Who scored the fastest goals at UEFA European Championship ...",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--who-scored-the-fastest-goals-at-uefa-european-championsh/"
+        },
+        {
+          "index": 2,
+          "title": "https://www.sportingnews.com/uk/football/news/fastest-goal-euros-history-all-time-record-quickest-opening/f1b9a58c883e5cf4d992c9a3",
+          "url": "https://www.sportingnews.com/uk/football/news/fastest-goal-euros-history-all-time-record-quickest-opening/f1b9a58c883e5cf4d992c9a3"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Nedim_Bajrami",
+          "url": "https://en.wikipedia.org/wiki/Nedim_Bajrami"
+        },
+        {
+          "index": 4,
+          "title": "https://www.trtworld.com/article/18173706",
+          "url": "https://www.trtworld.com/article/18173706"
+        },
+        {
+          "index": 5,
+          "title": "https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--shaw-scores-fastest-final-goal/",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0253-0d7dce47a88e-fed163e1fdf2-1000--shaw-scores-fastest-final-goal/"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Albania_at_the_UEFA_European_Championship",
+          "url": "https://en.wikipedia.org/wiki/Albania_at_the_UEFA_European_Championship"
+        },
+        {
+          "index": 7,
+          "title": "https://www.uefa.com/european-qualifiers/teams/players/250089373--nedim-bajrami/",
+          "url": "https://www.uefa.com/european-qualifiers/teams/players/250089373--nedim-bajrami/"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/List_of_current_NFL_head_coaches",
+          "url": "https://en.wikipedia.org/wiki/List_of_current_NFL_head_coaches"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/List_of_current_state_leaders_by_date_of_assumption_of_office",
+          "url": "https://en.wikipedia.org/wiki/List_of_current_state_leaders_by_date_of_assumption_of_office"
+        },
+        {
+          "index": 10,
+          "title": "https://www.espn.com/nba/player/_/id/4278073/shai-gilgeous-alexander",
+          "url": "https://www.espn.com/nba/player/_/id/4278073/shai-gilgeous-alexander"
+        },
+        {
+          "index": 11,
+          "title": "https://www.linkedin.com/jobs/birth-date-of-the-current-chairman-of-the-team-that-was-served-during-2019-2023-by-the-player-who-scored-the-fastest-goal-in-the-uefa-european-championships-2024-jobs",
+          "url": "https://www.linkedin.com/jobs/birth-date-of-the-current-chairman-of-the-team-that-was-served-during-2019-2023-by-the-player-who-scored-the-fastest-goal-in-the-uefa-european-championships-2024-jobs"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 20.95
+    },
+    {
+      "id": "web_search_93",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "PGA Championship golf records highlight legendary performances in the sport. Who is the current mayor (as of April 2025) of the birth city of the American player who holds the record for the lowest PGA Championship golf score in a single round recorded in 2024?",
+      "answer": "Answer: Lowry\nEvidence: \"His effort was matched by Lowry just two days later.\" [S1]\nOther candidates: Shane Lowry [https://www.sportingnews.com/us/golf/news/valhalla-course-record-xander-schauffele-major-62-pga-championship/07eeb902fc835655d7b1685b], Ryder Cup [https://www.todays-golfer.com/equipment/witb/shane-lowry/]\nHop trail:\n  1. holds record lowest pga championship golf score single round recorded 2024 player records highlight legendary -> Shane Lowry, Sporting News F1 SN, PGA Championships, Philadelphia, Schauffele\n  2. Shane Lowry Sporting News F1 SN PGA Championships american player -> BMW PGA Championship, Grand Prix, Alan Jones, Australian Formula, Cadillac F1\n  3. Shane Lowry Sporting News F1 SN PGA Championships birth city -> Royal Portrush, Ireland’s, Irish, County Offaly, Lowry\n  4. Who is the current mayor of the birth city of the American player who holds the record for the lowest PGA Championship golf score in a single round recorded in 2024 Shane Lowry Sporting News F1 SN PGA Championships as of April 2025 -> -\n  4. current mayor Shane Lowry Sporting News F1 SN -> -\nSources:\n[S1] Lowest score in single round (18 holes) of golf at the PGA ... - https://www.guinnessworldrecords.com/world-records/542204-lowest-score-in-a-round-of-golf-at-the-pga-championships\n[S2] Lowest round in a major: How Xander Schauffele, Shane Lowry ... - https://www.sportingnews.com/us/golf/news/valhalla-course-record-xander-schauffele-major-62-pga-championship/07eeb902fc835655d7b1685b\n[S3] What’s In The Bag: Shane Lowry (December 2026 update) - https://www.todays-golfer.com/equipment/witb/shane-lowry/\n[S4] https://www.guinnessworldrecords.com/world-records/411736-lowest-score-to-par-in-a-mens-golf-major - https://www.guinnessworldrecords.com/world-records/411736-lowest-score-to-par-in-a-mens-golf-major\n[S5] https://www.sportingnews.com/en/formula-1 - https://www.sportingnews.com/en/formula-1\n[S6] https://meanwhileinireland.com/shane-lowrys-hometown/ - https://meanwhileinireland.com/shane-lowrys-hometown/\n[S7] https://americanbazaaronline.com/2026/12/19/nithya-raman-first-indian-american-mayor-los-angeles-494976/ - https://americanbazaaronline.com/2026/12/19/nithya-raman-first-indian-american-mayor-los-angeles-494976/\n[S8] https://en.wikipedia.org/wiki/Gavin_Newsom - https://en.wikipedia.org/wiki/Gavin_Newsom",
+      "primary_answer": "Lowry",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Lowest score in single round (18 holes) of golf at the PGA ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/542204-lowest-score-in-a-round-of-golf-at-the-pga-championships"
+        },
+        {
+          "index": 2,
+          "title": "Lowest round in a major: How Xander Schauffele, Shane Lowry ...",
+          "url": "https://www.sportingnews.com/us/golf/news/valhalla-course-record-xander-schauffele-major-62-pga-championship/07eeb902fc835655d7b1685b"
+        },
+        {
+          "index": 3,
+          "title": "What’s In The Bag: Shane Lowry (December 2026 update)",
+          "url": "https://www.todays-golfer.com/equipment/witb/shane-lowry/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.guinnessworldrecords.com/world-records/411736-lowest-score-to-par-in-a-mens-golf-major",
+          "url": "https://www.guinnessworldrecords.com/world-records/411736-lowest-score-to-par-in-a-mens-golf-major"
+        },
+        {
+          "index": 5,
+          "title": "https://www.sportingnews.com/en/formula-1",
+          "url": "https://www.sportingnews.com/en/formula-1"
+        },
+        {
+          "index": 6,
+          "title": "https://meanwhileinireland.com/shane-lowrys-hometown/",
+          "url": "https://meanwhileinireland.com/shane-lowrys-hometown/"
+        },
+        {
+          "index": 7,
+          "title": "https://americanbazaaronline.com/2026/12/19/nithya-raman-first-indian-american-mayor-los-angeles-494976/",
+          "url": "https://americanbazaaronline.com/2026/12/19/nithya-raman-first-indian-american-mayor-los-angeles-494976/"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Gavin_Newsom",
+          "url": "https://en.wikipedia.org/wiki/Gavin_Newsom"
+        },
+        {
+          "index": 9,
+          "title": "https://www.irishexaminer.com/sport/golf/arid-41945520.html",
+          "url": "https://www.irishexaminer.com/sport/golf/arid-41945520.html"
+        },
+        {
+          "index": 10,
+          "title": "https://www.rte.ie/sport/golf/2026/1202/1601483-lowry-appointed-captain-for-team-cup/",
+          "url": "https://www.rte.ie/sport/golf/2026/1202/1601483-lowry-appointed-captain-for-team-cup/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 33.13
+    },
+    {
+      "id": "web_search_94",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Political spouses often play important roles in their partner's public and private lives. Who is the current spouse (as of April 2025) of the prime minister since 1 October 2024 of the country where the maximum number of games was live-streamed for a single sports championship in 2024?",
+      "answer": "Answer: Victoria Starmer\nEvidence: \"\"Victoria Starmer: the no-nonsense solicitor set to become Britain's next first lady\" . The Standard .\" [S1]\nOther candidates: London [https://en.m.wikipedia.org/wiki/Google], Keir Starmer [https://en.wikipedia.org/wiki/Victoria_Starmer]\nHop trail:\n  1. maximum number games live-streamed single sports championship 2024 country political spouses often play important roles -> Google Play, Android, Google Play Games, PC, Windows PC\n  2. Google Play Android Google Play Games country -> Google Search, Google, Alphabet, Discontinued Google, Glass\n  3. Google Play Android Google Play Games prime minister since october 2024 -> Alphabet Inc, Google CEO Sundar Pichai, Narendra Modi On August, Google, Indian\n  4. Who is the current spouse of the prime minister since 1 October 2024 of the country where the maximum number of games was live-streamed for a single sports championship in 2024 Google Play Android Google Play Games as of April 2025 -> -\n  4. current spouse Google Play Android -> -\nSources:\n[S1] Victoria Starmer - Wikipedia - https://en.wikipedia.org/wiki/Victoria_Starmer\n[S2] Google - Wikipedia - https://en.m.wikipedia.org/wiki/Google\n[S3] https://google.play/games/en-us/ - https://google.play/games/en-us/\n[S4] https://www.google.com/ - https://www.google.com/",
+      "primary_answer": "Victoria Starmer",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Victoria Starmer - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Victoria_Starmer"
+        },
+        {
+          "index": 2,
+          "title": "Google - Wikipedia",
+          "url": "https://en.m.wikipedia.org/wiki/Google"
+        },
+        {
+          "index": 3,
+          "title": "https://google.play/games/en-us/",
+          "url": "https://google.play/games/en-us/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.google.com/",
+          "url": "https://www.google.com/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 21.07
+    },
+    {
+      "id": "web_search_95",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "UEFA European Football Championships have seen nations set participation records. Who is the current spouse of the current president (as of April 2025) of the country that played the most matches in UEFA European Football Championships, according to the 2024 Guinness World Records?",
+      "answer": "Answer: UEFA Euro\nEvidence: \"UEFA Euro 2024 - Wikipedia From Wikipedia, the free encyclopedia 17th edition of the UEFA European Football Championship \"Euro 2024\" redirects here.\" [S1]\nOther candidates: World Cup [https://en.wikipedia.org/wiki/UEFA_Euro_2024], Euro [https://en.wikipedia.org/wiki/UEFA_Euro_2024]\nHop trail:\n  1. played matches uefa european football championships 2024 guinness world records country seen nations -> UEFA Euro, Munich, European Championship, Germany, Berlin\n  2. UEFA Euro Munich European Championship country -> UEFA EURO, Bavarian, Euro\n  3. UEFA Euro Munich European Championship current president -> FIFPRO Europe, UEFA European Football Championship, European Leagues, UEFA Congress, European Football Clubs\n  4. Who is the current spouse of the current president of the country that played the most matches in UEFA European Football Championships, according to the 2024 Guinness World Records UEFA Euro Munich European Championship as of April 2025 -> -\n  4. current spouse UEFA Euro Munich -> -\nSources:\n[S1] UEFA Euro 2024 - Wikipedia - https://en.wikipedia.org/wiki/UEFA_Euro_2024\n[S2] https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics - https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics\n[S3] https://en.wikipedia.org/wiki/UEFA_European_Championship - https://en.wikipedia.org/wiki/UEFA_European_Championship\n[S4] https://www.muenchen.de/en/events/uefaeuro2024 - https://www.muenchen.de/en/events/uefaeuro2024\n[S5] https://www.sportingnews.com/uk/football/news/list-euros-host-nations-uefa-european-championship-countries/85f8069d69c9f4ecd00c4900 - https://www.sportingnews.com/uk/football/news/list-euros-host-nations-uefa-european-championship-countries/85f8069d69c9f4ecd00c4900\n[S6] https://www.uefa.com/about/how-we-work/executive-committee/ - https://www.uefa.com/about/how-we-work/executive-committee/\n[S7] https://en.wikipedia.org/wiki/Aleksander_%C4%8Ceferin - https://en.wikipedia.org/wiki/Aleksander_%C4%8Ceferin\n[S8] https://en.wikipedia.org/wiki/Gianni_Infantino - https://en.wikipedia.org/wiki/Gianni_Infantino",
+      "primary_answer": "UEFA Euro",
+      "sources": [
+        {
+          "index": 1,
+          "title": "UEFA Euro 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/UEFA_Euro_2024"
+        },
+        {
+          "index": 2,
+          "title": "https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/UEFA_European_Championship",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship"
+        },
+        {
+          "index": 4,
+          "title": "https://www.muenchen.de/en/events/uefaeuro2024",
+          "url": "https://www.muenchen.de/en/events/uefaeuro2024"
+        },
+        {
+          "index": 5,
+          "title": "https://www.sportingnews.com/uk/football/news/list-euros-host-nations-uefa-european-championship-countries/85f8069d69c9f4ecd00c4900",
+          "url": "https://www.sportingnews.com/uk/football/news/list-euros-host-nations-uefa-european-championship-countries/85f8069d69c9f4ecd00c4900"
+        },
+        {
+          "index": 6,
+          "title": "https://www.uefa.com/about/how-we-work/executive-committee/",
+          "url": "https://www.uefa.com/about/how-we-work/executive-committee/"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Aleksander_%C4%8Ceferin",
+          "url": "https://en.wikipedia.org/wiki/Aleksander_%C4%8Ceferin"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Gianni_Infantino",
+          "url": "https://en.wikipedia.org/wiki/Gianni_Infantino"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Manuel_Neuer",
+          "url": "https://en.wikipedia.org/wiki/Manuel_Neuer"
+        },
+        {
+          "index": 10,
+          "title": "https://ohmyfootball.com/news/4209/pernille-harder-partner-magdalena-eriksson-engagement-and-bayern",
+          "url": "https://ohmyfootball.com/news/4209/pernille-harder-partner-magdalena-eriksson-engagement-and-bayern"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 13.83
+    },
+    {
+      "id": "web_search_96",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Luxury car manufacturers are known for producing the most extravagant and expensive vehicles in the world. Who is the current CEO (as of April 2025) of the company that produces the most expensive car in 2024?",
+      "answer": "Answer: Formula E\nEvidence: \"Since 2013, Wolff has served as team principal , CEO and co-owner of Mercedes in Formula One , winning nine World Constructors' Championship titles between 2014 and 2026 ; he also served as director and CEO of Mercedes-EQ in Formula E , winning two Formula E World Teams' Championship titles .\" [S1]\nOther candidates: Vianai Systems [https://www.bmwgroup.com/en/company/leadership-and-governance.html], BMW AG [https://www.inven.ai/company-lists/top-25-luxury-car-manufacturing-companies]\nHop trail:\n  1. produces expensive car 2024 company luxury manufacturers known producing extravagant -> Constructor's World Championships, BMW AG, Luxury Car Manufacturing Companies The, McLaren, Driver\n  2. Constructor's World Championships BMW AG Luxury Car Manufacturing Companies The company -> Public Limited Company, BMW, Inc, Incorporated, Harald Quandt\n  3. Who is the current CEO of the company that produces the most expensive car in 2024 Constructor's World Championships BMW AG Luxury Car Manufacturing Companies The as of April 2025 -> -\n  3. current ceo Constructor's World Championships BMW AG -> -\nSources:\n[S1] Toto Wolff - Wikipedia - https://en.wikipedia.org/wiki/Toto_Wolff\n[S2] Leadership & Governance BMW Group - https://www.bmwgroup.com/en/company/leadership-and-governance.html\n[S3] Top 25 Luxury Car Manufacturing Companies - https://www.inven.ai/company-lists/top-25-luxury-car-manufacturing-companies\n[S4] https://carbuzz.com/most-expensive-cars-revealed-2024/ - https://carbuzz.com/most-expensive-cars-revealed-2024/\n[S5] https://en.wikipedia.org/wiki/BMW - https://en.wikipedia.org/wiki/BMW\n[S6] https://clockly.online/es/ - https://clockly.online/es/\n[S7] https://es.piliapp.com/time/ - https://es.piliapp.com/time/\n[S8] https://reloj-alarma.es/hora/ - https://reloj-alarma.es/hora/",
+      "primary_answer": "Formula E",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Toto Wolff - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Toto_Wolff"
+        },
+        {
+          "index": 2,
+          "title": "Leadership & Governance BMW Group",
+          "url": "https://www.bmwgroup.com/en/company/leadership-and-governance.html"
+        },
+        {
+          "index": 3,
+          "title": "Top 25 Luxury Car Manufacturing Companies",
+          "url": "https://www.inven.ai/company-lists/top-25-luxury-car-manufacturing-companies"
+        },
+        {
+          "index": 4,
+          "title": "https://carbuzz.com/most-expensive-cars-revealed-2024/",
+          "url": "https://carbuzz.com/most-expensive-cars-revealed-2024/"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/BMW",
+          "url": "https://en.wikipedia.org/wiki/BMW"
+        },
+        {
+          "index": 6,
+          "title": "https://clockly.online/es/",
+          "url": "https://clockly.online/es/"
+        },
+        {
+          "index": 7,
+          "title": "https://es.piliapp.com/time/",
+          "url": "https://es.piliapp.com/time/"
+        },
+        {
+          "index": 8,
+          "title": "https://reloj-alarma.es/hora/",
+          "url": "https://reloj-alarma.es/hora/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 26.19
+    },
+    {
+      "id": "web_search_97",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Swedish swimmers have historically performed well in world championships. What's the hometown of the Swedish swimmer who achieved the most consecutive long course World Championship swimming gold medals in the same event, according to the 2024 Guinness World Records?",
+      "answer": "Answer: WhatsApp\nEvidence: \"Browser not supported We recommend using WhatsApp with one of the following browsers: WhatsApp also supports: Safari (macOS 11+ Only)\" [S1]\nOther candidates: Calling Simple [https://www.whatsapp.com/], Reliable Free Private Messaging [https://www.whatsapp.com/]\nHop trail:\n  1. achieved consecutive long course world championship swimming gold medals event 2024 guinness records swimmer swedish swimmers historically performed well -> World Aquatics Championships, Wikipedia From Wikipedia, World Aquatics, Katie Ledecky, List\n  2. World Aquatics Championships Wikipedia From Wikipedia World Aquatics swedish swimmer -> Ahnt Khaung Htut, Alzain Tareq\n  3. What's the hometown of the Swedish swimmer who achieved the most consecutive long course World Championship swimming gold medals in the same event, according to the 2024 Guinness World Records World Aquatics Championships Wikipedia From Wikipedia World Aquatics -> -\n  3. what's hometown World Aquatics Championships Wikipedia From Wikipedia -> -\nSources:\n[S1] WhatsApp Web - https://web.whatsapp.com/\n[S2] WhatsApp | Secure and Reliable Free Private Messaging and Calling - https://www.whatsapp.com/\n[S3] https://en.wikipedia.org/wiki/List_of_World_Championships_records_in_swimming - https://en.wikipedia.org/wiki/List_of_World_Championships_records_in_swimming\n[S4] https://en.wikipedia.org/wiki/List_of_world_records_in_swimming - https://en.wikipedia.org/wiki/List_of_world_records_in_swimming\n[S5] https://www.guinnessworldrecords.com/world-records/730166-most-consecutive-world-championship-swimming-gold-medals-in-the-same-event - https://www.guinnessworldrecords.com/world-records/730166-most-consecutive-world-championship-swimming-gold-medals-in-the-same-event\n[S6] https://en.wikipedia.org/wiki/List_of_World_Aquatics_Championships_medalists_in_swimming_(men) - https://en.wikipedia.org/wiki/List_of_World_Aquatics_Championships_medalists_in_swimming_(men)\n[S7] https://en.wikipedia.org/wiki/Swimming_at_the_World_Aquatics_Championships - https://en.wikipedia.org/wiki/Swimming_at_the_World_Aquatics_Championships\n[S8] https://en.wikipedia.org/wiki/World_Aquatics_Championships - https://en.wikipedia.org/wiki/World_Aquatics_Championships",
+      "primary_answer": "WhatsApp",
+      "sources": [
+        {
+          "index": 1,
+          "title": "WhatsApp Web",
+          "url": "https://web.whatsapp.com/"
+        },
+        {
+          "index": 2,
+          "title": "WhatsApp | Secure and Reliable Free Private Messaging and Calling",
+          "url": "https://www.whatsapp.com/"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/List_of_World_Championships_records_in_swimming",
+          "url": "https://en.wikipedia.org/wiki/List_of_World_Championships_records_in_swimming"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/List_of_world_records_in_swimming",
+          "url": "https://en.wikipedia.org/wiki/List_of_world_records_in_swimming"
+        },
+        {
+          "index": 5,
+          "title": "https://www.guinnessworldrecords.com/world-records/730166-most-consecutive-world-championship-swimming-gold-medals-in-the-same-event",
+          "url": "https://www.guinnessworldrecords.com/world-records/730166-most-consecutive-world-championship-swimming-gold-medals-in-the-same-event"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/List_of_World_Aquatics_Championships_medalists_in_swimming_(men)",
+          "url": "https://en.wikipedia.org/wiki/List_of_World_Aquatics_Championships_medalists_in_swimming_(men)"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Swimming_at_the_World_Aquatics_Championships",
+          "url": "https://en.wikipedia.org/wiki/Swimming_at_the_World_Aquatics_Championships"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/World_Aquatics_Championships",
+          "url": "https://en.wikipedia.org/wiki/World_Aquatics_Championships"
+        },
+        {
+          "index": 9,
+          "title": "https://www.whatsapp.com/download",
+          "url": "https://www.whatsapp.com/download"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 18.74
+    },
+    {
+      "id": "web_search_98",
+      "valid": true,
+      "primary_valid": true,
+      "error_type": "",
+      "query": "Ironman competitions push athletes to their limits, with record holders continually setting new benchmarks. In 2024, how many days of driving were banned for the athlete who recorded the fastest time at the 2024 IRONMAN World Championship among participants with amputations below and above the knee? Format your answer as a single number.",
+      "answer": "Answer: 49\nEvidence: \"Surrey: Billy Monger given 49-day driving ban after crash - BBC News Image source, Getty Images Billy Monger pleaded guilty to driving without due care and attention By Emily Coady-Stemp BBC News, South East 9 October 2024 Broadcaster and former racing driver Billy Monger has been banned from driving for 49 days after a crash in Surrey.\" [S1]\nOther candidates: 2,694 [https://www.bbc.co.uk/news/articles/cwylwxl055xo], 2024 [https://www.ironman.com/stories/firsts-milestones/billy-monger-awarded-guinness-world-record-icon-status-following]\nHop trail:\n  1. recorded fastest time 2024 ironman world championship among participants amputations below above knee athlete competitions push athletes limits record -> Roderick Sewell, Billy Monger, Billy, Comic Relief, IRONMAN World Championship Since\n  2. Roderick Sewell Billy Monger Billy athlete -> Donington Park, Retrieved, BBC Sport, Billy Whizz\n  3. 2024 how many days of driving were banned for the athlete who recorded the fastest time at the 2024 IRONMAN World Championship among participants with amputations below and above the knee Roderick Sewell Billy Monger Billy -> -\n  3. many days driving banned Roderick Sewell Billy Monger -> -\nSources:\n[S1] Surrey: Billy Monger given 49-day driving ban after crash - BBC - https://www.bbc.co.uk/news/articles/cwylwxl055xo\n[S2] Billy Monger awarded Guinness World Record Icon status ... - https://www.ironman.com/stories/firsts-milestones/billy-monger-awarded-guinness-world-record-icon-status-following\n[S3] https://www.guinnessworldrecords.com/world-records/772385-fastest-140-6-triathlon-distance-male-la1-la2 - https://www.guinnessworldrecords.com/world-records/772385-fastest-140-6-triathlon-distance-male-la1-la2\n[S4] https://www.ironman.com/races/im-world-championship-kona/results - https://www.ironman.com/races/im-world-championship-kona/results\n[S5] https://en.wikipedia.org/wiki/Billy_Monger - https://en.wikipedia.org/wiki/Billy_Monger\n[S6] https://www.ironman.com/stories/news-updates/historic-day-sees-germanys-patrick-lange-crowned-2024-vinfast-ironman-world - https://www.ironman.com/stories/news-updates/historic-day-sees-germanys-patrick-lange-crowned-2024-vinfast-ironman-world\n[S7] https://www.triathlete.com/ironman-world-championship-2024-kona/patrick-lange-wins-ironman-world-championship-kona-2024-course-record/ - https://www.triathlete.com/ironman-world-championship-2024-kona/patrick-lange-wins-ironman-world-championship-kona-2024-course-record/\n[S8] https://www.standard.co.uk/showbiz/celebrity-news/billy-monger-surrey-limpsfield-horley-toyota-b1186902.html - https://www.standard.co.uk/showbiz/celebrity-news/billy-monger-surrey-limpsfield-horley-toyota-b1186902.html",
+      "primary_answer": "49",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Surrey: Billy Monger given 49-day driving ban after crash - BBC",
+          "url": "https://www.bbc.co.uk/news/articles/cwylwxl055xo"
+        },
+        {
+          "index": 2,
+          "title": "Billy Monger awarded Guinness World Record Icon status ...",
+          "url": "https://www.ironman.com/stories/firsts-milestones/billy-monger-awarded-guinness-world-record-icon-status-following"
+        },
+        {
+          "index": 3,
+          "title": "https://www.guinnessworldrecords.com/world-records/772385-fastest-140-6-triathlon-distance-male-la1-la2",
+          "url": "https://www.guinnessworldrecords.com/world-records/772385-fastest-140-6-triathlon-distance-male-la1-la2"
+        },
+        {
+          "index": 4,
+          "title": "https://www.ironman.com/races/im-world-championship-kona/results",
+          "url": "https://www.ironman.com/races/im-world-championship-kona/results"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Billy_Monger",
+          "url": "https://en.wikipedia.org/wiki/Billy_Monger"
+        },
+        {
+          "index": 6,
+          "title": "https://www.ironman.com/stories/news-updates/historic-day-sees-germanys-patrick-lange-crowned-2024-vinfast-ironman-world",
+          "url": "https://www.ironman.com/stories/news-updates/historic-day-sees-germanys-patrick-lange-crowned-2024-vinfast-ironman-world"
+        },
+        {
+          "index": 7,
+          "title": "https://www.triathlete.com/ironman-world-championship-2024-kona/patrick-lange-wins-ironman-world-championship-kona-2024-course-record/",
+          "url": "https://www.triathlete.com/ironman-world-championship-2024-kona/patrick-lange-wins-ironman-world-championship-kona-2024-course-record/"
+        },
+        {
+          "index": 8,
+          "title": "https://www.standard.co.uk/showbiz/celebrity-news/billy-monger-surrey-limpsfield-horley-toyota-b1186902.html",
+          "url": "https://www.standard.co.uk/showbiz/celebrity-news/billy-monger-surrey-limpsfield-horley-toyota-b1186902.html"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.02
+    },
+    {
+      "id": "web_search_99",
+      "valid": true,
+      "primary_valid": false,
+      "error_type": "",
+      "query": "City leaders often oversee locations known for unique Guinness World Records. What is the current number of children of the current mayor (as of April 2025) of the city where the record of the most words on a postage stamp was set in 2024? Format your answer as a single number.",
+      "answer": "Answer: 1878\nEvidence: \"The organization adopted its current name in 1878.\" [S1]\nOther candidates: 1874 [https://en.wikipedia.org/wiki/Universal_Postal_Union], 192 [https://en.wikipedia.org/wiki/Universal_Postal_Union]\nHop trail:\n  1. record words postage stamp set 2024 city leaders often oversee locations known -> Universal Postal Convention, Universal Postal Union\n  2. Universal Postal Convention Universal Postal Union city -> Bern, UPU, European, Paris, United Nations\n  3. Universal Postal Convention Universal Postal Union Bern current mayor -> Berne Convention, Wikipedia From Wikipedia, Berne, Treaty\n  4. What is the current number of children of the current mayor of the city where the record of the most words on a postage stamp was set in 2024 Universal Postal Convention Universal Postal Union Bern as of April 2025 -> -\n  4. current number children Universal Postal Convention Universal Postal Union -> -\nSources:\n[S1] Universal Postal Union - https://en.wikipedia.org/wiki/Universal_Postal_Union\n[S2] https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp - https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp\n[S3] https://en.wikipedia.org/wiki/Treaty_of_Bern - https://en.wikipedia.org/wiki/Treaty_of_Bern\n[S4] https://www.upu.int/en/Universal-Postal-Union - https://www.upu.int/en/Universal-Postal-Union\n[S5] https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani - https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani\n[S6] https://en.wikipedia.org/wiki/Zohran_Mamdani - https://en.wikipedia.org/wiki/Zohran_Mamdani",
+      "primary_answer": "1878",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Universal Postal Union",
+          "url": "https://en.wikipedia.org/wiki/Universal_Postal_Union"
+        },
+        {
+          "index": 2,
+          "title": "https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp",
+          "url": "https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Treaty_of_Bern",
+          "url": "https://en.wikipedia.org/wiki/Treaty_of_Bern"
+        },
+        {
+          "index": 4,
+          "title": "https://www.upu.int/en/Universal-Postal-Union",
+          "url": "https://www.upu.int/en/Universal-Postal-Union"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani",
+          "url": "https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Zohran_Mamdani",
+          "url": "https://en.wikipedia.org/wiki/Zohran_Mamdani"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 23.26
+    }
+  ]
+}

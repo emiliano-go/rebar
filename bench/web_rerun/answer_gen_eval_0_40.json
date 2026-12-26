@@ -1,0 +1,715 @@
+{
+  "n": 40,
+  "primary": 37.5,
+  "official": 37.5,
+  "projection_agreement": 100.0,
+  "mean_words": 39.275,
+  "mean_chars": 242.1,
+  "mean_faithfulness": 79.88917345715335,
+  "citation_rate": 100.0,
+  "empty_value": 0.0,
+  "rows": [
+    {
+      "id": "0",
+      "question": "Some countries are known for producing luxury goods, including the world's most expensive tea. In April 2025, who is the richest billionaire (according to Forbes) from the country that produces the most expensive tea?",
+      "gold": [
+        "Zhang Yiming"
+      ],
+      "answer": "Zhang Yiming",
+      "value": "Zhang Yiming [S3]. The source confirms this: \"The richest billionaire in each country 2025 - forbes.com.au Zhang Yiming, Bernard Arnault, Elon Musk (ILLUSTRATION BY NEIL JAMIESON FOR FORBES; VCG/GETTY IMAGES, STEPHANE CARDINALE/GETTY IMAGES, AXELLE/BAUER-GRIFFIN/GETTY IMAGES) Billionaires are plentiful \u2014but they aren\u2019t everywhere\" [S3].",
+      "projected": "Zhang Yiming",
+      "projection_agree": true,
+      "value_words": 43,
+      "value_chars": 338,
+      "faithfulness": 0.9090909090909091,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "1",
+      "question": "The Super Bowl halftime show is one of the most anticipated performances each year, often featuring globally renowned artists. In 2024, how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win? Format your answer as a number.",
+      "gold": [
+        "7",
+        "seven"
+      ],
+      "answer": "10",
+      "value": "The answer is 10 [S4]. The source states: \"How to Reheat Custard Silky Smooth: Tips & Techniques Heat at 30 to 40 percent power in 10 to 15 second bursts\" [S4].",
+      "projected": "10",
+      "projection_agree": true,
+      "value_words": 31,
+      "value_chars": 160,
+      "faithfulness": 0.47058823529411764,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "2",
+      "question": "Many Nobel laureates have attended prestigious universities that shaped their literary careers. As of April 2025, who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?",
+      "gold": [
+        "Dong-Sup Yoon",
+        "Yoo Dong-Sup",
+        "Yoon Dong-Sup"
+      ],
+      "answer": "yoon dong-seop",
+      "value": "The answer is yoon dong-seop [S3]. The source states: \"Yoon Dong-seop: 'Quantum Science... Yoon Dong-seop, President of Yonsei University, is being interviewed by Asia Economy at the Yonsei University Main Building in Sinchon, Seoul\" [S3].",
+      "projected": "yoon dong-seop",
+      "projection_agree": true,
+      "value_words": 35,
+      "value_chars": 239,
+      "faithfulness": 0.8333333333333334,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "3",
+      "question": "Film directors often hone their craft at renowned fine arts institutions, which play a significant role in shaping cinematic excellence. In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied?",
+      "gold": [
+        "1871"
+      ],
+      "answer": "1871",
+      "value": "The answer is 1871 [S3]. The source states: \"Slade School of Fine Art celebrates 150th anniversary - UCL This is also an opportunity to include the public and the whole arts sector, as well as students past, present and future, in the next chapter of Slade\u2019s story\" [S3].",
+      "projected": "1871",
+      "projection_agree": true,
+      "value_words": 48,
+      "value_chars": 271,
+      "faithfulness": 0.8333333333333334,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "4",
+      "question": "Authors' birthplaces can influence their storytelling, and natural landmarks often play a role in their narratives. What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction?",
+      "gold": [
+        "Candlewood",
+        "Candlewood Lake"
+      ],
+      "answer": "candlewood lake",
+      "value": "The answer is candlewood lake [S6]. The source states: \"Contrast Lakes \u2014 Water Levels, Depths & Maps Candlewood Lake is the largest profiled lake in Connecticut, covering 5,420 acres in Fairfield County\" [S6].",
+      "projected": "candlewood lake",
+      "projection_agree": true,
+      "value_words": 33,
+      "value_chars": 209,
+      "faithfulness": 0.72,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "5",
+      "question": "Cities that attract the most international tourists often boast impressive skylines with towering landmarks. How many floors are in the tallest building in the city that received the most international tourists in 2024? Format your answer as a single number.",
+      "gold": [
+        "70"
+      ],
+      "answer": "70",
+      "value": "The answer is 70 [S5]. The source states: \"RESIDENCES - iconsiam.com Magnolias WaterfrontResidences at ICONSIAM Magnolias Waterfront Residences ICONSIAM The 70-floor with its 379 residential building is located on Charoenakorn Road along Chao Phraya River\" [S5].",
+      "projected": "70",
+      "projection_agree": true,
+      "value_words": 36,
+      "value_chars": 262,
+      "faithfulness": 0.8620689655172413,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "6",
+      "question": "Many renowned artists have humble beginnings, and their birthplaces often include significant local institutions. How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born? Format your answer as a single number.",
+      "gold": [
+        "697"
+      ],
+      "answer": "697",
+      "value": "The answer is 697 [S5]. The source states: \"Reading Hospital - Tower Health Located in West Reading, Pennsylvania, Reading Hospital is a 697-bed hospital that is home to many top-tier specialty care centers, including: Reading HealthPlex, McGlinn Cancer Institute, Miller Regional Heart Center, an emergency department that includes a Level I Trauma Center, and the Beginni [S5].",
+      "projected": "697",
+      "projection_agree": true,
+      "value_words": 57,
+      "value_chars": 379,
+      "faithfulness": 0.9361702127659575,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "7",
+      "question": "The education of tech leaders plays a crucial role in their contributions to AI and business innovation. In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025?",
+      "gold": [
+        "1897"
+      ],
+      "answer": "1897",
+      "value": "The answer is 1897 [S5]. The source states: \"Zhejiang University(A nickname for Zhejiang University... Its predecessor was the Qiushi Academy founded in 1897, and it was renamed National Zhejiang University in 1928\" [S5].",
+      "projected": "1897",
+      "projection_agree": true,
+      "value_words": 33,
+      "value_chars": 221,
+      "faithfulness": 0.8518518518518519,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "8",
+      "question": "An author's first published work often sets the foundation for their literary career and future success. What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?",
+      "gold": [
+        "Black Tickets"
+      ],
+      "answer": "black tickets",
+      "value": "The answer is black tickets [S2]. The source states: \"Jayne Anne Phillips - Wikipedia A Kirkus Review Fiction Pick of the Year and Wall Street Journal Best Book of the Year, Quiet Dell was called 'a story both splendid and irreparably sad' by the Chicago Tribune : 'As Phillips has proved throughout her decades of fiction writing, there is evil in the world but there are some who will [S3].",
+      "projected": "black tickets",
+      "projection_agree": true,
+      "value_words": 70,
+      "value_chars": 392,
+      "faithfulness": 0.9285714285714286,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "9",
+      "question": "Business school leadership shapes the future of corporate and entrepreneurial success. Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended?",
+      "gold": [
+        "Srikant Madhav Datar",
+        "Srikant M. Datar",
+        "Srikant Datar"
+      ],
+      "answer": "Dean Srikant Datar",
+      "value": "The evidence shows that \"Dean Srikant Datar [S3]. Therefore, the answer is Dean Srikant Datar [S3].",
+      "projected": "Dean Srikant Datar",
+      "projection_agree": true,
+      "value_words": 16,
+      "value_chars": 99,
+      "faithfulness": 0.6153846153846154,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "10",
+      "question": "Historical buildings offer a glimpse into a city's past, preserving its architectural and cultural legacy. In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?",
+      "gold": [
+        "27"
+      ],
+      "answer": "20",
+      "value": "The evidence shows that \"Antiquity Rome - Wikipedia That empire was among the largest empires in the ancient world, covering around 5 million square kilometres (1.9 million square miles) in AD 117, with an estimated 50 to 90 million inhabitants, roughly 20% of the world's population at the time\" [S4]. Therefore, the answer is 20 [S4].",
+      "projected": "20",
+      "projection_agree": true,
+      "value_words": 56,
+      "value_chars": 336,
+      "faithfulness": 0.8205128205128205,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "11",
+      "question": "Airports play a crucial role in global connectivity, often reflecting a city's significance through their infrastructure. How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have? Format your answer as a single number.",
+      "gold": [
+        "51"
+      ],
+      "answer": "49",
+      "value": "The answer is 49 [S2]. The source states: \"How many gates does London Heathrow Airport (LHR) have? British Airways has 49 gates at London Heathrow Airport (LHR): 43 in Terminal 5 and 6 in Terminal 3, out of 140 gates at LHR\" [S2].",
+      "projected": "49",
+      "projection_agree": true,
+      "value_words": 43,
+      "value_chars": 230,
+      "faithfulness": 0.8275862068965517,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "12",
+      "question": "University leaders often have distinguished academic backgrounds that shape their leadership approach. Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "answer": "Philadelphia",
+      "value": "The evidence shows that \"Terry McConnell | BREATH-BODY-MINDTM Then I went to Temple University in Philadelphia, Pennsylvania where I received masters degrees in education and educational media in 1972 and 1973\" [S5]. Therefore, the answer is Philadelphia [S5].",
+      "projected": "Philadelphia",
+      "projection_agree": true,
+      "value_words": 38,
+      "value_chars": 260,
+      "faithfulness": 0.8,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "13",
+      "question": "A company's founding year can play a crucial role in its journey to achieving significant financial milestones, including IPOs. What was the founding year of the company that had the largest IPO in 2024?",
+      "gold": [
+        "2012"
+      ],
+      "answer": "2012",
+      "value": "The answer is 2012 [S2]. The source states: \"Lineage (company) - Wikipedia Infobox: Start date and age|2012|04|18 in [[Colton, California]], United States [S2].",
+      "projected": "2012",
+      "projection_agree": true,
+      "value_words": 23,
+      "value_chars": 160,
+      "faithfulness": 0.8421052631578947,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "14",
+      "question": "Football stadiums often serve as historic venues for legendary matches and unforgettable moments. In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated?",
+      "gold": [
+        "1947"
+      ],
+      "answer": "1947",
+      "value": "Based on the evidence, 1947 [S2]. According to the source, \"Banab\u00e9u (stadium) - Wikipedia It has been the home stadium of Real Madrid since its completion in 1947\" [S2].",
+      "projected": "Based on the evidence, 1947",
+      "projection_agree": false,
+      "value_words": 29,
+      "value_chars": 169,
+      "faithfulness": 0.7142857142857143,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "15",
+      "question": "Many of the world's largest waterfalls are surrounded by vast jungles that contribute to their ecological richness. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "answer": "Canaima National Park",
+      "value": "The answer is Canaima National Park [S1]. The source states: \"Canaima National Park - Wikipedia Canaima National Park ( Spanish : Parque Nacional Canaima ) is a 30,000 km 2 (12,000 sq mi) park in south-eastern Venezuela that roughly occupies the same area as the Gran Sabana region\" [S1].",
+      "projected": "Canaima National Park",
+      "projection_agree": true,
+      "value_words": 49,
+      "value_chars": 288,
+      "faithfulness": 0.8857142857142857,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "16",
+      "question": "Video games that top sales charts often have massive cultural and economic impacts. What is the official release date of the game that sold the most copies in the U.S. in 2024? I want it in the format of YYYY-MM-DD",
+      "gold": [
+        "2024-10-25"
+      ],
+      "answer": "2024-10-25",
+      "value": "The answer is 2024-10-25 [S3]. The source states: \"Cell of Duty: Black Ops 6 - Wikipedia Infobox: October 25, 2024\" [S3].",
+      "projected": "2024-10-25",
+      "projection_agree": true,
+      "value_words": 21,
+      "value_chars": 121,
+      "faithfulness": 0.6428571428571429,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "17",
+      "question": "Actors and directors often transition between different roles in the entertainment industry, leaving a lasting impact on various productions. What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 (according to Forbes) played?",
+      "gold": [
+        "Samuel",
+        "Sam"
+      ],
+      "answer": "ingenue",
+      "value": "Based on the evidence, ingenue [S5]. According to the source, \"Ing\u00e9nue - Wikipedia Silent film actress Mary Pickford became one of the first movie stars and helped codify the ing\u00e9nue archetype on screen\" [S5].",
+      "projected": "Based on the evidence, ingenue",
+      "projection_agree": false,
+      "value_words": 34,
+      "value_chars": 209,
+      "faithfulness": 0.8275862068965517,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "18",
+      "question": "Major research universities serve as innovation hubs in cities that host leading global corporations. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "answer": "UCL",
+      "value": "The answer is UCL [S3]. The source states: \"University College London UCL has its main campus in the Bloomsbury area of central London, with a number of institutes and teaching hospitals elsewhere in central London, and has a second campus, UCL East, at Queen Elizabeth Olympic Park in Stratford, East London\" [S3].",
+      "projected": "UCL",
+      "projection_agree": true,
+      "value_words": 52,
+      "value_chars": 315,
+      "faithfulness": 0.926829268292683,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "19",
+      "question": "Cantonal elections play an important role in local governance, particularly in populous cities. As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election? Answer in the format of YYYY-MM-DD.",
+      "gold": [
+        "2023-02-12"
+      ],
+      "answer": "2023-02-12",
+      "value": "The answer is 2023-02-12 [S4]. The source states: \"Cantonal Council of Zurich - Wikipedia 2023-02-12\" [S4].",
+      "projected": "2023-02-12",
+      "projection_agree": true,
+      "value_words": 16,
+      "value_chars": 107,
+      "faithfulness": 0.45454545454545453,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "20",
+      "question": "University presidents often balance academic leadership with personal responsibilities, including family life. How many children does the president of the largest university in the U.S. by acreage in 2024 have?",
+      "gold": [
+        "3"
+      ],
+      "answer": "3",
+      "value": "The answer is 3 [S2]. The source states: \"Butter College - Meet President Mazumder President Mazumder and his wife, Gretchen, a graduate of York College of Pennsylvania with a degree in business administration, are the parents of three children\" [S2].",
+      "projected": "3",
+      "projection_agree": true,
+      "value_words": 40,
+      "value_chars": 251,
+      "faithfulness": 0.8620689655172413,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "21",
+      "question": "Corporate ownership structures play a crucial role in determining the leadership of major brands. As of April 2025, who is the CEO of the company that owns the largest equity stake in the brand producing Crystal Light lemonade powder mix?",
+      "gold": [
+        "Warren Buffett",
+        "Warren Edward Buffett"
+      ],
+      "answer": "John T",
+      "value": "The answer is John T [S2]. The source states: \"Power Heinz The company said the final names of the proposed businesses had not been determined\" In December 2025, Kraft Heinz announced that Steve Cahillane would succeed Carlos Abrams-Rivera as chief executive and that John T\" [S2].",
+      "projected": "John T",
+      "projection_agree": true,
+      "value_words": 46,
+      "value_chars": 281,
+      "faithfulness": 0.9230769230769231,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "22",
+      "question": "National parks preserve the natural beauty and biodiversity of a country, often holding deep historical significance. In which year was the first national park established in the birth country of the driver who won the 2024 Formula 1 World Championship?",
+      "gold": [
+        "2006"
+      ],
+      "answer": "1949",
+      "value": "1949 [S4]. The source confirms this: \"National parks of the United Kingdom - Wikipedia National parks were first designated under the National Parks and Access to the Countryside Act 1949 ; in England and Wales, any new national park is designated under this Act and must be confirmed by the Secretary of State for Environment, Food and Rural Affairs \" [S4].",
+      "projected": "1949",
+      "projection_agree": true,
+      "value_words": 61,
+      "value_chars": 358,
+      "faithfulness": 0.8979591836734694,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "23",
+      "question": "Presidents' personal histories often attract public interest, including details about their families. In which country was the first wife of the 2025 president of the country that won the most medals at the 2024 Summer Olympics born?",
+      "gold": [
+        "Czechoslovakia",
+        "Czechoslovak",
+        "\u010cSSR",
+        "CSSR",
+        "CS"
+      ],
+      "answer": "ukraine",
+      "value": "The answer is ukraine [S3]. The source states: \"Methed Wife of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena... Meet Wife of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena Zelenska - Business Insider Meet the first lady of Ukraine, Olena Zelenska \u2014 here's what to know about the country's 6th first lady You're currently following this author\" [S3].",
+      "projected": "ukraine",
+      "projection_agree": true,
+      "value_words": 57,
+      "value_chars": 354,
+      "faithfulness": 0.9130434782608695,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "24",
+      "question": "Leading a sports league in home runs is a prestigious achievement for any baseball player. In what year was the MLB player born who led the league in home runs during the 2024 season?",
+      "gold": [
+        "1992"
+      ],
+      "answer": "1992",
+      "value": "The evidence shows that \"Aaron Judge - Wikipedia Judge was born on April 26, 1992, in Sacramento, California. He was adopted one day later by Patty and Wayne Judge, who both worked as teachers in nearby Linden. He has an older brother, John, who was also adopted. Judge is biracial. Growing up, Judge was a San Francisco Giants fan. He attended L [S2]. Therefore, the answer is 1992 [S2].",
+      "projected": "1992",
+      "projection_agree": true,
+      "value_words": 69,
+      "value_chars": 388,
+      "faithfulness": 0.8627450980392157,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "25",
+      "question": "Winning Album of the Year at the Grammy Awards is a major milestone for any artist. What was the release date (in MM/DD/YYYY) of the album that won Album of the Year at the 67th annual Grammy Awards ceremony?",
+      "gold": [
+        "03/29/2024"
+      ],
+      "answer": "november 8, 2023",
+      "value": "The evidence shows that \"Beyonc\u00e9 albums discography - Wikipedia As of 2013, the album had sold over eight million copies worldwide\" [S2]. Therefore, the answer is november 8, 2023 [S2].",
+      "projected": "november 8, 2023",
+      "projection_agree": true,
+      "value_words": 30,
+      "value_chars": 185,
+      "faithfulness": 0.6956521739130435,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "26",
+      "question": "Billie Eilish continues to be a dominant force in the music industry, releasing albums that captivate global audiences. Who is the producer for the second single of Billie Eilish's latest studio album that was released in 2024?",
+      "gold": [
+        "Finneas O'Connell",
+        "Finneas",
+        "Finneas Baird O'Connell"
+      ],
+      "answer": "Eilish embarked on Hit",
+      "value": "According to the source, \"Hitch Me Hard and Soft - Wikipedia To support the album, Eilish embarked on Hit Me Hard and Soft: The Tour from September 2024 to November 2025\" [S1]. This means the answer is Eilish embarked on Hit [S1].",
+      "projected": "Eilish embarked on Hit",
+      "projection_agree": true,
+      "value_words": 42,
+      "value_chars": 230,
+      "faithfulness": 0.7741935483870968,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "27",
+      "question": "AI benchmarks provide insights into the most advanced models shaping the future of artificial intelligence. What is the release date (in YYYY-MM-DD) of the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025?",
+      "gold": [
+        "2025-01-31"
+      ],
+      "answer": "2023-12-06",
+      "value": "Based on the evidence, 2023-12-06 [S2]. According to the source, \"Google Gemini - Wikipedia Gemini was first announced on December 6, 2023, as part of the company's response against the launch of OpenAI's ChatGPT, and replaced existing Google branding for AI services\" [S2].",
+      "projected": "Based on the evidence, 2023-12-06",
+      "projection_agree": false,
+      "value_words": 43,
+      "value_chars": 274,
+      "faithfulness": 0.84375,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "28",
+      "question": "Some of the world's most influential leaders have reshaped their nations through visionary infrastructure projects. Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024?",
+      "gold": [
+        "Charlie Campbell"
+      ],
+      "answer": "sabrina carpenter",
+      "value": "The answer is sabrina carpenter [S3]. The source states: \"The Most Influential People Of 2024, Ranked Are there any rising stars on the list of most influential people 2024? + A: Sabrina Carpenter has experienced a massive surge in visibility and influence this year\" [S3].",
+      "projected": "sabrina carpenter",
+      "projection_agree": true,
+      "value_words": 45,
+      "value_chars": 273,
+      "faithfulness": 0.8857142857142857,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "29",
+      "question": "Mayors play a critical role in shaping city policies and governance. Who is the party leader of the political party that the current mayor (as of April 2025) belongs to in the capital city of the country that hosted the 2024 Summer Olympics?",
+      "gold": [
+        "Olivier Faure"
+      ],
+      "answer": "Ken Martin",
+      "value": "The answer is Ken Martin [S2]. The source states: \"List of chairs of the Democratic National Committee - Wikipedia 'Ken Martin wins election as the next chair of the Democratic National Committee'. NBC News. [S3].",
+      "projected": "Ken Martin",
+      "projection_agree": true,
+      "value_words": 35,
+      "value_chars": 213,
+      "faithfulness": 0.7777777777777778,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "30",
+      "question": "Art auctions set records for the most valuable works sold, often highlighting renowned artists. Which country does the artist who created the artwork that sold for the highest price at auction in 2024 come from?",
+      "gold": [
+        "Belgium"
+      ],
+      "answer": "United Nations",
+      "value": "Based on the evidence, United Nations [S3]. According to the source, \"Payment - Wikipedia The marked territories on this global map from the United Nations are mostly of countries which are sovereign states with full international recognition (brackets denote the country of a marked territory that is not a sovereign state)\" [S3].",
+      "projected": "Based on the evidence, United Nations",
+      "projection_agree": false,
+      "value_words": 52,
+      "value_chars": 331,
+      "faithfulness": 0.8536585365853658,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "31",
+      "question": "Political landscapes are often influenced by prominent business figures, including young billionaires. As of April 2025, who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from?",
+      "gold": [
+        "Valdemar Costa Neto"
+      ],
+      "answer": "JD Vance",
+      "value": "The answer is JD Vance [S3]. The source states: \"What Is the Political Party of the President Now? His vice president is JD Vance, a former U.S. Senator from Ohio\" [S3].",
+      "projected": "JD Vance",
+      "projection_agree": true,
+      "value_words": 31,
+      "value_chars": 169,
+      "faithfulness": 0.9047619047619048,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "32",
+      "question": "Game development studios create some of the most culturally significant entertainment products worldwide. Who is the current mayor of the city where the studio is located that created the game that won Game of the Year at the 2024 Game Awards?",
+      "gold": [
+        "Yuriko Koike",
+        "Koike Yuriko"
+      ],
+      "answer": "jamie collins",
+      "value": "The answer is jamie collins [S4]. The source states: \"Jamie Collins to replace Tony DeBone as Deschutes County... Jamie Collins to replace Tony DeBone as Deschutes County... [S5].",
+      "projected": "jamie collins",
+      "projection_agree": true,
+      "value_words": 28,
+      "value_chars": 179,
+      "faithfulness": 0.8571428571428571,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "33",
+      "question": "Museums serve as cultural landmarks, preserving history and art for future generations. Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located?",
+      "gold": [
+        "Alice Walton",
+        "Alice Louise Walton"
+      ],
+      "answer": "james smithson",
+      "value": "The evidence shows that \"The Smithsonian Institution: The History of the World\u2019s... I will definitely research James Smithson for any additional historical information about the Smithsonian Institution, including the museum; and who he was, in the history of our world\" [S3]. Therefore, the answer is james smithson [S3].",
+      "projected": "james smithson",
+      "projection_agree": true,
+      "value_words": 48,
+      "value_chars": 321,
+      "faithfulness": 0.9,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "34",
+      "question": "Hollywood's highest-paid actors often headline major animated films with global releases. Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere?",
+      "gold": [
+        "Hawaii"
+      ],
+      "answer": "United States",
+      "value": "Based on the evidence, United States [S1]. According to the source, \"List of animated feature films of 2024 - Wikipedia Animation March 14, 2025 (United States) 91 minutes Dead Dead Demon's Dededede Destruction Production +h\" [S1].",
+      "projected": "Based on the evidence, United States",
+      "projection_agree": false,
+      "value_words": 36,
+      "value_chars": 231,
+      "faithfulness": 0.8461538461538461,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "35",
+      "question": "Professional athletes often balance their careers with personal lives, including raising families. How many children does the golfer who won the 2024 Masters Tournament have as of April 2025? Format your answer as a single number.",
+      "gold": [
+        "one",
+        "1"
+      ],
+      "answer": "1",
+      "value": "The answer is 1 [S3]. The source states: \"Rory McIlroy - Wikipedia Children [S3].",
+      "projected": "1",
+      "projection_agree": true,
+      "value_words": 14,
+      "value_chars": 81,
+      "faithfulness": 0.5555555555555556,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "36",
+      "question": "Scientific breakthroughs are often driven by visionary leaders in the pharmaceutical industry. Where did the CEO of the company that developed the drug recognized as the breakthrough of the year in science in 2024 complete their undergraduate studies?",
+      "gold": [
+        "Georgetown University",
+        "GU"
+      ],
+      "answer": "golden valley",
+      "value": "The evidence shows that \"Scott Barlow (baseball) - Wikipedia 'Golden Valley Grad Scott Barlow Signs With Dodgers \u2014 Hometown Station | KHTS AM 1220'. Hometownstation.com \" [S4]. Therefore, the answer is golden valley [S4].",
+      "projected": "golden valley",
+      "projection_agree": true,
+      "value_words": 34,
+      "value_chars": 221,
+      "faithfulness": 0.7777777777777778,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "37",
+      "question": "The electric vehicle market has grown rapidly, with competition driving innovation. Where did the chief financial officer of the company that produced the best-selling electric vehicle in 2024 recieve his/her bachelor's degree?",
+      "gold": [
+        "2003"
+      ],
+      "answer": "BEVs",
+      "value": "The evidence shows that \"Maserati Grecale Folgore | Electrek At this event, it showcased its lineup of BEVs, including the GranTurismo Folgore and Grecale Folgore SUV, ahead of the official launch of its GranCabrio Folgore convertible this evening\" [S3]. Therefore, the answer is BEVs [S3].",
+      "projected": "BEVs",
+      "projection_agree": true,
+      "value_words": 45,
+      "value_chars": 290,
+      "faithfulness": 0.8333333333333334,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "38",
+      "question": "Supercomputers play a vital role in scientific research, running complex simulations and computations. What is the operating system used by the world's fastest supercomputing system in 2024?",
+      "gold": [
+        "TOSS"
+      ],
+      "answer": "os x",
+      "value": "The answer is os x [S2]. The source states: \"OS X El Capitan - Wikipedia System Integrity Protection is enabled by default, but can be disabled\" [S2].",
+      "projected": "os x",
+      "projection_agree": true,
+      "value_words": 27,
+      "value_chars": 150,
+      "faithfulness": 0.7333333333333333,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "39",
+      "question": "Filmmakers often have early career experiences that shape their directorial approach. What year was the company where the director of the highest-grossing movie of 2024 first started working launched?",
+      "gold": [
+        "1992"
+      ],
+      "answer": "2017",
+      "value": "The evidence shows that \"42west, LLC \u2014 New York, NY | BizInfoHub 42west, LLC was founded in 2017\" [S2]. Therefore, the answer is 2017 [S2].",
+      "projected": "2017",
+      "projection_agree": true,
+      "value_words": 25,
+      "value_chars": 139,
+      "faithfulness": 0.5555555555555556,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    }
+  ],
+  "projection_agreement_note": "recomputed after project_short fix (based-on-the-evidence lead)"
+}

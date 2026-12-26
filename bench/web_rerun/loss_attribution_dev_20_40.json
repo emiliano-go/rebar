@@ -1,0 +1,213 @@
+[
+  {
+    "id": "web_search_20",
+    "bucket": "reader",
+    "answer": "three",
+    "final_question": "How many children does the president of Berry College have?",
+    "gold": [
+      "3"
+    ],
+    "detail": "span='three'"
+  },
+  {
+    "id": "web_search_21",
+    "bucket": "recall",
+    "answer": "John T",
+    "final_question": "In April 2025, who is the CEO of Kraft Heinz?",
+    "gold": [
+      "Warren Buffett",
+      "Warren Edward Buffett"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_22",
+    "bucket": "recall",
+    "answer": "April 1997",
+    "final_question": "In which year was the first national park established in English?",
+    "gold": [
+      "2006"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_23",
+    "bucket": "reader",
+    "answer": "Shakespeare",
+    "final_question": "In which country was the first wife of Volodymyr Zelenskyy?",
+    "gold": [
+      "Czechoslovakia",
+      "Czechoslovak",
+      "\u010cSSR",
+      "CSSR",
+      "CS"
+    ],
+    "detail": "span='ukraine'"
+  },
+  {
+    "id": "web_search_24",
+    "bucket": "ok",
+    "answer": "April 26, 1992",
+    "final_question": "In what year was the MLB player born aaron judge?",
+    "gold": [
+      "1992"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_25",
+    "bucket": "recall",
+    "answer": "november 8, 2023",
+    "final_question": "What was the release date of beyonce (in MM/DD/YYYY)?",
+    "gold": [
+      "03/29/2024"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_26",
+    "bucket": "reader",
+    "answer": "Billie Eilish",
+    "final_question": "Who is the producer for hit me hard and soft?",
+    "gold": [
+      "Finneas O'Connell",
+      "Finneas",
+      "Finneas Baird O'Connell"
+    ],
+    "detail": "span='eilish'"
+  },
+  {
+    "id": "web_search_27",
+    "bucket": "recall",
+    "answer": "2023-12-06",
+    "final_question": "What is the release date of google gemini (in YYYY-MM-DD) in 2025?",
+    "gold": [
+      "2025-01-31"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_28",
+    "bucket": "recall",
+    "answer": "sabrina carpenter",
+    "final_question": "Who wrote the 2024 Most Influential People article profiling the current premier of united kingdom?",
+    "gold": [
+      "Charlie Campbell"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_29",
+    "bucket": "recall",
+    "answer": "Ken Martin",
+    "final_question": "Who is the party leader of democratic (as of April 2025)?",
+    "gold": [
+      "Olivier Faure"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_30",
+    "bucket": "recall",
+    "answer": "United Nations",
+    "final_question": "Which country does ed ruscha?",
+    "gold": [
+      "Belgium"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_31",
+    "bucket": "recall",
+    "answer": "JD Vance",
+    "final_question": "In April 2025, who is the president of the political party voter registration card?",
+    "gold": [
+      "Valdemar Costa Neto"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_32",
+    "bucket": "recall",
+    "answer": "Bend on that.",
+    "final_question": "Who is the current mayor of deschutes county?",
+    "gold": [
+      "Yuriko Koike",
+      "Koike Yuriko"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_33",
+    "bucket": "recall",
+    "answer": "james smithson",
+    "final_question": "Who founded the largest museum in Search?",
+    "gold": [
+      "Alice Walton",
+      "Alice Louise Walton"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_34",
+    "bucket": "recall",
+    "answer": "United States",
+    "final_question": "Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere?",
+    "gold": [
+      "Hawaii"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_35",
+    "bucket": "reader",
+    "answer": "22",
+    "final_question": "How many children does Rory McIlroy?",
+    "gold": [
+      "one",
+      "1"
+    ],
+    "detail": "span='22'"
+  },
+  {
+    "id": "web_search_36",
+    "bucket": "reader",
+    "answer": "golden valley",
+    "final_question": "Where did scott barlow complete their undergraduate studies?",
+    "gold": [
+      "Georgetown University",
+      "GU"
+    ],
+    "detail": "span='golden valley'"
+  },
+  {
+    "id": "web_search_37",
+    "bucket": "recall",
+    "answer": "BEVs",
+    "final_question": "Where did the chief financial officer of grecale folgore recieve his/her bachelor's degree?",
+    "gold": [
+      "2003"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_38",
+    "bucket": "ranking",
+    "answer": "os x",
+    "final_question": "What is the operating system used by el capitan?",
+    "gold": [
+      "TOSS"
+    ],
+    "detail": ""
+  },
+  {
+    "id": "web_search_39",
+    "bucket": "recall",
+    "answer": "2017",
+    "final_question": "What year was 42west launched?",
+    "gold": [
+      "1992"
+    ],
+    "detail": ""
+  }
+]

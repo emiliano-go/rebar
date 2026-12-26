@@ -1,0 +1,49 @@
+[
+  {
+    "id": "web_search_15",
+    "final_question": "Which jungle surrounds Kaieteur National Park, the national park that contains Kaieteur Falls, the largest waterfall in Guyana, the country with the highest GDP growth in 2024?",
+    "answer": "Amazon Rainforest",
+    "intermediate": [
+      "Guyana",
+      "Kaieteur Falls",
+      "Kaieteur National Park"
+    ]
+  },
+  {
+    "id": "web_search_16",
+    "final_question": "What is the official release date of Call of Duty: Black Ops 6, the video game that sold the most copies in the U.S. in 2024? Answer in the format YYYY-MM-DD.",
+    "answer": "2024-10-25",
+    "intermediate": [
+      "Call of Duty: Black Ops 6"
+    ]
+  },
+  {
+    "id": "web_search_17",
+    "final_question": "Tom Verica directed Bridgerton, the Netflix fictional period drama that was the most-watched in 2024 according to Forbes. What is the first name of the character he played in the ABC drama How to Get Away with Murder (2014-2020)?",
+    "answer": "Samuel (Sam)",
+    "intermediate": [
+      "Bridgerton",
+      "Tom Verica",
+      "How to Get Away with Murder"
+    ]
+  },
+  {
+    "id": "web_search_18",
+    "final_question": "What was the mascot of the University of Colorado Denver, the largest research university in Denver, the headquarters city of Palantir Technologies, the S&P 500 company that achieved the highest revenue growth in 2024?",
+    "answer": "Milo the Lynx",
+    "intermediate": [
+      "Palantir Technologies",
+      "Denver",
+      "University of Colorado Denver"
+    ]
+  },
+  {
+    "id": "web_search_19",
+    "final_question": "As of April 2025, when did Zurich, the most populous city in Switzerland, the country that won Eurovision 2024, last hold a cantonal election? Answer in the format YYYY-MM-DD.",
+    "answer": "2023-02-12",
+    "intermediate": [
+      "Switzerland",
+      "Zurich"
+    ]
+  }
+]

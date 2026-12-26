@@ -1,0 +1,1117 @@
+{
+  "category": "web_search_base",
+  "counts": {
+    "rows": 5,
+    "valid": 1,
+    "gold_in_passage": 0,
+    "gold_in_candidates": 0,
+    "gold_in_evidence": 0,
+    "retrieval_miss": [
+      "web_search_1",
+      "web_search_4",
+      "web_search_9",
+      "web_search_12",
+      "web_search_23"
+    ],
+    "selection_miss": []
+  },
+  "rows": [
+    {
+      "id": "web_search_1",
+      "gold": [
+        "7",
+        "seven"
+      ],
+      "valid": false,
+      "primary_valid": false,
+      "answer": "11",
+      "selected": "11",
+      "status": "done",
+      "reason": null,
+      "confidence": "medium",
+      "gold_in_passage": false,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 22,
+      "candidate_count": 4,
+      "candidates": [
+        {
+          "kind": "name",
+          "target_hop": null,
+          "values": [
+            "Allegiant Stadium",
+            "Super Bowl LVIII",
+            "Usher",
+            "Las Vegas' Allegiant Stadium",
+            "Apple Music Super Bowl LVIII Halftime Show",
+            "Nevada",
+            "Paradise",
+            "Vegas",
+            "Apple Music Super Bowl",
+            "Super Bowl"
+          ]
+        },
+        {
+          "kind": "person",
+          "target_hop": null,
+          "values": [
+            "Las Vegas",
+            "Super Bowl LVIII",
+            "Apple Music Super Bowl LVIII Halftime Show",
+            "Usher",
+            "Allegiant Stadium",
+            "Nevada",
+            "Paradise",
+            "Feb",
+            "Coming Home",
+            "Getty Images",
+            "Kevin Mazur",
+            "Roc Nation"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": null,
+          "values": [
+            "Super Bowl LVIII",
+            "Paradise",
+            "Las Vegas",
+            "Allegiant Stadium",
+            "Nevada",
+            "Apple Music Super Bowl LVIII Halftime Show",
+            "Usher",
+            "L-R",
+            "Lil Jon",
+            "Ludacris",
+            "Sunday"
+          ]
+        },
+        {
+          "kind": "number",
+          "target_hop": 4,
+          "values": [
+            "11",
+            "2024",
+            "25",
+            "13",
+            "22",
+            "one"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "2024 super bowl halftime show win one anticipated",
+          "expected": "name",
+          "resolved": [
+            "Allegiant Stadium",
+            "Super Bowl LVIII",
+            "Usher",
+            "Las Vegas' Allegiant Stadium",
+            "Apple Music Super Bowl LVIII Halftime Show"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show",
+            "https://www.nbcwashington.com/news/sports/who-is-performing-at-2024-super-bowl-nfl-halftime-show/3529167/",
+            "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/",
+            "https://www.usatoday.com/story/entertainment/music/2024/02/11/usher-super-bowl-halftime-show-review/72530027007/"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Allegiant Stadium Super Bowl LVIII Usher performer",
+          "expected": "person",
+          "resolved": [
+            "Las Vegas"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show",
+            "https://www.billboard.com/music/rb-hip-hop/usher-super-bowl-performance-recap-1235605184/",
+            "https://www.npr.org/2024/02/11/1229431357/usher-super-bowl-halftime",
+            "https://www.nytimes.com/athletic/live-blogs/super-bowl-halftime-show-usher-taylor-swift-tracker-live/PBgeIc1pUwC0/dXnFPY2Ie4uH/"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Allegiant Stadium Super Bowl LVIII Usher birthplace",
+          "expected": "place",
+          "resolved": [
+            "Paradise",
+            "Nevada"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show",
+            "https://sports.ksl.com/nfl/usher-shines-2024-super-bowl-halftime-show/511140",
+            "https://www.sfchronicle.com/entertainment/article/super-bowl-halftime-usher-her-18657243.php"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "2024 how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win Allegiant Stadium Super Bowl LVIII Usher",
+          "expected": "number",
+          "resolved": [],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show",
+            "https://www.cbsnews.com/news/super-bowl-halftime-show-2024-performers/",
+            "https://www.nbcsports.com/nfl/news/every-super-bowl-halftime-show-performer-from-the-last-decade"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "many games nfl team Allegiant Stadium Super Bowl LVIII",
+          "expected": "number",
+          "resolved": [],
+          "sources": [
+            "https://en.as.com/nfl/super-bowl-lviii-what-is-the-49ers-and-the-chiefs-record-at-allegiant-stadium-n/",
+            "https://www.pro-football-reference.com/boxscores/202402110kan.htm"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show",
+          "title": "Super Bowl LVIII halftime show - Wikipedia"
+        },
+        {
+          "index": 2,
+          "url": "https://www.pro-football-reference.com/boxscores/202402110kan.htm",
+          "title": "Super Bowl LVIII - San Francisco 49ers vs. Kansas City Chiefs ..."
+        },
+        {
+          "index": 3,
+          "url": "https://www.nbcwashington.com/news/sports/who-is-performing-at-2024-super-bowl-nfl-halftime-show/3529167/",
+          "title": "https://www.nbcwashington.com/news/sports/who-is-performing-at-2024-super-bowl-nfl-halftime-show/3529167/"
+        },
+        {
+          "index": 4,
+          "url": "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/",
+          "title": "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/"
+        },
+        {
+          "index": 5,
+          "url": "https://www.usatoday.com/story/entertainment/music/2024/02/11/usher-super-bowl-halftime-show-review/72530027007/",
+          "title": "https://www.usatoday.com/story/entertainment/music/2024/02/11/usher-super-bowl-halftime-show-review/72530027007/"
+        },
+        {
+          "index": 6,
+          "url": "https://www.billboard.com/music/rb-hip-hop/usher-super-bowl-performance-recap-1235605184/",
+          "title": "https://www.billboard.com/music/rb-hip-hop/usher-super-bowl-performance-recap-1235605184/"
+        },
+        {
+          "index": 7,
+          "url": "https://www.npr.org/2024/02/11/1229431357/usher-super-bowl-halftime",
+          "title": "https://www.npr.org/2024/02/11/1229431357/usher-super-bowl-halftime"
+        },
+        {
+          "index": 8,
+          "url": "https://www.nytimes.com/athletic/live-blogs/super-bowl-halftime-show-usher-taylor-swift-tracker-live/PBgeIc1pUwC0/dXnFPY2Ie4uH/",
+          "title": "https://www.nytimes.com/athletic/live-blogs/super-bowl-halftime-show-usher-taylor-swift-tracker-live/PBgeIc1pUwC0/dXnFPY2Ie4uH/"
+        },
+        {
+          "index": 9,
+          "url": "https://sports.ksl.com/nfl/usher-shines-2024-super-bowl-halftime-show/511140",
+          "title": "https://sports.ksl.com/nfl/usher-shines-2024-super-bowl-halftime-show/511140"
+        },
+        {
+          "index": 10,
+          "url": "https://www.sfchronicle.com/entertainment/article/super-bowl-halftime-usher-her-18657243.php",
+          "title": "https://www.sfchronicle.com/entertainment/article/super-bowl-halftime-usher-her-18657243.php"
+        },
+        {
+          "index": 11,
+          "url": "https://www.cbsnews.com/news/super-bowl-halftime-show-2024-performers/",
+          "title": "https://www.cbsnews.com/news/super-bowl-halftime-show-2024-performers/"
+        },
+        {
+          "index": 12,
+          "url": "https://www.nbcsports.com/nfl/news/every-super-bowl-halftime-show-performer-from-the-last-decade",
+          "title": "https://www.nbcsports.com/nfl/news/every-super-bowl-halftime-show-performer-from-the-last-decade"
+        },
+        {
+          "index": 13,
+          "url": "https://en.as.com/nfl/super-bowl-lviii-what-is-the-49ers-and-the-chiefs-record-at-allegiant-stadium-n/",
+          "title": "https://en.as.com/nfl/super-bowl-lviii-what-is-the-49ers-and-the-chiefs-record-at-allegiant-stadium-n/"
+        }
+      ],
+      "latency_s": 0.03
+    },
+    {
+      "id": "web_search_4",
+      "gold": [
+        "Candlewood",
+        "Candlewood Lake"
+      ],
+      "valid": false,
+      "primary_valid": false,
+      "answer": "Creation Lake",
+      "selected": "Creation Lake",
+      "status": "done",
+      "reason": null,
+      "confidence": "low",
+      "gold_in_passage": false,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 37,
+      "candidate_count": 4,
+      "candidates": [
+        {
+          "kind": "person",
+          "target_hop": null,
+          "values": [
+            "Goodreads Choice Awards",
+            "Eligibility The",
+            "Rules",
+            "Complete",
+            "Annual Goodreads Choice Awards",
+            "Final Round",
+            "Opening Round",
+            "Goodreads",
+            "Winners",
+            "Nov",
+            "Includes",
+            "Announcing",
+            "Dec"
+          ]
+        },
+        {
+          "kind": "person",
+          "target_hop": null,
+          "values": [
+            "Goodreads Choice Awards",
+            "Debut Novel",
+            "Vote",
+            "Audiobook",
+            "Opening",
+            "Winners",
+            "Goodreads"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": null,
+          "values": [
+            "Vote",
+            "Goodreads Choice Awards",
+            "Winners",
+            "Goodreads"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": 4,
+          "values": [
+            "Creation Lake",
+            "Goodreads Choice Awards",
+            "Vote",
+            "France",
+            "Winners",
+            "English",
+            "United States",
+            "Rachel Kushner",
+            "Arts",
+            "American",
+            "Listopia",
+            "Goodreads",
+            "Booker Prize",
+            "Audiobook",
+            "Opening",
+            "Eligible",
+            "American Academy",
+            "Letters",
+            "Vursell Memorial Award",
+            "Nov"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "novel won 2024 goodreads choice award fiction author authors birthplaces influence storytelling natural landmarks",
+          "expected": "person",
+          "resolved": [
+            "Goodreads Choice Awards",
+            "Eligibility The",
+            "Rules",
+            "Complete",
+            "Annual Goodreads Choice Awards"
+          ],
+          "sources": [
+            "https://shelfevident.com/awards/goodreads-choice-awards-fiction/winners/",
+            "https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm",
+            "https://www.goodreads.com/blog/show/2879-meet-the-winners-of-the-2024-goodreads-choice-awards",
+            "https://www.goodreads.com/choiceawards/best-books-2024"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Goodreads Choice Awards Eligibility The Rules author",
+          "expected": "person",
+          "resolved": [
+            "Debut Novel",
+            "Vote",
+            "Audiobook",
+            "Opening"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Goodreads_Choice_Awards",
+            "https://help.goodreads.com/s/article/000001764",
+            "https://www.goodreads.com/choiceawards/2025/rules",
+            "https://www.goodreads.com/choiceawards/2026/rules"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Goodreads Choice Awards Eligibility The Rules birth state",
+          "expected": "place",
+          "resolved": [
+            "Vote",
+            "Winners"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Goodreads_Choice_Awards",
+            "https://help.goodreads.com/s/article/000001764"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction Goodreads Choice Awards Eligibility The Rules",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://books.google.com/books/about/Creation_Lake.html?id=lNvnEAAAQBAJ",
+            "https://en.wikipedia.org/wiki/Creation_Lake",
+            "https://www.amazon.com/Creation-Lake-Novel-Rachel-Kushner/dp/1982116536",
+            "https://www.simonandschuster.com/books/Creation-Lake/Rachel-Kushner/9781982116538"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "largest lake Goodreads Choice Awards Eligibility The",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://help.goodreads.com/s/article/000001764",
+            "https://www.goodreads.com/list/show/418536.2026_Goodreads_Choice_Awards_Nominees"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://en.wikipedia.org/wiki/Creation_Lake",
+          "title": "Creation Lake - Wikipedia"
+        },
+        {
+          "index": 2,
+          "url": "https://www.goodreads.com/choiceawards/best-books-2024",
+          "title": "Readers' Favorite Books 2024 — Goodreads Choice Awards"
+        },
+        {
+          "index": 3,
+          "url": "https://help.goodreads.com/s/article/000001764",
+          "title": "Goodreads Choice Awards"
+        },
+        {
+          "index": 4,
+          "url": "https://shelfevident.com/awards/goodreads-choice-awards-fiction/winners/",
+          "title": "https://shelfevident.com/awards/goodreads-choice-awards-fiction/winners/"
+        },
+        {
+          "index": 5,
+          "url": "https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm",
+          "title": "https://www.fictiondb.com/awards/2024~goodreads-choice-award~98.htm"
+        },
+        {
+          "index": 6,
+          "url": "https://www.goodreads.com/blog/show/2879-meet-the-winners-of-the-2024-goodreads-choice-awards",
+          "title": "https://www.goodreads.com/blog/show/2879-meet-the-winners-of-the-2024-goodreads-choice-awards"
+        },
+        {
+          "index": 7,
+          "url": "https://en.wikipedia.org/wiki/Goodreads_Choice_Awards",
+          "title": "https://en.wikipedia.org/wiki/Goodreads_Choice_Awards"
+        },
+        {
+          "index": 8,
+          "url": "https://www.goodreads.com/choiceawards/2025/rules",
+          "title": "https://www.goodreads.com/choiceawards/2025/rules"
+        },
+        {
+          "index": 9,
+          "url": "https://www.goodreads.com/choiceawards/2026/rules",
+          "title": "https://www.goodreads.com/choiceawards/2026/rules"
+        },
+        {
+          "index": 10,
+          "url": "https://books.google.com/books/about/Creation_Lake.html?id=lNvnEAAAQBAJ",
+          "title": "https://books.google.com/books/about/Creation_Lake.html?id=lNvnEAAAQBAJ"
+        },
+        {
+          "index": 11,
+          "url": "https://www.amazon.com/Creation-Lake-Novel-Rachel-Kushner/dp/1982116536",
+          "title": "https://www.amazon.com/Creation-Lake-Novel-Rachel-Kushner/dp/1982116536"
+        },
+        {
+          "index": 12,
+          "url": "https://www.simonandschuster.com/books/Creation-Lake/Rachel-Kushner/9781982116538",
+          "title": "https://www.simonandschuster.com/books/Creation-Lake/Rachel-Kushner/9781982116538"
+        },
+        {
+          "index": 13,
+          "url": "https://www.goodreads.com/list/show/418536.2026_Goodreads_Choice_Awards_Nominees",
+          "title": "https://www.goodreads.com/list/show/418536.2026_Goodreads_Choice_Awards_Nominees"
+        }
+      ],
+      "latency_s": 0.03
+    },
+    {
+      "id": "web_search_9",
+      "gold": [
+        "Srikant Madhav Datar",
+        "Srikant M. Datar",
+        "Srikant Datar"
+      ],
+      "valid": true,
+      "primary_valid": false,
+      "answer": "Datar",
+      "selected": "Datar",
+      "status": "done",
+      "reason": null,
+      "confidence": "low",
+      "gold_in_passage": false,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 22,
+      "candidate_count": 3,
+      "candidates": [
+        {
+          "kind": "org",
+          "target_hop": null,
+          "values": [
+            "Courtney Brown Warren",
+            "Kickstarter’s",
+            "CMO",
+            "Brown Warren",
+            "Mahesh Guruswamy",
+            "I've",
+            "Sam",
+            "Kickstarter"
+          ]
+        },
+        {
+          "kind": "org",
+          "target_hop": null,
+          "values": [
+            "Courtney Brown Warren",
+            "Vice President",
+            "CMO",
+            "Brand Marketing",
+            "Kickstarter"
+          ]
+        },
+        {
+          "kind": "person",
+          "target_hop": 3,
+          "values": [
+            "Datar",
+            "Harvard Business School",
+            "Courtney Brown Warren",
+            "Executive Education",
+            "Faculty Chair",
+            "Faculty Development",
+            "Faculty Recruiting",
+            "Harvard Innovation Lab",
+            "Senior Associate Dean",
+            "HBS",
+            "Indian-American",
+            "Brand Marketing",
+            "Research",
+            "University Affairs",
+            "Kickstarter",
+            "Senior Associate Dea",
+            "CMO",
+            "Vice President",
+            "I've",
+            "Kickstarter’s"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "kickstarter's new chief marketing officer appointed 2024 attended school business leadership shapes future corporate",
+          "expected": "org",
+          "resolved": [
+            "Courtney Brown Warren",
+            "Kickstarter’s",
+            "CMO",
+            "Brown Warren",
+            "Mahesh Guruswamy"
+          ],
+          "sources": [
+            "https://brand-innovators.com/courtney-brown-warren-promoted-to-cmo-of-kickstarter/",
+            "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+            "https://updates.kickstarter.com/tag/team-kickstarter/",
+            "https://www.linkedin.com/in/cbwandco"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Courtney Brown Warren Kickstarter’s CMO business school",
+          "expected": "org",
+          "resolved": [
+            "Vice President",
+            "Brand Marketing",
+            "Kickstarter"
+          ],
+          "sources": [
+            "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+            "https://www.courtneybrownwarren.com/",
+            "https://www.linkedin.com/in/cbwandco",
+            "https://www.marketingsociety.com/courtney-brown-warren"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended Courtney Brown Warren Kickstarter’s CMO",
+          "expected": "person",
+          "resolved": [],
+          "sources": [
+            "https://grokipedia.com/page/Srikant_Datar",
+            "https://www.hbs.edu/about/leadership/dean-srikant-datar",
+            "https://www.hbs.edu/faculty/Pages/profile.aspx?facId=6443",
+            "https://www.hbs.edu/faculty/profile/6443"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "eleventh dean Courtney Brown Warren Kickstarter’s",
+          "expected": "person",
+          "resolved": [],
+          "sources": [
+            "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+            "https://www.courtneybrownwarren.com/",
+            "https://www.linkedin.com/in/cbwandco"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://www.hbs.edu/faculty/Pages/profile.aspx?facId=6443",
+          "title": "Srikant M. Datar - Faculty & Research - Harvard Business School"
+        },
+        {
+          "index": 2,
+          "url": "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+          "title": "Courtney Brown Warren Named Kickstarter's New Chief Marketing ..."
+        },
+        {
+          "index": 3,
+          "url": "https://brand-innovators.com/courtney-brown-warren-promoted-to-cmo-of-kickstarter/",
+          "title": "https://brand-innovators.com/courtney-brown-warren-promoted-to-cmo-of-kickstarter/"
+        },
+        {
+          "index": 4,
+          "url": "https://updates.kickstarter.com/tag/team-kickstarter/",
+          "title": "https://updates.kickstarter.com/tag/team-kickstarter/"
+        },
+        {
+          "index": 5,
+          "url": "https://www.linkedin.com/in/cbwandco",
+          "title": "https://www.linkedin.com/in/cbwandco"
+        },
+        {
+          "index": 6,
+          "url": "https://www.courtneybrownwarren.com/",
+          "title": "https://www.courtneybrownwarren.com/"
+        },
+        {
+          "index": 7,
+          "url": "https://www.marketingsociety.com/courtney-brown-warren",
+          "title": "https://www.marketingsociety.com/courtney-brown-warren"
+        },
+        {
+          "index": 8,
+          "url": "https://grokipedia.com/page/Srikant_Datar",
+          "title": "https://grokipedia.com/page/Srikant_Datar"
+        },
+        {
+          "index": 9,
+          "url": "https://www.hbs.edu/about/leadership/dean-srikant-datar",
+          "title": "https://www.hbs.edu/about/leadership/dean-srikant-datar"
+        },
+        {
+          "index": 10,
+          "url": "https://www.hbs.edu/faculty/profile/6443",
+          "title": "https://www.hbs.edu/faculty/profile/6443"
+        }
+      ],
+      "latency_s": 0.04
+    },
+    {
+      "id": "web_search_12",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "valid": false,
+      "primary_valid": false,
+      "answer": "Achieving",
+      "selected": "Achieving",
+      "status": "done",
+      "reason": null,
+      "confidence": "low",
+      "gold_in_passage": false,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 19,
+      "candidate_count": 3,
+      "candidates": [
+        {
+          "kind": "org",
+          "target_hop": null,
+          "values": [
+            "National Student Clearinghouse Research Center"
+          ]
+        },
+        {
+          "kind": "org",
+          "target_hop": null,
+          "values": [
+            "North American",
+            "National Student Clearinghouse",
+            "America’s",
+            "Nearly"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": 3,
+          "values": [
+            "Achieving",
+            "New Where Did The President Of The University Where Time",
+            "United States",
+            "National Student Clearinghouse",
+            "Republican",
+            "North American",
+            "CEO",
+            "Clearinghouse’s",
+            "Gabon",
+            "West Africa",
+            "Dream",
+            "Karen Stout",
+            "Solving",
+            "Clearinghouse",
+            "National Student Clearinghouse Research Center",
+            "America’s",
+            "Little",
+            "Trump",
+            "Principe",
+            "Sao Tome"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "time's 2024 person year completed undergraduate studies earn bachelor's degree university leaders often distinguished academic backgrounds",
+          "expected": "org",
+          "resolved": [
+            "National Student Clearinghouse Research Center"
+          ],
+          "sources": [
+            "https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/",
+            "https://nscresearchcenter.org/undergraduate-degree-earners/",
+            "https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time",
+            "https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "National Student Clearinghouse Research Center university",
+          "expected": "org",
+          "resolved": [
+            "North American",
+            "National Student Clearinghouse",
+            "America’s",
+            "Nearly"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/National_Student_Clearinghouse",
+            "https://nscresearchcenter.org/",
+            "https://nscresearchcenter.org/aboutus/",
+            "https://www.studentclearinghouse.org/"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree National Student Clearinghouse Research Center North American National Student Clearinghouse",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://crr.bc.edu/publication-type/squared-away-blog/page/101/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true",
+            "https://crr.bc.edu/publication-type/squared-away-blog/page/2/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true",
+            "https://time.com/7200212/person-of-the-year-2024-donald-trump/",
+            "https://www.linkedin.com/jobs/where-did-the-president-of-the-university-where-time%27s-2024-person-of-the-year-completed-their-undergraduate-studies-earn-their-bachelor%27s-degree%3F-jobs"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "president National Student Clearinghouse Research Center North American",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://nscresearchcenter.org/",
+            "https://www.studentclearinghouse.org/",
+            "https://www.studentclearinghouse.org/about/leadership/"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://crr.bc.edu/publication-type/squared-away-blog/page/2/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true",
+          "title": "Squared Away Blog – Page 2 – Center for Retirement Research"
+        },
+        {
+          "index": 2,
+          "url": "https://www.linkedin.com/jobs/where-did-the-president-of-the-university-where-time%27s-2024-person-of-the-year-completed-their-undergraduate-studies-earn-their-bachelor%27s-degree%3F-jobs",
+          "title": "Where Did The President Of The University Where Time's 2024 ..."
+        },
+        {
+          "index": 3,
+          "url": "https://nscresearchcenter.org/",
+          "title": "National Student Clearinghouse Research Center | The only ..."
+        },
+        {
+          "index": 4,
+          "url": "https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/",
+          "title": "https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/"
+        },
+        {
+          "index": 5,
+          "url": "https://nscresearchcenter.org/undergraduate-degree-earners/",
+          "title": "https://nscresearchcenter.org/undergraduate-degree-earners/"
+        },
+        {
+          "index": 6,
+          "url": "https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time",
+          "title": "https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time"
+        },
+        {
+          "index": 7,
+          "url": "https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/",
+          "title": "https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/"
+        },
+        {
+          "index": 8,
+          "url": "https://en.wikipedia.org/wiki/National_Student_Clearinghouse",
+          "title": "https://en.wikipedia.org/wiki/National_Student_Clearinghouse"
+        },
+        {
+          "index": 9,
+          "url": "https://nscresearchcenter.org/aboutus/",
+          "title": "https://nscresearchcenter.org/aboutus/"
+        },
+        {
+          "index": 10,
+          "url": "https://www.studentclearinghouse.org/",
+          "title": "https://www.studentclearinghouse.org/"
+        },
+        {
+          "index": 11,
+          "url": "https://crr.bc.edu/publication-type/squared-away-blog/page/101/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true",
+          "title": "https://crr.bc.edu/publication-type/squared-away-blog/page/101/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true"
+        },
+        {
+          "index": 12,
+          "url": "https://time.com/7200212/person-of-the-year-2024-donald-trump/",
+          "title": "https://time.com/7200212/person-of-the-year-2024-donald-trump/"
+        },
+        {
+          "index": 13,
+          "url": "https://www.studentclearinghouse.org/about/leadership/",
+          "title": "https://www.studentclearinghouse.org/about/leadership/"
+        }
+      ],
+      "latency_s": 0.03
+    },
+    {
+      "id": "web_search_23",
+      "gold": [
+        "Czechoslovakia",
+        "Czechoslovak",
+        "ČSSR",
+        "CSSR",
+        "CS"
+      ],
+      "valid": false,
+      "primary_valid": false,
+      "answer": "London",
+      "selected": "London",
+      "status": "done",
+      "reason": null,
+      "confidence": "low",
+      "gold_in_passage": false,
+      "gold_in_evidence": false,
+      "gold_in_candidates": false,
+      "passage_count": 39,
+      "candidate_count": 4,
+      "candidates": [
+        {
+          "kind": "place",
+          "target_hop": null,
+          "values": [
+            "Paris",
+            "Eiffel Tower",
+            "Games",
+            "Olympic",
+            "Organizing Committee President Tony Estanguet",
+            "Paralympic",
+            "Relive",
+            "Official",
+            "Olympic Games",
+            "Access"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": null,
+          "values": [
+            "Eiffel Tower",
+            "Paris",
+            "Luxor",
+            "Rate France",
+            "Arc",
+            "Louvre Museum",
+            "Parisian",
+            "Triomphe",
+            "Yes",
+            "European Union"
+          ]
+        },
+        {
+          "kind": "person",
+          "target_hop": null,
+          "values": [
+            "Dietmar Feichtinger",
+            "Trophee Eiffel",
+            "Paris",
+            "Emmanuel Macron",
+            "Anne Hidalgo",
+            "Paralympic Games",
+            "France",
+            "Tour Eiffel",
+            "Champ",
+            "EYE-f",
+            "French",
+            "Mars",
+            "Saturday",
+            "French Revolution",
+            "Winter Olympics",
+            "Olympic",
+            "International Olympic Committee"
+          ]
+        },
+        {
+          "kind": "place",
+          "target_hop": 4,
+          "values": [
+            "Paris",
+            "London",
+            "France",
+            "Eiffel Tower",
+            "United States",
+            "John Quincy Adams",
+            "Louisa Adams",
+            "Melania",
+            "U.S",
+            "International Olympic Committee",
+            "Dietmar Feichtinger",
+            "Trophee Eiffel",
+            "American",
+            "English",
+            "Slovenian",
+            "Slovenia",
+            "Tickets",
+            "Champ",
+            "EYE-f",
+            "French"
+          ]
+        }
+      ],
+      "hops": [
+        {
+          "index": 1,
+          "query": "won medals 2024 summer olympics born country presidents personal histories often attract public",
+          "expected": "place",
+          "resolved": [
+            "Paris",
+            "Eiffel Tower",
+            "Games",
+            "Olympic",
+            "Organizing Committee President Tony Estanguet"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table",
+            "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners",
+            "https://www.olympics.com/en/olympic-games/paris-2024/medals",
+            "https://www.olympics.com/en/olympic-games/paris-2024?os=%40%40DLzgE&ref=app"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Paris Eiffel Tower Games country",
+          "expected": "place",
+          "resolved": [
+            "Luxor",
+            "Rate France",
+            "Arc"
+          ],
+          "sources": [
+            "https://boardgamegeek.com/boardgame/331654/paris-eiffel",
+            "https://en.wikipedia.org/wiki/Eiffel_Tower",
+            "https://ratecountry.com/country/france",
+            "https://www.baamboozle.com/game/4855846"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Paris Eiffel Tower Games 2025 president",
+          "expected": "person",
+          "resolved": [
+            "Dietmar Feichtinger",
+            "Trophee Eiffel",
+            "Emmanuel Macron",
+            "Anne Hidalgo"
+          ],
+          "sources": [
+            "https://en.wikipedia.org/wiki/2024_Summer_Olympics_opening_ceremony",
+            "https://en.wikipedia.org/wiki/Eiffel_Tower",
+            "https://feichtingerarchitects.com/news/trophee-eiffel-dietmar-feichtinger-appointed-as-president-of-the-jury/",
+            "https://www.insidethegames.biz/articles/eiffel-tower-olympic-here-to-stay"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "In which country was the first wife of the 2025 president of the country that won the most medals at the 2024 Summer Olympics born Paris Eiffel Tower Games",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Kirsty_Coventry",
+            "https://en.wikipedia.org/wiki/Melania_Trump",
+            "https://trumpwhitehouse.archives.gov/people/melania-trump/",
+            "https://www.biography.com/history-culture/melania-trump"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "country first wife Paris Eiffel Tower",
+          "expected": "place",
+          "resolved": [],
+          "sources": [
+            "https://en.wikipedia.org/wiki/Country",
+            "https://www.worldatlas.com/articles/what-is-a-country.html",
+            "https://www.worldometers.info/geography/alphabetical-list-of-countries/"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "index": 1,
+          "url": "https://www.biography.com/history-culture/melania-trump",
+          "title": "Melania Trump: Biography, U.S. First Lady, Model"
+        },
+        {
+          "index": 2,
+          "url": "https://en.wikipedia.org/wiki/Melania_Trump",
+          "title": "Melania Trump - Wikipedia"
+        },
+        {
+          "index": 3,
+          "url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table",
+          "title": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table"
+        },
+        {
+          "index": 4,
+          "url": "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners",
+          "title": "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners"
+        },
+        {
+          "index": 5,
+          "url": "https://www.olympics.com/en/olympic-games/paris-2024/medals",
+          "title": "https://www.olympics.com/en/olympic-games/paris-2024/medals"
+        },
+        {
+          "index": 6,
+          "url": "https://www.olympics.com/en/olympic-games/paris-2024?os=%40%40DLzgE&ref=app",
+          "title": "https://www.olympics.com/en/olympic-games/paris-2024?os=%40%40DLzgE&ref=app"
+        },
+        {
+          "index": 7,
+          "url": "https://boardgamegeek.com/boardgame/331654/paris-eiffel",
+          "title": "https://boardgamegeek.com/boardgame/331654/paris-eiffel"
+        },
+        {
+          "index": 8,
+          "url": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+          "title": "https://en.wikipedia.org/wiki/Eiffel_Tower"
+        },
+        {
+          "index": 9,
+          "url": "https://ratecountry.com/country/france",
+          "title": "https://ratecountry.com/country/france"
+        },
+        {
+          "index": 10,
+          "url": "https://www.baamboozle.com/game/4855846",
+          "title": "https://www.baamboozle.com/game/4855846"
+        },
+        {
+          "index": 11,
+          "url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_opening_ceremony",
+          "title": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_opening_ceremony"
+        },
+        {
+          "index": 12,
+          "url": "https://feichtingerarchitects.com/news/trophee-eiffel-dietmar-feichtinger-appointed-as-president-of-the-jury/",
+          "title": "https://feichtingerarchitects.com/news/trophee-eiffel-dietmar-feichtinger-appointed-as-president-of-the-jury/"
+        },
+        {
+          "index": 13,
+          "url": "https://www.insidethegames.biz/articles/eiffel-tower-olympic-here-to-stay",
+          "title": "https://www.insidethegames.biz/articles/eiffel-tower-olympic-here-to-stay"
+        },
+        {
+          "index": 14,
+          "url": "https://en.wikipedia.org/wiki/Kirsty_Coventry",
+          "title": "https://en.wikipedia.org/wiki/Kirsty_Coventry"
+        },
+        {
+          "index": 15,
+          "url": "https://trumpwhitehouse.archives.gov/people/melania-trump/",
+          "title": "https://trumpwhitehouse.archives.gov/people/melania-trump/"
+        },
+        {
+          "index": 16,
+          "url": "https://en.wikipedia.org/wiki/Country",
+          "title": "https://en.wikipedia.org/wiki/Country"
+        },
+        {
+          "index": 17,
+          "url": "https://www.worldatlas.com/articles/what-is-a-country.html",
+          "title": "https://www.worldatlas.com/articles/what-is-a-country.html"
+        },
+        {
+          "index": 18,
+          "url": "https://www.worldometers.info/geography/alphabetical-list-of-countries/",
+          "title": "https://www.worldometers.info/geography/alphabetical-list-of-countries/"
+        }
+      ],
+      "latency_s": 0.03
+    }
+  ]
+}

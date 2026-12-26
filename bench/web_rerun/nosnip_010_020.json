@@ -1,0 +1,544 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 10,
+  "end": 20,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.0,
+    "correct_count": 0,
+    "primary_correct_count": 0,
+    "total_count": 10,
+    "instances_with_calls": 10,
+    "latency_s": 123.4,
+    "error_types": {
+      "agentic:answer_not_found": 10
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_10",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Historical buildings offer a glimpse into a city's past, preserving its architectural and cultural legacy. In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?",
+      "answer": "Answer: 2026\nEvidence: \"What to know about G7 host town Evian-Les-Bains Updated / Tuesday, 16 Jun 2026 17:47 Evian-les-Bains is perhaps best known for the eponymous mineral water brand French President Emmanuel Macron has picked the lakeside town of Evian-les-Bains, nestled at the foot of the Alps on Lake Geneva to host this year's meeting of leaders of the Group of Seven wealthy nations.\" [S1]\nOther candidates: 28 [https://en.wikipedia.org/wiki/51st_G7_summit], 1785 [https://en.wikipedia.org/wiki/List_of_oldest_buildings_in_Canada]\nHop trail:\n  1. hosted g7 summit built country historical buildings offer glimpse city's past -> Lake Geneva, Kananaskis, Mark Carney, Prabowo, Canadian\n  2. Lake Geneva Kananaskis Mark Carney still use city largest population 2024 country building -> XNXX Free Porn Videos Homepage, Brazzers En Espanol Videos Porno, Pornhub.com AVISO A LOS USUARIOS Eliminaci, Return, XNXX.COM\n  3. In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built Lake Geneva Kananaskis Mark Carney -> -\n  3. year b.c oldest building Lake Geneva Kananaskis -> -\nSources:\n[S1] What to know about G7 host town Evian-Les-Bains - RTÉ - https://www.rte.ie/news/europe/2026/0616/1578791-g7-host-city/\n[S2] 51st G7 summit - Wikipedia - https://en.wikipedia.org/wiki/51st_G7_summit\n[S3] List of oldest buildings in Canada - Wikipedia - https://en.wikipedia.org/wiki/List_of_oldest_buildings_in_Canada\n[S4] https://es.pornhub.com/video/search?search=brazzers+en+espanol - https://es.pornhub.com/video/search?search=brazzers+en+espanol\n[S5] https://www.xnxx.com/search/brazzers%20espanol - https://www.xnxx.com/search/brazzers%20espanol\n[S6] https://en.wikipedia.org/wiki/List_of_oldest_buildings_in_the_Americas - https://en.wikipedia.org/wiki/List_of_oldest_buildings_in_the_Americas\n[S7] https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings - https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings\n[S8] https://calgaryguardian.com/kananaskis-county-history/ - https://calgaryguardian.com/kananaskis-county-history/",
+      "primary_answer": "2026",
+      "sources": [
+        {
+          "index": 1,
+          "title": "What to know about G7 host town Evian-Les-Bains - RTÉ",
+          "url": "https://www.rte.ie/news/europe/2026/0616/1578791-g7-host-city/"
+        },
+        {
+          "index": 2,
+          "title": "51st G7 summit - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/51st_G7_summit"
+        },
+        {
+          "index": 3,
+          "title": "List of oldest buildings in Canada - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_oldest_buildings_in_Canada"
+        },
+        {
+          "index": 4,
+          "title": "https://es.pornhub.com/video/search?search=brazzers+en+espanol",
+          "url": "https://es.pornhub.com/video/search?search=brazzers+en+espanol"
+        },
+        {
+          "index": 5,
+          "title": "https://www.xnxx.com/search/brazzers%20espanol",
+          "url": "https://www.xnxx.com/search/brazzers%20espanol"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/List_of_oldest_buildings_in_the_Americas",
+          "url": "https://en.wikipedia.org/wiki/List_of_oldest_buildings_in_the_Americas"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings",
+          "url": "https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings"
+        },
+        {
+          "index": 8,
+          "title": "https://calgaryguardian.com/kananaskis-county-history/",
+          "url": "https://calgaryguardian.com/kananaskis-county-history/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 16.42
+    },
+    {
+      "id": "web_search_11",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Airports play a crucial role in global connectivity, often reflecting a city's significance through their infrastructure. How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have? Format your answer as a single number.",
+      "answer": "Answer: 192\nEvidence: \"2 Hartsfield-Jackson Atlanta International Airport (ATL) 192 gates: The subterranean transit spine and seven parallel concourses built for relentless mega-hub connecting traffic Hartsfield-Jackson Atlanta International Airport (ATL) operates 192 active passenger boarding gates aligned along an efficient subterranean transit spine, as reported by The Daily Express.\" [S1]\nOther candidates: 161 [https://simpleflying.com/largest-airports-world-number-of-gates/], 00 [https://simpleflying.com/largest-airports-world-number-of-gates/]\nHop trail:\n  1. actor searched google 2024 airports play crucial role global connectivity -> American, Adam Brody, Cat Williams, Ella Purnell, Kieran Culkin\n  2. American Adam Brody Cat Williams birthplace -> Vent, Enclosures, Guide, Improper, Instruction\n  3. How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have American Adam Brody Cat Williams -> -\n  3. many gates main airport American Adam Brody -> -\nSources:\n[S1] 5 Largest Airports In The World By Number Of Gates - https://simpleflying.com/largest-airports-world-number-of-gates/\n[S2] https://newsable.asianetnews.com/gallery/entertainment/hina-khan-to-pawan-kalyan-top-10-most-searched-actors-of-2024-worldwide-nti-sob6pi - https://newsable.asianetnews.com/gallery/entertainment/hina-khan-to-pawan-kalyan-top-10-most-searched-actors-of-2024-worldwide-nti-sob6pi\n[S3] https://www.wionews.com/entertainment/bollywood/news-why-indias-pawan-kalyan-hina-khan-and-nimrat-kaur-are-googles-top-10-most-searched-actors-2024-783161 - https://www.wionews.com/entertainment/bollywood/news-why-indias-pawan-kalyan-hina-khan-and-nimrat-kaur-are-googles-top-10-most-searched-actors-2024-783161\n[S4] https://www.nvent.com/en-us/hoffman/products/stainless-steel-305mm-and-225mm-pushbutton-type-4x-0 - https://www.nvent.com/en-us/hoffman/products/stainless-steel-305mm-and-225mm-pushbutton-type-4x-0\n[S5] https://en.wikipedia.org/wiki/Adam_Brody - https://en.wikipedia.org/wiki/Adam_Brody",
+      "primary_answer": "192",
+      "sources": [
+        {
+          "index": 1,
+          "title": "5 Largest Airports In The World By Number Of Gates",
+          "url": "https://simpleflying.com/largest-airports-world-number-of-gates/"
+        },
+        {
+          "index": 2,
+          "title": "https://newsable.asianetnews.com/gallery/entertainment/hina-khan-to-pawan-kalyan-top-10-most-searched-actors-of-2024-worldwide-nti-sob6pi",
+          "url": "https://newsable.asianetnews.com/gallery/entertainment/hina-khan-to-pawan-kalyan-top-10-most-searched-actors-of-2024-worldwide-nti-sob6pi"
+        },
+        {
+          "index": 3,
+          "title": "https://www.wionews.com/entertainment/bollywood/news-why-indias-pawan-kalyan-hina-khan-and-nimrat-kaur-are-googles-top-10-most-searched-actors-2024-783161",
+          "url": "https://www.wionews.com/entertainment/bollywood/news-why-indias-pawan-kalyan-hina-khan-and-nimrat-kaur-are-googles-top-10-most-searched-actors-2024-783161"
+        },
+        {
+          "index": 4,
+          "title": "https://www.nvent.com/en-us/hoffman/products/stainless-steel-305mm-and-225mm-pushbutton-type-4x-0",
+          "url": "https://www.nvent.com/en-us/hoffman/products/stainless-steel-305mm-and-225mm-pushbutton-type-4x-0"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Adam_Brody",
+          "url": "https://en.wikipedia.org/wiki/Adam_Brody"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.79
+    },
+    {
+      "id": "web_search_12",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "University leaders often have distinguished academic backgrounds that shape their leadership approach. Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?",
+      "answer": "Answer: Dr\nEvidence: \"Members of the agricultural club, 4-H, participate in a wildlife conservation course, led by state leader Dr. E.B. Evans.\" [S1]\nOther candidates: State Boards [https://www.studentclearinghouse.org/about/leadership/], Education Ms [https://www.studentclearinghouse.org/about/leadership/]\nHop trail:\n  1. time's 2024 person year completed undergraduate studies earn bachelor's degree university leaders often distinguished academic backgrounds -> National Student Clearinghouse Research Center, Getty Images Plus Of, Black, NSCRC’s Time, Asian\n  2. National Student Clearinghouse Research Center Getty Images Plus Of Black university -> Historically Black Colleges, Claflin University, M University, Jackson State University, North Carolina Central University\n  3. Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree National Student Clearinghouse Research Center Getty Images Plus Of Black -> -\n  3. president National Student Clearinghouse Research Center Getty Images Plus Of -> -\nSources:\n[S1] These newly digitized images preserve the history of Black ... - https://mashable.com/article/hbcu-photo-archive-getty\n[S2] Leadership - National Student Clearinghouse - https://www.studentclearinghouse.org/about/leadership/\n[S3] https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/ - https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/\n[S4] https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time - https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time\n[S5] https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/ - https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/\n[S6] https://www.studentclearinghouse.org/ - https://www.studentclearinghouse.org/\n[S7] https://crr.bc.edu/publication-type/squared-away-blog/page/3/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true - https://crr.bc.edu/publication-type/squared-away-blog/page/3/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true\n[S8] https://time.com/7200212/person-of-the-year-2024-donald-trump/ - https://time.com/7200212/person-of-the-year-2024-donald-trump/",
+      "primary_answer": "Dr",
+      "sources": [
+        {
+          "index": 1,
+          "title": "These newly digitized images preserve the history of Black ...",
+          "url": "https://mashable.com/article/hbcu-photo-archive-getty"
+        },
+        {
+          "index": 2,
+          "title": "Leadership - National Student Clearinghouse",
+          "url": "https://www.studentclearinghouse.org/about/leadership/"
+        },
+        {
+          "index": 3,
+          "title": "https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/",
+          "url": "https://feed.georgetown.edu/access-affordability/report-most-students-earn-a-bachelors-degree-in-four-years/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time",
+          "url": "https://www.insidehighered.com/news/quick-takes/2026/10/01/most-not-all-college-graduates-finish-degrees-time"
+        },
+        {
+          "index": 5,
+          "title": "https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/",
+          "url": "https://www.studentclearinghouse.org/nscblog/undergraduate-degree-attainment-grows/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.studentclearinghouse.org/",
+          "url": "https://www.studentclearinghouse.org/"
+        },
+        {
+          "index": 7,
+          "title": "https://crr.bc.edu/publication-type/squared-away-blog/page/3/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true",
+          "url": "https://crr.bc.edu/publication-type/squared-away-blog/page/3/?as=Where%20did%20the%20president%20of%20the%20university%20where%20TIME%5C%27s%202024%20Person%20of%20the%20Year%20completed%20their%20undergraduate%20studies%20earn%20their%20bachelor%5C%27s%20degree%3F&filters_visible=true&advanced_search=true"
+        },
+        {
+          "index": 8,
+          "title": "https://time.com/7200212/person-of-the-year-2024-donald-trump/",
+          "url": "https://time.com/7200212/person-of-the-year-2024-donald-trump/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 23.28
+    },
+    {
+      "id": "web_search_13",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "A company's founding year can play a crucial role in its journey to achieving significant financial milestones, including IPOs. What was the founding year of the company that had the largest IPO in 2024?",
+      "answer": "Answer: 30\nEvidence: \"There were 178 traditional IPOs that raised a combined total of nearly $30 billion, averaging $170 million per offering.\" [S1]\nOther candidates: 10 [https://www.ideagen.com/thought-leadership/blog/2024-initial-public-offerings-annual-summary], 2025 [https://site.warrington.ufl.edu/ritter/ipo-data/]\nHop trail:\n  1. largest ipo 2024 company company's founding year play crucial role -> EQV Ventures Acquisition Corp, Inc, Lineage, SPAC IPO, Business Insider Cold\n  2. EQV Ventures Acquisition Corp Inc Lineage company -> EQV Ventures SPAC, Class A, Exchange Act, Rule, EQV Ventures Sponsor LLC\n  3. What was the founding year of the company that had the largest IPO in 2024 EQV Ventures Acquisition Corp Inc Lineage -> -\n  3. founding year EQV Ventures Acquisition Corp Inc -> -\nSources:\n[S1] 2024 Initial public offerings annual summary - ideagen.com - https://www.ideagen.com/thought-leadership/blog/2024-initial-public-offerings-annual-summary\n[S2] IPO Data - Jay R. Ritter - https://site.warrington.ufl.edu/ritter/ipo-data/\n[S3] https://www.businessinsider.com/cold-storage-giant-lineage-raises-billions-ipo-2024-7 - https://www.businessinsider.com/cold-storage-giant-lineage-raises-billions-ipo-2024-7\n[S4] https://www.eqvventures.com/home/default.aspx - https://www.eqvventures.com/home/default.aspx\n[S5] https://www.sec.gov/Archives/edgar/data/2021042/000121390024050779/ea0207001-01.htm - https://www.sec.gov/Archives/edgar/data/2021042/000121390024050779/ea0207001-01.htm\n[S6] https://www.assetroom.net/s/eqv-ventures-acquisition/dVf3z8/eqv-ventures-acquisition-corp-completes-350m-ipo-reports-net-loss-in-first-quarter - https://www.assetroom.net/s/eqv-ventures-acquisition/dVf3z8/eqv-ventures-acquisition-corp-completes-350m-ipo-reports-net-loss-in-first-quarter\n[S7] https://www.sec.gov/Archives/edgar/data/2021042/000121390025075730/ea0251224-10q_eqvvent.htm - https://www.sec.gov/Archives/edgar/data/2021042/000121390025075730/ea0251224-10q_eqvvent.htm\n[S8] https://www.eqvventuresii.com/home/default.aspx - https://www.eqvventuresii.com/home/default.aspx",
+      "primary_answer": "30",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Initial public offerings annual summary - ideagen.com",
+          "url": "https://www.ideagen.com/thought-leadership/blog/2024-initial-public-offerings-annual-summary"
+        },
+        {
+          "index": 2,
+          "title": "IPO Data - Jay R. Ritter",
+          "url": "https://site.warrington.ufl.edu/ritter/ipo-data/"
+        },
+        {
+          "index": 3,
+          "title": "https://www.businessinsider.com/cold-storage-giant-lineage-raises-billions-ipo-2024-7",
+          "url": "https://www.businessinsider.com/cold-storage-giant-lineage-raises-billions-ipo-2024-7"
+        },
+        {
+          "index": 4,
+          "title": "https://www.eqvventures.com/home/default.aspx",
+          "url": "https://www.eqvventures.com/home/default.aspx"
+        },
+        {
+          "index": 5,
+          "title": "https://www.sec.gov/Archives/edgar/data/2021042/000121390024050779/ea0207001-01.htm",
+          "url": "https://www.sec.gov/Archives/edgar/data/2021042/000121390024050779/ea0207001-01.htm"
+        },
+        {
+          "index": 6,
+          "title": "https://www.assetroom.net/s/eqv-ventures-acquisition/dVf3z8/eqv-ventures-acquisition-corp-completes-350m-ipo-reports-net-loss-in-first-quarter",
+          "url": "https://www.assetroom.net/s/eqv-ventures-acquisition/dVf3z8/eqv-ventures-acquisition-corp-completes-350m-ipo-reports-net-loss-in-first-quarter"
+        },
+        {
+          "index": 7,
+          "title": "https://www.sec.gov/Archives/edgar/data/2021042/000121390025075730/ea0251224-10q_eqvvent.htm",
+          "url": "https://www.sec.gov/Archives/edgar/data/2021042/000121390025075730/ea0251224-10q_eqvvent.htm"
+        },
+        {
+          "index": 8,
+          "title": "https://www.eqvventuresii.com/home/default.aspx",
+          "url": "https://www.eqvventuresii.com/home/default.aspx"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.64
+    },
+    {
+      "id": "web_search_14",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Football stadiums often serve as historic venues for legendary matches and unforgettable moments. In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated?",
+      "answer": "Answer: 2007\nEvidence: \"Kroos won the Golden Player award at the 2006 UEFA European Under-17 Championship and the Golden Ball at the 2007 FIFA U-17 World Cup .\" [S1]\nOther candidates: 2017 [https://en.wikipedia.org/wiki/2024_UEFA_Champions_League_final], 2000 [https://sports.yahoo.com/kroos-trumps-reus-game-goodbyes-223733087.html?fr=sycsrp_catchall]\nHop trail:\n  1. won 2024 uefa champions league inaugurated team football stadiums often serve historic venues -> Real Madrid, Wembley Stadium, Toni Kroos, German, Association\n  2. Real Madrid Wembley Stadium Toni Kroos team -> FIFA Club World Cup, Germany, All-Star Team, Dream Team\n  3. In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated Real Madrid Wembley Stadium Toni Kroos -> -\n  3. year home stadium Real Madrid Wembley Stadium -> -\nSources:\n[S1] Toni Kroos - Wikipedia - https://en.wikipedia.org/wiki/Toni_Kroos\n[S2] 2024 UEFA Champions League final - Wikipedia - https://en.wikipedia.org/wiki/2024_UEFA_Champions_League_final\n[S3] Kroos trumps Reus in game of goodbyes with sixth Champions ... - https://sports.yahoo.com/kroos-trumps-reus-game-goodbyes-223733087.html?fr=sycsrp_catchall\n[S4] https://en.wikipedia.org/wiki/2023%E2%80%9324_UEFA_Champions_League - https://en.wikipedia.org/wiki/2023%E2%80%9324_UEFA_Champions_League\n[S5] https://google.play/games/en-us/ - https://google.play/games/en-us/\n[S6] https://en.wikipedia.org/wiki/Bernab%C3%A9u_(stadium) - https://en.wikipedia.org/wiki/Bernab%C3%A9u_(stadium)\n[S7] https://en.wikipedia.org/wiki/Wembley_Stadium - https://en.wikipedia.org/wiki/Wembley_Stadium",
+      "primary_answer": "2007",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Toni Kroos - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Toni_Kroos"
+        },
+        {
+          "index": 2,
+          "title": "2024 UEFA Champions League final - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_UEFA_Champions_League_final"
+        },
+        {
+          "index": 3,
+          "title": "Kroos trumps Reus in game of goodbyes with sixth Champions ...",
+          "url": "https://sports.yahoo.com/kroos-trumps-reus-game-goodbyes-223733087.html?fr=sycsrp_catchall"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/2023%E2%80%9324_UEFA_Champions_League",
+          "url": "https://en.wikipedia.org/wiki/2023%E2%80%9324_UEFA_Champions_League"
+        },
+        {
+          "index": 5,
+          "title": "https://google.play/games/en-us/",
+          "url": "https://google.play/games/en-us/"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Bernab%C3%A9u_(stadium)",
+          "url": "https://en.wikipedia.org/wiki/Bernab%C3%A9u_(stadium)"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Wembley_Stadium",
+          "url": "https://en.wikipedia.org/wiki/Wembley_Stadium"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.72
+    },
+    {
+      "id": "web_search_15",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Many of the world's largest waterfalls are surrounded by vast jungles that contribute to their ecological richness. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+      "answer": "Answer: Canaima National Park\nEvidence: \"Canaima National Park ( Spanish : Parque Nacional Canaima ) is a 30,000 km 2 (12,000 sq mi) park in south-eastern Venezuela that roughly occupies the same area as the Gran Sabana region.\" [S1]\nOther candidates: Canaima River [https://en.wikipedia.org/wiki/Canaima_National_Park], Angel Falls [https://en.wikipedia.org/wiki/Canaima_National_Park]\nHop trail:\n  1. largest waterfall country highest gdp growth 2024 park many world's waterfalls surrounded vast -> International Monetary Fund, GDP, IMF, World Economic Outlook Database, List\n  2. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024 International Monetary Fund GDP IMF -> -\n  2. jungle surrounds national park International Monetary Fund GDP -> -\nSources:\n[S1] Canaima National Park - Wikipedia - https://en.wikipedia.org/wiki/Canaima_National_Park\n[S2] https://en.wikipedia.org/wiki/List_of_countries_by_GDP_%28nominal%29 - https://en.wikipedia.org/wiki/List_of_countries_by_GDP_%28nominal%29\n[S3] https://en.wikipedia.org/wiki/List_of_countries_by_real_GDP_growth_rate - https://en.wikipedia.org/wiki/List_of_countries_by_real_GDP_growth_rate\n[S4] https://www.statista.com/statistics/1866980/ranking-of-the-20-countries-with-the-highest-gdp-growth/ - https://www.statista.com/statistics/1866980/ranking-of-the-20-countries-with-the-highest-gdp-growth/\n[S5] https://data.imf.org/en/Data-Explorer - https://data.imf.org/en/Data-Explorer\n[S6] https://www.imf.org/en/home - https://www.imf.org/en/home\n[S7] https://www.imf.org/external/datamapper/NGDPD@WEO/WEOWORLD - https://www.imf.org/external/datamapper/NGDPD@WEO/WEOWORLD",
+      "primary_answer": "Canaima National Park",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Canaima National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Canaima_National_Park"
+        },
+        {
+          "index": 2,
+          "title": "https://en.wikipedia.org/wiki/List_of_countries_by_GDP_%28nominal%29",
+          "url": "https://en.wikipedia.org/wiki/List_of_countries_by_GDP_%28nominal%29"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/List_of_countries_by_real_GDP_growth_rate",
+          "url": "https://en.wikipedia.org/wiki/List_of_countries_by_real_GDP_growth_rate"
+        },
+        {
+          "index": 4,
+          "title": "https://www.statista.com/statistics/1866980/ranking-of-the-20-countries-with-the-highest-gdp-growth/",
+          "url": "https://www.statista.com/statistics/1866980/ranking-of-the-20-countries-with-the-highest-gdp-growth/"
+        },
+        {
+          "index": 5,
+          "title": "https://data.imf.org/en/Data-Explorer",
+          "url": "https://data.imf.org/en/Data-Explorer"
+        },
+        {
+          "index": 6,
+          "title": "https://www.imf.org/en/home",
+          "url": "https://www.imf.org/en/home"
+        },
+        {
+          "index": 7,
+          "title": "https://www.imf.org/external/datamapper/NGDPD@WEO/WEOWORLD",
+          "url": "https://www.imf.org/external/datamapper/NGDPD@WEO/WEOWORLD"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 4.7
+    },
+    {
+      "id": "web_search_16",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Video games that top sales charts often have massive cultural and economic impacts. What is the official release date of the game that sold the most copies in the U.S. in 2024? I want it in the format of YYYY-MM-DD",
+      "answer": "Answer: 27\nEvidence: \"EA SPORTS™ College Football EA SPORTS™ College Football 27 It's here!\" [S1]\nOther candidates: 25 [https://techraptor.net/gaming/news/circana-us-sales-data-2024-top-selling-games]\nHop trail:\n  1. sold copies u.s 2024 game video games top sales charts often -> Black Ops, EA Sports College Football, Black Myth, Helldivers, Elden Ring\n  2. Black Ops EA Sports College Football Black Myth game -> EA Sports, Retrieved February, Avoid One Costly Sports Game Mistake, Awards Sports Game, CBS Sports\n  3. What is the official release date of the game that sold the most copies in the U.S. in 2024 Black Ops EA Sports College Football Black Myth -> -\n  3. official release date Black Ops EA Sports College Football -> -\nSources:\n[S1] EA SPORTS™ College Football - https://www.ea.com/games/ea-sports-college-football\n[S2] New Circana US Sales Data Reveals 2024's Top-Selling Games - https://techraptor.net/gaming/news/circana-us-sales-data-2024-top-selling-games\n[S3] https://gamerant.com/best-selling-video-games-2024/ - https://gamerant.com/best-selling-video-games-2024/\n[S4] https://en.wikipedia.org/wiki/EA_Sports_College_Football - https://en.wikipedia.org/wiki/EA_Sports_College_Football\n[S5] https://en.wikipedia.org/wiki/EA_Sports_College_Football_25 - https://en.wikipedia.org/wiki/EA_Sports_College_Football_25\n[S6] https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops - https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops\n[S7] https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6 - https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6\n[S8] https://en.wikipedia.org/wiki/EA_Sports_College_Football_27 - https://en.wikipedia.org/wiki/EA_Sports_College_Football_27",
+      "primary_answer": "27",
+      "sources": [
+        {
+          "index": 1,
+          "title": "EA SPORTS™ College Football",
+          "url": "https://www.ea.com/games/ea-sports-college-football"
+        },
+        {
+          "index": 2,
+          "title": "New Circana US Sales Data Reveals 2024's Top-Selling Games",
+          "url": "https://techraptor.net/gaming/news/circana-us-sales-data-2024-top-selling-games"
+        },
+        {
+          "index": 3,
+          "title": "https://gamerant.com/best-selling-video-games-2024/",
+          "url": "https://gamerant.com/best-selling-video-games-2024/"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/EA_Sports_College_Football",
+          "url": "https://en.wikipedia.org/wiki/EA_Sports_College_Football"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/EA_Sports_College_Football_25",
+          "url": "https://en.wikipedia.org/wiki/EA_Sports_College_Football_25"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops",
+          "url": "https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6",
+          "url": "https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/EA_Sports_College_Football_27",
+          "url": "https://en.wikipedia.org/wiki/EA_Sports_College_Football_27"
+        },
+        {
+          "index": 9,
+          "title": "https://www.ea.com/news/college-football-27-launch",
+          "url": "https://www.ea.com/news/college-football-27-launch"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 13.09
+    },
+    {
+      "id": "web_search_17",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Actors and directors often transition between different roles in the entertainment industry, leaving a lasting impact on various productions. What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 (according to Forbes) played?",
+      "answer": "Answer: United States\nEvidence: \"Junior Tv Features Editor Weekend Editor Jobs in United States (1,000+ Open Roles) | LinkedIn Where are the filters?\" [S1]\nOther candidates: British [https://screenrant.com/the-crown-netflix-queen-recast-survive/], Junior Tv Features Editor Weekend Editor Jobs [https://www.linkedin.com/jobs/junior-tv-features-editor-weekend-editor-jobs]\nHop trail:\n  1. director netflix's most-watched fictional period drama 2024 played actors directors often transition between different -> Junior TV Features Editor, Weekend Editor, ScreenRant, PM EDT El, Netflix's Hit Period Drama Is So Massive\n  2. Junior TV Features Editor Weekend Editor ScreenRant abc drama 2014 2020 -> Season Period Drama Is So Good, PM EST El, Spinoff Shows Published Nov\n  3. Junior TV Features Editor Weekend Editor ScreenRant character -> Life-Affirming Regency Dramedy, Near-Perfect Sci-Fi Series Is So Good, Junior Tv Features Editor Weekend Editor Jobs, Star Wars, Junior Tv Features Editor Weekend Editor\n  4. What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 played Junior TV Features Editor Weekend Editor ScreenRant according to Forbes -> -\n  4. first name Junior TV Features Editor Weekend Editor -> -\nSources:\n[S1] Junior Tv Features Editor Weekend Editor Jobs in United ... - https://www.linkedin.com/jobs/junior-tv-features-editor-weekend-editor-jobs\n[S2] Netflix's Smash Hit Period Drama Is So Good, It Survived ... - https://screenrant.com/the-crown-netflix-queen-recast-survive/\n[S3] https://en.wikipedia.org/wiki/The_Empress_(TV_series) - https://en.wikipedia.org/wiki/The_Empress_(TV_series)\n[S4] https://screenrant.com/bridgerton-netflix-renewed-seasons-5-6/ - https://screenrant.com/bridgerton-netflix-renewed-seasons-5-6/\n[S5] https://screenrant.com/author/eleane-kuiper/ - https://screenrant.com/author/eleane-kuiper/\n[S6] https://screenrant.com/bridgerton-six-seasons-two-spinoffs-netflix/ - https://screenrant.com/bridgerton-six-seasons-two-spinoffs-netflix/\n[S7] https://screenrant.com/death-valley-bbc-murder-mystery-funniest-tv-detective-duo/ - https://screenrant.com/death-valley-bbc-murder-mystery-funniest-tv-detective-duo/\n[S8] https://en.wikipedia.org/wiki/Forever_(2014_TV_series) - https://en.wikipedia.org/wiki/Forever_(2014_TV_series)",
+      "primary_answer": "United States",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Junior Tv Features Editor Weekend Editor Jobs in United ...",
+          "url": "https://www.linkedin.com/jobs/junior-tv-features-editor-weekend-editor-jobs"
+        },
+        {
+          "index": 2,
+          "title": "Netflix's Smash Hit Period Drama Is So Good, It Survived ...",
+          "url": "https://screenrant.com/the-crown-netflix-queen-recast-survive/"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/The_Empress_(TV_series)",
+          "url": "https://en.wikipedia.org/wiki/The_Empress_(TV_series)"
+        },
+        {
+          "index": 4,
+          "title": "https://screenrant.com/bridgerton-netflix-renewed-seasons-5-6/",
+          "url": "https://screenrant.com/bridgerton-netflix-renewed-seasons-5-6/"
+        },
+        {
+          "index": 5,
+          "title": "https://screenrant.com/author/eleane-kuiper/",
+          "url": "https://screenrant.com/author/eleane-kuiper/"
+        },
+        {
+          "index": 6,
+          "title": "https://screenrant.com/bridgerton-six-seasons-two-spinoffs-netflix/",
+          "url": "https://screenrant.com/bridgerton-six-seasons-two-spinoffs-netflix/"
+        },
+        {
+          "index": 7,
+          "title": "https://screenrant.com/death-valley-bbc-murder-mystery-funniest-tv-detective-duo/",
+          "url": "https://screenrant.com/death-valley-bbc-murder-mystery-funniest-tv-detective-duo/"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Forever_(2014_TV_series)",
+          "url": "https://en.wikipedia.org/wiki/Forever_(2014_TV_series)"
+        },
+        {
+          "index": 9,
+          "title": "https://www.soapcentral.com/shows/how-get-away-murder-cast-character-guide-who-plays-abc-drama-flick",
+          "url": "https://www.soapcentral.com/shows/how-get-away-murder-cast-character-guide-who-plays-abc-drama-flick"
+        },
+        {
+          "index": 10,
+          "title": "https://en.wikipedia.org/wiki/Janine_Gibson_(Journalist)",
+          "url": "https://en.wikipedia.org/wiki/Janine_Gibson_(Journalist)"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.15
+    },
+    {
+      "id": "web_search_18",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Major research universities serve as innovation hubs in cities that host leading global corporations. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+      "answer": "Answer: Wikipedia\nEvidence: \"This year, Wikipedia has had fewer visitors and fewer new supporters, so your visit today means a lot.\" [S1]\nOther candidates: United States [https://www.wikipedia.org/], Wikipe-tan [https://en.wikipedia.org/wiki/Wikipedia_mascots]\nHop trail:\n  1. achieved highest revenue growth 2024 company major research universities serve innovation hubs -> Wikipedia From Wikipedia, Business, List, Strategy, Inc\n  2. Wikipedia From Wikipedia Business List 500 company -> Wikimedia Foundation, Wikipedia, Many, Wikipedias\n  3. Wikipedia From Wikipedia Business List headquarters city -> Wikipedia, Sochi International Airport, Black Sea, Defence, Many\n  4. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024 Wikipedia From Wikipedia Business List -> -\n  4. mascot Wikipedia From Wikipedia Business -> -\nSources:\n[S1] Wikipedia - https://www.wikipedia.org/\n[S2] Wikipedia mascots - Wikipedia - https://en.wikipedia.org/wiki/Wikipedia_mascots\n[S3] https://en.wikipedia.org/wiki/List_of_companies_by_research_and_development_spending - https://en.wikipedia.org/wiki/List_of_companies_by_research_and_development_spending\n[S4] https://en.wikipedia.org/wiki/Main_Page - https://en.wikipedia.org/wiki/Main_Page\n[S5] https://en.wikipedia.org/wiki/Wikipedia - https://en.wikipedia.org/wiki/Wikipedia\n[S6] https://en.wikipedia.org/wiki/IBM - https://en.wikipedia.org/wiki/IBM\n[S7] https://www.linkedin.com/jobs/mascot-of-the-largest-research-university-in-the-headquarters-city-of-the-s%26p-500-company-that-achieved-the-highest-revenue-growth-in-2024-jobs - https://www.linkedin.com/jobs/mascot-of-the-largest-research-university-in-the-headquarters-city-of-the-s%26p-500-company-that-achieved-the-highest-revenue-growth-in-2024-jobs\n[S8] https://en.wikipedia.org/wiki/Wikipedia:Mascot - https://en.wikipedia.org/wiki/Wikipedia:Mascot",
+      "primary_answer": "Wikipedia",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Wikipedia",
+          "url": "https://www.wikipedia.org/"
+        },
+        {
+          "index": 2,
+          "title": "Wikipedia mascots - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Wikipedia_mascots"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/List_of_companies_by_research_and_development_spending",
+          "url": "https://en.wikipedia.org/wiki/List_of_companies_by_research_and_development_spending"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Main_Page",
+          "url": "https://en.wikipedia.org/wiki/Main_Page"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Wikipedia"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/IBM",
+          "url": "https://en.wikipedia.org/wiki/IBM"
+        },
+        {
+          "index": 7,
+          "title": "https://www.linkedin.com/jobs/mascot-of-the-largest-research-university-in-the-headquarters-city-of-the-s%26p-500-company-that-achieved-the-highest-revenue-growth-in-2024-jobs",
+          "url": "https://www.linkedin.com/jobs/mascot-of-the-largest-research-university-in-the-headquarters-city-of-the-s%26p-500-company-that-achieved-the-highest-revenue-growth-in-2024-jobs"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Wikipedia:Mascot",
+          "url": "https://en.wikipedia.org/wiki/Wikipedia:Mascot"
+        },
+        {
+          "index": 9,
+          "title": "https://wikimediafoundation.org/wikipedia25/wikipedia-mascot/",
+          "url": "https://wikimediafoundation.org/wikipedia25/wikipedia-mascot/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 10.78
+    },
+    {
+      "id": "web_search_19",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cantonal elections play an important role in local governance, particularly in populous cities. As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election? Answer in the format of YYYY-MM-DD.",
+      "answer": "Answer: 2013\nEvidence: \"Mede had previously presented the 2013 and 2016 contests.\" [S1]\nOther candidates: 37 [https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2024], 39 [https://www.eurovision.com/stories/looking-back-at-malm%C3%B6-2013/]\nHop trail:\n  1. won eurovision 2024 held cantonal election country elections play important role local -> Eurovision’s, Malm, Amsterdam, Concert, Folkets Park\n  2. April 2025 when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election Eurovision’s Malm Amsterdam -> -\n  2. last time populous city country Eurovision’s Malm -> -\nSources:\n[S1] Eurovision Song Contest 2024 - Wikipedia - https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2024\n[S2] Looking back at Malmö 2013 - eurovision.com - https://www.eurovision.com/stories/looking-back-at-malm%C3%B6-2013/\n[S3] https://blog.oup.com/2024/05/the-year-of-singing-politically-the-68th-eurovision-song-contest-2024-malmo-sweden/ - https://blog.oup.com/2024/05/the-year-of-singing-politically-the-68th-eurovision-song-contest-2024-malmo-sweden/\n[S4] https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2025 - https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2025\n[S5] https://en.wikipedia.org/wiki/List_of_Eurovision_Song_Contest_host_cities - https://en.wikipedia.org/wiki/List_of_Eurovision_Song_Contest_host_cities\n[S6] https://en.wikipedia.org/wiki/Malm%C3%B6 - https://en.wikipedia.org/wiki/Malm%C3%B6",
+      "primary_answer": "2013",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Eurovision Song Contest 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2024"
+        },
+        {
+          "index": 2,
+          "title": "Looking back at Malmö 2013 - eurovision.com",
+          "url": "https://www.eurovision.com/stories/looking-back-at-malm%C3%B6-2013/"
+        },
+        {
+          "index": 3,
+          "title": "https://blog.oup.com/2024/05/the-year-of-singing-politically-the-68th-eurovision-song-contest-2024-malmo-sweden/",
+          "url": "https://blog.oup.com/2024/05/the-year-of-singing-politically-the-68th-eurovision-song-contest-2024-malmo-sweden/"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2025",
+          "url": "https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2025"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/List_of_Eurovision_Song_Contest_host_cities",
+          "url": "https://en.wikipedia.org/wiki/List_of_Eurovision_Song_Contest_host_cities"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Malm%C3%B6",
+          "url": "https://en.wikipedia.org/wiki/Malm%C3%B6"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 1.86
+    }
+  ]
+}

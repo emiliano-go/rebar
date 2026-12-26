@@ -1,0 +1,70 @@
+{
+  "n_train": 30000,
+  "n_val": 300,
+  "val_answer_agreement": 97.33333333333333,
+  "val_exact_target": 85.0,
+  "val_faithfulness": 89.22922330683704,
+  "epochs": 2,
+  "samples": [
+    {
+      "answer": "Bahrain",
+      "target": "Bahrain [S1]. The evidence says: \"Umm as Sabaan () is an islet in Bahrain\" [S1].",
+      "generated": "Bahrain [S1]. The evidence says: \"Umm as Sabaan () is an islet in Bahrain\" [S1]."
+    },
+    {
+      "answer": "the twin towers of the Bahrain Financial Harbour",
+      "target": "According to the source, \"It currently ranks as the second-tallest building in Bahrain, after the twin towers of the Bahrain Financial Harbour\" [S1]. This means the answer is the twin towers of the Bahrain Financial Harbour [S1].",
+      "generated": "According to the source, \"It currently ranks as the second-tallest building in Bahrain, after the twin towers of the Bahrain Financial Harbour\" [S1]. This means the answer is the twin towers of the Bahrain Financial Harbour [S1]."
+    },
+    {
+      "answer": "Tuvalu",
+      "target": "According to the source, \"Tengako is a peninsula at the north end of Fongafale islet of Funafuti, Tuvalu\" [S1]. This means the answer is Tuvalu [S1].",
+      "generated": "According to the source, \"Tengako is a peninsula at the north end of Fongafale islet of Funafuti, Tuvalu\" [S1]. This means the answer is Tuvalu [S1]."
+    },
+    {
+      "answer": "kilikiti",
+      "target": "The evidence shows that \"A traditional sport played in Tuvalu is kilikiti, which is similar to cricket\" [S1]. Therefore, the answer is kilikiti [S1].",
+      "generated": "The evidence shows that \"A traditional sport played in Tuvalu is kilikiti, which is similar to cricket\" [S1]. Therefore, the answer is kilikiti [S1]."
+    },
+    {
+      "answer": "Jackson Browne",
+      "target": "The answer is Jackson Browne [S1]. The source states: \"Time the Conqueror is the 13th studio album by rock musician Jackson Browne\" [S1].",
+      "generated": "The answer is Jackson Browne [S1]. The source states: \"Time the Conqueror is the 13th studio album by rock musician Jackson Browne\" [S1]."
+    },
+    {
+      "answer": "David Lindley",
+      "target": "David Lindley [S1]. The evidence says: \"The first three verses of the song consist of Browne singing and playing piano with David Lindley playing steel guitar\" [S1].",
+      "generated": "David Lindley [S1]. The evidence says: \"The first three verses of the song consist of Browne singing and playing piano with David Lindley playing steel guitar\" [S1]."
+    },
+    {
+      "answer": "America",
+      "target": "The answer is America [S1]. The source states: \"'Redneck Friend' (or, alternately, 'Red Neck Friend') is a song written and performed by American singer-songwriter Jackson Browne, released as the first single from his 1973 album, For Everyman, and notable for its double entendre lyrics and guest appearances by Glenn Frey and Elton John, as well as the first appearance of David Lindley on a Jackson Browne single\" [S1].",
+      "generated": "The answer is America [S1]. The source states: \"'Redneck Friend' (or, alternately, 'Red Neck Friend') is a song written and performed by American singer-songwriter Jackson Browne, released as the first single from his 1973 album, For Everyman, and notable for its double entendre lyrics and guest appearances by Glenn Frey and Elton John, as well as the first appearance of David Lindley on a Jackson Browne single\" [S1]."
+    },
+    {
+      "answer": "Pinellas County",
+      "target": "Pinellas County [S1]. The source confirms this: \"Bear Creek is an unincorporated community and census-designated place (CDP) in Pinellas County, Florida, United States\" [S1].",
+      "generated": "Pinellas County [S1]. The source confirms this: \"Bear Creek is an unincorporated community and census-designated place (CDP) in Pinellas County, Florida, United States\" [S1]."
+    },
+    {
+      "answer": "St. Petersburg",
+      "target": "St. Petersburg [S1]. The evidence says: \"Pinellas County is a county located in the state of Florida\" [S1].",
+      "generated": "St. Petersburg [S1]. The evidence says: \"Pinellas County is a county located in the state of Florida\" [S1]."
+    },
+    {
+      "answer": "Mississippi",
+      "target": "The answer is Mississippi [S1]. The evidence reports: \"Harrah's Casino Tunica, formerly Grand Casino Tunica, was a casino and resort located in Tunica Resorts, Mississippi\" [S1]. This is supported by the source [S1].",
+      "generated": "The answer is Mississippi [S1]. The evidence reports: \"Harrah's Casino Tunica, formerly Grand Casino Tunica, was a casino and resort located in Tunica Resorts, Mississippi\" [S1]. This is supported by the source [S1]."
+    },
+    {
+      "answer": "November 5, 2019",
+      "target": "November 5, 2019 [S1]. The source confirms this: \"The 2019 Mississippi gubernatorial election will take place on November 5, 2019 to choose the next Governor of Mississippi\" [S1].",
+      "generated": "November 5, 2019 [S1]. The source confirms this: \"The 2019 Mississippi gubernatorial election will take place on November 5, 2019 to choose the next Governor of Mississippi\" [S1]."
+    },
+    {
+      "answer": "Kassel",
+      "target": "The evidence shows that \"Steffen Stranz (born 16 May 1960 in Kassel, Hessen) is a retired male judoka from Germany, who twice competed for West Germany at the Summer Olympics: 1984 and 1988\" [S1]. Therefore, the answer is Kassel [S1].",
+      "generated": "The evidence shows that \"Steffen Stranz (born 16 May 1960 in Kassel, Hessen) is a retired male judoka from Germany, who twice competed for West Germany at the Summer Olympics: 1984 and 1988\" [S1]. Therefore, the answer is Kassel [S1]."
+    }
+  ]
+}

@@ -1,0 +1,710 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 25,
+  "end": 50,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.04,
+    "correct_count": 1,
+    "primary_correct_count": 0,
+    "total_count": 25,
+    "instances_with_calls": 21,
+    "latency_s": 268.9,
+    "error_types": {
+      "agentic:answer_not_found": 24
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_25",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Winning Album of the Year at the Grammy Awards is a major milestone for any artist. What was the release date (in MM/DD/YYYY) of the album that won Album of the Year at the 67th annual Grammy Awards ceremony?",
+      "answer": "Answer: 2013\nEvidence: \"However, it was with the release of Beyoncé (2013), Lemonade (2016) and Cowboy Carter (2024) that Beyoncé redefined the boundaries of music and visual storytelling.\" [S2]\nHop trail:\n  1. won album year 67th annual grammy awards ceremony -> beyonce\n  2.  -> beyonce\nSources:\n[S1] 67th Annual Grammy Awards - Wikipedia - https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards\n[S2] The List of Beyonce Albums in Order of Release - https://albumsinorder.com/beyonce-albums-in-order/",
+      "primary_answer": "2013",
+      "sources": [
+        {
+          "index": 1,
+          "title": "67th Annual Grammy Awards - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards"
+        },
+        {
+          "index": 2,
+          "title": "The List of Beyonce Albums in Order of Release",
+          "url": "https://albumsinorder.com/beyonce-albums-in-order/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 13.24
+    },
+    {
+      "id": "web_search_26",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Billie Eilish continues to be a dominant force in the music industry, releasing albums that captivate global audiences. Who is the producer for the second single of Billie Eilish's latest studio album that was released in 2024?",
+      "answer": "Answer: seiji okuda\nEvidence: \"Miyazaki wrote the screenplay after he decided the film would be based on the ten-year-old daughter of his friend Seiji Okuda, the film's associate producer, who came to visit his house each summer. At the time, Miyazaki was developing two personal projects, but they were rejected.\" [S3]\nHop trail:\n  1. released 2024 second single billie eilish's latest studio album -> chihiro\n  2.  -> chihiro\nSources:\n[S1] Hit Me Hard and Soft - Wikipedia - https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft\n[S2] Billie Eilish discography - Wikipedia - https://en.wikipedia.org/wiki/Billie_Eilish_discography\n[S3] Spirited Away - Wikipedia - https://en.wikipedia.org/wiki/Spirited_Away",
+      "primary_answer": "seiji okuda",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Hit Me Hard and Soft - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft"
+        },
+        {
+          "index": 2,
+          "title": "Billie Eilish discography - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Billie_Eilish_discography"
+        },
+        {
+          "index": 3,
+          "title": "Spirited Away - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Spirited_Away"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 4.78
+    },
+    {
+      "id": "web_search_27",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "AI benchmarks provide insights into the most advanced models shaping the future of artificial intelligence. What is the release date (in YYYY-MM-DD) of the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025?",
+      "answer": "Answer: may 1\nEvidence: \"That is why I am excited to announce the May 1 general availability of Microsoft Agent 365, the control-plane for AI agents.\" [S3]\nHop trail:\n  1. achieved highest performance arc-agi benchmark january 2025 ai model -> commercial frontier ai systems\n  2.  -> commercial frontier ai systems\nSources:\n[S1] [2601.10904] ARC Prize 2025: Technical Report - arXiv.org - https://arxiv.org/abs/2601.10904\n[S2] ARC Prize 2025 Results & Analysis - https://arcprize.org/blog/arc-prize-2025-results-analysis\n[S3] Introducing the First Frontier Suite built on Intelligence ... - https://blogs.microsoft.com/blog/2026/03/09/introducing-the-first-frontier-suite-built-on-intelligence-trust/\n[S4] Introducing OpenAI Frontier - https://openai.com/index/introducing-openai-frontier/",
+      "primary_answer": "may 1",
+      "sources": [
+        {
+          "index": 1,
+          "title": "[2601.10904] ARC Prize 2025: Technical Report - arXiv.org",
+          "url": "https://arxiv.org/abs/2601.10904"
+        },
+        {
+          "index": 2,
+          "title": "ARC Prize 2025 Results & Analysis",
+          "url": "https://arcprize.org/blog/arc-prize-2025-results-analysis"
+        },
+        {
+          "index": 3,
+          "title": "Introducing the First Frontier Suite built on Intelligence ...",
+          "url": "https://blogs.microsoft.com/blog/2026/03/09/introducing-the-first-frontier-suite-built-on-intelligence-trust/"
+        },
+        {
+          "index": 4,
+          "title": "Introducing OpenAI Frontier",
+          "url": "https://openai.com/index/introducing-openai-frontier/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 5.16
+    },
+    {
+      "id": "web_search_28",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Some of the world's most influential leaders have reshaped their nations through visionary infrastructure projects. Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024?",
+      "answer": "Answer: chappell roan\nEvidence: \"People Editorial Guidelines Published on December 4, 2024 08:00AM EST 2 Cynthia Erivo and Ariana Grande; Chappell Roan.\" [S4]\nHop trail:\n  1. launched second-highest number satellites 2024 country -> -\n  2. country -> myth\nSources:\n[S1] 2024 Rocket Launch Recap - https://rocketlaunch.org/rocket-launch-recap/2024\n[S2] 2024 in spaceflight - Wikipedia - https://en.wikipedia.org/wiki/2024_in_spaceflight\n[S3] Country - Wikipedia - https://en.wikipedia.org/wiki/Country\n[S4] PEOPLE's Most Intriguing People of 2024 - https://people.com/25-most-intriguing-people-of-the-year-2024-8754816\n[S5] 2024 Most Influential People Article Profiling Premier Of ... - https://www.linkedin.com/jobs/2024-most-influential-people-article-profiling-premier-of-country-that-launched-second-highest-number-of-satellites-jobs",
+      "primary_answer": "chappell roan",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Rocket Launch Recap",
+          "url": "https://rocketlaunch.org/rocket-launch-recap/2024"
+        },
+        {
+          "index": 2,
+          "title": "2024 in spaceflight - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_in_spaceflight"
+        },
+        {
+          "index": 3,
+          "title": "Country - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Country"
+        },
+        {
+          "index": 4,
+          "title": "PEOPLE's Most Intriguing People of 2024",
+          "url": "https://people.com/25-most-intriguing-people-of-the-year-2024-8754816"
+        },
+        {
+          "index": 5,
+          "title": "2024 Most Influential People Article Profiling Premier Of ...",
+          "url": "https://www.linkedin.com/jobs/2024-most-influential-people-article-profiling-premier-of-country-that-launched-second-highest-number-of-satellites-jobs"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.83
+    },
+    {
+      "id": "web_search_29",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Mayors play a critical role in shaping city policies and governance. Who is the party leader of the political party that the current mayor (as of April 2025) belongs to in the capital city of the country that hosted the 2024 Summer Olympics?",
+      "answer": "Answer: sophia chikirou\nEvidence: \"On 30 June 2025, Grégoire secured the nomination in the first round of voting, with 52.61% of the vote. He later received the backing of The Ecologists , the French Communist Party , Place Publique , and other smaller left-wing parties. During the campaign, he also refused to merge his list with the list led by Sophia Chikirou of La France Insoumise .\" [S3]\nHop trail:\n  1. hosted 2024 summer olympics -> paris\n  2. paris political party current mayor belongs capital city country -> emmanuel gregoire\n  3.  -> emmanuel gregoire\nSources:\n[S1] 2024 Summer Olympics - Wikipedia - https://en.wikipedia.org/wiki/2024_Summer_Olympics\n[S2] Mayor of Paris - Wikipedia - https://en.wikipedia.org/wiki/Mayor_of_Paris\n[S3] Emmanuel Grégoire - Wikipedia - https://en.wikipedia.org/wiki/Emmanuel_Gr%C3%A9goire",
+      "primary_answer": "sophia chikirou",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Summer Olympics - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics"
+        },
+        {
+          "index": 2,
+          "title": "Mayor of Paris - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Mayor_of_Paris"
+        },
+        {
+          "index": 3,
+          "title": "Emmanuel Grégoire - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Emmanuel_Gr%C3%A9goire"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.55
+    },
+    {
+      "id": "web_search_30",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Art auctions set records for the most valuable works sold, often highlighting renowned artists. Which country does the artist who created the artwork that sold for the highest price at auction in 2024 come from?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 9.25
+    },
+    {
+      "id": "web_search_31",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Political landscapes are often influenced by prominent business figures, including young billionaires. As of April 2025, who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from?",
+      "answer": "Answer: Wikipedia. Trump\nEvidence: \"Trump won the election over Harris, with 312 Electoral College votes to Harris's 226. Trump won all of the top seven swing states ; he was the first Republican to win Nevada since 2004 .\" [S5]\nHop trail:\n  1. forbes youngest billionaire 2024 -> -\n  2. received votes nationwide 2024 municipal election country -> -\nSources:\n[S1] The World’s Youngest Billionaires 2024 - Forbes Australia - https://www.forbes.com.au/news/billionaires/the-worlds-youngest-billionaires-2024/\n[S2] The world’s 8 richest young billionaires of 2024 – net worths ... - https://www.scmp.com/magazines/style/entertainment/article/3274745/worlds-8-richest-young-billionaires-2024-net-worths-ranked-gen-z-ray-ban-heirs-clemente-and-luca-del\n[S3] Canaima National Park - Wikipedia - https://en.wikipedia.org/wiki/Canaima_National_Park\n[S4] List of countries by GDP (nominal) - Wikipedia - https://en.wikipedia.org/wiki/List_of_countries_by_GDP_%28nominal%29\n[S5] 2024 United States presidential election - Wikipedia - https://en.wikipedia.org/wiki/2024_United_States_presidential_election",
+      "primary_answer": "Wikipedia. Trump",
+      "sources": [
+        {
+          "index": 1,
+          "title": "The World’s Youngest Billionaires 2024 - Forbes Australia",
+          "url": "https://www.forbes.com.au/news/billionaires/the-worlds-youngest-billionaires-2024/"
+        },
+        {
+          "index": 2,
+          "title": "The world’s 8 richest young billionaires of 2024 – net worths ...",
+          "url": "https://www.scmp.com/magazines/style/entertainment/article/3274745/worlds-8-richest-young-billionaires-2024-net-worths-ranked-gen-z-ray-ban-heirs-clemente-and-luca-del"
+        },
+        {
+          "index": 3,
+          "title": "Canaima National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Canaima_National_Park"
+        },
+        {
+          "index": 4,
+          "title": "List of countries by GDP (nominal) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_countries_by_GDP_%28nominal%29"
+        },
+        {
+          "index": 5,
+          "title": "2024 United States presidential election - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_United_States_presidential_election"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 17.47
+    },
+    {
+      "id": "web_search_32",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Game development studios create some of the most culturally significant entertainment products worldwide. Who is the current mayor of the city where the studio is located that created the game that won Game of the Year at the 2024 Game Awards?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 12.6
+    },
+    {
+      "id": "web_search_33",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Museums serve as cultural landmarks, preserving history and art for future generations. Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 4.73
+    },
+    {
+      "id": "web_search_34",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Hollywood's highest-paid actors often headline major animated films with global releases. Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere?",
+      "answer": "Answer: disney +\nEvidence: \"1 Film Premiere on Disney+ in 2024, Driving 30.5 Million Views Globally in 5 Days | The Walt Disney Company ‘Inside Out 2’ Is the No.\" [S1]\nSources:\n[S1] 'Inside Out 2' Is the No. 1 Film Premiere on Disney+ in 2024 ... - https://thewaltdisneycompany.com/news/inside-out-2-is-the-no-1-film-premiere-on-disney-in-2024-driving-30-5-million-views-globally-in-5-days/\n[S2] List of animated feature films of 2024 - Wikipedia - https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024",
+      "primary_answer": "disney +",
+      "sources": [
+        {
+          "index": 1,
+          "title": "'Inside Out 2' Is the No. 1 Film Premiere on Disney+ in 2024 ...",
+          "url": "https://thewaltdisneycompany.com/news/inside-out-2-is-the-no-1-film-premiere-on-disney-in-2024-driving-30-5-million-views-globally-in-5-days/"
+        },
+        {
+          "index": 2,
+          "title": "List of animated feature films of 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 3.93
+    },
+    {
+      "id": "web_search_35",
+      "valid": true,
+      "primary_valid": false,
+      "error_type": "",
+      "query": "Professional athletes often balance their careers with personal lives, including raising families. How many children does the golfer who won the 2024 Masters Tournament have as of April 2025? Format your answer as a single number.",
+      "answer": "Answer: three\nEvidence: \"His father was a golfer himself, who once played at a scratch handicap level. On his mother's side, McIlroy's uncle Mickey McDonald was a talented athlete: he played Gaelic football for Armagh GAA , winning the Ulster Senior Football Championship in 1982, and association football for Glenavon F.C. and Cliftonville F.C. . McIlroy regularly asked his father to take him to the nearby Holywood Golf Club, where he gained attention by hitting 40-yard (37 m) drives at age three.\" [S2]\nHop trail:\n  1. won 2024 masters tournament april 2025 -> rory mcilroy\nSources:\n[S1] 2025 Masters Tournament - Wikipedia - https://en.wikipedia.org/wiki/2025_Masters_Tournament\n[S2] Rory McIlroy - Wikipedia - https://en.wikipedia.org/wiki/Rory_McIlroy",
+      "primary_answer": "three",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2025 Masters Tournament - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2025_Masters_Tournament"
+        },
+        {
+          "index": 2,
+          "title": "Rory McIlroy - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Rory_McIlroy"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 13.8
+    },
+    {
+      "id": "web_search_36",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Scientific breakthroughs are often driven by visionary leaders in the pharmaceutical industry. Where did the CEO of the company that developed the drug recognized as the breakthrough of the year in science in 2024 complete their undergraduate studies?",
+      "answer": "Answer: abc7\nEvidence: \"In an exclusive interview with ABC7 Eyewitness News anchor Nancy Chen, Gilead Sciences CEO Daniel O'Day said developing the drug took years of perseverance.\" [S2]\nHop trail:\n  1. developed drug recognized breakthrough year science 2024 complete undergraduate studies company -> lenacapavir\n  2.  -> lenacapavir\nSources:\n[S1] Gilead Submits New Drug Application to U.S. Food and Drug ... - https://www.gilead.com/company/company-statements/2024/gilead-submits-new-drug-application-to-us-food-and-drug-administration-for-twice-yearly-lenacapavir-for-hiv-prevention\n[S2] World AIDS Day: Foster City-based Gilead CEO on ... - ABC7 News - https://abc7news.com/post/world-aids-day-foster-city-based-gilead-ceo-groundbreaking-hiv-prevention-drug-lenacapavir-abc7-exclusive/20104951/",
+      "primary_answer": "abc7",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Gilead Submits New Drug Application to U.S. Food and Drug ...",
+          "url": "https://www.gilead.com/company/company-statements/2024/gilead-submits-new-drug-application-to-us-food-and-drug-administration-for-twice-yearly-lenacapavir-for-hiv-prevention"
+        },
+        {
+          "index": 2,
+          "title": "World AIDS Day: Foster City-based Gilead CEO on ... - ABC7 News",
+          "url": "https://abc7news.com/post/world-aids-day-foster-city-based-gilead-ceo-groundbreaking-hiv-prevention-drug-lenacapavir-abc7-exclusive/20104951/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 22.46
+    },
+    {
+      "id": "web_search_37",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "The electric vehicle market has grown rapidly, with competition driving innovation. Where did the chief financial officer of the company that produced the best-selling electric vehicle in 2024 recieve his/her bachelor's degree?",
+      "answer": "Answer: right at the summit\nEvidence: \"When the rankings come calling, there is only one place she belongs…right at the summit.\" [S2]\nHop trail:\n  1. produced best-selling electric vehicle 2024 recieve bachelor's degree company -> maserati\n  2.  -> maserati\nSources:\n[S1] The 10 Bestselling EVs of 2024 - Car and Driver - https://www.caranddriver.com/news/g63396028/bestselling-evs-2024/\n[S2] Mumbai Indians | Official website - Mumbai Indians - https://www.mumbaiindians.com/\n[S3] Mumbai Indians Shop - https://shop.mumbaiindians.com/",
+      "primary_answer": "right at the summit",
+      "sources": [
+        {
+          "index": 1,
+          "title": "The 10 Bestselling EVs of 2024 - Car and Driver",
+          "url": "https://www.caranddriver.com/news/g63396028/bestselling-evs-2024/"
+        },
+        {
+          "index": 2,
+          "title": "Mumbai Indians | Official website - Mumbai Indians",
+          "url": "https://www.mumbaiindians.com/"
+        },
+        {
+          "index": 3,
+          "title": "Mumbai Indians Shop",
+          "url": "https://shop.mumbaiindians.com/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 21.3
+    },
+    {
+      "id": "web_search_38",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Supercomputers play a vital role in scientific research, running complex simulations and computations. What is the operating system used by the world's fastest supercomputing system in 2024?",
+      "answer": "Answer: os x\nEvidence: \"System Integrity Protection is enabled by default, but can be disabled. Upon release, OS X El Capitan was met with positive reception from both users and critics, with praise mostly going towards the overall functionality of the new features and improved stability.\" [S3]\nHop trail:\n  1. world's fastest supercomputing system 2024 -> el capitan\nSources:\n[S1] El Capitan (supercomputer) - Wikipedia - https://en.wikipedia.org/wiki/El_Capitan_(supercomputer)\n[S2] Lawrence Livermore National Laboratory’s El Capitan verified ... - https://www.llnl.gov/article/52061/lawrence-livermore-national-laboratorys-el-capitan-verified-worlds-fastest-supercomputer\n[S3] OS X El Capitan - Wikipedia - https://en.wikipedia.org/wiki/OS_X_El_Capitan",
+      "primary_answer": "os x",
+      "sources": [
+        {
+          "index": 1,
+          "title": "El Capitan (supercomputer) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/El_Capitan_(supercomputer)"
+        },
+        {
+          "index": 2,
+          "title": "Lawrence Livermore National Laboratory’s El Capitan verified ...",
+          "url": "https://www.llnl.gov/article/52061/lawrence-livermore-national-laboratorys-el-capitan-verified-worlds-fastest-supercomputer"
+        },
+        {
+          "index": 3,
+          "title": "OS X El Capitan - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/OS_X_El_Capitan"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 3.22
+    },
+    {
+      "id": "web_search_39",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Filmmakers often have early career experiences that shape their directorial approach. What year was the company where the director of the highest-grossing movie of 2024 first started working launched?",
+      "answer": "Answer: 1963\nEvidence: \"As the sites could not be combined, they opened two theaters side-by-side as the Parkway Twin Theatre in 1963. This was the company's first foray into using the multiplex model.\" [S2]\nHop trail:\n  1. director highest-grossing movie 2024 first started working launched -> theaters\nSources:\n[S1] List of highest-grossing film directors - Wikipedia - https://en.wikipedia.org/wiki/List_of_highest-grossing_film_directors\n[S2] AMC Theatres - Wikipedia - https://en.wikipedia.org/wiki/AMC_Theatres",
+      "primary_answer": "1963",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of highest-grossing film directors - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_highest-grossing_film_directors"
+        },
+        {
+          "index": 2,
+          "title": "AMC Theatres - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/AMC_Theatres"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 8.57
+    },
+    {
+      "id": "web_search_40",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cities around the world achieve remarkable distinctions, including setting unique records. Which university did the mayor attend in the city where the record for the most words on a postage stamp was set in 2024?",
+      "answer": "Answer: which university\nEvidence: \"Which University Did The Mayor Attend In The City Where The Record For The Most Words On A Postage Stamp Was Set In 2024 Jobs in United States (11,000+ Open Roles) | LinkedIn Where are the filters?\" [S3]\nHop trail:\n  1. record words postage stamp set 2024 city -> -\n  2. city -> -\nSources:\n[S1] Most words on a postage stamp - Guinness World Records - https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp\n[S2] City - Wikipedia - https://en.wikipedia.org/wiki/City\n[S3] 11,000+Which University Did The Mayor Attend In The City ... - https://www.linkedin.com/jobs/which-university-did-the-mayor-attend-in-the-city-where-the-record-for-the-most-words-on-a-postage-stamp-was-set-in-2024-jobs",
+      "primary_answer": "which university",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Most words on a postage stamp - Guinness World Records",
+          "url": "https://www.guinnessworldrecords.com/world-records/most-words-on-a-postage-stamp"
+        },
+        {
+          "index": 2,
+          "title": "City - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/City"
+        },
+        {
+          "index": 3,
+          "title": "11,000+Which University Did The Mayor Attend In The City ...",
+          "url": "https://www.linkedin.com/jobs/which-university-did-the-mayor-attend-in-the-city-where-the-record-for-the-most-words-on-a-postage-stamp-was-set-in-2024-jobs"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.5
+    },
+    {
+      "id": "web_search_41",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Marathon winners often bring international recognition to their home countries, including their political leaders. In what year was the prime minister of the country of the winner of the world's largest marathon (male) in 2024 born?",
+      "answer": "Answer: 1970\nEvidence: \"Born in 1970, Burnham grew up with a Catholic mother and attended Catholic school.\" [S3]\nHop trail:\n  1. world's largest marathon 2024 winner -> runner ' s world\n  2.  -> runner ' s world\n  3. runner ' s world country -> kansas\nSources:\n[S1] 2024 New York City Marathon - Wikipedia - https://en.wikipedia.org/wiki/2024_New_York_City_Marathon\n[S2] Runner's World - Wikipedia - https://en.wikipedia.org/wiki/Runner%27s_World\n[S3] How Andy Burnham's religious roots shaped Britain's first ... - https://www.ncronline.org/news/how-andy-burnhams-religious-roots-shaped-britains-first-catholic-born-prime-minister\n[S4] List of prime ministers of the United Kingdom - Wikipedia - https://en.wikipedia.org/wiki/List_of_Prime_Ministers_of_the_United_Kingdom\n[S5] Keir Starmer - Wikipedia - https://en.wikipedia.org/wiki/Keir_Starmer",
+      "primary_answer": "1970",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 New York City Marathon - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_New_York_City_Marathon"
+        },
+        {
+          "index": 2,
+          "title": "Runner's World - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Runner%27s_World"
+        },
+        {
+          "index": 3,
+          "title": "How Andy Burnham's religious roots shaped Britain's first ...",
+          "url": "https://www.ncronline.org/news/how-andy-burnhams-religious-roots-shaped-britains-first-catholic-born-prime-minister"
+        },
+        {
+          "index": 4,
+          "title": "List of prime ministers of the United Kingdom - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Prime_Ministers_of_the_United_Kingdom"
+        },
+        {
+          "index": 5,
+          "title": "Keir Starmer - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Keir_Starmer"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 19.47
+    },
+    {
+      "id": "web_search_42",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Basketball leagues play a crucial role in shaping the careers of top-performing athletes worldwide. In the country with the highest GDP in 2024, what player (as of December 2024) had the highest points per game on the champion team of the main basketball league governing most levels of competition?",
+      "answer": "Answer: giannis antetokounmpo\nEvidence: \"Giannis Antetokounmpo • MIL 2222 4.\" [S4]\nHop trail:\n  1. main basketball league governing levels competition team -> nba g league\n  2.  -> nba g league\n  3. nba g league country -> -\nSources:\n[S1] Take a Look at All the Basketball Leagues in the US - Superprof - https://www.superprof.com/blog/basketball-associations/\n[S2] Exploring the Different Tiers of Basketball Leagues in the US - https://networth.us/the-different-tiers-of-basketball-leagues-in-the-us/\n[S3] Discover the NBA Leagues | NBA - https://careers.nba.com/our-leagues/\n[S4] 2023-24 NBA Leaders | Basketball-Reference.com - https://www.basketball-reference.com/leagues/NBA_2024_leaders.html\n[S5] 2023-24 NBA Player Stats: Per Game | Basketball-Reference.com - https://www.basketball-reference.com/leagues/NBA_2024_per_game.html",
+      "primary_answer": "giannis antetokounmpo",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Take a Look at All the Basketball Leagues in the US - Superprof",
+          "url": "https://www.superprof.com/blog/basketball-associations/"
+        },
+        {
+          "index": 2,
+          "title": "Exploring the Different Tiers of Basketball Leagues in the US",
+          "url": "https://networth.us/the-different-tiers-of-basketball-leagues-in-the-us/"
+        },
+        {
+          "index": 3,
+          "title": "Discover the NBA Leagues | NBA",
+          "url": "https://careers.nba.com/our-leagues/"
+        },
+        {
+          "index": 4,
+          "title": "2023-24 NBA Leaders | Basketball-Reference.com",
+          "url": "https://www.basketball-reference.com/leagues/NBA_2024_leaders.html"
+        },
+        {
+          "index": 5,
+          "title": "2023-24 NBA Player Stats: Per Game | Basketball-Reference.com",
+          "url": "https://www.basketball-reference.com/leagues/NBA_2024_per_game.html"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.06
+    },
+    {
+      "id": "web_search_43",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "The Academy Awards recognize the best films each year, with Best Picture being the most prestigious category. What is the release date of the movie that won Best Picture at the 2025 Academy Awards? Format your answer as YYYY-MM-DD",
+      "answer": "Answer: 6 november 2025\nEvidence: \"\"Paul McCartney announces WINGS, a new compilation featuring 32 Wings tracks – SuperDeluxeEdition\" .\" [S3]\nHop trail:\n  1. won best picture 2025 academy awards movie -> wings\n  2.  -> wings\nSources:\n[S1] 2025 Academy Awards: The Full List of Winners - Rotten Tomatoes - https://editorial.rottentomatoes.com/article/2025-oscars-full-list-of-winners/\n[S2] Academy Award for Best Picture - Wikipedia - https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture\n[S3] Wings (Paul McCartney and Wings album) - Wikipedia - https://en.wikipedia.org/wiki/Wings_(Paul_McCartney_and_Wings_album)\n[S4] Wings (BTS album) - Wikipedia - https://en.wikipedia.org/wiki/Wings_%28BTS_album%29",
+      "primary_answer": "6 november 2025",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2025 Academy Awards: The Full List of Winners - Rotten Tomatoes",
+          "url": "https://editorial.rottentomatoes.com/article/2025-oscars-full-list-of-winners/"
+        },
+        {
+          "index": 2,
+          "title": "Academy Award for Best Picture - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture"
+        },
+        {
+          "index": 3,
+          "title": "Wings (Paul McCartney and Wings album) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Wings_(Paul_McCartney_and_Wings_album)"
+        },
+        {
+          "index": 4,
+          "title": "Wings (BTS album) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Wings_%28BTS_album%29"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 5.29
+    },
+    {
+      "id": "web_search_44",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Great countries are often led by great leaders. As of April 2025, who is the current spouse of the mayor of the capital city of the country where the main subject of Kendrick Lamar's diss track 'Not Like Us' is from?",
+      "answer": "Answer: chasten buttigieg\nEvidence: \"After Biden withdrew his re-election campaign in 2024, Buttigieg was considered as a potential running mate for Kamala Harris , though he was ultimately not selected. Buttigieg is married to Chasten Buttigieg , a writer and activist.\" [S3]\nHop trail:\n  1. main subject kendrick lamar's diss track like -> drake\nSources:\n[S1] Drake–Kendrick Lamar feud - Wikipedia - https://en.wikipedia.org/wiki/Drake%E2%80%93Kendrick_Lamar_feud\n[S2] Future, Metro Boomin, and Kendrick Lamar at No. 1: How “Like ... - https://slate.com/culture/2024/04/kendrick-lamar-future-metro-boomin-like-that-drake.html\n[S3] Pete Buttigieg - Wikipedia - https://en.wikipedia.org/wiki/Pete_Buttigieg",
+      "primary_answer": "chasten buttigieg",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Drake–Kendrick Lamar feud - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Drake%E2%80%93Kendrick_Lamar_feud"
+        },
+        {
+          "index": 2,
+          "title": "Future, Metro Boomin, and Kendrick Lamar at No. 1: How “Like ...",
+          "url": "https://slate.com/culture/2024/04/kendrick-lamar-future-metro-boomin-like-that-drake.html"
+        },
+        {
+          "index": 3,
+          "title": "Pete Buttigieg - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Pete_Buttigieg"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.44
+    },
+    {
+      "id": "web_search_45",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Political leadership in culturally unique regions is essential in preserving local traditions and languages. Who is the president (as of April 2025) of the region where Yakut (Sakha) language is primarily spoken?",
+      "answer": "Answer: mikhail nikolayev\nEvidence: \"Key Transitions and Political Shifts The position of Head of the Sakha Republic underwent its initial establishment in 1991 amid the post-Soviet drive for regional autonomy , with Mikhail Nikolayev elected as the first president on December 20 following the republic's declaration of sovereignty on September 27, 1990.\" [S3]\nHop trail:\n  1. yakut language primarily spoken region -> sakha republic\n  2.  -> sakha republic\nSources:\n[S1] Yakut language - Wikipedia - https://en.wikipedia.org/wiki/Yakut_language\n[S2] Yakut: Language Portal: Center for Language Technology ... - https://celt.indiana.edu/portal/Yakut/index.html\n[S3] Head of the Sakha Republic - Grokipedia - https://grokipedia.com/page/Head_of_the_Sakha_Republic\n[S4] Head of the Sakha Republic - Wikipedia - https://en.wikipedia.org/wiki/Head_of_the_Sakha_Republic",
+      "primary_answer": "mikhail nikolayev",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Yakut language - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Yakut_language"
+        },
+        {
+          "index": 2,
+          "title": "Yakut: Language Portal: Center for Language Technology ...",
+          "url": "https://celt.indiana.edu/portal/Yakut/index.html"
+        },
+        {
+          "index": 3,
+          "title": "Head of the Sakha Republic - Grokipedia",
+          "url": "https://grokipedia.com/page/Head_of_the_Sakha_Republic"
+        },
+        {
+          "index": 4,
+          "title": "Head of the Sakha Republic - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Head_of_the_Sakha_Republic"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 16.51
+    },
+    {
+      "id": "web_search_46",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Forbes' annual list of the most powerful women highlights individuals who influence global politics and business. What is the political party of Forbes' most powerful woman of 2024?",
+      "answer": "Answer: mexicana\nEvidence: \"Aquí, la lista completa de las mujeres más poderosas en 2024.\" [S1]\nSources:\n[S1] lista Forbes de las mujeres más poderosas del mundo en 2024 - https://forbescentroamerica.com/2024/12/11/esta-es-la-lista-forbes-de-las-mujeres-mas-poderosas-del-mundo-en-2024-sheinbaum-en-el-4o-lugar\n[S2] The World’s Most Powerful Women 2024 - forbes.com.au - https://www.forbes.com.au/news/leadership/the-worlds-most-powerful-women-2024/\n[S3] Middle East Banking Sector Outlook Improves To 'Neutral' For ... - https://www.forbesmiddleeast.com/leadership/women-leaders/meet-the-worlds-most-powerful-women-2024",
+      "primary_answer": "mexicana",
+      "sources": [
+        {
+          "index": 1,
+          "title": "lista Forbes de las mujeres más poderosas del mundo en 2024",
+          "url": "https://forbescentroamerica.com/2024/12/11/esta-es-la-lista-forbes-de-las-mujeres-mas-poderosas-del-mundo-en-2024-sheinbaum-en-el-4o-lugar"
+        },
+        {
+          "index": 2,
+          "title": "The World’s Most Powerful Women 2024 - forbes.com.au",
+          "url": "https://www.forbes.com.au/news/leadership/the-worlds-most-powerful-women-2024/"
+        },
+        {
+          "index": 3,
+          "title": "Middle East Banking Sector Outlook Improves To 'Neutral' For ...",
+          "url": "https://www.forbesmiddleeast.com/leadership/women-leaders/meet-the-worlds-most-powerful-women-2024"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 1.72
+    },
+    {
+      "id": "web_search_47",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Acclaimed chefs often come from prestigious culinary backgrounds that shape their careers. At which restaurant did the head chefs of the restaurant named the world's best by CNN in 2024 meet?",
+      "answer": "Answer: linkedin\nEvidence: \"Cnn 2024 World's Best Restaurant Head Chefs Met At Which Restaurant Jobs in United States (9,000+ Open Roles) | LinkedIn Where are the filters?\" [S2]\nHop trail:\n  1. restaurant named world's best cnn 2024 meet -> -\nSources:\n[S1] The World's 50 Best Restaurants 2024: the list - https://www.the50.com/stories/News/the-worlds-50-best-restaurants-2024-the-list.html\n[S2] Cnn 2024 World's Best Restaurant Head Chefs Met At Which ... - https://www.linkedin.com/jobs/cnn-2024-world%27s-best-restaurant-head-chefs-met-at-which-restaurant-jobs",
+      "primary_answer": "linkedin",
+      "sources": [
+        {
+          "index": 1,
+          "title": "The World's 50 Best Restaurants 2024: the list",
+          "url": "https://www.the50.com/stories/News/the-worlds-50-best-restaurants-2024-the-list.html"
+        },
+        {
+          "index": 2,
+          "title": "Cnn 2024 World's Best Restaurant Head Chefs Met At Which ...",
+          "url": "https://www.linkedin.com/jobs/cnn-2024-world%27s-best-restaurant-head-chefs-met-at-which-restaurant-jobs"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 9.26
+    },
+    {
+      "id": "web_search_48",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Lingala is a widely spoken language in Central Africa and was added to Google Translate in 2024. Who is the current mayor (as of April 2025) of the capital city of the country where Lingala is primarily spoken?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 4.61
+    },
+    {
+      "id": "web_search_49",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Record labels play a vital role in shaping the careers of top music artists. What is the record label of the male artist whose track reached one billion Spotify streams fastest in 2024?",
+      "answer": "Answer: cagematch\nEvidence: \"Retrieved September 4, 2019 . ↑ \"Peter Avalon\" . Cagematch .\" [S4]\nHop trail:\n  1. track reached one billion spotify streams fastest 2024 -> peter hernandez\n  2. peter hernandez artist male -> peter avalon\nSources:\n[S1] Spotify Billions Club - Wikipedia - https://en.wikipedia.org/wiki/Spotify_Billions_Club\n[S2] Fastest track to reach 1 billion streams on Spotify (duo ... - https://www.guinnessworldrecords.com/world-records/776777-fastest-track-to-reach-1-billion-streams-on-spotify-duo-group\n[S3] Bruno Mars - Wikipedia - https://en.wikipedia.org/wiki/Bruno_Mars\n[S4] Peter Avalon - Wikipedia - https://en.wikipedia.org/wiki/Peter_Avalon",
+      "primary_answer": "cagematch",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Spotify Billions Club - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Spotify_Billions_Club"
+        },
+        {
+          "index": 2,
+          "title": "Fastest track to reach 1 billion streams on Spotify (duo ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/776777-fastest-track-to-reach-1-billion-streams-on-spotify-duo-group"
+        },
+        {
+          "index": 3,
+          "title": "Bruno Mars - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Bruno_Mars"
+        },
+        {
+          "index": 4,
+          "title": "Peter Avalon - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Peter_Avalon"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.13
+    }
+  ]
+}

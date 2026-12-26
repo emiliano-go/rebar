@@ -1,0 +1,82 @@
+{
+  "category": "base",
+  "start": 13,
+  "end": 14,
+  "summary": {
+    "n": 1,
+    "primary": 100.0,
+    "official": 100.0,
+    "empty": 0.0,
+    "passage_any": 100.0,
+    "passage_final": 100.0,
+    "ranked_top1_final": 100.0,
+    "ranked_top3_final": 100.0,
+    "ranked_top8_final": 100.0,
+    "candidate_final": 100.0,
+    "candidate_any": 100.0
+  },
+  "rows": [
+    {
+      "id": "web_search_13",
+      "category": "web_search_base",
+      "question": "A company's founding year can play a crucial role in its journey to achieving significant financial milestones, including IPOs. What was the founding year of the company that had the largest IPO in 2024?",
+      "gold": [
+        "2012"
+      ],
+      "answer": "2012",
+      "empty": false,
+      "primary_valid": true,
+      "official_valid": true,
+      "reason": "",
+      "final_question": "What was the founding year of Lineage, Inc?",
+      "final_query": "What was the founding year of Lineage, Inc",
+      "n_hops": 3,
+      "passage_any": true,
+      "passage_final": true,
+      "ranked_top1_final": true,
+      "ranked_top3_final": true,
+      "ranked_top8_final": true,
+      "candidate_final": true,
+      "candidate_any": true,
+      "first_passage_hop": 3,
+      "first_candidate_hop": 3,
+      "n_events": 2,
+      "events": [
+        {
+          "role": "hop",
+          "hop": 1,
+          "subquestion": "Which company had the largest IPO in 2024?",
+          "query": "Which company had the largest IPO in 2024",
+          "expected": "org",
+          "answer": "Lineage, Inc",
+          "score": 100.0,
+          "n_passages": 26,
+          "n_ranked": 8,
+          "n_candidates": 3,
+          "passage_hit": false,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": false,
+          "candidate_hit": false
+        },
+        {
+          "role": "final",
+          "hop": 3,
+          "subquestion": "What was the founding year of Lineage, Inc?",
+          "query": "What was the founding year of Lineage, Inc",
+          "expected": "date",
+          "answer": "2012",
+          "score": 17.244296073913574,
+          "n_passages": 33,
+          "n_ranked": 8,
+          "n_candidates": 7,
+          "passage_hit": true,
+          "ranked_top1": true,
+          "ranked_top3": true,
+          "ranked_top8": true,
+          "candidate_hit": true
+        }
+      ]
+    }
+  ]
+}

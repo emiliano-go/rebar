@@ -1,0 +1,111 @@
+[
+  {
+    "id": "web_search_0",
+    "category": "web_search_base",
+    "answer": "Zhang Yiming",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Da_Hong_Pao",
+      "https://www.forbes.com.au/news/billionaires/the-richest-billionaire-in-each-country-2025/"
+    ],
+    "error": ""
+  },
+  {
+    "id": "web_search_1",
+    "category": "web_search_base",
+    "answer": "7",
+    "sources": [
+      "https://www.grammy.com/artists/usher/16167",
+      "https://www.nfl.com/news/usher-to-perform-during-apple-music-super-bowl-lviii-halftime-show",
+      "https://en.wikipedia.org/wiki/2024_Dallas_Cowboys_season"
+    ],
+    "error": ""
+  },
+  {
+    "id": "web_search_2",
+    "category": "web_search_base",
+    "answer": "Yoon Dong-seop (Dong-Sup Yoon), 20th President of Yonsei University",
+    "sources": [
+      "https://en.yna.co.kr/view/AEN20241010011800315",
+      "https://www.apru.org/steering_commitee/dong-sup-yoon/",
+      "https://www.yna.co.kr/view/AKR20250422139700004"
+    ],
+    "error": ""
+  },
+  {
+    "id": "web_search_3",
+    "category": "web_search_base",
+    "answer": "1871",
+    "sources": [
+      "https://www.oscars.org/oscars/ceremonies/2024",
+      "https://www.ucl.ac.uk/campaign/news/2017/sep/back-where-it-all-began-christopher-nolan-awarded-honorary-doctorate-ucl",
+      "https://www.ucl.ac.uk/slade/about/history",
+      "https://www.royalacademy.org.uk/art-artists/organisation/the-slade-school-of-fine-art"
+    ],
+    "error": ""
+  },
+  {
+    "id": "web_search_4",
+    "category": "web_search_base",
+    "answer": "Candlewood Lake",
+    "sources": [
+      "https://goodreads.com/list/show/221153.2024_Goodreads_Choice_Awards_Winners",
+      "https://en.wikipedia.org/wiki/Alison_Espach",
+      "https://candlewoodlakeauthority.org/"
+    ],
+    "error": ""
+  },
+  {
+    "id": "web_search_0",
+    "category": "web_search_no_snippet",
+    "answer": "Zhang Yiming",
+    "sources": [
+      "https://www.forbes.com.au/news/billionaires/the-richest-billionaire-in-each-country-2025/",
+      "https://rri.co.id/semarang/berita-lain/1986746/da-hong-pao-teh-termahal-di-dunia",
+      "https://www.cnnbrasil.com.br/noticias/quem-sao-as-pessoas-mais-ricas-da-china-segundo-a-lista-de-bilionarios-da-forbes-2025/"
+    ],
+    "error": ""
+  },
+  {
+    "id": "web_search_1",
+    "category": "web_search_no_snippet",
+    "answer": "7",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Usher_(musician)",
+      "https://en.wikipedia.org/wiki/2024_Dallas_Cowboys_season"
+    ],
+    "error": ""
+  },
+  {
+    "id": "web_search_2",
+    "category": "web_search_no_snippet",
+    "answer": "Yoon Dong-seop",
+    "sources": [
+      "https://en.yna.co.kr/view/AEN20241010011800315",
+      "https://view.asiae.co.kr/lang/print.htm?idxno=2025041108512410393&lang=en"
+    ],
+    "error": ""
+  },
+  {
+    "id": "web_search_3",
+    "category": "web_search_no_snippet",
+    "answer": "1871",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Slade_School_of_Fine_Art",
+      "https://www.ucl.ac.uk/slade/about/history",
+      "https://en.wikipedia.org/wiki/Christopher_Nolan",
+      "https://en.wikipedia.org/wiki/96th_Academy_Awards"
+    ],
+    "error": ""
+  },
+  {
+    "id": "web_search_4",
+    "category": "web_search_no_snippet",
+    "answer": "Candlewood Lake",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Alison_Espach",
+      "https://en.wikipedia.org/wiki/Goodreads_Choice_Awards",
+      "https://candlewoodlakeauthority.org/"
+    ],
+    "error": ""
+  }
+]

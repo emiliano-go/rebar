@@ -1,0 +1,58 @@
+{
+  "n_train": 2250,
+  "n_val": 250,
+  "val_exact_match": 0.472,
+  "val_examples": [
+    {
+      "question": "Which Dutch-British CGI animated television series originally aired on KRO in the Netherlands is based on the \"Miffy\" book series by Dutch artist Dick Bruna?",
+      "answer": "Miffy and Friends",
+      "prediction": "Miffy's Adventures Big and Small"
+    },
+    {
+      "question": "Who was the host of the Australian television quiz show for which Taylor Auerbach was the youngest winner?",
+      "answer": "Eddie McGuire",
+      "prediction": "Siddhartha Basu"
+    },
+    {
+      "question": "Jim Keller is a microprocessor engineer most well known for his work at AMD and Apple, he was involved in designing which 32-bit package on package (PoP) system-on-a-chip (SoC) designed by Apple Inc. and manufactured by Samsung? ",
+      "answer": "Apple A4",
+      "prediction": "Apple A4"
+    },
+    {
+      "question": "What is the name of Robert Dr Niros characters wife?",
+      "answer": "Ruth Madoff",
+      "prediction": "Jane Dulhunty"
+    },
+    {
+      "question": "Xiaogan and Datong, are in which country?",
+      "answer": "People's Republic of China",
+      "prediction": "People's Republic of China"
+    },
+    {
+      "question": "What was the event that Afghanistan competed in for the first time in 2017 officially known as?",
+      "answer": "the 23rd Summer Deaflympics",
+      "prediction": "23rd Summer Deaflympics"
+    },
+    {
+      "question": "Logan Lerman starred in which 2017 drama directed by Shawn Christensen?",
+      "answer": "Sidney Hall",
+      "prediction": "Sidney Hall"
+    },
+    {
+      "question": "Which series of Playstation games spawned a feature film and has a latest instalment called \"Deadlocked\"?",
+      "answer": "Ratchet & Clank",
+      "prediction": "Ratchet & Clank"
+    },
+    {
+      "question": "The Pantanal is a mid-size pickup truck made by the Brazilian off-road vehicle manufacturer Troller Ve\u00edculos Especiais S/A, a manufacturer of off-road vehicles in which country, from 2006 to 2008?",
+      "answer": "Brazil",
+      "prediction": "Brazil"
+    },
+    {
+      "question": "What is the 2010 population of the city to which WRHR-LP was licensed?",
+      "answer": "7,304",
+      "prediction": "9,017"
+    }
+  ],
+  "epochs": 3
+}

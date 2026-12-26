@@ -1,0 +1,33 @@
+{
+  "args": {
+    "data": "data/open_plan/extractor_train.jsonl",
+    "val_data": "data/open_plan/extractor_val.jsonl",
+    "init": "models/web_extractor",
+    "out": "models/web_extractor_rl",
+    "metrics": "bench/web_rerun/rl_extractor_metrics.json",
+    "epochs": 1,
+    "batch_size": 8,
+    "group": 4,
+    "lr": 5e-06,
+    "max_length": 384,
+    "max_train": 8000,
+    "val_rows": 300,
+    "seed": 47
+  },
+  "init": {
+    "em": 86.0,
+    "none_acc": 88.0,
+    "n_pos": 150,
+    "n_none": 150
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "mean_r": 0.9206031245533377,
+      "em": 86.66666666666667,
+      "none_acc": 90.66666666666667,
+      "n_pos": 150,
+      "n_none": 150
+    }
+  ]
+}

@@ -1,0 +1,653 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 0,
+  "end": 25,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.08,
+    "correct_count": 2,
+    "primary_correct_count": 2,
+    "total_count": 25,
+    "instances_with_calls": 14,
+    "latency_s": 330.4,
+    "error_types": {
+      "agentic:answer_not_found": 23
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_0",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Some countries are known for producing luxury goods, including the world's most expensive tea. In April 2025, who is the richest billionaire (according to Forbes) from the country that produces the most expensive tea?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 14.39
+    },
+    {
+      "id": "web_search_1",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "The Super Bowl halftime show is one of the most anticipated performances each year, often featuring globally renowned artists. In 2024, how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win? Format your answer as a number.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 5.43
+    },
+    {
+      "id": "web_search_2",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Many Nobel laureates have attended prestigious universities that shaped their literary careers. As of April 2025, who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?",
+      "answer": "Answer: professor sven lidin\nEvidence: \"This summer Professor Sven Lidin will take up his duties as President of the Academy.\" [S2]\nHop trail:\n  1. 2024 nobel prize literature winner received alma mater -> swedish academy in stockholm\nSources:\n[S1] 2024 Nobel Prize in Literature - Wikipedia - https://en.wikipedia.org/wiki/2024_Nobel_Prize_in_Literature\n[S2] Professor Sven Lidin elected as new President of the Academy - https://www.kva.se/en/news/professor-sven-lidin-elected-as-new-president-of-the-academy/\n[S3] Hans Adolfsson takes up office as President of Stockholm ... - https://medarbetare.su.se/en/our-su/staff-information/staff-news/news-archive/2025-02-03-hans-adolfsson-takes-up-office-as-president-of-stockholm-university\n[S4] Hans Adolfsson appointed new President at Stockholm University - https://medarbetare.su.se/en/our-su/staff-information/staff-news/news-archive/2024-12-05-hans-adolfsson-appointed-new-president-at-stockholm-university",
+      "primary_answer": "professor sven lidin",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Nobel Prize in Literature - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Nobel_Prize_in_Literature"
+        },
+        {
+          "index": 2,
+          "title": "Professor Sven Lidin elected as new President of the Academy",
+          "url": "https://www.kva.se/en/news/professor-sven-lidin-elected-as-new-president-of-the-academy/"
+        },
+        {
+          "index": 3,
+          "title": "Hans Adolfsson takes up office as President of Stockholm ...",
+          "url": "https://medarbetare.su.se/en/our-su/staff-information/staff-news/news-archive/2025-02-03-hans-adolfsson-takes-up-office-as-president-of-stockholm-university"
+        },
+        {
+          "index": 4,
+          "title": "Hans Adolfsson appointed new President at Stockholm University",
+          "url": "https://medarbetare.su.se/en/our-su/staff-information/staff-news/news-archive/2024-12-05-hans-adolfsson-appointed-new-president-at-stockholm-university"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 14.98
+    },
+    {
+      "id": "web_search_3",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Film directors often hone their craft at renowned fine arts institutions, which play a significant role in shaping cinematic excellence. In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 9.28
+    },
+    {
+      "id": "web_search_4",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Authors' birthplaces can influence their storytelling, and natural landmarks often play a role in their narratives. What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 25.03
+    },
+    {
+      "id": "web_search_5",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cities that attract the most international tourists often boast impressive skylines with towering landmarks. How many floors are in the tallest building in the city that received the most international tourists in 2024? Format your answer as a single number.",
+      "answer": "Answer: 45th\nEvidence: \"As of September 2014, construction of the main tower reached the 45th floor, and in December 2014 the building had reached the 60th floor.\" [S3]\nHop trail:\n  1. received international tourists 2024 city -> bangkok\n  2.  -> bangkok\n  3. bangkok building tallest -> king power mahanakhon building\nSources:\n[S1] Ranked: America’s Most Popular Cities for Overseas Tourists - https://www.visualcapitalist.com/ranked-u-s-cities-overseas-tourists/\n[S2] List of tallest buildings in Bangkok - Wikipedia - https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Bangkok\n[S3] King Power Mahanakhon - Wikipedia - https://en.wikipedia.org/wiki/King_Power_MahaNakhon",
+      "primary_answer": "45th",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Ranked: America’s Most Popular Cities for Overseas Tourists",
+          "url": "https://www.visualcapitalist.com/ranked-u-s-cities-overseas-tourists/"
+        },
+        {
+          "index": 2,
+          "title": "List of tallest buildings in Bangkok - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Bangkok"
+        },
+        {
+          "index": 3,
+          "title": "King Power Mahanakhon - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/King_Power_MahaNakhon"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 12.98
+    },
+    {
+      "id": "web_search_6",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Many renowned artists have humble beginnings, and their birthplaces often include significant local institutions. How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born? Format your answer as a single number.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 15.21
+    },
+    {
+      "id": "web_search_7",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "The education of tech leaders plays a crucial role in their contributions to AI and business innovation. In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025?",
+      "answer": "Answer: 1916\nEvidence: \"Boeing is among the largest global aerospace manufacturers ; it is the fourth-largest defense contractor in the world based on 2022 revenue and is the largest exporter in the United States by dollar value. Boeing was founded in 1916 by William E.\" [S4]\nHop trail:\n  1. released high-performing low-cost large language model early 2025 -> -\n  2. attended ceo chinese company -> boeing\nSources:\n[S1] Introducing gpt-oss | OpenAI - https://openai.com/index/introducing-gpt-oss/\n[S2] LLM Releases — the model release tracker - https://www.llm-releases.com/\n[S3] Trump’s China Trip Include 16 Business Leaders ... - Observer - https://observer.com/2026/05/16-business-leaders-to-join-trump-on-high-stakes-china-trip-with-notable-absences/\n[S4] Boeing - Wikipedia - https://en.wikipedia.org/wiki/Boeing\n[S5] William E. Boeing - Wikipedia - https://en.wikipedia.org/wiki/William_E._Boeing",
+      "primary_answer": "1916",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Introducing gpt-oss | OpenAI",
+          "url": "https://openai.com/index/introducing-gpt-oss/"
+        },
+        {
+          "index": 2,
+          "title": "LLM Releases — the model release tracker",
+          "url": "https://www.llm-releases.com/"
+        },
+        {
+          "index": 3,
+          "title": "Trump’s China Trip Include 16 Business Leaders ... - Observer",
+          "url": "https://observer.com/2026/05/16-business-leaders-to-join-trump-on-high-stakes-china-trip-with-notable-absences/"
+        },
+        {
+          "index": 4,
+          "title": "Boeing - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Boeing"
+        },
+        {
+          "index": 5,
+          "title": "William E. Boeing - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/William_E._Boeing"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 8.65
+    },
+    {
+      "id": "web_search_8",
+      "valid": true,
+      "primary_valid": true,
+      "error_type": "",
+      "query": "An author's first published work often sets the foundation for their literary career and future success. What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?",
+      "answer": "Answer: black tickets\nEvidence: \"Her next collection, Black Tickets , published by Delacorte/ Seymour Lawrence in 1979 when she was 26, was her first book of stories and brought her national attention as a talented and important writer.\" [S2]\nHop trail:\n  1. won 2024 pulitzer prize fiction author -> jayne anne phillips\n  2.  -> jayne anne phillips\nSources:\n[S1] Night Watch (Phillips novel) - Wikipedia - https://en.wikipedia.org/wiki/Night_Watch_(Phillips_novel)\n[S2] Jayne Anne Phillips - Wikipedia - https://en.wikipedia.org/wiki/Jayne_Anne_Phillips\n[S3] Biography - Jayne Anne Phillips - https://jayneannephillips.com/biography/",
+      "primary_answer": "black tickets",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Night Watch (Phillips novel) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Night_Watch_(Phillips_novel)"
+        },
+        {
+          "index": 2,
+          "title": "Jayne Anne Phillips - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Jayne_Anne_Phillips"
+        },
+        {
+          "index": 3,
+          "title": "Biography - Jayne Anne Phillips",
+          "url": "https://jayneannephillips.com/biography/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 17.78
+    },
+    {
+      "id": "web_search_9",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Business school leadership shapes the future of corporate and entrepreneurial success. Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 17.81
+    },
+    {
+      "id": "web_search_10",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Historical buildings offer a glimpse into a city's past, preserving its architectural and cultural legacy. In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?",
+      "answer": "Answer: 3800 bce\nEvidence: \"3800 BCE Oldest preserved stone house in north west Europe. c.\" [S4]\nHop trail:\n  1. hosted g7 summit built -> -\n  2. still use city largest population 2024 country -> -\nSources:\n[S1] 52nd G7 summit - Wikipedia - https://en.wikipedia.org/wiki/52nd_G7_summit\n[S2] G7 USA 2027: The 53rd G7 Summit in the United States - https://groupofnations.com/g7-usa-2027/\n[S3] List of largest cities - Wikipedia - https://en.wikipedia.org/wiki/List_of_largest_cities\n[S4] List of oldest extant buildings - Wikipedia - https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings\n[S5] 15 Oldest Monuments in the World (2026) - CityViking - https://cityviking.com/world/oldest-monuments-in-the-world/",
+      "primary_answer": "3800 bce",
+      "sources": [
+        {
+          "index": 1,
+          "title": "52nd G7 summit - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/52nd_G7_summit"
+        },
+        {
+          "index": 2,
+          "title": "G7 USA 2027: The 53rd G7 Summit in the United States",
+          "url": "https://groupofnations.com/g7-usa-2027/"
+        },
+        {
+          "index": 3,
+          "title": "List of largest cities - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_largest_cities"
+        },
+        {
+          "index": 4,
+          "title": "List of oldest extant buildings - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings"
+        },
+        {
+          "index": 5,
+          "title": "15 Oldest Monuments in the World (2026) - CityViking",
+          "url": "https://cityviking.com/world/oldest-monuments-in-the-world/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.9
+    },
+    {
+      "id": "web_search_11",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Airports play a crucial role in global connectivity, often reflecting a city's significance through their infrastructure. How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have? Format your answer as a single number.",
+      "answer": "Answer: 15\nEvidence: \"The massive West Gates at Tom Bradley International Terminal added 15 contact gates reachable via an underground tunnel, as per Los Angeles World Airports .\" [S3]\nHop trail:\n  1. actor searched google 2024 birthplace -> hometown\n  2.  -> hometown\nSources:\n[S1] Ryan Gosling: Biography, Actor, 2024 Oscar Nominee - https://www.biography.com/actors/ryan-gosling\n[S2] Clint Eastwood - Wikipedia - https://en.wikipedia.org/wiki/Clint_Eastwood\n[S3] 5 Largest Airports In The World By Number Of Gates - https://simpleflying.com/largest-airports-world-number-of-gates/",
+      "primary_answer": "15",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Ryan Gosling: Biography, Actor, 2024 Oscar Nominee",
+          "url": "https://www.biography.com/actors/ryan-gosling"
+        },
+        {
+          "index": 2,
+          "title": "Clint Eastwood - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Clint_Eastwood"
+        },
+        {
+          "index": 3,
+          "title": "5 Largest Airports In The World By Number Of Gates",
+          "url": "https://simpleflying.com/largest-airports-world-number-of-gates/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 16.02
+    },
+    {
+      "id": "web_search_12",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "University leaders often have distinguished academic backgrounds that shape their leadership approach. Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?",
+      "answer": "Answer: elementary education or a subject area\nEvidence: \"1 Teach and earn a bachelor's plus a teaching license Start by completing a bachelor's degree, often in Elementary Education or a subject area, and earning a state teaching license.\" [S6]\nHop trail:\n  1. time's 2024 person year who -> musk\n  1. university musk attend -> queen ’ s university in canada\n  2.  -> queen ’ s university in canada\n  3. president queen university canada who -> principal\nSources:\n[S1] Time Person of the Year - Wikipedia - https://en.wikipedia.org/wiki/Time_Person_of_the_Year\n[S2] Person of the Year 2024: See the Shortlist - TIME - https://time.com/7200122/person-of-the-year-2024-shortlist/\n[S3] Where Did Elon Musk Go to College? - tuitionhero.org - https://www.tuitionhero.org/resources/student-loans/where-did-elon-musk-go-to-college\n[S4] Where Tech CEOs Went To College: Musk, Bezos, Gates & More - https://www.universities.com/computer-science/where-tech-CEOs-went-to-college\n[S5] Principal and Vice-Chancellor | Queen's University - https://www.queensu.ca/principal/\n[S6] How to Become a School Principal: Degree, Steps, and Outlook ... - https://besteducationprograms.com/careers/school-principal/\n[S7] How to Become a School Principal: Degree, Steps & Salary (2026) - https://bestonlinecollege.org/programs/education/how-to-become-a-school-principal",
+      "primary_answer": "elementary education or a subject area",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Time Person of the Year - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Time_Person_of_the_Year"
+        },
+        {
+          "index": 2,
+          "title": "Person of the Year 2024: See the Shortlist - TIME",
+          "url": "https://time.com/7200122/person-of-the-year-2024-shortlist/"
+        },
+        {
+          "index": 3,
+          "title": "Where Did Elon Musk Go to College? - tuitionhero.org",
+          "url": "https://www.tuitionhero.org/resources/student-loans/where-did-elon-musk-go-to-college"
+        },
+        {
+          "index": 4,
+          "title": "Where Tech CEOs Went To College: Musk, Bezos, Gates & More",
+          "url": "https://www.universities.com/computer-science/where-tech-CEOs-went-to-college"
+        },
+        {
+          "index": 5,
+          "title": "Principal and Vice-Chancellor | Queen's University",
+          "url": "https://www.queensu.ca/principal/"
+        },
+        {
+          "index": 6,
+          "title": "How to Become a School Principal: Degree, Steps, and Outlook ...",
+          "url": "https://besteducationprograms.com/careers/school-principal/"
+        },
+        {
+          "index": 7,
+          "title": "How to Become a School Principal: Degree, Steps & Salary (2026)",
+          "url": "https://bestonlinecollege.org/programs/education/how-to-become-a-school-principal"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 27.06
+    },
+    {
+      "id": "web_search_13",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "A company's founding year can play a crucial role in its journey to achieving significant financial milestones, including IPOs. What was the founding year of the company that had the largest IPO in 2024?",
+      "answer": "Answer: 1919\nEvidence: \"Founded Maines Paper and Food Services, Inc. founded in 1919 when Floyd L.\" [S2]\nHop trail:\n  1. largest ipo 2024 company -> lineage, inc.\n  2.  -> lineage, inc.\nSources:\n[S1] 2024 Initial public offerings annual summary - ideagen.com - https://www.ideagen.com/thought-leadership/blog/2024-initial-public-offerings-annual-summary\n[S2] Lineage | Our heritage and history - https://www.onelineage.com/about-us/heritage\n[S3] Lineage (company) - Wikipedia - https://en.wikipedia.org/wiki/Lineage_(company)",
+      "primary_answer": "1919",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Initial public offerings annual summary - ideagen.com",
+          "url": "https://www.ideagen.com/thought-leadership/blog/2024-initial-public-offerings-annual-summary"
+        },
+        {
+          "index": 2,
+          "title": "Lineage | Our heritage and history",
+          "url": "https://www.onelineage.com/about-us/heritage"
+        },
+        {
+          "index": 3,
+          "title": "Lineage (company) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Lineage_(company)"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.22
+    },
+    {
+      "id": "web_search_14",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Football stadiums often serve as historic venues for legendary matches and unforgettable moments. In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated?",
+      "answer": "Answer: 2000\nEvidence: \"Four years later, the city council bid to host the 2000 Summer Olympics , but this time focusing on a brownfield site 1.6 kilometres (0.99 mi) east of the city centre on derelict land that was the site of Bradford Colliery , known colloquially as Eastlands.\" [S3]\nHop trail:\n  1. won 2024 uefa champions league inaugurated team -> manchester city\n  2.  -> manchester city\nSources:\n[S1] Paris win Champions League: Meet the 2024/25 victors - UEFA.com - https://www.uefa.com/uefachampionsleague/news/0299-1db3ed7babb3-e6227af6104f-1000--meet-the-champions-league-finalists/\n[S2] Meet the Champions League inaugural league phase teams - UEFA.com - https://www.uefa.com/uefachampionsleague/news/0291-1bc1ed5a7dfc-022b586a26e4-1000--meet-the-champions-league-inaugural-league-phase-teams/\n[S3] Etihad Stadium - Wikipedia - https://en.wikipedia.org/wiki/Etihad_Stadium\n[S4] Maine Road Stadium: History, Location & What’s There Now - https://thrillzing.com/stadiums/maine-road-manchester-city/",
+      "primary_answer": "2000",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Paris win Champions League: Meet the 2024/25 victors - UEFA.com",
+          "url": "https://www.uefa.com/uefachampionsleague/news/0299-1db3ed7babb3-e6227af6104f-1000--meet-the-champions-league-finalists/"
+        },
+        {
+          "index": 2,
+          "title": "Meet the Champions League inaugural league phase teams - UEFA.com",
+          "url": "https://www.uefa.com/uefachampionsleague/news/0291-1bc1ed5a7dfc-022b586a26e4-1000--meet-the-champions-league-inaugural-league-phase-teams/"
+        },
+        {
+          "index": 3,
+          "title": "Etihad Stadium - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Etihad_Stadium"
+        },
+        {
+          "index": 4,
+          "title": "Maine Road Stadium: History, Location & What’s There Now",
+          "url": "https://thrillzing.com/stadiums/maine-road-manchester-city/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 7.98
+    },
+    {
+      "id": "web_search_15",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Many of the world's largest waterfalls are surrounded by vast jungles that contribute to their ecological richness. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 25.64
+    },
+    {
+      "id": "web_search_16",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Video games that top sales charts often have massive cultural and economic impacts. What is the official release date of the game that sold the most copies in the U.S. in 2024? I want it in the format of YYYY-MM-DD",
+      "answer": "Answer: march 2018\nEvidence: \"Activision Blizzard's titles have broken a number of release records. As of March 2018 [ update ] , it was the largest game company in the Americas and Europe in terms of revenue and market capitalization. The company has also been involved in multiple notable controversies, including allegations of infringed patents and unpaid royalties. In late July 2021, it was sued by the California Department of Fair Employment and Housing on allegations of sexual harassment and employee discrimination. The suit triggered an investigation by the U.S.\" [S2]\nHop trail:\n  1. sold copies u.s 2024 game -> activision blizzard\n  2.  -> activision blizzard\nSources:\n[S1] List of best-selling video games in the United States by year - https://en.wikipedia.org/wiki/List_of_best-selling_video_games_in_the_United_States_by_year\n[S2] Activision Blizzard - Wikipedia - https://en.wikipedia.org/wiki/Activision_Blizzard\n[S3] Acquisition of Activision Blizzard by Microsoft - Wikipedia - https://en.wikipedia.org/wiki/Acquisition_of_Activision_Blizzard_by_Microsoft",
+      "primary_answer": "march 2018",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of best-selling video games in the United States by year",
+          "url": "https://en.wikipedia.org/wiki/List_of_best-selling_video_games_in_the_United_States_by_year"
+        },
+        {
+          "index": 2,
+          "title": "Activision Blizzard - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Activision_Blizzard"
+        },
+        {
+          "index": 3,
+          "title": "Acquisition of Activision Blizzard by Microsoft - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Acquisition_of_Activision_Blizzard_by_Microsoft"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.32
+    },
+    {
+      "id": "web_search_17",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Actors and directors often transition between different roles in the entertainment industry, leaving a lasting impact on various productions. What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 (according to Forbes) played?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 9.84
+    },
+    {
+      "id": "web_search_18",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Major research universities serve as innovation hubs in cities that host leading global corporations. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+      "answer": "Answer: kangaroo\nEvidence: \"John Chaney, the president of the KCU Student Council, started the Kangaroo Party of the University of Kansas City with the platform to adopt the kangaroo as the university’s official mascot.\" [S4]\nHop trail:\n  1. achieved highest revenue growth 2024 500 company -> fortune 500\n  2.  -> fortune 500\n  3. fortune 500 city headquarters -> kansas city\nSources:\n[S1] Ranked: The World’s Top Companies by Revenue in 2024 - https://www.visualcapitalist.com/the-worlds-top-companies-by-revenue-in-2024/\n[S2] FORTUNE ANNOUNCES 2024 FORTUNE 500 - PR Newswire - https://www.prnewswire.com/news-releases/fortune-announces-2024-fortune-500-302162721.html\n[S3] Fortune 500 Companies by City 2026: New York City Leads With ... - https://www.bestfirms.org/fortune-500-companies-by-city-2026/\n[S4] The Evolution of KC Roo | University of Missouri - Kansas City - https://www.umkc.edu/news/posts/2021/august/the-evolution-of-kc-roo.html\n[S5] University of Missouri–Kansas City - Wikipedia - https://en.wikipedia.org/wiki/University_of_Missouri%E2%80%93Kansas_City",
+      "primary_answer": "kangaroo",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Ranked: The World’s Top Companies by Revenue in 2024",
+          "url": "https://www.visualcapitalist.com/the-worlds-top-companies-by-revenue-in-2024/"
+        },
+        {
+          "index": 2,
+          "title": "FORTUNE ANNOUNCES 2024 FORTUNE 500 - PR Newswire",
+          "url": "https://www.prnewswire.com/news-releases/fortune-announces-2024-fortune-500-302162721.html"
+        },
+        {
+          "index": 3,
+          "title": "Fortune 500 Companies by City 2026: New York City Leads With ...",
+          "url": "https://www.bestfirms.org/fortune-500-companies-by-city-2026/"
+        },
+        {
+          "index": 4,
+          "title": "The Evolution of KC Roo | University of Missouri - Kansas City",
+          "url": "https://www.umkc.edu/news/posts/2021/august/the-evolution-of-kc-roo.html"
+        },
+        {
+          "index": 5,
+          "title": "University of Missouri–Kansas City - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/University_of_Missouri%E2%80%93Kansas_City"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 7.56
+    },
+    {
+      "id": "web_search_19",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cantonal elections play an important role in local governance, particularly in populous cities. As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election? Answer in the format of YYYY-MM-DD.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 11.54
+    },
+    {
+      "id": "web_search_20",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "University presidents often balance academic leadership with personal responsibilities, including family life. How many children does the president of the largest university in the U.S. by acreage in 2024 have?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 7.52
+    },
+    {
+      "id": "web_search_21",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Corporate ownership structures play a crucial role in determining the leadership of major brands. As of April 2025, who is the CEO of the company that owns the largest equity stake in the brand producing Crystal Light lemonade powder mix?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 5.52
+    },
+    {
+      "id": "web_search_22",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "National parks preserve the natural beauty and biodiversity of a country, often holding deep historical significance. In which year was the first national park established in the birth country of the driver who won the 2024 Formula 1 World Championship?",
+      "answer": "Answer: 1894\nEvidence: \"When Howell returned to the park that year, he was the first person arrested and punished under the National Park Protection Act, passed in 1894.\" [S3]\nHop trail:\n  1. won 2024 formula world championship driver -> mclaren - mercedes\n  2.  -> mclaren - mercedes\n  3. mclaren - mercedes country birth -> -\nSources:\n[S1] 2024 Formula One World Championship - Wikipedia - https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship\n[S2] Mercedes-Benz SLR McLaren - Wikipedia - https://en.wikipedia.org/wiki/Mercedes-Benz_SLR_McLaren\n[S3] Birth of a National Park - Yellowstone National Park (U.S ... - https://www.nps.gov/yell/learn/historyculture/yellowstoneestablishment.htm",
+      "primary_answer": "1894",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Formula One World Championship - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship"
+        },
+        {
+          "index": 2,
+          "title": "Mercedes-Benz SLR McLaren - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Mercedes-Benz_SLR_McLaren"
+        },
+        {
+          "index": 3,
+          "title": "Birth of a National Park - Yellowstone National Park (U.S ...",
+          "url": "https://www.nps.gov/yell/learn/historyculture/yellowstoneestablishment.htm"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 9.34
+    },
+    {
+      "id": "web_search_23",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Presidents' personal histories often attract public interest, including details about their families. In which country was the first wife of the 2025 president of the country that won the most medals at the 2024 Summer Olympics born?",
+      "answer": "Answer: ivana marie zelnickova\nEvidence: \"Ivana Trump was born Ivana Marie Zelníčková on February 20, 1949.\" [S7]\nHop trail:\n  1. won medals 2024 summer olympics country -> -\n  2. country -> myth\n  3. myth president 2025 -> trump\n  4. first wife trump who -> ivana trump\nSources:\n[S1] List of 2024 Summer Olympics medal winners - https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners\n[S2] 2024 Summer Olympics medal table - https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table\n[S3] Country - Wikipedia - https://en.wikipedia.org/wiki/Country\n[S4] Myth vs. Fact: The One Big Beautiful Bill - The White House - https://www.whitehouse.gov/releases/2025/06/myth-vs-fact-the-one-big-beautiful-bill/\n[S5] Melania Trump - Wikipedia - https://en.wikipedia.org/wiki/Melania_Trump\n[S6] Donald Trump’s Wives: What to Know About Ivana Trump, Marla ... - https://people.com/all-about-donald-trump-wives-8605664\n[S7] Ivana Trump: Who was she and when was she married to Donald ... - https://www.standard.co.uk/news/world/ivana-trump-who-was-she-when-was-she-married-donald-trump-b1012567.html\n[S8] Ivana Trump - Wikipedia - https://en.wikipedia.org/wiki/Ivana_Trump",
+      "primary_answer": "ivana marie zelnickova",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of 2024 Summer Olympics medal winners",
+          "url": "https://en.wikipedia.org/wiki/List_of_2024_Summer_Olympics_medal_winners"
+        },
+        {
+          "index": 2,
+          "title": "2024 Summer Olympics medal table",
+          "url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table"
+        },
+        {
+          "index": 3,
+          "title": "Country - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Country"
+        },
+        {
+          "index": 4,
+          "title": "Myth vs. Fact: The One Big Beautiful Bill - The White House",
+          "url": "https://www.whitehouse.gov/releases/2025/06/myth-vs-fact-the-one-big-beautiful-bill/"
+        },
+        {
+          "index": 5,
+          "title": "Melania Trump - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Melania_Trump"
+        },
+        {
+          "index": 6,
+          "title": "Donald Trump’s Wives: What to Know About Ivana Trump, Marla ...",
+          "url": "https://people.com/all-about-donald-trump-wives-8605664"
+        },
+        {
+          "index": 7,
+          "title": "Ivana Trump: Who was she and when was she married to Donald ...",
+          "url": "https://www.standard.co.uk/news/world/ivana-trump-who-was-she-when-was-she-married-donald-trump-b1012567.html"
+        },
+        {
+          "index": 8,
+          "title": "Ivana Trump - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ivana_Trump"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 32.44
+    },
+    {
+      "id": "web_search_24",
+      "valid": true,
+      "primary_valid": true,
+      "error_type": "",
+      "query": "Leading a sports league in home runs is a prestigious achievement for any baseball player. In what year was the MLB player born who led the league in home runs during the 2024 season?",
+      "answer": "Answer: 1992\nEvidence: \"Judge was born on April 26, 1992, in Sacramento, California . He was adopted one day later by Patty and Wayne Judge, who both worked as teachers in nearby Linden . He has an older brother, John, who was also adopted. Judge is biracial . Growing up, Judge was a San Francisco Giants fan. He attended Linden High School , where he was a three-sport star. Judge played as a pitcher and first baseman for the baseball team, a wide receiver for the football team, and as a center for the basketball team.\" [S3]\nHop trail:\n  1. led league home runs during 2024 season -> aaron judge\nSources:\n[S1] Home Runs : 2024 American League Top 25 - Baseball Almanac - https://www.baseball-almanac.com/yearly/top25.php?s=HR&l=AL&y=2024\n[S2] Home Run Leaders 2024 Season | StatMuse - https://www.statmuse.com/mlb/ask/home-run-leaders-2024-season\n[S3] Aaron Judge - Wikipedia - https://en.wikipedia.org/wiki/Aaron_Judge",
+      "primary_answer": "1992",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Home Runs : 2024 American League Top 25 - Baseball Almanac",
+          "url": "https://www.baseball-almanac.com/yearly/top25.php?s=HR&l=AL&y=2024"
+        },
+        {
+          "index": 2,
+          "title": "Home Run Leaders 2024 Season | StatMuse",
+          "url": "https://www.statmuse.com/mlb/ask/home-run-leaders-2024-season"
+        },
+        {
+          "index": 3,
+          "title": "Aaron Judge - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Aaron_Judge"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 3.91
+    }
+  ]
+}

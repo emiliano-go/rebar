@@ -1,0 +1,202 @@
+[
+  {
+    "category": "web_search_base",
+    "id": "web_search_0",
+    "final_question": "who is the richest billionaire from the country that produces the most expensive tea?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_1",
+    "final_question": "how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_2",
+    "final_question": "who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_3",
+    "final_question": "In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_4",
+    "final_question": "What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_5",
+    "final_question": "How many floors are in the tallest building in the city that received the most international tourists in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_6",
+    "final_question": "How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_7",
+    "final_question": "In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_8",
+    "final_question": "What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_9",
+    "final_question": "Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_10",
+    "final_question": "In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_11",
+    "final_question": "How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_12",
+    "final_question": "Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_13",
+    "final_question": "What was the founding year of the company that had the largest IPO in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_14",
+    "final_question": "In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_15",
+    "final_question": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_16",
+    "final_question": "What is the official release date of the game that sold the most copies in the U.S. in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_17",
+    "final_question": "What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 played?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_18",
+    "final_question": "What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_19",
+    "final_question": "when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_0",
+    "final_question": "who is the richest billionaire from the country that produces the most expensive tea?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_1",
+    "final_question": "how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_2",
+    "final_question": "who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_3",
+    "final_question": "In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_4",
+    "final_question": "What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_5",
+    "final_question": "How many floors are in the tallest building in the city that received the most international tourists in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_6",
+    "final_question": "How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_7",
+    "final_question": "In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_8",
+    "final_question": "What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_9",
+    "final_question": "Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_10",
+    "final_question": "In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_11",
+    "final_question": "How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_12",
+    "final_question": "Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_13",
+    "final_question": "What was the founding year of the company that had the largest IPO in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_14",
+    "final_question": "In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_15",
+    "final_question": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_16",
+    "final_question": "What is the official release date of the game that sold the most copies in the U.S. in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_17",
+    "final_question": "What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 played?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_18",
+    "final_question": "What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_19",
+    "final_question": "when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election?"
+  }
+]

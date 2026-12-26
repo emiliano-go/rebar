@@ -1,0 +1,557 @@
+{
+  "summary": {
+    "n": 20,
+    "primary": 5.0,
+    "empty": 15.0,
+    "model": "default"
+  },
+  "rows": [
+    {
+      "id": "5a8b57f25542995d1e6f1371",
+      "question": "Were Scott Derrickson and Ed Wood of the same nationality?",
+      "gold": "yes",
+      "answer": "English",
+      "correct": false,
+      "latency_s": 10.29,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Which wood Were Scott Derrickson and Ed Wood?",
+          "query": "Which wood Were Scott Derrickson and Ed Wood",
+          "expected": "name",
+          "target": "wood",
+          "resolved": [
+            "scott derrickson"
+          ],
+          "score": 8.7837,
+          "evidence": "In 1948, Wood wrote, produced, directed, and starred in The Casual Company , a play derived from his own unpublished novel which was based on his service in the United States Marine Corps .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8c7595554299585d9e36b6",
+      "question": "What government position was held by the woman who portrayed Corliss Archer in the film Kiss and Tell?",
+      "gold": "Chief of Protocol",
+      "answer": "Canadian National Exhibition",
+      "correct": false,
+      "latency_s": 3.93,
+      "hops": [
+        {
+          "index": 1,
+          "part": 2,
+          "subquestion": "who portrayed Corliss Archer in the film Kiss and Tell?",
+          "query": "who portrayed Corliss Archer in the film Kiss and Tell",
+          "expected": "person",
+          "target": "woman",
+          "resolved": [
+            "jimmy earhart"
+          ],
+          "score": 7.2773,
+          "evidence": "That same night, Corliss pretends to be older than she is and starts flirting shamelessly with young Private Jimmy Earhart, who has been invited into the Archer home for dinner.",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 1,
+          "subquestion": "",
+          "query": "",
+          "expected": "person",
+          "resolved": [
+            "jimmy earhart"
+          ],
+          "skipped": "already-resolved",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "5a85ea095542994775f606a8",
+      "question": "What science fantasy young adult series, told in first person, has a set of companion books narrating the stories of enslaved worlds and alien species?",
+      "gold": "Animorphs",
+      "answer": "",
+      "correct": false,
+      "latency_s": 7.14,
+      "hops": []
+    },
+    {
+      "id": "5adbf0a255429947ff17385a",
+      "question": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+      "gold": "no",
+      "answer": "Bosphorus",
+      "correct": false,
+      "latency_s": 9.4,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Which located Are the Laleli Mosque and Esma Sultan Mansion located?",
+          "query": "Which located Are the Laleli Mosque and Esma Sultan Mansion located",
+          "expected": "name",
+          "target": "located",
+          "resolved": [
+            "esma sultan mansion"
+          ],
+          "score": 2.7937,
+          "evidence": "Historical records show that Mehmed Tahir was closely involved with other projects of the time and that he received a robe of honour from the sultan when the mosque was completed.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8e3ea95542995a26add48d",
+      "question": "The director of the romantic comedy \"Big Stone Gap\" is based in what New York city?",
+      "gold": "Greenwich Village, New York City",
+      "answer": "virginia",
+      "correct": false,
+      "latency_s": 8.78,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Who The director?",
+          "query": "Who The director",
+          "expected": "person",
+          "target": "director",
+          "resolved": [
+            "daniel kehlmann"
+          ],
+          "score": 4.1139,
+          "evidence": "\"The Director by Daniel Kehlmann review \u2013 the author's best work yet\" . The Guardian .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5abd94525542992ac4f382d2",
+      "question": "2014 S/S is the debut album of a South Korean boy group that was formed by who?",
+      "gold": "YG Entertainment",
+      "answer": "",
+      "correct": false,
+      "latency_s": 17.51,
+      "hops": [
+        {
+          "index": 1,
+          "part": 2,
+          "subquestion": "Which Korean boy group was formed by?",
+          "query": "Which Korean boy group was formed by",
+          "expected": "name",
+          "target": "Korean boy group",
+          "resolved": [
+            "bts"
+          ],
+          "score": 14.8746,
+          "evidence": "By 2017, BTS had crossed into the global music market and led the Korean Wave into the United States, becoming the first act from South Korea to top the Billboard 200 with their studio album Love Yourself: Tear (2018).",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 1,
+          "subquestion": "",
+          "query": "",
+          "expected": "name",
+          "resolved": [
+            "bts"
+          ],
+          "skipped": "already-resolved",
+          "sources": []
+        },
+        {
+          "index": 3,
+          "part": 0,
+          "subquestion": "What is the 2014 debut album of bts?",
+          "query": "What is the 2014 debut album of bts",
+          "expected": "name",
+          "target": "album",
+          "resolved": [
+            "no more dream"
+          ],
+          "score": 4.3688,
+          "evidence": "\"BTS Releases 1st MV Trailer for Debut Track \"No More Dream\" \" . Soompi .",
+          "sources": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a85b2d95542997b5ce40028",
+      "question": "Who was known by his stage name Aladin and helped organizations improve their performance as a consultant?",
+      "gold": "Eenasul Fateh",
+      "answer": "New Who Is The",
+      "correct": false,
+      "latency_s": 7.17,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which consultant by his stage name Aladin and helped organizations improve their performance as a consultant?",
+          "query": "Which consultant by his stage name Aladin and helped organizations improve their performance as a consultant",
+          "expected": "name",
+          "target": "consultant",
+          "resolved": [],
+          "score": null,
+          "evidence": "",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a87ab905542996e4f3088c1",
+      "question": "The arena where the Lewiston Maineiacs played their home games can seat how many people?",
+      "gold": "3,677 seated",
+      "answer": "bench",
+      "correct": false,
+      "latency_s": 9.71,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Which arena The arena?",
+          "query": "Which arena The arena",
+          "expected": "org",
+          "target": "arena",
+          "resolved": [
+            "arena in sodo"
+          ],
+          "score": 11.6659,
+          "evidence": "In 2018, Ackerley's son Chris would say that the family was always committed to keeping the team in Seattle, and that \"[...] in each case, we stood on our principles that this is a Seattle community asset.\" Potential replacement by arena in SoDo In 1990, the Ackerleys talked about building an arena east of Lake Washington near Bellevue Square . They would eventually purchase land in the SoDo district near the Kingdome, some of which includes the site that would later become the Mariners' home, T-Mobile Park .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a7bbb64554299042af8f7cc",
+      "question": "Who is older, Annie Morton or Terry Richardson?",
+      "gold": "Terry Richardson",
+      "answer": "terry richardson",
+      "correct": true,
+      "latency_s": 1.26,
+      "hops": []
+    },
+    {
+      "id": "5a8db19d5542994ba4e3dd00",
+      "question": "Are Local H and For Against both from the United States?",
+      "gold": "yes",
+      "answer": "ending funding to certain united nations organizations",
+      "correct": false,
+      "latency_s": 7.56,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Which against Are Local H and For Against both?",
+          "query": "Which against Are Local H and For Against both",
+          "expected": "name",
+          "target": "against",
+          "resolved": [
+            "for it"
+          ],
+          "score": 1.6143,
+          "evidence": "Two common stances that people take are being against something or being for it.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a7166395542994082a3e814",
+      "question": "What is the name of the fight song of the university whose main campus is in Lawrence, Kansas and whose branch campuses are in the Kansas City metropolitan area?",
+      "gold": "Kansas Song",
+      "answer": "fighting jayhawk",
+      "correct": false,
+      "latency_s": 24.1,
+      "hops": [
+        {
+          "index": 1,
+          "part": 4,
+          "subquestion": "Which branch campuses are in the Kansas City metropolitan area?",
+          "query": "Which branch campuses are in the Kansas City metropolitan area",
+          "expected": "name",
+          "target": "branch",
+          "resolved": [
+            "medical school in salina and wichita"
+          ],
+          "score": 11.7169,
+          "evidence": "There are also educational and research sites in Garden City , Hays , Leavenworth , Parsons , and Topeka , an agricultural education center in rural north Douglas County , and branches of the medical school in Salina and Wichita .",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 3,
+          "subquestion": "Which main campus is in Lawrence, Kansas and?",
+          "query": "Which main campus is in Lawrence, Kansas and",
+          "expected": "name",
+          "target": "main",
+          "resolved": [
+            "lawrence edwards campus"
+          ],
+          "score": 13.8095,
+          "evidence": "Main campus | Lawrence Edwards Campus | Overland Park KU Medical Center | Kansas City Medical campus | Wichita Medical campus | Salina KU ranks among the best public universities* #14 KU School of Nursing #44 KU School of Business #52 KU School of Engineering *Source: U.S.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 3,
+          "part": 2,
+          "subquestion": "Which university is lawrence edwards campus?",
+          "query": "Which university is lawrence edwards campus",
+          "expected": "org",
+          "target": "university",
+          "resolved": [
+            "Kansas School"
+          ],
+          "score": 1.7101,
+          "evidence": "Main article: University of Kansas School of Business The University of Kansas School of Business is a public business school on the main campus of the University of Kansas in Lawrence, Kansas.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a877e5d5542993e715abf7d",
+      "question": "What screenwriter with credits for \"Evolution\" co-wrote a film starring Nicolas Cage and T\u00e9a Leoni?",
+      "gold": "David Weissman",
+      "answer": "diamond and weissman",
+      "correct": false,
+      "latency_s": 2.4,
+      "hops": []
+    },
+    {
+      "id": "5ab3b0bf5542992ade7c6e39",
+      "question": "What year did Guns N Roses perform a promo for a movie starring Arnold Schwarzenegger as a former New York Police detective?",
+      "gold": "1999",
+      "answer": "1991",
+      "correct": false,
+      "latency_s": 5.71,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which detective for a movie starring Arnold Schwarzenegger as a former New York Police detective?",
+          "query": "Which detective for a movie starring Arnold Schwarzenegger as a former New York Police detective",
+          "expected": "name",
+          "target": "detective",
+          "resolved": [
+            "jericho cane"
+          ],
+          "score": 20.038,
+          "evidence": "It stars Arnold Schwarzenegger , with Gabriel Byrne , Robin Tunney , Kevin Pollak , Rod Steiger , CCH Pounder , Derrick O'Connor , Miriam Margolyes , and Udo Kier in supporting roles. The film follows former New York Police Department detective Jericho Cane (Schwarzenegger) who, after he saves a banker (Byrne) from an assassin, finds himself embroiled in a religious conflict and must protect an innocent young woman (Tunney) who is chosen by evil forces to conceive the Antichrist with Satan .",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab56e32554299637185c594",
+      "question": "Are Random House Tower and 888 7th Avenue both used for real estate?",
+      "gold": "no",
+      "answer": "leased",
+      "correct": false,
+      "latency_s": 1.9,
+      "hops": []
+    },
+    {
+      "id": "5ab6d09255429954757d337d",
+      "question": "The football manager who recruited David Beckham managed Manchester United during what timeframe?",
+      "gold": "from 1986 to 2013",
+      "answer": "Sir Alex Ferguson",
+      "correct": false,
+      "latency_s": 11.77,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Who The football manager?",
+          "query": "Who The football manager",
+          "expected": "person",
+          "target": "manager",
+          "resolved": [
+            "Real Madrid"
+          ],
+          "score": 1.7565,
+          "evidence": "Many clubs across the continent were linked with the best young manager in world football , but it was Real Madrid who ultimately won the battle for his signature.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a75e05c55429976ec32bc5f",
+      "question": "Brown State Fishing Lake is in a country that has a population of how many inhabitants ?",
+      "gold": "9,984",
+      "answer": "50",
+      "correct": false,
+      "latency_s": 15.13,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which brown state fishing lake in a country?",
+          "query": "Which brown state fishing lake in a country",
+          "expected": "place",
+          "target": "brown state fishing lake",
+          "resolved": [
+            "Brown County"
+          ],
+          "score": 1.7987,
+          "evidence": "Brown State Fishing Lake (sometimes also known as Brown State Fishing Lake And Wildlife Area ) is a protected area in Brown County , Kansas in the United States.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 2,
+          "part": 0,
+          "subquestion": "What is the lake of Brown County?",
+          "query": "What is the lake of Brown County",
+          "expected": "place",
+          "target": "lake",
+          "resolved": [
+            "Indiana"
+          ],
+          "score": 1.5119,
+          "evidence": "It is among Indiana's most visited state parks with about 1.2 million visitors annually. Although Bloomington, Indiana , is the closest city, the park is closer to the small town of Nashville in Brown County .",
+          "sources": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab3e45655429976abd1bcd4",
+      "question": "The Vermont Catamounts men's soccer team currently competes in a conference that was formerly known as what from 1988 to 1996?",
+      "gold": "the North Atlantic Conference",
+      "answer": "",
+      "correct": false,
+      "latency_s": 21.34,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which vermont catamounts men's soccer team currently competes in a conference?",
+          "query": "Which vermont catamounts men's soccer team currently competes in a conference",
+          "expected": "name",
+          "target": "vermont catamounts men's soccer team currently competes",
+          "resolved": [
+            "umass lowell river hawks"
+          ],
+          "score": 10.8053,
+          "evidence": "Davis Center Fleming Museum of Art Gund Institute for Ecological Economics Institute for Environmental Diplomacy and Security Proctor Maple Research Center University Green Historic District University of Vermont Medical Center RV Marcelle Melosira Gutterson Fieldhouse University of Vermont Press America East Conference men's soccer New Hampshire Wildcats UMass Lowell River Hawks This article about a soccer club from Vermont is a stub .",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 2,
+          "part": 0,
+          "subquestion": "What is the vermont catamounts men's soccer team currently competes of umass lowell river hawks?",
+          "query": "What is the vermont catamounts men's soccer team currently competes of umass lowell river hawks",
+          "expected": "name",
+          "target": "competes",
+          "resolved": [
+            "new hampshire wildcats"
+          ],
+          "score": 4.2833,
+          "evidence": "Davis Center Fleming Museum of Art Gund Institute for Ecological Economics Institute for Environmental Diplomacy and Security Proctor Maple Research Center University Green Historic District University of Vermont Medical Center RV Marcelle Melosira Gutterson Fieldhouse University of Vermont Press America East Conference men's soccer New Hampshire Wildcats UMass Lowell River Hawks This article about a soccer club from Vermont is a stub .",
+          "sources": [
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab29c24554299449642c932",
+      "question": "Are Giuseppe Verdi and Ambroise Thomas both Opera composers ?",
+      "gold": "yes",
+      "answer": "the only true successor to giuseppe verdi",
+      "correct": false,
+      "latency_s": 1.57,
+      "hops": []
+    },
+    {
+      "id": "5ae0d4c9554299603e418468",
+      "question": "Roger O. Egeberg was Assistant Secretary for Health and Scientific Affairs during the administration of a president that served during what years?",
+      "gold": "1969 until 1974",
+      "answer": "eight years as vice president",
+      "correct": false,
+      "latency_s": 18.83,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Who is the president of a president?",
+          "query": "Who is the president of a president",
+          "expected": "person",
+          "target": "president",
+          "resolved": [
+            "Twenty-second Amendment"
+          ],
+          "score": 1.4815,
+          "evidence": "He is the only U.S. president to have served more than two terms. Since the ratification of the Twenty-second Amendment to the United States Constitution in 1951, no person may be elected president more than twice, and no one who has served more than two years of a term to which someone else was elected may be elected more than once. Four presidents died in office of natural causes (William Henry Harrison, Zachary Taylor , Warren G.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 2,
+          "part": 0,
+          "subquestion": "What is the egeberg assistant secretary health scientific affairs during administration of Twenty-second Amendment?",
+          "query": "What is the egeberg assistant secretary health scientific affairs during administration of Twenty-second Amendment",
+          "expected": "name",
+          "target": "administration",
+          "resolved": [
+            "nixon"
+          ],
+          "score": 1.0171,
+          "evidence": "Nixon named him assistant secretary for health and scientific affairs in the old Department of Health, Education and Welfare.",
+          "sources": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8133725542995ce29dcbdb",
+      "question": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+      "gold": "Robert Erskine Childers DSC",
+      "answer": "henry roth",
+      "correct": false,
+      "latency_s": 3.29,
+      "hops": []
+    }
+  ]
+}

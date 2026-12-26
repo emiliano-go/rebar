@@ -1,0 +1,507 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 50,
+  "end": 75,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.04,
+    "correct_count": 1,
+    "primary_correct_count": 1,
+    "total_count": 25,
+    "instances_with_calls": 8,
+    "latency_s": 333.2,
+    "error_types": {
+      "agentic:answer_not_found": 24
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_50",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cycling competitions such as the Tour de France showcase top endurance athletes from around the world. What is the birth country of the cyclist who won the 2024 Tour de France?",
+      "answer": "Answer: nationality\nEvidence: \"Birth Country vs. Nationality vs.\" [S4]\nHop trail:\n  1. won 2024 tour de france cyclist -> -\n  2. cyclist -> road\nSources:\n[S1] List of Tour de France general classification winners - Wikipedia - https://en.wikipedia.org/wiki/List_of_Tour_de_France_general_classification_winners\n[S2] 2024 Tour de France - Wikipedia - https://en.wikipedia.org/wiki/2024_Tour_de_France\n[S3] Cycling - Wikipedia - https://en.wikipedia.org/wiki/Cycling\n[S4] Birth Country vs. Nationality vs. Citizenship: Key ... - https://bridgelegal.org/birth-country-nationality-citizenship-key-differences/\n[S5] List of countries by number of births - Wikipedia - https://en.wikipedia.org/wiki/List_of_countries_by_number_of_births",
+      "primary_answer": "nationality",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of Tour de France general classification winners - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Tour_de_France_general_classification_winners"
+        },
+        {
+          "index": 2,
+          "title": "2024 Tour de France - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Tour_de_France"
+        },
+        {
+          "index": 3,
+          "title": "Cycling - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Cycling"
+        },
+        {
+          "index": 4,
+          "title": "Birth Country vs. Nationality vs. Citizenship: Key ...",
+          "url": "https://bridgelegal.org/birth-country-nationality-citizenship-key-differences/"
+        },
+        {
+          "index": 5,
+          "title": "List of countries by number of births - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_countries_by_number_of_births"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 17.66
+    },
+    {
+      "id": "web_search_51",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Airline safety ratings influence consumer choices and industry standards worldwide. What was the earnings in millions of dollars before taxation for the 2024 financial year of the airline that was ranked as the safest by AirlineRatings.com in 2024? Format your answer as a number.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 18.9
+    },
+    {
+      "id": "web_search_52",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "University founders play a crucial role in shaping academic institutions and their legacies. Who is the founder of the university where the mayor of the city in which the winner of the 2024 WTA Finals in tennis was born got their bachelor's degree?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 24.0
+    },
+    {
+      "id": "web_search_53",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Smartphone sales rankings provide insights into global consumer trends and market leadership. What were the consolidated revenue (in the currency of where the brand is headquartered, rounded to the nearest trillion as an integer) in the fourth quarter of 2024 for the smartphone brand that shipped the most units worldwide in the first three quarters of 2024? Format your answer as a number.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 13.46
+    },
+    {
+      "id": "web_search_54",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Education plays a key role in shaping future political leaders and policymakers. Who is the current headmaster of the secondary school attended by the president of the country that is home to the world’s largest building shaped like a chicken, according to the 2024 Guinness World Records?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 18.72
+    },
+    {
+      "id": "web_search_55",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Coaching success is often tied to a strong hometown sports culture. Who is the current mayor (as of April 2025) of the birth city of the current head coach for the team that holds the top spot for the most NBA Championship titles according to Guinness World Records in 2024?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 8.87
+    },
+    {
+      "id": "web_search_56",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "World Curling Championship records highlight nations with a rich history in winter sports. What is the annual salary (in the currency of the country, as integer) in 2024 for the prime minister of the country that has earned the most World Women's Curling Championship titles, according to the 2024 Guinness World Records? Format your answer as a number.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 35.65
+    },
+    {
+      "id": "web_search_57",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Animals often set fascinating world records, showcasing unique talents. What is the age (as of May 2024) in years of the cat that achieved the fastest 10 m on a skateboard, according to the 2024 Guinness World Records? Format your answer as x-y, where x is the number of years and y is the number of months.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 0.86
+    },
+    {
+      "id": "web_search_58",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Athletes' hometowns often play a role in shaping their careers and influence local politics. Who is the current spouse of the current mayor (as of April 2025) of the hometown of the player who achieved the most UFC title bout wins by November 2024?",
+      "answer": "Answer: bani fatima\nEvidence: \"They are referred to as Bani Fatima (the sons of Fatima). Mohamed attended schools in Al Ain, Abu Dhabi until the age of 18.\" [S4]\nHop trail:\n  1. achieved ufc title bout wins november 2024 player -> neil magny\n  2.  -> neil magny\n  3. neil magny mayor hometown -> abu dhabi, united arab emirates\nSources:\n[S1] Most UFC wins (title bouts) - Guinness World Records - https://www.guinnessworldrecords.com/world-records/503779-most-ufc-wins-title-bouts\n[S2] The Fighters | 2024 UFC.com Awards - https://www.ufc.com/news/the-fighters-2024-ufccom-awards\n[S3] Neil Magny - Wikipedia - https://en.wikipedia.org/wiki/Neil_Magny\n[S4] Mohamed bin Zayed Al Nahyan - Wikipedia - https://en.wikipedia.org/wiki/Mohamed_bin_Zayed_Al_Nahyan\n[S5] Fatima bint Mubarak Al Ketbi - Wikipedia - https://en.wikipedia.org/wiki/Fatima_bint_Mubarak_Al_Ketbi",
+      "primary_answer": "bani fatima",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Most UFC wins (title bouts) - Guinness World Records",
+          "url": "https://www.guinnessworldrecords.com/world-records/503779-most-ufc-wins-title-bouts"
+        },
+        {
+          "index": 2,
+          "title": "The Fighters | 2024 UFC.com Awards",
+          "url": "https://www.ufc.com/news/the-fighters-2024-ufccom-awards"
+        },
+        {
+          "index": 3,
+          "title": "Neil Magny - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Neil_Magny"
+        },
+        {
+          "index": 4,
+          "title": "Mohamed bin Zayed Al Nahyan - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Mohamed_bin_Zayed_Al_Nahyan"
+        },
+        {
+          "index": 5,
+          "title": "Fatima bint Mubarak Al Ketbi - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Fatima_bint_Mubarak_Al_Ketbi"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.4
+    },
+    {
+      "id": "web_search_59",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "City leadership can have a major impact on technological and engineering advancements. When is the birthday of the current mayor of the city where the largest robot championship recognized by the Guinness World Records in 2024 was held? Format your answer as YYYY/MM/DD",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 7.39
+    },
+    {
+      "id": "web_search_60",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Olympic success often brings greater national recognition and influence in sports. As of April 2025, who is the current headmistress of the high school attended by the head coach of the team that set the record for the most Olympic Women’s Football titles won, according to the 2024 Guinness World Records?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 13.22
+    },
+    {
+      "id": "web_search_61",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Snooker has a rich history of legendary players setting remarkable records in ranking titles. How many world championships has the player who holds the most snooker ranking titles according to the Guinness World Records in 2024 won, up to April 2025? Format your answer as a number.",
+      "answer": "Answer: seven\nEvidence: \"He has won the World Snooker Championship seven times, a modern-era record he shares with Stephen Hendry .\" [S3]\nHop trail:\n  1. holds snooker ranking titles guinness world records 2024 won up april 2025 -> ronnie o ' sullivan\nSources:\n[S1] List of snooker players by number of ranking titles - https://simple.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles\n[S2] List of snooker players by number of ranking titles - Wikipedia - https://en.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles\n[S3] Ronnie O'Sullivan - Wikipedia - https://en.wikipedia.org/wiki/Ronnie_O%27Sullivan",
+      "primary_answer": "seven",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of snooker players by number of ranking titles",
+          "url": "https://simple.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles"
+        },
+        {
+          "index": 2,
+          "title": "List of snooker players by number of ranking titles - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_snooker_players_by_number_of_ranking_titles"
+        },
+        {
+          "index": 3,
+          "title": "Ronnie O'Sullivan - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ronnie_O%27Sullivan"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 4.66
+    },
+    {
+      "id": "web_search_62",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "International prizes often recognize political figures for their contributions to global affairs. What is the prize awarded in Russia in July 2024 to the current prime minister of the country where the record for the most books with different title names but the same author was set, according to the Guinness World Records in 2024?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 14.65
+    },
+    {
+      "id": "web_search_63",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Grand Slam tennis coaches play a crucial role in shaping the careers of top-ranked players. Up to 2024, how many Grand Slams has the current coach of the Serbian player who holds the record for most consecutive years winning an ATP title according to the Guinness World Records in 2024 won? Format your answer as a number.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 5.0
+    },
+    {
+      "id": "web_search_64",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Freestyle football champions continue to push the boundaries of skill and creativity. What is the height (according to the World Freestyle Football Association, in centimeters) of the player who set the record for most freestyle football world titles won (male), according to the Guinness World Records in 2024?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 3.19
+    },
+    {
+      "id": "web_search_65",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cricket coaching plays a key role in leading teams to success in international competitions. Could you please tell me the current coach of the cricket team of the home city of the oldest male Grand Slam winner according to Guinness World Records 2024?",
+      "answer": "Answer: rohan bopanna\nEvidence: \"Oldest winner of a Grand Slam tennis title (male) | Guinness World Records 43:329 year(s):day(s) Australia (Melbourne) 27 January 2024 Rohan Bopanna (b.\" [S3]\nHop trail:\n  1. home city -> city home\n  2. city home team cricket -> -\n  3. city home coach tell current -> clara\nSources:\n[S1] CITY HOME | Furniture & Home Decor | Shop Online & In-Store - https://www.cityhome.com/\n[S2] Search for Homes in Texas | Homecity Real Estate - https://www.homecity.com/\n[S3] Oldest winner of a Grand Slam tennis title (male) | Guinness ... - https://www.guinnessworldrecords.com/world-records/764093-oldest-winner-of-a-grand-slam-tennis-title-male\n[S4] Oldest tennis Grand Slam singles winner (male, open era) - https://www.guinnessworldrecords.com/world-records/762231-oldest-tennis-grand-slam-singles-winner-male",
+      "primary_answer": "rohan bopanna",
+      "sources": [
+        {
+          "index": 1,
+          "title": "CITY HOME | Furniture & Home Decor | Shop Online & In-Store",
+          "url": "https://www.cityhome.com/"
+        },
+        {
+          "index": 2,
+          "title": "Search for Homes in Texas | Homecity Real Estate",
+          "url": "https://www.homecity.com/"
+        },
+        {
+          "index": 3,
+          "title": "Oldest winner of a Grand Slam tennis title (male) | Guinness ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/764093-oldest-winner-of-a-grand-slam-tennis-title-male"
+        },
+        {
+          "index": 4,
+          "title": "Oldest tennis Grand Slam singles winner (male, open era)",
+          "url": "https://www.guinnessworldrecords.com/world-records/762231-oldest-tennis-grand-slam-singles-winner-male"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 27.12
+    },
+    {
+      "id": "web_search_66",
+      "valid": true,
+      "primary_valid": true,
+      "error_type": "",
+      "query": "Political spouses often play a supportive role in local and national governance. Who is the current spouse of the person who won the 2024 mayoral election for the city where the largest display of origami dolphins was held, according to the Guinness World Records in 2024?",
+      "answer": "Answer: The US Sun. Saadiya\nEvidence: \"Saadiya is the wife of Sadiq Khan, who currently serves as the Mayor of London .\" [S5]\nHop trail:\n  1. largest display origami dolphins held guinness world records 2024 -> -\n  2. won 2024 mayoral election city person -> sadiq khan\n  3.  -> sadiq khan\nSources:\n[S1] Largest display of origami dolphins - Guinness World Records - https://www.guinnessworldrecords.com/world-records/556524-largest-display-of-origami-dolphins\n[S2] Largest display of origami dolphins | Guinness World Records - https://guinnessworldrecords.com.br/world-records/556524-largest-display-of-origami-dolphins\n[S3] 2024 London mayoral election - https://en.wikipedia.org/wiki/2024_London_mayoral_election\n[S4] 'Mandate for change': Zohran Mamdani wins New York City ... - BBC - https://www.bbc.com/news/articles/ceq01l8reqlo\n[S5] Who is Sadiq Khan's wife, Saadiya? - The US Sun - https://www.the-sun.com/news/2829143/who-is-sadiq-khans-wife-saadiya-khan/",
+      "primary_answer": "The US Sun. Saadiya",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Largest display of origami dolphins - Guinness World Records",
+          "url": "https://www.guinnessworldrecords.com/world-records/556524-largest-display-of-origami-dolphins"
+        },
+        {
+          "index": 2,
+          "title": "Largest display of origami dolphins | Guinness World Records",
+          "url": "https://guinnessworldrecords.com.br/world-records/556524-largest-display-of-origami-dolphins"
+        },
+        {
+          "index": 3,
+          "title": "2024 London mayoral election",
+          "url": "https://en.wikipedia.org/wiki/2024_London_mayoral_election"
+        },
+        {
+          "index": 4,
+          "title": "'Mandate for change': Zohran Mamdani wins New York City ... - BBC",
+          "url": "https://www.bbc.com/news/articles/ceq01l8reqlo"
+        },
+        {
+          "index": 5,
+          "title": "Who is Sadiq Khan's wife, Saadiya? - The US Sun",
+          "url": "https://www.the-sun.com/news/2829143/who-is-sadiq-khans-wife-saadiya-khan/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 24.97
+    },
+    {
+      "id": "web_search_67",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Major League Soccer coaches come from various backgrounds, often shaping record-breaking teams. Could you tell me the current mayor of the birthplace of the head coach in 2024 of the team that achieved the most wins in the Major League Soccer Cup, according to Guinness World Records?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 14.83
+    },
+    {
+      "id": "web_search_68",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Retirement dates of political figures often mark transitions in regional leadership. I would like to know the retirement date of the mayor in 2024 of the hometown of the player who won the most female Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024. Format your answer as MM/DD",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 9.71
+    },
+    {
+      "id": "web_search_69",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Women's football continues to grow, with clubs setting new records for consecutive titles. Who is the current mayor (as of April 2025) of the birth city of the current chairman of the team that holds the highest number of consecutive women's football national league titles ever achieved, according to the Guinness World Records in 2024?",
+      "answer": "Answer: lord mayor\nEvidence: \"The City of Melbourne is an unsubdivided municipality , consisting of a directly elected Lord Mayor and Deputy Lord Mayor, and nine Councillors . Since 2008, all Victorian councillors serve a four-year term.\" [S4]\nHop trail:\n  1. holds highest number consecutive women's football national league titles ever achieved guinness world records 2024 team -> manchester united\n  2.  -> manchester united\n  3. manchester united city current chairman -> melbourne city\nSources:\n[S1] NWSL records and statistics - Wikipedia - https://en.wikipedia.org/wiki/NWSL_records_and_statistics\n[S2] Women's Super League records and statistics - Wikipedia - https://en.wikipedia.org/wiki/Women%27s_Super_League_records_and_statistics\n[S3] Khaldoon Al Mubarak - Wikipedia - https://en.wikipedia.org/wiki/Khaldoon_Al_Mubarak\n[S4] City of Melbourne - Wikipedia - https://en.wikipedia.org/wiki/City_of_Melbourne",
+      "primary_answer": "lord mayor",
+      "sources": [
+        {
+          "index": 1,
+          "title": "NWSL records and statistics - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/NWSL_records_and_statistics"
+        },
+        {
+          "index": 2,
+          "title": "Women's Super League records and statistics - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Women%27s_Super_League_records_and_statistics"
+        },
+        {
+          "index": 3,
+          "title": "Khaldoon Al Mubarak - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Khaldoon_Al_Mubarak"
+        },
+        {
+          "index": 4,
+          "title": "City of Melbourne - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/City_of_Melbourne"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.42
+    },
+    {
+      "id": "web_search_70",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Footballers who win multiple league titles often become legends in their respective countries. What is the birth city of the current head coach of the current team (as of April 2025) of the Italian player who holds the record for the most football Ligue 1 titles won by a player?",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 10.76
+    },
+    {
+      "id": "web_search_71",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cities hosting record-breaking events often gain global recognition. Could you please tell me the area of the city (in kilometer square) where the largest whistling archery gathering recognized by the Guinness World Records in 2024 was held?",
+      "answer": "Answer: linzhi\nEvidence: \"Linzhi, nestled in the scenic Xizang Autonomous Region of China, recently hosted a world record-breaking event that turned heads - the largest whistling archery championship.\" [S4]\nHop trail:\n  1. city -> -\n  2. tell area -> tell and neighboring asira al - qibliya\nSources:\n[S1] City - Wikipedia - https://en.wikipedia.org/wiki/City\n[S2] Tell Atlas - Wikipedia - https://en.wikipedia.org/wiki/Tell_Atlas\n[S3] Tell, Nablus - Wikipedia - https://en.wikipedia.org/wiki/Tell,_Nablus\n[S4] World's largest whistling archery championship pays homage to ... - https://www.guinnessworldrecords.com/news/commercial/2024/11/worlds-largest-whistling-archery-championship-pays-homage-to-1500-year-tradition",
+      "primary_answer": "linzhi",
+      "sources": [
+        {
+          "index": 1,
+          "title": "City - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/City"
+        },
+        {
+          "index": 2,
+          "title": "Tell Atlas - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tell_Atlas"
+        },
+        {
+          "index": 3,
+          "title": "Tell, Nablus - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tell,_Nablus"
+        },
+        {
+          "index": 4,
+          "title": "World's largest whistling archery championship pays homage to ...",
+          "url": "https://www.guinnessworldrecords.com/news/commercial/2024/11/worlds-largest-whistling-archery-championship-pays-homage-to-1500-year-tradition"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 8.11
+    },
+    {
+      "id": "web_search_72",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Governors play a key role in shaping policies and governance within their states. I would like to know the birth city of the current governor (as of April 2025) of the hometown of the player who won the most male Grand Slam wheelchair singles titles, according to the Guinness World Records in 2024.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 14.46
+    },
+    {
+      "id": "web_search_73",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Rankings in professional tennis can be unpredictable, with players achieving major breakthroughs. Where was the lowest-ranked tennis player to win an ATP Tour title born, according to the Guinness World Records in 2024?",
+      "answer": "Answer: 1990\nEvidence: \"But the fact remains that having entered the tournament ranked outside the Top 750, Cilic has become the lowest-ranked champion in ATP Tour history (since 1990).\" [S1]\nSources:\n[S1] Marin Cilic becomes lowest-ranked player in ATP history to ... - https://www.tennis.com/news/articles/marin-cilic-lowest-ranked-champion-atp-history-hangzhou-open-china",
+      "primary_answer": "1990",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Marin Cilic becomes lowest-ranked player in ATP history to ...",
+          "url": "https://www.tennis.com/news/articles/marin-cilic-lowest-ranked-champion-atp-history-hangzhou-open-china"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 9.79
+    },
+    {
+      "id": "web_search_74",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Fan enthusiasm for iconic artists and bands is sometimes reflected in world records. How many votes did the representative who previously worked in a hedge fund receive in the 2024 general election in the country where the Guinness World Record for identifying the most ABBA song titles in one minute was set? Format your answer as a number.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no answer in final hop",
+      "latency_s": 9.38
+    }
+  ]
+}

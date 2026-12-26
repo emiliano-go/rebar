@@ -1,0 +1,371 @@
+[
+  {
+    "index": 0,
+    "id": "5ae7a8175542993210983ed8",
+    "question": "Which other Mexican Formula One race car driver has held the podium besides the Force India driver born in 1990?",
+    "final_answer": "Pedro Rodríguez",
+    "final_question": "Besides Sergio Pérez, which other Mexican Formula One race car driver has achieved a podium finish?",
+    "intermediate": [
+      "Sergio Pérez (Mexican Force India driver born in 1990)"
+    ],
+    "subquestions": [
+      "Which Mexican Formula One driver, born in 1990, raced for Force India?",
+      "Besides Sergio Pérez, which other Mexican Formula One race car driver has achieved a podium finish?"
+    ]
+  },
+  {
+    "index": 1,
+    "id": "5ae6050f55429929b0807a5e",
+    "question": "This singer of A Rather Blustery Day also voiced what hedgehog?",
+    "final_answer": "Sonic",
+    "final_question": "Which hedgehog character did Jim Cummings voice?",
+    "intermediate": [
+      "Jim Cummings (singer of \"A Rather Blustery Day\" from Winnie the Pooh and the Blustery Day)"
+    ],
+    "subquestions": [
+      "Who is the singer of \"A Rather Blustery Day\" from Winnie the Pooh and the Blustery Day?",
+      "Which hedgehog character did Jim Cummings voice?"
+    ]
+  },
+  {
+    "index": 2,
+    "id": "5adddccd5542997dc7907069",
+    "question": "Aside from the Apple Remote, what other device can control the program Apple Remote was originally designed to interact with?",
+    "final_answer": "keyboard function keys",
+    "final_question": "Aside from the Apple Remote, what other device can control Front Row?",
+    "intermediate": [
+      "Front Row (Apple media center software for Macintosh)"
+    ],
+    "subquestions": [
+      "Which program was the Apple Remote originally designed to interact with?",
+      "Aside from the Apple Remote, what other device can control Front Row?"
+    ]
+  },
+  {
+    "index": 3,
+    "id": "5ae2070a5542994d89d5b313",
+    "question": "Which performance act has a higher instrument to person ratio, Badly Drawn Boy or Wolf Alice? ",
+    "final_answer": "Badly Drawn Boy",
+    "final_question": "Which performance act has a higher instrument to person ratio, Badly Drawn Boy or Wolf Alice?",
+    "intermediate": [
+      "Badly Drawn Boy (the solo act of Damon Gough)",
+      "Wolf Alice (a four-member band)"
+    ],
+    "subquestions": [
+      "How many people make up Badly Drawn Boy?",
+      "How many members make up the band Wolf Alice?",
+      "Which performance act has a higher instrument to person ratio, Badly Drawn Boy or Wolf Alice?"
+    ]
+  },
+  {
+    "index": 4,
+    "id": "5ae22b8d554299234fd0440f",
+    "question": "What was the father of Kasper Schmeichel voted to be by the IFFHS in 1992?",
+    "final_answer": "World's Best Goalkeeper",
+    "final_question": "What was Peter Schmeichel voted to be by the IFFHS in 1992?",
+    "intermediate": [
+      "Peter Schmeichel"
+    ],
+    "subquestions": [
+      "Who is the father of Kasper Schmeichel?",
+      "What was Peter Schmeichel voted to be by the IFFHS in 1992?"
+    ]
+  },
+  {
+    "index": 5,
+    "id": "5a722b8655429971e9dc9329",
+    "question": "Who was the writer of These Boots Are Made for Walkin' and who died in 2007?",
+    "final_answer": "Barton Lee Hazlewood",
+    "final_question": "What was the full name of Lee Hazlewood, the writer of \"These Boots Are Made for Walkin'\" who died in 2007?",
+    "intermediate": [
+      "Lee Hazlewood (writer of \"These Boots Are Made for Walkin'\")"
+    ],
+    "subquestions": [
+      "Who wrote the song \"These Boots Are Made for Walkin'\"?",
+      "What was the full name of Lee Hazlewood, the writer of \"These Boots Are Made for Walkin'\" who died in 2007?"
+    ]
+  },
+  {
+    "index": 6,
+    "id": "5adf37a95542995ec70e8f97",
+    "question": "The 2011–12 VCU Rams men's basketball team, led by third year head coach Shaka Smart, represented Virginia Commonwealth University which was founded in what year?",
+    "final_answer": "1838",
+    "final_question": "In what year was Virginia Commonwealth University founded?",
+    "intermediate": [
+      "Virginia Commonwealth University"
+    ],
+    "subquestions": [
+      "Which university did the 2011–12 VCU Rams men's basketball team represent?",
+      "In what year was Virginia Commonwealth University founded?"
+    ]
+  },
+  {
+    "index": 7,
+    "id": "5abd259d55429924427fcf1a",
+    "question": "Are both Dictyosperma, and Huernia described as a genus?",
+    "final_answer": "yes",
+    "final_question": "Are both Dictyosperma and Huernia described as a genus?",
+    "intermediate": [
+      "Dictyosperma (a genus of palms)",
+      "Huernia (a genus of succulent plants)"
+    ],
+    "subquestions": [
+      "Is Dictyosperma described as a genus?",
+      "Is Huernia described as a genus?",
+      "Are both Dictyosperma and Huernia described as a genus?"
+    ]
+  },
+  {
+    "index": 8,
+    "id": "5a828c8355429966c78a6a50",
+    "question": "Kaiser Ventures corporation was founded by an American industrialist who became known as the father of modern American shipbuilding?",
+    "final_answer": "Henry J. Kaiser",
+    "final_question": "Which American industrialist, known as the father of modern American shipbuilding, founded the Kaiser Ventures corporation?",
+    "intermediate": [
+      "Henry J. Kaiser"
+    ],
+    "subquestions": [
+      "Who founded the Kaiser Ventures corporation?",
+      "Which American industrialist, known as the father of modern American shipbuilding, founded the Kaiser Ventures corporation?"
+    ]
+  },
+  {
+    "index": 9,
+    "id": "5a8a3e745542996c9b8d5e70",
+    "question": "What is the name for the adventure in \"Tunnels and Trolls\", a game designed by Ken St. Andre?",
+    "final_answer": "Arena of Khazan",
+    "final_question": "What is the name of the adventure published for Tunnels & Trolls?",
+    "intermediate": [
+      "Tunnels & Trolls (role-playing game designed by Ken St. Andre)"
+    ],
+    "subquestions": [
+      "Which role-playing game was designed by Ken St. Andre?",
+      "What is the name of the adventure published for Tunnels & Trolls?"
+    ]
+  },
+  {
+    "index": 10,
+    "id": "5ac23ff0554299636651994d",
+    "question": "When was Poison's album \"Shut Up, Make Love\" released?",
+    "final_answer": "2000",
+    "final_question": "In what year was \"Shut Up, Make Love\" by the American band Poison released?",
+    "intermediate": [
+      "Poison (American rock band)",
+      "Crack a Smile... and More! (the album \"Shut Up, Make Love\" was the first single from)"
+    ],
+    "subquestions": [
+      "Which American band released the single \"Shut Up, Make Love\"?",
+      "From which Poison album was \"Shut Up, Make Love\" released as the first single?",
+      "In what year was \"Shut Up, Make Love\" by the American band Poison released?"
+    ]
+  },
+  {
+    "index": 11,
+    "id": "5ae4a3265542995ad6573de5",
+    "question": "Hayden is a singer-songwriter from Canada, but where does Buck-Tick hail from?",
+    "final_answer": "Fujioka, Gunma",
+    "final_question": "Hayden is a singer-songwriter from Canada, but where does the band Buck-Tick hail from?",
+    "intermediate": [
+      "Hayden (Canadian singer-songwriter)",
+      "Buck-Tick (Japanese rock band)"
+    ],
+    "subquestions": [
+      "From which country does the singer-songwriter Hayden come?",
+      "Hayden is a singer-songwriter from Canada, but where does the band Buck-Tick hail from?"
+    ]
+  },
+  {
+    "index": 12,
+    "id": "5ae0361155429925eb1afc2c",
+    "question": "Which  French ace pilot and adventurer fly L'Oiseau Blanc",
+    "final_answer": "Charles Eugène",
+    "final_question": "Which French ace pilot and adventurer flew L'Oiseau Blanc?",
+    "intermediate": [
+      "Charles Nungesser (pilot of L'Oiseau Blanc, full name Charles Eugène Jules Marie Nungesser)",
+      "François Coli (navigator of L'Oiseau Blanc)"
+    ],
+    "subquestions": [
+      "Who flew the aircraft L'Oiseau Blanc in its 1927 attempt at the first non-stop Paris-New York transatlantic flight?",
+      "Which French ace pilot and adventurer flew L'Oiseau Blanc?"
+    ]
+  },
+  {
+    "index": 13,
+    "id": "5abc0a5d5542993f40c73c64",
+    "question": "Are Freakonomics and In the Realm of the Hackers both American documentaries?",
+    "final_answer": "no",
+    "final_question": "Are Freakonomics and In the Realm of the Hackers both American documentaries?",
+    "intermediate": [
+      "Freakonomics (2010 American documentary film)",
+      "In the Realm of the Hackers (Australian documentary)"
+    ],
+    "subquestions": [
+      "Is the film Freakonomics an American documentary?",
+      "Is In the Realm of the Hackers an American documentary?",
+      "Are Freakonomics and In the Realm of the Hackers both American documentaries?"
+    ]
+  },
+  {
+    "index": 14,
+    "id": "5a7cc50e554299452d57ba3e",
+    "question": "Which band, Letters to Cleo or Screaming Trees, had more members?",
+    "final_answer": "Letters to Cleo",
+    "final_question": "Which band, Letters to Cleo or Screaming Trees, had more members?",
+    "intermediate": [
+      "Letters to Cleo (five members)",
+      "Screaming Trees (four members)"
+    ],
+    "subquestions": [
+      "How many members did Letters to Cleo have?",
+      "How many members did Screaming Trees have?",
+      "Which band, Letters to Cleo or Screaming Trees, had more members?"
+    ]
+  },
+  {
+    "index": 15,
+    "id": "5abf63f15542997ec76fd3ea",
+    "question": "Alexander Kerensky was defeated and destroyed by the Bolsheviks in the course of a civil war that ended when ?",
+    "final_answer": "October 1922",
+    "final_question": "When did the Russian Civil War, in which Alexander Kerensky was defeated and destroyed by the Bolsheviks, end?",
+    "intermediate": [
+      "Russian Civil War"
+    ],
+    "subquestions": [
+      "In which civil war was Alexander Kerensky defeated and destroyed by the Bolsheviks?",
+      "When did the Russian Civil War, in which Alexander Kerensky was defeated and destroyed by the Bolsheviks, end?"
+    ]
+  },
+  {
+    "index": 16,
+    "id": "5a8ef2a75542995a26add583",
+    "question": "Seven Brief Lessons on Physics was written by an Italian physicist that has worked in France since what year?",
+    "final_answer": "2000",
+    "final_question": "Since what year has the Italian physicist Carlo Rovelli worked in France?",
+    "intermediate": [
+      "Carlo Rovelli (Italian physicist)"
+    ],
+    "subquestions": [
+      "Which Italian physicist wrote Seven Brief Lessons on Physics?",
+      "Since what year has the Italian physicist Carlo Rovelli worked in France?"
+    ]
+  },
+  {
+    "index": 17,
+    "id": "5a80721b554299485f5985ef",
+    "question": "The Livesey Hal War Memorial commemorates the fallen of which war, that had over 60 million casualties?",
+    "final_answer": "World War II",
+    "final_question": "The Livesey Hall War Memorial commemorates the fallen of which war that had over 60 million casualties?",
+    "intermediate": [
+      "World War I",
+      "World War II"
+    ],
+    "subquestions": [
+      "Which world wars' fallen does the Livesey Hall War Memorial in Lewisham, London, commemorate?",
+      "The Livesey Hall War Memorial commemorates the fallen of which war that had over 60 million casualties?"
+    ]
+  },
+  {
+    "index": 18,
+    "id": "5ab51dae5542991779162d82",
+    "question": "Are both Elko Regional Airport and Gerald R. Ford International Airport located in Michigan?",
+    "final_answer": "no",
+    "final_question": "Are both Elko Regional Airport and Gerald R. Ford International Airport located in Michigan?",
+    "intermediate": [
+      "Elko Regional Airport (located in Elko, Nevada)",
+      "Gerald R. Ford International Airport (located in Grand Rapids, Michigan)"
+    ],
+    "subquestions": [
+      "In which US state is Elko Regional Airport located?",
+      "In which US state is Gerald R. Ford International Airport located?",
+      "Are both Elko Regional Airport and Gerald R. Ford International Airport located in Michigan?"
+    ]
+  },
+  {
+    "index": 19,
+    "id": "5a7571135542992d0ec05f98",
+    "question": "Ralph Hefferline was a psychology professor at a university that is located in what city?",
+    "final_answer": "New York City",
+    "final_question": "In what city is Columbia University located?",
+    "intermediate": [
+      "Columbia University"
+    ],
+    "subquestions": [
+      "At which university was Ralph Hefferline a psychology professor?",
+      "In what city is Columbia University located?"
+    ]
+  },
+  {
+    "index": 20,
+    "id": "5a7a0e1e5542990783324e1a",
+    "question": "Which dog's ancestors include Gordon and Irish Setters: the Manchester Terrier or the Scotch Collie?",
+    "final_answer": "Scotch Collie",
+    "final_question": "Which dog's ancestors include Gordon and Irish Setters: the Manchester Terrier or the Scotch Collie?",
+    "intermediate": [
+      "Manchester Terrier (descended from the Black and Tan Terrier)",
+      "Scotch Collie (ancestors include the Gordon Setter and Irish Setter)"
+    ],
+    "subquestions": [
+      "Do the ancestors of the Manchester Terrier include Gordon and Irish Setters?",
+      "Do the ancestors of the Scotch Collie include Gordon and Irish Setters?",
+      "Which dog's ancestors include Gordon and Irish Setters: the Manchester Terrier or the Scotch Collie?"
+    ]
+  },
+  {
+    "index": 21,
+    "id": "5a74106b55429979e288289e",
+    "question": "Where is the company that Sachin Warrier worked for as a software engineer headquartered? ",
+    "final_answer": "Mumbai",
+    "final_question": "Where is Tata Consultancy Services headquartered?",
+    "intermediate": [
+      "Tata Consultancy Services"
+    ],
+    "subquestions": [
+      "Which company did Sachin Warrier work for as a software engineer?",
+      "Where is Tata Consultancy Services headquartered?"
+    ]
+  },
+  {
+    "index": 22,
+    "id": "5a79311755429970f5fffe67",
+    "question": "A Japanese manga series based on a 16 year old high school student Ichitaka Seto, is written and illustrated by someone born in what year?",
+    "final_answer": "1962",
+    "final_question": "In what year was Masakazu Katsura, the writer and illustrator of I\"s, born?",
+    "intermediate": [
+      "I\"s (Japanese manga series about high school student Ichitaka Seto)",
+      "Masakazu Katsura"
+    ],
+    "subquestions": [
+      "Which Japanese manga series is based on the 16-year-old high school student Ichitaka Seto?",
+      "Who wrote and illustrated the manga series I\"s?",
+      "In what year was Masakazu Katsura, the writer and illustrator of I\"s, born?"
+    ]
+  },
+  {
+    "index": 23,
+    "id": "5ab2d3df554299194fa9352c",
+    "question": "The battle in which Giuseppe Arimondi lost his life secured what for Ethiopia?",
+    "final_answer": "sovereignty",
+    "final_question": "What did the Battle of Adwa secure for Ethiopia?",
+    "intermediate": [
+      "Battle of Adwa (1896)"
+    ],
+    "subquestions": [
+      "In which battle did Giuseppe Arimondi lose his life?",
+      "What did the Battle of Adwa secure for Ethiopia?"
+    ]
+  },
+  {
+    "index": 24,
+    "id": "5a760ab65542994ccc918697",
+    "question": "Alfred Balk served as the secretary of the Committee on the Employment of Minority Groups in the News Media under which United States Vice President?",
+    "final_answer": "Nelson Rockefeller",
+    "final_question": "Under which United States Vice President did Alfred Balk serve as secretary of the Committee on the Employment of Minority Groups in the News Media?",
+    "intermediate": [
+      "Committee on the Employment of Minority Groups in the News Media"
+    ],
+    "subquestions": [
+      "Alfred Balk served as secretary of what committee concerning the employment of minority groups in the news media?",
+      "Under which United States Vice President did Alfred Balk serve as secretary of the Committee on the Employment of Minority Groups in the News Media?"
+    ]
+  }
+]

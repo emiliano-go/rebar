@@ -1,0 +1,55 @@
+[
+  {
+    "id": "web_search_0",
+    "final_question": "According to Forbes, in April 2025, who was the richest billionaire from China, the country that produces the world's most expensive tea?",
+    "answer": "Zhang Yiming",
+    "intermediate": [
+      "China (producer of the world's most expensive tea)",
+      "Zhang Yiming"
+    ]
+  },
+  {
+    "id": "web_search_1",
+    "final_question": "In 2024, how many games did the Dallas Cowboys, the NFL team from Dallas, Texas—the birthplace of 2024 Super Bowl halftime show performer Usher—win? Format your answer as a number.",
+    "answer": "7",
+    "intermediate": [
+      "Usher",
+      "Dallas, Texas",
+      "Dallas Cowboys",
+      "7"
+    ]
+  },
+  {
+    "id": "web_search_2",
+    "final_question": "As of April 2025, who is the current president of Yonsei University, where Han Kang, the 2024 Nobel Prize in Literature winner, studied?",
+    "answer": "Dong-Sup Yoon",
+    "intermediate": [
+      "Han Kang",
+      "Yonsei University",
+      "Dong-Sup Yoon"
+    ]
+  },
+  {
+    "id": "web_search_3",
+    "final_question": "In what year was the Slade School of Fine Art founded at University College London, where Oppenheimer director Christopher Nolan studied?",
+    "answer": "1871",
+    "intermediate": [
+      "Oppenheimer",
+      "Christopher Nolan",
+      "University College London",
+      "Slade School of Fine Art",
+      "1871"
+    ]
+  },
+  {
+    "id": "web_search_4",
+    "final_question": "What is the largest lake in Connecticut, the birth state of Alison Espach, author of The Wedding People, which won the 2024 Goodreads Choice Award for Fiction?",
+    "answer": "Candlewood Lake",
+    "intermediate": [
+      "The Wedding People",
+      "Alison Espach",
+      "Connecticut",
+      "Candlewood Lake"
+    ]
+  }
+]

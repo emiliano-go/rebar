@@ -1,0 +1,464 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 30,
+  "end": 40,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.1,
+    "correct_count": 1,
+    "primary_correct_count": 0,
+    "total_count": 10,
+    "instances_with_calls": 10,
+    "latency_s": 202.3,
+    "error_types": {
+      "agentic:answer_not_found": 9
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_30",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Art auctions set records for the most valuable works sold, often highlighting renowned artists. Which country does the artist who created the artwork that sold for the highest price at auction in 2024 come from?",
+      "answer": "Answer: Economy\nEvidence: \"I made categories: Country as Economy. Country as Geography. Country as Society. Country as Myth. Country as History.\" [S1]\nOther candidates: Geography [https://en.wikipedia.org/wiki/Country], Myth [https://en.wikipedia.org/wiki/Country]\nHop trail:\n  1. sold highest price auction 2024 come artwork art auctions set records valuable works -> Ed Ruscha, Standard Station, Ten-Cent Western Being Torn, Christie, Half\n  2. Ed Ruscha Standard Station Ten-Cent Western Being Torn created artwork artist -> Christie’s Presents Ed Ruscha, Half’ In, Image Terms, Use In, Video Terms\n  3. Which country does the artist who created the artwork that sold for the highest price at auction in 2024 come from Ed Ruscha Standard Station Ten-Cent Western Being Torn -> -\n  3. country artist Ed Ruscha Standard Station -> -\nSources:\n[S1] Country - Wikipedia - https://en.wikipedia.org/wiki/Country\n[S2] https://www.statista.com/statistics/296283/top-art-auction-results-by-hammer-price/ - https://www.statista.com/statistics/296283/top-art-auction-results-by-hammer-price/\n[S3] https://press.christies.com/christies-presents-ed-ruscha-standard-station-ten-cent-western-being-torn-in-half?lang=eng - https://press.christies.com/christies-presents-ed-ruscha-standard-station-ten-cent-western-being-torn-in-half?lang=eng",
+      "primary_answer": "Economy",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Country - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Country"
+        },
+        {
+          "index": 2,
+          "title": "https://www.statista.com/statistics/296283/top-art-auction-results-by-hammer-price/",
+          "url": "https://www.statista.com/statistics/296283/top-art-auction-results-by-hammer-price/"
+        },
+        {
+          "index": 3,
+          "title": "https://press.christies.com/christies-presents-ed-ruscha-standard-station-ten-cent-western-being-torn-in-half?lang=eng",
+          "url": "https://press.christies.com/christies-presents-ed-ruscha-standard-station-ten-cent-western-being-torn-in-half?lang=eng"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 34.6
+    },
+    {
+      "id": "web_search_31",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Political landscapes are often influenced by prominent business figures, including young billionaires. As of April 2025, who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from?",
+      "answer": "Answer: Republican\nEvidence: \"(The remainder went to committees without a clear partisan or ideological identity.) In the three Senate races that gave Republicans control of the Senate, billionaire giving constituted a huge amount of Republican outside spending: Montana 58.1%, Pennsylvania 56.8%, and Ohio 44.5%.\" [S1]\nOther candidates: GOP [https://americansfortaxfairness.org/billionaires-buying-elections-theyve-come-to-collect/], FEC-reported [https://smartpartyprep.com/articles/which-party-has-the-most-billionaires]\nHop trail:\n  1. forbes youngest billionaire 2024 country political landscapes often influenced prominent business -> Forbes’, World’s Billionaires, Business Insider, World's Youngest Billionaires, Alexandra Andresen\n  2. Forbes’ World’s Billionaires Business Insider received votes nationwide 2024 municipal election country party -> Musk’s, Republican, Donald Trump’s, Elon Musk, Kennedy Jr\n  3. April 2025 who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from Forbes’ World’s Billionaires Business Insider -> -\n  3. president political party Forbes’ World’s Billionaires -> -\nSources:\n[S1] Billionaires Buying Elections: They’ve Come to Collect - https://americansfortaxfairness.org/billionaires-buying-elections-theyve-come-to-collect/\n[S2] Which Party Has the Most Billionaires? (2026) - https://smartpartyprep.com/articles/which-party-has-the-most-billionaires\n[S3] https://www.businessinsider.com/meet-the-worlds-youngest-billionaires-2024-7 - https://www.businessinsider.com/meet-the-worlds-youngest-billionaires-2024-7\n[S4] https://www.forbes.com.au/news/billionaires/the-worlds-youngest-billionaires-2024/ - https://www.forbes.com.au/news/billionaires/the-worlds-youngest-billionaires-2024/",
+      "primary_answer": "Republican",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Billionaires Buying Elections: They’ve Come to Collect",
+          "url": "https://americansfortaxfairness.org/billionaires-buying-elections-theyve-come-to-collect/"
+        },
+        {
+          "index": 2,
+          "title": "Which Party Has the Most Billionaires? (2026)",
+          "url": "https://smartpartyprep.com/articles/which-party-has-the-most-billionaires"
+        },
+        {
+          "index": 3,
+          "title": "https://www.businessinsider.com/meet-the-worlds-youngest-billionaires-2024-7",
+          "url": "https://www.businessinsider.com/meet-the-worlds-youngest-billionaires-2024-7"
+        },
+        {
+          "index": 4,
+          "title": "https://www.forbes.com.au/news/billionaires/the-worlds-youngest-billionaires-2024/",
+          "url": "https://www.forbes.com.au/news/billionaires/the-worlds-youngest-billionaires-2024/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 17.74
+    },
+    {
+      "id": "web_search_32",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Game development studios create some of the most culturally significant entertainment products worldwide. Who is the current mayor of the city where the studio is located that created the game that won Game of the Year at the 2024 Game Awards?",
+      "answer": "Answer: Snoop Dogg\nEvidence: \"It featured musical performances from d4vd , Royal & the Serpent , Snoop Dogg , and Twenty One Pilots , and presentations from celebrity guests including Harrison Ford , Hideo Kojima , and Aaron Paul .\" [S1]\nOther candidates: Geoff Keighley [https://en.wikipedia.org/wiki/The_Game_Awards_2024], Astro Bot [https://en.wikipedia.org/wiki/The_Game_Awards_2024]\nHop trail:\n  1. won game year 2024 awards development studios create culturally significant -> Snoop Dogg, Twenty One Pilots, Arcane, Capcom, Okami\n  2. Snoop Dogg Twenty One Pilots Arcane created game located -> Astro Bot’, Clint Eastwood, Clint Eastwood Isabel May, Game Awards’ Plan, Harry Potter\n  3. Snoop Dogg Twenty One Pilots Arcane studio located city -> San Dimas, L.A.’s, Calif, Hutton\n  4. Who is the current mayor of the city where the studio is located that created the game that won Game of the Year at the 2024 Game Awards Snoop Dogg Twenty One Pilots Arcane -> -\n  4. current mayor Snoop Dogg Twenty One Pilots -> -\nSources:\n[S1] The Game Awards 2024 - Wikipedia - https://en.wikipedia.org/wiki/The_Game_Awards_2024\n[S2] https://thegameawards.com/rewind/year-2024 - https://thegameawards.com/rewind/year-2024\n[S3] https://www.ign.com/articles/the-game-awards-2024-winners-the-full-list - https://www.ign.com/articles/the-game-awards-2024-winners-the-full-list\n[S4] https://bleedingcool.com/tv/arcane-honored-by-twenty-one-pilots-more-at-the-game-awards-2024/ - https://bleedingcool.com/tv/arcane-honored-by-twenty-one-pilots-more-at-the-game-awards-2024/\n[S5] https://www.yahoo.com/entertainment/astro-bot-arcane-inside-game-190000575.html?fr=sycsrp_catchall - https://www.yahoo.com/entertainment/astro-bot-arcane-inside-game-190000575.html?fr=sycsrp_catchall\n[S6] https://en.wikipedia.org/wiki/Snoop_Dogg - https://en.wikipedia.org/wiki/Snoop_Dogg\n[S7] https://www.mixonline.com/recording/cathedral-377333 - https://www.mixonline.com/recording/cathedral-377333\n[S8] https://en.wikipedia.org/wiki/List_of_Game_of_the_Year_awards - https://en.wikipedia.org/wiki/List_of_Game_of_the_Year_awards",
+      "primary_answer": "Snoop Dogg",
+      "sources": [
+        {
+          "index": 1,
+          "title": "The Game Awards 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/The_Game_Awards_2024"
+        },
+        {
+          "index": 2,
+          "title": "https://thegameawards.com/rewind/year-2024",
+          "url": "https://thegameawards.com/rewind/year-2024"
+        },
+        {
+          "index": 3,
+          "title": "https://www.ign.com/articles/the-game-awards-2024-winners-the-full-list",
+          "url": "https://www.ign.com/articles/the-game-awards-2024-winners-the-full-list"
+        },
+        {
+          "index": 4,
+          "title": "https://bleedingcool.com/tv/arcane-honored-by-twenty-one-pilots-more-at-the-game-awards-2024/",
+          "url": "https://bleedingcool.com/tv/arcane-honored-by-twenty-one-pilots-more-at-the-game-awards-2024/"
+        },
+        {
+          "index": 5,
+          "title": "https://www.yahoo.com/entertainment/astro-bot-arcane-inside-game-190000575.html?fr=sycsrp_catchall",
+          "url": "https://www.yahoo.com/entertainment/astro-bot-arcane-inside-game-190000575.html?fr=sycsrp_catchall"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Snoop_Dogg",
+          "url": "https://en.wikipedia.org/wiki/Snoop_Dogg"
+        },
+        {
+          "index": 7,
+          "title": "https://www.mixonline.com/recording/cathedral-377333",
+          "url": "https://www.mixonline.com/recording/cathedral-377333"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/List_of_Game_of_the_Year_awards",
+          "url": "https://en.wikipedia.org/wiki/List_of_Game_of_the_Year_awards"
+        },
+        {
+          "index": 9,
+          "title": "https://user.databasesets.com/en/comprehensive/number/JP_1240001053583",
+          "url": "https://user.databasesets.com/en/comprehensive/number/JP_1240001053583"
+        },
+        {
+          "index": 10,
+          "title": "https://www.tadano.co.jp/ja/",
+          "url": "https://www.tadano.co.jp/ja/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 32.12
+    },
+    {
+      "id": "web_search_33",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Museums serve as cultural landmarks, preserving history and art for future generations. Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located?",
+      "answer": "Answer: Linda McMahon\nEvidence: \"Vince McMahon (chairman), Linda McMahon (CEO) World Wrestling Federation / Entertainment WWF New York (later known as The World ) was a World Wrestling Federation / Entertainment (WWF/E) themed restaurant, nightclub and retail store in Times Square in New York City , leased in the Paramount Theatre building .\" [S1]\nOther candidates: Henry Fairfield Osborn [https://en.wikipedia.org/wiki/Wildlife_Conservation_Society], Levi P Morton [https://en.wikipedia.org/wiki/Wildlife_Conservation_Society]\nHop trail:\n  1. headquarters world's largest non-government employer 2024 located city museums serve cultural landmarks preserving history -> WWF, New York City, International Union, IUCN, Morges\n  2. WWF New York City International Union city -> Times Square, Metropolitan New York City, Paramount Theatre, WWF New York\n  3. Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located WWF New York City International Union -> -\n  3. founded largest museum WWF New York City -> -\nSources:\n[S1] WWF New York - Wikipedia - https://en.wikipedia.org/wiki/WWF_New_York\n[S2] Wildlife Conservation Society - Wikipedia - https://en.wikipedia.org/wiki/Wildlife_Conservation_Society\n[S3] https://en.wikipedia.org/wiki/World_Wildlife_Fund - https://en.wikipedia.org/wiki/World_Wildlife_Fund\n[S4] https://www.wrestlinginc.com/1982245/wwe-restaurant-wwf-new-york-why-fans-miss-it/ - https://www.wrestlinginc.com/1982245/wwe-restaurant-wwf-new-york-why-fans-miss-it/\n[S5] https://en.wikipedia.org/wiki/List_of_largest_museums - https://en.wikipedia.org/wiki/List_of_largest_museums",
+      "primary_answer": "Linda McMahon",
+      "sources": [
+        {
+          "index": 1,
+          "title": "WWF New York - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/WWF_New_York"
+        },
+        {
+          "index": 2,
+          "title": "Wildlife Conservation Society - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Wildlife_Conservation_Society"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/World_Wildlife_Fund",
+          "url": "https://en.wikipedia.org/wiki/World_Wildlife_Fund"
+        },
+        {
+          "index": 4,
+          "title": "https://www.wrestlinginc.com/1982245/wwe-restaurant-wwf-new-york-why-fans-miss-it/",
+          "url": "https://www.wrestlinginc.com/1982245/wwe-restaurant-wwf-new-york-why-fans-miss-it/"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/List_of_largest_museums",
+          "url": "https://en.wikipedia.org/wiki/List_of_largest_museums"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 21.94
+    },
+    {
+      "id": "web_search_34",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Hollywood's highest-paid actors often headline major animated films with global releases. Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere?",
+      "answer": "Answer: Forbes\nEvidence: \"Forbes publishes yearly lists of the highest-paid actors and actresses based on total earnings from 1 June the previous year to 1 June the current year, and the highest-earning actor and actress for each year as determined by Forbes are tabulated here.\" [S1]\nOther candidates: Known [https://en.wikipedia.org/wiki/Ryan_Reynolds], Wikipedia From Wikipedia [https://en.wikipedia.org/wiki/List_of_highest-paid_film_actors]\nHop trail:\n  1. Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere -> -\n  1. animated movie starring hollywood's highest-paid actor -> -\nSources:\n[S1] List of highest-paid film actors - Wikipedia - https://en.wikipedia.org/wiki/List_of_highest-paid_film_actors\n[S2] Ryan Reynolds - Wikipedia - https://en.wikipedia.org/wiki/Ryan_Reynolds\n[S3] https://en.wikipedia.org/wiki/List_of_American_films_of_2024 - https://en.wikipedia.org/wiki/List_of_American_films_of_2024\n[S4] https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024 - https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024\n[S5] https://screendollars.com/blog/editorials/highest-paid-hollywood-actors-2026/ - https://screendollars.com/blog/editorials/highest-paid-hollywood-actors-2026/",
+      "primary_answer": "Forbes",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of highest-paid film actors - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_highest-paid_film_actors"
+        },
+        {
+          "index": 2,
+          "title": "Ryan Reynolds - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ryan_Reynolds"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/List_of_American_films_of_2024",
+          "url": "https://en.wikipedia.org/wiki/List_of_American_films_of_2024"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024",
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024"
+        },
+        {
+          "index": 5,
+          "title": "https://screendollars.com/blog/editorials/highest-paid-hollywood-actors-2026/",
+          "url": "https://screendollars.com/blog/editorials/highest-paid-hollywood-actors-2026/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 14.9
+    },
+    {
+      "id": "web_search_35",
+      "valid": true,
+      "primary_valid": false,
+      "error_type": "",
+      "query": "Professional athletes often balance their careers with personal lives, including raising families. How many children does the golfer who won the 2024 Masters Tournament have as of April 2025? Format your answer as a single number.",
+      "answer": "Answer: four\nEvidence: \"Scottie Scheffler wins 2024 Masters Tournament for 2nd win in 3 years - CBS News Scottie Scheffler secured his second Masters Tournament victory in three years on Sunday, finishing 11 under and four strokes up on his closest competitors.\" [S1]\nOther candidates: one [https://www.cbsnews.com/news/2024-masters-tournament-golf-major-championship-fourth-final-day-tiger-woods-100th-round/], three [https://www.cbsnews.com/news/2024-masters-tournament-golf-major-championship-fourth-final-day-tiger-woods-100th-round/]\nHop trail:\n  1. won 2024 masters tournament april 2025 golfer professional athletes often balance careers personal -> Scottie Scheffler, Tiger Woods, Ted Scott, Augusta, Georgia\n  2. How many children does the golfer who won the 2024 Masters Tournament have as of April 2025 Scottie Scheffler Tiger Woods Ted Scott -> -\n  2. many children golfer Scottie Scheffler Tiger Woods -> -\nSources:\n[S1] Scottie Scheffler wins 2024 Masters Tournament for 2nd win in ... - https://www.cbsnews.com/news/2024-masters-tournament-golf-major-championship-fourth-final-day-tiger-woods-100th-round/\n[S2] https://www.nbcnews.com/news/sports/2024-masters-tournament-rcna147611 - https://www.nbcnews.com/news/sports/2024-masters-tournament-rcna147611\n[S3] https://en.wikipedia.org/wiki/Scottie_Scheffler - https://en.wikipedia.org/wiki/Scottie_Scheffler\n[S4] https://people.com/all-about-scottie-scheffler-kids-11945145 - https://people.com/all-about-scottie-scheffler-kids-11945145\n[S5] https://www.yahoo.com/lifestyle/family-relationships/articles/scottie-scheffler-shares-emotional-personal-212929633.html?fr=sycsrp_catchall - https://www.yahoo.com/lifestyle/family-relationships/articles/scottie-scheffler-shares-emotional-personal-212929633.html?fr=sycsrp_catchall",
+      "primary_answer": "four",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Scottie Scheffler wins 2024 Masters Tournament for 2nd win in ...",
+          "url": "https://www.cbsnews.com/news/2024-masters-tournament-golf-major-championship-fourth-final-day-tiger-woods-100th-round/"
+        },
+        {
+          "index": 2,
+          "title": "https://www.nbcnews.com/news/sports/2024-masters-tournament-rcna147611",
+          "url": "https://www.nbcnews.com/news/sports/2024-masters-tournament-rcna147611"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Scottie_Scheffler",
+          "url": "https://en.wikipedia.org/wiki/Scottie_Scheffler"
+        },
+        {
+          "index": 4,
+          "title": "https://people.com/all-about-scottie-scheffler-kids-11945145",
+          "url": "https://people.com/all-about-scottie-scheffler-kids-11945145"
+        },
+        {
+          "index": 5,
+          "title": "https://www.yahoo.com/lifestyle/family-relationships/articles/scottie-scheffler-shares-emotional-personal-212929633.html?fr=sycsrp_catchall",
+          "url": "https://www.yahoo.com/lifestyle/family-relationships/articles/scottie-scheffler-shares-emotional-personal-212929633.html?fr=sycsrp_catchall"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 22.74
+    },
+    {
+      "id": "web_search_36",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Scientific breakthroughs are often driven by visionary leaders in the pharmaceutical industry. Where did the CEO of the company that developed the drug recognized as the breakthrough of the year in science in 2024 complete their undergraduate studies?",
+      "answer": "Answer: Gilead\nEvidence: \"Innovation in HIV prevention continues to go full speed at Gilead.\" [S1]\nOther candidates: HIV [https://www.utahbusiness.com/press-releases/2024/12/17/hiv-drug-research-sundquist-lab/], Gilead Sciences [https://www.utahbusiness.com/press-releases/2024/12/17/hiv-drug-research-sundquist-lab/]\nHop trail:\n  1. developed drug recognized breakthrough year science 2024 complete undergraduate studies company scientific breakthroughs often driven visionary leaders -> Gilead Sciences, Sundquist, HIV’s, Sundquist’s, South Africa\n  2. Gilead Sciences Sundquist HIV’s company -> Chemical Heritage Foundation, German, HIV, Inc\n  3. Where did the CEO of the company that developed the drug recognized as the breakthrough of the year in science in 2024 complete their undergraduate studies Gilead Sciences Sundquist HIV’s -> -\n  3. ceo Gilead Sciences Sundquist -> -\nSources:\n[S1] Gilead Sciences: Innovative HIV Prevention and Treatment - https://www.gilead.com/science/therapeutic-areas/virology/hiv\n[S2] HIV drug by Sundquist Lab Science’s 2024 Breakthrough of the Year - https://www.utahbusiness.com/press-releases/2024/12/17/hiv-drug-research-sundquist-lab/\n[S3] https://en.wikipedia.org/wiki/Gilead_Sciences - https://en.wikipedia.org/wiki/Gilead_Sciences\n[S4] https://www.gilead.com/stories/gilead-scientific-innovation-at-the-forefront-of-helping-end-the-hiv-epidemic - https://www.gilead.com/stories/gilead-scientific-innovation-at-the-forefront-of-helping-end-the-hiv-epidemic\n[S5] https://attheu.utah.edu/health-medicine/anti-hiv-drug-u-biochemist-helped-developed-named-breakthrough-of-the-year/ - https://attheu.utah.edu/health-medicine/anti-hiv-drug-u-biochemist-helped-developed-named-breakthrough-of-the-year/\n[S6] https://www.gilead.com/company/leadership - https://www.gilead.com/company/leadership\n[S7] https://www.gilead.com/company/leadership/daniel-oday - https://www.gilead.com/company/leadership/daniel-oday\n[S8] https://www.linkedin.com/in/gilead-daniel-o-day - https://www.linkedin.com/in/gilead-daniel-o-day",
+      "primary_answer": "Gilead",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Gilead Sciences: Innovative HIV Prevention and Treatment",
+          "url": "https://www.gilead.com/science/therapeutic-areas/virology/hiv"
+        },
+        {
+          "index": 2,
+          "title": "HIV drug by Sundquist Lab Science’s 2024 Breakthrough of the Year",
+          "url": "https://www.utahbusiness.com/press-releases/2024/12/17/hiv-drug-research-sundquist-lab/"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Gilead_Sciences",
+          "url": "https://en.wikipedia.org/wiki/Gilead_Sciences"
+        },
+        {
+          "index": 4,
+          "title": "https://www.gilead.com/stories/gilead-scientific-innovation-at-the-forefront-of-helping-end-the-hiv-epidemic",
+          "url": "https://www.gilead.com/stories/gilead-scientific-innovation-at-the-forefront-of-helping-end-the-hiv-epidemic"
+        },
+        {
+          "index": 5,
+          "title": "https://attheu.utah.edu/health-medicine/anti-hiv-drug-u-biochemist-helped-developed-named-breakthrough-of-the-year/",
+          "url": "https://attheu.utah.edu/health-medicine/anti-hiv-drug-u-biochemist-helped-developed-named-breakthrough-of-the-year/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.gilead.com/company/leadership",
+          "url": "https://www.gilead.com/company/leadership"
+        },
+        {
+          "index": 7,
+          "title": "https://www.gilead.com/company/leadership/daniel-oday",
+          "url": "https://www.gilead.com/company/leadership/daniel-oday"
+        },
+        {
+          "index": 8,
+          "title": "https://www.linkedin.com/in/gilead-daniel-o-day",
+          "url": "https://www.linkedin.com/in/gilead-daniel-o-day"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.53
+    },
+    {
+      "id": "web_search_37",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "The electric vehicle market has grown rapidly, with competition driving innovation. Where did the chief financial officer of the company that produced the best-selling electric vehicle in 2024 recieve his/her bachelor's degree?",
+      "answer": "Answer: Tesla\nEvidence: \"In 2024, Tesla and several Korean battery makers, including LG and SK, met with Chilean government agencies regarding lithium supply, primarily with the aim of supplying the US market with the support of IRA tax credits.\" [S1]\nOther candidates: India [https://en.wikipedia.org/wiki/Vaibhav_Taneja], Vaibhav Taneja [https://en.wikipedia.org/wiki/Vaibhav_Taneja]\nHop trail:\n  1. produced best-selling electric vehicle 2024 recieve bachelor's degree company market grown rapidly competition -> Global BEV Market, BYD Claim, Statista Electric, Global EV Outlook, BYD\n  2. Global BEV Market BYD Claim Statista Electric company -> BEVs, Company Explore, EV Market Share, Tesla\n  3. Where did the chief financial officer of the company that produced the best-selling electric vehicle in 2024 recieve his/her bachelor's degree Global BEV Market BYD Claim Statista Electric -> -\n  3. chief financial officer Global BEV Market BYD Claim -> -\nSources:\n[S1] Trends in the electric vehicle industry - Global EV Outlook ... - https://www.iea.org/reports/global-ev-outlook-2024/trends-in-the-electric-vehicle-industry\n[S2] Vaibhav Taneja - Wikipedia - https://en.wikipedia.org/wiki/Vaibhav_Taneja\n[S3] https://www.accio.com/business/top-selling-evs-2024 - https://www.accio.com/business/top-selling-evs-2024\n[S4] https://www.statista.com/chart/27733/battery-electric-vehicles-manufacturers/ - https://www.statista.com/chart/27733/battery-electric-vehicles-manufacturers/\n[S5] https://sterlingcharts.com/sectors/ev - https://sterlingcharts.com/sectors/ev\n[S6] https://www.voronoiapp.com/business/Tesla-and-BYD-Claim-a-Third-of-the-Global-BEV-Market-1907 - https://www.voronoiapp.com/business/Tesla-and-BYD-Claim-a-Third-of-the-Global-BEV-Market-1907\n[S7] https://timesofindia.indiatimes.com/technology/tech-news/tesla-cfo-vaibhav-taneja-receives-139-million-compensation-package-know-who-is-he-educational-qualifications-net-worth-and-more/articleshow/121335217.cms - https://timesofindia.indiatimes.com/technology/tech-news/tesla-cfo-vaibhav-taneja-receives-139-million-compensation-package-know-who-is-he-educational-qualifications-net-worth-and-more/articleshow/121335217.cms\n[S8] https://www.globalindian.com/story/cover-story/meet-vaibhav-taneja-the-new-cfo-of-elon-musk-tesla/ - https://www.globalindian.com/story/cover-story/meet-vaibhav-taneja-the-new-cfo-of-elon-musk-tesla/",
+      "primary_answer": "Tesla",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Trends in the electric vehicle industry - Global EV Outlook ...",
+          "url": "https://www.iea.org/reports/global-ev-outlook-2024/trends-in-the-electric-vehicle-industry"
+        },
+        {
+          "index": 2,
+          "title": "Vaibhav Taneja - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Vaibhav_Taneja"
+        },
+        {
+          "index": 3,
+          "title": "https://www.accio.com/business/top-selling-evs-2024",
+          "url": "https://www.accio.com/business/top-selling-evs-2024"
+        },
+        {
+          "index": 4,
+          "title": "https://www.statista.com/chart/27733/battery-electric-vehicles-manufacturers/",
+          "url": "https://www.statista.com/chart/27733/battery-electric-vehicles-manufacturers/"
+        },
+        {
+          "index": 5,
+          "title": "https://sterlingcharts.com/sectors/ev",
+          "url": "https://sterlingcharts.com/sectors/ev"
+        },
+        {
+          "index": 6,
+          "title": "https://www.voronoiapp.com/business/Tesla-and-BYD-Claim-a-Third-of-the-Global-BEV-Market-1907",
+          "url": "https://www.voronoiapp.com/business/Tesla-and-BYD-Claim-a-Third-of-the-Global-BEV-Market-1907"
+        },
+        {
+          "index": 7,
+          "title": "https://timesofindia.indiatimes.com/technology/tech-news/tesla-cfo-vaibhav-taneja-receives-139-million-compensation-package-know-who-is-he-educational-qualifications-net-worth-and-more/articleshow/121335217.cms",
+          "url": "https://timesofindia.indiatimes.com/technology/tech-news/tesla-cfo-vaibhav-taneja-receives-139-million-compensation-package-know-who-is-he-educational-qualifications-net-worth-and-more/articleshow/121335217.cms"
+        },
+        {
+          "index": 8,
+          "title": "https://www.globalindian.com/story/cover-story/meet-vaibhav-taneja-the-new-cfo-of-elon-musk-tesla/",
+          "url": "https://www.globalindian.com/story/cover-story/meet-vaibhav-taneja-the-new-cfo-of-elon-musk-tesla/"
+        },
+        {
+          "index": 9,
+          "title": "https://ev.com/news/byd-overtakes-tesla-as-worlds-top-bev-seller-in-2025",
+          "url": "https://ev.com/news/byd-overtakes-tesla-as-worlds-top-bev-seller-in-2025"
+        },
+        {
+          "index": 10,
+          "title": "https://www.bydglobal.com/en/investor-relations",
+          "url": "https://www.bydglobal.com/en/investor-relations"
+        },
+        {
+          "index": 11,
+          "title": "https://www.ecns.cn/cns-wire/2026-04-13/detail-ihfcmemi3027938.shtml",
+          "url": "https://www.ecns.cn/cns-wire/2026-04-13/detail-ihfcmemi3027938.shtml"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 25.32
+    },
+    {
+      "id": "web_search_38",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Supercomputers play a vital role in scientific research, running complex simulations and computations. What is the operating system used by the world's fastest supercomputing system in 2024?",
+      "answer": "Answer: NNSA\nEvidence: \"It runs at 58.89 gigaflops performance per watt. “El Capitan’s introduction continues the capability advancement needed to sustain our stockpile without returning to explosive nuclear testing,” Jill Hruby, Department of Energy undersecretary for nuclear security and NNSA administrator, said in a press release .\" [S1]\nOther candidates: Red Hat Enterprise Linux [https://www.llnl.gov/news/lab-report/llnl-report-may-10-2024], Red Hat [https://www.redhat.com/en/blog/how-red-hat-enterprise-linux-powers-worlds-fastest-supercomputer-and-future-exascale-computing]\nHop trail:\n  1. world's fastest supercomputing system 2024 supercomputers play vital role scientific research -> El Capitan, Oak Ridge National Laboratory, TOP500, Frontier, HPE\n  2. What is the operating system used by the world's fastest supercomputing system in 2024 El Capitan Oak Ridge National Laboratory TOP500 -> -\n  2. operating system used El Capitan Oak Ridge National Laboratory -> -\nSources:\n[S1] HPE’s El Capitan Named World’s Fastest Supercomputer - https://www.techrepublic.com/article/hpe-el-capitan-worlds-fastest-supercomputer-2024/\n[S2] LLNL Report: May 10, 2024 | Lawrence Livermore National ... - https://www.llnl.gov/news/lab-report/llnl-report-may-10-2024\n[S3] How Red Hat Enterprise Linux powers the world’s fastest ... - https://www.redhat.com/en/blog/how-red-hat-enterprise-linux-powers-worlds-fastest-supercomputer-and-future-exascale-computing\n[S4] https://en.wikipedia.org/wiki/El_Capitan_(supercomputer) - https://en.wikipedia.org/wiki/El_Capitan_(supercomputer)\n[S5] https://www.redhat.com/en/about/press-releases/red-hat-helps-power-future-supercomputing-lawrence-livermore-national-laboratory - https://www.redhat.com/en/about/press-releases/red-hat-helps-power-future-supercomputing-lawrence-livermore-national-laboratory\n[S6] https://asc.llnl.gov/exascale/el-capitan - https://asc.llnl.gov/exascale/el-capitan\n[S7] https://computing.llnl.gov/about/newsroom/road-el-capitan-1 - https://computing.llnl.gov/about/newsroom/road-el-capitan-1",
+      "primary_answer": "NNSA",
+      "sources": [
+        {
+          "index": 1,
+          "title": "HPE’s El Capitan Named World’s Fastest Supercomputer",
+          "url": "https://www.techrepublic.com/article/hpe-el-capitan-worlds-fastest-supercomputer-2024/"
+        },
+        {
+          "index": 2,
+          "title": "LLNL Report: May 10, 2024 | Lawrence Livermore National ...",
+          "url": "https://www.llnl.gov/news/lab-report/llnl-report-may-10-2024"
+        },
+        {
+          "index": 3,
+          "title": "How Red Hat Enterprise Linux powers the world’s fastest ...",
+          "url": "https://www.redhat.com/en/blog/how-red-hat-enterprise-linux-powers-worlds-fastest-supercomputer-and-future-exascale-computing"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/El_Capitan_(supercomputer)",
+          "url": "https://en.wikipedia.org/wiki/El_Capitan_(supercomputer)"
+        },
+        {
+          "index": 5,
+          "title": "https://www.redhat.com/en/about/press-releases/red-hat-helps-power-future-supercomputing-lawrence-livermore-national-laboratory",
+          "url": "https://www.redhat.com/en/about/press-releases/red-hat-helps-power-future-supercomputing-lawrence-livermore-national-laboratory"
+        },
+        {
+          "index": 6,
+          "title": "https://asc.llnl.gov/exascale/el-capitan",
+          "url": "https://asc.llnl.gov/exascale/el-capitan"
+        },
+        {
+          "index": 7,
+          "title": "https://computing.llnl.gov/about/newsroom/road-el-capitan-1",
+          "url": "https://computing.llnl.gov/about/newsroom/road-el-capitan-1"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.23
+    },
+    {
+      "id": "web_search_39",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Filmmakers often have early career experiences that shape their directorial approach. What year was the company where the director of the highest-grossing movie of 2024 first started working launched?",
+      "answer": "Answer: 2025\nEvidence: \"Coogler also produced the historical drama Judas and the Black Messiah (2021) and the supernatural horror film Sinners (2025), which he also wrote and directed. He received nominations for the Academy Award for Best Picture for both films, while for Sinners he was also nominated for Best Director and won the Oscar for Best Original Screenplay .\" [S1]\nOther candidates: 2018 [https://en.wikipedia.org/wiki/Ryan_Coogler], 2022 [https://en.wikipedia.org/wiki/Ryan_Coogler]\nHop trail:\n  1. director highest-grossing movie 2024 first started working launched company filmmakers often early career experiences shape -> Black Panther, Coogler, African American, African Americans, Michael B\n  2. What year was the company where the director of the highest-grossing movie of 2024 first started working launched Black Panther Coogler African American -> -\n  2. year company Black Panther Coogler -> -\nSources:\n[S1] Ryan Coogler - Wikipedia - https://en.wikipedia.org/wiki/Ryan_Coogler\n[S2] https://en.wikipedia.org/wiki/List_of_highest-grossing_film_directors - https://en.wikipedia.org/wiki/List_of_highest-grossing_film_directors\n[S3] https://en.wikipedia.org/wiki/Black_Panther_(film) - https://en.wikipedia.org/wiki/Black_Panther_(film)",
+      "primary_answer": "2025",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Ryan Coogler - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ryan_Coogler"
+        },
+        {
+          "index": 2,
+          "title": "https://en.wikipedia.org/wiki/List_of_highest-grossing_film_directors",
+          "url": "https://en.wikipedia.org/wiki/List_of_highest-grossing_film_directors"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Black_Panther_(film)",
+          "url": "https://en.wikipedia.org/wiki/Black_Panther_(film)"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 6.2
+    }
+  ]
+}

@@ -35,6 +35,7 @@ loop or a chat tool can be another.
 from __future__ import annotations
 
 import math
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
@@ -43,6 +44,10 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 DEFAULT_RESULTS = 6
 #: Sentences kept per hop after ranking.
 HOP_PASSAGES = 12
+#: Query terms that the passage's own title/url repeats are weighted less:
+#: inside a page about that entity every sentence matches them, so the
+#: order should follow the rarer query terms ("producer", "born", ...).
+_TITLE_TERM_WEIGHT = 0.35
 #: Resolved values carried from one hop into the next query.
 RESOLVED_KEEP = 5
 
@@ -69,6 +74,12 @@ _AUX_VERBS = frozenset("""
 is are was were be been being has have had do does did can could will would should
 may might must shall win won wins play played plays
 """.split())
+_CLAUSE_VERBS = _AUX_VERBS | frozenset("""
+attend attended attends study studied studies graduate graduated graduates born live
+lived lives die died dies find found founded write wrote written paint painted start
+started become became serve served work worked direct directed receive received get
+got earn earned complete completed marry married have had
+""".split())
 _MONTHS = frozenset("""
 january february march april may june july august september october november december
 """.split())
@@ -76,9 +87,14 @@ _DAYS = frozenset("""
 monday tuesday wednesday thursday friday saturday sunday
 """.split())
 
-_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9'’.\-]*")
+_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9&'’.\-]*")
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[\"'(\[]?[A-Z0-9])")
 _SPACE_RE = re.compile(r"\s+")
+
+
+def _has_clause_verb(text: str) -> bool:
+    toks = re.findall(r"[A-Za-z]+", (text or "").lower())
+    return any(t in _CLAUSE_VERBS for t in toks)
 
 
 def norm_space(text: str) -> str:
@@ -303,9 +319,10 @@ def _kind_of_head(head: str) -> str:
 
 
 #: Tokens that are never the head noun of a descriptor.
-_NON_HEAD = _STOPWORDS | _WH_WORDS | _AUX_VERBS | frozenset("""
+_NON_HEAD = (_STOPWORDS | _WH_WORDS | _AUX_VERBS | _CLAUSE_VERBS
+             | frozenset("""
 many much did does done win won lose lost play played
-""".split())
+""".split()))
 
 
 def _head_noun(text: str) -> str:
@@ -425,6 +442,8 @@ def plan_question(question: str) -> HopPlan:
         if match:
             format_hint += " " + match.group(0)
             ask = (ask[:match.start()] + " " + ask[match.end():]).strip()
+    if not format_hint and re.search(r"(?i)\bYYYY[-/]MM[-/]DD\b", question):
+        format_hint = "Format YYYY-MM-DD"
     ask = norm_space(ask)
 
     modifiers: List[str] = []
@@ -450,7 +469,7 @@ def plan_question(question: str) -> HopPlan:
             if (raw and first in _PREP_HEADS
                     and raw[-1].startswith(("that ", "which ", "who ",
                                             "whom ", "whose ", "where ",
-                                            "when "))):
+                                            ))):
                 # A prepositional phrase inside a relative clause modifies its
                 # verb ("the movie that won Best Picture at the 2024 Academy
                 # Awards"), so it belongs to the same hop.
@@ -479,6 +498,20 @@ def plan_question(question: str) -> HopPlan:
             expected = _kind_of_head(head)
         parts.append(HopPart(text=text, relation=relation, head=head,
                              expected=expected, antecedent=antecedent))
+    # A split like "where the director of the movie" + "that won Best
+    # Picture ... studied?" is one relative clause.  Merging it preserves the
+    # embedded subject ("the director ...") so the planner can resolve that
+    # subject before asking for the university.
+    merged: List[HopPart] = []
+    for part in parts:
+        if (merged and merged[-1].relation == "rel"
+                and part.relation == "rel"
+                and not _has_clause_verb(merged[-1].text)):
+            prev = merged[-1]
+            prev.text = norm_space(prev.text + " " + part.text)
+            continue
+        merged.append(part)
+    parts = merged
     if not parts:
         parts = [HopPart(text=ask, relation="main", head=_head_noun(ask),
                          expected=final_kind)]
@@ -558,6 +591,11 @@ class Passage:
     hop: int
     rank: int
     score: float = 0.0
+    parent_text: str = ""  # paragraph/section context for the reader
+    kind: str = ""         # prose | table | dd | title
+    roi_path: str = ""     # coarse DOM region id (REBAR_WEB_ROI>=1)
+    roi_text: str = ""     # coarse DOM region text
+    roi_index: int = -1
 
 
 @dataclass
@@ -591,6 +629,28 @@ def _clean_html(html: str) -> str:
     return unescape(text)
 
 
+def _html_extra_lines(html: str) -> List[str]:
+    """Keep table rows and definition-list values that tag stripping drops."""
+    out: List[str] = []
+    from html import unescape
+    def clean(value: str) -> str:
+        value = unescape(re.sub(r"<[^>]+>", " ", value or ""))
+        return norm_space(value)
+    for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html or "",
+                          re.I | re.S):
+        cells = [clean(cell) for cell in re.findall(
+            r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row, re.I | re.S)]
+        cells = [cell for cell in cells if cell]
+        if len(cells) >= 2:
+            out.append(" | ".join(cells))
+    for dd in re.findall(r"<dd\b[^>]*>(.*?)</dd>", html or "",
+                         re.I | re.S):
+        value = clean(dd)
+        if value:
+            out.append(value)
+    return out
+
+
 _CITATION_MARK_RE = re.compile(r"\[\s*(?:\d+|[a-z]{1,2}|note \d+|citation needed)\s*\]",
                               re.I)
 
@@ -610,6 +670,21 @@ def _readable_sentence(text: str) -> bool:
     return True
 
 
+def _readable_extra(text: str) -> bool:
+    """Table rows and definition values: data-like, not prose-only."""
+    if not 8 <= len(text) <= 600:
+        return False
+    if re.search(r"\[\[|\]\]|#</|\}\}|\|}|\\u[0-9a-f]{4}", text):
+        return False
+    letters = sum(1 for c in text if c.isalpha() or c.isspace())
+    digits = sum(1 for c in text if c.isdigit())
+    if letters / max(1, len(text)) < 0.35:
+        return False
+    if digits > 80:
+        return False
+    return True
+
+
 def _page_passages(hit: Dict[str, Any], hop: int, rank: int,
                    fetch_fn: Optional[Callable[[str, float], str]],
                    timeout_s: float) -> List[Passage]:
@@ -619,6 +694,7 @@ def _page_passages(hit: Dict[str, Any], hop: int, rank: int,
     # JSON says "content", other callers say "snippet" or "description".
     text = norm_space(hit.get("snippet") or hit.get("content")
                       or hit.get("description") or "")
+    body = ""
     if fetch_fn is not None and url:
         try:
             body = fetch_fn(url, timeout_s) or ""
@@ -629,6 +705,10 @@ def _page_passages(hit: Dict[str, Any], hop: int, rank: int,
             pass  # the snippet is the documented fallback
     if not text:
         return []
+    if fetch_fn is not None and body and "<" in body:
+        children = _page_child_passages(hit, hop, rank, body, url, title)
+        if children:
+            return children
     out: List[Passage] = []
     for sent in sentences(text):
         sent = norm_space(_CITATION_MARK_RE.sub("", sent))
@@ -636,6 +716,34 @@ def _page_passages(hit: Dict[str, Any], hop: int, rank: int,
             out.append(Passage(text=sent, url=url, title=title, hop=hop,
                                rank=rank))
     return out[:40]
+
+
+def _page_child_passages(hit: Dict[str, Any], hop: int, rank: int,
+                         body: str, url: str,
+                         title: str) -> List[Passage]:
+    """Chunk-store children as passages: small retrieval units, parent
+    context attached for the reader.  Falls back to [] (caller uses the
+    sentence path) if the chunk store is unavailable or finds nothing."""
+    raw = os.environ.get("REBAR_WEB_CHUNK_STORE", "1")
+    if raw.strip().lower() in ("0", "false", "off", "no"):
+        return []
+    try:
+        from organ.web_chunk_store import build_page_children
+    except Exception:
+        return []
+    try:
+        children = build_page_children(body, url, title)
+    except Exception:
+        return []
+    out: List[Passage] = []
+    for child in children:
+        out.append(Passage(
+            text=child.text, url=url, title=title, hop=hop, rank=rank,
+            parent_text=child.parent_text, kind=child.kind,
+            roi_path=getattr(child, "roi_path", ""),
+            roi_text=getattr(child, "roi_text", ""),
+            roi_index=getattr(child, "roi_index", -1)))
+    return out
 
 
 def _collect(hits: Sequence[Dict[str, Any]], hop: int, max_pages: int,
@@ -653,8 +761,89 @@ def _collect(hits: Sequence[Dict[str, Any]], hop: int, max_pages: int,
     return out
 
 
+def _collect_aux(hits: Sequence[Dict[str, Any]], hop: int, max_pages: int,
+                 fetch_fn: Optional[Callable[[str, float], str]],
+                 timeout_s: float) -> List[Passage]:
+    """Title and table/definition evidence, used only when normal QA is empty."""
+    if fetch_fn is None:
+        return []
+    out: List[Passage] = []
+    seen: Set[str] = set()
+    for rank, hit in enumerate(list(hits)[:max(1, max_pages)]):
+        url = (hit.get("url") or "").strip()
+        title = norm_space(hit.get("title") or url)
+        if title:
+            key = title.lower()
+            if key not in seen:
+                seen.add(key)
+                out.append(Passage(text=title, url=url, title=title,
+                                   hop=hop, rank=rank))
+        if not url:
+            continue
+        try:
+            body = fetch_fn(url, timeout_s) or ""
+        except Exception:
+            continue
+        if "<" not in body:
+            continue
+        for extra in _html_extra_lines(body):
+            if not _readable_extra(extra):
+                continue
+            key = extra.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(Passage(text=extra, url=url, title=title,
+                               hop=hop, rank=rank))
+    return out
+
+
+def _roi_order(passages: Sequence[Passage], query: str) -> List[Passage]:
+    """Coarse->fine ordering: prose groups by DOM ROI score.
+
+    Children in the same (url, roi_index) group keep their existing fine
+    lexical order; groups are emitted in the ROI decision model's order;
+    non-prose and unattached children keep their relative order behind.
+    Falls back to the lexical list unchanged when the model is unavailable.
+    """
+    prose = [p for p in passages
+             if getattr(p, "kind", "") not in ("title", "table", "dd")
+             and getattr(p, "roi_index", -1) >= 0
+             and getattr(p, "roi_text", "")]
+    if len(prose) < 2:
+        return list(passages)
+    groups = {}
+    for p in prose:
+        groups.setdefault((p.url, p.roi_index), []).append(p)
+    keys = list(groups)
+    try:
+        from organ.web_roi_ranker import score as roi_score
+        scores = roi_score(query, [groups[k][0].roi_text for k in keys])
+    except Exception:
+        return list(passages)
+    order = sorted(range(len(keys)), key=lambda i: (-scores[i], i))
+    out: List[Passage] = []
+    for i in order:
+        out.extend(groups[keys[i]])
+    moved = {id(p) for p in prose}
+    out.extend(p for p in passages if id(p) not in moved)
+    return out
+
+
+def _table_rank_bonus() -> float:
+    raw = os.environ.get("REBAR_WEB_TABLE_RANK", "0").strip().lower()
+    if raw in ("0", "false", "off", "no", ""):
+        return 0.0
+    if raw in ("1", "true", "on", "yes"):
+        return 0.25
+    try:
+        return float(raw)
+    except ValueError:
+        return 0.0
+
+
 def rank_passages(passages: Sequence[Passage], query: str,
-                  expected: str) -> List[Passage]:
+                  expected: str, final_stage: bool = False) -> List[Passage]:
     """Score passages by query coverage, expected-kind evidence and rank."""
     if not passages:
         return []
@@ -665,8 +854,62 @@ def rank_passages(passages: Sequence[Passage], query: str,
         cover = _coverage(q, doc, idf)
         kind_hit = 1.0 if extract_spans(passage.text, expected) else 0.0
         prior = 1.0 / (1.0 + passage.rank)
-        passage.score = 0.55 * cover + 0.30 * kind_hit + 0.15 * prior
+        score = 0.55 * cover + 0.30 * kind_hit + 0.15 * prior
+        if getattr(passage, "kind", "") == "table":
+            score += _table_rank_bonus()
+        passage.score = score
     ranked = sorted(passages, key=lambda p: (-p.score, p.rank, p.text))
+    try:
+        import os
+        raw = os.environ.get(
+            "REBAR_WEB_PARAGRAPH_RERANK", "0").strip().lower()
+        enabled = raw not in ("0", "false", "off", "no", "")
+        if enabled and (raw != "final" or final_stage):
+            from organ.web_paragraph_reranker import rerank_passages as \
+                paragraph_rerank
+            reranked = paragraph_rerank(
+                ranked, query, top_k=HOP_PASSAGES)
+            if reranked:
+                ranked = reranked
+    except Exception:
+        pass
+    try:
+        from organ.web_roi import roi_flag
+        if roi_flag() >= 2:
+            ranked = _roi_order(ranked, query)
+    except Exception:
+        pass
+    try:
+        import os
+        if os.environ.get(
+                "REBAR_WEB_CHUNK_RANKER", "0").strip().lower() not in (
+                    "0", "false", "off", "no"):
+            # Decision-1 chunk ranker: re-score the lexically top prose
+            # children (small chunks) with the cross-encoder; non-prose
+            # children keep their relative order behind the re-scored
+            # prose (the margin reader consumes prose only).
+            from organ.web_chunk_ranker import rerank as chunk_rerank
+            head = [p for p in ranked if p.kind not in ("title", "table",
+                                                       "dd")][:24]
+            head_ids = {id(p) for p in head}
+            tail = [p for p in ranked if id(p) not in head_ids]
+            reranked = chunk_rerank(query, head)
+            if reranked:
+                return (reranked + tail)[:HOP_PASSAGES]
+    except Exception:
+        pass
+    try:
+        import os
+        if os.environ.get(
+                "REBAR_WEB_PASSAGE_RERANKER", "0").strip().lower() not in (
+                    "0", "false", "off", "no"):
+            from organ.web_passage_reranker import rerank_passages
+            reranked = rerank_passages(
+                ranked, query, top_k=HOP_PASSAGES)
+            if reranked:
+                return reranked
+    except Exception:
+        pass
     return ranked[:HOP_PASSAGES]
 
 
@@ -873,6 +1116,9 @@ def extract_spans(text: str, kind: str,
                 out.append((match.group(0).strip(), 0.5))
         if kind == "date":
             asked_year = _stem(unit) == "year"
+            for match in re.finditer(
+                    r"\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b", text):
+                out.append((match.group(0).strip(), 0.8))
             for match in _MONTH_DATE_RE.finditer(text):
                 # "In which year" wants a year, not a full day.
                 out.append((match.group(0).strip(), 0.15 if asked_year else 0.6))

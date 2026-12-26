@@ -1,0 +1,167 @@
+{
+  "category": "web_search_base",
+  "start": 0,
+  "end": 2,
+  "summary": {
+    "category": "web_search_base",
+    "accuracy": 0.5,
+    "correct_count": 1,
+    "primary_correct_count": 1,
+    "total_count": 2,
+    "instances_with_calls": 2,
+    "latency_s": 0.1,
+    "error_types": {
+      "agentic:answer_not_found": 1
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_0",
+      "valid": true,
+      "primary_valid": true,
+      "error_type": "",
+      "query": "Some countries are known for producing luxury goods, including the world's most expensive tea. In April 2025, who is the richest billionaire (according to Forbes) from the country that produces the most expensive tea?",
+      "answer": "Answer: Zhang Yiming\nEvidence: \"Among mainland China’s 450 billionaires, the richest is Zhang Yiming ($65.5 billion), cofounder of TikTok parent ByteDance.\" [S1]\nHop trail:\n  1. produces expensive tea country countries known producing luxury goods including -> Singapore, International Tea Committee Ltd, TWG Tea, Coffee Trade Journal, China\n  2. April 2025 who is the richest billionaire from the country that produces the most expensive tea Singapore International Tea Committee Ltd TWG Tea according to Forbes -> -\n  2. richest billionaire country Singapore International Tea Committee Ltd -> -\nSources:\n[S1] The Richest Billionaire In Each Country 2025 - Forbes - https://www.forbes.com/sites/monicahunter-hart/2025/04/02/the-richest-billionaire-in-each-country-2025/\n[S2] The richest billionaire in each country 2025 - forbes.com.au - https://www.forbes.com.au/news/billionaires/the-richest-billionaire-in-each-country-2025/\n[S3] Singapore's 50 Richest List - Forbes - https://www.forbes.com/singapore-billionaires/list/\n[S4] https://us.palaisdesthes.com/en_us/blog/about-tea/countries/ - https://us.palaisdesthes.com/en_us/blog/about-tea/countries/\n[S5] https://www.chefspencil.com/most-expensive-teas-in-the-world/ - https://www.chefspencil.com/most-expensive-teas-in-the-world/\n[S6] https://www.vinhood.com/en/magazine-en/the-countries-that-produce-high-end-premium-teas/ - https://www.vinhood.com/en/magazine-en/the-countries-that-produce-high-end-premium-teas/\n[S7] https://www.visualcapitalist.com/ranked-the-worlds-largest-tea-producers/ - https://www.visualcapitalist.com/ranked-the-worlds-largest-tea-producers/\n[S8] https://mothership.sg/2025/04/2025-forbes-billionaires-singapore/ - https://mothership.sg/2025/04/2025-forbes-billionaires-singapore/",
+      "primary_answer": "Zhang Yiming",
+      "sources": [
+        {
+          "index": 1,
+          "title": "The Richest Billionaire In Each Country 2025 - Forbes",
+          "url": "https://www.forbes.com/sites/monicahunter-hart/2025/04/02/the-richest-billionaire-in-each-country-2025/"
+        },
+        {
+          "index": 2,
+          "title": "The richest billionaire in each country 2025 - forbes.com.au",
+          "url": "https://www.forbes.com.au/news/billionaires/the-richest-billionaire-in-each-country-2025/"
+        },
+        {
+          "index": 3,
+          "title": "Singapore's 50 Richest List - Forbes",
+          "url": "https://www.forbes.com/singapore-billionaires/list/"
+        },
+        {
+          "index": 4,
+          "title": "https://us.palaisdesthes.com/en_us/blog/about-tea/countries/",
+          "url": "https://us.palaisdesthes.com/en_us/blog/about-tea/countries/"
+        },
+        {
+          "index": 5,
+          "title": "https://www.chefspencil.com/most-expensive-teas-in-the-world/",
+          "url": "https://www.chefspencil.com/most-expensive-teas-in-the-world/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.vinhood.com/en/magazine-en/the-countries-that-produce-high-end-premium-teas/",
+          "url": "https://www.vinhood.com/en/magazine-en/the-countries-that-produce-high-end-premium-teas/"
+        },
+        {
+          "index": 7,
+          "title": "https://www.visualcapitalist.com/ranked-the-worlds-largest-tea-producers/",
+          "url": "https://www.visualcapitalist.com/ranked-the-worlds-largest-tea-producers/"
+        },
+        {
+          "index": 8,
+          "title": "https://mothership.sg/2025/04/2025-forbes-billionaires-singapore/",
+          "url": "https://mothership.sg/2025/04/2025-forbes-billionaires-singapore/"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/List_of_Singaporeans_by_net_worth",
+          "url": "https://en.wikipedia.org/wiki/List_of_Singaporeans_by_net_worth"
+        },
+        {
+          "index": 10,
+          "title": "https://www.forbes.com/lists/singapore-billionaires/",
+          "url": "https://www.forbes.com/lists/singapore-billionaires/"
+        },
+        {
+          "index": 11,
+          "title": "https://www.wealthrank.in/country/singapore",
+          "url": "https://www.wealthrank.in/country/singapore"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 0.03
+    },
+    {
+      "id": "web_search_1",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "The Super Bowl halftime show is one of the most anticipated performances each year, often featuring globally renowned artists. In 2024, how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win? Format your answer as a number.",
+      "answer": "Answer: 11\nEvidence: \"The Super Bowl LVIII halftime show, officially known as the Apple Music Super Bowl LVIII Halftime Show, was the halftime entertainment of Super Bowl LVIII, which took place on February 11, 2024, at Allegiant Stadium in Paradise, Nevada.\" [S1]\nHop trail:\n  1. 2024 super bowl halftime show win one anticipated -> Allegiant Stadium, Super Bowl LVIII, Usher, Las Vegas' Allegiant Stadium, Apple Music Super Bowl LVIII Halftime Show\n  2. Allegiant Stadium Super Bowl LVIII Usher performer -> Las Vegas\n  3. Allegiant Stadium Super Bowl LVIII Usher birthplace -> Paradise, Nevada\n  4. 2024 how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win Allegiant Stadium Super Bowl LVIII Usher -> -\n  4. many games nfl team Allegiant Stadium Super Bowl LVIII -> -\nSources:\n[S1] Super Bowl LVIII halftime show - Wikipedia - https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show\n[S2] Super Bowl LVIII - San Francisco 49ers vs. Kansas City Chiefs ... - https://www.pro-football-reference.com/boxscores/202402110kan.htm\n[S3] https://www.nbcwashington.com/news/sports/who-is-performing-at-2024-super-bowl-nfl-halftime-show/3529167/ - https://www.nbcwashington.com/news/sports/who-is-performing-at-2024-super-bowl-nfl-halftime-show/3529167/\n[S4] https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/ - https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/\n[S5] https://www.usatoday.com/story/entertainment/music/2024/02/11/usher-super-bowl-halftime-show-review/72530027007/ - https://www.usatoday.com/story/entertainment/music/2024/02/11/usher-super-bowl-halftime-show-review/72530027007/\n[S6] https://www.billboard.com/music/rb-hip-hop/usher-super-bowl-performance-recap-1235605184/ - https://www.billboard.com/music/rb-hip-hop/usher-super-bowl-performance-recap-1235605184/\n[S7] https://www.npr.org/2024/02/11/1229431357/usher-super-bowl-halftime - https://www.npr.org/2024/02/11/1229431357/usher-super-bowl-halftime\n[S8] https://www.nytimes.com/athletic/live-blogs/super-bowl-halftime-show-usher-taylor-swift-tracker-live/PBgeIc1pUwC0/dXnFPY2Ie4uH/ - https://www.nytimes.com/athletic/live-blogs/super-bowl-halftime-show-usher-taylor-swift-tracker-live/PBgeIc1pUwC0/dXnFPY2Ie4uH/",
+      "primary_answer": "11",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Super Bowl LVIII halftime show - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show"
+        },
+        {
+          "index": 2,
+          "title": "Super Bowl LVIII - San Francisco 49ers vs. Kansas City Chiefs ...",
+          "url": "https://www.pro-football-reference.com/boxscores/202402110kan.htm"
+        },
+        {
+          "index": 3,
+          "title": "https://www.nbcwashington.com/news/sports/who-is-performing-at-2024-super-bowl-nfl-halftime-show/3529167/",
+          "url": "https://www.nbcwashington.com/news/sports/who-is-performing-at-2024-super-bowl-nfl-halftime-show/3529167/"
+        },
+        {
+          "index": 4,
+          "title": "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/",
+          "url": "https://www.sportsnet.ca/nfl/article/usher-shines-at-star-studded-2024-super-bowl-halftime-show/"
+        },
+        {
+          "index": 5,
+          "title": "https://www.usatoday.com/story/entertainment/music/2024/02/11/usher-super-bowl-halftime-show-review/72530027007/",
+          "url": "https://www.usatoday.com/story/entertainment/music/2024/02/11/usher-super-bowl-halftime-show-review/72530027007/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.billboard.com/music/rb-hip-hop/usher-super-bowl-performance-recap-1235605184/",
+          "url": "https://www.billboard.com/music/rb-hip-hop/usher-super-bowl-performance-recap-1235605184/"
+        },
+        {
+          "index": 7,
+          "title": "https://www.npr.org/2024/02/11/1229431357/usher-super-bowl-halftime",
+          "url": "https://www.npr.org/2024/02/11/1229431357/usher-super-bowl-halftime"
+        },
+        {
+          "index": 8,
+          "title": "https://www.nytimes.com/athletic/live-blogs/super-bowl-halftime-show-usher-taylor-swift-tracker-live/PBgeIc1pUwC0/dXnFPY2Ie4uH/",
+          "url": "https://www.nytimes.com/athletic/live-blogs/super-bowl-halftime-show-usher-taylor-swift-tracker-live/PBgeIc1pUwC0/dXnFPY2Ie4uH/"
+        },
+        {
+          "index": 9,
+          "title": "https://sports.ksl.com/nfl/usher-shines-2024-super-bowl-halftime-show/511140",
+          "url": "https://sports.ksl.com/nfl/usher-shines-2024-super-bowl-halftime-show/511140"
+        },
+        {
+          "index": 10,
+          "title": "https://www.sfchronicle.com/entertainment/article/super-bowl-halftime-usher-her-18657243.php",
+          "url": "https://www.sfchronicle.com/entertainment/article/super-bowl-halftime-usher-her-18657243.php"
+        },
+        {
+          "index": 11,
+          "title": "https://www.cbsnews.com/news/super-bowl-halftime-show-2024-performers/",
+          "url": "https://www.cbsnews.com/news/super-bowl-halftime-show-2024-performers/"
+        },
+        {
+          "index": 12,
+          "title": "https://www.nbcsports.com/nfl/news/every-super-bowl-halftime-show-performer-from-the-last-decade",
+          "url": "https://www.nbcsports.com/nfl/news/every-super-bowl-halftime-show-performer-from-the-last-decade"
+        },
+        {
+          "index": 13,
+          "title": "https://en.as.com/nfl/super-bowl-lviii-what-is-the-49ers-and-the-chiefs-record-at-allegiant-stadium-n/",
+          "url": "https://en.as.com/nfl/super-bowl-lviii-what-is-the-49ers-and-the-chiefs-record-at-allegiant-stadium-n/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 0.03
+    }
+  ]
+}

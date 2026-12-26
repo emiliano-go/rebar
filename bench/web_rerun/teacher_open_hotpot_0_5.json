@@ -1,0 +1,76 @@
+[
+  {
+    "index": 0,
+    "id": "5a8b57f25542995d1e6f1371",
+    "question": "Were Scott Derrickson and Ed Wood of the same nationality?",
+    "final_answer": "yes",
+    "final_question": "Were Scott Derrickson and Ed Wood of the same nationality?",
+    "intermediate": [
+      "Scott Derrickson",
+      "Ed Wood"
+    ],
+    "subquestions": [
+      "What nationality is filmmaker Scott Derrickson?",
+      "What nationality is filmmaker Ed Wood?",
+      "Were Scott Derrickson and Ed Wood of the same nationality?"
+    ]
+  },
+  {
+    "index": 1,
+    "id": "5a8c7595554299585d9e36b6",
+    "question": "What government position was held by the woman who portrayed Corliss Archer in the film Kiss and Tell?",
+    "final_answer": "Chief of Protocol",
+    "final_question": "What government position did Shirley Temple hold?",
+    "intermediate": [
+      "Shirley Temple (actress who portrayed Corliss Archer in the 1945 film Kiss and Tell)"
+    ],
+    "subquestions": [
+      "Who portrayed Corliss Archer in the 1945 film Kiss and Tell?",
+      "What government position did Shirley Temple hold?"
+    ]
+  },
+  {
+    "index": 2,
+    "id": "5a85ea095542994775f606a8",
+    "question": "What science fantasy young adult series, told in first person, has a set of companion books narrating the stories of enslaved worlds and alien species?",
+    "final_answer": "Animorphs",
+    "final_question": "What science fantasy young adult series, told in first person, includes The Hork-Bajir Chronicles as a set of companion books narrating the stories of enslaved worlds and alien species?",
+    "intermediate": [
+      "The Hork-Bajir Chronicles (companion book series narrating the stories of enslaved worlds and alien species)"
+    ],
+    "subquestions": [
+      "Which companion book series narrates the stories of enslaved worlds and alien species?",
+      "What science fantasy young adult series, told in first person, includes The Hork-Bajir Chronicles as a set of companion books narrating the stories of enslaved worlds and alien species?"
+    ]
+  },
+  {
+    "index": 3,
+    "id": "5adbf0a255429947ff17385a",
+    "question": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+    "final_answer": "no",
+    "final_question": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+    "intermediate": [
+      "Laleli Mosque",
+      "Esma Sultan Mansion"
+    ],
+    "subquestions": [
+      "Which neighborhood is the Laleli Mosque located in?",
+      "Which neighborhood is the Esma Sultan Mansion located in?",
+      "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?"
+    ]
+  },
+  {
+    "index": 4,
+    "id": "5a8e3ea95542995a26add48d",
+    "question": "The director of the romantic comedy \"Big Stone Gap\" is based in what New York city?",
+    "final_answer": "Greenwich Village, New York City",
+    "final_question": "Where in New York City is Adriana Trigiani, the director of the romantic comedy Big Stone Gap, based?",
+    "intermediate": [
+      "Adriana Trigiani (director of the romantic comedy Big Stone Gap)"
+    ],
+    "subquestions": [
+      "Who directed the romantic comedy Big Stone Gap?",
+      "Where in New York City is Adriana Trigiani, the director of the romantic comedy Big Stone Gap, based?"
+    ]
+  }
+]

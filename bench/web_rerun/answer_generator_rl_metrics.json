@@ -1,0 +1,40 @@
+{
+  "args": {
+    "data": "data/open_plan/answer_gen_train.jsonl",
+    "val_data": "data/open_plan/answer_gen_val.jsonl",
+    "init": "models/web_answer_generator/t5_small_generator.pt",
+    "out": "models/web_answer_generator/t5_small_generator_rl.pt",
+    "metrics": "bench/web_rerun/answer_generator_rl_metrics.json",
+    "states": 400,
+    "group": 4,
+    "epochs": 2,
+    "lr": 2e-05,
+    "temperature": 0.9,
+    "top_p": 0.95,
+    "max_input": 512,
+    "max_target": 128,
+    "val": 200,
+    "seed": 47
+  },
+  "init": {
+    "val_agreement": 96.0,
+    "val_exact": 14.5,
+    "val_faithfulness": 97.56577371157806
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "mean_reward": 1.3364782329648732,
+      "val_agreement": 98.0,
+      "val_exact": 16.0,
+      "val_faithfulness": 99.22363586018383
+    },
+    {
+      "epoch": 2,
+      "mean_reward": 1.3451380083709956,
+      "val_agreement": 98.0,
+      "val_exact": 15.0,
+      "val_faithfulness": 99.22363586018383
+    }
+  ]
+}

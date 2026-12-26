@@ -1,0 +1,581 @@
+{
+  "summary": {
+    "n": 20,
+    "primary": 10.0,
+    "empty": 0.0,
+    "model": "default"
+  },
+  "rows": [
+    {
+      "id": "5a8b57f25542995d1e6f1371",
+      "question": "Were Scott Derrickson and Ed Wood of the same nationality?",
+      "gold": "yes",
+      "answer": "yes",
+      "correct": true,
+      "latency_s": 3.57,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Were Scott Derrickson and Ed Wood of the same nationality?",
+          "query": "Were Scott Derrickson and Ed Wood of the same nationality?",
+          "expected": "bool",
+          "resolved": [
+            "yes"
+          ],
+          "evidence": "E.g. let the LLM check if the conclusion \"Therefore, they both are of the same nationality, which is American\" is supported by the context.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8c7595554299585d9e36b6",
+      "question": "What government position was held by the woman who portrayed Corliss Archer in the film Kiss and Tell?",
+      "gold": "Chief of Protocol",
+      "answer": "Canadian National Exhibition",
+      "correct": false,
+      "latency_s": 1.23,
+      "hops": [
+        {
+          "index": 1,
+          "part": 2,
+          "subquestion": "who portrayed Corliss Archer in the film Kiss and Tell?",
+          "query": "who portrayed Corliss Archer in the film Kiss and Tell",
+          "expected": "person",
+          "target": "woman",
+          "resolved": [
+            "jimmy earhart"
+          ],
+          "score": 7.2773,
+          "evidence": "That same night, Corliss pretends to be older than she is and starts flirting shamelessly with young Private Jimmy Earhart, who has been invited into the Archer home for dinner.",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 1,
+          "subquestion": "",
+          "query": "",
+          "expected": "person",
+          "resolved": [
+            "jimmy earhart"
+          ],
+          "skipped": "already-resolved",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "5a85ea095542994775f606a8",
+      "question": "What science fantasy young adult series, told in first person, has a set of companion books narrating the stories of enslaved worlds and alien species?",
+      "gold": "Animorphs",
+      "answer": "earthsea cycle",
+      "correct": false,
+      "latency_s": 1.05,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "What science fantasy young adult series, told in first person, has a set of companion books narrating the stories of enslaved worlds and alien species?",
+          "query": "What science fantasy young adult series, told in first person, has a set of companion books narrating the stories of enslaved worlds and alien species?",
+          "expected": "name",
+          "resolved": [
+            "earthsea cycle"
+          ],
+          "evidence": "The latter three books are sometimes referred to as the \"second trilogy\". The series as a whole is known as the Earthsea Cycle , and was published in a single volume in 2018 as The Books of Earthsea: The Complete Illustrated Edition , with art by Charles Vess. Le Guin published nine short stories of Earthsea.",
+          "sources": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5adbf0a255429947ff17385a",
+      "question": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+      "gold": "no",
+      "answer": "next to ortakoy mosque",
+      "correct": false,
+      "latency_s": 0.2,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+          "query": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+          "expected": "bool",
+          "resolved": [
+            "next to ortakoy mosque"
+          ],
+          "evidence": "Space for reception is available for up to 3,000 guests in the garden, 300 guests in the ground floor and 600 guests in the first floor. The venue also hosts concerts of the Istanbul International Jazz Festival and the Istanbul International Music Festival . Bosphorus Bridge seen from the inside of the mansion Wikimedia Commons has media related to Esma Sultan Mansion .",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8e3ea95542995a26add48d",
+      "question": "The director of the romantic comedy \"Big Stone Gap\" is based in what New York city?",
+      "gold": "Greenwich Village, New York City",
+      "answer": "virginia",
+      "correct": false,
+      "latency_s": 0.36,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Who The director?",
+          "query": "Who The director",
+          "expected": "person",
+          "target": "director",
+          "resolved": [
+            "daniel kehlmann"
+          ],
+          "score": 4.1139,
+          "evidence": "\"The Director by Daniel Kehlmann review \u2013 the author's best work yet\" . The Guardian .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5abd94525542992ac4f382d2",
+      "question": "2014 S/S is the debut album of a South Korean boy group that was formed by who?",
+      "gold": "YG Entertainment",
+      "answer": "winner",
+      "correct": false,
+      "latency_s": 0.87,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "2014 S/S is the debut album of a South Korean boy group that was formed by who?",
+          "query": "2014 S/S is the debut album of a South Korean boy group that was formed by who?",
+          "expected": "name",
+          "resolved": [
+            "winner"
+          ],
+          "evidence": "WINNER's debut album [2014 S/S] was YG's \u201canswer\u201d to the world's curiosity and anticipation for the first boy group in nine years, and the \u201cresponse\u201d from WINNER to the love and support of Team A fans who wanted them to shine sooner.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a85b2d95542997b5ce40028",
+      "question": "Who was known by his stage name Aladin and helped organizations improve their performance as a consultant?",
+      "gold": "Eenasul Fateh",
+      "answer": "new who",
+      "correct": false,
+      "latency_s": 0.36,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which consultant by his stage name Aladin and helped organizations improve their performance as a consultant?",
+          "query": "Which consultant by his stage name Aladin and helped organizations improve their performance as a consultant",
+          "expected": "name",
+          "target": "consultant",
+          "resolved": [],
+          "score": null,
+          "evidence": "",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a87ab905542996e4f3088c1",
+      "question": "The arena where the Lewiston Maineiacs played their home games can seat how many people?",
+      "gold": "3,677 seated",
+      "answer": "bench",
+      "correct": false,
+      "latency_s": 0.4,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Which arena The arena?",
+          "query": "Which arena The arena",
+          "expected": "org",
+          "target": "arena",
+          "resolved": [
+            "arena in sodo"
+          ],
+          "score": 11.6659,
+          "evidence": "In 2018, Ackerley's son Chris would say that the family was always committed to keeping the team in Seattle, and that \"[...] in each case, we stood on our principles that this is a Seattle community asset.\" Potential replacement by arena in SoDo In 1990, the Ackerleys talked about building an arena east of Lake Washington near Bellevue Square . They would eventually purchase land in the SoDo district near the Kingdome, some of which includes the site that would later become the Mariners' home, T-Mobile Park .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a7bbb64554299042af8f7cc",
+      "question": "Who is older, Annie Morton or Terry Richardson?",
+      "gold": "Terry Richardson",
+      "answer": "Terry Richardson",
+      "correct": true,
+      "latency_s": 0.22,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Who is older, Annie Morton or Terry Richardson?",
+          "query": "Who is older, Annie Morton or Terry Richardson?",
+          "expected": "name",
+          "resolved": [
+            "Terry Richardson"
+          ],
+          "evidence": "However, the ground-truth answer the dataset provides for Who is older, Annie Morton or Terry Richardson? is Terry Richardson .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8db19d5542994ba4e3dd00",
+      "question": "Are Local H and For Against both from the United States?",
+      "gold": "yes",
+      "answer": "exempt",
+      "correct": false,
+      "latency_s": 0.81,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Are Local H and For Against both from the United States?",
+          "query": "Are Local H and For Against both from the United States?",
+          "expected": "bool",
+          "resolved": [
+            "exempt"
+          ],
+          "evidence": "Under these treaties, residents (not necessarily citizens) of foreign countries are taxed at a reduced rate, or are exempt from U.S. taxes on certain items of income they receive from sources within the United States.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a7166395542994082a3e814",
+      "question": "What is the name of the fight song of the university whose main campus is in Lawrence, Kansas and whose branch campuses are in the Kansas City metropolitan area?",
+      "gold": "Kansas Song",
+      "answer": "fighting jayhawk",
+      "correct": false,
+      "latency_s": 0.85,
+      "hops": [
+        {
+          "index": 1,
+          "part": 4,
+          "subquestion": "Which branch campuses are in the Kansas City metropolitan area?",
+          "query": "Which branch campuses are in the Kansas City metropolitan area",
+          "expected": "name",
+          "target": "branch",
+          "resolved": [
+            "medical school in salina and wichita"
+          ],
+          "score": 11.7169,
+          "evidence": "There are also educational and research sites in Garden City , Hays , Leavenworth , Parsons , and Topeka , an agricultural education center in rural north Douglas County , and branches of the medical school in Salina and Wichita .",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 3,
+          "subquestion": "Which main campus is in Lawrence, Kansas and?",
+          "query": "Which main campus is in Lawrence, Kansas and",
+          "expected": "name",
+          "target": "main",
+          "resolved": [
+            "lawrence edwards campus"
+          ],
+          "score": 13.8095,
+          "evidence": "Main campus | Lawrence Edwards Campus | Overland Park KU Medical Center | Kansas City Medical campus | Wichita Medical campus | Salina KU ranks among the best public universities* #14 KU School of Nursing #44 KU School of Business #52 KU School of Engineering *Source: U.S.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 3,
+          "part": 2,
+          "subquestion": "Which university is lawrence edwards campus?",
+          "query": "Which university is lawrence edwards campus",
+          "expected": "org",
+          "target": "university",
+          "resolved": [
+            "Kansas School"
+          ],
+          "score": 1.7101,
+          "evidence": "Main article: University of Kansas School of Business The University of Kansas School of Business is a public business school on the main campus of the University of Kansas in Lawrence, Kansas.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a877e5d5542993e715abf7d",
+      "question": "What screenwriter with credits for \"Evolution\" co-wrote a film starring Nicolas Cage and T\u00e9a Leoni?",
+      "gold": "David Weissman",
+      "answer": "diamond and weissman",
+      "correct": false,
+      "latency_s": 0.18,
+      "hops": []
+    },
+    {
+      "id": "5ab3b0bf5542992ade7c6e39",
+      "question": "What year did Guns N Roses perform a promo for a movie starring Arnold Schwarzenegger as a former New York Police detective?",
+      "gold": "1999",
+      "answer": "1991",
+      "correct": false,
+      "latency_s": 0.56,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which detective for a movie starring Arnold Schwarzenegger as a former New York Police detective?",
+          "query": "Which detective for a movie starring Arnold Schwarzenegger as a former New York Police detective",
+          "expected": "name",
+          "target": "detective",
+          "resolved": [
+            "jericho cane"
+          ],
+          "score": 20.038,
+          "evidence": "It stars Arnold Schwarzenegger , with Gabriel Byrne , Robin Tunney , Kevin Pollak , Rod Steiger , CCH Pounder , Derrick O'Connor , Miriam Margolyes , and Udo Kier in supporting roles. The film follows former New York Police Department detective Jericho Cane (Schwarzenegger) who, after he saves a banker (Byrne) from an assassin, finds himself embroiled in a religious conflict and must protect an innocent young woman (Tunney) who is chosen by evil forces to conceive the Antichrist with Satan .",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab56e32554299637185c594",
+      "question": "Are Random House Tower and 888 7th Avenue both used for real estate?",
+      "gold": "no",
+      "answer": "leased",
+      "correct": false,
+      "latency_s": 0.55,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Are Random House Tower and 888 7th Avenue both used for real estate?",
+          "query": "Are Random House Tower and 888 7th Avenue both used for real estate?",
+          "expected": "bool",
+          "resolved": [
+            "leased"
+          ],
+          "evidence": "Since its opening, the office portion of the tower has been leased by Random House , a global publishing company.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab6d09255429954757d337d",
+      "question": "The football manager who recruited David Beckham managed Manchester United during what timeframe?",
+      "gold": "from 1986 to 2013",
+      "answer": "Sir Alex Ferguson",
+      "correct": false,
+      "latency_s": 0.45,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Who The football manager?",
+          "query": "Who The football manager",
+          "expected": "person",
+          "target": "manager",
+          "resolved": [
+            "Real Madrid"
+          ],
+          "score": 1.7565,
+          "evidence": "Many clubs across the continent were linked with the best young manager in world football , but it was Real Madrid who ultimately won the battle for his signature.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a75e05c55429976ec32bc5f",
+      "question": "Brown State Fishing Lake is in a country that has a population of how many inhabitants ?",
+      "gold": "9,984",
+      "answer": "50",
+      "correct": false,
+      "latency_s": 1.52,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which brown state fishing lake in a country?",
+          "query": "Which brown state fishing lake in a country",
+          "expected": "place",
+          "target": "brown state fishing lake",
+          "resolved": [
+            "Brown County"
+          ],
+          "score": 1.7987,
+          "evidence": "Brown State Fishing Lake (sometimes also known as Brown State Fishing Lake And Wildlife Area ) is a protected area in Brown County , Kansas in the United States.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 2,
+          "part": 0,
+          "subquestion": "What is the lake of Brown County?",
+          "query": "What is the lake of Brown County",
+          "expected": "place",
+          "target": "lake",
+          "resolved": [
+            "Indiana"
+          ],
+          "score": 1.5119,
+          "evidence": "It is among Indiana's most visited state parks with about 1.2 million visitors annually. Although Bloomington, Indiana , is the closest city, the park is closer to the small town of Nashville in Brown County .",
+          "sources": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab3e45655429976abd1bcd4",
+      "question": "The Vermont Catamounts men's soccer team currently competes in a conference that was formerly known as what from 1988 to 1996?",
+      "gold": "the North Atlantic Conference",
+      "answer": "america east conference",
+      "correct": false,
+      "latency_s": 1.28,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "The Vermont Catamounts men's soccer team currently competes in a conference that was formerly known as what from 1988 to 1996?",
+          "query": "The Vermont Catamounts men's soccer team currently competes in a conference that was formerly known as what from 1988 to 1996?",
+          "expected": "name",
+          "resolved": [
+            "america east conference"
+          ],
+          "evidence": "This was the team's 60th season playing organized men's college soccer and their 36th playing in the America East Conference .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab29c24554299449642c932",
+      "question": "Are Giuseppe Verdi and Ambroise Thomas both Opera composers ?",
+      "gold": "yes",
+      "answer": "the only true successor to giuseppe verdi",
+      "correct": false,
+      "latency_s": 0.34,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Are Giuseppe Verdi and Ambroise Thomas both Opera composers ?",
+          "query": "Are Giuseppe Verdi and Ambroise Thomas both Opera composers ?",
+          "expected": "bool",
+          "resolved": [
+            "the only true successor to giuseppe verdi"
+          ],
+          "evidence": "His Pagliacci is a staple of the operatic repertoire and is usually given alongside Mascagni's Cavalleria rusticana . Giacomo Puccini (1858\u20131924) The only true successor to Giuseppe Verdi in Italian opera, Puccini's Tosca , La boh\u00e8me and Madama Butterfly are among the most popular and well-recognised in the repertoire today.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ae0d4c9554299603e418468",
+      "question": "Roger O. Egeberg was Assistant Secretary for Health and Scientific Affairs during the administration of a president that served during what years?",
+      "gold": "1969 until 1974",
+      "answer": "eight years as vice president",
+      "correct": false,
+      "latency_s": 9.14,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Who is the president of a president?",
+          "query": "Who is the president of a president",
+          "expected": "person",
+          "target": "president",
+          "resolved": [
+            "Twenty-second Amendment"
+          ],
+          "score": 1.4815,
+          "evidence": "He is the only U.S. president to have served more than two terms. Since the ratification of the Twenty-second Amendment to the United States Constitution in 1951, no person may be elected president more than twice, and no one who has served more than two years of a term to which someone else was elected may be elected more than once. Four presidents died in office of natural causes (William Henry Harrison, Zachary Taylor , Warren G.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 2,
+          "part": 0,
+          "subquestion": "What is the egeberg assistant secretary health scientific affairs during administration of Twenty-second Amendment?",
+          "query": "What is the egeberg assistant secretary health scientific affairs during administration of Twenty-second Amendment",
+          "expected": "name",
+          "target": "administration",
+          "resolved": [
+            "nixon"
+          ],
+          "score": 1.0171,
+          "evidence": "Nixon named him assistant secretary for health and scientific affairs in the old Department of Health, Education and Welfare.",
+          "sources": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8133725542995ce29dcbdb",
+      "question": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+      "gold": "Robert Erskine Childers DSC",
+      "answer": "Henry Roth",
+      "correct": false,
+      "latency_s": 0.67,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+          "query": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+          "expected": "name",
+          "resolved": [
+            "Henry Roth"
+          ],
+          "evidence": "On the outbreak of the First World War Churchill was instrumental in calling Childers for service in the Royal Navy, for which he was awarded the Distinguished Service Cross.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

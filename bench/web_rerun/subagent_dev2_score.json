@@ -1,0 +1,327 @@
+{
+  "counts": {
+    "web_search_base": {
+      "correct": 9,
+      "exact": 8,
+      "total": 10
+    },
+    "web_search_no_snippet": {
+      "correct": 9,
+      "exact": 8,
+      "total": 10
+    }
+  },
+  "total": 20,
+  "correct": 18,
+  "exact": 16,
+  "accuracy": 0.9,
+  "exact_accuracy": 0.8,
+  "rows": [
+    {
+      "id": "web_search_5",
+      "category": "web_search_base",
+      "answer": "70",
+      "gold": [
+        "70"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/List_of_cities_by_international_visitors",
+        "https://www.skyscrapercenter.com/building/magnolias-waterfront-residences-tower-1/14532",
+        "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Bangkok"
+      ]
+    },
+    {
+      "id": "web_search_6",
+      "category": "web_search_base",
+      "answer": "697",
+      "gold": [
+        "697"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://newsroom.spotify.com/2024-12-04/top-songs-artists-podcasts-audiobooks-albums-trends-2024/",
+        "https://nypost.com/2023/12/15/lifestyle/taylor-swifts-birth-hospital-gives-newborn-era-bracelets-to-new-parents/",
+        "https://www.readinghospitalpatientguide.com/about-us"
+      ]
+    },
+    {
+      "id": "web_search_7",
+      "category": "web_search_base",
+      "answer": "1897",
+      "gold": [
+        "1897"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://newsapp.abc.net.au/news/2025-01-29/who-is-liang-wenfeng-the-founder-of-ai-chatbot-deepseek/104870542",
+        "https://www.zju.edu.cn/english/_t874/about/list.htm"
+      ]
+    },
+    {
+      "id": "web_search_8",
+      "category": "web_search_base",
+      "answer": "Black Tickets",
+      "gold": [
+        "Black Tickets"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://jayneannephillips.com/biography/",
+        "https://en.wikipedia.org/wiki/Jayne_Anne_Phillips",
+        "https://www.pulitzer.org/prize-winners-by-year/2024"
+      ]
+    },
+    {
+      "id": "web_search_9",
+      "category": "web_search_base",
+      "answer": "Srikant M. Datar",
+      "gold": [
+        "Srikant Madhav Datar",
+        "Srikant M. Datar",
+        "Srikant Datar"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+        "https://www.theadvertisingclub.org/black-history-month-innovator-courtney-brown-warren/",
+        "https://www.hbs.edu/about/leadership/dean-srikant-datar"
+      ]
+    },
+    {
+      "id": "web_search_10",
+      "category": "web_search_base",
+      "answer": "27 BC",
+      "gold": [
+        "27"
+      ],
+      "valid": true,
+      "exact": false,
+      "sources": [
+        "https://www.g7italy.it/en/summit/",
+        "https://en.wikipedia.org/wiki/Rome",
+        "https://en.wikipedia.org/wiki/Pantheon,_Rome",
+        "https://www.ncesc.com/what-is-oldest-building-in-rome/"
+      ]
+    },
+    {
+      "id": "web_search_11",
+      "category": "web_search_base",
+      "answer": "51",
+      "gold": [
+        "51"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://www.wionews.com/entertainment/bollywood/news-why-indias-pawan-kalyan-hina-khan-and-nimrat-kaur-are-googles-top-10-most-searched-actors-2024-783161/amp",
+        "https://www.goupstate.com/story/entertainment/local/2016/10/20/5-things-to-know-about-katt-williams/24627406007/",
+        "https://en.wikipedia.org/wiki/Cincinnati/Northern_Kentucky_International_Airport",
+        "https://www.cvgairport.com/map/"
+      ]
+    },
+    {
+      "id": "web_search_12",
+      "category": "web_search_base",
+      "answer": "University of North Carolina at Chapel Hill",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://time.com/7201547/person-of-the-year-2024-donald-trump-choice/",
+        "https://president.upenn.edu/announcements/presidential-appointment",
+        "https://en.wikipedia.org/wiki/J._Larry_Jameson"
+      ]
+    },
+    {
+      "id": "web_search_13",
+      "category": "web_search_base",
+      "answer": "2008",
+      "gold": [
+        "2012"
+      ],
+      "valid": false,
+      "exact": false,
+      "sources": [
+        "https://www.onelineage.com/about-us/heritage",
+        "https://www.reuters.com/business/cold-storage-reit-lineage-rises-5-market-debut-2024-07-25/",
+        "https://www.reuters.com/markets/deals/logistics-giant-lineage-raises-445-bln-biggest-ipo-2024-2024-07-24"
+      ]
+    },
+    {
+      "id": "web_search_14",
+      "category": "web_search_base",
+      "answer": "1947",
+      "gold": [
+        "1947"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://www.uefa.com/uefachampionsleague/news/028e-1b07e18d875a-ba78e4b9d9fc-1000--real-madrid-win-champions-league-carvajal-and-vinicius-jun/",
+        "https://www.realmadrid.com/en-US/news/club/latest-news/el-santiago-bernabeu-cumple-78-anos-14-12-2025"
+      ]
+    },
+    {
+      "id": "web_search_5",
+      "category": "web_search_no_snippet",
+      "answer": "70",
+      "gold": [
+        "70"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/List_of_cities_by_international_visitors",
+        "https://www.skyscrapercenter.com/building/magnolias-waterfront-residences-tower-1/14532",
+        "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Bangkok"
+      ]
+    },
+    {
+      "id": "web_search_6",
+      "category": "web_search_no_snippet",
+      "answer": "697",
+      "gold": [
+        "697"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://newsroom.spotify.com/2024-12-04/top-songs-artists-podcasts-audiobooks-albums-trends-2024/",
+        "https://nypost.com/2023/12/15/lifestyle/taylor-swifts-birth-hospital-gives-newborn-era-bracelets-to-new-parents/",
+        "https://www.readinghospitalpatientguide.com/about-us"
+      ]
+    },
+    {
+      "id": "web_search_7",
+      "category": "web_search_no_snippet",
+      "answer": "1897",
+      "gold": [
+        "1897"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://newsapp.abc.net.au/news/2025-01-29/who-is-liang-wenfeng-the-founder-of-ai-chatbot-deepseek/104870542",
+        "https://www.zju.edu.cn/english/_t874/about/list.htm"
+      ]
+    },
+    {
+      "id": "web_search_8",
+      "category": "web_search_no_snippet",
+      "answer": "Black Tickets",
+      "gold": [
+        "Black Tickets"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://jayneannephillips.com/biography/",
+        "https://en.wikipedia.org/wiki/Jayne_Anne_Phillips",
+        "https://www.pulitzer.org/prize-winners-by-year/2024"
+      ]
+    },
+    {
+      "id": "web_search_9",
+      "category": "web_search_no_snippet",
+      "answer": "Srikant M. Datar",
+      "gold": [
+        "Srikant Madhav Datar",
+        "Srikant M. Datar",
+        "Srikant Datar"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/",
+        "https://www.theadvertisingclub.org/black-history-month-innovator-courtney-brown-warren/",
+        "https://www.hbs.edu/about/leadership/dean-srikant-datar"
+      ]
+    },
+    {
+      "id": "web_search_10",
+      "category": "web_search_no_snippet",
+      "answer": "27 BC",
+      "gold": [
+        "27"
+      ],
+      "valid": true,
+      "exact": false,
+      "sources": [
+        "https://www.g7italy.it/en/summit/",
+        "https://en.wikipedia.org/wiki/Rome",
+        "https://en.wikipedia.org/wiki/Pantheon,_Rome",
+        "https://www.ncesc.com/what-is-oldest-building-in-rome/"
+      ]
+    },
+    {
+      "id": "web_search_11",
+      "category": "web_search_no_snippet",
+      "answer": "51",
+      "gold": [
+        "51"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://www.wionews.com/entertainment/bollywood/news-why-indias-pawan-kalyan-hina-khan-and-nimrat-kaur-are-googles-top-10-most-searched-actors-2024-783161/amp",
+        "https://www.goupstate.com/story/entertainment/local/2016/10/20/5-things-to-know-about-katt-williams/24627406007/",
+        "https://en.wikipedia.org/wiki/Cincinnati/Northern_Kentucky_International_Airport",
+        "https://www.cvgairport.com/map/"
+      ]
+    },
+    {
+      "id": "web_search_12",
+      "category": "web_search_no_snippet",
+      "answer": "University of North Carolina at Chapel Hill",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://time.com/7201547/person-of-the-year-2024-donald-trump-choice/",
+        "https://president.upenn.edu/announcements/presidential-appointment",
+        "https://en.wikipedia.org/wiki/J._Larry_Jameson"
+      ]
+    },
+    {
+      "id": "web_search_13",
+      "category": "web_search_no_snippet",
+      "answer": "2008",
+      "gold": [
+        "2012"
+      ],
+      "valid": false,
+      "exact": false,
+      "sources": [
+        "https://www.onelineage.com/about-us/heritage",
+        "https://www.reuters.com/business/cold-storage-reit-lineage-rises-5-market-debut-2024-07-25/",
+        "https://www.reuters.com/markets/deals/logistics-giant-lineage-raises-445-bln-biggest-ipo-2024-2024-07-24"
+      ]
+    },
+    {
+      "id": "web_search_14",
+      "category": "web_search_no_snippet",
+      "answer": "1947",
+      "gold": [
+        "1947"
+      ],
+      "valid": true,
+      "exact": true,
+      "sources": [
+        "https://www.uefa.com/uefachampionsleague/news/028e-1b07e18d875a-ba78e4b9d9fc-1000--real-madrid-win-champions-league-carvajal-and-vinicius-jun/",
+        "https://www.realmadrid.com/en-US/news/club/latest-news/el-santiago-bernabeu-cumple-78-anos-14-12-2025"
+      ]
+    }
+  ]
+}

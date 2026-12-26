@@ -1,0 +1,368 @@
+[
+  {
+    "index": 25,
+    "id": "5a7d54165542995f4f402256",
+    "question": "A medieval fortress in Dirleton, East Lothian, Scotland borders on the south side of what coastal area?",
+    "final_answer": "Yellowcraig",
+    "final_question": "What coastal area is bordered on its south side by Dirleton Castle?",
+    "intermediate": [
+      "Dirleton Castle (the medieval fortress in Dirleton, East Lothian, Scotland)"
+    ],
+    "subquestions": [
+      "What medieval fortress is located in Dirleton, East Lothian, Scotland?",
+      "What coastal area is bordered on its south side by Dirleton Castle?"
+    ]
+  },
+  {
+    "index": 26,
+    "id": "5ab859a955429934fafe6d7b",
+    "question": "Who is the writer of this song that was inspired by words on a tombstone and was the first track on the box set Back to Mono?",
+    "final_answer": "Phil Spector",
+    "final_question": "Who wrote the song “To Know Him Is to Love Him”?",
+    "intermediate": [
+      "“To Know Him Is to Love Him” (the song inspired by words on a tombstone and the first track on the box set Back to Mono)"
+    ],
+    "subquestions": [
+      "Which song inspired by words on a tombstone was the first track on the box set Back to Mono?",
+      "Who wrote the song “To Know Him Is to Love Him”?"
+    ]
+  },
+  {
+    "index": 27,
+    "id": "5add61d65542995b365fab21",
+    "question": "What type of forum did a former Soviet statesman initiate?",
+    "final_answer": "Organizations could come together to address global issues",
+    "final_question": "What type of forum did Mikhail Gorbachev initiate?",
+    "intermediate": [
+      "Mikhail Gorbachev (the former Soviet statesman)",
+      "World Summit of Nobel Peace Laureates (the forum initiated by Gorbachev)"
+    ],
+    "subquestions": [
+      "Which former Soviet statesman initiated an annual world summit for Nobel Peace Prize laureates and their organizations?",
+      "What forum did former Soviet statesman Mikhail Gorbachev initiate?",
+      "What type of forum did Mikhail Gorbachev initiate?"
+    ]
+  },
+  {
+    "index": 28,
+    "id": "5a8e068b5542995085b37384",
+    "question": "Are Ferocactus and Silene both types of plant?",
+    "final_answer": "yes",
+    "final_question": "Are Ferocactus and Silene both types of plant?",
+    "intermediate": [
+      "Ferocactus (a genus of cacti)",
+      "Silene (a genus of flowering plants)"
+    ],
+    "subquestions": [
+      "What type of plant is Ferocactus?",
+      "What type of plant is Silene?",
+      "Are Ferocactus and Silene both types of plant?"
+    ]
+  },
+  {
+    "index": 29,
+    "id": "5abbf698554299114383a0b5",
+    "question": "Which British first-generation jet-powered medium bomber was used in the South West Pacific theatre of World War II?",
+    "final_answer": "English Electric Canberra",
+    "final_question": "Which British first-generation jet-powered medium bomber was used by No. 2 Squadron RAAF, which saw action as a bomber unit in the South West Pacific theatre of World War II?",
+    "intermediate": [
+      "No. 2 Squadron RAAF (the RAAF squadron that saw action as a bomber unit in the South West Pacific theatre of World War II)"
+    ],
+    "subquestions": [
+      "Which RAAF squadron saw action as a bomber unit in the South West Pacific theatre of World War II and later flew British jet bombers?",
+      "Which British first-generation jet-powered medium bomber was used by No. 2 Squadron RAAF, which saw action as a bomber unit in the South West Pacific theatre of World War II?"
+    ]
+  },
+  {
+    "index": 30,
+    "id": "5a8e1027554299653c1aa15f",
+    "question": "Which year and which conference was the 14th season for this conference as part of the NCAA Division that the Colorado Buffaloes played in with a record of 2-6 in conference play?",
+    "final_answer": "2009 Big 12 Conference",
+    "final_question": "Which year and which conference was the 14th season for the Big 12 Conference as part of the NCAA Division I FBS, the season in which the Colorado Buffaloes went 2-6 in conference play?",
+    "intermediate": [
+      "2009 Colorado Buffaloes football team (the team that went 2-6 in conference play)",
+      "Big 12 Conference (the conference the 2009 Colorado Buffaloes played in)"
+    ],
+    "subquestions": [
+      "In which year did the Colorado Buffaloes football team finish with a 2-6 record in conference play?",
+      "In which conference did the 2009 Colorado Buffaloes football team compete?",
+      "Which year and which conference was the 14th season for the Big 12 Conference as part of the NCAA Division I FBS, the season in which the Colorado Buffaloes went 2-6 in conference play?"
+    ]
+  },
+  {
+    "index": 31,
+    "id": "5ab84bf555429916710eb01f",
+    "question": "In 1991 Euromarché was bought by a chain that operated how any hypermarkets at the end of 2016?",
+    "final_answer": "1,462",
+    "final_question": "How many hypermarkets did Carrefour, the chain that bought Euromarché in 1991, operate at the end of 2016?",
+    "intermediate": [
+      "Carrefour (the chain that bought Euromarché in 1991)"
+    ],
+    "subquestions": [
+      "Which chain bought Euromarché in 1991?",
+      "How many hypermarkets did Carrefour, the chain that bought Euromarché in 1991, operate at the end of 2016?"
+    ]
+  },
+  {
+    "index": 32,
+    "id": "5a77724455429972597f153e",
+    "question": "What race track in the midwest hosts a 500 mile race eavery May?",
+    "final_answer": "Indianapolis Motor Speedway",
+    "final_question": "What Midwest race track hosts the Indianapolis 500 each May?",
+    "intermediate": [
+      "Indianapolis 500 (the 500-mile race held every May)"
+    ],
+    "subquestions": [
+      "Which 500-mile race is held at a race track in the Midwest every May?",
+      "What Midwest race track hosts the Indianapolis 500 each May?"
+    ]
+  },
+  {
+    "index": 33,
+    "id": "5a87c13f5542996e4f30890c",
+    "question": "In what city did the \"Prince of tenors\" star in a film based on an opera by Giacomo Puccini?",
+    "final_answer": "Rome",
+    "final_question": "In what city was the 1956 film Tosca, based on Giacomo Puccini’s opera and starring Franco Corelli, made?",
+    "intermediate": [
+      "Franco Corelli (the tenor dubbed the “Prince of tenors”)",
+      "Tosca (1956 film) (the film based on Puccini’s opera Tosca)"
+    ],
+    "subquestions": [
+      "Which tenor was dubbed the “Prince of tenors”?",
+      "In which film based on an opera by Giacomo Puccini did Franco Corelli star?",
+      "In what city was the 1956 film Tosca, based on Giacomo Puccini’s opera and starring Franco Corelli, made?"
+    ]
+  },
+  {
+    "index": 34,
+    "id": "5ab96ab755429970cfb8eacd",
+    "question": "Ellie Goulding worked with what other writers on her third studio album, Delirium?",
+    "final_answer": "Max Martin, Savan Kotecha and Ilya Salmanzadeh",
+    "final_question": "Which other writers, besides Ellie Goulding, wrote “On My Mind”, the lead single from her third studio album Delirium?",
+    "intermediate": [
+      "“On My Mind” (the lead single from Delirium)"
+    ],
+    "subquestions": [
+      "What was the lead single from Ellie Goulding’s third studio album Delirium?",
+      "Which other writers, besides Ellie Goulding, wrote “On My Mind”, the lead single from her third studio album Delirium?"
+    ]
+  },
+  {
+    "index": 35,
+    "id": "5a8a43eb5542996c9b8d5e82",
+    "question": "Which Australian city founded in 1838 contains a boarding school opened by a Prime Minister of Australia and named after a school in London of the same name.",
+    "final_answer": "Marion, South Australia",
+    "final_question": "Which Australian city founded in 1838 contains Westminster School, the boarding school opened by a Prime Minister of Australia and named after a school in London of the same name?",
+    "intermediate": [
+      "Westminster School, Adelaide (the boarding school opened by Prime Minister Robert Menzies and named after Westminster School in London)"
+    ],
+    "subquestions": [
+      "Which boarding school in Australia was named after a school in London of the same name and opened by a Prime Minister of Australia?",
+      "Which Australian city founded in 1838 contains Westminster School, the boarding school opened by a Prime Minister of Australia and named after a school in London of the same name?"
+    ]
+  },
+  {
+    "index": 36,
+    "id": "5ae73acb5542991e8301cc07",
+    "question": "D1NZ is a series based on what oversteering technique?",
+    "final_answer": "Drifting",
+    "final_question": "What oversteering technique is the D1NZ series based on?",
+    "intermediate": [
+      "Drifting (motorsport) (the type of motorsport on which the D1NZ series is based)"
+    ],
+    "subquestions": [
+      "What type of motorsport is the D1NZ production car series?",
+      "What oversteering technique is the D1NZ series based on?"
+    ]
+  },
+  {
+    "index": 37,
+    "id": "5a7320565542991f9a20c61d",
+    "question": "who is younger Keith Bostic or Jerry Glanville ?",
+    "final_answer": "Keith Bostic",
+    "final_question": "Who is younger, Keith Bostic or Jerry Glanville?",
+    "intermediate": [
+      "Keith Bostic (born January 17, 1961)",
+      "Jerry Glanville (born October 14, 1941)"
+    ],
+    "subquestions": [
+      "When was Keith Bostic born?",
+      "When was Jerry Glanville born?",
+      "Who is younger, Keith Bostic or Jerry Glanville?"
+    ]
+  },
+  {
+    "index": 38,
+    "id": "5ae32e125542991a06ce9946",
+    "question": "According to the 2001 census, what was the population of the city in which Kirton End is located?",
+    "final_answer": "35,124",
+    "final_question": "According to the 2001 census, what was the population of Boston, Lincolnshire, the town in which Kirton End is located?",
+    "intermediate": [
+      "Boston, Lincolnshire (the town in which the hamlet of Kirton End is located)"
+    ],
+    "subquestions": [
+      "In which town in Lincolnshire is the hamlet of Kirton End located?",
+      "According to the 2001 census, what was the population of Boston, Lincolnshire, the town in which Kirton End is located?"
+    ]
+  },
+  {
+    "index": 39,
+    "id": "5adc53f75542996e6852530a",
+    "question": "Are both Cypress and Ajuga genera?",
+    "final_answer": "no",
+    "final_question": "Are both Cypress and Ajuga genera?",
+    "intermediate": [
+      "Cypress (a common name for conifers in several genera, not itself a genus)",
+      "Ajuga (a genus of flowering plants)"
+    ],
+    "subquestions": [
+      "Is Cypress a genus?",
+      "Is Ajuga a genus?",
+      "Are both Cypress and Ajuga genera?"
+    ]
+  },
+  {
+    "index": 40,
+    "id": "5a8b20335542996c9b8d5fb3",
+    "question": "What distinction is held by the former NBA player who was a member of the Charlotte Hornets during their 1992-93 season and was head coach for the WNBA team Charlotte Sting?",
+    "final_answer": "shortest player ever to play in the National Basketball Association",
+    "final_question": "What distinction does Muggsy Bogues, the former NBA player who played for the Charlotte Hornets and coached the Charlotte Sting, hold?",
+    "intermediate": [
+      "Muggsy Bogues (the former Charlotte Hornets player who later served as head coach of the WNBA’s Charlotte Sting)"
+    ],
+    "subquestions": [
+      "Which former NBA player on the Charlotte Hornets’ 1992-93 roster later served as head coach of the WNBA’s Charlotte Sting?",
+      "What distinction does Muggsy Bogues, the former NBA player who played for the Charlotte Hornets and coached the Charlotte Sting, hold?"
+    ]
+  },
+  {
+    "index": 41,
+    "id": "5a85fb085542994775f606de",
+    "question": "What is the name of the executive producer of the film that has a score composed by Jerry Goldsmith?",
+    "final_answer": "Ronald Shusett",
+    "final_question": "Who was the executive producer of the film Alien, whose score was composed by Jerry Goldsmith?",
+    "intermediate": [
+      "Alien (the 1979 science fiction horror film whose score was composed by Jerry Goldsmith)"
+    ],
+    "subquestions": [
+      "For which 1979 science fiction horror film did Jerry Goldsmith compose the score?",
+      "Who was the executive producer of the film Alien, whose score was composed by Jerry Goldsmith?"
+    ]
+  },
+  {
+    "index": 42,
+    "id": "5a7be2595542997c3ec972ac",
+    "question": "Who was born earlier, Emma Bull or Virginia Woolf?",
+    "final_answer": "Adeline Virginia Woolf",
+    "final_question": "Who was born earlier, Emma Bull or Virginia Woolf?",
+    "intermediate": [
+      "Emma Bull (born December 13, 1954)",
+      "Virginia Woolf (born January 25, 1882)"
+    ],
+    "subquestions": [
+      "When was Emma Bull born?",
+      "When was Virginia Woolf born?",
+      "Who was born earlier, Emma Bull or Virginia Woolf?"
+    ]
+  },
+  {
+    "index": 43,
+    "id": "5a77152355429966f1a36c2e",
+    "question": "What was the Roud Folk Song Index of the nursery rhyme inspiring What Are Little Girls Made Of?",
+    "final_answer": "821",
+    "final_question": "What is the Roud Folk Song Index number of the nursery rhyme “What Are Little Boys Made Of?”?",
+    "intermediate": [
+      "“What Are Little Boys Made Of?” (the nursery rhyme that inspired the title of the Star Trek episode “What Are Little Girls Made Of?”)"
+    ],
+    "subquestions": [
+      "Which nursery rhyme inspired the title of the Star Trek episode “What Are Little Girls Made Of?”?",
+      "What is the Roud Folk Song Index number of the nursery rhyme “What Are Little Boys Made Of?”?"
+    ]
+  },
+  {
+    "index": 44,
+    "id": "5a8f4c8d554299458435d5a3",
+    "question": "Scott Parkin has been a vocal critic of Exxonmobil and another corporation that has operations in how many countries ?",
+    "final_answer": "more than 70 countries",
+    "final_question": "In how many countries does Halliburton, the other corporation Scott Parkin has been a vocal critic of, have operations?",
+    "intermediate": [
+      "Halliburton (the other corporation of which Scott Parkin has been a vocal critic)"
+    ],
+    "subquestions": [
+      "Besides ExxonMobil, which other corporation has Scott Parkin been a vocal critic of?",
+      "In how many countries does Halliburton, the other corporation Scott Parkin has been a vocal critic of, have operations?"
+    ]
+  },
+  {
+    "index": 45,
+    "id": "5a80840f554299485f59863b",
+    "question": "What WB supernatrual drama series was Jawbreaker star Rose Mcgowan best known for being in?",
+    "final_answer": "Charmed",
+    "final_question": "What WB supernatural drama series was Rose McGowan, the star of the 1999 film Jawbreaker, best known for being in?",
+    "intermediate": [
+      "Rose McGowan (the star of the 1999 film Jawbreaker)"
+    ],
+    "subquestions": [
+      "Who starred in the 1999 film Jawbreaker?",
+      "What WB supernatural drama series was Rose McGowan, the star of the 1999 film Jawbreaker, best known for being in?"
+    ]
+  },
+  {
+    "index": 46,
+    "id": "5a8361b65542992ef85e22a0",
+    "question": "Vince Phillips held a junior welterweight title by an organization recognized by what larger Hall of Fame?",
+    "final_answer": "International Boxing Hall of Fame",
+    "final_question": "What larger Hall of Fame recognizes the International Boxing Federation, the organization whose junior welterweight title Vince Phillips held?",
+    "intermediate": [
+      "International Boxing Federation (the organization whose junior welterweight title Vince Phillips held)"
+    ],
+    "subquestions": [
+      "Which organization’s junior welterweight title did Vince Phillips hold?",
+      "What larger Hall of Fame recognizes the International Boxing Federation, the organization whose junior welterweight title Vince Phillips held?"
+    ]
+  },
+  {
+    "index": 47,
+    "id": "5ae7ba7a5542993210983f12",
+    "question": "What is the name of the singer who's song was released as the lead single from the album \"Confessions\", and that had popular song stuck behind for eight consecutive weeks?",
+    "final_answer": "Usher",
+    "final_question": "Who is the singer of “Yeah!”, the lead single from the album Confessions that had “I Don’t Wanna Know” stuck behind it for eight consecutive weeks?",
+    "intermediate": [
+      "“Yeah!” (the song released as the lead single from the album Confessions)",
+      "“I Don’t Wanna Know” (the popular song stuck behind “Yeah!” for eight consecutive weeks)"
+    ],
+    "subquestions": [
+      "Which song was released as the lead single from the album Confessions?",
+      "Which popular song was stuck at number two behind “Yeah!” for eight consecutive weeks?",
+      "Who is the singer of “Yeah!”, the lead single from the album Confessions that had “I Don’t Wanna Know” stuck behind it for eight consecutive weeks?"
+    ]
+  },
+  {
+    "index": 48,
+    "id": "5ac2acff55429921a00ab02b",
+    "question": "who is the younger brother of The episode guest stars of The Hard Easy ",
+    "final_answer": "Bill Murray",
+    "final_question": "Who is the younger brother of Brian Doyle-Murray, a guest star in the Adventure Time episode “The Hard Easy”?",
+    "intermediate": [
+      "Brian Doyle-Murray (a guest star in the Adventure Time episode “The Hard Easy”)"
+    ],
+    "subquestions": [
+      "Who guest starred as Prince Huge in the Adventure Time episode “The Hard Easy”?",
+      "Who is the younger brother of Brian Doyle-Murray, a guest star in the Adventure Time episode “The Hard Easy”?"
+    ]
+  },
+  {
+    "index": 49,
+    "id": "5aba7cfe554299232ef4a2fd",
+    "question": "The 2017–18 Wigan Athletic F.C. season will be a year in which the team competes in the league cup known as what for sponsorship reasons?",
+    "final_answer": "Carabao Cup",
+    "final_question": "What is the EFL Cup, the league cup Wigan Athletic competed in during the 2017–18 season, known as for sponsorship reasons?",
+    "intermediate": [
+      "EFL Cup (the league cup competition Wigan Athletic entered in the 2017–18 season)"
+    ],
+    "subquestions": [
+      "In which league cup did Wigan Athletic compete during the 2017–18 season?",
+      "What is the EFL Cup, the league cup Wigan Athletic competed in during the 2017–18 season, known as for sponsorship reasons?"
+    ]
+  }
+]

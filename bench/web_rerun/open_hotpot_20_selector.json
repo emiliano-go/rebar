@@ -1,0 +1,614 @@
+{
+  "summary": {
+    "n": 20,
+    "primary": 10.0,
+    "empty": 0.0,
+    "model": "default"
+  },
+  "rows": [
+    {
+      "id": "5a8b57f25542995d1e6f1371",
+      "question": "Were Scott Derrickson and Ed Wood of the same nationality?",
+      "gold": "yes",
+      "answer": "yes",
+      "correct": true,
+      "latency_s": 3.88,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Were Scott Derrickson and Ed Wood of the same nationality?",
+          "query": "Were Scott Derrickson and Ed Wood of the same nationality?",
+          "expected": "bool",
+          "resolved": [
+            "yes"
+          ],
+          "evidence": "E.g. let the LLM check if the conclusion \"Therefore, they both are of the same nationality, which is American\" is supported by the context.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8c7595554299585d9e36b6",
+      "question": "What government position was held by the woman who portrayed Corliss Archer in the film Kiss and Tell?",
+      "gold": "Chief of Protocol",
+      "answer": "mrs. wilcox",
+      "correct": false,
+      "latency_s": 2.6,
+      "hops": [
+        {
+          "index": 1,
+          "part": 2,
+          "subquestion": "who portrayed Corliss Archer in the film Kiss and Tell?",
+          "query": "who portrayed Corliss Archer in the film Kiss and Tell",
+          "expected": "person",
+          "target": "woman",
+          "resolved": [
+            "[CLS] who portrayed corliss archer in the film kiss and tell? [SEP] she also tells her mother about corliss going with her to the doctor, which makes mrs. archer realize mrs. wilcox"
+          ],
+          "score": 0.313,
+          "evidence": "She also tells her mother about Corliss going with her to the doctor, which makes Mrs. Archer realize Mrs. Wilcox was wrong.",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 1,
+          "subquestion": "",
+          "query": "",
+          "expected": "person",
+          "resolved": [
+            "[CLS] who portrayed corliss archer in the film kiss and tell? [SEP] she also tells her mother about corliss going with her to the doctor, which makes mrs. archer realize mrs. wilcox"
+          ],
+          "skipped": "already-resolved",
+          "sources": []
+        }
+      ]
+    },
+    {
+      "id": "5a85ea095542994775f606a8",
+      "question": "What science fantasy young adult series, told in first person, has a set of companion books narrating the stories of enslaved worlds and alien species?",
+      "gold": "Animorphs",
+      "answer": "Person YA Fantasy",
+      "correct": false,
+      "latency_s": 0.66,
+      "hops": []
+    },
+    {
+      "id": "5adbf0a255429947ff17385a",
+      "question": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+      "gold": "no",
+      "answer": "next to ortakoy mosque",
+      "correct": false,
+      "latency_s": 0.18,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+          "query": "Are the Laleli Mosque and Esma Sultan Mansion located in the same neighborhood?",
+          "expected": "bool",
+          "resolved": [
+            "next to ortakoy mosque"
+          ],
+          "evidence": "Space for reception is available for up to 3,000 guests in the garden, 300 guests in the ground floor and 600 guests in the first floor. The venue also hosts concerts of the Istanbul International Jazz Festival and the Istanbul International Music Festival . Bosphorus Bridge seen from the inside of the mansion Wikimedia Commons has media related to Esma Sultan Mansion .",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8e3ea95542995a26add48d",
+      "question": "The director of the romantic comedy \"Big Stone Gap\" is based in what New York city?",
+      "gold": "Greenwich Village, New York City",
+      "answer": "Wise County",
+      "correct": false,
+      "latency_s": 3.89,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Who The director?",
+          "query": "Who The director",
+          "expected": "person",
+          "target": "director",
+          "resolved": [
+            "World Health Organization"
+          ],
+          "score": 0.2413,
+          "evidence": "WHO. \u2191 \"Tedros re-elected to lead the World Health Organization\" . UN News.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5abd94525542992ac4f382d2",
+      "question": "2014 S/S is the debut album of a South Korean boy group that was formed by who?",
+      "gold": "YG Entertainment",
+      "answer": "Retrieved July",
+      "correct": false,
+      "latency_s": 2.8,
+      "hops": [
+        {
+          "index": 1,
+          "part": 2,
+          "subquestion": "Which Korean boy group was formed by?",
+          "query": "Which Korean boy group was formed by",
+          "expected": "name",
+          "target": "Korean boy group",
+          "resolved": [
+            "bts"
+          ],
+          "score": 0.4236,
+          "evidence": "More specifically, they had a point of view, and they weren't afraid to take on topics that are considered taboo in South Korean society and elsewhere.\" The album reached the top five on South Korea's Gaon Music Chart. In 2 Cool 4 Skool , BTS employed an old-school hip-hop sound from the 1990s. The album's release was followed by appearances on Korean music shows, which caught the attention of reviewers and viewers. In September 2013, BTS released the second entry in their \"school trilogy\": the EP , O!RUL8,2? .",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 1,
+          "subquestion": "",
+          "query": "",
+          "expected": "name",
+          "resolved": [
+            "bts"
+          ],
+          "skipped": "already-resolved",
+          "sources": []
+        },
+        {
+          "index": 3,
+          "part": 0,
+          "subquestion": "What is the 2014 debut album of bts?",
+          "query": "What is the 2014 debut album of bts",
+          "expected": "name",
+          "target": "album",
+          "resolved": [
+            "BTS"
+          ],
+          "score": 0.2078,
+          "evidence": "A 3-disc version of the album was released in Japan through Pony Canyon in 2014. Background and release Prior to BTS' debut, Big Hit Entertainment ran a blog for the group where the members shared mixtapes, diary entries, video logs, and various other content with their fans.",
+          "sources": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a85b2d95542997b5ce40028",
+      "question": "Who was known by his stage name Aladin and helped organizations improve their performance as a consultant?",
+      "gold": "Eenasul Fateh",
+      "answer": "Kat Abughazaleh",
+      "correct": false,
+      "latency_s": 4.01,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which consultant by his stage name Aladin and helped organizations improve their performance as a consultant?",
+          "query": "Which consultant by his stage name Aladin and helped organizations improve their performance as a consultant",
+          "expected": "name",
+          "target": "consultant",
+          "resolved": [
+            "Abughazaleh"
+          ],
+          "score": 0.2348,
+          "evidence": "Ro Khanna , Justice Democrats as well as Peace, Accountability, and Leadership PAC, a group that formed to support candidates advocating for Palestine. Abughazaleh was also endorsed in the days leading up to the election by Rep. Ilhan Omar , Rep.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a87ab905542996e4f3088c1",
+      "question": "The arena where the Lewiston Maineiacs played their home games can seat how many people?",
+      "gold": "3,677 seated",
+      "answer": "Maine",
+      "correct": false,
+      "latency_s": 1.74,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Which arena The arena?",
+          "query": "Which arena The arena",
+          "expected": "org",
+          "target": "arena",
+          "resolved": [
+            "sodo"
+          ],
+          "score": 0.1484,
+          "evidence": "In 2018, Ackerley's son Chris would say that the family was always committed to keeping the team in Seattle, and that \"[...] in each case, we stood on our principles that this is a Seattle community asset.\" Potential replacement by arena in SoDo In 1990, the Ackerleys talked about building an arena east of Lake Washington near Bellevue Square . They would eventually purchase land in the SoDo district near the Kingdome, some of which includes the site that would later become the Mariners' home, T-Mobile Park .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a7bbb64554299042af8f7cc",
+      "question": "Who is older, Annie Morton or Terry Richardson?",
+      "gold": "Terry Richardson",
+      "answer": "Terry Richardson",
+      "correct": true,
+      "latency_s": 0.23,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Who is older, Annie Morton or Terry Richardson?",
+          "query": "Who is older, Annie Morton or Terry Richardson?",
+          "expected": "name",
+          "resolved": [
+            "Terry Richardson"
+          ],
+          "evidence": "However, the ground-truth answer the dataset provides for Who is older, Annie Morton or Terry Richardson? is Terry Richardson .",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8db19d5542994ba4e3dd00",
+      "question": "Are Local H and For Against both from the United States?",
+      "gold": "yes",
+      "answer": "exempt",
+      "correct": false,
+      "latency_s": 0.81,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Are Local H and For Against both from the United States?",
+          "query": "Are Local H and For Against both from the United States?",
+          "expected": "bool",
+          "resolved": [
+            "exempt"
+          ],
+          "evidence": "Under these treaties, residents (not necessarily citizens) of foreign countries are taxed at a reduced rate, or are exempt from U.S. taxes on certain items of income they receive from sources within the United States.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a7166395542994082a3e814",
+      "question": "What is the name of the fight song of the university whose main campus is in Lawrence, Kansas and whose branch campuses are in the Kansas City metropolitan area?",
+      "gold": "Kansas Song",
+      "answer": "I'm",
+      "correct": false,
+      "latency_s": 5.59,
+      "hops": [
+        {
+          "index": 1,
+          "part": 4,
+          "subquestion": "Which branch campuses are in the Kansas City metropolitan area?",
+          "query": "Which branch campuses are in the Kansas City metropolitan area",
+          "expected": "name",
+          "target": "branch",
+          "resolved": [
+            "two branch campuses are in the kansas city metropolitan area on the kansas side : the university ' s medical school and hospital in kansas city, kansas ; and the edwards campus in overland park"
+          ],
+          "score": 0.5399,
+          "evidence": "Two branch campuses are in the Kansas City metropolitan area on the Kansas side: the university's medical school and hospital in Kansas City, Kansas ; and the Edwards Campus in Overland Park .",
+          "sources": [
+            1
+          ]
+        },
+        {
+          "index": 2,
+          "part": 3,
+          "subquestion": "Which main campus is in Lawrence, Kansas and?",
+          "query": "Which main campus is in Lawrence, Kansas and",
+          "expected": "name",
+          "target": "main",
+          "resolved": [
+            "university of kansas"
+          ],
+          "score": 0.1041,
+          "evidence": "Main article: University of Kansas School of Business The University of Kansas School of Business is a public business school on the main campus of the University of Kansas in Lawrence, Kansas.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 3,
+          "part": 2,
+          "subquestion": "Which university is university of kansas?",
+          "query": "Which university is university of kansas",
+          "expected": "org",
+          "target": "university",
+          "resolved": [
+            "university of kansas"
+          ],
+          "score": 0.2322,
+          "evidence": "Main article: University of Kansas School of Business The University of Kansas School of Business is a public business school on the main campus of the University of Kansas in Lawrence, Kansas.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a877e5d5542993e715abf7d",
+      "question": "What screenwriter with credits for \"Evolution\" co-wrote a film starring Nicolas Cage and T\u00e9a Leoni?",
+      "gold": "David Weissman",
+      "answer": "don jakoby, who turned it into a screenplay along with diamond and weissman",
+      "correct": false,
+      "latency_s": 0.15,
+      "hops": []
+    },
+    {
+      "id": "5ab3b0bf5542992ade7c6e39",
+      "question": "What year did Guns N Roses perform a promo for a movie starring Arnold Schwarzenegger as a former New York Police detective?",
+      "gold": "1999",
+      "answer": "1991",
+      "correct": false,
+      "latency_s": 0.51,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which detective for a movie starring Arnold Schwarzenegger as a former New York Police detective?",
+          "query": "Which detective for a movie starring Arnold Schwarzenegger as a former New York Police detective",
+          "expected": "name",
+          "target": "detective",
+          "resolved": [
+            "jericho cane"
+          ],
+          "score": 0.5431,
+          "evidence": "It stars Arnold Schwarzenegger , with Gabriel Byrne , Robin Tunney , Kevin Pollak , Rod Steiger , CCH Pounder , Derrick O'Connor , Miriam Margolyes , and Udo Kier in supporting roles. The film follows former New York Police Department detective Jericho Cane (Schwarzenegger) who, after he saves a banker (Byrne) from an assassin, finds himself embroiled in a religious conflict and must protect an innocent young woman (Tunney) who is chosen by evil forces to conceive the Antichrist with Satan .",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab56e32554299637185c594",
+      "question": "Are Random House Tower and 888 7th Avenue both used for real estate?",
+      "gold": "no",
+      "answer": "leased",
+      "correct": false,
+      "latency_s": 1.14,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Are Random House Tower and 888 7th Avenue both used for real estate?",
+          "query": "Are Random House Tower and 888 7th Avenue both used for real estate?",
+          "expected": "bool",
+          "resolved": [
+            "leased"
+          ],
+          "evidence": "Since its opening, the office portion of the tower has been leased by Random House , a global publishing company.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab6d09255429954757d337d",
+      "question": "The football manager who recruited David Beckham managed Manchester United during what timeframe?",
+      "gold": "from 1986 to 2013",
+      "answer": "Real Madrid",
+      "correct": false,
+      "latency_s": 4.77,
+      "hops": [
+        {
+          "index": 1,
+          "part": 0,
+          "subquestion": "Who The football manager?",
+          "query": "Who The football manager",
+          "expected": "person",
+          "target": "manager",
+          "resolved": [
+            "dylan martinez"
+          ],
+          "score": 0.213,
+          "evidence": "World's Highest-Paid Football Managers: 30th-11th Dylan Martinez via Reuters First, let's look at the managers who just miss out on a place inside the top 10.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a75e05c55429976ec32bc5f",
+      "question": "Brown State Fishing Lake is in a country that has a population of how many inhabitants ?",
+      "gold": "9,984",
+      "answer": "United States Census Bureau",
+      "correct": false,
+      "latency_s": 8.37,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which brown state fishing lake in a country?",
+          "query": "Which brown state fishing lake in a country",
+          "expected": "place",
+          "target": "brown state fishing lake",
+          "resolved": [
+            "Brown State Fishing Lake And Wildlife Area"
+          ],
+          "score": 0.3162,
+          "evidence": "Brown State Fishing Lake (sometimes also known as Brown State Fishing Lake And Wildlife Area ) is a protected area in Brown County , Kansas in the United States.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 2,
+          "part": 0,
+          "subquestion": "What is the lake of Brown State Fishing Lake And Wildlife Area?",
+          "query": "What is the lake of Brown State Fishing Lake And Wildlife Area",
+          "expected": "place",
+          "target": "lake",
+          "resolved": [
+            "lake of brown"
+          ],
+          "score": 0.2605,
+          "evidence": "Abra seus olhos | Victor Chaves 0 Item Intro: G/D D9 D A S\u00f3 n\u00e3o acredite em qualquer vis\u00e3o O rumo sugerido pelo seu cora\u00e7\u00e3o O que nem mesmo seus pais lhe dir\u00e3o A vida n\u00e3o vai lhe tirar, nem lhe dar Nada sem porqu\u00ea, sem raz\u00e3o H\u00e1 males que v\u00eam pro nosso bem Est\u00e3o na forma com que os olhos Enxergam luz, as luzes que os olhos t\u00eam Riff Teclado: G D A (2x) A todos que voc\u00ea ama ver Nunca duvide do amor S\u00f3 ele deixa o sol da consci\u00eancia nascer Pelas vezes que voc\u00ea cair\u00e1 Mas em cada vez que se erguer A luz de todas elas em seus olhos ter\u00e1",
+          "sources": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab3e45655429976abd1bcd4",
+      "question": "The Vermont Catamounts men's soccer team currently competes in a conference that was formerly known as what from 1988 to 1996?",
+      "gold": "the North Atlantic Conference",
+      "answer": "north atlantic conference",
+      "correct": false,
+      "latency_s": 7.13,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Which vermont catamounts men's soccer team currently competes in a conference?",
+          "query": "Which vermont catamounts men's soccer team currently competes in a conference",
+          "expected": "name",
+          "target": "vermont catamounts men's soccer team currently competes",
+          "resolved": [
+            "[CLS] which vermont catamounts men ' s soccer team currently competes in a conference? [SEP]"
+          ],
+          "score": 0.1373,
+          "evidence": "See also: Vermont Catamounts women's ice hockey Main article: Vermont Catamounts women's basketball Vermont's women's basketball team has performed well in the America East tournament.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 2,
+          "part": 0,
+          "subquestion": "What is the vermont catamounts men's soccer team currently competes of [CLS] which vermont catamounts men ' s soccer team currently competes in a conference? [SEP]?",
+          "query": "What is the vermont catamounts men's soccer team currently competes of [CLS] which vermont catamounts men ' s soccer team currently competes in a conference? [SEP]",
+          "expected": "name",
+          "target": "competes",
+          "resolved": [
+            "america east conference"
+          ],
+          "score": 0.3015,
+          "evidence": "Source \u2197 Virtue Field at Archie Post Athletic Complex Placeholder image 7\u20134\u20130 Home W\u2013D\u2013L 25 \u2013 9 Home goals University of Vermont Burlington, VT About Vermont Catamounts Vermont Catamounts men's soccer competes in NCAA Division I as a member of the America East Conference.",
+          "sources": [
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ab29c24554299449642c932",
+      "question": "Are Giuseppe Verdi and Ambroise Thomas both Opera composers ?",
+      "gold": "yes",
+      "answer": "the only true successor to giuseppe verdi",
+      "correct": false,
+      "latency_s": 0.34,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Are Giuseppe Verdi and Ambroise Thomas both Opera composers ?",
+          "query": "Are Giuseppe Verdi and Ambroise Thomas both Opera composers ?",
+          "expected": "bool",
+          "resolved": [
+            "the only true successor to giuseppe verdi"
+          ],
+          "evidence": "His Pagliacci is a staple of the operatic repertoire and is usually given alongside Mascagni's Cavalleria rusticana . Giacomo Puccini (1858\u20131924) The only true successor to Giuseppe Verdi in Italian opera, Puccini's Tosca , La boh\u00e8me and Madama Butterfly are among the most popular and well-recognised in the repertoire today.",
+          "sources": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5ae0d4c9554299603e418468",
+      "question": "Roger O. Egeberg was Assistant Secretary for Health and Scientific Affairs during the administration of a president that served during what years?",
+      "gold": "1969 until 1974",
+      "answer": "Egeberg",
+      "correct": false,
+      "latency_s": 2.52,
+      "hops": [
+        {
+          "index": 1,
+          "part": 1,
+          "subquestion": "Who is the president of a president?",
+          "query": "Who is the president of a president",
+          "expected": "person",
+          "target": "president",
+          "resolved": [
+            "commander - in - chief of the united states armed forces"
+          ],
+          "score": 0.2387,
+          "evidence": "Since modern presidents are typically viewed as leaders of their political parties, major policymaking is significantly shaped by the outcome of presidential elections , with presidents taking an active role in promoting their policy priorities to members of Congress who are often electorally dependent on the president. Over time, presidents have also made increasing use of executive orders , agency regulations, and judicial appointments to shape domestic policy.",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "index": 2,
+          "part": 0,
+          "subquestion": "What is the egeberg assistant secretary health scientific affairs during administration of commander - in - chief of the united states armed forces?",
+          "query": "What is the egeberg assistant secretary health scientific affairs during administration of commander - in - chief of the united states armed forces",
+          "expected": "name",
+          "target": "administration",
+          "resolved": [
+            "nixon administration from 1969 to 1971, egeberg was the assistant secretary for health and scientific affairs in the department of health, education and welfare"
+          ],
+          "score": 0.3361,
+          "evidence": "In his later career, he advocated for the advanced training of doctors in geriatric medicine. Nixon administration From 1969 to 1971, Egeberg was the Assistant Secretary for health and scientific affairs in the Department of Health, Education and Welfare.",
+          "sources": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5a8133725542995ce29dcbdb",
+      "question": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+      "gold": "Robert Erskine Childers DSC",
+      "answer": "Henry Roth",
+      "correct": false,
+      "latency_s": 0.66,
+      "hops": [
+        {
+          "index": 1,
+          "role": "direct",
+          "subquestion": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+          "query": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+          "expected": "name",
+          "resolved": [
+            "Henry Roth"
+          ],
+          "evidence": "On the outbreak of the First World War Churchill was instrumental in calling Childers for service in the Royal Navy, for which he was awarded the Distinguished Service Cross.",
+          "sources": [
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

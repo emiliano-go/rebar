@@ -1,0 +1,66 @@
+{
+  "category": "base",
+  "start": 15,
+  "end": 16,
+  "summary": {
+    "n": 1,
+    "primary": 0.0,
+    "official": 0.0,
+    "empty": 0.0,
+    "passage_any": 100.0,
+    "passage_final": 100.0,
+    "ranked_top1_final": 0.0,
+    "ranked_top3_final": 0.0,
+    "ranked_top8_final": 100.0,
+    "candidate_final": 100.0,
+    "candidate_any": 100.0
+  },
+  "rows": [
+    {
+      "id": "web_search_15",
+      "category": "web_search_base",
+      "question": "Many of the world's largest waterfalls are surrounded by vast jungles that contribute to their ecological richness. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "answer": "Canaima National Park",
+      "empty": false,
+      "primary_valid": false,
+      "official_valid": false,
+      "reason": "",
+      "final_question": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+      "final_query": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024",
+      "n_hops": 1,
+      "passage_any": true,
+      "passage_final": true,
+      "ranked_top1_final": false,
+      "ranked_top3_final": false,
+      "ranked_top8_final": true,
+      "candidate_final": true,
+      "candidate_any": true,
+      "first_passage_hop": 1,
+      "first_candidate_hop": 1,
+      "n_events": 1,
+      "events": [
+        {
+          "role": "final",
+          "hop": 1,
+          "subquestion": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+          "query": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024",
+          "expected": "place",
+          "answer": "Canaima National Park",
+          "score": 1.837882178457809,
+          "n_passages": 26,
+          "n_ranked": 8,
+          "n_candidates": 30,
+          "passage_hit": true,
+          "ranked_top1": false,
+          "ranked_top3": false,
+          "ranked_top8": true,
+          "candidate_hit": true
+        }
+      ]
+    }
+  ]
+}

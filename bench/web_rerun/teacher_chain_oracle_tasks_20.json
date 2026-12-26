@@ -1,0 +1,152 @@
+[
+  {
+    "id": "web_search_0",
+    "question": "Some countries are known for producing luxury goods, including the world's most expensive tea. In April 2025, who is the richest billionaire (according to Forbes) from the country that produces the most expensive tea?",
+    "gold": [
+      "Zhang Yiming"
+    ]
+  },
+  {
+    "id": "web_search_1",
+    "question": "The Super Bowl halftime show is one of the most anticipated performances each year, often featuring globally renowned artists. In 2024, how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win? Format your answer as a number.",
+    "gold": [
+      "7",
+      "seven"
+    ]
+  },
+  {
+    "id": "web_search_2",
+    "question": "Many Nobel laureates have attended prestigious universities that shaped their literary careers. As of April 2025, who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?",
+    "gold": [
+      "Dong-Sup Yoon",
+      "Yoo Dong-Sup",
+      "Yoon Dong-Sup"
+    ]
+  },
+  {
+    "id": "web_search_3",
+    "question": "Film directors often hone their craft at renowned fine arts institutions, which play a significant role in shaping cinematic excellence. In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied?",
+    "gold": [
+      "1871"
+    ]
+  },
+  {
+    "id": "web_search_4",
+    "question": "Authors' birthplaces can influence their storytelling, and natural landmarks often play a role in their narratives. What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction?",
+    "gold": [
+      "Candlewood",
+      "Candlewood Lake"
+    ]
+  },
+  {
+    "id": "web_search_5",
+    "question": "Cities that attract the most international tourists often boast impressive skylines with towering landmarks. How many floors are in the tallest building in the city that received the most international tourists in 2024? Format your answer as a single number.",
+    "gold": [
+      "70"
+    ]
+  },
+  {
+    "id": "web_search_6",
+    "question": "Many renowned artists have humble beginnings, and their birthplaces often include significant local institutions. How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born? Format your answer as a single number.",
+    "gold": [
+      "697"
+    ]
+  },
+  {
+    "id": "web_search_7",
+    "question": "The education of tech leaders plays a crucial role in their contributions to AI and business innovation. In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025?",
+    "gold": [
+      "1897"
+    ]
+  },
+  {
+    "id": "web_search_8",
+    "question": "An author's first published work often sets the foundation for their literary career and future success. What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?",
+    "gold": [
+      "Black Tickets"
+    ]
+  },
+  {
+    "id": "web_search_9",
+    "question": "Business school leadership shapes the future of corporate and entrepreneurial success. Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended?",
+    "gold": [
+      "Srikant Madhav Datar",
+      "Srikant M. Datar",
+      "Srikant Datar"
+    ]
+  },
+  {
+    "id": "web_search_10",
+    "question": "Historical buildings offer a glimpse into a city's past, preserving its architectural and cultural legacy. In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?",
+    "gold": [
+      "27"
+    ]
+  },
+  {
+    "id": "web_search_11",
+    "question": "Airports play a crucial role in global connectivity, often reflecting a city's significance through their infrastructure. How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have? Format your answer as a single number.",
+    "gold": [
+      "51"
+    ]
+  },
+  {
+    "id": "web_search_12",
+    "question": "University leaders often have distinguished academic backgrounds that shape their leadership approach. Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?",
+    "gold": [
+      "University of North Carolina at Chapel Hill",
+      "UNC-Chapel Hill"
+    ]
+  },
+  {
+    "id": "web_search_13",
+    "question": "A company's founding year can play a crucial role in its journey to achieving significant financial milestones, including IPOs. What was the founding year of the company that had the largest IPO in 2024?",
+    "gold": [
+      "2012"
+    ]
+  },
+  {
+    "id": "web_search_14",
+    "question": "Football stadiums often serve as historic venues for legendary matches and unforgettable moments. In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated?",
+    "gold": [
+      "1947"
+    ]
+  },
+  {
+    "id": "web_search_15",
+    "question": "Many of the world's largest waterfalls are surrounded by vast jungles that contribute to their ecological richness. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+    "gold": [
+      "Amazon Rainforest",
+      "Amazon"
+    ]
+  },
+  {
+    "id": "web_search_16",
+    "question": "Video games that top sales charts often have massive cultural and economic impacts. What is the official release date of the game that sold the most copies in the U.S. in 2024? I want it in the format of YYYY-MM-DD",
+    "gold": [
+      "2024-10-25"
+    ]
+  },
+  {
+    "id": "web_search_17",
+    "question": "Actors and directors often transition between different roles in the entertainment industry, leaving a lasting impact on various productions. What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 (according to Forbes) played?",
+    "gold": [
+      "Samuel",
+      "Sam"
+    ]
+  },
+  {
+    "id": "web_search_18",
+    "question": "Major research universities serve as innovation hubs in cities that host leading global corporations. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+    "gold": [
+      "Milo the Lynx",
+      "Milo"
+    ]
+  },
+  {
+    "id": "web_search_19",
+    "question": "Cantonal elections play an important role in local governance, particularly in populous cities. As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election? Answer in the format of YYYY-MM-DD.",
+    "gold": [
+      "2023-02-12"
+    ]
+  }
+]

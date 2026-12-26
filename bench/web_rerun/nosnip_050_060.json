@@ -1,0 +1,523 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 50,
+  "end": 60,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.0,
+    "correct_count": 0,
+    "primary_correct_count": 0,
+    "total_count": 10,
+    "instances_with_calls": 9,
+    "latency_s": 176.2,
+    "error_types": {
+      "agentic:answer_not_found": 10
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_50",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Cycling competitions such as the Tour de France showcase top endurance athletes from around the world. What is the birth country of the cyclist who won the 2024 Tour de France?",
+      "answer": "Answer: Giro\nEvidence: \"Pogačar, who finished 6 minutes and 17 seconds ahead of two-time winner Vingegaard, became the first rider to win both the Tour de France and Giro d'Italia in the same year since Marco Pantani in 1998. Girmay won the points classification ; Carapaz won the mountains classification and the overall combativity award ; and Evenepoel won the young rider classification .\" [S1]\nOther candidates: Miguel Indur [https://en.wikipedia.org/wiki/List_of_Tour_de_France_general_classification_winners], April [https://en.wikipedia.org/wiki/2024_Tour_de_France]\nHop trail:\n  1. won 2024 tour de france cyclist cycling competitions showcase -> Wikipedia From Wikipedia, Marco Pantani, France Femmes, Poga, Vingegaard\n  2. Wikipedia From Wikipedia Marco Pantani France Femmes cyclist -> Wikipedia, Christ Child, Free, Proud\n  3. What is the birth country of the cyclist who won the 2024 Tour de France Wikipedia From Wikipedia Marco Pantani France Femmes -> -\n  3. birth country Wikipedia From Wikipedia Marco Pantani -> -\nSources:\n[S1] 2024 Tour de France - Wikipedia - https://en.wikipedia.org/wiki/2024_Tour_de_France\n[S2] List of Tour de France general classification winners - Wikipedia - https://en.wikipedia.org/wiki/List_of_Tour_de_France_general_classification_winners\n[S3] https://en.wikipedia.org/wiki/Main_Page - https://en.wikipedia.org/wiki/Main_Page\n[S4] https://en.wikipedia.org/wiki/Wikipedia - https://en.wikipedia.org/wiki/Wikipedia\n[S5] https://www.wikipedia.org/ - https://www.wikipedia.org/\n[S6] https://en.wikipedia.org/wiki/Marco_Pantani - https://en.wikipedia.org/wiki/Marco_Pantani\n[S7] https://es.wikipedia.org/wiki/Marco_Pantani - https://es.wikipedia.org/wiki/Marco_Pantani\n[S8] https://it.wikipedia.org/wiki/Marco_Pantani - https://it.wikipedia.org/wiki/Marco_Pantani",
+      "primary_answer": "Giro",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 Tour de France - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Tour_de_France"
+        },
+        {
+          "index": 2,
+          "title": "List of Tour de France general classification winners - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Tour_de_France_general_classification_winners"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/Main_Page",
+          "url": "https://en.wikipedia.org/wiki/Main_Page"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Wikipedia"
+        },
+        {
+          "index": 5,
+          "title": "https://www.wikipedia.org/",
+          "url": "https://www.wikipedia.org/"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Marco_Pantani",
+          "url": "https://en.wikipedia.org/wiki/Marco_Pantani"
+        },
+        {
+          "index": 7,
+          "title": "https://es.wikipedia.org/wiki/Marco_Pantani",
+          "url": "https://es.wikipedia.org/wiki/Marco_Pantani"
+        },
+        {
+          "index": 8,
+          "title": "https://it.wikipedia.org/wiki/Marco_Pantani",
+          "url": "https://it.wikipedia.org/wiki/Marco_Pantani"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 11.82
+    },
+    {
+      "id": "web_search_51",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Airline safety ratings influence consumer choices and industry standards worldwide. What was the earnings in millions of dollars before taxation for the 2024 financial year of the airline that was ranked as the safest by AirlineRatings.com in 2024? Format your answer as a number.",
+      "answer": "Answer: 2026\nEvidence: \"Nov 17, 2026 ✅ World's safest airlines for 2026\" [S1]\nOther candidates: 25 [https://www.airlineratings.com/articles/top-twenty-five-safest-airlines-for-2024]\nHop trail:\n  1. ranked safest airlineratings.com 2024 airline safety ratings influence consumer choices -> Safest Airlines, Air Canada Group, Alaska Airlines, American Airlines, Hawaiian Airlines\n  2. Safest Airlines Air Canada Group Alaska Airlines airline -> Book Your Appointment See, Hair Color You Hate, Brazilian Blowout, Google From, Service Menu\n  3. Safest Airlines Air Canada Group Alaska Airlines 2024 financial year -> 25, 2026, 2013, 2024, 1.50\n  4. What was the earnings in millions of dollars before taxation for the 2024 financial year of the airline that was ranked as the safest by AirlineRatings.com in 2024 Safest Airlines Air Canada Group Alaska Airlines -> -\n  4. earnings millions dollars before taxation Safest Airlines Air Canada Group -> -\nSources:\n[S1] Top 25 Safest Airlines For 2024 - Airline Ratings - https://www.airlineratings.com/articles/top-twenty-five-safest-airlines-for-2024\n[S2] Air Canada Reports Third Quarter 2026 Financial Results - https://www.aircanada.com/media/aircanada-reports-third-quarter-2026-financial-results/\n[S3] https://www.airlineratings.com/articles/airlineratings-com-top-25-airlines-for-2024 - https://www.airlineratings.com/articles/airlineratings-com-top-25-airlines-for-2024\n[S4] https://thecollagesalon.com/ - https://thecollagesalon.com/\n[S5] https://news.delta.com/delta-air-lines-announces-december-quarter-and-full-year-2024-financial-results - https://news.delta.com/delta-air-lines-announces-december-quarter-and-full-year-2024-financial-results",
+      "primary_answer": "2026",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Top 25 Safest Airlines For 2024 - Airline Ratings",
+          "url": "https://www.airlineratings.com/articles/top-twenty-five-safest-airlines-for-2024"
+        },
+        {
+          "index": 2,
+          "title": "Air Canada Reports Third Quarter 2026 Financial Results",
+          "url": "https://www.aircanada.com/media/aircanada-reports-third-quarter-2026-financial-results/"
+        },
+        {
+          "index": 3,
+          "title": "https://www.airlineratings.com/articles/airlineratings-com-top-25-airlines-for-2024",
+          "url": "https://www.airlineratings.com/articles/airlineratings-com-top-25-airlines-for-2024"
+        },
+        {
+          "index": 4,
+          "title": "https://thecollagesalon.com/",
+          "url": "https://thecollagesalon.com/"
+        },
+        {
+          "index": 5,
+          "title": "https://news.delta.com/delta-air-lines-announces-december-quarter-and-full-year-2024-financial-results",
+          "url": "https://news.delta.com/delta-air-lines-announces-december-quarter-and-full-year-2024-financial-results"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.31
+    },
+    {
+      "id": "web_search_52",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "University founders play a crucial role in shaping academic institutions and their legacies. Who is the founder of the university where the mayor of the city in which the winner of the 2024 WTA Finals in tennis was born got their bachelor's degree?",
+      "answer": "Answer: Pegula\nEvidence: \"Retrieved 7 November 2023 . ↑ \"Swiatek tops Pegula for WTA Finals title, regains No.1 ranking\" . WTA Tour .\" [S1]\nOther candidates: No [https://en.wikipedia.org/wiki/2024_WTA_Finals_%E2%80%93_Singles], Indian Wells [https://en.wikipedia.org/wiki/Jessica_Pegula]\nHop trail:\n  1. winner 2024 wta finals tennis born got bachelor's degree city university founders play crucial role shaping -> Jessica Pegula, WTA Finals, Doubles Gabriela Dabrowski, Erin Routliffe, Singles Coco Gauff\n  2. Jessica Pegula WTA Finals Doubles Gabriela Dabrowski mayor city university -> WTA Tour, Pegula, Kim Pegula, New York, Terry Pegula\n  3. Jessica Pegula WTA Finals Doubles Gabriela Dabrowski university -> Pegula, Kim Pegula, New York, Terry Pegula\n  4. Who is the founder of the university where the mayor of the city in which the winner of the 2024 WTA Finals in tennis was born got their bachelor's degree Jessica Pegula WTA Finals Doubles Gabriela Dabrowski -> -\n  4. founder Jessica Pegula WTA Finals -> -\nSources:\n[S1] 2024 WTA Finals – Singles - Wikipedia - https://en.wikipedia.org/wiki/2024_WTA_Finals_%E2%80%93_Singles\n[S2] Jessica Pegula - Wikipedia - https://en.wikipedia.org/wiki/Jessica_Pegula\n[S3] https://bnpparibasopen.com/news/coco-gauff-jannik-sinner-shine-at-2024-wta-atp-finals - https://bnpparibasopen.com/news/coco-gauff-jannik-sinner-shine-at-2024-wta-atp-finals\n[S4] https://en.wikipedia.org/wiki/2024_WTA_Finals - https://en.wikipedia.org/wiki/2024_WTA_Finals\n[S5] https://en.wikipedia.org/wiki/Gabriela_Dabrowski - https://en.wikipedia.org/wiki/Gabriela_Dabrowski\n[S6] https://en.wikipedia.org/wiki/Zohran_Mamdani - https://en.wikipedia.org/wiki/Zohran_Mamdani\n[S7] https://grokipedia.com/page/mayor_university - https://grokipedia.com/page/mayor_university\n[S8] https://www.wtatennis.com/news/4592575/wta-finals-is-all-about-consistency-how-jessica-pegula-turned-her-once-worst-trait-into-her-best - https://www.wtatennis.com/news/4592575/wta-finals-is-all-about-consistency-how-jessica-pegula-turned-her-once-worst-trait-into-her-best",
+      "primary_answer": "Pegula",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 WTA Finals – Singles - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_WTA_Finals_%E2%80%93_Singles"
+        },
+        {
+          "index": 2,
+          "title": "Jessica Pegula - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Jessica_Pegula"
+        },
+        {
+          "index": 3,
+          "title": "https://bnpparibasopen.com/news/coco-gauff-jannik-sinner-shine-at-2024-wta-atp-finals",
+          "url": "https://bnpparibasopen.com/news/coco-gauff-jannik-sinner-shine-at-2024-wta-atp-finals"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/2024_WTA_Finals",
+          "url": "https://en.wikipedia.org/wiki/2024_WTA_Finals"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Gabriela_Dabrowski",
+          "url": "https://en.wikipedia.org/wiki/Gabriela_Dabrowski"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Zohran_Mamdani",
+          "url": "https://en.wikipedia.org/wiki/Zohran_Mamdani"
+        },
+        {
+          "index": 7,
+          "title": "https://grokipedia.com/page/mayor_university",
+          "url": "https://grokipedia.com/page/mayor_university"
+        },
+        {
+          "index": 8,
+          "title": "https://www.wtatennis.com/news/4592575/wta-finals-is-all-about-consistency-how-jessica-pegula-turned-her-once-worst-trait-into-her-best",
+          "url": "https://www.wtatennis.com/news/4592575/wta-finals-is-all-about-consistency-how-jessica-pegula-turned-her-once-worst-trait-into-her-best"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 26.6
+    },
+    {
+      "id": "web_search_53",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Smartphone sales rankings provide insights into global consumer trends and market leadership. What were the consolidated revenue (in the currency of where the brand is headquartered, rounded to the nearest trillion as an integer) in the fourth quarter of 2024 for the smartphone brand that shipped the most units worldwide in the first three quarters of 2024? Format your answer as a number.",
+      "answer": "Answer: 2025\nEvidence: \"North America was the fastest-growing major region in Q4 2025, growing 8% YoY, driven by strong flagship demand, aggressive carrier promotions, and seasonal replacement cycles in the US.\" [S1]\nOther candidates: 2026 [https://www.counterpointresearch.com/en/insights/global-smartphone-share], 10 [https://www.counterpointresearch.com/en/insights/q3-2024-global-smartphone-shipments-grow-2-revenues-and-asp-reach-highest-ever-for-a-third-quarter]\nHop trail:\n  1. shipped units worldwide first three quarters 2024 brand smartphone sales rankings insights global consumer -> Apple, Samsung, Xiaomi, North America, South Korea\n  2. Apple Samsung Xiaomi smartphone brand -> YoY, Galaxy A, HONOR\n  3. Apple Samsung Xiaomi fourth quarter 2024 -> Western Europe, Apple Samsung Smartphones Xiaomi Enjoyed\n  4. What were the consolidated revenue in the fourth quarter of 2024 for the smartphone brand that shipped the most units worldwide in the first three quarters of 2024 Apple Samsung Xiaomi in the currency of where the brand is headquartered, rounded to the nearest trillion as an integer -> -\n  4. consolidated revenue Apple Samsung -> -\nSources:\n[S1] Global Smartphone Market Share by Brand (Quarterly) - https://www.counterpointresearch.com/en/insights/global-smartphone-share\n[S2] Q3 2024 Global Smartphone Shipments Grow 2%; Revenues and… - https://www.counterpointresearch.com/en/insights/q3-2024-global-smartphone-shipments-grow-2-revenues-and-asp-reach-highest-ever-for-a-third-quarter\n[S3] https://intelpoint.co/insights/samsung-led-the-smartphone-shipments-market-in-q1-q2-and-q3-2024/ - https://intelpoint.co/insights/samsung-led-the-smartphone-shipments-market-in-q1-q2-and-q3-2024/\n[S4] https://obpai.com/en/blog/global-smartphones-2026-tier-list - https://obpai.com/en/blog/global-smartphones-2026-tier-list\n[S5] https://www.androidauthority.com/apple-samsung-smartphone-sales-2024-3516969/ - https://www.androidauthority.com/apple-samsung-smartphone-sales-2024-3516969/\n[S6] https://www.techinsights.com/blog/global-smartphone-vendor-and-os-market-share-region-q4-2024 - https://www.techinsights.com/blog/global-smartphone-vendor-and-os-market-share-region-q4-2024\n[S7] https://www.apple.com/newsroom/2024/10/apple-reports-fourth-quarter-results/ - https://www.apple.com/newsroom/2024/10/apple-reports-fourth-quarter-results/\n[S8] https://www.samsung.com/global/ir/financial-information/financial-valuation-snapshot/ - https://www.samsung.com/global/ir/financial-information/financial-valuation-snapshot/",
+      "primary_answer": "2025",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Global Smartphone Market Share by Brand (Quarterly)",
+          "url": "https://www.counterpointresearch.com/en/insights/global-smartphone-share"
+        },
+        {
+          "index": 2,
+          "title": "Q3 2024 Global Smartphone Shipments Grow 2%; Revenues and…",
+          "url": "https://www.counterpointresearch.com/en/insights/q3-2024-global-smartphone-shipments-grow-2-revenues-and-asp-reach-highest-ever-for-a-third-quarter"
+        },
+        {
+          "index": 3,
+          "title": "https://intelpoint.co/insights/samsung-led-the-smartphone-shipments-market-in-q1-q2-and-q3-2024/",
+          "url": "https://intelpoint.co/insights/samsung-led-the-smartphone-shipments-market-in-q1-q2-and-q3-2024/"
+        },
+        {
+          "index": 4,
+          "title": "https://obpai.com/en/blog/global-smartphones-2026-tier-list",
+          "url": "https://obpai.com/en/blog/global-smartphones-2026-tier-list"
+        },
+        {
+          "index": 5,
+          "title": "https://www.androidauthority.com/apple-samsung-smartphone-sales-2024-3516969/",
+          "url": "https://www.androidauthority.com/apple-samsung-smartphone-sales-2024-3516969/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.techinsights.com/blog/global-smartphone-vendor-and-os-market-share-region-q4-2024",
+          "url": "https://www.techinsights.com/blog/global-smartphone-vendor-and-os-market-share-region-q4-2024"
+        },
+        {
+          "index": 7,
+          "title": "https://www.apple.com/newsroom/2024/10/apple-reports-fourth-quarter-results/",
+          "url": "https://www.apple.com/newsroom/2024/10/apple-reports-fourth-quarter-results/"
+        },
+        {
+          "index": 8,
+          "title": "https://www.samsung.com/global/ir/financial-information/financial-valuation-snapshot/",
+          "url": "https://www.samsung.com/global/ir/financial-information/financial-valuation-snapshot/"
+        },
+        {
+          "index": 9,
+          "title": "https://www.techspecs.info/blog/apple-vs-samsung-comparison/",
+          "url": "https://www.techspecs.info/blog/apple-vs-samsung-comparison/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 25.21
+    },
+    {
+      "id": "web_search_54",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Education plays a key role in shaping future political leaders and policymakers. Who is the current headmaster of the secondary school attended by the president of the country that is home to the world’s largest building shaped like a chicken, according to the 2024 Guinness World Records?",
+      "answer": "Answer: United States\nEvidence: \"American colonial era José de Luzuriaga , the second Governor of Negros Occidental , succeeding Melecio Severino The Cantonal Republic of Negros became a protectorate of the United States following the end of Spanish rule, until its dissolution in 1901.\" [S1]\nOther candidates: Bacolod [https://en.wikipedia.org/wiki/Manok_ni_Cano_Gwapo], Campuestohan Highland Resort [https://www.guinnessworldrecords.com/news/commercial/2024/11/quirky-hotel-becomes-worlds-largest-building-shaped-like-a-chicken]\nHop trail:\n  1. home world’s largest building shaped like chicken 2024 guinness world records country education plays key role shaping future -> Negros Occidental, Campuestohan, Negros, Philippines, Guinness World Records In\n  2. Negros Occidental Campuestohan Negros country -> Spanish, Basque Country, Catalonia, Spain\n  3. Negros Occidental Campuestohan Negros president -> Imperial Japanese, Negros Oriental, Campuestohan Highland Resort, Negros Occidental Where\n  4. Who is the current headmaster of the secondary school attended by the president of the country that is home to the world’s largest building shaped like a chicken, according to the 2024 Guinness World Records Negros Occidental Campuestohan Negros -> -\n  4. current headmaster Negros Occidental Campuestohan -> -\nSources:\n[S1] Negros Occidental - Wikipedia - https://en.wikipedia.org/wiki/Negros_Occidental\n[S2] Manok ni Cano Gwapo - Wikipedia - https://en.wikipedia.org/wiki/Manok_ni_Cano_Gwapo\n[S3] Quirky hotel becomes world's largest building shaped like a ... - https://www.guinnessworldrecords.com/news/commercial/2024/11/quirky-hotel-becomes-worlds-largest-building-shaped-like-a-chicken\n[S4] https://www.campuestohanhighlandresort.com.ph/ - https://www.campuestohanhighlandresort.com.ph/\n[S5] https://www.linkedin.com/jobs/current-headmaster-secondary-school-attended-by-president-of-the-country-that-is-home-to-world%27s-largest-building-shaped-like-a-chicken-2024-guinness-world-records-jobs - https://www.linkedin.com/jobs/current-headmaster-secondary-school-attended-by-president-of-the-country-that-is-home-to-world%27s-largest-building-shaped-like-a-chicken-2024-guinness-world-records-jobs",
+      "primary_answer": "United States",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Negros Occidental - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Negros_Occidental"
+        },
+        {
+          "index": 2,
+          "title": "Manok ni Cano Gwapo - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Manok_ni_Cano_Gwapo"
+        },
+        {
+          "index": 3,
+          "title": "Quirky hotel becomes world's largest building shaped like a ...",
+          "url": "https://www.guinnessworldrecords.com/news/commercial/2024/11/quirky-hotel-becomes-worlds-largest-building-shaped-like-a-chicken"
+        },
+        {
+          "index": 4,
+          "title": "https://www.campuestohanhighlandresort.com.ph/",
+          "url": "https://www.campuestohanhighlandresort.com.ph/"
+        },
+        {
+          "index": 5,
+          "title": "https://www.linkedin.com/jobs/current-headmaster-secondary-school-attended-by-president-of-the-country-that-is-home-to-world%27s-largest-building-shaped-like-a-chicken-2024-guinness-world-records-jobs",
+          "url": "https://www.linkedin.com/jobs/current-headmaster-secondary-school-attended-by-president-of-the-country-that-is-home-to-world%27s-largest-building-shaped-like-a-chicken-2024-guinness-world-records-jobs"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 13.38
+    },
+    {
+      "id": "web_search_55",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Coaching success is often tied to a strong hometown sports culture. Who is the current mayor (as of April 2025) of the birth city of the current head coach for the team that holds the top spot for the most NBA Championship titles according to Guinness World Records in 2024?",
+      "answer": "Answer: Dallas Mavericks\nEvidence: \"In the best-of-seven playoffs series, starting on June 6 and concluding on June 17, the Eastern Conference champion Boston Celtics defeated the Western Conference champion Dallas Mavericks four games to one.\" [S1]\nOther candidates: Celtics [https://en.wikipedia.org/wiki/2024_NBA_Finals], NBA Finals [https://en.wikipedia.org/wiki/2024_NBA_Finals]\nHop trail:\n  1. holds top spot nba championship titles guinness world records 2024 team coaching success often tied strong hometown -> Mavericks, Boston Celtics, Out, Rockets, NBA\n  2. Mavericks Boston Celtics Out team -> Teams Have Figured Out, Mavericks Already NBA, Flagg, Kyrie Irving, Celtics\n  3. Mavericks Boston Celtics Out current head coach -> Celtics' Joe Mazzulla, Joe Mazzulla, New England, Pep Guardiola, Premier League\n  4. Who is the current mayor of the birth city of the current head coach for the team that holds the top spot for the most NBA Championship titles according to Guinness World Records in 2024 Mavericks Boston Celtics Out as of April 2025 -> -\n  4. current mayor Mavericks Boston Celtics -> -\nSources:\n[S1] 2024 NBA Finals - Wikipedia - https://en.wikipedia.org/wiki/2024_NBA_Finals\n[S2] https://www.si.com/nba/most-nba-championships-broken-down-by-franchise - https://www.si.com/nba/most-nba-championships-broken-down-by-franchise\n[S3] https://www.espn.com/nba/game/_/gameId/401909989/mavericks-celtics - https://www.espn.com/nba/game/_/gameId/401909989/mavericks-celtics\n[S4] https://www.si.com/nba/mavericks/onsi/3-overreactions-dallas-mavericks-put-up-historically-lifeless-performance-against-boston-celtics- - https://www.si.com/nba/mavericks/onsi/3-overreactions-dallas-mavericks-put-up-historically-lifeless-performance-against-boston-celtics-\n[S5] https://en.wikipedia.org/wiki/Joe_Mazzulla - https://en.wikipedia.org/wiki/Joe_Mazzulla\n[S6] https://en.wikipedia.org/wiki/Rick_Carlisle - https://en.wikipedia.org/wiki/Rick_Carlisle\n[S7] https://en.wikipedia.org/wiki/List_of_NBA_championship_head_coaches - https://en.wikipedia.org/wiki/List_of_NBA_championship_head_coaches\n[S8] https://en.wikipedia.org/wiki/Dave_Bing - https://en.wikipedia.org/wiki/Dave_Bing",
+      "primary_answer": "Dallas Mavericks",
+      "sources": [
+        {
+          "index": 1,
+          "title": "2024 NBA Finals - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_NBA_Finals"
+        },
+        {
+          "index": 2,
+          "title": "https://www.si.com/nba/most-nba-championships-broken-down-by-franchise",
+          "url": "https://www.si.com/nba/most-nba-championships-broken-down-by-franchise"
+        },
+        {
+          "index": 3,
+          "title": "https://www.espn.com/nba/game/_/gameId/401909989/mavericks-celtics",
+          "url": "https://www.espn.com/nba/game/_/gameId/401909989/mavericks-celtics"
+        },
+        {
+          "index": 4,
+          "title": "https://www.si.com/nba/mavericks/onsi/3-overreactions-dallas-mavericks-put-up-historically-lifeless-performance-against-boston-celtics-",
+          "url": "https://www.si.com/nba/mavericks/onsi/3-overreactions-dallas-mavericks-put-up-historically-lifeless-performance-against-boston-celtics-"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Joe_Mazzulla",
+          "url": "https://en.wikipedia.org/wiki/Joe_Mazzulla"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Rick_Carlisle",
+          "url": "https://en.wikipedia.org/wiki/Rick_Carlisle"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/List_of_NBA_championship_head_coaches",
+          "url": "https://en.wikipedia.org/wiki/List_of_NBA_championship_head_coaches"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Dave_Bing",
+          "url": "https://en.wikipedia.org/wiki/Dave_Bing"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Grant_Williams_(basketball)",
+          "url": "https://en.wikipedia.org/wiki/Grant_Williams_(basketball)"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 17.18
+    },
+    {
+      "id": "web_search_56",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "World Curling Championship records highlight nations with a rich history in winter sports. What is the annual salary (in the currency of the country, as integer) in 2024 for the prime minister of the country that has earned the most World Women's Curling Championship titles, according to the 2024 Guinness World Records? Format your answer as a number.",
+      "answer": "Answer: 2025\nEvidence: \"Canada extended their record with a 19th title at the 2025 World Women’s Curling Championship in in Uijeongbu, South Korea.\" [S1]\nOther candidates: 2018 [https://en.wikipedia.org/wiki/2024_World_Women%27s_Curling_Championship], 2026 [https://www.pm.gc.ca/en/news/readouts/2026/12/15/prime-minister-carney-meets-president-republic-korea-lee-jae-myung]\nHop trail:\n  1. earned world women's curling championship titles 2024 guinness records country highlight nations -> Canada, Uijeongbu, South Korea, Thirteen, World Women’s Curling Championship\n  2. Canada Uijeongbu South Korea country -> South Korean, North Korea's North Hwanghae Province, North Korean, Chief State Councillor\n  3. Canada Uijeongbu South Korea prime minister -> Prime Minister Mark Carney, Prime Minister Carney, Canada Prime Minister, Canada Prime Minister Carney, Korea Lee Jae Myung\n  4. What is the annual salary in 2024 for the prime minister of the country that has earned the most World Women's Curling Championship titles, according to the 2024 Guinness World Records Canada Uijeongbu South Korea in the currency of the country, as integer -> -\n  4. annual salary 2024 Canada Uijeongbu -> -\nSources:\n[S1] Most World Curling Championship titles (female) | Guinness ... - https://www.guinnessworldrecords.com/world-records/64407-most-world-curling-championship-titles-women\n[S2] 2024 World Women's Curling Championship - Wikipedia - https://en.wikipedia.org/wiki/2024_World_Women%27s_Curling_Championship\n[S3] Prime Minister Carney meets with President of the Republic of ... - https://www.pm.gc.ca/en/news/readouts/2026/12/15/prime-minister-carney-meets-president-republic-korea-lee-jae-myung\n[S4] https://en.wikipedia.org/wiki/Gyeonggi_Province - https://en.wikipedia.org/wiki/Gyeonggi_Province\n[S5] https://en.wikipedia.org/wiki/Uijeongbu - https://en.wikipedia.org/wiki/Uijeongbu\n[S6] https://www.mapsofworld.com/where-is/uijongbu.html - https://www.mapsofworld.com/where-is/uijongbu.html\n[S7] https://www.pm.gc.ca/en/news/readouts/2025/10/30/prime-minister-carney-meets-president-republic-korea-lee-jae-myung - https://www.pm.gc.ca/en/news/readouts/2025/10/30/prime-minister-carney-meets-president-republic-korea-lee-jae-myung\n[S8] https://en.wikipedia.org/wiki/List_of_heads_of_state_and_government_salaries - https://en.wikipedia.org/wiki/List_of_heads_of_state_and_government_salaries",
+      "primary_answer": "2025",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Most World Curling Championship titles (female) | Guinness ...",
+          "url": "https://www.guinnessworldrecords.com/world-records/64407-most-world-curling-championship-titles-women"
+        },
+        {
+          "index": 2,
+          "title": "2024 World Women's Curling Championship - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_World_Women%27s_Curling_Championship"
+        },
+        {
+          "index": 3,
+          "title": "Prime Minister Carney meets with President of the Republic of ...",
+          "url": "https://www.pm.gc.ca/en/news/readouts/2026/12/15/prime-minister-carney-meets-president-republic-korea-lee-jae-myung"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Gyeonggi_Province",
+          "url": "https://en.wikipedia.org/wiki/Gyeonggi_Province"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Uijeongbu",
+          "url": "https://en.wikipedia.org/wiki/Uijeongbu"
+        },
+        {
+          "index": 6,
+          "title": "https://www.mapsofworld.com/where-is/uijongbu.html",
+          "url": "https://www.mapsofworld.com/where-is/uijongbu.html"
+        },
+        {
+          "index": 7,
+          "title": "https://www.pm.gc.ca/en/news/readouts/2025/10/30/prime-minister-carney-meets-president-republic-korea-lee-jae-myung",
+          "url": "https://www.pm.gc.ca/en/news/readouts/2025/10/30/prime-minister-carney-meets-president-republic-korea-lee-jae-myung"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/List_of_heads_of_state_and_government_salaries",
+          "url": "https://en.wikipedia.org/wiki/List_of_heads_of_state_and_government_salaries"
+        },
+        {
+          "index": 9,
+          "title": "https://politicalsalaries.com/leaders/",
+          "url": "https://politicalsalaries.com/leaders/"
+        },
+        {
+          "index": 10,
+          "title": "https://worldpopulationreview.com/country-rankings/highest-paid-government-leaders-in-the-world",
+          "url": "https://worldpopulationreview.com/country-rankings/highest-paid-government-leaders-in-the-world"
+        },
+        {
+          "index": 11,
+          "title": "https://www.visualcapitalist.com/top-10-highest-paid-world-leaders-in-2024/",
+          "url": "https://www.visualcapitalist.com/top-10-highest-paid-world-leaders-in-2024/"
+        },
+        {
+          "index": 12,
+          "title": "https://www.canada.ca/en/department-national-defence/services/benefits-military/pay-pension-benefits/pay/regular.html",
+          "url": "https://www.canada.ca/en/department-national-defence/services/benefits-military/pay-pension-benefits/pay/regular.html"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 30.54
+    },
+    {
+      "id": "web_search_57",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Animals often set fascinating world records, showcasing unique talents. What is the age (as of May 2024) in years of the cat that achieved the fastest 10 m on a skateboard, according to the 2024 Guinness World Records? Format your answer as x-y, where x is the number of years and y is the number of months.",
+      "answer": "",
+      "primary_answer": "",
+      "sources": [],
+      "search_backend": "local",
+      "reason": "no_passages",
+      "latency_s": 0.6
+    },
+    {
+      "id": "web_search_58",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Athletes' hometowns often play a role in shaping their careers and influence local politics. Who is the current spouse of the current mayor (as of April 2025) of the hometown of the player who achieved the most UFC title bout wins by November 2024?",
+      "answer": "Answer: Zuffa Boxing\nEvidence: \"Ahead of his main event in Las Vegas, Holloway recently became the latest UFC fighter to speak on fighter pay amid the creation of Zuffa Boxing, and it is not the Hawaiian’s first time expressing his thoughts publicly.\" [S1]\nOther candidates: Las Vegas [https://bloodyelbow.com/2026/03/04/max-holloway-sent-a-public-message-to-dana-white-after-beating-a-ufc-legend-pay-me/], Justin Gaethje [https://en.wikipedia.org/wiki/Max_Holloway]\nHop trail:\n  1. achieved ufc title bout wins november 2024 player athletes hometowns often play role shaping -> Max Holloway, UFC CEO Dana White, UFC Honors, BMF, Alex Pereira\n  2. Max Holloway UFC CEO Dana White UFC Honors player -> Dana White, Carlos Ulberg, Getty Images Have, Jeff Bottari, Jiri Prochazka\n  3. Max Holloway UFC CEO Dana White UFC Honors hometown -> CEO, Holloway, Anthony Pettis, Jorge Masvidal, Nate Diaz\n  4. Who is the current spouse of the current mayor of the hometown of the player who achieved the most UFC title bout wins by November 2024 Max Holloway UFC CEO Dana White UFC Honors as of April 2025 -> -\n  4. current spouse Max Holloway UFC CEO Dana White -> -\nSources:\n[S1] Max Holloway sent a public message to Dana White after ... - https://bloodyelbow.com/2026/03/04/max-holloway-sent-a-public-message-to-dana-white-after-beating-a-ufc-legend-pay-me/\n[S2] Max Holloway - Wikipedia - https://en.wikipedia.org/wiki/Max_Holloway\n[S3] https://en.wikipedia.org/wiki/2024_in_UFC - https://en.wikipedia.org/wiki/2024_in_UFC\n[S4] https://statleaders.ufc.com/ - https://statleaders.ufc.com/\n[S5] https://en.wikipedia.org/wiki/Dana_White - https://en.wikipedia.org/wiki/Dana_White\n[S6] https://www.espn.com/mma/story/_/id/48090414/the-untold-origin-story-bmf-title-told-man-created-it - https://www.espn.com/mma/story/_/id/48090414/the-untold-origin-story-bmf-title-told-man-created-it\n[S7] https://heavy.com/sports/ufc/max-holloway-wife-alessa-quizon/ - https://heavy.com/sports/ufc/max-holloway-wife-alessa-quizon/\n[S8] https://people.com/all-about-dana-white-wife-anne-white-11999123 - https://people.com/all-about-dana-white-wife-anne-white-11999123",
+      "primary_answer": "Zuffa Boxing",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Max Holloway sent a public message to Dana White after ...",
+          "url": "https://bloodyelbow.com/2026/03/04/max-holloway-sent-a-public-message-to-dana-white-after-beating-a-ufc-legend-pay-me/"
+        },
+        {
+          "index": 2,
+          "title": "Max Holloway - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Max_Holloway"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/2024_in_UFC",
+          "url": "https://en.wikipedia.org/wiki/2024_in_UFC"
+        },
+        {
+          "index": 4,
+          "title": "https://statleaders.ufc.com/",
+          "url": "https://statleaders.ufc.com/"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/Dana_White",
+          "url": "https://en.wikipedia.org/wiki/Dana_White"
+        },
+        {
+          "index": 6,
+          "title": "https://www.espn.com/mma/story/_/id/48090414/the-untold-origin-story-bmf-title-told-man-created-it",
+          "url": "https://www.espn.com/mma/story/_/id/48090414/the-untold-origin-story-bmf-title-told-man-created-it"
+        },
+        {
+          "index": 7,
+          "title": "https://heavy.com/sports/ufc/max-holloway-wife-alessa-quizon/",
+          "url": "https://heavy.com/sports/ufc/max-holloway-wife-alessa-quizon/"
+        },
+        {
+          "index": 8,
+          "title": "https://people.com/all-about-dana-white-wife-anne-white-11999123",
+          "url": "https://people.com/all-about-dana-white-wife-anne-white-11999123"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 13.69
+    },
+    {
+      "id": "web_search_59",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "City leadership can have a major impact on technological and engineering advancements. When is the birthday of the current mayor of the city where the largest robot championship recognized by the Guinness World Records in 2024 was held? Format your answer as YYYY/MM/DD",
+      "answer": "Answer: 2026\nEvidence: \"WhalesBot | ENJOY AI 2026 Global Final: A Celebration of Innovation, Creativity and Global Connection Creation Starts Here.. get started Buy SaaSful What is ENJOY AI?\" [S1]\nOther candidates: 20 [https://www.whalesbot.ai/blog/enjoy-ai-2026-global-final-a-celebration-of-innovation-creativity-and-global-connection], 22 [https://www.whalesbot.ai/blog/enjoy-ai-2026-global-final-a-celebration-of-innovation-creativity-and-global-connection]\nHop trail:\n  1. largest robot championship recognized guinness world records 2024 held city leadership major impact technological engineering -> WhalesBot, Global Final, Global Participation According, Largest Robot Championship Creation Starts Here, Guinness World Record\n  2. WhalesBot Global Final Global Participation According city -> Hallmark International School, Innovation, Shanghai, International Creative Challenge\n  3. WhalesBot Global Final Global Participation According current mayor -> Global Connection Creation Starts Here, WhalesBot AI, Launch Event, Creativity Has No Borders One\n  4. When is the birthday of the current mayor of the city where the largest robot championship recognized by the Guinness World Records in 2024 was held WhalesBot Global Final Global Participation According -> -\n  4. birthday WhalesBot Global Final -> -\nSources:\n[S1] WhalesBot | ENJOY AI 2026 Global Final: A Celebration of ... - https://www.whalesbot.ai/blog/enjoy-ai-2026-global-final-a-celebration-of-innovation-creativity-and-global-connection\n[S2] https://www.guinnessworldrecords.com/world-records/83849-largest-robot-competition - https://www.guinnessworldrecords.com/world-records/83849-largest-robot-competition\n[S3] https://www.whalesbot.ai/blog/enjoy-ai-sets-new-guinness-world-record-for-largest-robot-championship - https://www.whalesbot.ai/blog/enjoy-ai-sets-new-guinness-world-record-for-largest-robot-championship\n[S4] https://www.whalesbot.ai/blog/from-classroom-to-the-global-stage-the-enjoy-ai-journey - https://www.whalesbot.ai/blog/from-classroom-to-the-global-stage-the-enjoy-ai-journey\n[S5] https://www.whalesbot.ai/blog/whalesbot-global-highlights-november-2026 - https://www.whalesbot.ai/blog/whalesbot-global-highlights-november-2026\n[S6] https://www.linkedin.com/feed/update/urn:li:activity:7536045238449111040 - https://www.linkedin.com/feed/update/urn:li:activity:7536045238449111040\n[S7] https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani - https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani\n[S8] https://flowntro.com/news/whalesbot/whalesbot-shows-its-educational-humanoids-at-the-enjoy-ai-2026-global-final - https://flowntro.com/news/whalesbot/whalesbot-shows-its-educational-humanoids-at-the-enjoy-ai-2026-global-final",
+      "primary_answer": "2026",
+      "sources": [
+        {
+          "index": 1,
+          "title": "WhalesBot | ENJOY AI 2026 Global Final: A Celebration of ...",
+          "url": "https://www.whalesbot.ai/blog/enjoy-ai-2026-global-final-a-celebration-of-innovation-creativity-and-global-connection"
+        },
+        {
+          "index": 2,
+          "title": "https://www.guinnessworldrecords.com/world-records/83849-largest-robot-competition",
+          "url": "https://www.guinnessworldrecords.com/world-records/83849-largest-robot-competition"
+        },
+        {
+          "index": 3,
+          "title": "https://www.whalesbot.ai/blog/enjoy-ai-sets-new-guinness-world-record-for-largest-robot-championship",
+          "url": "https://www.whalesbot.ai/blog/enjoy-ai-sets-new-guinness-world-record-for-largest-robot-championship"
+        },
+        {
+          "index": 4,
+          "title": "https://www.whalesbot.ai/blog/from-classroom-to-the-global-stage-the-enjoy-ai-journey",
+          "url": "https://www.whalesbot.ai/blog/from-classroom-to-the-global-stage-the-enjoy-ai-journey"
+        },
+        {
+          "index": 5,
+          "title": "https://www.whalesbot.ai/blog/whalesbot-global-highlights-november-2026",
+          "url": "https://www.whalesbot.ai/blog/whalesbot-global-highlights-november-2026"
+        },
+        {
+          "index": 6,
+          "title": "https://www.linkedin.com/feed/update/urn:li:activity:7536045238449111040",
+          "url": "https://www.linkedin.com/feed/update/urn:li:activity:7536045238449111040"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani",
+          "url": "https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani"
+        },
+        {
+          "index": 8,
+          "title": "https://flowntro.com/news/whalesbot/whalesbot-shows-its-educational-humanoids-at-the-enjoy-ai-2026-global-final",
+          "url": "https://flowntro.com/news/whalesbot/whalesbot-shows-its-educational-humanoids-at-the-enjoy-ai-2026-global-final"
+        },
+        {
+          "index": 9,
+          "title": "https://www.prnewswire.com/news-releases/enjoy-ai-2026-global-final-unites-young-innovators-from-81-countries-and-regions-to-advance-stem--ai-education-302966532.html",
+          "url": "https://www.prnewswire.com/news-releases/enjoy-ai-2026-global-final-unites-young-innovators-from-81-countries-and-regions-to-advance-stem--ai-education-302966532.html"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 21.88
+    }
+  ]
+}

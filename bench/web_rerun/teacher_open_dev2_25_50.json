@@ -1,0 +1,373 @@
+[
+  {
+    "index": 25,
+    "id": "5a80b3a9554299485f5986cc",
+    "question": "Tysons Galleria is located in what county?",
+    "final_answer": "Fairfax County",
+    "final_question": "In what county is McLean, Virginia, the community in which Tysons Galleria is located?",
+    "intermediate": [
+      "McLean, Virginia (the community in which Tysons Galleria is located)"
+    ],
+    "subquestions": [
+      "In which Virginia community is Tysons Galleria located?",
+      "In what county is McLean, Virginia, the community in which Tysons Galleria is located?"
+    ]
+  },
+  {
+    "index": 26,
+    "id": "5a8e0a005542995085b373a1",
+    "question": "Bordan Tkachuk was the CEO of a company that provides what sort of products?",
+    "final_answer": "IT products and services",
+    "final_question": "What sort of products does Viglen, the company of which Bordan Tkachuk was CEO, provide?",
+    "intermediate": [
+      "Viglen (the company of which Bordan Tkachuk was CEO)"
+    ],
+    "subquestions": [
+      "Bordan Tkachuk was the CEO of which company?",
+      "What sort of products does Viglen, the company of which Bordan Tkachuk was CEO, provide?"
+    ]
+  },
+  {
+    "index": 27,
+    "id": "5ac1b8ee5542994d76dccedc",
+    "question": "Which filmmaker was known for animation, Lev Yilmaz or Pamela B. Green?",
+    "final_answer": "Levni Yilmaz",
+    "final_question": "Which filmmaker was known for animation, Levni Yilmaz or Pamela B. Green?",
+    "intermediate": [
+      "Levni Yilmaz (filmmaker best known for his animated Tales of Mere Existence comic series)",
+      "Pamela B. Green (filmmaker known for directing the documentary Be Natural: The Untold Story of Alice Guy-Blaché)"
+    ],
+    "subquestions": [
+      "What is filmmaker Levni Yilmaz best known for?",
+      "What is filmmaker Pamela B. Green best known for?",
+      "Which filmmaker was known for animation, Levni Yilmaz or Pamela B. Green?"
+    ]
+  },
+  {
+    "index": 28,
+    "id": "5adccd795542990d50227d2c",
+    "question": "In which city is the ambassador of the Rabat-Salé-Kénitra administrative region to China based?",
+    "final_answer": "Beijing",
+    "final_question": "In which city is the Moroccan Ambassador to China based?",
+    "intermediate": [
+      "Rabat (the capital of the Rabat-Salé-Kénitra administrative region)",
+      "Morocco (the country whose capital is Rabat)"
+    ],
+    "subquestions": [
+      "The Rabat-Salé-Kénitra administrative region has which capital city?",
+      "Rabat, the capital of the Rabat-Salé-Kénitra region, is the capital of which country?",
+      "In which city is the Moroccan Ambassador to China based?"
+    ]
+  },
+  {
+    "index": 29,
+    "id": "5a84c4135542994c784dda31",
+    "question": "Are Yingkou and Fuding the same level of city?",
+    "final_answer": "no",
+    "final_question": "Are Yingkou and Fuding the same level of city?",
+    "intermediate": [
+      "Yingkou (a prefecture-level city in Liaoning province)",
+      "Fuding (a county-level city in northeastern Ningde, Fujian province)"
+    ],
+    "subquestions": [
+      "What level of city is Yingkou?",
+      "What level of city is Fuding?",
+      "Are Yingkou and Fuding the same level of city?"
+    ]
+  },
+  {
+    "index": 30,
+    "id": "5a85eed75542996432c5713b",
+    "question": "Where did the descendants of the group of black Indians associated with the Seminole people settle?",
+    "final_answer": "Coahuila, Mexico",
+    "final_question": "Where did the Mascogos, the descendants of the Black Seminoles, settle?",
+    "intermediate": [
+      "Black Seminoles (the group of black Indians associated with the Seminole people)",
+      "Mascogos (the descendants of the Black Seminoles who settled in Mexico)"
+    ],
+    "subquestions": [
+      "What is the name of the group of black Indians associated with the Seminole people?",
+      "What name do the descendants of the Black Seminoles in Mexico go by?",
+      "Where did the Mascogos, the descendants of the Black Seminoles, settle?"
+    ]
+  },
+  {
+    "index": 31,
+    "id": "5a774e9c55429972597f14f3",
+    "question": "David Huntsinger has worked with this gospel singer born in the month of July?",
+    "final_answer": "Larnelle Harris",
+    "final_question": "Which gospel singer born in the month of July has David Huntsinger worked with?",
+    "intermediate": [
+      "Larnelle Harris (American gospel singer born July 11, 1947)"
+    ],
+    "subquestions": [
+      "Which gospel singer has the pianist and arranger David Huntsinger worked with?",
+      "When was gospel singer Larnelle Harris born?",
+      "Which gospel singer born in the month of July has David Huntsinger worked with?"
+    ]
+  },
+  {
+    "index": 32,
+    "id": "5ae738f75542991bbc9761c4",
+    "question": "What year was the brother of this first round draft pick by the Washington Redskins drafted?",
+    "final_answer": "2003",
+    "final_question": "What year was Champ Bailey's brother, Boss Bailey, drafted?",
+    "intermediate": [
+      "Champ Bailey (the Washington Redskins' first-round draft pick in the 1999 NFL draft)",
+      "Boss Bailey (Champ Bailey's brother, drafted by the Detroit Lions)"
+    ],
+    "subquestions": [
+      "Who was drafted by the Washington Redskins in the first round of the 1999 NFL draft?",
+      "Who is Champ Bailey's brother?",
+      "What year was Champ Bailey's brother, Boss Bailey, drafted?"
+    ]
+  },
+  {
+    "index": 33,
+    "id": "5ac32b565542995ef918c154",
+    "question": "Where is the stadium at which 1964 Georgia Tech Yellow Jackets football team played their home game located? ",
+    "final_answer": "North Avenue at Techwood Drive",
+    "final_question": "Where is Bobby Dodd Stadium, home of the 1964 Georgia Tech Yellow Jackets football team, located?",
+    "intermediate": [
+      "Bobby Dodd Stadium (the stadium where the 1964 Georgia Tech Yellow Jackets football team played their home games)"
+    ],
+    "subquestions": [
+      "At which stadium did the 1964 Georgia Tech Yellow Jackets football team play their home games?",
+      "Where is Bobby Dodd Stadium, home of the 1964 Georgia Tech Yellow Jackets football team, located?"
+    ]
+  },
+  {
+    "index": 34,
+    "id": "5abc8d75554299700f9d7900",
+    "question": "Since 2 June 2017, The Leader of Fine Gael had been held by which Irish Fine Gael politician who has served as Taoiseach and Minister for Defence?",
+    "final_answer": "Leo Varadkar",
+    "final_question": "Since 2 June 2017, the Leader of Fine Gael has been held by which Irish Fine Gael politician who has served as Taoiseach and Minister for Defence?",
+    "intermediate": [
+      "Leo Varadkar (the Fine Gael politician who became Leader of Fine Gael on 2 June 2017)"
+    ],
+    "subquestions": [
+      "Who became the Leader of Fine Gael on 2 June 2017?",
+      "Since 2 June 2017, the Leader of Fine Gael has been held by which Irish Fine Gael politician who has served as Taoiseach and Minister for Defence?"
+    ]
+  },
+  {
+    "index": 35,
+    "id": "5a8bb29b554299240d9c2089",
+    "question": "Which American film actor and dancer starred in the 1945 film Johnny Angel?",
+    "final_answer": "George Raft",
+    "final_question": "Which American film actor and dancer starred in the 1945 film Johnny Angel?",
+    "intermediate": [
+      "George Raft (the American film actor and dancer who starred in the 1945 film Johnny Angel)"
+    ],
+    "subquestions": [
+      "Who starred in the 1945 film Johnny Angel?",
+      "Which American film actor and dancer starred in the 1945 film Johnny Angel?"
+    ]
+  },
+  {
+    "index": 36,
+    "id": "5ab659e355429954757d324e",
+    "question": "hree Men on a Horse is a play by a playwright born in which year ?",
+    "final_answer": "1887",
+    "final_question": "In which year was George Abbott, the playwright of Three Men on a Horse, born?",
+    "intermediate": [
+      "George Abbott (the playwright of Three Men on a Horse, born June 25, 1887)"
+    ],
+    "subquestions": [
+      "Who wrote the play Three Men on a Horse?",
+      "In which year was George Abbott, the playwright of Three Men on a Horse, born?"
+    ]
+  },
+  {
+    "index": 37,
+    "id": "5a8b8b3155429949d91db5d7",
+    "question": "What type of activity does Owner earnings and Warren Buffett have in common?",
+    "final_answer": "business",
+    "final_question": "What type of activity do owner earnings and Warren Buffett have in common?",
+    "intermediate": [
+      "Owner earnings (a business valuation concept detailed by Warren Buffett)",
+      "Warren Buffett (an American businessman and investor)"
+    ],
+    "subquestions": [
+      "With what type of activity is the owner earnings valuation concept associated?",
+      "With what type of activity is Warren Buffett associated?",
+      "What type of activity do owner earnings and Warren Buffett have in common?"
+    ]
+  },
+  {
+    "index": 38,
+    "id": "5ae7eaf65542994a481bbe1d",
+    "question": "When was the  former Indian cricketer who made his ODI debuts during the 2000 ICC KnockOut Trophy born? ",
+    "final_answer": "7 October 1978",
+    "final_question": "When was Zaheer Khan, the former Indian cricketer who made his ODI debut during the 2000 ICC KnockOut Trophy, born?",
+    "intermediate": [
+      "Zaheer Khan (the former Indian cricketer who made his ODI debut during the 2000 ICC KnockOut Trophy)"
+    ],
+    "subquestions": [
+      "Which former Indian pace bowler made his ODI debut during the 2000 ICC KnockOut Trophy?",
+      "When was Zaheer Khan, the former Indian cricketer who made his ODI debut during the 2000 ICC KnockOut Trophy, born?"
+    ]
+  },
+  {
+    "index": 39,
+    "id": "5a8c4c625542995e66a475a1",
+    "question": "Which airplane was this Major test-flying after whom the base, that 514th Flight Test Squadron is stated at, is named?",
+    "final_answer": "B-17 Flying Fortress bomber",
+    "final_question": "Which airplane was Major Ployer Peter Hill, the namesake of Hill Air Force Base, test-flying when he died in 1935?",
+    "intermediate": [
+      "Hill Air Force Base (the base where the 514th Flight Test Squadron is stationed)",
+      "Major Ployer Peter Hill (the U.S. Army Air Corps major after whom Hill Air Force Base is named)"
+    ],
+    "subquestions": [
+      "At which air force base is the 514th Flight Test Squadron stationed?",
+      "After whom is Hill Air Force Base named?",
+      "Which airplane was Major Ployer Peter Hill, the namesake of Hill Air Force Base, test-flying when he died in 1935?"
+    ]
+  },
+  {
+    "index": 40,
+    "id": "5a818387554299260e20a291",
+    "question": "Based on a True Story... is an album by which country music star, with the single My Eyes?",
+    "final_answer": "Blake Shelton",
+    "final_question": "Which country music star released the album Based on a True Story..., which includes the single My Eyes?",
+    "intermediate": [
+      "Blake Shelton (the country music star who released the single My Eyes)"
+    ],
+    "subquestions": [
+      "Which country music star released the single My Eyes?",
+      "Which country music star released the album Based on a True Story..., which includes the single My Eyes?"
+    ]
+  },
+  {
+    "index": 41,
+    "id": "5ab978855542996be2020512",
+    "question": "Over how many centuries were the \"dwelling place of the dead\" built?",
+    "final_answer": "three centuries",
+    "final_question": "Over how many centuries was Montezuma Castle National Monument built?",
+    "intermediate": [
+      "Montezuma Castle National Monument (the cliff dwellings that the 1952 film Flaming Feather used to represent the dwelling place of the dead)"
+    ],
+    "subquestions": [
+      "Which national monument's cliff dwellings represented the dwelling place of the dead in the 1952 film Flaming Feather?",
+      "Over how many centuries was Montezuma Castle National Monument built?"
+    ]
+  },
+  {
+    "index": 42,
+    "id": "5ae63dad55429929b0807afe",
+    "question": "When was the British author who wrote the novel on which \"Here We Go Round the Mulberry Bush\" was based born? ",
+    "final_answer": "7 January 1936",
+    "final_question": "When was Hunter Davies, the British author of the novel on which Here We Go Round the Mulberry Bush was based, born?",
+    "intermediate": [
+      "Hunter Davies (the British author of the novel on which the film Here We Go Round the Mulberry Bush was based)"
+    ],
+    "subquestions": [
+      "Who wrote the novel on which the film Here We Go Round the Mulberry Bush was based?",
+      "When was Hunter Davies, the British author of the novel on which Here We Go Round the Mulberry Bush was based, born?"
+    ]
+  },
+  {
+    "index": 43,
+    "id": "5a7a455c5542994f819ef1a7",
+    "question": "Who died first, George Archainbaud or Ralph Murphy?",
+    "final_answer": "George Archainbaud",
+    "final_question": "Who died first, George Archainbaud or Ralph Murphy?",
+    "intermediate": [
+      "George Archainbaud (died February 20, 1959)",
+      "Ralph Murphy (died 1967)"
+    ],
+    "subquestions": [
+      "When did George Archainbaud die?",
+      "When did Ralph Murphy die?",
+      "Who died first, George Archainbaud or Ralph Murphy?"
+    ]
+  },
+  {
+    "index": 44,
+    "id": "5a7dcc775542990b8f503ab5",
+    "question": "Which component of shellite has the formula (ON)CHOH?",
+    "final_answer": "picric acid",
+    "final_question": "Which component of shellite has the formula (ON)CHOH?",
+    "intermediate": [
+      "Shellite (explosive) (a British explosive mixture of picric acid and dinitrophenol or hexanitrodiphenylamine in a 70/30 ratio)"
+    ],
+    "subquestions": [
+      "What components make up the explosive shellite?",
+      "Which component of shellite has the formula (ON)CHOH?"
+    ]
+  },
+  {
+    "index": 45,
+    "id": "5a887bc0554299206df2b2b6",
+    "question": "The Argentine PGA Championship record holder has won how many tournaments worldwide?",
+    "final_answer": "230",
+    "final_question": "How many tournaments has Roberto De Vicenzo, the Argentine PGA Championship record holder, won worldwide?",
+    "intermediate": [
+      "Roberto De Vicenzo (the record holder of the Argentine PGA Championship with 16 victories)"
+    ],
+    "subquestions": [
+      "Who holds the record for the most victories in the Argentine PGA Championship?",
+      "How many tournaments has Roberto De Vicenzo, the Argentine PGA Championship record holder, won worldwide?"
+    ]
+  },
+  {
+    "index": 46,
+    "id": "5a83880e554299123d8c214e",
+    "question": "Suicide's 1977 released album features a song based on what brand's comic character?",
+    "final_answer": "Marvel",
+    "final_question": "The song Ghost Rider on Suicide's 1977 debut album is based on a comic character from what brand?",
+    "intermediate": [
+      "Ghost Rider (the song on Suicide's 1977 debut album)"
+    ],
+    "subquestions": [
+      "Which song on Suicide's 1977 debut album is based on a comic book character?",
+      "The song Ghost Rider on Suicide's 1977 debut album is based on a comic character from what brand?"
+    ]
+  },
+  {
+    "index": 47,
+    "id": "5a879adb5542996e4f30887f",
+    "question": "What other political position did the person who introduced the DISCLOSE Act hold?",
+    "final_answer": "United States Senator",
+    "final_question": "What other political position does Chris Van Hollen, who introduced the DISCLOSE Act, hold?",
+    "intermediate": [
+      "Chris Van Hollen (the U.S. representative who introduced the DISCLOSE Act)"
+    ],
+    "subquestions": [
+      "Who introduced the DISCLOSE Act in Congress?",
+      "What other political position does Chris Van Hollen, who introduced the DISCLOSE Act, hold?"
+    ]
+  },
+  {
+    "index": 48,
+    "id": "5add11935542994734353827",
+    "question": "Were the bands Skin Yard and Ostava from the U.S.?",
+    "final_answer": "no",
+    "final_question": "Were the bands Skin Yard and Ostava from the U.S.?",
+    "intermediate": [
+      "Skin Yard (an American grunge band from Seattle, Washington)",
+      "Ostava (an alternative rock band from Bulgaria)"
+    ],
+    "subquestions": [
+      "From which country was the band Skin Yard?",
+      "From which country was the band Ostava?",
+      "Were the bands Skin Yard and Ostava from the U.S.?"
+    ]
+  },
+  {
+    "index": 49,
+    "id": "5a8c5569554299240d9c2126",
+    "question": "Are Daryl Hall and Gerry Marsden both musicians?",
+    "final_answer": "yes",
+    "final_question": "Are Daryl Hall and Gerry Marsden both musicians?",
+    "intermediate": [
+      "Daryl Hall (American rock and soul singer-songwriter, co-founder of Hall & Oates)",
+      "Gerry Marsden (English singer-songwriter and musician, leader of Gerry and the Pacemakers)"
+    ],
+    "subquestions": [
+      "Is Daryl Hall a musician?",
+      "Is Gerry Marsden a musician?",
+      "Are Daryl Hall and Gerry Marsden both musicians?"
+    ]
+  }
+]

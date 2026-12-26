@@ -1,0 +1,2692 @@
+{
+  "env": {
+    "REBAR_WEB_ANSWER_GENERATOR": "1",
+    "REBAR_WEB_ANSWER_GENERATOR_CKPT": "models/web_answer_generator/t5_small_generator_rl.pt",
+    "REBAR_WEB_QA_MODEL": null,
+    "REBAR_WEB_ROI": "0",
+    "REBAR_WEB_BHC_TEXT": "0",
+    "REBAR_WEB_CACHE_DIR": "bench/web_cache_norm_full",
+    "nli_model": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
+    "nli_threshold": 0.5
+  },
+  "summary": {
+    "guard": {
+      "n": 20,
+      "citation_rate": 100.0,
+      "cited_evidence_found_rate": 100.0,
+      "quote_verbatim_rate": 75.0,
+      "quote_grounded_row_rate": 60.0,
+      "nli_entailment": 0.7301793896748374,
+      "unsupported_claim_rate": 20.833333333333336,
+      "unsupported_row_rate": 25.0,
+      "n_claims": 26,
+      "grounding_word_overlap": 82.61952863346221,
+      "mean_words": 32.8,
+      "latency_ms_mean": 5043.396784830838,
+      "latency_ms_p50": 2013.3752373512834,
+      "latency_ms_p95": 24934.24708209932,
+      "gen_ms_mean": 810.7516698539257,
+      "abstain_rate": 0.0,
+      "fallback_rate": 0.0,
+      "empty_value_rate": 0.0,
+      "nli_threshold": 0.5
+    },
+    "dev": {
+      "n": 20,
+      "citation_rate": 100.0,
+      "cited_evidence_found_rate": 100.0,
+      "quote_verbatim_rate": 87.5,
+      "quote_grounded_row_rate": 70.0,
+      "nli_entailment": 0.8321810153623422,
+      "unsupported_claim_rate": 7.5,
+      "unsupported_row_rate": 15.0,
+      "n_claims": 29,
+      "grounding_word_overlap": 82.06380727057136,
+      "mean_words": 31.8,
+      "latency_ms_mean": 3037.331294862088,
+      "latency_ms_p50": 1612.0873880572617,
+      "latency_ms_p95": 25465.483929030597,
+      "gen_ms_mean": 633.7683186633512,
+      "abstain_rate": 0.0,
+      "fallback_rate": 0.0,
+      "empty_value_rate": 0.0,
+      "nli_threshold": 0.5
+    },
+    "all": {
+      "n": 40,
+      "citation_rate": 100.0,
+      "cited_evidence_found_rate": 100.0,
+      "quote_verbatim_rate": 81.25,
+      "quote_grounded_row_rate": 65.0,
+      "nli_entailment": 0.7811802025185898,
+      "unsupported_claim_rate": 14.166666666666666,
+      "unsupported_row_rate": 20.0,
+      "n_claims": 55,
+      "grounding_word_overlap": 82.34166795201678,
+      "mean_words": 32.3,
+      "latency_ms_mean": 4040.364039846463,
+      "latency_ms_p50": 1680.921827442944,
+      "latency_ms_p95": 24934.24708209932,
+      "gen_ms_mean": 722.2599942586385,
+      "abstain_rate": 0.0,
+      "fallback_rate": 0.0,
+      "empty_value_rate": 0.0,
+      "nli_threshold": 0.5
+    }
+  },
+  "rows": [
+    {
+      "id": "0",
+      "slice": "guard",
+      "question": "Some countries are known for producing luxury goods, including the world's most expensive tea. In April 2025, who is the richest billionaire (according to Forbes) from the country that produces the most expensive tea?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "Zhang Yiming",
+      "value": "Zhang Yiming [S3]. The source confirms this: \"Zug Yiming, Bernard Arnault, Elon Musk (ILLUSTRATION BY NEIL JAMIESON FOR FORBES; VCG/GETTY IMAGES, STEPHANE CARDINALE/GETTY IMAGES, AXELLE/BAUER-GRIFFIN/GETTY IMAGES) Billionaires are plentiful \u2014but they aren\u2019t everywhere\" [S3].\n\nSources:\n- [S3] The richest billionaire in each country 2025 - forbes.com.au \u2014 https://www.forbes.com.au/news/billionaires/the-richest-billionaire-in-each-country-2025/\n- [S1] The drink that costs more than gold - BBC \u2014 https://www.bbc.com/travel/article/20160425-the-pot-of-tea-that-costs-10000\n- [S2] Most Expensive Tea in the World | Misty Mountain Guide \u2014 https://www.mistymountain.in/blogs/guides/most-expensive-tea-in-the-world\n- [S4] 2025 Forbes Chinese mainland Rich List_Baiduwiki \u2014 https://baike.baidu.com/en/item/2025%20Forbes%20Chinese%20mainland%20Rich%20List/945063\n- [S5] Forbes World\u2019s Billionaires List 2025: The Top 200 \u2014 https://www.forbes.com.au/news/billionaires/forbes-worlds-billionaires-list-2025-the-top-200/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Zhang Yiming [S3]. The source confirms this: \"Zug Yiming, Bernard Arnault, Elon Musk (ILLUSTRATION BY NEIL JAMIESON FOR FORBES; VCG/GETTY IMAGES, STEPHANE CARDINALE/GETTY IMAGES, AXELLE/BAUER-GRIFFIN/GETTY IMAGES) Billionaires are plentiful \u2014but they aren\u2019t everywhere\" [S3].",
+      "evidence": [
+        {
+          "text": "Zhang Yiming, Bernard Arnault, Elon Musk (ILLUSTRATION BY NEIL JAMIESON FOR FORBES; VCG/GETTY IMAGES, STEPHANE CARDINALE/GETTY IMAGES, AXELLE/BAUER-GRIFFIN/GETTY IMAGES) Billionaires are plentiful \u2014but they aren\u2019t everywhere.",
+          "citation": 3,
+          "url": "https://www.forbes.com.au/news/billionaires/the-richest-billionaire-in-each-country-2025/",
+          "title": "The richest billionaire in each country 2025 - forbes.com.au"
+        },
+        {
+          "text": "Forbes China's 100 Richest 2025 includes the top 100 wealthiest people in Chinese mainland by net worth as calculated according to the selection criteria.",
+          "citation": 4,
+          "url": "https://baike.baidu.com/en/item/2025%20Forbes%20Chinese%20mainland%20Rich%20List/945063",
+          "title": "2025 Forbes Chinese mainland Rich List_Baiduwiki"
+        },
+        {
+          "text": "Here are the 206 richest people in the world on the 2025 Forbes list, including an eight-way tie at No.",
+          "citation": 5,
+          "url": "https://www.forbes.com.au/news/billionaires/forbes-worlds-billionaires-list-2025-the-top-200/",
+          "title": "Forbes World\u2019s Billionaires List 2025: The Top 200"
+        },
+        {
+          "text": "Zhong Shanshan | Net worth: $ 57.7 Billion | Age: 70 | Country/Territory: China | Industry: Food & Beverage Zhong Shanshan is the founder and chairman of Nongfu Spring, a bottled water company that listed its shares in Hong Kong in 2020.",
+          "citation": 5,
+          "url": "https://www.forbes.com.au/news/billionaires/forbes-worlds-billionaires-list-2025-the-top-200/",
+          "title": "Forbes World\u2019s Billionaires List 2025: The Top 200"
+        }
+      ],
+      "prose_claims": [
+        "\"Zug Yiming, Bernard Arnault, Elon Musk (ILLUSTRATION BY NEIL JAMIESON FOR FORBES; VCG/GETTY IMAGES, STEPHANE CARDINALE/GETTY IMAGES, AXELLE/BAUER-GRIFFIN/GETTY IMAGES) Billionaires are plentiful \u2014but they aren\u2019t everywhere\" ."
+      ],
+      "quotes": [
+        "Zug Yiming, Bernard Arnault, Elon Musk (ILLUSTRATION BY NEIL JAMIESON FOR FORBES; VCG/GETTY IMAGES, STEPHANE CARDINALE/GETTY IMAGES, AXELLE/BAUER-GRIFFIN/GETTY IMAGES) Billionaires are plentiful \u2014but they aren\u2019t everywhere"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 34,
+      "grounding": 0.8888888888888888,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 8250.81955594942,
+      "gen_ms": 3553.2328570261598,
+      "nli_scores": [
+        0.8780853152275085
+      ],
+      "nli_mean": 0.8780853152275085,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "1",
+      "slice": "guard",
+      "question": "The Super Bowl halftime show is one of the most anticipated performances each year, often featuring globally renowned artists. In 2024, how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win? Format your answer as a number.",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "10",
+      "value": "10 [S4]. The source confirms this: \"Hearing at 30 to 40 percent power in 10 to 15 second bursts\" [S4].\n\nSources:\n- [S4] How to Reheat Custard Silky Smooth: Tips & Techniques \u2014 https://lifeandwork.blog/reheat-custard/\n- [S1] Super Bowl LVIII halftime show - Wikipedia \u2014 https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show\n- [S2] Where did Usher grow up and live? \u2014 Lived Here \u2014 https://www.livedhere.world/people/usher\n- [S3] Usher (musician) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Usher_(musician)\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "10 [S4]. The source confirms this: \"Hearing at 30 to 40 percent power in 10 to 15 second bursts\" [S4].",
+      "evidence": [
+        {
+          "text": "Heat at 30 to 40 percent power in 10 to 15 second bursts.",
+          "citation": 4,
+          "url": "https://lifeandwork.blog/reheat-custard/",
+          "title": "How to Reheat Custard Silky Smooth: Tips & Techniques"
+        },
+        {
+          "text": "Storage and safety for leftover custard \u2013 Chill fast: Spread in a shallow container and refrigerate within 2 hours of cooking. \u2013 Keep covered: Press plastic wrap on the surface to prevent a skin and off flavors. \u2013 Shelf life: Up to 3 days for dairy-and-egg custards.",
+          "citation": 4,
+          "url": "https://lifeandwork.blog/reheat-custard/",
+          "title": "How to Reheat Custard Silky Smooth: Tips & Techniques"
+        },
+        {
+          "text": "Stir before each pour. \u2013 If you need pourable consistency from a thick custard, loosen with 1 tablespoon warm milk per half cup until it coats a spoon lightly. \u2013 For pairing with fruit tarts or cakes, serve at 120 to 130\u00b0F or 49 to 54\u00b0C so flavors bloom without thinning too much.",
+          "citation": 4,
+          "url": "https://lifeandwork.blog/reheat-custard/",
+          "title": "How to Reheat Custard Silky Smooth: Tips & Techniques"
+        }
+      ],
+      "prose_claims": [
+        "\"Hearing at 30 to 40 percent power in 10 to 15 second bursts\" ."
+      ],
+      "quotes": [
+        "Hearing at 30 to 40 percent power in 10 to 15 second bursts"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        4
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 20,
+      "grounding": 0.5555555555555556,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1757.1325728204101,
+      "gen_ms": 419.947155052796,
+      "nli_scores": [
+        0.007437911815941334
+      ],
+      "nli_mean": 0.007437911815941334,
+      "unsupported_claim_share": 1.0,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "2",
+      "slice": "guard",
+      "question": "Many Nobel laureates have attended prestigious universities that shaped their literary careers. As of April 2025, who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "yoon dong-seop",
+      "value": "yoon dong-seop [S3]. The source confirms this: \"Yoon Dong-seop, President of Yonsei University, is being interviewed by Asia Economy at the Yonsei University Main Building in Sinchon, Seoul\" [S3].\n\nSources:\n- [S3] Yonsei University President Yoon Dong-seop: \"Quantum Science ... \u2014 https://www.asiae.co.kr/en/article/2025041108512410393\n- [S1] 2024 Nobel Prize in Literature - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Nobel_Prize_in_Literature\n- [S2] Han Kang - Wikipedia \u2014 https://en.wikipedia.org/wiki/Han_Kang\n- [S4] Yonsei University - Wikipedia \u2014 https://en.wikipedia.org/wiki/Yonsei_University\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "yoon dong-seop [S3]. The source confirms this: \"Yoon Dong-seop, President of Yonsei University, is being interviewed by Asia Economy at the Yonsei University Main Building in Sinchon, Seoul\" [S3].",
+      "evidence": [
+        {
+          "text": "Yoon Dong-seop, President of Yonsei University, is being interviewed by Asia Economy at the Yonsei University Main Building in Sinchon, Seoul.",
+          "citation": 3,
+          "url": "https://www.asiae.co.kr/en/article/2025041108512410393",
+          "title": "Yonsei University President Yoon Dong-seop: \"Quantum Science ..."
+        },
+        {
+          "text": "The institution in its current university form was established in January 1957 through the union of Yonhi College ( \uc5f0\ud76c\uc804\ubb38\ud559\uad50 ; \u5ef6\u79a7\u5c08\u9580\u5b78\u6821 ) and Severance. As a tribute, the name \"Yonsei\" was derived from the first syllables of the names of its two parent institutions, \"Yon; \uc5f0 ; \u5ef6 \" from Yonhi College and \"Sei; \uc138 ; \u4e16 \" from Severance Union Medical College.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Yonsei_University",
+          "title": "Yonsei University - Wikipedia"
+        },
+        {
+          "text": "Sometimes, it is even called a \"friend of reform.\" Yoon Dong-seop (63), President of Yonsei University, is a surgeon who skillfully wields that scalpel.",
+          "citation": 3,
+          "url": "https://www.asiae.co.kr/en/article/2025041108512410393",
+          "title": "Yonsei University President Yoon Dong-seop: \"Quantum Science ..."
+        },
+        {
+          "text": "Accordingly, the medical school was renamed as Severance Union Medical College in 1913. The rest of Yonsei University traces its origins to Chosun Christian College, which was founded on March 5, 1915, by an American Protestant missionary, Horace Grant Underwood sent by the church.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Yonsei_University",
+          "title": "Yonsei University - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "Yoon dong-seop .",
+        "\"Yoon Dong-seop, President of Yonsei University, is being interviewed by Asia Economy at the Yonsei University Main Building in Sinchon, Seoul\" ."
+      ],
+      "quotes": [
+        "Yoon Dong-seop, President of Yonsei University, is being interviewed by Asia Economy at the Yonsei University Main Building in Sinchon, Seoul"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 29,
+      "grounding": 0.875,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1398.2775809708983,
+      "gen_ms": 770.4333800356835,
+      "nli_scores": [
+        0.9690006971359253,
+        0.9529578685760498
+      ],
+      "nli_mean": 0.9609792828559875,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "3",
+      "slice": "guard",
+      "question": "Film directors often hone their craft at renowned fine arts institutions, which play a significant role in shaping cinematic excellence. In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "1871",
+      "value": "1871 [S3]. The source confirms this: \"This is also an opportunity to include the public and the whole arts sector, as well as students past, present and future, in the next chapter of Slade\u2019s story.\u2019 Slade School of Fine Art at UCL was founded in 1871, following a bequest to the university from the lawyer and collector Felix Slade\" [S3].\n\nSources:\n- [S3] Slade School of Fine Art celebrates 150th anniversary - UCL \u2014 https://www.ucl.ac.uk/news/2021/sep/slade-school-fine-art-celebrates-150th-anniversary\n- [S5] History \u2022 Slade School of Fine Art - UCL \u2014 https://www.ucl.ac.uk/slade/about/history\n- [S1] Oscar Winners 2024: The Complete List - Rotten Tomatoes \u2014 https://editorial.rottentomatoes.com/article/oscar-winners-2024-the-complete-list/\n- [S2] Christopher Nolan - Wikipedia \u2014 https://en.wikipedia.org/wiki/Christopher_Nolan\n- [S4] Slade School of Fine Art - Wikipedia \u2014 https://en.wikipedia.org/wiki/Slade_School_of_Fine_Art\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "1871 [S3]. The source confirms this: \"This is also an opportunity to include the public and the whole arts sector, as well as students past, present and future, in the next chapter of Slade\u2019s story.\u2019 Slade School of Fine Art at UCL was founded in 1871, following a bequest to the university from the lawyer and collector Felix Slade\" [S3].",
+      "evidence": [
+        {
+          "text": "This is also an opportunity to include the public and the whole arts sector, as well as students past, present and future, in the next chapter of Slade\u2019s story.\u2019 Slade School of Fine Art at UCL was founded in 1871, following a bequest to the university from the lawyer and collector Felix Slade.",
+          "citation": 3,
+          "url": "https://www.ucl.ac.uk/news/2021/sep/slade-school-fine-art-celebrates-150th-anniversary",
+          "title": "Slade School of Fine Art celebrates 150th anniversary - UCL"
+        },
+        {
+          "text": "Edward Allington was Professor of Fine Art and Head of Graduate Sculpture until his death in 2017. Two of its most important periods were immediately before, and immediately after, the turn of the twentieth century, described by Henry Tonks as its two 'crises of brilliance'.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Slade_School_of_Fine_Art",
+          "title": "Slade School of Fine Art - Wikipedia"
+        },
+        {
+          "text": "The Slade's foundation in 1871 was the result of a bequest from Felix Slade who envisaged a school where fine art would be studied within a liberal arts university.",
+          "citation": 5,
+          "url": "https://www.ucl.ac.uk/slade/about/history",
+          "title": "History \u2022 Slade School of Fine Art - UCL"
+        }
+      ],
+      "prose_claims": [
+        "\"This is also an opportunity to include the public and the whole arts sector, as well as students past, present and future, in the next chapter of Slade\u2019s story.\u2019 Slade School of Fine Art at UCL was founded in 1871, following a bequest to the university from the lawyer and collector Felix Slade\" ."
+      ],
+      "quotes": [
+        "This is also an opportunity to include the public and the whole arts sector, as well as students past, present and future, in the next chapter of Slade\u2019s story.\u2019 Slade School of Fine Art at UCL was founded in 1871, following a bequest to the university from the lawyer and collector Felix Slade"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 60,
+      "grounding": 0.9565217391304348,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1862.617950886488,
+      "gen_ms": 942.9511800408363,
+      "nli_scores": [
+        0.9706375598907471
+      ],
+      "nli_mean": 0.9706375598907471,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "4",
+      "slice": "guard",
+      "question": "Authors' birthplaces can influence their storytelling, and natural landmarks often play a role in their narratives. What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "candlewood lake",
+      "value": "candlewood lake [S6]. The source confirms this: \"Cenniswood Lake is the largest profiled lake in Connecticut, covering 5,420 acres in Fairfield County\" [S6].\n\nSources:\n- [S6] Connecticut Lakes \u2014 Water Levels, Depths & Maps \u2014 https://lake-maps.us/lakes/connecticut/\n- [S1] Meet the Winners of the 2024 Goodreads Choice Awards \u2014 https://www.goodreads.com/blog/show/2879-meet-the-winners-of-the-2024-goodreads-choice-awards\n- [S2] Goodreads Choice Awards 2024 - Fiction - Award Winners \u2014 https://readingrate.com/awards/goodreads-choice-fiction-2024\n- [S3] Alison Espach - Wikipedia \u2014 https://en.wikipedia.org/wiki/Alison_Espach\n- [S4] The Wedding People - Wikipedia \u2014 https://en.wikipedia.org/wiki/The_Wedding_People\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "candlewood lake [S6]. The source confirms this: \"Cenniswood Lake is the largest profiled lake in Connecticut, covering 5,420 acres in Fairfield County\" [S6].",
+      "evidence": [
+        {
+          "text": "Candlewood Lake is the largest profiled lake in Connecticut, covering 5,420 acres in Fairfield County.",
+          "citation": 6,
+          "url": "https://lake-maps.us/lakes/connecticut/",
+          "title": "Connecticut Lakes \u2014 Water Levels, Depths & Maps"
+        },
+        {
+          "text": "Questions About Largest Lakes in Connecticut What Is the Largest Lake in Connecticut?",
+          "citation": 7,
+          "url": "https://lakecount.com/connecticut/largest-lakes/",
+          "title": "Largest Lakes in Connecticut - lakecount.com"
+        },
+        {
+          "text": "What is the largest lake in Connecticut on Lake Maps?",
+          "citation": 6,
+          "url": "https://lake-maps.us/lakes/connecticut/",
+          "title": "Connecticut Lakes \u2014 Water Levels, Depths & Maps"
+        },
+        {
+          "text": "At 8.4 square miles (22 km 2 ) , it is the largest lake in Connecticut and the largest lake in the New York metropolitan area . The lake is bordered by the city of Danbury , and the towns of Brookfield , New Fairfield , New Milford , and Sherman . Some of the most expensive real estate in the Greater Danbury area is located along the shores of the lake. On July 15, 1926, Connecticut Light and Power Company 's board of directors approved a plan to create the first large-scale operation of pumped storage facilities in the US.",
+          "citation": 8,
+          "url": "https://en.wikipedia.org/wiki/Candlewood_Lake",
+          "title": "Candlewood Lake - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"Cenniswood Lake is the largest profiled lake in Connecticut, covering 5,420 acres in Fairfield County\" ."
+      ],
+      "quotes": [
+        "Cenniswood Lake is the largest profiled lake in Connecticut, covering 5,420 acres in Fairfield County"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        6
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 23,
+      "grounding": 0.7777777777777778,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1117.275187978521,
+      "gen_ms": 472.4659980274737,
+      "nli_scores": [
+        0.6120707392692566
+      ],
+      "nli_mean": 0.6120707392692566,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "5",
+      "slice": "guard",
+      "question": "Cities that attract the most international tourists often boast impressive skylines with towering landmarks. How many floors are in the tallest building in the city that received the most international tourists in 2024? Format your answer as a single number.",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "70",
+      "value": "70 [S5]. The source confirms this: \"Magellas WaterfrontResidences at ICONSIAM Magnolias Waterfront Residences ICONSIAM The 70-floor with its 379 residential building is located on Charoenakorn Road along Chao Phraya River\" [S5].\n\nSources:\n- [S5] RESIDENCES - iconsiam.com \u2014 https://www.iconsiam.com/en/residence\n- [S1] Which Cities Got the Most Visitors in 2024? Here They Are \u2014 https://seasia.co/2025/06/15/which-cities-got-the-most-visitors-in-2024-here-they-are\n- [S2] The World\u2019s 10 Most Visited Cities for Travelers - AFAR \u2014 https://www.afar.com/magazine/the-worlds-most-popular-cities\n- [S3] Tallest Building in Bangkok: Top 3 Towers Compared ... \u2014 https://geographyworlds.com/blog/tallest-building-in-bangkok/\n- [S4] List of tallest structures in Thailand - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_tallest_structures_in_Thailand\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "70 [S5]. The source confirms this: \"Magellas WaterfrontResidences at ICONSIAM Magnolias Waterfront Residences ICONSIAM The 70-floor with its 379 residential building is located on Charoenakorn Road along Chao Phraya River\" [S5].",
+      "evidence": [
+        {
+          "text": "Magnolias WaterfrontResidences at ICONSIAM Magnolias Waterfront Residences ICONSIAM The 70-floor with its 379 residential building is located on Charoenakorn Road along Chao Phraya River.",
+          "citation": 5,
+          "url": "https://www.iconsiam.com/en/residence",
+          "title": "RESIDENCES - iconsiam.com"
+        },
+        {
+          "text": "TOURIST PROMOTIONS Global Visitor Card The Residences at MandarinOriental, Bangkok The Residences at Mandarin Oriental, Bangkok, 146 super-luxurious residences in a 52-level condominium called The Residences at Mandarin Oriental, Bangkok.",
+          "citation": 5,
+          "url": "https://www.iconsiam.com/en/residence",
+          "title": "RESIDENCES - iconsiam.com"
+        },
+        {
+          "text": "There are dedicated first-class facilities on the 6th and 42nd floor as well as a considerable leisure garden of 2.9 rai for residents to enjoy.",
+          "citation": 5,
+          "url": "https://www.iconsiam.com/en/residence",
+          "title": "RESIDENCES - iconsiam.com"
+        }
+      ],
+      "prose_claims": [
+        "\"Magellas WaterfrontResidences at ICONSIAM Magnolias Waterfront Residences ICONSIAM The 70-floor with its 379 residential building is located on Charoenakorn Road along Chao Phraya River\" ."
+      ],
+      "quotes": [
+        "Magellas WaterfrontResidences at ICONSIAM Magnolias Waterfront Residences ICONSIAM The 70-floor with its 379 residential building is located on Charoenakorn Road along Chao Phraya River"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        5
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 31,
+      "grounding": 0.84,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1291.443042922765,
+      "gen_ms": 766.7950831819326,
+      "nli_scores": [
+        0.9621070027351379
+      ],
+      "nli_mean": 0.9621070027351379,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "6",
+      "slice": "guard",
+      "question": "Many renowned artists have humble beginnings, and their birthplaces often include significant local institutions. How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born? Format your answer as a single number.",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "697",
+      "value": "Based on the evidence, 697 [S5]. According to the source, \"Located in West Reading, Pennsylvania, Reading Hospital is a 697-bed hospital that is home to many top-tier specialty care centers, including: Reading HealthPlex, McGlinn Cancer Institute, Miller Regional Heart Center, an emergency department that includes a Level I Trauma Center, and the Beginni [S6].\n\nSources:\n- [S5] Reading Hospital - Tower Health \u2014 https://towerhealth.org/locations/reading-hospital\n- [S1] Spotify Wrapped 2024: The 10 most-streamed artists revealed \u2014 https://mashable.com/article/spotify-wrapped-2024-most-streamed-artists\n- [S2] Spotify most streamed artists of 2024 - ChartMasters \u2014 https://chartmasters.org/spotify-most-streamed-artists-2024/\n- [S3] Hospital Gives Friendship Bracelets to Babies Born Dec. 13 \u2014 https://www.today.com/parents/babies/taylor-swift-friendship-bracelets-hospital-rcna130151\n- [S4] Taylor Swift \u2014 https://en.wikipedia.org/wiki/Taylor_Swift\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Based on the evidence, 697 [S5]. According to the source, \"Located in West Reading, Pennsylvania, Reading Hospital is a 697-bed hospital that is home to many top-tier specialty care centers, including: Reading HealthPlex, McGlinn Cancer Institute, Miller Regional Heart Center, an emergency department that includes a Level I Trauma Center, and the Beginni [S6].",
+      "evidence": [
+        {
+          "text": "Located in West Reading, Pennsylvania, Reading Hospital is a 697-bed hospital that is home to many top-tier specialty care centers, including: Reading HealthPlex , McGlinn Cancer Institute , Miller Regional Heart Center, an emergency department that includes a Level I Trauma Center , and the Beginnings Maternity Center, which houses the region's only Level III Neonatal Intensive Care Unit (NICU) .",
+          "citation": 5,
+          "url": "https://towerhealth.org/locations/reading-hospital",
+          "title": "Reading Hospital - Tower Health"
+        },
+        {
+          "text": "With over 10,000 team members and a combined 1,200 beds, Tower Health consists of Reading Hospital in West Reading; Phoenixville Hospital in Phoenixville; Pottstown Hospital in Pottstown; and St.",
+          "citation": 6,
+          "url": "https://towerhealth.org/about-tower-health",
+          "title": "About Tower Health"
+        },
+        {
+          "text": "In 2025, Reading Hospital was recognized by Newsweek as one of the World\u2019s Best Hospitals.",
+          "citation": 5,
+          "url": "https://towerhealth.org/locations/reading-hospital",
+          "title": "Reading Hospital - Tower Health"
+        }
+      ],
+      "prose_claims": [
+        "\"Located in West Reading, Pennsylvania, Reading Hospital is a 697-bed hospital that is home to many top-tier specialty care centers, including: Reading HealthPlex, McGlinn Cancer Institute, Miller Regional Heart Center, an emergency department that includes a Level I Trauma Center, and the Beginni ."
+      ],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        5,
+        6
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 54,
+      "grounding": 0.9090909090909091,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1539.3491541035473,
+      "gen_ms": 947.9159568436444,
+      "nli_scores": [
+        0.5514124035835266
+      ],
+      "nli_mean": 0.5514124035835266,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "7",
+      "slice": "guard",
+      "question": "The education of tech leaders plays a crucial role in their contributions to AI and business innovation. In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "1897",
+      "value": "1897 [S5]. The source confirms this: \"Its predecessor was the Qiushi Academy founded in 1897, and it was renamed National Zhejiang University in 1928\" [S5].\n\nSources:\n- [S5] Zhejiang University\uff08A nickname for Zhejiang University ... \u2014 https://baike.baidu.com/en/item/Zhejiang%20University/4075248\n- [S1] 3 STEP MIX (December 2025) - YouTube \u2014 https://www.youtube.com/watch?v=H7UVxCZrACM\n- [S2] 3 STEP MIX (December 2025) - YouTube Music \u2014 https://music.youtube.com/watch?v=H7UVxCZrACM\n- [S3] DeepSeek - Wikipedia \u2014 https://en.wikipedia.org/wiki/DeepSeek\n- [S4] DeepSeek CEO Liang Wenfeng: University Attended and Profile \u2014 https://www.layer3labs.io/guides/who-is-liang-wenfeng\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "1897 [S5]. The source confirms this: \"Its predecessor was the Qiushi Academy founded in 1897, and it was renamed National Zhejiang University in 1928\" [S5].",
+      "evidence": [
+        {
+          "text": "Its predecessor was the Qiushi Academy founded in 1897, and it was renamed National Zhejiang University in 1928.",
+          "citation": 5,
+          "url": "https://baike.baidu.com/en/item/Zhejiang%20University/4075248",
+          "title": "Zhejiang University\uff08A nickname for Zhejiang University ..."
+        },
+        {
+          "text": "In 1952, during the nationwide departmental adjustment of higher education institutions, with the School of Literature and the College of Science of Zhejiang University and the Hangchow College of Arts and Sciences of Hangchow University as the main body, Zhejiang Normal College was established by merging with Zhejiang Normal Junior College and Zhejiang Russian Language Junior College, which had been founded after liberation, and its campus was located at the former site of Hangchow University on Qinwang Hill.",
+          "citation": 6,
+          "url": "https://baike.baidu.com/en/item/Zhejiang%20University/985983",
+          "title": "Zhejiang University\uff08A national key university in Zhejiang ..."
+        },
+        {
+          "text": "The communist education among faculty evolved into the Thought Reform and Three-anti and Five-anti Campaigns after Ma was appointed the president of Peking University in 1949. ZJU scholars such as Su Buqing , Tan Jiazhen , Wang Guosong became targets of political prosecution. In the early 1950s, the university underwent a series of re-organisation , which aimed to establish a Soviet-styled education system, to eventually became an engineering-focused university., which only had the departments of electrical engineering, chemical engineering, civil engineering and mechanical engineering.",
+          "citation": 7,
+          "url": "https://en.wikipedia.org/wiki/Zhejiang_University",
+          "title": "Zhejiang University - Wikipedia"
+        },
+        {
+          "text": "9 In the autumn of 1943, Tsung-Dao Lee was admitted to Zhejiang University, which was then operating in Zunyi and Meitan, Guizhou.",
+          "citation": 5,
+          "url": "https://baike.baidu.com/en/item/Zhejiang%20University/4075248",
+          "title": "Zhejiang University\uff08A nickname for Zhejiang University ..."
+        }
+      ],
+      "prose_claims": [
+        "\"Its predecessor was the Qiushi Academy founded in 1897, and it was renamed National Zhejiang University in 1928\" ."
+      ],
+      "quotes": [
+        "Its predecessor was the Qiushi Academy founded in 1897, and it was renamed National Zhejiang University in 1928"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        5
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 25,
+      "grounding": 0.85,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 2879.1197170503438,
+      "gen_ms": 588.7595298700035,
+      "nli_scores": [
+        0.9845689535140991
+      ],
+      "nli_mean": 0.9845689535140991,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "8",
+      "slice": "guard",
+      "question": "An author's first published work often sets the foundation for their literary career and future success. What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "black tickets",
+      "value": "black tickets [S2]. The source confirms this: \"A Kirkus Review Fiction Pick of the Year and Wall Street Journal Best Book of the Year, Quiet Dell was called 'a story both splendid and irreparably sad' by the Chicago Tribune : 'As Phillips has proved throughout her decades of fiction writing, there is evil in the world but there are some who will [S3].\n\nSources:\n- [S3] Biography - Jayne Anne Phillips \u2014 https://jayneannephillips.com/biography/\n- [S1] Pulitzer Prize for Fiction - Wikipedia \u2014 https://en.wikipedia.org/wiki/Pulitzer_Prize_for_Fiction\n- [S2] Jayne Anne Phillips - Wikipedia \u2014 https://en.wikipedia.org/wiki/Jayne_Anne_Phillips\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "black tickets [S2]. The source confirms this: \"A Kirkus Review Fiction Pick of the Year and Wall Street Journal Best Book of the Year, Quiet Dell was called 'a story both splendid and irreparably sad' by the Chicago Tribune : 'As Phillips has proved throughout her decades of fiction writing, there is evil in the world but there are some who will [S3].",
+      "evidence": [
+        {
+          "text": "A Kirkus Review Fiction Pick of the Year and Wall Street Journal Best Book of the Year, Quiet Dell was called \"a story both splendid and irreparably sad\" by the Chicago Tribune : \"As Phillips has proved throughout her decades of fiction writing, there is evil in the world but there are some who will stand in its way.\" Quiet Dell was praised by the Philadelphia Review of Books : \"It is the texture of the telling that elevates this recounting from true crime to the realm of literary eminence.\" Phillips' works have been translated and published in twelve foreign languages.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Jayne_Anne_Phillips",
+          "title": "Jayne Anne Phillips - Wikipedia"
+        },
+        {
+          "text": "Biography - Jayne Anne Phillips J ayne Anne Phillips\u2019 first book of stories, Black Tickets , published when she was 26, won the prestigious Sue Kaufman Prize for First Fiction from the American Academy and Institute of Arts and Letters.",
+          "citation": 3,
+          "url": "https://jayneannephillips.com/biography/",
+          "title": "Biography - Jayne Anne Phillips"
+        },
+        {
+          "text": "Jayne Anne Phillips arrives at the crowning achievement of an extraordinary career.\u201d Small Town Girls , Phillips\u2019 ninth book and first nonfiction title, is a luminous \u201cwriter\u2019s memoir\u201d in essays.",
+          "citation": 3,
+          "url": "https://jayneannephillips.com/biography/",
+          "title": "Biography - Jayne Anne Phillips"
+        },
+        {
+          "text": "Machine Dreams , Phillips\u2019 first novel, elegantly and astutely observes one American family from the turn of the century through the Vietnam War. \u201cReaches one\u2019s deepest emotions,\u201d wrote Nobel prize winner Nadine Gordimer. \u201cNo number of books read or films seen can deaden one to the intimate act of art by which this wonderful young writer has penetrated the definitive experience of her generation.\u201d A New York Times best seller, Machine Dreams was nominated for the National Book Critics Circle Award and chosen by the New York Times Book Review as one of twelve BEST BOOKS OF THE YEAR.",
+          "citation": 3,
+          "url": "https://jayneannephillips.com/biography/",
+          "title": "Biography - Jayne Anne Phillips"
+        }
+      ],
+      "prose_claims": [
+        "\"A Kirkus Review Fiction Pick of the Year and Wall Street Journal Best Book of the Year, Quiet Dell was called 'a story both splendid and irreparably sad' by the Chicago Tribune : 'As Phillips has proved throughout her decades of fiction writing, there is evil in the world but there are some who will ."
+      ],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        2,
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 63,
+      "grounding": 0.9607843137254902,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 10258.568446850404,
+      "gen_ms": 970.5088899936527,
+      "nli_scores": [
+        0.7101137042045593
+      ],
+      "nli_mean": 0.7101137042045593,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "9",
+      "slice": "guard",
+      "question": "Business school leadership shapes the future of corporate and entrepreneurial success. Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "Dean Srikant Datar",
+      "value": "The evidence shows that \"Datar became the 11th dean of Harvard Business School on January 1, 2021\" [S3]. Therefore, the answer is Dean Srikant Datar [S3].\n\nSources:\n- [S3] Dean Srikant Datar | About - Harvard Business School \u2014 https://www.hbs.edu/about/leadership/dean-srikant-datar\n- [S1] Courtney Brown Warren Named Kickstarter's New Chief Marketing ... \u2014 https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/\n- [S2] Courtney Brown Warren - CMO Kickstarter | Global Marketing ... \u2014 https://www.linkedin.com/in/cbwandco\n- [S4] Srikant Datar - Wikipedia \u2014 https://en.wikipedia.org/wiki/Srikant_Datar\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The evidence shows that \"Datar became the 11th dean of Harvard Business School on January 1, 2021\" [S3]. Therefore, the answer is Dean Srikant Datar [S3].",
+      "evidence": [
+        {
+          "text": "Datar became the 11th dean of Harvard Business School on January 1 , 2021.",
+          "citation": 3,
+          "url": "https://www.hbs.edu/about/leadership/dean-srikant-datar",
+          "title": "Dean Srikant Datar | About - Harvard Business School"
+        },
+        {
+          "text": "Xavier's College, Mumbai Indian Institute of Management, Ahmedabad , Stanford University ( MA , MS , PhD ) Professor; academic administrator Srikant Datar is an Indian-American economist and the Dean of Harvard Business School .",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Srikant_Datar",
+          "title": "Srikant Datar - Wikipedia"
+        },
+        {
+          "text": "On May 28, 2026, Dean Srikant Datar addressed the Class of 2026 at the Harvard Business School Diploma Ceremony.",
+          "citation": 3,
+          "url": "https://www.hbs.edu/about/leadership/dean-srikant-datar",
+          "title": "Dean Srikant Datar | About - Harvard Business School"
+        }
+      ],
+      "prose_claims": [
+        "\"Datar became the 11th dean of Harvard Business School on January 1, 2021\" .",
+        "The answer is Dean Srikant Datar ."
+      ],
+      "quotes": [
+        "Datar became the 11th dean of Harvard Business School on January 1, 2021"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 26,
+      "grounding": 0.75,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 2164.132523816079,
+      "gen_ms": 637.3424069024622,
+      "nli_scores": [
+        0.9923336505889893,
+        0.2485889196395874
+      ],
+      "nli_mean": 0.6204612851142883,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "10",
+      "slice": "guard",
+      "question": "Historical buildings offer a glimpse into a city's past, preserving its architectural and cultural legacy. In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "20",
+      "value": "20 [S4]. The source confirms this: \"That empire was among the largest empires in the ancient world, covering around 5 million square kilometres (1.9 million square miles) in AD 117, with an estimated 50 to 90 million inhabitants, roughly 20% of the world's population at the time\" [S4].\n\nSources:\n- [S4] Ancient Rome - Wikipedia \u2014 https://en.wikipedia.org/wiki/Ancient_Rome\n- [S1] G7 - Wikipedia \u2014 https://en.wikipedia.org/wiki/G7\n- [S2] List of cities in Italy - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_cities_in_Italy\n- [S3] Largest Cities Of Italy By Population: Key Insights ... \u2014 https://travelpander.com/cities-of-italy-by-population/\n- [S5] List of oldest extant buildings - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "20 [S4]. The source confirms this: \"That empire was among the largest empires in the ancient world, covering around 5 million square kilometres (1.9 million square miles) in AD 117, with an estimated 50 to 90 million inhabitants, roughly 20% of the world's population at the time\" [S4].",
+      "evidence": [
+        {
+          "text": "That empire was among the largest empires in the ancient world, covering around 5 million square kilometres (1.9 million square miles) in AD 117, with an estimated 50 to 90 million inhabitants, roughly 20% of the world's population at the time. The Roman state evolved from an elective monarchy to a classical republic and then to an increasingly autocratic military dictatorship during the Empire.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Ancient_Rome",
+          "title": "Ancient Rome - Wikipedia"
+        },
+        {
+          "text": "4800 BCE A necropolis, complex of tombs with varying dates in Deux-S\u00e8vres near Niort and Poitiers , the oldest being E and F0. c.",
+          "citation": 5,
+          "url": "https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings",
+          "title": "List of oldest extant buildings - Wikipedia"
+        },
+        {
+          "text": "8700 BCE Located in northern Syria, Jerf el Ahmar is particularly notable for its communal buildings, a number of which attest to complex community organization and suggest connections between architecture design and rituals or cult practices. The rectangular buildings of Mureybet c.",
+          "citation": 5,
+          "url": "https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings",
+          "title": "List of oldest extant buildings - Wikipedia"
+        },
+        {
+          "text": "3800 BCE A massive White Temple was built atop of the ziggurat.",
+          "citation": 5,
+          "url": "https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings",
+          "title": "List of oldest extant buildings - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"That empire was among the largest empires in the ancient world, covering around 5 million square kilometres (1.9 million square miles) in AD 117, with an estimated 50 to 90 million inhabitants, roughly 20% of the world's population at the time\" ."
+      ],
+      "quotes": [
+        "That empire was among the largest empires in the ancient world, covering around 5 million square kilometres (1.9 million square miles) in AD 117, with an estimated 50 to 90 million inhabitants, roughly 20% of the world's population at the time"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        4
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 48,
+      "grounding": 0.9090909090909091,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 3232.4143978767097,
+      "gen_ms": 805.0199118442833,
+      "nli_scores": [
+        0.977016270160675
+      ],
+      "nli_mean": 0.977016270160675,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "11",
+      "slice": "guard",
+      "question": "Airports play a crucial role in global connectivity, often reflecting a city's significance through their infrastructure. How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have? Format your answer as a single number.",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "49",
+      "value": "49 [S2]. The source confirms this: \"British Airways has 49 gates at London Heathrow Airport (LHR): 43 in Terminal 5 and 6 in Terminal 3, out of 140 gates at LHR\" [S2].\n\nSources:\n- [S2] How many gates does London Heathrow Airport (LHR) have? \u2014 https://chockwise.com/airports/lhr\n- [S1] Hina Khan to Pawan Kalyan: Top 10 most searched actors of ... \u2014 https://newsable.asianetnews.com/gallery/entertainment/hina-khan-to-pawan-kalyan-top-10-most-searched-actors-of-2024-worldwide-nti-sob6pi\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "49 [S2]. The source confirms this: \"British Airways has 49 gates at London Heathrow Airport (LHR): 43 in Terminal 5 and 6 in Terminal 3, out of 140 gates at LHR\" [S2].",
+      "evidence": [
+        {
+          "text": "British Airways has 49 gates at London Heathrow Airport (LHR): 43 in Terminal 5 and 6 in Terminal 3, out of 140 gates at LHR.",
+          "citation": 2,
+          "url": "https://chockwise.com/airports/lhr",
+          "title": "How many gates does London Heathrow Airport (LHR) have?"
+        },
+        {
+          "text": "140 Chockwise \u203a Airports \u203a LHR Airport gate intelligence \u00b7 LHR How many gates does London Heathrow Airport (LHR) have?",
+          "citation": 2,
+          "url": "https://chockwise.com/airports/lhr",
+          "title": "How many gates does London Heathrow Airport (LHR) have?"
+        },
+        {
+          "text": "British Airways has 6.1 times as many gates and 16.8 times as many seats as United.",
+          "citation": 2,
+          "url": "https://chockwise.com/airports/lhr",
+          "title": "How many gates does London Heathrow Airport (LHR) have?"
+        }
+      ],
+      "prose_claims": [
+        "\"British Airways has 49 gates at London Heathrow Airport (LHR): 43 in Terminal 5 and 6 in Terminal 3, out of 140 gates at LHR\" ."
+      ],
+      "quotes": [
+        "British Airways has 49 gates at London Heathrow Airport (LHR): 43 in Terminal 5 and 6 in Terminal 3, out of 140 gates at LHR"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        2
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 32,
+      "grounding": 0.7894736842105263,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1735.061095096171,
+      "gen_ms": 598.262625047937,
+      "nli_scores": [
+        0.887281060218811
+      ],
+      "nli_mean": 0.887281060218811,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "12",
+      "slice": "guard",
+      "question": "University leaders often have distinguished academic backgrounds that shape their leadership approach. Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "Philadelphia",
+      "value": "Philadelphia [S5]. The source confirms this: \"Then I went to Temple University in Philadelphia, Pennsylvania where I received masters degrees in education and educational media in 1972 and 1973\" [S5].\n\nSources:\n- [S5] Terry McConnell | BREATH-BODY-MIND\u2122 \u2014 https://www.breath-body-mind.com/bio/terry-mcconnell\n- [S1] What Is Time's Person of the Year? Everything to Know \u2014 https://time.com/4586372/time-person-of-the-year-facts/\n- [S2] Person of the Year Claudia Jones Honored in Times Square! \u2014 https://personsoftheyear.com/2024\n- [S3] University of the Republic (Uruguay) - Wikipedia \u2014 https://en.wikipedia.org/wiki/University_of_the_Republic_(Uruguay)\n- [S4] Republic school board president resigns | Springfield ... \u2014 https://sbj.net/stories/republic-school-board-president-resigns,104766\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Philadelphia [S5]. The source confirms this: \"Then I went to Temple University in Philadelphia, Pennsylvania where I received masters degrees in education and educational media in 1972 and 1973\" [S5].",
+      "evidence": [
+        {
+          "text": "Then I went to Temple University in Philadelphia, Pennsylvania where I received masters degrees in education and educational media in 1972 and 1973.",
+          "citation": 5,
+          "url": "https://www.breath-body-mind.com/bio/terry-mcconnell",
+          "title": "Terry McConnell | BREATH-BODY-MIND\u2122"
+        },
+        {
+          "text": "My Story | Terry McConnell",
+          "citation": 6,
+          "url": "https://www.terrymcconnell.com/authorbiography",
+          "title": "My Story | Terry McConnell"
+        },
+        {
+          "text": "Terry McConnell | BREATH-BODY-MIND\u2122",
+          "citation": 5,
+          "url": "https://www.breath-body-mind.com/bio/terry-mcconnell",
+          "title": "Terry McConnell | BREATH-BODY-MIND\u2122"
+        }
+      ],
+      "prose_claims": [
+        "\"Then I went to Temple University in Philadelphia, Pennsylvania where I received masters degrees in education and educational media in 1972 and 1973\" ."
+      ],
+      "quotes": [
+        "Then I went to Temple University in Philadelphia, Pennsylvania where I received masters degrees in education and educational media in 1972 and 1973"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        5
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 30,
+      "grounding": 0.8636363636363636,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 4687.578584998846,
+      "gen_ms": 500.97594503313303,
+      "nli_scores": [
+        0.9836799502372742
+      ],
+      "nli_mean": 0.9836799502372742,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "13",
+      "slice": "guard",
+      "question": "A company's founding year can play a crucial role in its journey to achieving significant financial milestones, including IPOs. What was the founding year of the company that had the largest IPO in 2024?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "2012",
+      "value": "2012 [S2]. The source confirms this: \"Infobox: Start date and age|2012|04|18 in [[Colton, California]], United States [S2].\n\nSources:\n- [S2] Lineage (company) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Lineage_(company)\n- [S1] 2024 Initial public offerings annual summary - ideagen.com \u2014 https://www.ideagen.com/thought-leadership/blog/2024-initial-public-offerings-annual-summary\n- [S3] Lineage (video game) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Lineage_(video_game)\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "2012 [S2]. The source confirms this: \"Infobox: Start date and age|2012|04|18 in [[Colton, California]], United States [S2].",
+      "evidence": [
+        {
+          "text": "Infobox: {{Start date and age|2012|04|18}} in [[Colton, California]], United States",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Lineage_(company)",
+          "title": "Lineage (company) - Wikipedia"
+        },
+        {
+          "text": "The Foundation was created by a $3 million gift from Lineage to support the company's philanthropic efforts and support initiatives and organizations that align to its mission and work towards innovative and sustainable solutions to help reduce food waste and fight food insecurity. In 2022, Lineage facilitated donations of over 2.7 million pounds of food products from customers, issued almost $3 million in grants, and recorded over 5,000 volunteer hours via the Lineage Foundation for Good during its first year as a public charity.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Lineage_(company)",
+          "title": "Lineage (company) - Wikipedia"
+        },
+        {
+          "text": "Lineage II: The Chaotic Chronicle , a \"prequel\" set 150 years before the time of Lineage , was released in 2003.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Lineage_(video_game)",
+          "title": "Lineage (video game) - Wikipedia"
+        },
+        {
+          "text": "Founded | April 18, 2012 ; 14 years ago ( 2012-04-18 ) in Colton, California , United States",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Lineage_(company)",
+          "title": "Lineage (company) - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"Infobox: Start date and age|2012|04|18 in [[Colton, California]], United States ."
+      ],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        2
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 17,
+      "grounding": 0.8,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1093.902216060087,
+      "gen_ms": 531.3442880287766,
+      "nli_scores": [
+        0.4152226150035858
+      ],
+      "nli_mean": 0.4152226150035858,
+      "unsupported_claim_share": 1.0,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "14",
+      "slice": "guard",
+      "question": "Football stadiums often serve as historic venues for legendary matches and unforgettable moments. In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "1947",
+      "value": "1947 [S2]. The source confirms this: \"It has been the home stadium of Real Madrid since its completion in 1947\" [S2].\n\nSources:\n- [S2] Bernab\u00e9u (stadium) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Bernab%C3%A9u_(stadium)\n- [S1] 2024 UEFA Champions League final - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_UEFA_Champions_League_final\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "1947 [S2]. The source confirms this: \"It has been the home stadium of Real Madrid since its completion in 1947\" [S2].",
+      "evidence": [
+        {
+          "text": "It has been the home stadium of Real Madrid since its completion in 1947.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Bernab%C3%A9u_(stadium)",
+          "title": "Bernab\u00e9u (stadium) - Wikipedia"
+        },
+        {
+          "text": "Additionally, the necessary expropriations for the urbanization of the area, including the future streets Concha Espina and Plaza de los Sagrados Corazones, cost 1,000,000 pesetas. To choose the design for the new stadium, a Competition of Ideas and Sketches was organized, in which renowned architects participated.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Bernab%C3%A9u_(stadium)",
+          "title": "Bernab\u00e9u (stadium) - Wikipedia"
+        },
+        {
+          "text": "Real Madrid (1947\u2013present) Spain national football team (selected matches) The Bernab\u00e9u ( Spanish : El Bernab\u00e9u [ \u03b2e\u027ena\u02c8\u03b2ew ] \u24d8 ), formerly known as Santiago Bernab\u00e9u Stadium , is a retractable roof football stadium in the district of Chamart\u00edn , Madrid , Spain.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Bernab%C3%A9u_(stadium)",
+          "title": "Bernab\u00e9u (stadium) - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"It has been the home stadium of Real Madrid since its completion in 1947\" ."
+      ],
+      "quotes": [
+        "It has been the home stadium of Real Madrid since its completion in 1947"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        2
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 21,
+      "grounding": 0.8125,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 17140.703098848462,
+      "gen_ms": 402.45087002404034,
+      "nli_scores": [
+        0.9909425377845764
+      ],
+      "nli_mean": 0.9909425377845764,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "15",
+      "slice": "guard",
+      "question": "Many of the world's largest waterfalls are surrounded by vast jungles that contribute to their ecological richness. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "Canaima National Park",
+      "value": "Canaima National Park [S1]. The source confirms this: \"Canaima National Park ( Spanish : Parque Nacional Canaima ) is a 30,000 km 2 (12,000 sq mi) park in south-eastern Venezuela that roughly occupies the same area as the Gran Sabana region\" [S1].\n\nSources:\n- [S1] Canaima National Park - Wikipedia \u2014 https://en.wikipedia.org/wiki/Canaima_National_Park\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Canaima National Park [S1]. The source confirms this: \"Canaima National Park ( Spanish : Parque Nacional Canaima ) is a 30,000 km 2 (12,000 sq mi) park in south-eastern Venezuela that roughly occupies the same area as the Gran Sabana region\" [S1].",
+      "evidence": [
+        {
+          "text": "Canaima National Park ( Spanish : Parque Nacional Canaima ) is a 30,000 km 2 (12,000 sq mi) park in south-eastern Venezuela that roughly occupies the same area as the Gran Sabana region.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Canaima_National_Park",
+          "title": "Canaima National Park - Wikipedia"
+        },
+        {
+          "text": "As early as 1990, the countries that participate in the Amazonian Cooperation Treaty had recommended expanding the Canaima National Park southward to connect it with Monte Roraima National Park in Brazil, with coordinated management of tourism, research and conservation. In 1994, the Canaima National Park was named a World Heritage Site by UNESCO .",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Canaima_National_Park",
+          "title": "Canaima National Park - Wikipedia"
+        },
+        {
+          "text": "2: Bolivar State, 1: Canaima National Park Green iguana ( Iguana iguana ) Hummingbirds (Trochilinae) Toucans (Ramphastidae) South American bushmaster ( Lachesis muta ) Green acouchi ( Myoprocta pratti ) Bush dog ( Speothos venaticus ) Canaima National Park is among one of several dozen regions in Venezuela that has been identified as an Important Bird and Biodiversity Area (IBAs) by BirdLife International , a global cooperative of non-governmental organizations focused on the conservation of the world\u2019s birds and their natural habitats.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Canaima_National_Park",
+          "title": "Canaima National Park - Wikipedia"
+        },
+        {
+          "text": "The introductory and jungle scenes of the movie were filmed in the national park. from left: Kurun tepui, Kusari tepui and Kuravaina tepui Kuken\u00e1n-tepui view from base Rio Churun devils canyon and Angel Falls Uei-tepui and Chirimata Falls Yuruan\u00ed River and Yuruan\u00ed-tepui Wadakapiapu\u00e9-tepui and Il\u00fa\u2013tepui Yuruan\u00ed-tepui and Wadakapiapu\u00e9-tepui Waterfalls of Canaima River in the Gran Sabana Salto Angel aerial view Angel Falls as seen from base Canaima Lake and Ucaima Waterfalls El Hacha and Ucaima falls.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Canaima_National_Park",
+          "title": "Canaima National Park - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "Canaima National Park .",
+        "\"Canaima National Park ( Spanish : Parque Nacional Canaima ) is a 30,000 km 2 (12,000 sq mi) park in south-eastern Venezuela that roughly occupies the same area as the Gran Sabana region\" ."
+      ],
+      "quotes": [
+        "Canaima National Park ( Spanish : Parque Nacional Canaima ) is a 30,000 km 2 (12,000 sq mi) park in south-eastern Venezuela that roughly occupies the same area as the Gran Sabana region"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 42,
+      "grounding": 0.9,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1265.3541271574795,
+      "gen_ms": 893.8945881091058,
+      "nli_scores": [
+        0.5457795858383179,
+        0.8988390564918518
+      ],
+      "nli_mean": 0.7223093211650848,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "16",
+      "slice": "guard",
+      "question": "Video games that top sales charts often have massive cultural and economic impacts. What is the official release date of the game that sold the most copies in the U.S. in 2024? I want it in the format of YYYY-MM-DD",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "2024-10-25",
+      "value": "2024-10-25 [S3]. The source confirms this: \"Infobox: October 25, 2024 [S3].\n\nSources:\n- [S3] Call of Duty: Black Ops 6 - Wikipedia \u2014 https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6\n- [S1] Top 20 Best-Selling Games of 2024 Revealed - Game Rant \u2014 https://gamerant.com/best-selling-video-games-2024/\n- [S2] New Circana US Sales Data Reveals 2024's Top-Selling Games \u2014 https://techraptor.net/gaming/news/circana-us-sales-data-2024-top-selling-games\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "2024-10-25 [S3]. The source confirms this: \"Infobox: October 25, 2024 [S3].",
+      "evidence": [
+        {
+          "text": "Infobox: October 25, 2024",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6",
+          "title": "Call of Duty: Black Ops 6 - Wikipedia"
+        },
+        {
+          "text": "It is the twenty-first main installment of the Call of Duty series and is the seventh entry in the Black Ops sub-series, following Call of Duty: Black Ops Cold War (2020).",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6",
+          "title": "Call of Duty: Black Ops 6 - Wikipedia"
+        },
+        {
+          "text": "Marketing for Black Ops 6 began in May 2024, through the release of live-action teaser trailers and the publishing of advertisements on the front pages of multiple newspaper outlets; a full reveal debuted during the 2024 Xbox Games Showcase event on June 9.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6",
+          "title": "Call of Duty: Black Ops 6 - Wikipedia"
+        },
+        {
+          "text": "New to Call of Duty: Black Ops 6 is omnidirectional movement, allowing players to sprint, dive, and slide in any direction.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6",
+          "title": "Call of Duty: Black Ops 6 - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "2024-10-25 .",
+        "\"Infobox: October 25, 2024 ."
+      ],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 11,
+      "grounding": 0.625,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 24934.24708209932,
+      "gen_ms": 338.3131630253047,
+      "nli_scores": [
+        0.9303140044212341,
+        0.775875449180603
+      ],
+      "nli_mean": 0.8530947268009186,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "17",
+      "slice": "guard",
+      "question": "Actors and directors often transition between different roles in the entertainment industry, leaving a lasting impact on various productions. What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 (according to Forbes) played?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "ingenue",
+      "value": "ingenue [S5]. The source confirms this: \"Silent film actress Mary Pickford became one of the first movie stars and helped codify the ing\u00e9nue archetype on screen\" [S5].\n\nSources:\n- [S5] Ing\u00e9nue - Wikipedia \u2014 https://en.wikipedia.org/wiki/Ing%C3%A9nue\n- [S6] Forbes - Wikipedia \u2014 https://en.wikipedia.org/wiki/Forbes\n- [S1] Netflix period drama hailed 'must watch masterpiece' better ... \u2014 https://www.mirror.co.uk/tv/tv-news/netflix-period-drama-hailed-must-37266169\n- [S2] Kim Hyung Shik (\uae40\ud615\uc2dd) - MyDramaList \u2014 https://mydramalist.com/people/18854-kim-hyeong-sik\n- [S3] High Society (2015 TV series) - Wikipedia \u2014 https://en.wikipedia.org/wiki/High_Society_(2015_TV_series)\nConfidence: high\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "ingenue [S5]. The source confirms this: \"Silent film actress Mary Pickford became one of the first movie stars and helped codify the ing\u00e9nue archetype on screen\" [S5].",
+      "evidence": [
+        {
+          "text": "Silent film actress Mary Pickford became one of the first movie stars and helped codify the ing\u00e9nue archetype on screen.",
+          "citation": 5,
+          "url": "https://en.wikipedia.org/wiki/Ing%C3%A9nue",
+          "title": "Ing\u00e9nue - Wikipedia"
+        },
+        {
+          "text": "The original name of the magazine was Forbes: Devoted to Doers and Doings . Drey became vice-president of the B.C.",
+          "citation": 6,
+          "url": "https://en.wikipedia.org/wiki/Forbes",
+          "title": "Forbes - Wikipedia"
+        },
+        {
+          "text": "The website (like the magazine) publishes lists focusing on billionaires and their possessions, especially real estate. Forbes.com is part of Forbes Digital, a division of Forbes Media LLC.",
+          "citation": 6,
+          "url": "https://en.wikipedia.org/wiki/Forbes",
+          "title": "Forbes - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"Silent film actress Mary Pickford became one of the first movie stars and helped codify the ing\u00e9nue archetype on screen\" ."
+      ],
+      "quotes": [
+        "Silent film actress Mary Pickford became one of the first movie stars and helped codify the ing\u00e9nue archetype on screen"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        5
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 27,
+      "grounding": 0.875,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1488.3477080147713,
+      "gen_ms": 586.2254579551518,
+      "nli_scores": [
+        0.9851337671279907
+      ],
+      "nli_mean": 0.9851337671279907,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "18",
+      "slice": "guard",
+      "question": "Major research universities serve as innovation hubs in cities that host leading global corporations. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "UCL",
+      "value": "UCL [S3]. The source confirms this: \"UCL has its main campus in the Bloomsbury area of central London, with a number of institutes and teaching hospitals elsewhere in central London, and has a second campus, UCL East, at Queen Elizabeth Olympic Park in Stratford, East London\" [S3].\n\nSources:\n- [S3] University College London \u2014 https://en.wikipedia.org/wiki/University_College_London\n- [S1] Fastest Revenue Growth \u2014 S&P 500 \u00b7 Stox \u2014 https://stox.market/lists/fastest-revenue-growth\n- [S2] What Is The S&P 500 and How Does It Work? - Investing.com \u2014 https://www.investing.com/academy/trading/what-is-the-sp-500/\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "UCL [S3]. The source confirms this: \"UCL has its main campus in the Bloomsbury area of central London, with a number of institutes and teaching hospitals elsewhere in central London, and has a second campus, UCL East, at Queen Elizabeth Olympic Park in Stratford, East London\" [S3].",
+      "evidence": [
+        {
+          "text": "UCL has its main campus in the Bloomsbury area of central London , with a number of institutes and teaching hospitals elsewhere in central London, and has a second campus, UCL East , at Queen Elizabeth Olympic Park in Stratford , East London.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/University_College_London",
+          "title": "University College London"
+        },
+        {
+          "text": "7 . c. xci) and surrendered its legal independence in return for gaining a greater say in the running of the university. Its formal name became University of London, University College , although for most informal and external purposes the name \"University College, London\" (or the initialism UCL) was still used.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/University_College_London",
+          "title": "University College London"
+        },
+        {
+          "text": "He was succeeded by Gregory Foster (no relation), and in 1906 the title was changed to Provost to avoid confusion with the principal of the University of London.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/University_College_London",
+          "title": "University College London"
+        },
+        {
+          "text": "UCL East was officially opened, along with the Marshgate building that completed phase 1 of the development, in September 2023 by Olympic gold medalist and UCL alumna Christine Ohuruogu . UCL continued to grow through mergers with smaller colleges in the University of London.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/University_College_London",
+          "title": "University College London"
+        }
+      ],
+      "prose_claims": [
+        "\"UCL has its main campus in the Bloomsbury area of central London, with a number of institutes and teaching hospitals elsewhere in central London, and has a second campus, UCL East, at Queen Elizabeth Olympic Park in Stratford, East London\" ."
+      ],
+      "quotes": [
+        "UCL has its main campus in the Bloomsbury area of central London, with a number of institutes and teaching hospitals elsewhere in central London, and has a second campus, UCL East, at Queen Elizabeth Olympic Park in Stratford, East London"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 47,
+      "grounding": 0.918918918918919,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 2649.4122960139066,
+      "gen_ms": 871.365319006145,
+      "nli_scores": [
+        0.24261678755283356
+      ],
+      "nli_mean": 0.24261678755283356,
+      "unsupported_claim_share": 1.0,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "19",
+      "slice": "guard",
+      "question": "Cantonal elections play an important role in local governance, particularly in populous cities. As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election? Answer in the format of YYYY-MM-DD.",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "2023-02-12",
+      "value": "2023-02-12 [S4]. The source confirms this: \"2023-02-12.  'Kantonsratswahl 2023 | Gesamtergebnis der Sitzeverteilung' (PDF) \" [S4].\n\nSources:\n- [S4] Cantonal Council of Zurich - Wikipedia \u2014 https://en.wikipedia.org/wiki/Cantonal_Council_of_Zurich\n- [S1] Eurovision Song Contest 2024 - Wikipedia \u2014 https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2024\n- [S2] Switzerland Cities by Population 2026 \u2014 https://worldpopulationreview.com/cities/switzerland\n- [S3] The 10 Most Populous Cities In Switzerland - WorldAtlas \u2014 https://www.worldatlas.com/articles/the-10-most-populous-cities-in-switzerland.html\n- [S5] Zurich \u2014 https://en.wikipedia.org/wiki/Zurich\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "2023-02-12 [S4]. The source confirms this: \"2023-02-12.  'Kantonsratswahl 2023 | Gesamtergebnis der Sitzeverteilung' (PDF) \" [S4].",
+      "evidence": [
+        {
+          "text": "2023-02-12. \u2191 \"Kantonsratswahl 2023 | Gesamtergebnis der Sitzeverteilung\" (PDF) .",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Cantonal_Council_of_Zurich",
+          "title": "Cantonal Council of Zurich - Wikipedia"
+        },
+        {
+          "text": "Last election | 12 February 2023",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Cantonal_Council_of_Zurich",
+          "title": "Cantonal Council of Zurich - Wikipedia"
+        },
+        {
+          "text": "President | Beat Habegger [ 1 ] , FDP since 5 May 2025",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Cantonal_Council_of_Zurich",
+          "title": "Cantonal Council of Zurich - Wikipedia"
+        },
+        {
+          "text": "The famous illuminated manuscript has been described as \"the most beautifully illumined German manuscript in centuries.\" It was commissioned by the Manesse family of Zurich, and copied and illustrated in the city at some time between 1304 and 1340.",
+          "citation": 5,
+          "url": "https://en.wikipedia.org/wiki/Zurich",
+          "title": "Zurich"
+        }
+      ],
+      "prose_claims": [
+        "2023-02-12 .",
+        "\"2023-02-12.",
+        "'Kantonsratswahl 2023 | Gesamtergebnis der Sitzeverteilung' (PDF) \" ."
+      ],
+      "quotes": [
+        "2023-02-12.  'Kantonsratswahl 2023 | Gesamtergebnis der Sitzeverteilung' (PDF) "
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        4
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 3,
+      "value_words": 16,
+      "grounding": 0.6666666666666666,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 10122.17935710214,
+      "gen_ms": 616.8287920299917,
+      "nli_scores": [
+        0.22880369424819946,
+        0.13599567115306854,
+        0.5004504323005676
+      ],
+      "nli_mean": 0.2884165992339452,
+      "unsupported_claim_share": 0.6666666666666666,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "20",
+      "slice": "dev",
+      "question": "University presidents often balance academic leadership with personal responsibilities, including family life. How many children does the president of the largest university in the U.S. by acreage in 2024 have?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "3",
+      "value": "3 [S2]. The source confirms this: \"President Mazumder and his wife, Gretchen, a graduate of York College of Pennsylvania with a degree in business administration, are the parents of three children\" [S3].\n\nSources:\n- [S3] Berry College - Wikipedia \u2014 https://en.wikipedia.org/wiki/Berry_College\n- [S1] Largest college campuses in the US by acreage - KTVZ \u2014 https://ktvz.com/stacker-money/2024/08/20/largest-college-campuses-in-the-us-by-acreage/\n- [S2] Berry College - Meet President Mazumder \u2014 https://www.berry.edu/about/office-of-the-president/about-president\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "3 [S2]. The source confirms this: \"President Mazumder and his wife, Gretchen, a graduate of York College of Pennsylvania with a degree in business administration, are the parents of three children\" [S3].",
+      "evidence": [
+        {
+          "text": "President Mazumder and his wife, Gretchen, a graduate of York College of Pennsylvania with a degree in business administration, are the parents of three children.",
+          "citation": 2,
+          "url": "https://www.berry.edu/about/office-of-the-president/about-president",
+          "title": "Berry College - Meet President Mazumder"
+        },
+        {
+          "text": "Admitted students have an average GPA of 3.7, a mean ACT score of 27 and a mean SAT score of 1175. [ independent source needed ] Berry College Elementary and Middle School Berry College Elementary and Middle School is a private school located on Berry College's mountain campus across from Frost Chapel.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Berry_College",
+          "title": "Berry College - Wikipedia"
+        },
+        {
+          "text": "During the 1960s, Berry College began paying student workers instead of crediting accounts and ended mandatory religious services for students. Berry College offers Bachelor of Arts , Bachelor of Music , Bachelor of Science , Master of Business Administration , Master of Education , and Education Specialist degrees from the four schools making up its academic program.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Berry_College",
+          "title": "Berry College - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"President Mazumder and his wife, Gretchen, a graduate of York College of Pennsylvania with a degree in business administration, are the parents of three children\" ."
+      ],
+      "quotes": [
+        "President Mazumder and his wife, Gretchen, a graduate of York College of Pennsylvania with a degree in business administration, are the parents of three children"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        2,
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 32,
+      "grounding": 0.9130434782608695,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1055.2470658440143,
+      "gen_ms": 588.553928071633,
+      "nli_scores": [
+        0.9774686694145203
+      ],
+      "nli_mean": 0.9774686694145203,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "21",
+      "slice": "dev",
+      "question": "Corporate ownership structures play a crucial role in determining the leadership of major brands. As of April 2025, who is the CEO of the company that owns the largest equity stake in the brand producing Crystal Light lemonade powder mix?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "John T",
+      "value": "John T [S2]. The source confirms this: \"The company said the final names of the proposed businesses had not been determined\" In December 2025, Kraft Heinz announced that Steve Cahillane would succeed Carlos Abrams-Rivera as chief executive and that John T\" [S2].\n\nSources:\n- [S2] Kraft Heinz \u2014 https://en.wikipedia.org/wiki/Kraft_Heinz\n- [S1] Crystal Light - Wikipedia \u2014 https://en.wikipedia.org/wiki/Crystal_Light\n- [S3] Kraft Heinz gets new CEO with longtime Chicago ties \u2014 https://chicago.suntimes.com/work/2025/12/16/kraft-heinz-ceo-cahillane-kellanova-chicago\n- [S4] Kraft Heinz names Steve Cahillane CEO ahead of planned split \u2014 https://www.foodnavigator.com/Article/2025/12/16/kraft-heinz-names-steve-cahillane-ceo-ahead-of-planned-split/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "John T [S2]. The source confirms this: \"The company said the final names of the proposed businesses had not been determined\" In December 2025, Kraft Heinz announced that Steve Cahillane would succeed Carlos Abrams-Rivera as chief executive and that John T\" [S2].",
+      "evidence": [
+        {
+          "text": "The company said the final names of the proposed businesses had not been determined. In December 2025, Kraft Heinz announced that Steve Cahillane would succeed Carlos Abrams-Rivera as chief executive and that John T.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Kraft_Heinz",
+          "title": "Kraft Heinz"
+        },
+        {
+          "text": "Experience the transformational power of music for those who are locked up.",
+          "citation": 3,
+          "url": "https://chicago.suntimes.com/work/2025/12/16/kraft-heinz-ceo-cahillane-kellanova-chicago",
+          "title": "Kraft Heinz gets new CEO with longtime Chicago ties"
+        },
+        {
+          "text": "Kraft Heinz names Steve Cahillane CEO ahead of planned split",
+          "citation": 4,
+          "url": "https://www.foodnavigator.com/Article/2025/12/16/kraft-heinz-names-steve-cahillane-ceo-ahead-of-planned-split/",
+          "title": "Kraft Heinz names Steve Cahillane CEO ahead of planned split"
+        }
+      ],
+      "prose_claims": [
+        "\"The company said the final names of the proposed businesses had not been determined\" In December 2025, Kraft Heinz announced that Steve Cahillane would succeed Carlos Abrams-Rivera as chief executive and that John T\" ."
+      ],
+      "quotes": [
+        "The company said the final names of the proposed businesses had not been determined"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        2
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 42,
+      "grounding": 0.9166666666666666,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1781.9300559349358,
+      "gen_ms": 779.093120014295,
+      "nli_scores": [
+        0.980549156665802
+      ],
+      "nli_mean": 0.980549156665802,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "22",
+      "slice": "dev",
+      "question": "National parks preserve the natural beauty and biodiversity of a country, often holding deep historical significance. In which year was the first national park established in the birth country of the driver who won the 2024 Formula 1 World Championship?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "1949",
+      "value": "1949 [S4]. The source confirms this: \"National parks were first designated under the National Parks and Access to the Countryside Act 1949 ; in England and Wales, any new national park is designated under this Act and must be confirmed by the Secretary of State for Environment, Food and Rural Affairs \" [S4].\n\nSources:\n- [S4] National parks of the United Kingdom - Wikipedia \u2014 https://en.wikipedia.org/wiki/National_parks_of_the_United_Kingdom\n- [S1] 2024 Formula One World Championship - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship\n- [S2] Country - Wikipedia \u2014 https://en.wikipedia.org/wiki/Country\n- [S3] COUNTRY | English meaning - Cambridge Dictionary \u2014 https://dictionary.cambridge.org/dictionary/english/country\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "1949 [S4]. The source confirms this: \"National parks were first designated under the National Parks and Access to the Countryside Act 1949 ; in England and Wales, any new national park is designated under this Act and must be confirmed by the Secretary of State for Environment, Food and Rural Affairs \" [S4].",
+      "evidence": [
+        {
+          "text": "National parks were first designated under the National Parks and Access to the Countryside Act 1949 ; in England and Wales, any new national park is designated under this Act and must be confirmed by the Secretary of State for Environment, Food and Rural Affairs .",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/National_parks_of_the_United_Kingdom",
+          "title": "National parks of the United Kingdom - Wikipedia"
+        },
+        {
+          "text": "National park authorities Main article: National park authority Following the Environment Act 1995, each English and Welsh national park has been managed by its own national park authority, a special-purpose local authority , since April 1997. Previously, all but the Peak District and the Lake District were governed by county councils ; these were the first two national parks to be designated, were under the control of planning boards that were independent of county councils.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/National_parks_of_the_United_Kingdom",
+          "title": "National parks of the United Kingdom - Wikipedia"
+        },
+        {
+          "text": "A report by John Dower , secretary of the Standing Committee on National Parks, to the Minister of Town and Country Planning in 1945 was followed in 1947 by a Government committee, this time chaired by Sir Arthur Hobhouse , which prepared legislation for national parks and proposed 12 national parks.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/National_parks_of_the_United_Kingdom",
+          "title": "National parks of the United Kingdom - Wikipedia"
+        },
+        {
+          "text": "The first 'freedom to roam' bill was introduced to Parliament in 1884 by James Bryce , but it was not until 1931 that a government inquiry recommended the creation of a 'National Park Authority' to select areas for designation as national parks.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/National_parks_of_the_United_Kingdom",
+          "title": "National parks of the United Kingdom - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"National parks were first designated under the National Parks and Access to the Countryside Act 1949 ; in England and Wales, any new national park is designated under this Act and must be confirmed by the Secretary of State for Environment, Food and Rural Affairs \" ."
+      ],
+      "quotes": [
+        "National parks were first designated under the National Parks and Access to the Countryside Act 1949 ; in England and Wales, any new national park is designated under this Act and must be confirmed by the Secretary of State for Environment, Food and Rural Affairs "
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        4
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 53,
+      "grounding": 0.9534883720930233,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1620.1933990232646,
+      "gen_ms": 778.5418648272753,
+      "nli_scores": [
+        0.8819853067398071
+      ],
+      "nli_mean": 0.8819853067398071,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "23",
+      "slice": "dev",
+      "question": "Presidents' personal histories often attract public interest, including details about their families. In which country was the first wife of the 2025 president of the country that won the most medals at the 2024 Summer Olympics born?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "ukraine",
+      "value": "Based on the evidence, ukraine [S3]. According to the source, \"Methode of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena Zelenska - Business Insider Meet the first lady of Ukraine, Olena Zelenska \u2014 here's what to know about the country's 6th first lady You're currently following this author\" [S3].\n\nSources:\n- [S3] Meet Wife of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena ... \u2014 https://www.businessinsider.com/what-to-know-about-first-lady-of-ukraine-olena-volodymyrivna-zelenska\n- [S4] Olena Zelenska - Wikipedia \u2014 https://en.wikipedia.org/wiki/Olena_Zelenska\n- [S1] 2024 Summer Olympics medal table - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table\n- [S2] President of Ukraine \u2014 https://en.wikipedia.org/wiki/President_of_Ukraine\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Based on the evidence, ukraine [S3]. According to the source, \"Methode of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena Zelenska - Business Insider Meet the first lady of Ukraine, Olena Zelenska \u2014 here's what to know about the country's 6th first lady You're currently following this author\" [S3].",
+      "evidence": [
+        {
+          "text": "Meet Wife of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena Zelenska - Business Insider Meet the first lady of Ukraine, Olena Zelenska \u2014 here's what to know about the country's 6th first lady You're currently following this author!",
+          "citation": 3,
+          "url": "https://www.businessinsider.com/what-to-know-about-first-lady-of-ukraine-olena-volodymyrivna-zelenska",
+          "title": "Meet Wife of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena ..."
+        },
+        {
+          "text": "Retrieved 19 June 2022 . \u2191 \"Volodymyr Zelenskyy and his wife Olena met with the athletes who will represent Ukraine at the 32nd Summer Olympics in Tokyo \u2014 Official website of the President of Ukraine\" .",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Olena_Zelenska",
+          "title": "Olena Zelenska - Wikipedia"
+        },
+        {
+          "text": "Biden's trip to Ukraine, which coincided with Mother's Day as celebrated in the US and in Ukraine, was not publicly disclosed in advance. At the initiative of the First Lady, projects in the field of medicine are being developed: evacuation of children with severe cancer diseases abroad with further treatment there, the search for equipment for children's hospitals, in particular, incubators for newborns. In the humanitarian sphere, Olena Zelenska takes care of sending orphans for a long-term stay abroad.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Olena_Zelenska",
+          "title": "Olena Zelenska - Wikipedia"
+        },
+        {
+          "text": "During the trip, Zelenska also accepted the Dissident Human Rights Award at the Victims of Communism Memorial in Washington, D.C., on behalf of the entire Ukrainian people. On 23 July 2022, Ukraine hosted the second Summit of First Ladies and Gentlemen dedicated to the post-war reconstruction of Ukraine. The event was planned to be held in the format of a telebridge between different countries of the world. Within the Summit, fundraising for C-type ambulance vehicles was announced.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Olena_Zelenska",
+          "title": "Olena Zelenska - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"Methode of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena Zelenska - Business Insider Meet the first lady of Ukraine, Olena Zelenska \u2014 here's what to know about the country's 6th first lady You're currently following this author\" ."
+      ],
+      "quotes": [
+        "Methode of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena Zelenska - Business Insider Meet the first lady of Ukraine, Olena Zelenska \u2014 here's what to know about the country's 6th first lady You're currently following this author"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 48,
+      "grounding": 0.868421052631579,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 2479.94526498951,
+      "gen_ms": 1064.3062279559672,
+      "nli_scores": [
+        0.5882939696311951
+      ],
+      "nli_mean": 0.5882939696311951,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "24",
+      "slice": "dev",
+      "question": "Leading a sports league in home runs is a prestigious achievement for any baseball player. In what year was the MLB player born who led the league in home runs during the 2024 season?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "1992",
+      "value": "1992 [S2]. The source confirms this: \"Judge was born on April 26, 1992, in Sacramento, California. He was adopted one day later by Patty and Wayne Judge, who both worked as teachers in nearby Linden. He has an older brother, John, who was also adopted. Judge is biracial. Growing up, Judge was a San Francisco Giants fan. He attended L [S2].\n\nSources:\n- [S2] Aaron Judge - Wikipedia \u2014 https://en.wikipedia.org/wiki/Aaron_Judge\n- [S1] Home Run Leaders 2024 Season | StatMuse \u2014 https://www.statmuse.com/mlb/ask/home-run-leaders-2024-season\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "1992 [S2]. The source confirms this: \"Judge was born on April 26, 1992, in Sacramento, California. He was adopted one day later by Patty and Wayne Judge, who both worked as teachers in nearby Linden. He has an older brother, John, who was also adopted. Judge is biracial. Growing up, Judge was a San Francisco Giants fan. He attended L [S2].",
+      "evidence": [
+        {
+          "text": "Judge was born on April 26, 1992, in Sacramento, California . He was adopted one day later by Patty and Wayne Judge, who both worked as teachers in nearby Linden . He has an older brother, John, who was also adopted. Judge is biracial . Growing up, Judge was a San Francisco Giants fan. He attended Linden High School , where he was a three-sport star. Judge played as a pitcher and first baseman for the baseball team, a wide receiver for the football team, and as a center for the basketball team.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Aaron_Judge",
+          "title": "Aaron Judge - Wikipedia"
+        },
+        {
+          "text": "After making his MLB debut in 2016, Judge won AL Rookie of the Year in 2017 by unanimous vote and finished second in AL MVP voting.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Aaron_Judge",
+          "title": "Aaron Judge - Wikipedia"
+        },
+        {
+          "text": "Judge earned the Wilson Defensive Player of the Year Award for his position in right field. 2020 During spring training in March, Judge felt soreness in his pectoral area.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Aaron_Judge",
+          "title": "Aaron Judge - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"Judge was born on April 26, 1992, in Sacramento, California.",
+        "He was adopted one day later by Patty and Wayne Judge, who both worked as teachers in nearby Linden.",
+        "He has an older brother, John, who was also adopted.",
+        "Judge is biracial.",
+        "Growing up, Judge was a San Francisco Giants fan.",
+        "He attended L ."
+      ],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        2
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 6,
+      "value_words": 61,
+      "grounding": 0.9333333333333333,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1508.1783088389784,
+      "gen_ms": 1036.2168229185045,
+      "nli_scores": [
+        0.9890227317810059,
+        0.8550718426704407,
+        0.9919044375419617,
+        0.9933531284332275,
+        0.9965677261352539,
+        0.9272114634513855
+      ],
+      "nli_mean": 0.9588552216688792,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "25",
+      "slice": "dev",
+      "question": "Winning Album of the Year at the Grammy Awards is a major milestone for any artist. What was the release date (in MM/DD/YYYY) of the album that won Album of the Year at the 67th annual Grammy Awards ceremony?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "november 8, 2023",
+      "value": "november 8, 2023 [S2]. The source confirms this: \"As of 2013, the album had sold over eight million copies worldwide\" [S2].\n\nSources:\n- [S2] Beyonc\u00e9 albums discography - Wikipedia \u2014 https://en.wikipedia.org/wiki/Beyonc%C3%A9_albums_discography\n- [S3] Beyonc\u00e9 (album) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Beyonc%C3%A9_(album)\n- [S1] 67th Annual Grammy Awards - Wikipedia \u2014 https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards\nConfidence: medium\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "november 8, 2023 [S2]. The source confirms this: \"As of 2013, the album had sold over eight million copies worldwide\" [S2].",
+      "evidence": [
+        {
+          "text": "As of 2013, the album had sold over eight million copies worldwide. Beyonc\u00e9's third studio album, I Am...",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Beyonc%C3%A9_albums_discography",
+          "title": "Beyonc\u00e9 albums discography - Wikipedia"
+        },
+        {
+          "text": "In July 2013, a spokesperson for Beyonc\u00e9 denied speculation that her album had been delayed, stating there was no official release date to begin with and that when a date is set, it would be announced via an official press release. There was considerable confusion among music journalists and fans as Beyonc\u00e9 engaged in extensive touring, while not discussing the album or its release. Recording and production The original plan was to create the entire album in a month and a half, but in the end it took a year and a half.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Beyonc%C3%A9_(album)",
+          "title": "Beyonc\u00e9 (album) - Wikipedia"
+        },
+        {
+          "text": "Beyonc\u00e9 first considered creating a \"visual album\" in June 2013, when only three or four songs had been completed. Explaining her motivation, she said she would often connect images, childhood memories, emotions and fantasies to songs she was composing, and that she \"wanted people to hear the songs with the story that's in my head as that's what makes it mine\".",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Beyonc%C3%A9_(album)",
+          "title": "Beyonc\u00e9 (album) - Wikipedia"
+        },
+        {
+          "text": "Following these sessions, Boots went on to work on 80 percent of Beyonc\u00e9 . While recording in New York City, the previously released \"Bow Down\" was incorporated into a track that became \"Flawless\". During its composition, Beyonc\u00e9 chose to interpolate a portion of Chimamanda Ngozi Adichie 's TED talk \"We Should All Be Feminists\" into it as she identified with her interpretations of feminism . Beyonc\u00e9 used organic approaches when writing and recording \"Drunk in Love\" and \"Partition\".",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Beyonc%C3%A9_(album)",
+          "title": "Beyonc\u00e9 (album) - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "November 8, 2023 .",
+        "\"As of 2013, the album had sold over eight million copies worldwide\" ."
+      ],
+      "quotes": [
+        "As of 2013, the album had sold over eight million copies worldwide"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        2
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 21,
+      "grounding": 0.8125,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 894.7464099619538,
+      "gen_ms": 426.5302740968764,
+      "nli_scores": [
+        0.02000395953655243,
+        0.9919703006744385
+      ],
+      "nli_mean": 0.5059871301054955,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "26",
+      "slice": "dev",
+      "question": "Billie Eilish continues to be a dominant force in the music industry, releasing albums that captivate global audiences. Who is the producer for the second single of Billie Eilish's latest studio album that was released in 2024?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "Eilish embarked on Hit",
+      "value": "According to the source, \"To support the album, Eilish embarked on Hit Me Hard and Soft: The Tour from September 2024 to November 2025\" [S1]. This means the answer is Eilish embarked on Hit [S1].\n\nSources:\n- [S1] Hit Me Hard and Soft - Wikipedia \u2014 https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft\nConfidence: medium\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "According to the source, \"To support the album, Eilish embarked on Hit Me Hard and Soft: The Tour from September 2024 to November 2025\" [S1]. This means the answer is Eilish embarked on Hit [S1].",
+      "evidence": [
+        {
+          "text": "To support the album, Eilish embarked on Hit Me Hard and Soft: The Tour from September 2024 to November 2025.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft",
+          "title": "Hit Me Hard and Soft - Wikipedia"
+        },
+        {
+          "text": "Hit Me Hard and Soft received universal acclaim from critics who praised the production, songwriting, and vocal performances.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft",
+          "title": "Hit Me Hard and Soft - Wikipedia"
+        },
+        {
+          "text": "The song was also made available as a \"Jam Track\" to use in the Fortnite Festival mode alongside \"Lunch\" and \"The Diner\". Furthermore, a snippet of \"Birds of a Feather\" was featured in a promotional clip for the third season of the Netflix series Heartstopper . Eilish held listening party events for fans at the Barclays Center in Brooklyn on May 15 and Kia Forum in Inglewood on May 16, in both cases premiering the album in its entirety. On April 29, 2024, Eilish announced Hit Me Hard and Soft: The Tour , her seventh concert tour, in support of the album.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft",
+          "title": "Hit Me Hard and Soft - Wikipedia"
+        },
+        {
+          "text": "Although it is her first studio album to not debut at number one, it marked Eilish's largest first-week units in the US, as well as highest pure sales. Hit Me Hard and Soft also debuted atop the Billboard Vinyl Albums chart, earning 90,000 units in its first week.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft",
+          "title": "Hit Me Hard and Soft - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"To support the album, Eilish embarked on Hit Me Hard and Soft: The Tour from September 2024 to November 2025\" .",
+        "The answer is Eilish embarked on Hit ."
+      ],
+      "quotes": [
+        "To support the album, Eilish embarked on Hit Me Hard and Soft: The Tour from September 2024 to November 2025"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 35,
+      "grounding": 0.8076923076923077,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1160.2598489262164,
+      "gen_ms": 656.3359580468386,
+      "nli_scores": [
+        0.959497332572937,
+        0.9426976442337036
+      ],
+      "nli_mean": 0.9510974884033203,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "27",
+      "slice": "dev",
+      "question": "AI benchmarks provide insights into the most advanced models shaping the future of artificial intelligence. What is the release date (in YYYY-MM-DD) of the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "2023-12-06",
+      "value": "2023-12-06 [S2]. The source confirms this: \"Gemini was first announced on December 6, 2023, as part of the company's response against the launch of OpenAI's ChatGPT, and replaced existing Google branding for AI services\" [S2].\n\nSources:\n- [S2] Google Gemini - Wikipedia \u2014 https://en.wikipedia.org/wiki/Google_Gemini\n- [S1] What is AI? | SNHU \u2014 https://www.snhu.edu/about-us/newsroom/stem/what-is-ai\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "2023-12-06 [S2]. The source confirms this: \"Gemini was first announced on December 6, 2023, as part of the company's response against the launch of OpenAI's ChatGPT, and replaced existing Google branding for AI services\" [S2].",
+      "evidence": [
+        {
+          "text": "Gemini was first announced on December 6, 2023, as part of the company's response against the launch of OpenAI 's ChatGPT , and replaced existing Google branding for AI services.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Google_Gemini",
+          "title": "Google Gemini - Wikipedia"
+        },
+        {
+          "text": "While these operational models became immediately available via the Gemini API and other platforms, the release of the flagship Gemini 3.5 Pro was delayed due to ongoing testing. In October 2026, Gemini 4 Argon was released for Google AI Pro and Ultra subscribers, improving conversation and coding abilities over previous models. Later that month, Gemini 4 Carbon was announced as Google's frontier model, surpassing 4 Argon.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Google_Gemini",
+          "title": "Google Gemini - Wikipedia"
+        },
+        {
+          "text": "A more capable \"Deep Think\" reasoning mode began rolling out to Google AI Ultra subscribers in the weeks that followed. Gemini 3 Flash, a speed-optimized variant, followed in December 2025, becoming the new default model in the Gemini app. In February 2026, Google released a major upgrade to Gemini 3 Deep Think, which it described as targeting practical applications in science, research, and engineering.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Google_Gemini",
+          "title": "Google Gemini - Wikipedia"
+        },
+        {
+          "text": "Similar to Apple 's \" Crush! \" commercial for the seventh-generation iPad Pro , the advertisement drew heavy backlash online, with criticism for replacing authentic human expression and creativity with a computer; The Washington Post columnist Alexandra Petri lambasted the commercial as \"missing the point\". As a result, Google withdrew the commercial from NBC 's rotation. Google aired two commercials during Super Bowl LIX in February 2025, both promoting Gemini.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Google_Gemini",
+          "title": "Google Gemini - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "2023-12-06 .",
+        "\"Gemini was first announced on December 6, 2023, as part of the company's response against the launch of OpenAI's ChatGPT, and replaced existing Google branding for AI services\" ."
+      ],
+      "quotes": [
+        "Gemini was first announced on December 6, 2023, as part of the company's response against the launch of OpenAI's ChatGPT, and replaced existing Google branding for AI services"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        2
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 35,
+      "grounding": 0.8888888888888888,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1657.3701109737158,
+      "gen_ms": 726.705753011629,
+      "nli_scores": [
+        0.47805124521255493,
+        0.9470197558403015
+      ],
+      "nli_mean": 0.7125355005264282,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "28",
+      "slice": "dev",
+      "question": "Some of the world's most influential leaders have reshaped their nations through visionary infrastructure projects. Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "sabrina carpenter",
+      "value": "sabrina carpenter [S3]. The source confirms this: \"ARE there any rising stars on the list of most influential people 2024?\" + A: Sabrina Carpenter has experienced a massive surge in visibility and influence this year\" [S3].\n\nSources:\n- [S3] The Most Influential People Of 2024, Ranked \u2014 https://www.ranker.com/list/most-influential-people-2024/alby-thompson\n- [S1] 2024 in spaceflight - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_in_spaceflight\n- [S2] Country - Wikipedia \u2014 https://en.wikipedia.org/wiki/Country\n- [S4] The 100 Most Influential People of 2024 - TIME \u2014 https://time.com/collections/100-most-influential-people-2024/\n- [S5] Britain\u2019s most influential people named in new Social Power ... \u2014 https://www.independent.co.uk/life-style/social-power-index-britain-2024-b2567956.html\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "sabrina carpenter [S3]. The source confirms this: \"ARE there any rising stars on the list of most influential people 2024?\" + A: Sabrina Carpenter has experienced a massive surge in visibility and influence this year\" [S3].",
+      "evidence": [
+        {
+          "text": "Are there any rising stars on the list of most influential people 2024? + A: Sabrina Carpenter has experienced a massive surge in visibility and influence this year.",
+          "citation": 3,
+          "url": "https://www.ranker.com/list/most-influential-people-2024/alby-thompson",
+          "title": "The Most Influential People Of 2024, Ranked"
+        },
+        {
+          "text": "The 100 Most Influential People of 2024 - TIME",
+          "citation": 4,
+          "url": "https://time.com/collections/100-most-influential-people-2024/",
+          "title": "The 100 Most Influential People of 2024 - TIME"
+        },
+        {
+          "text": "Who are the most famous people of 2024 across entertainment? + A: Taylor Swift, Ryan Reynolds, and Snoop Dogg are currently dominating the public consciousness.",
+          "citation": 3,
+          "url": "https://www.ranker.com/list/most-influential-people-2024/alby-thompson",
+          "title": "The Most Influential People Of 2024, Ranked"
+        },
+        {
+          "text": "Britain\u2019s most influential people named in new Social Power Index list | The Independent Thank you for registering Please refresh the page or navigate to another page on the site to be automatically logged in Please refresh your browser to be logged in Swipe for next article Become an Independent member to bookmark this article Want to bookmark your favourite articles and stories to read or reference later?",
+          "citation": 5,
+          "url": "https://www.independent.co.uk/life-style/social-power-index-britain-2024-b2567956.html",
+          "title": "Britain\u2019s most influential people named in new Social Power ..."
+        }
+      ],
+      "prose_claims": [
+        "\"ARE there any rising stars on the list of most influential people 2024?\" + A: Sabrina Carpenter has experienced a massive surge in visibility and influence this year\" ."
+      ],
+      "quotes": [
+        "ARE there any rising stars on the list of most influential people 2024?"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 36,
+      "grounding": 0.9285714285714286,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1655.390545958653,
+      "gen_ms": 694.0621600951999,
+      "nli_scores": [
+        0.9830732345581055
+      ],
+      "nli_mean": 0.9830732345581055,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "29",
+      "slice": "dev",
+      "question": "Mayors play a critical role in shaping city policies and governance. Who is the party leader of the political party that the current mayor (as of April 2025) belongs to in the capital city of the country that hosted the 2024 Summer Olympics?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "Ken Martin",
+      "value": "Ken Martin [S2]. The source confirms this: \"'Ken Martin wins election as the next chair of the Democratic National Committee'. NBC News. [S3].\n\nSources:\n- [S2] List of chairs of the Democratic National Committee - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_chairs_of_the_Democratic_National_Committee\n- [S1] Zohran Mamdani - Wikipedia \u2014 https://en.wikipedia.org/wiki/Zohran_Mamdani\n- [S3] Democratic Leaders: House, Senate, DNC, Governors, and ... \u2014 https://fedlaws.org/democratic-leaders-house-senate-dnc-governors-and-selection/\n- [S4] Democratic Leader Hakeem Jeffries | Office of the Democratic ... \u2014 https://democraticleader.house.gov/\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Ken Martin [S2]. The source confirms this: \"'Ken Martin wins election as the next chair of the Democratic National Committee'. NBC News. [S3].",
+      "evidence": [
+        {
+          "text": "\"Ken Martin wins election as the next chair of the Democratic National Committee\" . NBC News .",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/List_of_chairs_of_the_Democratic_National_Committee",
+          "title": "List of chairs of the Democratic National Committee - Wikipedia"
+        },
+        {
+          "text": "Democratic Leader Hakeem Jeffries His most visible act of opposition came on July 3, 2025, when he delivered an eight-hour, 44-minute floor speech to delay passage of a Republican tax and spending bill, using the \u201cmagic minute\u201d procedure that grants party leaders unlimited speaking time.",
+          "citation": 3,
+          "url": "https://fedlaws.org/democratic-leaders-house-senate-dnc-governors-and-selection/",
+          "title": "Democratic Leaders: House, Senate, DNC, Governors, and ..."
+        },
+        {
+          "text": "Democratic Leader Hakeem Jeffries | Office of the Democratic ...",
+          "citation": 4,
+          "url": "https://democraticleader.house.gov/",
+          "title": "Democratic Leader Hakeem Jeffries | Office of the Democratic ..."
+        },
+        {
+          "text": "Democratic Leader Hakeem Jeffries | Office of the Democratic Leader Slide 0 Slide 1 Slide 2 Slide 3 Slide 4 Slide 5 Slide 6 Slide 7 Slide 8 Slide 9 SPEAKER-DESIGNATE JEFFRIES NAMES DAVID A.",
+          "citation": 4,
+          "url": "https://democraticleader.house.gov/",
+          "title": "Democratic Leader Hakeem Jeffries | Office of the Democratic ..."
+        }
+      ],
+      "prose_claims": [
+        "\"'Ken Martin wins election as the next chair of the Democratic National Committee'."
+      ],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        2,
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 23,
+      "grounding": 0.8421052631578947,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 918.7943018041551,
+      "gen_ms": 480.62466410920024,
+      "nli_scores": [
+        0.9731797575950623
+      ],
+      "nli_mean": 0.9731797575950623,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "30",
+      "slice": "dev",
+      "question": "Art auctions set records for the most valuable works sold, often highlighting renowned artists. Which country does the artist who created the artwork that sold for the highest price at auction in 2024 come from?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "United Nations",
+      "value": "United Nations [S3]. The source confirms this: \"The marked territories on this global map from the United Nations are mostly of countries which are sovereign states with full international recognition (brackets denote the country of a marked territory that is not a sovereign state)\" [S3].\n\nSources:\n- [S3] Country - Wikipedia \u2014 https://en.wikipedia.org/wiki/Country\n- [S1] 2024 Highest Price Artwork Sold at Auction - Facebook \u2014 https://www.facebook.com/fb-answers/2024-highest-price-artwork-sold-at-auction/\n- [S2] Art market: top fine art auction sales 2024 | Statista \u2014 https://www.statista.com/statistics/296283/top-art-auction-results-by-hammer-price/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "United Nations [S3]. The source confirms this: \"The marked territories on this global map from the United Nations are mostly of countries which are sovereign states with full international recognition (brackets denote the country of a marked territory that is not a sovereign state)\" [S3].",
+      "evidence": [
+        {
+          "text": "The marked territories on this global map from the United Nations are mostly of countries which are sovereign states with full international recognition (brackets denote the country of a marked territory that is not a sovereign state).",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Country",
+          "title": "Country - Wikipedia"
+        },
+        {
+          "text": "I tried to tease out some ways in which non-Indigenous people have understood country.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Country",
+          "title": "Country - Wikipedia"
+        },
+        {
+          "text": "Taiwan ), some few marked territories are disputed about which country they belong to (e.g.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/Country",
+          "title": "Country - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"The marked territories on this global map from the United Nations are mostly of countries which are sovereign states with full international recognition (brackets denote the country of a marked territory that is not a sovereign state)\" ."
+      ],
+      "quotes": [
+        "The marked territories on this global map from the United Nations are mostly of countries which are sovereign states with full international recognition (brackets denote the country of a marked territory that is not a sovereign state)"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 45,
+      "grounding": 0.9459459459459459,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1073.3402040787041,
+      "gen_ms": 724.8234909493476,
+      "nli_scores": [
+        0.9096851348876953
+      ],
+      "nli_mean": 0.9096851348876953,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "31",
+      "slice": "dev",
+      "question": "Political landscapes are often influenced by prominent business figures, including young billionaires. As of April 2025, who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "JD Vance",
+      "value": "JD Vance [S3]. The source confirms this: \"His vice president is JD Vance, a former U.S. Senator from Ohio\" [S3].\n\nSources:\n- [S3] What Is the Political Party of the President Now? \u2014 https://constitutionus.com/us-naturalization-test/political-party-of-president/\n- [S1] The World\u2019s Youngest Billionaires 2024 - Forbes Australia \u2014 https://www.forbes.com.au/news/billionaires/the-worlds-youngest-billionaires-2024/\n- [S2] 2024 Brazilian municipal elections - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Brazilian_municipal_elections\n- [S4] Understanding voter registration changes proposed by Congress ... \u2014 https://constitutioncenter.org/blog/understanding-voter-registration-changes-proposed-by-congress-and-the-president\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "JD Vance [S3]. The source confirms this: \"His vice president is JD Vance, a former U.S. Senator from Ohio\" [S3].",
+      "evidence": [
+        {
+          "text": "His vice president is JD Vance, a former U.S. Senator from Ohio.",
+          "citation": 3,
+          "url": "https://constitutionus.com/us-naturalization-test/political-party-of-president/",
+          "title": "What Is the Political Party of the President Now?"
+        },
+        {
+          "text": "What Is the Political Party of the President Now?",
+          "citation": 3,
+          "url": "https://constitutionus.com/us-naturalization-test/political-party-of-president/",
+          "title": "What Is the Political Party of the President Now?"
+        },
+        {
+          "text": "The Republican Party is one of the two major political parties in the United States, along with the Democratic Party, and has played a leading role in American politics since the 19th century.",
+          "citation": 3,
+          "url": "https://constitutionus.com/us-naturalization-test/political-party-of-president/",
+          "title": "What Is the Political Party of the President Now?"
+        },
+        {
+          "text": "Understanding voter registration changes proposed by Congress and the president April 10, 2025 | by Scott Bomboy More in Constitution Daily Blog Presidential actions and proposed legislation in recent weeks could reshape how people register to vote for federal elections.",
+          "citation": 4,
+          "url": "https://constitutioncenter.org/blog/understanding-voter-registration-changes-proposed-by-congress-and-the-president",
+          "title": "Understanding voter registration changes proposed by Congress ..."
+        }
+      ],
+      "prose_claims": [
+        "\"His vice president is JD Vance, a former U.S.",
+        "Senator from Ohio\" ."
+      ],
+      "quotes": [
+        "His vice president is JD Vance, a former U.S. Senator from Ohio"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 20,
+      "grounding": 0.7692307692307693,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1293.4468248859048,
+      "gen_ms": 483.00282820127904,
+      "nli_scores": [
+        0.9964712858200073,
+        0.9660316109657288
+      ],
+      "nli_mean": 0.981251448392868,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "32",
+      "slice": "dev",
+      "question": "Game development studios create some of the most culturally significant entertainment products worldwide. Who is the current mayor of the city where the studio is located that created the game that won Game of the Year at the 2024 Game Awards?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "jamie collins",
+      "value": "jamie collins [S4]. The source confirms this: \"Jamie Collins to replace Tony DeBone as Deschutes County... [S5].\n\nSources:\n- [S4] Jamie Collins to replace Tony DeBone as Deschutes County ... \u2014 https://ktvz.com/news/election/2026/05/21/jamie-collins-to-replace-tony-debone-as-deschutes-county-commissioner/\n- [S1] Studio Wildcard - Wikipedia \u2014 https://en.wikipedia.org/wiki/Studio_Wildcard\n- [S2] Hazelight Studios - Wikipedia \u2014 https://en.wikipedia.org/wiki/Hazelight_Studios\n- [S3] Brothers, Oregon - Wikipedia \u2014 https://en.wikipedia.org/wiki/Brothers,_Oregon\n- [S5] Board of County Commissioners | Deschutes County, OR \u2014 https://www.deschutescounty.gov/275/Board-of-County-Commissioners\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "jamie collins [S4]. The source confirms this: \"Jamie Collins to replace Tony DeBone as Deschutes County... [S5].",
+      "evidence": [
+        {
+          "text": "Jamie Collins to replace Tony DeBone as Deschutes County ...",
+          "citation": 4,
+          "url": "https://ktvz.com/news/election/2026/05/21/jamie-collins-to-replace-tony-debone-as-deschutes-county-commissioner/",
+          "title": "Jamie Collins to replace Tony DeBone as Deschutes County ..."
+        },
+        {
+          "text": "Board of County Commissioners | Deschutes County, OR Board of County Commissioners The Board of County Commissioners is comprised of three elected officials who serve four-year terms.",
+          "citation": 5,
+          "url": "https://www.deschutescounty.gov/275/Board-of-County-Commissioners",
+          "title": "Board of County Commissioners | Deschutes County, OR"
+        },
+        {
+          "text": "Not afraid of hard work, Patti Adair is planning to continue working to improve school safety in Oregon after stepping down from the Deschutes County Commission in January. \u201cI\u2019m a public servant, so I love talking to people,\u201d she told The Bulletin.",
+          "citation": 6,
+          "url": "https://youroregonnews.com/2026/12/17/patti-adair-steps-away-from-deschutes-county-commission-after-8-years/",
+          "title": "Patti Adair steps away from Deschutes County Commission after ..."
+        },
+        {
+          "text": "The Board is elected at large, serves as the public's elected advocate, and is the policy-making body of Deschutes County government.",
+          "citation": 5,
+          "url": "https://www.deschutescounty.gov/275/Board-of-County-Commissioners",
+          "title": "Board of County Commissioners | Deschutes County, OR"
+        }
+      ],
+      "prose_claims": [
+        "\"Jamie Collins to replace Tony DeBone as Deschutes County..."
+      ],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        4,
+        5
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 17,
+      "grounding": 0.7692307692307693,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1603.9813770912588,
+      "gen_ms": 462.6323680859059,
+      "nli_scores": [
+        0.9887868762016296
+      ],
+      "nli_mean": 0.9887868762016296,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "33",
+      "slice": "dev",
+      "question": "Museums serve as cultural landmarks, preserving history and art for future generations. Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "james smithson",
+      "value": "james smithson [S3]. The source confirms this: \"I will definitely research James Smithson for any additional historical information about the Smithsonian Institution, including the museum; and who he was, in the history of our world\" [S3].\n\nSources:\n- [S3] The Smithsonian Institution: The History of the World\u2019s ... \u2014 https://blogs.loc.gov/law/2023/08/the-smithsonian-institution-the-history-of-the-worlds-largest-museum-and-research-complex/\n- [S1] Top 10 largest NGOs in the world - DevelopmentAid \u2014 https://www.developmentaid.org/news-stream/post/124777/top-10-largest-ngos-in-the-world\n- [S2] List of largest private non-governmental companies by revenue \u2014 https://en.wikipedia.org/wiki/List_of_largest_private_non-governmental_companies_by_revenue\n- [S4] Metropolitan Museum of Art \u2014 https://en.wikipedia.org/wiki/Metropolitan_Museum_of_Art\n- [S5] Smithsonian Institution - Wikipedia \u2014 https://en.wikipedia.org/wiki/Smithsonian_Institution\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "james smithson [S3]. The source confirms this: \"I will definitely research James Smithson for any additional historical information about the Smithsonian Institution, including the museum; and who he was, in the history of our world\" [S3].",
+      "evidence": [
+        {
+          "text": "I will definitely research James Smithson for any additional historical information about the Smithsonian Institution, including the museum; and who he was, in the history of our world.",
+          "citation": 3,
+          "url": "https://blogs.loc.gov/law/2023/08/the-smithsonian-institution-the-history-of-the-worlds-largest-museum-and-research-complex/",
+          "title": "The Smithsonian Institution: The History of the World\u2019s ..."
+        },
+        {
+          "text": "The museum also interviewed the descendants for a film shown in the gallery. Bronze Chola Statue of Nataraja , 11th century, Tamilnadu The Met's Asian department holds a collection of Asian art of more than 35,000 pieces, which the museum refers to as \"one of the largest and most comprehensive in the world.\" The collection dates back almost to the founding of the museum: many of the philanthropists who made the earliest gifts to the museum had Asian art in their collections.",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Metropolitan_Museum_of_Art",
+          "title": "Metropolitan Museum of Art"
+        },
+        {
+          "text": "With the mission to \"promote science and the useful arts, and to establish a national museum of natural history,\" this organization continued to press Congress to establish a museum that would be structured in terms that were very similar to those finally incorporated into the founding of the Smithsonian Institution.",
+          "citation": 5,
+          "url": "https://en.wikipedia.org/wiki/Smithsonian_Institution",
+          "title": "Smithsonian Institution - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"I will definitely research James Smithson for any additional historical information about the Smithsonian Institution, including the museum; and who he was, in the history of our world\" ."
+      ],
+      "quotes": [
+        "I will definitely research James Smithson for any additional historical information about the Smithsonian Institution, including the museum; and who he was, in the history of our world"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 36,
+      "grounding": 0.9,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1704.4735439121723,
+      "gen_ms": 746.3279999792576,
+      "nli_scores": [
+        0.9672487378120422
+      ],
+      "nli_mean": 0.9672487378120422,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "34",
+      "slice": "dev",
+      "question": "Hollywood's highest-paid actors often headline major animated films with global releases. Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "United States",
+      "value": "Based on the evidence, United States [S1]. According to the source, \"Animation March 14, 2025 (United States) 91 minutes Dead Dead Demon's Dedede Destruction Production +h\" [S1].\n\nSources:\n- [S1] List of animated feature films of 2024 - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Based on the evidence, United States [S1]. According to the source, \"Animation March 14, 2025 (United States) 91 minutes Dead Dead Demon's Dedede Destruction Production +h\" [S1].",
+      "evidence": [
+        {
+          "text": "Animation March 14, 2025 (United States) 91 minutes Dead Dead Demon's Dededede Destruction Production +h.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024",
+          "title": "List of animated feature films of 2024 - Wikipedia"
+        },
+        {
+          "text": "3 Little Kungpoo Goats | China Islamic Republic of Iran | Farzad Dalvand Kianoush Dalvand | Aria Animation Studio Phoenix Motion Picture Production | CG animation | [ 1 ] [ 2 ] [ 3 ] [ 4 ] [ 5 ] | September 10, 2022 (World Festival of Animated Film) April 13, 2023 (Russia) May 24, 2024 (Turkey) | 89 minutes",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024",
+          "title": "List of animated feature films of 2024 - Wikipedia"
+        },
+        {
+          "text": "List of animated feature films of 2024 - Wikipedia",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024",
+          "title": "List of animated feature films of 2024 - Wikipedia"
+        },
+        {
+          "text": "Big City Greens the Movie: Spacecation | United States | Anne O'Brian | Disney Television Animation | Traditional | [ 14 ] | June 6, 2024 | 82 minutes",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024",
+          "title": "List of animated feature films of 2024 - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"Animation March 14, 2025 (United States) 91 minutes Dead Dead Demon's Dedede Destruction Production +h\" ."
+      ],
+      "quotes": [
+        "Animation March 14, 2025 (United States) 91 minutes Dead Dead Demon's Dedede Destruction Production +h"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 27,
+      "grounding": 0.8,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1172.9485229589045,
+      "gen_ms": 592.6816158462316,
+      "nli_scores": [
+        0.877255916595459
+      ],
+      "nli_mean": 0.877255916595459,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "35",
+      "slice": "dev",
+      "question": "Professional athletes often balance their careers with personal lives, including raising families. How many children does the golfer who won the 2024 Masters Tournament have as of April 2025? Format your answer as a single number.",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "1",
+      "value": "1 [S3]. The source confirms this: \"Children [S3].\n\nSources:\n- [S2] Rory McIlroy - Wikipedia \u2014 https://en.wikipedia.org/wiki/Rory_McIlroy\n- [S3] Meet Rory McIlroy's Daughter, Poppy - People.com \u2014 https://people.com/all-about-rory-mcilroy-daughter-11947552\n- [S1] 2024 Masters Tournament - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Masters_Tournament\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "1 [S3]. The source confirms this: \"Children [S3].",
+      "evidence": [
+        {
+          "text": "Children | 1",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/Rory_McIlroy",
+          "title": "Rory McIlroy - Wikipedia"
+        },
+        {
+          "text": "Rory and Erica kept the news of their pregnancy a secret for many months Rory McIlroy and Erica McIlroy at the 2018 Ryder Cup Gala.",
+          "citation": 3,
+          "url": "https://people.com/all-about-rory-mcilroy-daughter-11947552",
+          "title": "Meet Rory McIlroy's Daughter, Poppy - People.com"
+        },
+        {
+          "text": "Yeah, we've been sharing the news with friends and family, obviously, but I didn't think it was something that I really particularly needed to share out here,\u201d Rory said, per Golfweek . \u201cIt's a private matter, but we're really excited and can't wait for her to get here.\" As soon as the phone does ring, Rory added, \u201cI'm out of here.\u201d Rory McIlroy with his daughter Poppy McIlroy during the Par Three Contest prior to the 2025 Masters Tournament on April 09, 2025 in Augusta, Georgia.",
+          "citation": 3,
+          "url": "https://people.com/all-about-rory-mcilroy-daughter-11947552",
+          "title": "Meet Rory McIlroy's Daughter, Poppy - People.com"
+        }
+      ],
+      "prose_claims": [],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 0,
+      "value_words": 8,
+      "grounding": 0.2,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 25465.483929030597,
+      "gen_ms": 263.14479392021894,
+      "nli_scores": [],
+      "nli_mean": 0.0,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "36",
+      "slice": "dev",
+      "question": "Scientific breakthroughs are often driven by visionary leaders in the pharmaceutical industry. Where did the CEO of the company that developed the drug recognized as the breakthrough of the year in science in 2024 complete their undergraduate studies?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "golden valley",
+      "value": "The evidence shows that \"'Golden Valley Grad Scott Barlow Signs With Dodgers \u2014 Hometown Station | KHTS AM 1220'. Hometownstation.com \" [S4]. Therefore, the answer is golden valley [S4].\n\nSources:\n- [S4] Scott Barlow (baseball) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Scott_Barlow_(baseball)\n- [S1] Anti-HIV drug U biochemist helped develop named Breakthrough ... \u2014 https://attheu.utah.edu/health-medicine/anti-hiv-drug-u-biochemist-helped-developed-named-breakthrough-of-the-year/\n- [S2] Gilead Submits New Drug Application to U.S. Food and Drug ... \u2014 https://www.gilead.com/company/company-statements/2024/gilead-submits-new-drug-application-to-us-food-and-drug-administration-for-twice-yearly-lenacapavir-for-hiv-prevention\n- [S3] One Utah Health Collaborative Announces Scott Barlow as New ... \u2014 https://www.uthealthcollaborative.org/one-utah-health-collaborative-announces-scott-barlow-as-new-executive-director/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The evidence shows that \"'Golden Valley Grad Scott Barlow Signs With Dodgers \u2014 Hometown Station | KHTS AM 1220'. Hometownstation.com \" [S4]. Therefore, the answer is golden valley [S4].",
+      "evidence": [
+        {
+          "text": "\"Golden Valley Grad Scott Barlow Signs With Dodgers \u2014 Hometown Station | KHTS AM 1220\" . Hometownstation.com .",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Scott_Barlow_(baseball)",
+          "title": "Scott Barlow (baseball) - Wikipedia"
+        },
+        {
+          "text": "\"Golden Valley baseball alum Scott Barlow nearing first shot at big leagues\" . The Signal .",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Scott_Barlow_(baseball)",
+          "title": "Scott Barlow (baseball) - Wikipedia"
+        },
+        {
+          "text": "\"Guardians acquire relief pitcher Scott Barlow from Padres, trade Cal Quantrill to Rockies\" . Akron Beacon Journal .",
+          "citation": 4,
+          "url": "https://en.wikipedia.org/wiki/Scott_Barlow_(baseball)",
+          "title": "Scott Barlow (baseball) - Wikipedia"
+        }
+      ],
+      "prose_claims": [
+        "\"'Golden Valley Grad Scott Barlow Signs With Dodgers \u2014 Hometown Station | KHTS AM 1220'.",
+        "The answer is golden valley ."
+      ],
+      "quotes": [
+        "'Golden Valley Grad Scott Barlow Signs With Dodgers \u2014 Hometown Station | KHTS AM 1220'. Hometownstation.com "
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        4
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 29,
+      "grounding": 0.782608695652174,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 2337.8555679228157,
+      "gen_ms": 683.0814729910344,
+      "nli_scores": [
+        0.9120036959648132,
+        0.2003885954618454
+      ],
+      "nli_mean": 0.5561961457133293,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "37",
+      "slice": "dev",
+      "question": "The electric vehicle market has grown rapidly, with competition driving innovation. Where did the chief financial officer of the company that produced the best-selling electric vehicle in 2024 recieve his/her bachelor's degree?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "BEVs",
+      "value": "BEVs [S3]. The source confirms this: \"At this event, it showcased its lineup of BEVs, including the GranTurismo Folgore and Grecale Folgore SUV, ahead of the official launch of its GranCabrio Folgore convertible this evening\" [S3].\n\nSources:\n- [S3] Maserati Grecale Folgore | Electrek \u2014 https://electrek.co/guides/maserati-grecale-folgore/\n- [S1] Top Electric Vehicle Manufacturers 2024, BYD, Tesla and More \u2014 https://infographicsite.com/infographic/best-selling-electric-vehicle-automakers-2024/\n- [S2] The 10 Bestselling EVs of 2024 - Car and Driver \u2014 https://www.caranddriver.com/news/g63396028/bestselling-evs-2024/\n- [S4] 2025 Maserati Grecale Folgore Review, Pricing, and Specs \u2014 https://www.caranddriver.com/maserati/grecale-folgore-2025\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "BEVs [S3]. The source confirms this: \"At this event, it showcased its lineup of BEVs, including the GranTurismo Folgore and Grecale Folgore SUV, ahead of the official launch of its GranCabrio Folgore convertible this evening\" [S3].",
+      "evidence": [
+        {
+          "text": "At this event, it showcased its lineup of BEVs, including the GranTurismo Folgore and Grecale Folgore SUV, ahead of the official launch of its GranCabrio Folgore convertible this evening.",
+          "citation": 3,
+          "url": "https://electrek.co/guides/maserati-grecale-folgore/",
+          "title": "Maserati Grecale Folgore | Electrek"
+        },
+        {
+          "text": "I got invited to Southern Italy to take the Grecale Folgore to the road (and off the road) to see if the famed automaker\u2019s niche for power and luxury translates to the all-electric age.",
+          "citation": 3,
+          "url": "https://electrek.co/guides/maserati-grecale-folgore/",
+          "title": "Maserati Grecale Folgore | Electrek"
+        },
+        {
+          "text": "As Maserati's second EV (and it's first mainstream one), the Grecale Folgore delivers a balance of Italian design and all-electric performance.",
+          "citation": 4,
+          "url": "https://www.caranddriver.com/maserati/grecale-folgore-2025",
+          "title": "2025 Maserati Grecale Folgore Review, Pricing, and Specs"
+        }
+      ],
+      "prose_claims": [
+        "\"At this event, it showcased its lineup of BEVs, including the GranTurismo Folgore and Grecale Folgore SUV, ahead of the official launch of its GranCabrio Folgore convertible this evening\" ."
+      ],
+      "quotes": [
+        "At this event, it showcased its lineup of BEVs, including the GranTurismo Folgore and Grecale Folgore SUV, ahead of the official launch of its GranCabrio Folgore convertible this evening"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        3
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 36,
+      "grounding": 0.9310344827586207,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1720.139377983287,
+      "gen_ms": 788.9871411025524,
+      "nli_scores": [
+        0.8586861491203308
+      ],
+      "nli_mean": 0.8586861491203308,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "38",
+      "slice": "dev",
+      "question": "Supercomputers play a vital role in scientific research, running complex simulations and computations. What is the operating system used by the world's fastest supercomputing system in 2024?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "os x",
+      "value": "os x [S2]. The source confirms this: \"System Integrity Protection is enabled by default, but can be disabled\" [S2].\n\nSources:\n- [S2] OS X El Capitan - Wikipedia \u2014 https://en.wikipedia.org/wiki/OS_X_El_Capitan\n- [S1] HPE\u2019s El Capitan Named World\u2019s Fastest Supercomputer \u2014 https://www.techrepublic.com/article/hpe-el-capitan-worlds-fastest-supercomputer-2024/\n- [S3] El Capitan (supercomputer) - Wikipedia \u2014 https://en.wikipedia.org/wiki/El_Capitan_(supercomputer)\n- [S4] macOS versions in order: Complete Mac OS X and macOS history \u2014 https://www.macworld.com/article/672681/list-of-all-macos-versions-including-the-latest-macos.html\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "os x [S2]. The source confirms this: \"System Integrity Protection is enabled by default, but can be disabled\" [S2].",
+      "evidence": [
+        {
+          "text": "System Integrity Protection is enabled by default, but can be disabled. Upon release, OS X El Capitan was met with positive reception from both users and critics, with praise mostly going towards the overall functionality of the new features and improved stability.",
+          "citation": 2,
+          "url": "https://en.wikipedia.org/wiki/OS_X_El_Capitan",
+          "title": "OS X El Capitan - Wikipedia"
+        },
+        {
+          "text": "Neri said, \"There is complete leverage,\" highlighting the parallels between El Capitan and the systems used for training artificial intelligence.",
+          "citation": 3,
+          "url": "https://en.wikipedia.org/wiki/El_Capitan_(supercomputer)",
+          "title": "El Capitan (supercomputer) - Wikipedia"
+        },
+        {
+          "text": "Below is a complete overview of macOS versions, showing how Apple\u2019s desktop operating system has developed over time, along with the official names and internal codenames used for each release.",
+          "citation": 4,
+          "url": "https://www.macworld.com/article/672681/list-of-all-macos-versions-including-the-latest-macos.html",
+          "title": "macOS versions in order: Complete Mac OS X and macOS history"
+        }
+      ],
+      "prose_claims": [
+        "\"System Integrity Protection is enabled by default, but can be disabled\" ."
+      ],
+      "quotes": [
+        "System Integrity Protection is enabled by default, but can be disabled"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        2
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 19,
+      "grounding": 0.75,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 8892.515080049634,
+      "gen_ms": 392.6318569574505,
+      "nli_scores": [
+        0.9957606196403503
+      ],
+      "nli_mean": 0.9957606196403503,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "39",
+      "slice": "dev",
+      "question": "Filmmakers often have early career experiences that shape their directorial approach. What year was the company where the director of the highest-grossing movie of 2024 first started working launched?",
+      "gold": "",
+      "answerable": null,
+      "probe_no_context": false,
+      "answer": "2017",
+      "value": "2017 [S2]. The source confirms this: \"42west, LLC was founded in 2017\" [S2].\n\nSources:\n- [S2] 42west, LLC \u2014 New York, NY | BizInfoHub \u2014 https://www.bizinfohub.pssoftlab.com/biz/42west-llc-xEmC12bRboho\n- [S1] A24 - Wikipedia \u2014 https://en.wikipedia.org/wiki/A24\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "2017 [S2]. The source confirms this: \"42west, LLC was founded in 2017\" [S2].",
+      "evidence": [
+        {
+          "text": "42west, LLC was founded in 2017.",
+          "citation": 2,
+          "url": "https://www.bizinfohub.pssoftlab.com/biz/42west-llc-xEmC12bRboho",
+          "title": "42west, LLC \u2014 New York, NY | BizInfoHub"
+        },
+        {
+          "text": "42West grew out of The Dart Group, which was launched by Leslee Dart in 2004.",
+          "citation": 2,
+          "url": "https://www.bizinfohub.pssoftlab.com/biz/42west-llc-xEmC12bRboho",
+          "title": "42west, LLC \u2014 New York, NY | BizInfoHub"
+        },
+        {
+          "text": "2 What does 42west, LLC do?",
+          "citation": 2,
+          "url": "https://www.bizinfohub.pssoftlab.com/biz/42west-llc-xEmC12bRboho",
+          "title": "42west, LLC \u2014 New York, NY | BizInfoHub"
+        },
+        {
+          "text": "6 What is the annual revenue of 42west, LLC?",
+          "citation": 2,
+          "url": "https://www.bizinfohub.pssoftlab.com/biz/42west-llc-xEmC12bRboho",
+          "title": "42west, LLC \u2014 New York, NY | BizInfoHub"
+        }
+      ],
+      "prose_claims": [
+        "\"42west, LLC was founded in 2017\" ."
+      ],
+      "quotes": [
+        "42west, LLC was founded in 2017"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        2
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 13,
+      "grounding": 0.7,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 750.3861570730805,
+      "gen_ms": 307.0820320863277,
+      "nli_scores": [
+        0.9957238435745239
+      ],
+      "nli_mean": 0.9957238435745239,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    }
+  ]
+}

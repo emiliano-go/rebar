@@ -1,0 +1,13 @@
+{
+  "states": 400,
+  "group": 3,
+  "epochs": 2,
+  "stats": {
+    "rollouts": 2400,
+    "match": 562,
+    "pool_hit": 834,
+    "invalid": 0,
+    "rew": 979.0
+  },
+  "mean_reward": 0.40791666666666665
+}

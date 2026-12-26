@@ -1,0 +1,202 @@
+[
+  {
+    "category": "web_search_base",
+    "id": "web_search_0",
+    "final_question": "According to Forbes, in April 2025, who was the richest billionaire from China, the country that produces the world's most expensive tea?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_1",
+    "final_question": "In 2024, how many games did the Dallas Cowboys, the NFL team from Dallas, Texas—the birthplace of 2024 Super Bowl halftime show performer Usher—win? Format your answer as a number."
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_2",
+    "final_question": "As of April 2025, who is the current president of Yonsei University, where Han Kang, the 2024 Nobel Prize in Literature winner, studied?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_3",
+    "final_question": "In what year was the Slade School of Fine Art founded at University College London, where Oppenheimer director Christopher Nolan studied?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_4",
+    "final_question": "What is the largest lake in Connecticut, the birth state of Alison Espach, author of The Wedding People, which won the 2024 Goodreads Choice Award for Fiction?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_5",
+    "final_question": "How many floors are in Magnolias Waterfront Residences at ICONSIAM—the tallest building in Bangkok, which Euromonitor International ranked as the city receiving the most international tourists in 2024? Format your answer as a single number."
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_6",
+    "final_question": "How many beds are in Reading Hospital in West Reading, Pennsylvania—the hospital where Taylor Swift, Spotify's most-streamed artist in 2024, was born? Format your answer as a single number."
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_7",
+    "final_question": "In which year was Zhejiang University founded—the university attended by Liang Wenfeng, CEO of DeepSeek, the Chinese company that released the high-performing, low-cost large language model DeepSeek-R1 in early 2025?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_8",
+    "final_question": "What was the first book of stories published by Jayne Anne Phillips, the author who won the 2024 Pulitzer Prize for Fiction for Night Watch?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_9",
+    "final_question": "Who is the eleventh dean of Harvard Business School—the business school attended by Courtney Brown Warren, Kickstarter's new Chief Marketing Officer appointed in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_10",
+    "final_question": "In which year B.C. was the oldest building still in use in Rome—the most populous city in Italy in 2024, in the country that hosted the 2024 G7 summit—built?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_11",
+    "final_question": "How many gates does the main airport serving Cincinnati, Ohio—the birthplace of Katt Williams, the actor most searched on Google in 2024—have? Format your answer as a single number."
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_12",
+    "final_question": "Where did the president of the University of Pennsylvania—the university where TIME's 2024 Person of the Year, Donald Trump, completed his undergraduate studies—earn their bachelor's degree?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_13",
+    "final_question": "What was the founding year of the company that had the largest IPO in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_14",
+    "final_question": "In which year was the Santiago Bernabéu Stadium—the home stadium of Real Madrid, the team that won the 2024 UEFA Champions League—inaugurated?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_15",
+    "final_question": "Which jungle surrounds Kaieteur National Park, the national park that contains Kaieteur Falls, the largest waterfall in Guyana, the country with the highest GDP growth in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_16",
+    "final_question": "What is the official release date of Call of Duty: Black Ops 6, the video game that sold the most copies in the U.S. in 2024? Answer in the format YYYY-MM-DD."
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_17",
+    "final_question": "Tom Verica directed Bridgerton, the Netflix fictional period drama that was the most-watched in 2024 according to Forbes. What is the first name of the character he played in the ABC drama How to Get Away with Murder (2014-2020)?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_18",
+    "final_question": "What was the mascot of the University of Colorado Denver, the largest research university in Denver, the headquarters city of Palantir Technologies, the S&P 500 company that achieved the highest revenue growth in 2024?"
+  },
+  {
+    "category": "web_search_base",
+    "id": "web_search_19",
+    "final_question": "As of April 2025, when did Zurich, the most populous city in Switzerland, the country that won Eurovision 2024, last hold a cantonal election? Answer in the format YYYY-MM-DD."
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_0",
+    "final_question": "According to Forbes, in April 2025, who was the richest billionaire from China, the country that produces the world's most expensive tea?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_1",
+    "final_question": "In 2024, how many games did the Dallas Cowboys, the NFL team from Dallas, Texas—the birthplace of 2024 Super Bowl halftime show performer Usher—win? Format your answer as a number."
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_2",
+    "final_question": "As of April 2025, who is the current president of Yonsei University, where Han Kang, the 2024 Nobel Prize in Literature winner, studied?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_3",
+    "final_question": "In what year was the Slade School of Fine Art founded at University College London, where Oppenheimer director Christopher Nolan studied?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_4",
+    "final_question": "What is the largest lake in Connecticut, the birth state of Alison Espach, author of The Wedding People, which won the 2024 Goodreads Choice Award for Fiction?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_5",
+    "final_question": "How many floors are in Magnolias Waterfront Residences at ICONSIAM—the tallest building in Bangkok, which Euromonitor International ranked as the city receiving the most international tourists in 2024? Format your answer as a single number."
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_6",
+    "final_question": "How many beds are in Reading Hospital in West Reading, Pennsylvania—the hospital where Taylor Swift, Spotify's most-streamed artist in 2024, was born? Format your answer as a single number."
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_7",
+    "final_question": "In which year was Zhejiang University founded—the university attended by Liang Wenfeng, CEO of DeepSeek, the Chinese company that released the high-performing, low-cost large language model DeepSeek-R1 in early 2025?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_8",
+    "final_question": "What was the first book of stories published by Jayne Anne Phillips, the author who won the 2024 Pulitzer Prize for Fiction for Night Watch?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_9",
+    "final_question": "Who is the eleventh dean of Harvard Business School—the business school attended by Courtney Brown Warren, Kickstarter's new Chief Marketing Officer appointed in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_10",
+    "final_question": "In which year B.C. was the oldest building still in use in Rome—the most populous city in Italy in 2024, in the country that hosted the 2024 G7 summit—built?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_11",
+    "final_question": "How many gates does the main airport serving Cincinnati, Ohio—the birthplace of Katt Williams, the actor most searched on Google in 2024—have? Format your answer as a single number."
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_12",
+    "final_question": "Where did the president of the University of Pennsylvania—the university where TIME's 2024 Person of the Year, Donald Trump, completed his undergraduate studies—earn their bachelor's degree?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_13",
+    "final_question": "What was the founding year of the company that had the largest IPO in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_14",
+    "final_question": "In which year was the Santiago Bernabéu Stadium—the home stadium of Real Madrid, the team that won the 2024 UEFA Champions League—inaugurated?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_15",
+    "final_question": "Which jungle surrounds Kaieteur National Park, the national park that contains Kaieteur Falls, the largest waterfall in Guyana, the country with the highest GDP growth in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_16",
+    "final_question": "What is the official release date of Call of Duty: Black Ops 6, the video game that sold the most copies in the U.S. in 2024? Answer in the format YYYY-MM-DD."
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_17",
+    "final_question": "Tom Verica directed Bridgerton, the Netflix fictional period drama that was the most-watched in 2024 according to Forbes. What is the first name of the character he played in the ABC drama How to Get Away with Murder (2014-2020)?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_18",
+    "final_question": "What was the mascot of the University of Colorado Denver, the largest research university in Denver, the headquarters city of Palantir Technologies, the S&P 500 company that achieved the highest revenue growth in 2024?"
+  },
+  {
+    "category": "web_search_no_snippet",
+    "id": "web_search_19",
+    "final_question": "As of April 2025, when did Zurich, the most populous city in Switzerland, the country that won Eurovision 2024, last hold a cantonal election? Answer in the format YYYY-MM-DD."
+  }
+]

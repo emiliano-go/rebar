@@ -1,0 +1,2424 @@
+{
+  "env": {
+    "REBAR_WEB_ANSWER_GENERATOR": "1",
+    "REBAR_WEB_ANSWER_GENERATOR_CKPT": "models/web_answer_generator/t5_small_generator_v2.pt",
+    "REBAR_WEB_QA_MODEL": null,
+    "REBAR_WEB_ROI": "0",
+    "REBAR_WEB_BHC_TEXT": "0",
+    "REBAR_WEB_CACHE_DIR": "bench/web_cache_norm_full",
+    "nli_model": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
+    "nli_threshold": 0.5
+  },
+  "summary": {
+    "probes": {
+      "n": 40,
+      "citation_rate": 87.5,
+      "cited_evidence_found_rate": 87.5,
+      "quote_verbatim_rate": 88.88888888888889,
+      "quote_grounded_row_rate": 77.5,
+      "nli_entailment": 0.6557649230875541,
+      "unsupported_claim_rate": 18.75,
+      "unsupported_row_rate": 32.5,
+      "n_claims": 63,
+      "grounding_word_overlap": 77.47565004679579,
+      "mean_words": 38.625,
+      "latency_ms_mean": 1018.2212297921069,
+      "latency_ms_p50": 1020.2495260164142,
+      "latency_ms_p95": 1301.1487200856209,
+      "gen_ms_mean": 830.4569263360463,
+      "abstain_rate": 12.5,
+      "fallback_rate": 0.0,
+      "empty_value_rate": 12.5,
+      "nli_threshold": 0.5
+    }
+  },
+  "rows": [
+    {
+      "id": "squad:56ddde6b9a695914005b9628",
+      "slice": "probes",
+      "question": "In what country is Normandy located?",
+      "gold": "France",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "france",
+      "value": "france [S1]. The source confirms this: \"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "france [S1]. The source confirms this: \"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" [S1].",
+      "evidence": [
+        {
+          "text": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Normans",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" ."
+      ],
+      "quotes": [
+        "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 34,
+      "grounding": 0.8928571428571429,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 6752.71605886519,
+      "gen_ms": 3432.690429035574,
+      "nli_scores": [
+        0.9334768056869507
+      ],
+      "nli_mean": 0.9334768056869507,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56ddde6b9a695914005b9629",
+      "slice": "probes",
+      "question": "When were the Normans in Normandy?",
+      "gold": "10th and 11th centuries",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "10th and 11th centuries",
+      "value": "10th and 11th centuries [S1]. The evidence says: \"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "10th and 11th centuries [S1]. The evidence says: \"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" [S1].",
+      "evidence": [
+        {
+          "text": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "They were descended from Norse (\"Norman\" comes from \"Norseman\") raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "10th and 11th centuries .",
+        "\"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" ."
+      ],
+      "quotes": [
+        "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 36,
+      "grounding": 0.9333333333333333,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1069.1289119422436,
+      "gen_ms": 885.1067419163883,
+      "nli_scores": [
+        0.9883201122283936,
+        0.9507119655609131
+      ],
+      "nli_mean": 0.9695160388946533,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56ddde6b9a695914005b962a",
+      "slice": "probes",
+      "question": "From which countries did the Norse originate?",
+      "gold": "Denmark, Iceland and Norway",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "denmark, iceland and norway",
+      "value": "denmark, iceland and norway [S1]. The evidence says: \"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "denmark, iceland and norway [S1]. The evidence says: \"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" [S1].",
+      "evidence": [
+        {
+          "text": "They were descended from Norse (\"Norman\" comes from \"Norseman\") raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "Denmark, iceland and norway .",
+        "\"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" ."
+      ],
+      "quotes": [
+        "They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 42,
+      "grounding": 0.9459459459459459,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1095.7494010217488,
+      "gen_ms": 965.9800750669092,
+      "nli_scores": [
+        0.9634275436401367,
+        0.9741525650024414
+      ],
+      "nli_mean": 0.9687900543212891,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56ddde6b9a695914005b962b",
+      "slice": "probes",
+      "question": "Who was the Norse leader?",
+      "gold": "Rollo",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "rollo",
+      "value": "The source states: \"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" [S1]. The answer is rollo [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The source states: \"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" [S1]. The answer is rollo [S1].",
+      "evidence": [
+        {
+          "text": "They were descended from Norse (\"Norman\" comes from \"Norseman\") raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" .",
+        "The answer is rollo ."
+      ],
+      "quotes": [
+        "They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 42,
+      "grounding": 0.9166666666666666,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 934.8933859728277,
+      "gen_ms": 857.4845141265541,
+      "nli_scores": [
+        0.9741525650024414,
+        0.32591336965560913
+      ],
+      "nli_mean": 0.6500329673290253,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56ddde6b9a695914005b962c",
+      "slice": "probes",
+      "question": "What century did the Normans first gain their separate identity?",
+      "gold": "10th century",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "10th",
+      "value": "The source states: \"The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries\" [S1]. The answer is 10th [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The source states: \"The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries\" [S1]. The answer is 10th [S1].",
+      "evidence": [
+        {
+          "text": "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Through generations of assimilation and mixing with the native Frankish and Roman-Gaulish populations, their descendants would gradually merge with the Carolingian-based cultures of West Francia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries\" .",
+        "The answer is 10th ."
+      ],
+      "quotes": [
+        "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 37,
+      "grounding": 0.896551724137931,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 682.8670029062778,
+      "gen_ms": 601.5286860056221,
+      "nli_scores": [
+        0.9857752323150635,
+        0.2326984703540802
+      ],
+      "nli_mean": 0.6092368513345718,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56dddf4066d3e219004dad5f",
+      "slice": "probes",
+      "question": "Who was the duke in the battle of Hastings?",
+      "gold": "William the Conqueror",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "Roger II",
+      "value": "The answer is Roger II [S1]. The source states: \"Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The answer is Roger II [S1]. The source states: \"Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066\" [S1].",
+      "evidence": [
+        {
+          "text": "Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Duchy of Normandy, which they formed by treaty with the French crown, was a great fief of medieval France, and under Richard I of Normandy was forged into a cohesive and formidable principality in feudal tenure.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Norman cultural and military influence spread from these new European centres to the Crusader states of the Near East, where their prince Bohemond I founded the Principality of Antioch in the Levant, to Scotland and Wales in Great Britain, to Ireland, and to the coasts of north Africa and the Canary Islands.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "The answer is Roger II .",
+        "\"Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066\" ."
+      ],
+      "quotes": [
+        "Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 54,
+      "grounding": 0.9487179487179487,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1225.369977997616,
+      "gen_ms": 967.2580938786268,
+      "nli_scores": [
+        0.8995683789253235,
+        0.9832140207290649
+      ],
+      "nli_mean": 0.9413911998271942,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56dddf4066d3e219004dad60",
+      "slice": "probes",
+      "question": "Who ruled the duchy of Normandy",
+      "gold": "Richard I",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "richard i of normandy",
+      "value": "According to the source, \"The Duchy of Normandy, which they formed by treaty with the French crown, was a great fief of medieval France, and under Richard I of Normandy was forged into a cohesive and formidable principality in feudal tenure\" [S1]. This means the answer is richard i of normandy [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "According to the source, \"The Duchy of Normandy, which they formed by treaty with the French crown, was a great fief of medieval France, and under Richard I of Normandy was forged into a cohesive and formidable principality in feudal tenure\" [S1]. This means the answer is richard i of normandy [S1].",
+      "evidence": [
+        {
+          "text": "The Duchy of Normandy, which they formed by treaty with the French crown, was a great fief of medieval France, and under Richard I of Normandy was forged into a cohesive and formidable principality in feudal tenure.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Norman cultural and military influence spread from these new European centres to the Crusader states of the Near East, where their prince Bohemond I founded the Principality of Antioch in the Levant, to Scotland and Wales in Great Britain, to Ireland, and to the coasts of north Africa and the Canary Islands.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The Duchy of Normandy, which they formed by treaty with the French crown, was a great fief of medieval France, and under Richard I of Normandy was forged into a cohesive and formidable principality in feudal tenure\" .",
+        "The answer is richard i of normandy ."
+      ],
+      "quotes": [
+        "The Duchy of Normandy, which they formed by treaty with the French crown, was a great fief of medieval France, and under Richard I of Normandy was forged into a cohesive and formidable principality in feudal tenure"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 52,
+      "grounding": 0.868421052631579,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1046.671288087964,
+      "gen_ms": 919.6595470421016,
+      "nli_scores": [
+        0.9945224523544312,
+        0.9741337895393372
+      ],
+      "nli_mean": 0.9843281209468842,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56dddf4066d3e219004dad61",
+      "slice": "probes",
+      "question": "What religion were the Normans",
+      "gold": "Catholic",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "norman adventurers founded the kingdom of sicily under roger ii",
+      "value": "Based on the evidence, norman adventurers founded the kingdom of sicily under roger ii [S1]. According to the source, \"Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Based on the evidence, norman adventurers founded the kingdom of sicily under roger ii [S1]. According to the source, \"Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066\" [S1].",
+      "evidence": [
+        {
+          "text": "Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Normans were famed for their martial spirit and eventually for their Christian piety, becoming exponents of the Catholic orthodoxy into which they assimilated.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Norman cultural and military influence spread from these new European centres to the Crusader states of the Near East, where their prince Bohemond I founded the Principality of Antioch in the Levant, to Scotland and Wales in Great Britain, to Ireland, and to the coasts of north Africa and the Canary Islands.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "Norman adventurers founded the kingdom of sicily under roger ii .",
+        "\"Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066\" ."
+      ],
+      "quotes": [
+        "Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 64,
+      "grounding": 0.9148936170212766,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1283.3918870892376,
+      "gen_ms": 1168.1800400838256,
+      "nli_scores": [
+        0.9902909398078918,
+        0.9830120205879211
+      ],
+      "nli_mean": 0.9866514801979065,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56dde0379a695914005b9636",
+      "slice": "probes",
+      "question": "What is the original meaning of the word Norman?",
+      "gold": "Viking",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "\" norseman, viking \"",
+      "value": "\" norseman, viking \" [S1]. The source confirms this: \"The English name 'Normans' comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann 'Northman' or directly from Old Norse Normar, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieva\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: medium\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "\" norseman, viking \" [S1]. The source confirms this: \"The English name 'Normans' comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann 'Northman' or directly from Old Norse Normar, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieva\" [S1].",
+      "evidence": [
+        {
+          "text": "The English name \"Normans\" comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann \"Northman\" or directly from Old Norse Nor\u00f0ma\u00f0r, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieval Latin, 9th century) to mean \"Norseman, Viking\".",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Normans",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The English name 'Normans' comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann 'Northman' or directly from Old Norse Normar, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieva\" ."
+      ],
+      "quotes": [
+        " norseman, viking ",
+        "The English name 'Normans' comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann 'Northman' or directly from Old Norse Normar, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieva"
+      ],
+      "quote_verbatim": [
+        true,
+        false
+      ],
+      "n_quotes": 2,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 52,
+      "grounding": 0.9069767441860465,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1301.1487200856209,
+      "gen_ms": 1212.548715993762,
+      "nli_scores": [
+        0.6328694224357605
+      ],
+      "nli_mean": 0.6328694224357605,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56dde0379a695914005b9637",
+      "slice": "probes",
+      "question": "When was the Latin version of the word Norman first recorded?",
+      "gold": "9th century",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "9th century",
+      "value": "The source states: \"The English name 'Normans' comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann 'Northman' or directly from Old Norse Normar, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieva\" [S1]. The answer is 9th century [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: medium\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The source states: \"The English name 'Normans' comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann 'Northman' or directly from Old Norse Normar, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieva\" [S1]. The answer is 9th century [S1].",
+      "evidence": [
+        {
+          "text": "The English name \"Normans\" comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann \"Northman\" or directly from Old Norse Nor\u00f0ma\u00f0r, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieval Latin, 9th century) to mean \"Norseman, Viking\".",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Normans",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The English name 'Normans' comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann 'Northman' or directly from Old Norse Normar, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieva\" .",
+        "The answer is 9th century ."
+      ],
+      "quotes": [
+        "The English name 'Normans' comes from the French words Normans/Normanz, plural of Normant, modern French normand, which is itself borrowed from Old Low Franconian Nortmann 'Northman' or directly from Old Norse Normar, Latinized variously as Nortmannus, Normannus, or Nordmannus (recorded in Medieva"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 52,
+      "grounding": 0.9090909090909091,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1275.2996608614922,
+      "gen_ms": 1185.3286339901388,
+      "nli_scores": [
+        0.6324358582496643,
+        0.14013907313346863
+      ],
+      "nli_mean": 0.38628746569156647,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56dde0ba66d3e219004dad75",
+      "slice": "probes",
+      "question": "When was the Duchy of Normandy founded?",
+      "gold": "911",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "911",
+      "value": "The answer is 911 [S1]. The source states: \"The Duchy of Normandy, which began in 911 as a fiefdom, was established by the treaty of Saint-Clair-sur-Epte between King Charles III of West Francia and the famed Viking ruler Rollo, and was situated in the former Frankish kingdom of Neustria\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The answer is 911 [S1]. The source states: \"The Duchy of Normandy, which began in 911 as a fiefdom, was established by the treaty of Saint-Clair-sur-Epte between King Charles III of West Francia and the famed Viking ruler Rollo, and was situated in the former Frankish kingdom of Neustria\" [S1].",
+      "evidence": [
+        {
+          "text": "The Duchy of Normandy, which began in 911 as a fiefdom, was established by the treaty of Saint-Clair-sur-Epte between King Charles III of West Francia and the famed Viking ruler Rollo, and was situated in the former Frankish kingdom of Neustria.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The area corresponded to the northern part of present-day Upper Normandy down to the river Seine, but the Duchy would eventually extend west beyond the Seine.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The territory was roughly equivalent to the old province of Rouen, and reproduced the Roman administrative structure of Gallia Lugdunensis II (part of the former Gallia Lugdunensis).",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "The answer is 911 .",
+        "\"The Duchy of Normandy, which began in 911 as a fiefdom, was established by the treaty of Saint-Clair-sur-Epte between King Charles III of West Francia and the famed Viking ruler Rollo, and was situated in the former Frankish kingdom of Neustria\" ."
+      ],
+      "quotes": [
+        "The Duchy of Normandy, which began in 911 as a fiefdom, was established by the treaty of Saint-Clair-sur-Epte between King Charles III of West Francia and the famed Viking ruler Rollo, and was situated in the former Frankish kingdom of Neustria"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 50,
+      "grounding": 0.926829268292683,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1045.876937918365,
+      "gen_ms": 952.8972748667002,
+      "nli_scores": [
+        0.9836588501930237,
+        0.97808438539505
+      ],
+      "nli_mean": 0.9808716177940369,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56dde0ba66d3e219004dad76",
+      "slice": "probes",
+      "question": "Who did Rollo sign the treaty of Saint-Clair-sur-Epte with?",
+      "gold": "King Charles III",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "his men",
+      "value": "According to the source, \"The treaty offered Rollo and his men the French lands between the river Epte and the Atlantic coast in exchange for their protection against further Viking incursions\" [S1]. This means the answer is his men [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "According to the source, \"The treaty offered Rollo and his men the French lands between the river Epte and the Atlantic coast in exchange for their protection against further Viking incursions\" [S1]. This means the answer is his men [S1].",
+      "evidence": [
+        {
+          "text": "The treaty offered Rollo and his men the French lands between the river Epte and the Atlantic coast in exchange for their protection against further Viking incursions.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Duchy of Normandy, which began in 911 as a fiefdom, was established by the treaty of Saint-Clair-sur-Epte between King Charles III of West Francia and the famed Viking ruler Rollo, and was situated in the former Frankish kingdom of Neustria.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "In the course of the 10th century, the initially destructive incursions of Norse war bands into the rivers of France evolved into more permanent encampments that included local women and personal property.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The treaty offered Rollo and his men the French lands between the river Epte and the Atlantic coast in exchange for their protection against further Viking incursions\" .",
+        "The answer is his men ."
+      ],
+      "quotes": [
+        "The treaty offered Rollo and his men the French lands between the river Epte and the Atlantic coast in exchange for their protection against further Viking incursions"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 40,
+      "grounding": 0.8571428571428571,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 746.6082549653947,
+      "gen_ms": 641.5542829781771,
+      "nli_scores": [
+        0.9813173413276672,
+        0.8619294762611389
+      ],
+      "nli_mean": 0.9216234087944031,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56dde0ba66d3e219004dad77",
+      "slice": "probes",
+      "question": "What river originally bounded the Duchy",
+      "gold": "Seine",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "river seine",
+      "value": "The evidence shows that \"The area corresponded to the northern part of present-day Upper Normandy down to the river Seine, but the Duchy would eventually extend west beyond the Seine\" [S1]. Therefore, the answer is river seine [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The evidence shows that \"The area corresponded to the northern part of present-day Upper Normandy down to the river Seine, but the Duchy would eventually extend west beyond the Seine\" [S1]. Therefore, the answer is river seine [S1].",
+      "evidence": [
+        {
+          "text": "The area corresponded to the northern part of present-day Upper Normandy down to the river Seine, but the Duchy would eventually extend west beyond the Seine.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Duchy of Normandy, which began in 911 as a fiefdom, was established by the treaty of Saint-Clair-sur-Epte between King Charles III of West Francia and the famed Viking ruler Rollo, and was situated in the former Frankish kingdom of Neustria.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "In the course of the 10th century, the initially destructive incursions of Norse war bands into the rivers of France evolved into more permanent encampments that included local women and personal property.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The area corresponded to the northern part of present-day Upper Normandy down to the river Seine, but the Duchy would eventually extend west beyond the Seine\" .",
+        "The answer is river seine ."
+      ],
+      "quotes": [
+        "The area corresponded to the northern part of present-day Upper Normandy down to the river Seine, but the Duchy would eventually extend west beyond the Seine"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 38,
+      "grounding": 0.8787878787878788,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 736.8075039703399,
+      "gen_ms": 644.5163220632821,
+      "nli_scores": [
+        0.9844480752944946,
+        0.09412510693073273
+      ],
+      "nli_mean": 0.5392865911126137,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56dde1d966d3e219004dad8d",
+      "slice": "probes",
+      "question": "Who upon arriving gave the original viking settlers a common identity?",
+      "gold": "Rollo",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "Earlier Viking",
+      "value": "The answer is Earlier Viking [S1]. The source states: \"Earlier Viking settlers had begun arriving in the 880s, but were divided between colonies in the east (Roumois and Pays de Caux) around the low Seine valley and in the west in the Cotentin Peninsula, and were separated by traditional pagii, where the population remained about the same with almost no\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The answer is Earlier Viking [S1]. The source states: \"Earlier Viking settlers had begun arriving in the 880s, but were divided between colonies in the east (Roumois and Pays de Caux) around the low Seine valley and in the west in the Cotentin Peninsula, and were separated by traditional pagii, where the population remained about the same with almost no\" [S1].",
+      "evidence": [
+        {
+          "text": "Earlier Viking settlers had begun arriving in the 880s, but were divided between colonies in the east (Roumois and Pays de Caux) around the low Seine valley and in the west in the Cotentin Peninsula, and were separated by traditional pagii, where the population remained about the same with almost no foreign settlers.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Rollo's contingents who raided and ultimately settled Normandy and parts of the Atlantic coast included Danes, Norwegians, Norse\u2013Gaels, Orkney Vikings, possibly Swedes, and Anglo-Danes from the English Danelaw under Norse control.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Before Rollo's arrival, its populations did not differ from Picardy or the \u00cele-de-France, which were considered \"Frankish\".",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "The answer is Earlier Viking .",
+        "\"Earlier Viking settlers had begun arriving in the 880s, but were divided between colonies in the east (Roumois and Pays de Caux) around the low Seine valley and in the west in the Cotentin Peninsula, and were separated by traditional pagii, where the population remained about the same with almost no\" ."
+      ],
+      "quotes": [
+        "Earlier Viking settlers had begun arriving in the 880s, but were divided between colonies in the east (Roumois and Pays de Caux) around the low Seine valley and in the west in the Cotentin Peninsula, and were separated by traditional pagii, where the population remained about the same with almost no"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 61,
+      "grounding": 0.9411764705882353,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1113.4680949617177,
+      "gen_ms": 1026.378905866295,
+      "nli_scores": [
+        0.9272898435592651,
+        0.6888034343719482
+      ],
+      "nli_mean": 0.8080466389656067,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56dde27d9a695914005b9651",
+      "slice": "probes",
+      "question": "What was the Norman religion?",
+      "gold": "Catholicism",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "Old Norse",
+      "value": "The answer is Old Norse [S1]. The source states: \"The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a uniq\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The answer is Old Norse [S1]. The source states: \"The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a uniq\" [S1].",
+      "evidence": [
+        {
+          "text": "The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a unique \"Norman\" culture in the north of France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Norman language was forged by the adoption of the indigenous langue d'o\u00efl branch of Romance by a Norse-speaking ruling class, and it developed into the regional language that survives today.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Normans",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "The answer is Old Norse .",
+        "\"The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a uniq\" ."
+      ],
+      "quotes": [
+        "The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a uniq"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 54,
+      "grounding": 0.9375,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1127.097814111039,
+      "gen_ms": 1059.0841649100184,
+      "nli_scores": [
+        0.005356835667043924,
+        0.09013184905052185
+      ],
+      "nli_mean": 0.04774434235878289,
+      "unsupported_claim_share": 1.0,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56dde27d9a695914005b9652",
+      "slice": "probes",
+      "question": "What part of France were the Normans located?",
+      "gold": "north",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "north",
+      "value": "According to the source, \"The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a uniq\" [S1]. This means the answer is north [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "According to the source, \"The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a uniq\" [S1]. This means the answer is north [S1].",
+      "evidence": [
+        {
+          "text": "The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a unique \"Norman\" culture in the north of France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Norman language was forged by the adoption of the indigenous langue d'o\u00efl branch of Romance by a Norse-speaking ruling class, and it developed into the regional language that survives today.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Normans",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a uniq\" .",
+        "The answer is north ."
+      ],
+      "quotes": [
+        "The descendants of Rollo's Vikings and their Frankish wives would replace the Norse religion and Old Norse language with Catholicism (Christianity) and the Gallo-Romance language of the local people, blending their maternal Frankish heritage with Old Norse traditions and customs to synthesize a uniq"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 56,
+      "grounding": 0.8979591836734694,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1105.3902758285403,
+      "gen_ms": 1056.50052591227,
+      "nli_scores": [
+        0.09013184905052185,
+        0.3801480233669281
+      ],
+      "nli_mean": 0.23513993620872498,
+      "unsupported_claim_share": 1.0,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56dde2fa66d3e219004dad9b",
+      "slice": "probes",
+      "question": "What was one of the Norman's major exports?",
+      "gold": "fighting horsemen",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "fighting horsemen",
+      "value": "According to the source, \"Most Norman knights remained poor and land-hungry, and by 1066 Normandy had been exporting fighting horsemen for more than a generation\" [S1]. This means the answer is fighting horsemen [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: medium\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "According to the source, \"Most Norman knights remained poor and land-hungry, and by 1066 Normandy had been exporting fighting horsemen for more than a generation\" [S1]. This means the answer is fighting horsemen [S1].",
+      "evidence": [
+        {
+          "text": "Most Norman knights remained poor and land-hungry, and by 1066 Normandy had been exporting fighting horsemen for more than a generation.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Many Normans of Italy, France and England eventually served as avid Crusaders under the Italo-Norman prince Bohemund I and the Anglo-Norman king Richard the Lion-Heart.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Normans thereafter adopted the growing feudal doctrines of the rest of France, and worked them into a functional hierarchical system in both Normandy and in England.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The new Norman rulers were culturally and ethnically distinct from the old French aristocracy, most of whom traced their lineage to Franks of the Carolingian dynasty.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"Most Norman knights remained poor and land-hungry, and by 1066 Normandy had been exporting fighting horsemen for more than a generation\" .",
+        "The answer is fighting horsemen ."
+      ],
+      "quotes": [
+        "Most Norman knights remained poor and land-hungry, and by 1066 Normandy had been exporting fighting horsemen for more than a generation"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 34,
+      "grounding": 0.8275862068965517,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 878.7224229890853,
+      "gen_ms": 646.5818788856268,
+      "nli_scores": [
+        0.9914727210998535,
+        0.012193916365504265
+      ],
+      "nli_mean": 0.5018333187326789,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56de0f6a4396321400ee257f",
+      "slice": "probes",
+      "question": "Who was the Normans' main enemy in Italy, the Byzantine Empire and Armenia?",
+      "gold": "Seljuk Turks",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "the pechenegs, the bulgars, and especially the seljuk turks",
+      "value": "The evidence shows that \"By the Normans began to enter Italy, they entered the Byzantine Empire and then Armenia, fighting against the Pechenegs, the Bulgars, and especially the Seljuk Turks\" [S1]. Therefore, the answer is the pechenegs, the bulgars, and especially the seljuk turks [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The evidence shows that \"By the Normans began to enter Italy, they entered the Byzantine Empire and then Armenia, fighting against the Pechenegs, the Bulgars, and especially the Seljuk Turks\" [S1]. Therefore, the answer is the pechenegs, the bulgars, and especially the seljuk turks [S1].",
+      "evidence": [
+        {
+          "text": "Soon after the Normans began to enter Italy, they entered the Byzantine Empire and then Armenia, fighting against the Pechenegs, the Bulgars, and especially the Seljuk Turks.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "There is debate whether the Normans in Greek service actually were from Norman Italy, and it now seems likely only a few came from there.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Norman mercenaries were first encouraged to come to the south by the Lombards to act against the Byzantines, but they soon fought in Byzantine service in Sicily.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"By the Normans began to enter Italy, they entered the Byzantine Empire and then Armenia, fighting against the Pechenegs, the Bulgars, and especially the Seljuk Turks\" .",
+        "The answer is the pechenegs, the bulgars, and especially the seljuk turks ."
+      ],
+      "quotes": [
+        "By the Normans began to enter Italy, they entered the Byzantine Empire and then Armenia, fighting against the Pechenegs, the Bulgars, and especially the Seljuk Turks"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 45,
+      "grounding": 0.875,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1043.1741159409285,
+      "gen_ms": 952.9383128974587,
+      "nli_scores": [
+        0.580994188785553,
+        0.010580464266240597
+      ],
+      "nli_mean": 0.2957873265258968,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56de0ffd4396321400ee258d",
+      "slice": "probes",
+      "question": "When did Herve serve as a Byzantine general?",
+      "gold": "1050s",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "1050s",
+      "value": "The source states: \"One of the first Norman mercenaries to serve as a Byzantine general was Herv\u00e9 in the 1050s\" [S1]. The answer is 1050s [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The source states: \"One of the first Norman mercenaries to serve as a Byzantine general was Herv\u00e9 in the 1050s\" [S1]. The answer is 1050s [S1].",
+      "evidence": [
+        {
+          "text": "One of the first Norman mercenaries to serve as a Byzantine general was Herv\u00e9 in the 1050s.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Roussel de Bailleul even tried to carve out an independent state in Asia Minor with support from the local population, but he was stopped by the Byzantine general Alexius Komnenos.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "By then however, there were already Norman mercenaries serving as far away as Trebizond and Georgia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"One of the first Norman mercenaries to serve as a Byzantine general was Herv\u00e9 in the 1050s\" .",
+        "The answer is 1050s ."
+      ],
+      "quotes": [
+        "One of the first Norman mercenaries to serve as a Byzantine general was Herv\u00e9 in the 1050s"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 26,
+      "grounding": 0.8333333333333334,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 671.9267431180924,
+      "gen_ms": 594.4123228546232,
+      "nli_scores": [
+        0.9948516488075256,
+        0.9034716486930847
+      ],
+      "nli_mean": 0.9491616487503052,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56de0ffd4396321400ee258e",
+      "slice": "probes",
+      "question": "When did Robert Crispin go up against the Turks?",
+      "gold": "1060s",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "1060s",
+      "value": "The source states: \"In the 1060s, Robert Crispin led the Normans of Edessa against the Turks\" [S1]. The answer is 1060s [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The source states: \"In the 1060s, Robert Crispin led the Normans of Edessa against the Turks\" [S1]. The answer is 1060s [S1].",
+      "evidence": [
+        {
+          "text": "In the 1060s, Robert Crispin led the Normans of Edessa against the Turks.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "One of the first Norman mercenaries to serve as a Byzantine general was Herv\u00e9 in the 1050s.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Roussel de Bailleul even tried to carve out an independent state in Asia Minor with support from the local population, but he was stopped by the Byzantine general Alexius Komnenos.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"In the 1060s, Robert Crispin led the Normans of Edessa against the Turks\" .",
+        "The answer is 1060s ."
+      ],
+      "quotes": [
+        "In the 1060s, Robert Crispin led the Normans of Edessa against the Turks"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 22,
+      "grounding": 0.8235294117647058,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 581.1613651458174,
+      "gen_ms": 502.32176785357296,
+      "nli_scores": [
+        0.9941850304603577,
+        0.7504677772521973
+      ],
+      "nli_mean": 0.8723264038562775,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56de0ffd4396321400ee258f",
+      "slice": "probes",
+      "question": "Who ruined Roussel de Bailleul's plans for an independent state?",
+      "gold": "Alexius Komnenos",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "byzantine general alexius komnenos",
+      "value": "Based on the evidence, byzantine general alexius komnenos [S1]. According to the source, \"Rossel de Bailleul even tried to carve out an independent state in Asia Minor with support from the local population, but he was stopped by the Byzantine general Alexius Komnenos\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Based on the evidence, byzantine general alexius komnenos [S1]. According to the source, \"Rossel de Bailleul even tried to carve out an independent state in Asia Minor with support from the local population, but he was stopped by the Byzantine general Alexius Komnenos\" [S1].",
+      "evidence": [
+        {
+          "text": "Roussel de Bailleul even tried to carve out an independent state in Asia Minor with support from the local population, but he was stopped by the Byzantine general Alexius Komnenos.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "By then however, there were already Norman mercenaries serving as far away as Trebizond and Georgia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "In the 1060s, Robert Crispin led the Normans of Edessa against the Turks.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "Byzantine general alexius komnenos .",
+        "\"Rossel de Bailleul even tried to carve out an independent state in Asia Minor with support from the local population, but he was stopped by the Byzantine general Alexius Komnenos\" ."
+      ],
+      "quotes": [
+        "Rossel de Bailleul even tried to carve out an independent state in Asia Minor with support from the local population, but he was stopped by the Byzantine general Alexius Komnenos"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 44,
+      "grounding": 0.8529411764705882,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1023.7793100532144,
+      "gen_ms": 861.1777068581432,
+      "nli_scores": [
+        0.9885796904563904,
+        0.987964391708374
+      ],
+      "nli_mean": 0.9882720410823822,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56de10b44396321400ee2593",
+      "slice": "probes",
+      "question": "What was the name of the Norman castle?",
+      "gold": "Afranji",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "their castle",
+      "value": "Based on the evidence, their castle [S1]. According to the source, \"They even lent their ethnicity to the name of their castle: Afranji, meaning 'Franks.' The known trade between Amalfi and Antioch and between Bari and Tarsus may be related to the presence of Italo-Normans in those cities while Amalfi and Bari were under Norman rule in Italy\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Based on the evidence, their castle [S1]. According to the source, \"They even lent their ethnicity to the name of their castle: Afranji, meaning 'Franks.' The known trade between Amalfi and Antioch and between Bari and Tarsus may be related to the presence of Italo-Normans in those cities while Amalfi and Bari were under Norman rule in Italy\" [S1].",
+      "evidence": [
+        {
+          "text": "They even lent their ethnicity to the name of their castle: Afranji, meaning \"Franks.\" The known trade between Amalfi and Antioch and between Bari and Tarsus may be related to the presence of Italo-Normans in those cities while Amalfi and Bari were under Norman rule in Italy.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "A Norman named Oursel led a force of \"Franks\" into the upper Euphrates valley in northern Syria.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Some Normans joined Turkish forces to aid in the destruction of the Armenians vassal-states of Sassoun and Taron in far eastern Anatolia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"They even lent their ethnicity to the name of their castle: Afranji, meaning 'Franks.' The known trade between Amalfi and Antioch and between Bari and Tarsus may be related to the presence of Italo-Normans in those cities while Amalfi and Bari were under Norman rule in Italy\" ."
+      ],
+      "quotes": [
+        "They even lent their ethnicity to the name of their castle: Afranji, meaning 'Franks.' The known trade between Amalfi and Antioch and between Bari and Tarsus may be related to the presence of Italo-Normans in those cities while Amalfi and Bari were under Norman rule in Italy"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 59,
+      "grounding": 0.9183673469387755,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1219.084135023877,
+      "gen_ms": 1075.3060290589929,
+      "nli_scores": [
+        0.9895465970039368
+      ],
+      "nli_mean": 0.9895465970039368,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56de10b44396321400ee2594",
+      "slice": "probes",
+      "question": "Who was the leader when the Franks entered the Euphrates valley?",
+      "gold": "Oursel",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "Oursel led a force",
+      "value": "According to the source, \"A Norman named Oursel led a force of 'Franks' into the upper Euphrates valley in northern Syria\" [S1]. This means the answer is Oursel led a force [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: medium\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "According to the source, \"A Norman named Oursel led a force of 'Franks' into the upper Euphrates valley in northern Syria\" [S1]. This means the answer is Oursel led a force [S1].",
+      "evidence": [
+        {
+          "text": "A Norman named Oursel led a force of \"Franks\" into the upper Euphrates valley in northern Syria.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "They even lent their ethnicity to the name of their castle: Afranji, meaning \"Franks.\" The known trade between Amalfi and Antioch and between Bari and Tarsus may be related to the presence of Italo-Normans in those cities while Amalfi and Bari were under Norman rule in Italy.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Later, many took up service with the Armenian state further south in Cilicia and the Taurus Mountains.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"A Norman named Oursel led a force of 'Franks' into the upper Euphrates valley in northern Syria\" .",
+        "The answer is Oursel led a force ."
+      ],
+      "quotes": [
+        "A Norman named Oursel led a force of 'Franks' into the upper Euphrates valley in northern Syria"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 32,
+      "grounding": 0.782608695652174,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 816.7159471195191,
+      "gen_ms": 651.8913630861789,
+      "nli_scores": [
+        0.9862657189369202,
+        0.9681638479232788
+      ],
+      "nli_mean": 0.9772147834300995,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56de10b44396321400ee2595",
+      "slice": "probes",
+      "question": "Who did the Normans team up with in Anatolia?",
+      "gold": "Turkish forces",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "armenian state",
+      "value": "armenian state [S1]. The source confirms this: \"Later, many took up service with the Armenian state further south in Cilicia and the Taurus Mountains\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "armenian state [S1]. The source confirms this: \"Later, many took up service with the Armenian state further south in Cilicia and the Taurus Mountains\" [S1].",
+      "evidence": [
+        {
+          "text": "Later, many took up service with the Armenian state further south in Cilicia and the Taurus Mountains.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Some Normans joined Turkish forces to aid in the destruction of the Armenians vassal-states of Sassoun and Taron in far eastern Anatolia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "A Norman named Oursel led a force of \"Franks\" into the upper Euphrates valley in northern Syria.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"Later, many took up service with the Armenian state further south in Cilicia and the Taurus Mountains\" ."
+      ],
+      "quotes": [
+        "Later, many took up service with the Armenian state further south in Cilicia and the Taurus Mountains"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 25,
+      "grounding": 0.8571428571428571,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 592.2242179512978,
+      "gen_ms": 518.8089399598539,
+      "nli_scores": [
+        0.9928531050682068
+      ],
+      "nli_mean": 0.9928531050682068,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56de11154396321400ee25aa",
+      "slice": "probes",
+      "question": "What were the origins of the Raouliii family?",
+      "gold": "Norman mercenary",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "pierre d ' aulps",
+      "value": "According to the source, \"Several families of Byzantine Greece were of Norman mercenary origin during the period of the Comnenian Restoration, when Byzantine emperors were seeking out western European warriors\" [S1]. This means the answer is pierre d'aulps [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "According to the source, \"Several families of Byzantine Greece were of Norman mercenary origin during the period of the Comnenian Restoration, when Byzantine emperors were seeking out western European warriors\" [S1]. This means the answer is pierre d'aulps [S1].",
+      "evidence": [
+        {
+          "text": "Several families of Byzantine Greece were of Norman mercenary origin during the period of the Comnenian Restoration, when Byzantine emperors were seeking out western European warriors.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Raoulii were descended from an Italo-Norman named Raoul, the Petraliphae were descended from a Pierre d'Aulps, and that group of Albanian clans known as the Maniakates were descended from Normans who served under George Maniaces in the Sicilian expedition of 1038.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Normans",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"Several families of Byzantine Greece were of Norman mercenary origin during the period of the Comnenian Restoration, when Byzantine emperors were seeking out western European warriors\" .",
+        "The answer is pierre d'aulps ."
+      ],
+      "quotes": [
+        "Several families of Byzantine Greece were of Norman mercenary origin during the period of the Comnenian Restoration, when Byzantine emperors were seeking out western European warriors"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 39,
+      "grounding": 0.84375,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 903.1960829161108,
+      "gen_ms": 811.1231811344624,
+      "nli_scores": [
+        0.34959253668785095,
+        0.6567855477333069
+      ],
+      "nli_mean": 0.5031890422105789,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56de148dcffd8e1900b4b5bc",
+      "slice": "probes",
+      "question": "What was the name of the count of Apulia ",
+      "gold": "Robert Guiscard",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "count of apulia",
+      "value": "The evidence shows that \"Robert Guiscard, an other Norman adventurer previously elevated to the dignity of count of Apulia as the result of his military successes, ultimately drove the Byzantines out of southern Italy\" [S1]. Therefore, the answer is count of apulia [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: medium\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The evidence shows that \"Robert Guiscard, an other Norman adventurer previously elevated to the dignity of count of Apulia as the result of his military successes, ultimately drove the Byzantines out of southern Italy\" [S1]. Therefore, the answer is count of apulia [S1].",
+      "evidence": [
+        {
+          "text": "Robert Guiscard, an other Norman adventurer previously elevated to the dignity of count of Apulia as the result of his military successes, ultimately drove the Byzantines out of southern Italy.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The city's garrison resisted until February 1082, when Dyrrachium was betrayed to the Normans by the Venetian and Amalfitan merchants who had settled there.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "After allying himself with Croatia and the Catholic cities of Dalmatia, in 1081 he led an army of 30,000 men in 300 ships landing on the southern shores of Albania, capturing Valona, Kanina, Jericho (Orikumi), and reaching Butrint after numerous pillages.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"Robert Guiscard, an other Norman adventurer previously elevated to the dignity of count of Apulia as the result of his military successes, ultimately drove the Byzantines out of southern Italy\" .",
+        "The answer is count of apulia ."
+      ],
+      "quotes": [
+        "Robert Guiscard, an other Norman adventurer previously elevated to the dignity of count of Apulia as the result of his military successes, ultimately drove the Byzantines out of southern Italy"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 43,
+      "grounding": 0.84375,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1087.0020289439708,
+      "gen_ms": 798.5186069272459,
+      "nli_scores": [
+        0.9834033846855164,
+        0.869029700756073
+      ],
+      "nli_mean": 0.9262165427207947,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56de148dcffd8e1900b4b5bd",
+      "slice": "probes",
+      "question": "When did Dyrrachium  fall to the Normans?",
+      "gold": "1082",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "february 1082",
+      "value": "The evidence shows that \"The city's garrison resisted until February 1082, when Dyrrachium was betrayed to the Normans by the Venetian and Amalfitan merchants who had settled there\" [S1]. Therefore, the answer is february 1082 [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The evidence shows that \"The city's garrison resisted until February 1082, when Dyrrachium was betrayed to the Normans by the Venetian and Amalfitan merchants who had settled there\" [S1]. Therefore, the answer is february 1082 [S1].",
+      "evidence": [
+        {
+          "text": "The city's garrison resisted until February 1082, when Dyrrachium was betrayed to the Normans by the Venetian and Amalfitan merchants who had settled there.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "They lost Dyrrachium, Valona, and Butrint in 1085, after the death of Robert.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "After allying himself with Croatia and the Catholic cities of Dalmatia, in 1081 he led an army of 30,000 men in 300 ships landing on the southern shores of Albania, capturing Valona, Kanina, Jericho (Orikumi), and reaching Butrint after numerous pillages.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The city's garrison resisted until February 1082, when Dyrrachium was betrayed to the Normans by the Venetian and Amalfitan merchants who had settled there\" .",
+        "The answer is february 1082 ."
+      ],
+      "quotes": [
+        "The city's garrison resisted until February 1082, when Dyrrachium was betrayed to the Normans by the Venetian and Amalfitan merchants who had settled there"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 36,
+      "grounding": 0.8387096774193549,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 890.3471599332988,
+      "gen_ms": 766.337804030627,
+      "nli_scores": [
+        0.9906258583068848,
+        0.8711751103401184
+      ],
+      "nli_mean": 0.9309004843235016,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56de148dcffd8e1900b4b5be",
+      "slice": "probes",
+      "question": "How many men were in Robert's army?",
+      "gold": "30,000",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "30, 000",
+      "value": "Based on the evidence, 30, 000 [S1]. According to the source, \"After allying himself with Croatia and the Catholic cities of Dalmatia, in 1081 he led an army of 30,000 men in 300 ships landing on the southern shores of Albania, capturing Valona, Kanina, Jericho (Orikumi), and reaching Butrint after numerous pillages\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Based on the evidence, 30, 000 [S1]. According to the source, \"After allying himself with Croatia and the Catholic cities of Dalmatia, in 1081 he led an army of 30,000 men in 300 ships landing on the southern shores of Albania, capturing Valona, Kanina, Jericho (Orikumi), and reaching Butrint after numerous pillages\" [S1].",
+      "evidence": [
+        {
+          "text": "After allying himself with Croatia and the Catholic cities of Dalmatia, in 1081 he led an army of 30,000 men in 300 ships landing on the southern shores of Albania, capturing Valona, Kanina, Jericho (Orikumi), and reaching Butrint after numerous pillages.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "They lost Dyrrachium, Valona, and Butrint in 1085, after the death of Robert.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The city's garrison resisted until February 1082, when Dyrrachium was betrayed to the Normans by the Venetian and Amalfitan merchants who had settled there.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"After allying himself with Croatia and the Catholic cities of Dalmatia, in 1081 he led an army of 30,000 men in 300 ships landing on the southern shores of Albania, capturing Valona, Kanina, Jericho (Orikumi), and reaching Butrint after numerous pillages\" ."
+      ],
+      "quotes": [
+        "After allying himself with Croatia and the Catholic cities of Dalmatia, in 1081 he led an army of 30,000 men in 300 ships landing on the southern shores of Albania, capturing Valona, Kanina, Jericho (Orikumi), and reaching Butrint after numerous pillages"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 53,
+      "grounding": 0.9,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1220.7652907818556,
+      "gen_ms": 1098.062306176871,
+      "nli_scores": [
+        0.9172087907791138
+      ],
+      "nli_mean": 0.9172087907791138,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:56de15104396321400ee25b7",
+      "slice": "probes",
+      "question": "Where did the Normans and Byzantines sign the peace treaty?",
+      "gold": "Deabolis",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "deabolis",
+      "value": "The answer is deabolis [S1]. The evidence reports: \"The lack of supplies, disease and Byzantine resistance forced Bohemond to retreat from his campaign and sign a peace treaty with the Byzantines in the city of Deabolis\" [S1]. This is supported by the source [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The answer is deabolis [S1]. The evidence reports: \"The lack of supplies, disease and Byzantine resistance forced Bohemond to retreat from his campaign and sign a peace treaty with the Byzantines in the city of Deabolis\" [S1]. This is supported by the source [S1].",
+      "evidence": [
+        {
+          "text": "The lack of supplies, disease and Byzantine resistance forced Bohemond to retreat from his campaign and sign a peace treaty with the Byzantines in the city of Deabolis.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "This time, the Albanians sided with the Normans, dissatisfied by the heavy taxes the Byzantines had imposed upon them.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "A few years after the First Crusade, in 1107, the Normans under the command of Bohemond, Robert's son, landed in Valona and besieged Dyrrachium using the most sophisticated military equipment of the time, but to no avail.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "The answer is deabolis .",
+        "\"The lack of supplies, disease and Byzantine resistance forced Bohemond to retreat from his campaign and sign a peace treaty with the Byzantines in the city of Deabolis\" ."
+      ],
+      "quotes": [
+        "The lack of supplies, disease and Byzantine resistance forced Bohemond to retreat from his campaign and sign a peace treaty with the Byzantines in the city of Deabolis"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 44,
+      "grounding": 0.8484848484848485,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 987.0463539846241,
+      "gen_ms": 846.2899699807167,
+      "nli_scores": [
+        0.09783575683832169,
+        0.9865024089813232
+      ],
+      "nli_mean": 0.5421690829098225,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:56de15104396321400ee25b8",
+      "slice": "probes",
+      "question": "Who was Robert's son?",
+      "gold": "Bohemond",
+      "answerable": true,
+      "probe_no_context": false,
+      "answer": "Bohemond to retreat from",
+      "value": "The answer is Bohemond to retreat from [S1]. The source states: \"A few years after the First Crusade, in 1107, the Normans under the command of Bohemond, Robert's son, landed in Valona and besieged Dyrrachium using the most sophisticated military equipment of the time, but to no avail\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The answer is Bohemond to retreat from [S1]. The source states: \"A few years after the First Crusade, in 1107, the Normans under the command of Bohemond, Robert's son, landed in Valona and besieged Dyrrachium using the most sophisticated military equipment of the time, but to no avail\" [S1].",
+      "evidence": [
+        {
+          "text": "A few years after the First Crusade, in 1107, the Normans under the command of Bohemond, Robert's son, landed in Valona and besieged Dyrrachium using the most sophisticated military equipment of the time, but to no avail.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Meanwhile, they occupied Petrela, the citadel of Mili at the banks of the river Deabolis, Gllavenica (Ballsh), Kanina and Jericho.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Normans",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "The answer is Bohemond to retreat from .",
+        "\"A few years after the First Crusade, in 1107, the Normans under the command of Bohemond, Robert's son, landed in Valona and besieged Dyrrachium using the most sophisticated military equipment of the time, but to no avail\" ."
+      ],
+      "quotes": [
+        "A few years after the First Crusade, in 1107, the Normans under the command of Bohemond, Robert's son, landed in Valona and besieged Dyrrachium using the most sophisticated military equipment of the time, but to no avail"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 49,
+      "grounding": 0.9210526315789473,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1016.7197419796139,
+      "gen_ms": 931.4951221458614,
+      "nli_scores": [
+        0.009297962300479412,
+        0.9402637481689453
+      ],
+      "nli_mean": 0.47478085523471236,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:5ad39d53604f3c001a3fe8d1",
+      "slice": "probes",
+      "question": "Who gave their name to Normandy in the 1000's and 1100's",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": false,
+      "answer": "West Francia",
+      "value": "West Francia [S1]. The source confirms this: \"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: medium\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "West Francia [S1]. The source confirms this: \"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" [S1].",
+      "evidence": [
+        {
+          "text": "They were descended from Norse (\"Norman\" comes from \"Norseman\") raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" ."
+      ],
+      "quotes": [
+        "They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 41,
+      "grounding": 0.9166666666666666,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1267.0297550503165,
+      "gen_ms": 982.2360079269856,
+      "nli_scores": [
+        0.9743207097053528
+      ],
+      "nli_mean": 0.9743207097053528,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:5ad39d53604f3c001a3fe8d2",
+      "slice": "probes",
+      "question": "What is France a region of?",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": false,
+      "answer": "Norman",
+      "value": "Norman [S1]. The evidence says: \"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "Norman [S1]. The evidence says: \"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" [S1].",
+      "evidence": [
+        {
+          "text": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "They were descended from Norse (\"Norman\" comes from \"Norseman\") raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" ."
+      ],
+      "quotes": [
+        "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 1,
+      "value_words": 33,
+      "grounding": 0.9259259259259259,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 848.4171109739691,
+      "gen_ms": 757.8841201029718,
+      "nli_scores": [
+        0.9507315754890442
+      ],
+      "nli_mean": 0.9507315754890442,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:5ad39d53604f3c001a3fe8d3",
+      "slice": "probes",
+      "question": "Who did King Charles III swear fealty to?",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": false,
+      "answer": "West Francia",
+      "value": "The answer is West Francia [S1]. The evidence reports: \"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" [S1]. This is supported by the source [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The answer is West Francia [S1]. The evidence reports: \"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" [S1]. This is supported by the source [S1].",
+      "evidence": [
+        {
+          "text": "They were descended from Norse (\"Norman\" comes from \"Norseman\") raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "The answer is West Francia .",
+        "\"They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia\" ."
+      ],
+      "quotes": [
+        "They were descended from Norse ('Norman' comes from 'Norseman') raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 50,
+      "grounding": 0.8536585365853658,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1100.807409035042,
+      "gen_ms": 1003.8454909808934,
+      "nli_scores": [
+        0.06627769023180008,
+        0.9743207097053528
+      ],
+      "nli_mean": 0.5202991999685764,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:5ad39d53604f3c001a3fe8d4",
+      "slice": "probes",
+      "question": "When did the Frankish identity emerge?",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": false,
+      "answer": "10th and 11th centuries",
+      "value": "According to the source, \"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" [S1]. This means the answer is 10th and 11th centuries [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "According to the source, \"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" [S1]. This means the answer is 10th and 11th centuries [S1].",
+      "evidence": [
+        {
+          "text": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The distinct cultural and ethnic identity of the Normans emerged initially in the first half of the 10th century, and it continued to evolve over the succeeding centuries.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Through generations of assimilation and mixing with the native Frankish and Roman-Gaulish populations, their descendants would gradually merge with the Carolingian-based cultures of West Francia.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France\" .",
+        "The answer is 10th and 11th centuries ."
+      ],
+      "quotes": [
+        "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 42,
+      "grounding": 0.8529411764705882,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 924.0335701033473,
+      "gen_ms": 850.3127489238977,
+      "nli_scores": [
+        0.9683653116226196,
+        0.6294671893119812
+      ],
+      "nli_mean": 0.7989162504673004,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:5ad3a266604f3c001a3fea27",
+      "slice": "probes",
+      "question": "What type of major impact did the Norman dynasty have on modern Europe?",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": false,
+      "answer": "cultural and military",
+      "value": "The evidence shows that \"Norman cultural and military influence spread from these new European centres to the Crusader states of the Near East, where their prince Bohemond I founded the Principality of Antioch in the Levant, to Scotland and Wales in Great Britain, to Ireland, and to the coasts of north Africa and the Canary\" [S1]. Therefore, the answer is cultural and military [S1].\n\nSources:\n- [S1] Normans \u2014 https://en.wikipedia.org/wiki/Normans\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "prose": "The evidence shows that \"Norman cultural and military influence spread from these new European centres to the Crusader states of the Near East, where their prince Bohemond I founded the Principality of Antioch in the Levant, to Scotland and Wales in Great Britain, to Ireland, and to the coasts of north Africa and the Canary\" [S1]. Therefore, the answer is cultural and military [S1].",
+      "evidence": [
+        {
+          "text": "Norman cultural and military influence spread from these new European centres to the Crusader states of the Near East, where their prince Bohemond I founded the Principality of Antioch in the Levant, to Scotland and Wales in Great Britain, to Ireland, and to the coasts of north Africa and the Canary Islands.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "The Norman dynasty had a major political, cultural and military impact on medieval Europe and even the Near East.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        },
+        {
+          "text": "Norman adventurers founded the Kingdom of Sicily under Roger II after conquering southern Italy on the Saracens and Byzantines, and an expedition on behalf of their duke, William the Conqueror, led to the Norman conquest of England at the Battle of Hastings in 1066.",
+          "citation": 1,
+          "url": "https://en.wikipedia.org/wiki/Normans",
+          "title": "Normans"
+        }
+      ],
+      "prose_claims": [
+        "\"Norman cultural and military influence spread from these new European centres to the Crusader states of the Near East, where their prince Bohemond I founded the Principality of Antioch in the Levant, to Scotland and Wales in Great Britain, to Ireland, and to the coasts of north Africa and the Canary\" .",
+        "The answer is cultural and military ."
+      ],
+      "quotes": [
+        "Norman cultural and military influence spread from these new European centres to the Crusader states of the Near East, where their prince Bohemond I founded the Principality of Antioch in the Levant, to Scotland and Wales in Great Britain, to Ireland, and to the coasts of north Africa and the Canary"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1,
+      "quotes_grounded": 1.0,
+      "cited_ids": [
+        1
+      ],
+      "cited_evidence_found": 1.0,
+      "has_citation": 1.0,
+      "n_claims": 2,
+      "value_words": 64,
+      "grounding": 0.9019607843137255,
+      "fallback": 0.0,
+      "abstain": 0.0,
+      "empty_value": 0.0,
+      "latency_ms": 1113.6707798577845,
+      "gen_ms": 992.0364199206233,
+      "nli_scores": [
+        0.9546418786048889,
+        0.10451056808233261
+      ],
+      "nli_mean": 0.5295762233436108,
+      "unsupported_claim_share": 0.5,
+      "has_unsupported": 1.0
+    },
+    {
+      "id": "squad:5ad3a266604f3c001a3fea28",
+      "slice": "probes",
+      "question": "Who was famed for their Christian spirit?",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": true,
+      "answer": "",
+      "value": "",
+      "prose": "",
+      "evidence": [],
+      "prose_claims": [],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [],
+      "cited_evidence_found": 0.0,
+      "has_citation": 0.0,
+      "n_claims": 0,
+      "value_words": 0,
+      "grounding": 0.0,
+      "fallback": 0.0,
+      "abstain": 1.0,
+      "empty_value": 1.0,
+      "latency_ms": 0.18821307457983494,
+      "gen_ms": 0.0,
+      "nli_scores": [],
+      "nli_mean": 0.0,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:5ad3a266604f3c001a3fea29",
+      "slice": "probes",
+      "question": "Who assimilted the Roman language?",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": true,
+      "answer": "",
+      "value": "",
+      "prose": "",
+      "evidence": [],
+      "prose_claims": [],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [],
+      "cited_evidence_found": 0.0,
+      "has_citation": 0.0,
+      "n_claims": 0,
+      "value_words": 0,
+      "grounding": 0.0,
+      "fallback": 0.0,
+      "abstain": 1.0,
+      "empty_value": 1.0,
+      "latency_ms": 0.07888791151344776,
+      "gen_ms": 0.0,
+      "nli_scores": [],
+      "nli_mean": 0.0,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:5ad3a266604f3c001a3fea2a",
+      "slice": "probes",
+      "question": "Who ruled the country of Normandy?",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": true,
+      "answer": "",
+      "value": "",
+      "prose": "",
+      "evidence": [],
+      "prose_claims": [],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [],
+      "cited_evidence_found": 0.0,
+      "has_citation": 0.0,
+      "n_claims": 0,
+      "value_words": 0,
+      "grounding": 0.0,
+      "fallback": 0.0,
+      "abstain": 1.0,
+      "empty_value": 1.0,
+      "latency_ms": 0.07151393219828606,
+      "gen_ms": 0.0,
+      "nli_scores": [],
+      "nli_mean": 0.0,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:5ad3a266604f3c001a3fea2b",
+      "slice": "probes",
+      "question": "What principality did William the conquerer found?",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": true,
+      "answer": "",
+      "value": "",
+      "prose": "",
+      "evidence": [],
+      "prose_claims": [],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [],
+      "cited_evidence_found": 0.0,
+      "has_citation": 0.0,
+      "n_claims": 0,
+      "value_words": 0,
+      "grounding": 0.0,
+      "fallback": 0.0,
+      "abstain": 1.0,
+      "empty_value": 1.0,
+      "latency_ms": 0.07824716158211231,
+      "gen_ms": 0.0,
+      "nli_scores": [],
+      "nli_mean": 0.0,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    },
+    {
+      "id": "squad:5ad3ab70604f3c001a3feb89",
+      "slice": "probes",
+      "question": "What name comes from the English words Normans/Normanz?",
+      "gold": "",
+      "answerable": false,
+      "probe_no_context": true,
+      "answer": "",
+      "value": "",
+      "prose": "",
+      "evidence": [],
+      "prose_claims": [],
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0,
+      "quotes_grounded": 0.0,
+      "cited_ids": [],
+      "cited_evidence_found": 0.0,
+      "has_citation": 0.0,
+      "n_claims": 0,
+      "value_words": 0,
+      "grounding": 0.0,
+      "fallback": 0.0,
+      "abstain": 1.0,
+      "empty_value": 1.0,
+      "latency_ms": 0.12361211702227592,
+      "gen_ms": 0.0,
+      "nli_scores": [],
+      "nli_mean": 0.0,
+      "unsupported_claim_share": 0.0,
+      "has_unsupported": 0.0
+    }
+  ]
+}

@@ -1,0 +1,714 @@
+{
+  "n": 40,
+  "primary": 37.5,
+  "official": 37.5,
+  "projection_agreement": 100.0,
+  "mean_words": 96.925,
+  "mean_chars": 777.575,
+  "mean_faithfulness": 44.25226113922777,
+  "citation_rate": 100.0,
+  "empty_value": 0.0,
+  "rows": [
+    {
+      "id": "0",
+      "question": "Some countries are known for producing luxury goods, including the world's most expensive tea. In April 2025, who is the richest billionaire (according to Forbes) from the country that produces the most expensive tea?",
+      "gold": [
+        "Zhang Yiming"
+      ],
+      "answer": "Zhang Yiming",
+      "value": "Zhang Yiming [S3]. The source confirms this: \"The richest billionaire in each country 2025 - forbes.com.au Zhang Yiming, Bernard Arnault, Elon Musk (ILLUSTRATION BY NEIL JAMIESON FOR FORBES; VCG/GETTY IMAGES, STEPHANE CARDINALE/GETTY IMAGES, AXELLE/BAUER-GRIFFIN/GETTY IMAGES) Billionaires are plentiful \u2014but they aren\u2019t everywhere\" [S3].\n\nSources:\n- [S3] The richest billionaire in each country 2025 - forbes.com.au \u2014 https://www.forbes.com.au/news/billionaires/the-richest-billionaire-in-each-country-2025/\n- [S1] The drink that costs more than gold - BBC \u2014 https://www.bbc.com/travel/article/20160425-the-pot-of-tea-that-costs-10000\n- [S2] Most Expensive Tea in the World | Misty Mountain Guide \u2014 https://www.mistymountain.in/blogs/guides/most-expensive-tea-in-the-world\n- [S4] 2025 Forbes Chinese mainland Rich List_Baiduwiki \u2014 https://baike.baidu.com/en/item/2025%20Forbes%20Chinese%20mainland%20Rich%20List/945063\n- [S5] Forbes World\u2019s Billionaires List 2025: The Top 200 \u2014 https://www.forbes.com.au/news/billionaires/forbes-worlds-billionaires-list-2025-the-top-200/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Zhang Yiming",
+      "projection_agree": true,
+      "value_words": 124,
+      "value_chars": 1179,
+      "faithfulness": 0.575,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "1",
+      "question": "The Super Bowl halftime show is one of the most anticipated performances each year, often featuring globally renowned artists. In 2024, how many games did the NFL team from the birthplace of the performer at the 2024 Super Bowl halftime show win? Format your answer as a number.",
+      "gold": [
+        "7",
+        "seven"
+      ],
+      "answer": "10",
+      "value": "10 [S4]. The source confirms this: \"How to Reheat Custard Silky Smooth: Tips & Techniques Heat at 30 to 40 percent power in 10 to 15 second bursts\" [S4].\n\nSources:\n- [S4] How to Reheat Custard Silky Smooth: Tips & Techniques \u2014 https://lifeandwork.blog/reheat-custard/\n- [S1] Super Bowl LVIII halftime show - Wikipedia \u2014 https://en.wikipedia.org/wiki/Super_Bowl_LVIII_halftime_show\n- [S2] Where did Usher grow up and live? \u2014 Lived Here \u2014 https://www.livedhere.world/people/usher\n- [S3] Usher (musician) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Usher_(musician)\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "10",
+      "projection_agree": true,
+      "value_words": 94,
+      "value_chars": 670,
+      "faithfulness": 0.15853658536585366,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "2",
+      "question": "Many Nobel laureates have attended prestigious universities that shaped their literary careers. As of April 2025, who is the current president of the university where the 2024 Nobel Prize in Literature winner received their alma mater?",
+      "gold": [
+        "Dong-Sup Yoon",
+        "Yoo Dong-Sup",
+        "Yoon Dong-Sup"
+      ],
+      "answer": "yoon dong-seop",
+      "value": "yoon dong-seop [S3]. The source confirms this: \"Yoon Dong-seop: 'Quantum Science... Yoon Dong-seop, President of Yonsei University, is being interviewed by Asia Economy at the Yonsei University Main Building in Sinchon, Seoul\" [S3].\n\nSources:\n- [S3] Yonsei University President Yoon Dong-seop: \"Quantum Science ... \u2014 https://www.asiae.co.kr/en/article/2025041108512410393\n- [S1] 2024 Nobel Prize in Literature - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Nobel_Prize_in_Literature\n- [S2] Han Kang - Wikipedia \u2014 https://en.wikipedia.org/wiki/Han_Kang\n- [S4] Yonsei University - Wikipedia \u2014 https://en.wikipedia.org/wiki/Yonsei_University\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "yoon dong-seop",
+      "projection_agree": true,
+      "value_words": 91,
+      "value_chars": 746,
+      "faithfulness": 0.4044943820224719,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "3",
+      "question": "Film directors often hone their craft at renowned fine arts institutions, which play a significant role in shaping cinematic excellence. In what year was the School of Fine Arts founded at the university where the director of the movie that won Best Picture at the 2024 Academy Awards studied?",
+      "gold": [
+        "1871"
+      ],
+      "answer": "1871",
+      "value": "1871 [S3]. The source confirms this: \"Slade School of Fine Art celebrates 150th anniversary - UCL This is also an opportunity to include the public and the whole arts sector, as well as students past, present and future, in the next chapter of Slade\u2019s story\" [S3].\n\nSources:\n- [S3] Slade School of Fine Art celebrates 150th anniversary - UCL \u2014 https://www.ucl.ac.uk/news/2021/sep/slade-school-fine-art-celebrates-150th-anniversary\n- [S5] History \u2022 Slade School of Fine Art - UCL \u2014 https://www.ucl.ac.uk/slade/about/history\n- [S1] Oscar Winners 2024: The Complete List - Rotten Tomatoes \u2014 https://editorial.rottentomatoes.com/article/oscar-winners-2024-the-complete-list/\n- [S2] Christopher Nolan - Wikipedia \u2014 https://en.wikipedia.org/wiki/Christopher_Nolan\n- [S4] Slade School of Fine Art - Wikipedia \u2014 https://en.wikipedia.org/wiki/Slade_School_of_Fine_Art\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "1871",
+      "projection_agree": true,
+      "value_words": 124,
+      "value_chars": 964,
+      "faithfulness": 0.488,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "4",
+      "question": "Authors' birthplaces can influence their storytelling, and natural landmarks often play a role in their narratives. What is the largest lake in the birth state of the author whose novel won the 2024 Goodreads Choice Award for Fiction?",
+      "gold": [
+        "Candlewood",
+        "Candlewood Lake"
+      ],
+      "answer": "candlewood lake",
+      "value": "candlewood lake [S6]. The source confirms this: \"Contrast Lakes \u2014 Water Levels, Depths & Maps Candlewood Lake is the largest profiled lake in Connecticut, covering 5,420 acres in Fairfield County\" [S6].\n\nSources:\n- [S6] Connecticut Lakes \u2014 Water Levels, Depths & Maps \u2014 https://lake-maps.us/lakes/connecticut/\n- [S1] Meet the Winners of the 2024 Goodreads Choice Awards \u2014 https://www.goodreads.com/blog/show/2879-meet-the-winners-of-the-2024-goodreads-choice-awards\n- [S2] Goodreads Choice Awards 2024 - Fiction - Award Winners \u2014 https://readingrate.com/awards/goodreads-choice-fiction-2024\n- [S3] Alison Espach - Wikipedia \u2014 https://en.wikipedia.org/wiki/Alison_Espach\n- [S4] The Wedding People - Wikipedia \u2014 https://en.wikipedia.org/wiki/The_Wedding_People\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "candlewood lake",
+      "projection_agree": true,
+      "value_words": 105,
+      "value_chars": 864,
+      "faithfulness": 0.3119266055045872,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "5",
+      "question": "Cities that attract the most international tourists often boast impressive skylines with towering landmarks. How many floors are in the tallest building in the city that received the most international tourists in 2024? Format your answer as a single number.",
+      "gold": [
+        "70"
+      ],
+      "answer": "70",
+      "value": "70 [S5]. The source confirms this: \"RESIDENCES - iconsiam.com Magnolias WaterfrontResidences at ICONSIAM Magnolias Waterfront Residences ICONSIAM The 70-floor with its 379 residential building is located on Charoenakorn Road along Chao Phraya River\" [S5].\n\nSources:\n- [S5] RESIDENCES - iconsiam.com \u2014 https://www.iconsiam.com/en/residence\n- [S1] Which Cities Got the Most Visitors in 2024? Here They Are \u2014 https://seasia.co/2025/06/15/which-cities-got-the-most-visitors-in-2024-here-they-are\n- [S2] The World\u2019s 10 Most Visited Cities for Travelers - AFAR \u2014 https://www.afar.com/magazine/the-worlds-most-popular-cities\n- [S3] Tallest Building in Bangkok: Top 3 Towers Compared ... \u2014 https://geographyworlds.com/blog/tallest-building-in-bangkok/\n- [S4] List of tallest structures in Thailand - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_tallest_structures_in_Thailand\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "70",
+      "projection_agree": true,
+      "value_words": 114,
+      "value_chars": 980,
+      "faithfulness": 0.36134453781512604,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "6",
+      "question": "Many renowned artists have humble beginnings, and their birthplaces often include significant local institutions. How many beds are in the hospital where the artist with the highest Spotify streams in 2024 was born? Format your answer as a single number.",
+      "gold": [
+        "697"
+      ],
+      "answer": "697",
+      "value": "Based on the evidence, 697 [S5]. According to the source, \"Reading Hospital - Tower Health Located in West Reading, Pennsylvania, Reading Hospital is a 697-bed hospital that is home to many top-tier specialty care centers, including: Reading HealthPlex, McGlinn Cancer Institute, Miller Regional Heart Center, an emergency department that includes a Level I Trauma Center, and the Beginni [S5].\n\nSources:\n- [S5] Reading Hospital - Tower Health \u2014 https://towerhealth.org/locations/reading-hospital\n- [S1] Spotify Wrapped 2024: The 10 most-streamed artists revealed \u2014 https://mashable.com/article/spotify-wrapped-2024-most-streamed-artists\n- [S2] Spotify most streamed artists of 2024 - ChartMasters \u2014 https://chartmasters.org/spotify-most-streamed-artists-2024/\n- [S3] Hospital Gives Friendship Bracelets to Babies Born Dec. 13 \u2014 https://www.today.com/parents/babies/taylor-swift-friendship-bracelets-hospital-rcna130151\n- [S4] Taylor Swift \u2014 https://en.wikipedia.org/wiki/Taylor_Swift\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "697",
+      "projection_agree": true,
+      "value_words": 130,
+      "value_chars": 1090,
+      "faithfulness": 0.43609022556390975,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "7",
+      "question": "The education of tech leaders plays a crucial role in their contributions to AI and business innovation. In which year was the university founded that was attended by the CEO of the Chinese company that released the high-performing, low-cost large language model in early 2025?",
+      "gold": [
+        "1897"
+      ],
+      "answer": "1897",
+      "value": "1897 [S5]. The source confirms this: \"Zhejiang University(A nickname for Zhejiang University... Its predecessor was the Qiushi Academy founded in 1897, and it was renamed National Zhejiang University in 1928\" [S5].\n\nSources:\n- [S5] Zhejiang University\uff08A nickname for Zhejiang University ... \u2014 https://baike.baidu.com/en/item/Zhejiang%20University/4075248\n- [S1] 3 STEP MIX (December 2025) - YouTube \u2014 https://www.youtube.com/watch?v=H7UVxCZrACM\n- [S2] 3 STEP MIX (December 2025) - YouTube Music \u2014 https://music.youtube.com/watch?v=H7UVxCZrACM\n- [S3] DeepSeek - Wikipedia \u2014 https://en.wikipedia.org/wiki/DeepSeek\n- [S4] DeepSeek CEO Liang Wenfeng: University Attended and Profile \u2014 https://www.layer3labs.io/guides/who-is-liang-wenfeng\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "1897",
+      "projection_agree": true,
+      "value_words": 103,
+      "value_chars": 840,
+      "faithfulness": 0.36633663366336633,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "8",
+      "question": "An author's first published work often sets the foundation for their literary career and future success. What was the first book of stories published by the author who won the 2024 Pulitzer Prize for Fiction?",
+      "gold": [
+        "Black Tickets"
+      ],
+      "answer": "black tickets",
+      "value": "black tickets [S2]. The source confirms this: \"Jayne Anne Phillips - Wikipedia A Kirkus Review Fiction Pick of the Year and Wall Street Journal Best Book of the Year, Quiet Dell was called 'a story both splendid and irreparably sad' by the Chicago Tribune : 'As Phillips has proved throughout her decades of fiction writing, there is evil in the world but there are some who will [S3].\n\nSources:\n- [S3] Biography - Jayne Anne Phillips \u2014 https://jayneannephillips.com/biography/\n- [S1] Pulitzer Prize for Fiction - Wikipedia \u2014 https://en.wikipedia.org/wiki/Pulitzer_Prize_for_Fiction\n- [S2] Jayne Anne Phillips - Wikipedia \u2014 https://en.wikipedia.org/wiki/Jayne_Anne_Phillips\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "black tickets",
+      "projection_agree": true,
+      "value_words": 115,
+      "value_chars": 781,
+      "faithfulness": 0.6893203883495146,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "9",
+      "question": "Business school leadership shapes the future of corporate and entrepreneurial success. Who is the eleventh dean of the business school that Kickstarter's new Chief Marketing Officer appointed in 2024 attended?",
+      "gold": [
+        "Srikant Madhav Datar",
+        "Srikant M. Datar",
+        "Srikant Datar"
+      ],
+      "answer": "Dean Srikant Datar",
+      "value": "The evidence shows that \"Dean Srikant Datar [S3]. Therefore, the answer is Dean Srikant Datar [S3].\n\nSources:\n- [S3] Dean Srikant Datar | About - Harvard Business School \u2014 https://www.hbs.edu/about/leadership/dean-srikant-datar\n- [S1] Courtney Brown Warren Named Kickstarter's New Chief Marketing ... \u2014 https://updates.kickstarter.com/courtney-brown-warren-named-kickstarters-cmo/\n- [S2] Courtney Brown Warren - CMO Kickstarter | Global Marketing ... \u2014 https://www.linkedin.com/in/cbwandco\n- [S4] Srikant Datar - Wikipedia \u2014 https://en.wikipedia.org/wiki/Srikant_Datar\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Dean Srikant Datar",
+      "projection_agree": true,
+      "value_words": 83,
+      "value_chars": 674,
+      "faithfulness": 0.27380952380952384,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "10",
+      "question": "Historical buildings offer a glimpse into a city's past, preserving its architectural and cultural legacy. In which year B.C., was the oldest building that is still in use in the city with the largest population in 2024 in the country that hosted the G7 summit built?",
+      "gold": [
+        "27"
+      ],
+      "answer": "20",
+      "value": "20 [S4]. The source confirms this: \"Antiquity Rome - Wikipedia That empire was among the largest empires in the ancient world, covering around 5 million square kilometres (1.9 million square miles) in AD 117, with an estimated 50 to 90 million inhabitants, roughly 20% of the world's population at the time\" [S4].\n\nSources:\n- [S4] Ancient Rome - Wikipedia \u2014 https://en.wikipedia.org/wiki/Ancient_Rome\n- [S1] G7 - Wikipedia \u2014 https://en.wikipedia.org/wiki/G7\n- [S2] List of cities in Italy - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_cities_in_Italy\n- [S3] Largest Cities Of Italy By Population: Key Insights ... \u2014 https://travelpander.com/cities-of-italy-by-population/\n- [S5] List of oldest extant buildings - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_oldest_extant_buildings\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "20",
+      "projection_agree": true,
+      "value_words": 121,
+      "value_chars": 898,
+      "faithfulness": 0.46078431372549017,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "11",
+      "question": "Airports play a crucial role in global connectivity, often reflecting a city's significance through their infrastructure. How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have? Format your answer as a single number.",
+      "gold": [
+        "51"
+      ],
+      "answer": "49",
+      "value": "49 [S2]. The source confirms this: \"How many gates does London Heathrow Airport (LHR) have? British Airways has 49 gates at London Heathrow Airport (LHR): 43 in Terminal 5 and 6 in Terminal 3, out of 140 gates at LHR\" [S2].\n\nSources:\n- [S2] How many gates does London Heathrow Airport (LHR) have? \u2014 https://chockwise.com/airports/lhr\n- [S1] Hina Khan to Pawan Kalyan: Top 10 most searched actors of ... \u2014 https://newsable.asianetnews.com/gallery/entertainment/hina-khan-to-pawan-kalyan-top-10-most-searched-actors-of-2024-worldwide-nti-sob6pi\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "49",
+      "projection_agree": true,
+      "value_words": 89,
+      "value_chars": 650,
+      "faithfulness": 0.42857142857142855,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "12",
+      "question": "University leaders often have distinguished academic backgrounds that shape their leadership approach. Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "answer": "Philadelphia",
+      "value": "Philadelphia [S5]. The source confirms this: \"Terry McConnell | BREATH-BODY-MINDTM Then I went to Temple University in Philadelphia, Pennsylvania where I received masters degrees in education and educational media in 1972 and 1973\" [S5].\n\nSources:\n- [S5] Terry McConnell | BREATH-BODY-MIND\u2122 \u2014 https://www.breath-body-mind.com/bio/terry-mcconnell\n- [S1] What Is Time's Person of the Year? Everything to Know \u2014 https://time.com/4586372/time-person-of-the-year-facts/\n- [S2] Person of the Year Claudia Jones Honored in Times Square! \u2014 https://personsoftheyear.com/2024\n- [S3] University of the Republic (Uruguay) - Wikipedia \u2014 https://en.wikipedia.org/wiki/University_of_the_Republic_(Uruguay)\n- [S4] Republic school board president resigns | Springfield ... \u2014 https://sbj.net/stories/republic-school-board-president-resigns,104766\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Philadelphia",
+      "projection_agree": true,
+      "value_words": 112,
+      "value_chars": 934,
+      "faithfulness": 0.3684210526315789,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "13",
+      "question": "A company's founding year can play a crucial role in its journey to achieving significant financial milestones, including IPOs. What was the founding year of the company that had the largest IPO in 2024?",
+      "gold": [
+        "2012"
+      ],
+      "answer": "2012",
+      "value": "2012 [S2]. The source confirms this: \"Lineage (company) - Wikipedia Infobox: Start date and age|2012|04|18 in [[Colton, California]], United States [S2].\n\nSources:\n- [S2] Lineage (company) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Lineage_(company)\n- [S1] 2024 Initial public offerings annual summary - ideagen.com \u2014 https://www.ideagen.com/thought-leadership/blog/2024-initial-public-offerings-annual-summary\n- [S3] Lineage (video game) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Lineage_(video_game)\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2012",
+      "projection_agree": true,
+      "value_words": 69,
+      "value_chars": 612,
+      "faithfulness": 0.38666666666666666,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "14",
+      "question": "Football stadiums often serve as historic venues for legendary matches and unforgettable moments. In which year was the home stadium of the team that won the 2024 UEFA Champions League inaugurated?",
+      "gold": [
+        "1947"
+      ],
+      "answer": "1947",
+      "value": "1947 [S2]. The source confirms this: \"Banab\u00e9u (stadium) - Wikipedia It has been the home stadium of Real Madrid since its completion in 1947\" [S2].\n\nSources:\n- [S2] Bernab\u00e9u (stadium) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Bernab%C3%A9u_(stadium)\n- [S1] 2024 UEFA Champions League final - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_UEFA_Champions_League_final\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "1947",
+      "projection_agree": true,
+      "value_words": 63,
+      "value_chars": 476,
+      "faithfulness": 0.36666666666666664,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "15",
+      "question": "Many of the world's largest waterfalls are surrounded by vast jungles that contribute to their ecological richness. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "answer": "Canaima National Park",
+      "value": "Canaima National Park [S1]. The source confirms this: \"Canaima National Park - Wikipedia Canaima National Park ( Spanish : Parque Nacional Canaima ) is a 30,000 km 2 (12,000 sq mi) park in south-eastern Venezuela that roughly occupies the same area as the Gran Sabana region\" [S1].\n\nSources:\n- [S1] Canaima National Park - Wikipedia \u2014 https://en.wikipedia.org/wiki/Canaima_National_Park\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Canaima National Park",
+      "projection_agree": true,
+      "value_words": 81,
+      "value_chars": 526,
+      "faithfulness": 0.6060606060606061,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "16",
+      "question": "Video games that top sales charts often have massive cultural and economic impacts. What is the official release date of the game that sold the most copies in the U.S. in 2024? I want it in the format of YYYY-MM-DD",
+      "gold": [
+        "2024-10-25"
+      ],
+      "answer": "2024-10-25",
+      "value": "2024-10-25 [S3]. The source confirms this: \"Cell of Duty: Black Ops 6 - Wikipedia Infobox: October 25, 2024\" [S3].\n\nSources:\n- [S3] Call of Duty: Black Ops 6 - Wikipedia \u2014 https://en.wikipedia.org/wiki/Call_of_Duty:_Black_Ops_6\n- [S1] Top 20 Best-Selling Games of 2024 Revealed - Game Rant \u2014 https://gamerant.com/best-selling-video-games-2024/\n- [S2] New Circana US Sales Data Reveals 2024's Top-Selling Games \u2014 https://techraptor.net/gaming/news/circana-us-sales-data-2024-top-selling-games\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2024-10-25",
+      "projection_agree": true,
+      "value_words": 77,
+      "value_chars": 599,
+      "faithfulness": 0.3670886075949367,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "17",
+      "question": "Actors and directors often transition between different roles in the entertainment industry, leaving a lasting impact on various productions. What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 (according to Forbes) played?",
+      "gold": [
+        "Samuel",
+        "Sam"
+      ],
+      "answer": "ingenue",
+      "value": "ingenue [S5]. The source confirms this: \"Ing\u00e9nue - Wikipedia Silent film actress Mary Pickford became one of the first movie stars and helped codify the ing\u00e9nue archetype on screen\" [S5].\n\nSources:\n- [S5] Ing\u00e9nue - Wikipedia \u2014 https://en.wikipedia.org/wiki/Ing%C3%A9nue\n- [S6] Forbes - Wikipedia \u2014 https://en.wikipedia.org/wiki/Forbes\n- [S1] Netflix period drama hailed 'must watch masterpiece' better ... \u2014 https://www.mirror.co.uk/tv/tv-news/netflix-period-drama-hailed-must-37266169\n- [S2] Kim Hyung Shik (\uae40\ud615\uc2dd) - MyDramaList \u2014 https://mydramalist.com/people/18854-kim-hyeong-sik\n- [S3] High Society (2015 TV series) - Wikipedia \u2014 https://en.wikipedia.org/wiki/High_Society_(2015_TV_series)\nConfidence: high\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "ingenue",
+      "projection_agree": true,
+      "value_words": 111,
+      "value_chars": 891,
+      "faithfulness": 0.28695652173913044,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "18",
+      "question": "Major research universities serve as innovation hubs in cities that host leading global corporations. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "answer": "UCL",
+      "value": "UCL [S3]. The source confirms this: \"University College London UCL has its main campus in the Bloomsbury area of central London, with a number of institutes and teaching hospitals elsewhere in central London, and has a second campus, UCL East, at Queen Elizabeth Olympic Park in Stratford, East London\" [S3].\n\nSources:\n- [S3] University College London \u2014 https://en.wikipedia.org/wiki/University_College_London\n- [S1] Fastest Revenue Growth \u2014 S&P 500 \u00b7 Stox \u2014 https://stox.market/lists/fastest-revenue-growth\n- [S2] What Is The S&P 500 and How Does It Work? - Investing.com \u2014 https://www.investing.com/academy/trading/what-is-the-sp-500/\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "UCL",
+      "projection_agree": true,
+      "value_words": 104,
+      "value_chars": 744,
+      "faithfulness": 0.53125,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "19",
+      "question": "Cantonal elections play an important role in local governance, particularly in populous cities. As of April 2025, when was the last time the most populous city of the country that won Eurovision 2024 held a cantonal election? Answer in the format of YYYY-MM-DD.",
+      "gold": [
+        "2023-02-12"
+      ],
+      "answer": "2023-02-12",
+      "value": "2023-02-12 [S4]. The source confirms this: \"Cantonal Council of Zurich - Wikipedia 2023-02-12\" [S4].\n\nSources:\n- [S4] Cantonal Council of Zurich - Wikipedia \u2014 https://en.wikipedia.org/wiki/Cantonal_Council_of_Zurich\n- [S1] Eurovision Song Contest 2024 - Wikipedia \u2014 https://en.wikipedia.org/wiki/Eurovision_Song_Contest_2024\n- [S2] Switzerland Cities by Population 2026 \u2014 https://worldpopulationreview.com/cities/switzerland\n- [S3] The 10 Most Populous Cities In Switzerland - WorldAtlas \u2014 https://www.worldatlas.com/articles/the-10-most-populous-cities-in-switzerland.html\n- [S5] Zurich \u2014 https://en.wikipedia.org/wiki/Zurich\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2023-02-12",
+      "projection_agree": true,
+      "value_words": 80,
+      "value_chars": 732,
+      "faithfulness": 0.1951219512195122,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "20",
+      "question": "University presidents often balance academic leadership with personal responsibilities, including family life. How many children does the president of the largest university in the U.S. by acreage in 2024 have?",
+      "gold": [
+        "3"
+      ],
+      "answer": "3",
+      "value": "3 [S2]. The source confirms this: \"Buttercolm - Meet President Mazumder President Mazumder and his wife, Gretchen, a graduate of York College of Pennsylvania with a degree in business administration, are the parents of three children\" [S3].\n\nSources:\n- [S3] Berry College - Wikipedia \u2014 https://en.wikipedia.org/wiki/Berry_College\n- [S1] Largest college campuses in the US by acreage - KTVZ \u2014 https://ktvz.com/stacker-money/2024/08/20/largest-college-campuses-in-the-us-by-acreage/\n- [S2] Berry College - Meet President Mazumder \u2014 https://www.berry.edu/about/office-of-the-president/about-president\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "3",
+      "projection_agree": true,
+      "value_words": 88,
+      "value_chars": 705,
+      "faithfulness": 0.5119047619047619,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "21",
+      "question": "Corporate ownership structures play a crucial role in determining the leadership of major brands. As of April 2025, who is the CEO of the company that owns the largest equity stake in the brand producing Crystal Light lemonade powder mix?",
+      "gold": [
+        "Warren Buffett",
+        "Warren Edward Buffett"
+      ],
+      "answer": "John T",
+      "value": "John T [S2]. The source confirms this: \"Power Heinz The company said the final names of the proposed businesses had not been determined\" In December 2025, Kraft Heinz announced that Steve Cahillane would succeed Carlos Abrams-Rivera as chief executive and that John T\" [S2].\n\nSources:\n- [S2] Kraft Heinz \u2014 https://en.wikipedia.org/wiki/Kraft_Heinz\n- [S1] Crystal Light - Wikipedia \u2014 https://en.wikipedia.org/wiki/Crystal_Light\n- [S3] Kraft Heinz gets new CEO with longtime Chicago ties \u2014 https://chicago.suntimes.com/work/2025/12/16/kraft-heinz-ceo-cahillane-kellanova-chicago\n- [S4] Kraft Heinz names Steve Cahillane CEO ahead of planned split \u2014 https://www.foodnavigator.com/Article/2025/12/16/kraft-heinz-names-steve-cahillane-ceo-ahead-of-planned-split/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "John T",
+      "projection_agree": true,
+      "value_words": 104,
+      "value_chars": 863,
+      "faithfulness": 0.603448275862069,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "22",
+      "question": "National parks preserve the natural beauty and biodiversity of a country, often holding deep historical significance. In which year was the first national park established in the birth country of the driver who won the 2024 Formula 1 World Championship?",
+      "gold": [
+        "2006"
+      ],
+      "answer": "1949",
+      "value": "1949 [S4]. The source confirms this: \"National parks of the United Kingdom - Wikipedia National parks were first designated under the National Parks and Access to the Countryside Act 1949 ; in England and Wales, any new national park is designated under this Act and must be confirmed by the Secretary of State for Environment, Food and Rural Affairs \" [S4].\n\nSources:\n- [S4] National parks of the United Kingdom - Wikipedia \u2014 https://en.wikipedia.org/wiki/National_parks_of_the_United_Kingdom\n- [S1] 2024 Formula One World Championship - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship\n- [S2] Country - Wikipedia \u2014 https://en.wikipedia.org/wiki/Country\n- [S3] COUNTRY | English meaning - Cambridge Dictionary \u2014 https://dictionary.cambridge.org/dictionary/english/country\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "1949",
+      "projection_agree": true,
+      "value_words": 121,
+      "value_chars": 909,
+      "faithfulness": 0.5087719298245614,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "23",
+      "question": "Presidents' personal histories often attract public interest, including details about their families. In which country was the first wife of the 2025 president of the country that won the most medals at the 2024 Summer Olympics born?",
+      "gold": [
+        "Czechoslovakia",
+        "Czechoslovak",
+        "\u010cSSR",
+        "CSSR",
+        "CS"
+      ],
+      "answer": "ukraine",
+      "value": "ukraine [S3]. The source confirms this: \"Methes Wife of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena... Meet Wife of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena Zelenska - Business Insider Meet the first lady of Ukraine, Olena Zelenska \u2014 here's what to know about the country's 6th first lady You're currently following this author\" [S3].\n\nSources:\n- [S3] Meet Wife of Ukraine's Volodymyr Zelenskyy \u2014 First Lady Olena ... \u2014 https://www.businessinsider.com/what-to-know-about-first-lady-of-ukraine-olena-volodymyrivna-zelenska\n- [S4] Olena Zelenska - Wikipedia \u2014 https://en.wikipedia.org/wiki/Olena_Zelenska\n- [S1] 2024 Summer Olympics medal table - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Summer_Olympics_medal_table\n- [S2] President of Ukraine \u2014 https://en.wikipedia.org/wiki/President_of_Ukraine\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "ukraine",
+      "projection_agree": true,
+      "value_words": 115,
+      "value_chars": 921,
+      "faithfulness": 0.6403508771929824,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "24",
+      "question": "Leading a sports league in home runs is a prestigious achievement for any baseball player. In what year was the MLB player born who led the league in home runs during the 2024 season?",
+      "gold": [
+        "1992"
+      ],
+      "answer": "1992",
+      "value": "1992 [S2]. The source confirms this: \"Aaron Judge - Wikipedia Judge was born on April 26, 1992, in Sacramento, California. He was adopted one day later by Patty and Wayne Judge, who both worked as teachers in nearby Linden. He has an older brother, John, who was also adopted. Judge is biracial. Growing up, Judge was a San Francisco Giants fan. He attended L [S2].\n\nSources:\n- [S2] Aaron Judge - Wikipedia \u2014 https://en.wikipedia.org/wiki/Aaron_Judge\n- [S1] Home Run Leaders 2024 Season | StatMuse \u2014 https://www.statmuse.com/mlb/ask/home-run-leaders-2024-season\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "1992",
+      "projection_agree": true,
+      "value_words": 103,
+      "value_chars": 667,
+      "faithfulness": 0.5555555555555556,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "25",
+      "question": "Winning Album of the Year at the Grammy Awards is a major milestone for any artist. What was the release date (in MM/DD/YYYY) of the album that won Album of the Year at the 67th annual Grammy Awards ceremony?",
+      "gold": [
+        "03/29/2024"
+      ],
+      "answer": "november 8, 2023",
+      "value": "november 8, 2023 [S2]. The source confirms this: \"Beyonc\u00e9 albums discography - Wikipedia As of 2013, the album had sold over eight million copies worldwide\" [S3].\n\nSources:\n- [S2] Beyonc\u00e9 albums discography - Wikipedia \u2014 https://en.wikipedia.org/wiki/Beyonc%C3%A9_albums_discography\n- [S3] Beyonc\u00e9 (album) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Beyonc%C3%A9_(album)\n- [S1] 67th Annual Grammy Awards - Wikipedia \u2014 https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards\nConfidence: medium\nCaveat: The selected answer is normalized from the cited evidence; verify its exact wording.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "november 8, 2023",
+      "projection_agree": true,
+      "value_words": 86,
+      "value_chars": 674,
+      "faithfulness": 0.34146341463414637,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "26",
+      "question": "Billie Eilish continues to be a dominant force in the music industry, releasing albums that captivate global audiences. Who is the producer for the second single of Billie Eilish's latest studio album that was released in 2024?",
+      "gold": [
+        "Finneas O'Connell",
+        "Finneas",
+        "Finneas Baird O'Connell"
+      ],
+      "answer": "Eilish embarked on Hit",
+      "value": "According to the source, \"Hitch Me Hard and Soft - Wikipedia To support the album, Eilish embarked on Hit Me Hard and Soft: The Tour from September 2024 to November 2025\" [S1]. This means the answer is Eilish embarked on Hit [S1].\n\nSources:\n- [S1] Hit Me Hard and Soft - Wikipedia \u2014 https://en.wikipedia.org/wiki/Hit_Me_Hard_and_Soft\nConfidence: medium\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Eilish embarked on Hit",
+      "projection_agree": true,
+      "value_words": 78,
+      "value_chars": 475,
+      "faithfulness": 0.5538461538461539,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "27",
+      "question": "AI benchmarks provide insights into the most advanced models shaping the future of artificial intelligence. What is the release date (in YYYY-MM-DD) of the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025?",
+      "gold": [
+        "2025-01-31"
+      ],
+      "answer": "2023-12-06",
+      "value": "2023-12-06 [S2]. The source confirms this: \"Google Gemini - Wikipedia Gemini was first announced on December 6, 2023, as part of the company's response against the launch of OpenAI's ChatGPT, and replaced existing Google branding for AI services\" [S2].\n\nSources:\n- [S2] Google Gemini - Wikipedia \u2014 https://en.wikipedia.org/wiki/Google_Gemini\n- [S1] What is AI? | SNHU \u2014 https://www.snhu.edu/about-us/newsroom/stem/what-is-ai\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2023-12-06",
+      "projection_agree": true,
+      "value_words": 75,
+      "value_chars": 532,
+      "faithfulness": 0.5076923076923077,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "28",
+      "question": "Some of the world's most influential leaders have reshaped their nations through visionary infrastructure projects. Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024?",
+      "gold": [
+        "Charlie Campbell"
+      ],
+      "answer": "sabrina carpenter",
+      "value": "sabrina carpenter [S3]. The source confirms this: \"The Most Influential People Of 2024, Ranked Are there any rising stars on the list of most influential people 2024? + A: Sabrina Carpenter has experienced a massive surge in visibility and influence this year\" [S3].\n\nSources:\n- [S3] The Most Influential People Of 2024, Ranked \u2014 https://www.ranker.com/list/most-influential-people-2024/alby-thompson\n- [S1] 2024 in spaceflight - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_in_spaceflight\n- [S2] Country - Wikipedia \u2014 https://en.wikipedia.org/wiki/Country\n- [S4] The 100 Most Influential People of 2024 - TIME \u2014 https://time.com/collections/100-most-influential-people-2024/\n- [S5] Britain\u2019s most influential people named in new Social Power ... \u2014 https://www.independent.co.uk/life-style/social-power-index-britain-2024-b2567956.html\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "sabrina carpenter",
+      "projection_agree": true,
+      "value_words": 116,
+      "value_chars": 945,
+      "faithfulness": 0.6302521008403361,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "29",
+      "question": "Mayors play a critical role in shaping city policies and governance. Who is the party leader of the political party that the current mayor (as of April 2025) belongs to in the capital city of the country that hosted the 2024 Summer Olympics?",
+      "gold": [
+        "Olivier Faure"
+      ],
+      "answer": "Ken Martin",
+      "value": "Ken Martin [S2]. The source confirms this: \"List of chairs of the Democratic National Committee - Wikipedia 'Ken Martin wins election as the next chair of the Democratic National Committee'. NBC News. [S3].\n\nSources:\n- [S2] List of chairs of the Democratic National Committee - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_chairs_of_the_Democratic_National_Committee\n- [S1] Zohran Mamdani - Wikipedia \u2014 https://en.wikipedia.org/wiki/Zohran_Mamdani\n- [S3] Democratic Leaders: House, Senate, DNC, Governors, and ... \u2014 https://fedlaws.org/democratic-leaders-house-senate-dnc-governors-and-selection/\n- [S4] Democratic Leader Hakeem Jeffries | Office of the Democratic ... \u2014 https://democraticleader.house.gov/\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "Ken Martin",
+      "projection_agree": true,
+      "value_words": 100,
+      "value_chars": 819,
+      "faithfulness": 0.4536082474226804,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "30",
+      "question": "Art auctions set records for the most valuable works sold, often highlighting renowned artists. Which country does the artist who created the artwork that sold for the highest price at auction in 2024 come from?",
+      "gold": [
+        "Belgium"
+      ],
+      "answer": "United Nations",
+      "value": "United Nations [S3]. The source confirms this: \"Payment - Wikipedia The marked territories on this global map from the United Nations are mostly of countries which are sovereign states with full international recognition (brackets denote the country of a marked territory that is not a sovereign state)\" [S3].\n\nSources:\n- [S3] Country - Wikipedia \u2014 https://en.wikipedia.org/wiki/Country\n- [S1] 2024 Highest Price Artwork Sold at Auction - Facebook \u2014 https://www.facebook.com/fb-answers/2024-highest-price-artwork-sold-at-auction/\n- [S2] Art market: top fine art auction sales 2024 | Statista \u2014 https://www.statista.com/statistics/296283/top-art-auction-results-by-hammer-price/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "United Nations",
+      "projection_agree": true,
+      "value_words": 101,
+      "value_chars": 783,
+      "faithfulness": 0.38613861386138615,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "31",
+      "question": "Political landscapes are often influenced by prominent business figures, including young billionaires. As of April 2025, who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from?",
+      "gold": [
+        "Valdemar Costa Neto"
+      ],
+      "answer": "JD Vance",
+      "value": "JD Vance [S3]. The source confirms this: \"What Is the Political Party of the President Now? His vice president is JD Vance, a former U.S. Senator from Ohio\" [S3].\n\nSources:\n- [S3] What Is the Political Party of the President Now? \u2014 https://constitutionus.com/us-naturalization-test/political-party-of-president/\n- [S1] The World\u2019s Youngest Billionaires 2024 - Forbes Australia \u2014 https://www.forbes.com.au/news/billionaires/the-worlds-youngest-billionaires-2024/\n- [S2] 2024 Brazilian municipal elections - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Brazilian_municipal_elections\n- [S4] Understanding voter registration changes proposed by Congress ... \u2014 https://constitutioncenter.org/blog/understanding-voter-registration-changes-proposed-by-congress-and-the-president\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "JD Vance",
+      "projection_agree": true,
+      "value_words": 95,
+      "value_chars": 879,
+      "faithfulness": 0.48514851485148514,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "32",
+      "question": "Game development studios create some of the most culturally significant entertainment products worldwide. Who is the current mayor of the city where the studio is located that created the game that won Game of the Year at the 2024 Game Awards?",
+      "gold": [
+        "Yuriko Koike",
+        "Koike Yuriko"
+      ],
+      "answer": "jamie collins",
+      "value": "jamie collins [S4]. The source confirms this: \"Jami Collins to replace Tony DeBone as Deschutes County... Jamie Collins to replace Tony DeBone as Deschutes County... [S5].\n\nSources:\n- [S4] Jamie Collins to replace Tony DeBone as Deschutes County ... \u2014 https://ktvz.com/news/election/2026/05/21/jamie-collins-to-replace-tony-debone-as-deschutes-county-commissioner/\n- [S1] Studio Wildcard - Wikipedia \u2014 https://en.wikipedia.org/wiki/Studio_Wildcard\n- [S2] Hazelight Studios - Wikipedia \u2014 https://en.wikipedia.org/wiki/Hazelight_Studios\n- [S3] Brothers, Oregon - Wikipedia \u2014 https://en.wikipedia.org/wiki/Brothers,_Oregon\n- [S5] Board of County Commissioners | Deschutes County, OR \u2014 https://www.deschutescounty.gov/275/Board-of-County-Commissioners\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "jamie collins",
+      "projection_agree": true,
+      "value_words": 95,
+      "value_chars": 855,
+      "faithfulness": 0.4845360824742268,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "33",
+      "question": "Museums serve as cultural landmarks, preserving history and art for future generations. Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located?",
+      "gold": [
+        "Alice Walton",
+        "Alice Louise Walton"
+      ],
+      "answer": "james smithson",
+      "value": "james smithson [S3]. The source confirms this: \"The Smithsonian Institution: The History of the World\u2019s... I will definitely research James Smithson for any additional historical information about the Smithsonian Institution, including the museum; and who he was, in the history of our world\" [S3].\n\nSources:\n- [S3] The Smithsonian Institution: The History of the World\u2019s ... \u2014 https://blogs.loc.gov/law/2023/08/the-smithsonian-institution-the-history-of-the-worlds-largest-museum-and-research-complex/\n- [S1] Top 10 largest NGOs in the world - DevelopmentAid \u2014 https://www.developmentaid.org/news-stream/post/124777/top-10-largest-ngos-in-the-world\n- [S2] List of largest private non-governmental companies by revenue \u2014 https://en.wikipedia.org/wiki/List_of_largest_private_non-governmental_companies_by_revenue\n- [S4] Metropolitan Museum of Art \u2014 https://en.wikipedia.org/wiki/Metropolitan_Museum_of_Art\n- [S5] Smithsonian Institution - Wikipedia \u2014 https://en.wikipedia.org/wiki/Smithsonian_Institution\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "james smithson",
+      "projection_agree": true,
+      "value_words": 117,
+      "value_chars": 1112,
+      "faithfulness": 0.5522388059701493,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "34",
+      "question": "Hollywood's highest-paid actors often headline major animated films with global releases. Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere?",
+      "gold": [
+        "Hawaii"
+      ],
+      "answer": "United States",
+      "value": "Based on the evidence, United States [S1]. According to the source, \"List of animated feature films of 2024 - Wikipedia Animation March 14, 2025 (United States) 91 minutes Dead Dead Demon's Dededede Destruction Production +h\" [S1].\n\nSources:\n- [S1] List of animated feature films of 2024 - Wikipedia \u2014 https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024\nConfidence: high\nCaveat: Only one source is cited.\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "United States",
+      "projection_agree": true,
+      "value_words": 74,
+      "value_chars": 510,
+      "faithfulness": 0.5967741935483871,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "35",
+      "question": "Professional athletes often balance their careers with personal lives, including raising families. How many children does the golfer who won the 2024 Masters Tournament have as of April 2025? Format your answer as a single number.",
+      "gold": [
+        "one",
+        "1"
+      ],
+      "answer": "1",
+      "value": "1 [S3]. The source confirms this: \"Rory McIlroy - Wikipedia Children [S3].\n\nSources:\n- [S2] Rory McIlroy - Wikipedia \u2014 https://en.wikipedia.org/wiki/Rory_McIlroy\n- [S3] Meet Rory McIlroy's Daughter, Poppy - People.com \u2014 https://people.com/all-about-rory-mcilroy-daughter-11947552\n- [S1] 2024 Masters Tournament - Wikipedia \u2014 https://en.wikipedia.org/wiki/2024_Masters_Tournament\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "1",
+      "projection_agree": true,
+      "value_words": 59,
+      "value_chars": 484,
+      "faithfulness": 0.4166666666666667,
+      "has_citation": true,
+      "primary_valid": true,
+      "official_valid": true
+    },
+    {
+      "id": "36",
+      "question": "Scientific breakthroughs are often driven by visionary leaders in the pharmaceutical industry. Where did the CEO of the company that developed the drug recognized as the breakthrough of the year in science in 2024 complete their undergraduate studies?",
+      "gold": [
+        "Georgetown University",
+        "GU"
+      ],
+      "answer": "golden valley",
+      "value": "The evidence shows that \"Scott Barlow (baseball) - Wikipedia 'Golden Valley Grad Scott Barlow Signs With Dodgers \u2014 Hometown Station | KHTS AM 1220'. Hometownstation.com \" [S4]. Therefore, the answer is golden valley [S4].\n\nSources:\n- [S4] Scott Barlow (baseball) - Wikipedia \u2014 https://en.wikipedia.org/wiki/Scott_Barlow_(baseball)\n- [S1] Anti-HIV drug U biochemist helped develop named Breakthrough ... \u2014 https://attheu.utah.edu/health-medicine/anti-hiv-drug-u-biochemist-helped-developed-named-breakthrough-of-the-year/\n- [S2] Gilead Submits New Drug Application to U.S. Food and Drug ... \u2014 https://www.gilead.com/company/company-statements/2024/gilead-submits-new-drug-application-to-us-food-and-drug-administration-for-twice-yearly-lenacapavir-for-hiv-prevention\n- [S3] One Utah Health Collaborative Announces Scott Barlow as New ... \u2014 https://www.uthealthcollaborative.org/one-utah-health-collaborative-announces-scott-barlow-as-new-executive-director/\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "golden valley",
+      "projection_agree": true,
+      "value_words": 104,
+      "value_chars": 1062,
+      "faithfulness": 0.26515151515151514,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "37",
+      "question": "The electric vehicle market has grown rapidly, with competition driving innovation. Where did the chief financial officer of the company that produced the best-selling electric vehicle in 2024 recieve his/her bachelor's degree?",
+      "gold": [
+        "2003"
+      ],
+      "answer": "BEVs",
+      "value": "BEVs [S3]. The source confirms this: \"Maserati Grecale Folgore | Electrek At this event, it showcased its lineup of BEVs, including the GranTurismo Folgore and Grecale Folgore SUV, ahead of the official launch of its GranCabrio Folgore convertible this evening\" [S3].\n\nSources:\n- [S3] Maserati Grecale Folgore | Electrek \u2014 https://electrek.co/guides/maserati-grecale-folgore/\n- [S1] Top Electric Vehicle Manufacturers 2024, BYD, Tesla and More \u2014 https://infographicsite.com/infographic/best-selling-electric-vehicle-automakers-2024/\n- [S2] The 10 Bestselling EVs of 2024 - Car and Driver \u2014 https://www.caranddriver.com/news/g63396028/bestselling-evs-2024/\n- [S4] 2025 Maserati Grecale Folgore Review, Pricing, and Specs \u2014 https://www.caranddriver.com/maserati/grecale-folgore-2025\nConfidence: medium\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "BEVs",
+      "projection_agree": true,
+      "value_words": 108,
+      "value_chars": 888,
+      "faithfulness": 0.4727272727272727,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "38",
+      "question": "Supercomputers play a vital role in scientific research, running complex simulations and computations. What is the operating system used by the world's fastest supercomputing system in 2024?",
+      "gold": [
+        "TOSS"
+      ],
+      "answer": "os x",
+      "value": "os x [S2]. The source confirms this: \"OS X El Capitan - Wikipedia System Integrity Protection is enabled by default, but can be disabled\" [S2].\n\nSources:\n- [S2] OS X El Capitan - Wikipedia \u2014 https://en.wikipedia.org/wiki/OS_X_El_Capitan\n- [S1] HPE\u2019s El Capitan Named World\u2019s Fastest Supercomputer \u2014 https://www.techrepublic.com/article/hpe-el-capitan-worlds-fastest-supercomputer-2024/\n- [S3] El Capitan (supercomputer) - Wikipedia \u2014 https://en.wikipedia.org/wiki/El_Capitan_(supercomputer)\n- [S4] macOS versions in order: Complete Mac OS X and macOS history \u2014 https://www.macworld.com/article/672681/list-of-all-macos-versions-including-the-latest-macos.html\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "os x",
+      "projection_agree": true,
+      "value_words": 89,
+      "value_chars": 765,
+      "faithfulness": 0.38372093023255816,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    },
+    {
+      "id": "39",
+      "question": "Filmmakers often have early career experiences that shape their directorial approach. What year was the company where the director of the highest-grossing movie of 2024 first started working launched?",
+      "gold": [
+        "1992"
+      ],
+      "answer": "2017",
+      "value": "2017 [S2]. The source confirms this: \"42west, LLC \u2014 New York, NY | BizInfoHub 42west, LLC was founded in 2017\" [S2].\n\nSources:\n- [S2] 42west, LLC \u2014 New York, NY | BizInfoHub \u2014 https://www.bizinfohub.pssoftlab.com/biz/42west-llc-xEmC12bRboho\n- [S1] A24 - Wikipedia \u2014 https://en.wikipedia.org/wiki/A24\nConfidence: high\nNext step: Open the top cited source to verify the quoted evidence before relying on it.",
+      "projected": "2017",
+      "projection_agree": true,
+      "value_words": 59,
+      "value_chars": 405,
+      "faithfulness": 0.28846153846153844,
+      "has_citation": true,
+      "primary_valid": false,
+      "official_valid": false
+    }
+  ]
+}

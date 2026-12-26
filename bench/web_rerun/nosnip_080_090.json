@@ -1,0 +1,574 @@
+{
+  "category": "web_search_no_snippet",
+  "start": 80,
+  "end": 90,
+  "summary": {
+    "category": "web_search_no_snippet",
+    "accuracy": 0.1,
+    "correct_count": 1,
+    "primary_correct_count": 0,
+    "total_count": 10,
+    "instances_with_calls": 10,
+    "latency_s": 213.4,
+    "error_types": {
+      "agentic:answer_not_found": 9
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_80",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Superbike racing features high-speed thrills and intense competition among the best riders. What's the birth date of the player who set the record for the most consecutive Superbike Championship race wins in 2024? Format your answer as YYYY-MM-DD",
+      "answer": "Answer: 11\nEvidence: \"He equals the record of 11 consecutive wins in the first main race on Saturday.\" [S1]\nOther candidates: 13 [https://www.totalmotorcycle.com/it-feels-incredible-toprak-razgatlioglu-the-2024-superbike-world-champion/], 1000 [https://www.totalmotorcycle.com/it-feels-incredible-toprak-razgatlioglu-the-2024-superbike-world-champion/]\nHop trail:\n  1. set record consecutive superbike championship race wins 2024 player racing features high-speed thrills intense -> BMW M, Superbike World Championship, Razgatlioglu, World Championship, ROKiT BMW Motorrad WorldSBK Team\n  2. BMW M Superbike World Championship Razgatlioglu player -> Toprak Razgatlioglu, World Superbike Player Profile, BMW Motorrad, World Superbike, World Superbike Championship\n  3. What's the birth date of the player who set the record for the most consecutive Superbike Championship race wins in 2024 BMW M Superbike World Championship Razgatlioglu -> -\n  3. what's birth date BMW M Superbike World Championship -> -\nSources:\n[S1] “It feels incredible” Toprak Razgatlioglu the 2024 Superbike ... - https://www.totalmotorcycle.com/it-feels-incredible-toprak-razgatlioglu-the-2024-superbike-world-champion/\n[S2] https://en.wikipedia.org/wiki/2024_Superbike_World_Championship - https://en.wikipedia.org/wiki/2024_Superbike_World_Championship\n[S3] https://www.guinnessworldrecords.com/world-records/601640-most-world-superbike-championship-consecutive-race-wins - https://www.guinnessworldrecords.com/world-records/601640-most-world-superbike-championship-consecutive-race-wins\n[S4] https://en.wikipedia.org/wiki/Toprak_Razgatl%C4%B1o%C4%9Flu - https://en.wikipedia.org/wiki/Toprak_Razgatl%C4%B1o%C4%9Flu\n[S5] https://newsroom.bmwgroup.com/global/he-did-it-again-toprak-razgatlioglu-is-the-2025-worldsbk-world-champion - https://newsroom.bmwgroup.com/global/he-did-it-again-toprak-razgatlioglu-is-the-2025-worldsbk-world-champion\n[S6] https://www.tournaments.com/athletes/racing/toprak-razgatlioglu - https://www.tournaments.com/athletes/racing/toprak-razgatlioglu\n[S7] https://web.whatsapp.com/ - https://web.whatsapp.com/\n[S8] https://www.whatsapp.com/ - https://www.whatsapp.com/",
+      "primary_answer": "11",
+      "sources": [
+        {
+          "index": 1,
+          "title": "“It feels incredible” Toprak Razgatlioglu the 2024 Superbike ...",
+          "url": "https://www.totalmotorcycle.com/it-feels-incredible-toprak-razgatlioglu-the-2024-superbike-world-champion/"
+        },
+        {
+          "index": 2,
+          "title": "https://en.wikipedia.org/wiki/2024_Superbike_World_Championship",
+          "url": "https://en.wikipedia.org/wiki/2024_Superbike_World_Championship"
+        },
+        {
+          "index": 3,
+          "title": "https://www.guinnessworldrecords.com/world-records/601640-most-world-superbike-championship-consecutive-race-wins",
+          "url": "https://www.guinnessworldrecords.com/world-records/601640-most-world-superbike-championship-consecutive-race-wins"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/Toprak_Razgatl%C4%B1o%C4%9Flu",
+          "url": "https://en.wikipedia.org/wiki/Toprak_Razgatl%C4%B1o%C4%9Flu"
+        },
+        {
+          "index": 5,
+          "title": "https://newsroom.bmwgroup.com/global/he-did-it-again-toprak-razgatlioglu-is-the-2025-worldsbk-world-champion",
+          "url": "https://newsroom.bmwgroup.com/global/he-did-it-again-toprak-razgatlioglu-is-the-2025-worldsbk-world-champion"
+        },
+        {
+          "index": 6,
+          "title": "https://www.tournaments.com/athletes/racing/toprak-razgatlioglu",
+          "url": "https://www.tournaments.com/athletes/racing/toprak-razgatlioglu"
+        },
+        {
+          "index": 7,
+          "title": "https://web.whatsapp.com/",
+          "url": "https://web.whatsapp.com/"
+        },
+        {
+          "index": 8,
+          "title": "https://www.whatsapp.com/",
+          "url": "https://www.whatsapp.com/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 22.64
+    },
+    {
+      "id": "web_search_81",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Film festivals celebrate the best cinematic achievements, often hosted in cities with rich football histories. What is the birthplace of the writer of the movie that won the top prize of the movie festival in 2024, which is held in the city where the record for the highest number of goals scored by a team in a UEFA European Championship was set?",
+      "answer": "Answer: Spain\nEvidence: \"Spain broke the record for goals scored in a single tournament, with 15.\" [S1]\nOther candidates: United States [https://www.linkedin.com/jobs/birthplace-of-the-writer-of-the-movie-that-won-the-top-prize-of-the-movie-festival-in-2024-held-in-the-city-where-the-record-for-the-highest-number-of-goals-scored-by-a-team-in-a-uefa-european-championship-was-set-jobs], Andalusia [https://spanishfestivals.guide/en/festivals]\nHop trail:\n  1. record highest number goals scored team uefa european championship set city film festivals celebrate best cinematic achievements -> Overall, Spain, Regardless, Every\n  2. Overall Spain Regardless held city festival -> Catalan, Dance One, JUL Granada International Festival, Europe, Easter Sunday\n  3. Overall Spain Regardless won top prize movie festival 2024 -> American, Terrance Malick, Life, Tree, French\n  4. What is the birthplace of the writer of the movie that won the top prize of the movie festival in 2024, which is held in the city where the record for the highest number of goals scored by a team in a UEFA European Championship was set Overall Spain Regardless -> -\n  4. birthplace Overall Spain -> -\nSources:\n[S1] Most goals scored by a team in a UEFA European Championship - https://www.guinnessworldrecords.com/world-records/770680-most-goals-scored-by-a-team-in-a-uefa-european-championship\n[S2] Birthplace Of The Writer Of The Movie That Won The Top Prize ... - https://www.linkedin.com/jobs/birthplace-of-the-writer-of-the-movie-that-won-the-top-prize-of-the-movie-festival-in-2024-held-in-the-city-where-the-record-for-the-highest-number-of-goals-scored-by-a-team-in-a-uefa-european-championship-was-set-jobs\n[S3] All Spanish Festivals — Browse by Region & Month - https://spanishfestivals.guide/en/festivals\n[S4] https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics - https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics\n[S5] https://en.wikipedia.org/wiki/La_Tomatina - https://en.wikipedia.org/wiki/La_Tomatina\n[S6] https://en.wikipedia.org/wiki/2024_Cannes_Film_Festival - https://en.wikipedia.org/wiki/2024_Cannes_Film_Festival\n[S7] https://en.wikipedia.org/wiki/38th_Goya_Awards - https://en.wikipedia.org/wiki/38th_Goya_Awards\n[S8] https://frenchly.us/winners-2024-cannes-film-festival/ - https://frenchly.us/winners-2024-cannes-film-festival/",
+      "primary_answer": "Spain",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Most goals scored by a team in a UEFA European Championship",
+          "url": "https://www.guinnessworldrecords.com/world-records/770680-most-goals-scored-by-a-team-in-a-uefa-european-championship"
+        },
+        {
+          "index": 2,
+          "title": "Birthplace Of The Writer Of The Movie That Won The Top Prize ...",
+          "url": "https://www.linkedin.com/jobs/birthplace-of-the-writer-of-the-movie-that-won-the-top-prize-of-the-movie-festival-in-2024-held-in-the-city-where-the-record-for-the-highest-number-of-goals-scored-by-a-team-in-a-uefa-european-championship-was-set-jobs"
+        },
+        {
+          "index": 3,
+          "title": "All Spanish Festivals — Browse by Region & Month",
+          "url": "https://spanishfestivals.guide/en/festivals"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/La_Tomatina",
+          "url": "https://en.wikipedia.org/wiki/La_Tomatina"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/2024_Cannes_Film_Festival",
+          "url": "https://en.wikipedia.org/wiki/2024_Cannes_Film_Festival"
+        },
+        {
+          "index": 7,
+          "title": "https://en.wikipedia.org/wiki/38th_Goya_Awards",
+          "url": "https://en.wikipedia.org/wiki/38th_Goya_Awards"
+        },
+        {
+          "index": 8,
+          "title": "https://frenchly.us/winners-2024-cannes-film-festival/",
+          "url": "https://frenchly.us/winners-2024-cannes-film-festival/"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/M%C3%A1laga",
+          "url": "https://en.wikipedia.org/wiki/M%C3%A1laga"
+        },
+        {
+          "index": 10,
+          "title": "https://en.wikipedia.org/wiki/Spain",
+          "url": "https://en.wikipedia.org/wiki/Spain"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 23.81
+    },
+    {
+      "id": "web_search_82",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Jet ski racing has produced multiple world champions, often hailing from countries with strong water sports traditions. Could you please tell me the current prime minister (as of April 2025) of the nationality of the player who won the most IJSBA World Championships according to Guinness World Records in 2024?",
+      "answer": "Answer: Energy Policy\nEvidence: \"Previously, he served in the fourth Rutte cabinet as Minister for Climate and Energy Policy from 2022 to 2024 and as First Deputy Prime Minister of the Netherlands in 2024.\" [S1]\nOther candidates: First Deputy Prime Minister [https://en.wikipedia.org/wiki/Rob_Jetten], D66 [https://en.wikipedia.org/wiki/Rob_Jetten]\nHop trail:\n  1. player jet ski racing produced multiple world -> Vignesh Mahadevan, Abhay Jaykar, CTO Don Schuerman, Experience Pega Infinity, S4nqn Let’s\n  2. Vignesh Mahadevan Abhay Jaykar CTO Don Schuerman nationality -> LinkedIn New, Don Schuerman, LinkedIn, Claude\n  3. Vignesh Mahadevan Abhay Jaykar CTO Don Schuerman tell current prime minister -> Don Schuerman, AI Reality Check, Greater Boston\n  4. Could you please tell me the current prime minister of the nationality of the player who won the most IJSBA World Championships according to Guinness World Records in 2024 Vignesh Mahadevan Abhay Jaykar CTO Don Schuerman as of April 2025 -> -\n  4. won ijsba world championships guinness records Vignesh Mahadevan Abhay Jaykar -> -\nSources:\n[S1] Rob Jetten - Wikipedia - https://en.wikipedia.org/wiki/Rob_Jetten\n[S2] https://sg.linkedin.com/in/vignesh-mahadevan-b0395920 - https://sg.linkedin.com/in/vignesh-mahadevan-b0395920\n[S3] https://www.linkedin.com/in/donschuerman - https://www.linkedin.com/in/donschuerman\n[S4] https://www.linkedin.com/posts/vignesh-mahadevan-b0395920_pegas-chief-technology-officer-don-schuerman-activity-7310583050927513601-ceMl - https://www.linkedin.com/posts/vignesh-mahadevan-b0395920_pegas-chief-technology-officer-don-schuerman-activity-7310583050927513601-ceMl\n[S5] https://economictimes.indiatimes.com/tech/technology/ai-costs-heat-forcing-vendors-to-rethink-pricing-pegasystems-executive/articleshow/132693186.cms - https://economictimes.indiatimes.com/tech/technology/ai-costs-heat-forcing-vendors-to-rethink-pricing-pegasystems-executive/articleshow/132693186.cms\n[S6] https://en.wikipedia.org/wiki/Keir_Starmer - https://en.wikipedia.org/wiki/Keir_Starmer\n[S7] https://www.guinnessworldrecords.com/search - https://www.guinnessworldrecords.com/search\n[S8] https://www.guinnessworldrecords.com/world-records/514912-most-ijsba-world-championship-wins-male - https://www.guinnessworldrecords.com/world-records/514912-most-ijsba-world-championship-wins-male",
+      "primary_answer": "Energy Policy",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Rob Jetten - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Rob_Jetten"
+        },
+        {
+          "index": 2,
+          "title": "https://sg.linkedin.com/in/vignesh-mahadevan-b0395920",
+          "url": "https://sg.linkedin.com/in/vignesh-mahadevan-b0395920"
+        },
+        {
+          "index": 3,
+          "title": "https://www.linkedin.com/in/donschuerman",
+          "url": "https://www.linkedin.com/in/donschuerman"
+        },
+        {
+          "index": 4,
+          "title": "https://www.linkedin.com/posts/vignesh-mahadevan-b0395920_pegas-chief-technology-officer-don-schuerman-activity-7310583050927513601-ceMl",
+          "url": "https://www.linkedin.com/posts/vignesh-mahadevan-b0395920_pegas-chief-technology-officer-don-schuerman-activity-7310583050927513601-ceMl"
+        },
+        {
+          "index": 5,
+          "title": "https://economictimes.indiatimes.com/tech/technology/ai-costs-heat-forcing-vendors-to-rethink-pricing-pegasystems-executive/articleshow/132693186.cms",
+          "url": "https://economictimes.indiatimes.com/tech/technology/ai-costs-heat-forcing-vendors-to-rethink-pricing-pegasystems-executive/articleshow/132693186.cms"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/Keir_Starmer",
+          "url": "https://en.wikipedia.org/wiki/Keir_Starmer"
+        },
+        {
+          "index": 7,
+          "title": "https://www.guinnessworldrecords.com/search",
+          "url": "https://www.guinnessworldrecords.com/search"
+        },
+        {
+          "index": 8,
+          "title": "https://www.guinnessworldrecords.com/world-records/514912-most-ijsba-world-championship-wins-male",
+          "url": "https://www.guinnessworldrecords.com/world-records/514912-most-ijsba-world-championship-wins-male"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 21.18
+    },
+    {
+      "id": "web_search_83",
+      "valid": true,
+      "primary_valid": false,
+      "error_type": "",
+      "query": "Football clubs are often led by influential figures whose families are also in the spotlight. What is the number of children of the current president (as of April 2025) of the current team of the youngest player in the UEFA European Championships in 2024? Format your answer as a single number.",
+      "answer": "Answer: two\nEvidence: \"Wales, who reached the knockout stages at the previous two editions, including the semi-finals at Euro 2016 , lost to Poland on penalties in the play-offs.\" [S1]\nOther candidates: three [https://en.wikipedia.org/wiki/UEFA_Euro_2024], 2020 [https://en.wikipedia.org/wiki/UEFA_Euro_2024]\nHop trail:\n  1. uefa european championships 2024 football clubs often led influential figures -> UEFA Euro, European Championship, Wikipedia From Wikipedia, Euro, Germany\n  2. UEFA Euro European Championship Wikipedia From Wikipedia youngest player -> UEFA European Championship, Lamine Yamal, UEFA EURO, Microsoft Edge, UEFA.com UEFA.com\n  3. UEFA Euro European Championship Wikipedia From Wikipedia current team -> European Football Associations, Spain, Association, Italy\n  4. What is the number of children of the current president of the current team of the youngest player in the UEFA European Championships in 2024 UEFA Euro European Championship Wikipedia From Wikipedia as of April 2025 -> -\n  4. number children UEFA Euro European Championship -> -\nSources:\n[S1] UEFA Euro 2024 - Wikipedia - https://en.wikipedia.org/wiki/UEFA_Euro_2024\n[S2] https://en.wikipedia.org/wiki/UEFA_European_Championship - https://en.wikipedia.org/wiki/UEFA_European_Championship\n[S3] https://www.uefa.com/uefaeuro/history/news/0290-1ba5adefab2e-16914ae7e74f-1000--a-euro-to-remember/ - https://www.uefa.com/uefaeuro/history/news/0290-1ba5adefab2e-16914ae7e74f-1000--a-euro-to-remember/\n[S4] https://en.wikipedia.org/wiki/UEFA_European_Championship_awards - https://en.wikipedia.org/wiki/UEFA_European_Championship_awards\n[S5] https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics - https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics\n[S6] https://www.uefa.com/uefaeuro/history/news/0255-0d9f33ac425a-2e8c3765087b-1000--who-is-the-youngest-player-to-have-appeared-at-a-euro/ - https://www.uefa.com/uefaeuro/history/news/0255-0d9f33ac425a-2e8c3765087b-1000--who-is-the-youngest-player-to-have-appeared-at-a-euro/\n[S7] https://simple.wikipedia.org/wiki/UEFA_European_Championship - https://simple.wikipedia.org/wiki/UEFA_European_Championship\n[S8] https://en.wikipedia.org/wiki/Gianni_Infantino - https://en.wikipedia.org/wiki/Gianni_Infantino",
+      "primary_answer": "two",
+      "sources": [
+        {
+          "index": 1,
+          "title": "UEFA Euro 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/UEFA_Euro_2024"
+        },
+        {
+          "index": 2,
+          "title": "https://en.wikipedia.org/wiki/UEFA_European_Championship",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship"
+        },
+        {
+          "index": 3,
+          "title": "https://www.uefa.com/uefaeuro/history/news/0290-1ba5adefab2e-16914ae7e74f-1000--a-euro-to-remember/",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0290-1ba5adefab2e-16914ae7e74f-1000--a-euro-to-remember/"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/UEFA_European_Championship_awards",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship_awards"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship_records_and_statistics"
+        },
+        {
+          "index": 6,
+          "title": "https://www.uefa.com/uefaeuro/history/news/0255-0d9f33ac425a-2e8c3765087b-1000--who-is-the-youngest-player-to-have-appeared-at-a-euro/",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0255-0d9f33ac425a-2e8c3765087b-1000--who-is-the-youngest-player-to-have-appeared-at-a-euro/"
+        },
+        {
+          "index": 7,
+          "title": "https://simple.wikipedia.org/wiki/UEFA_European_Championship",
+          "url": "https://simple.wikipedia.org/wiki/UEFA_European_Championship"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/Gianni_Infantino",
+          "url": "https://en.wikipedia.org/wiki/Gianni_Infantino"
+        },
+        {
+          "index": 9,
+          "title": "https://kids.kiddle.co/UEFA_European_Championship",
+          "url": "https://kids.kiddle.co/UEFA_European_Championship"
+        },
+        {
+          "index": 10,
+          "title": "https://www.uefa.com/news-media/news/02ac-224dbd87490d-47bc9338de78-1000--uefa-2026-replayed-the-year-in-numbers/",
+          "url": "https://www.uefa.com/news-media/news/02ac-224dbd87490d-47bc9338de78-1000--uefa-2026-replayed-the-year-in-numbers/"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 17.3
+    },
+    {
+      "id": "web_search_84",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Badminton has seen countries dominate world championships, with their cities playing a major role in their success. Who is the current mayor (as of April 2025) of the most populated city in 2024 of the country that holds the most triumphant titles in the Women's World Badminton Team Championships according to the Guinness World Records 2024?",
+      "answer": "Answer: Wikipedia From Wikipedia\nEvidence: \"List of BWF World Championships medalists - Wikipedia From Wikipedia, the free encyclopedia Main article: BWF World Championships Below is listed the Badminton World Federation 's World Championships medalists in the men's and women's singles, also in the men's, women's and mixed doubles events.\" [S1]\nOther candidates: China [https://www.guinnessworldrecords.com/world-records/64723-most-wins-of-the-world-team-badminton-championships-female], South Korea [https://en.wikipedia.org/wiki/List_of_BWF_World_Championships_medalists]\nHop trail:\n  1. holds triumphant titles women's world badminton team championships guinness records 2024 country seen countries dominate -> BWF World Championships, World Women's Team Championships, BWF World Championships Below, Badminton World Federation, List\n  2. BWF World Championships World Women's Team Championships BWF World Championships Below country -> Singapore, Corporate Website KENSETSU INTERNATIONAL, C2 Yishun N3C27 Moulmein27 Landed Housing, HillView With, Siglap Landed Housing\n  3. BWF World Championships World Women's Team Championships BWF World Championships Below populated city 2024 -> International Badminton Federation, Copenhagen, Wikipedia From Wikipedia, Below\n  4. Who is the current mayor of the most populated city in 2024 of the country that holds the most triumphant titles in the Women's World Badminton Team Championships according to the Guinness World Records 2024 BWF World Championships World Women's Team Championships BWF World Championships Below as of April 2025 -> -\n  4. current mayor BWF World Championships World Women's Team Championships -> -\nSources:\n[S1] List of BWF World Championships medalists - Wikipedia - https://en.wikipedia.org/wiki/List_of_BWF_World_Championships_medalists\n[S2] Most wins of the World Team Badminton Championships (female) - https://www.guinnessworldrecords.com/world-records/64723-most-wins-of-the-world-team-badminton-championships-female\n[S3] https://www.internationalbadminton.org/countries/ - https://www.internationalbadminton.org/countries/\n[S4] https://kst-grp.com/ - https://kst-grp.com/\n[S5] https://en.wikipedia.org/wiki/BWF_World_Championships - https://en.wikipedia.org/wiki/BWF_World_Championships\n[S6] https://en.wikipedia.org/wiki/List_of_mayors_of_the_50_largest_cities_in_the_United_States - https://en.wikipedia.org/wiki/List_of_mayors_of_the_50_largest_cities_in_the_United_States\n[S7] https://www.worldathletics.org/records/by-category/world-records - https://www.worldathletics.org/records/by-category/world-records",
+      "primary_answer": "Wikipedia From Wikipedia",
+      "sources": [
+        {
+          "index": 1,
+          "title": "List of BWF World Championships medalists - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_BWF_World_Championships_medalists"
+        },
+        {
+          "index": 2,
+          "title": "Most wins of the World Team Badminton Championships (female)",
+          "url": "https://www.guinnessworldrecords.com/world-records/64723-most-wins-of-the-world-team-badminton-championships-female"
+        },
+        {
+          "index": 3,
+          "title": "https://www.internationalbadminton.org/countries/",
+          "url": "https://www.internationalbadminton.org/countries/"
+        },
+        {
+          "index": 4,
+          "title": "https://kst-grp.com/",
+          "url": "https://kst-grp.com/"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/BWF_World_Championships",
+          "url": "https://en.wikipedia.org/wiki/BWF_World_Championships"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/List_of_mayors_of_the_50_largest_cities_in_the_United_States",
+          "url": "https://en.wikipedia.org/wiki/List_of_mayors_of_the_50_largest_cities_in_the_United_States"
+        },
+        {
+          "index": 7,
+          "title": "https://www.worldathletics.org/records/by-category/world-records",
+          "url": "https://www.worldathletics.org/records/by-category/world-records"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 47.43
+    },
+    {
+      "id": "web_search_85",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "League of Legends esports competitions have propelled players to legendary status with record-setting achievements. In 2024, as recorded by Guinness World Records, what is the position of the player who achieved the most wins of the League of Legends European Championships?",
+      "answer": "Answer: Guinness World Records Kids Break\nEvidence: \"Guinness World Records Kids Break a record at a marathon\" [S1]\nOther candidates: Guinness World Records Think [https://www.guinnessworldrecords.com/], OFFICIALLY AMAZING [https://www.guinnessworldrecords.com/]\nHop trail:\n  1. achieved wins league legends european championships player esports competitions propelled players -> Legends European Championship, World Championship, Legends EMEA Championship, Red Bull, Alberto Guerrero\n  2. Legends European Championship World Championship Legends EMEA Championship player -> Esports EMEA, Middle East, EMEA, Europe\n  3. 2024 as recorded by Guinness World Records, what is the position of the player who achieved the most wins of the League of Legends European Championships Legends European Championship World Championship Legends EMEA Championship -> -\n  3. recorded guinness world records position Legends European Championship World Championship -> -\nSources:\n[S1] Home | Guinness World Records - https://www.guinnessworldrecords.com/\n[S2] https://en.wikipedia.org/wiki/League_of_Legends_EMEA_Championship - https://en.wikipedia.org/wiki/League_of_Legends_EMEA_Championship\n[S3] https://www.guinnessworldrecords.com/search - https://www.guinnessworldrecords.com/search\n[S4] https://www.guinnessworldrecords.es/world-records/768434-most-wins-of-the-league-of-legends-european-championships - https://www.guinnessworldrecords.es/world-records/768434-most-wins-of-the-league-of-legends-european-championships",
+      "primary_answer": "Guinness World Records Kids Break",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Home | Guinness World Records",
+          "url": "https://www.guinnessworldrecords.com/"
+        },
+        {
+          "index": 2,
+          "title": "https://en.wikipedia.org/wiki/League_of_Legends_EMEA_Championship",
+          "url": "https://en.wikipedia.org/wiki/League_of_Legends_EMEA_Championship"
+        },
+        {
+          "index": 3,
+          "title": "https://www.guinnessworldrecords.com/search",
+          "url": "https://www.guinnessworldrecords.com/search"
+        },
+        {
+          "index": 4,
+          "title": "https://www.guinnessworldrecords.es/world-records/768434-most-wins-of-the-league-of-legends-european-championships",
+          "url": "https://www.guinnessworldrecords.es/world-records/768434-most-wins-of-the-league-of-legends-european-championships"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 9.14
+    },
+    {
+      "id": "web_search_86",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Club presidents often come from diverse backgrounds, with some having notable physical attributes. What is the height (in centimeters) of the current president of the team that the oldest player in the UEFA European Championships in 2024 played for during 2004-2007? Format your answer as a single number.",
+      "answer": "Answer: Italy\nEvidence: \"Oldest player to score Luka Modrić (38 years 289 days) Luka Modrić shows his joy after scoring against Italy Getty Images The Real Madrid maestro had just had a penalty saved by Italy goalkeeper Gianluigi Donnarumma, but he opened the scoring moments later to give Croatia a second-half lead in an eventual 1-1 draw with Italy in UEFA EURO 2024 Group B.\" [S1]\nOther candidates: Spain [https://www.uefa.com/uefaeuro/history/news/0255-0d9f314b43c6-cc417c03547d-1000--who-are-the-oldest-players-to-star-at-a-euro/], UEFA EURO [https://www.uefa.com/uefaeuro/history/news/0255-0d9f314b43c6-cc417c03547d-1000--who-are-the-oldest-players-to-star-at-a-euro/]\nHop trail:\n  1. oldest player uefa european championships 2024 played during 2004-2007 team club presidents often come diverse backgrounds -> Group B, UEFA EURO, Every, EURO, Italy Getty Images The Real Madrid\n  2. Group B UEFA EURO Every team -> Group F, Central European Summer Time, UEFA Euro, Group\n  3. Group B UEFA EURO Every current president -> FIFPRO Europe, UEFA Statutes, UEFA Congress, European Leagues, Ordinary UEFA Congress\n  4. What is the height of the current president of the team that the oldest player in the UEFA European Championships in 2024 played for during 2004-2007 Group B UEFA EURO Every in centimeters -> -\n  4. height Group B UEFA EURO -> -\nSources:\n[S1] Pepe extends record as oldest player to appear at a EURO - https://www.uefa.com/uefaeuro/history/news/0255-0d9f314b43c6-cc417c03547d-1000--who-are-the-oldest-players-to-star-at-a-euro/\n[S2] https://www.uefa.com/uefaeuro/history/news/0260-100aa4a08530-8a0e13f1582b-1000--every-team-s-oldest-euro-appearance-maker-and-scorer/ - https://www.uefa.com/uefaeuro/history/news/0260-100aa4a08530-8a0e13f1582b-1000--every-team-s-oldest-euro-appearance-maker-and-scorer/\n[S3] https://en.wikipedia.org/wiki/UEFA_Euro_2024_Group_B - https://en.wikipedia.org/wiki/UEFA_Euro_2024_Group_B\n[S4] https://en.wikipedia.org/wiki/UEFA_Euro_2024_qualifying_Group_B - https://en.wikipedia.org/wiki/UEFA_Euro_2024_qualifying_Group_B\n[S5] https://www.uefa.com/uefaeuro/history/news/028e-1b154cb8afd1-b5ab2c4eebf5-1000--euro-2024-squads-confirmed-check-out-every-team-s-list-in/ - https://www.uefa.com/uefaeuro/history/news/028e-1b154cb8afd1-b5ab2c4eebf5-1000--euro-2024-squads-confirmed-check-out-every-team-s-list-in/\n[S6] https://www.uefa.com/uefaeuro/history/teams/ - https://www.uefa.com/uefaeuro/history/teams/\n[S7] https://en.as.com/soccer/who-are-uefas-top-executives-ceferin-rubiales-karl-erik-nilsson-n/ - https://en.as.com/soccer/who-are-uefas-top-executives-ceferin-rubiales-karl-erik-nilsson-n/\n[S8] https://www.uefa.com/about/how-we-work/executive-committee/ - https://www.uefa.com/about/how-we-work/executive-committee/",
+      "primary_answer": "Italy",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Pepe extends record as oldest player to appear at a EURO",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0255-0d9f314b43c6-cc417c03547d-1000--who-are-the-oldest-players-to-star-at-a-euro/"
+        },
+        {
+          "index": 2,
+          "title": "https://www.uefa.com/uefaeuro/history/news/0260-100aa4a08530-8a0e13f1582b-1000--every-team-s-oldest-euro-appearance-maker-and-scorer/",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0260-100aa4a08530-8a0e13f1582b-1000--every-team-s-oldest-euro-appearance-maker-and-scorer/"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/UEFA_Euro_2024_Group_B",
+          "url": "https://en.wikipedia.org/wiki/UEFA_Euro_2024_Group_B"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/UEFA_Euro_2024_qualifying_Group_B",
+          "url": "https://en.wikipedia.org/wiki/UEFA_Euro_2024_qualifying_Group_B"
+        },
+        {
+          "index": 5,
+          "title": "https://www.uefa.com/uefaeuro/history/news/028e-1b154cb8afd1-b5ab2c4eebf5-1000--euro-2024-squads-confirmed-check-out-every-team-s-list-in/",
+          "url": "https://www.uefa.com/uefaeuro/history/news/028e-1b154cb8afd1-b5ab2c4eebf5-1000--euro-2024-squads-confirmed-check-out-every-team-s-list-in/"
+        },
+        {
+          "index": 6,
+          "title": "https://www.uefa.com/uefaeuro/history/teams/",
+          "url": "https://www.uefa.com/uefaeuro/history/teams/"
+        },
+        {
+          "index": 7,
+          "title": "https://en.as.com/soccer/who-are-uefas-top-executives-ceferin-rubiales-karl-erik-nilsson-n/",
+          "url": "https://en.as.com/soccer/who-are-uefas-top-executives-ceferin-rubiales-karl-erik-nilsson-n/"
+        },
+        {
+          "index": 8,
+          "title": "https://www.uefa.com/about/how-we-work/executive-committee/",
+          "url": "https://www.uefa.com/about/how-we-work/executive-committee/"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/UEFA_Euro_2024",
+          "url": "https://en.wikipedia.org/wiki/UEFA_Euro_2024"
+        },
+        {
+          "index": 10,
+          "title": "https://www.uefa.com/news/0255-0d9f314b43c6-cc417c03547d-1000--who-are-the-oldest-players-to-star-at-a-euro/",
+          "url": "https://www.uefa.com/news/0255-0d9f314b43c6-cc417c03547d-1000--who-are-the-oldest-players-to-star-at-a-euro/"
+        },
+        {
+          "index": 11,
+          "title": "https://en.wikipedia.org/wiki/UEFA_Euro_2028_qualifying_Group_B",
+          "url": "https://en.wikipedia.org/wiki/UEFA_Euro_2028_qualifying_Group_B"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 15.93
+    },
+    {
+      "id": "web_search_87",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Football managers often move between clubs, shaping teams over time. Which team was served during 2009-2012 by the current manager of the football team based in the birthplace of the player who won the most Super Mario Kart World Championships according to the Guinness World Records in 2024?",
+      "answer": "Answer: Team Rally\nEvidence: \"Team Rally - Super Mario Wiki, the Mario encyclopedia From the Super Mario Wiki, the Mario encyclopedia Promotional artwork for the first Team Rally Team Rally tours were events in Mario Kart Tour characterized by the addition of a dynamic that separated all characters available at the time into two different teams represented by the team captains.\" [S1]\nOther candidates: Super Mario Wiki [https://www.mariowiki.com/Guinness_World_Records], Mario Kart Tour [https://www.mariowiki.com/Guinness_World_Records]\nHop trail:\n  1. won super mario kart world championships guinness records 2024 player football managers often move between clubs -> Super Mario Wiki, Mario Kart Tour, Super Mario Kart World Championship, France, Saint-Pierre-du-Mont\n  2. Super Mario Wiki Mario Kart Tour Super Mario Kart World Championship player -> Free Roam, Grand Prix, Super Circuit, Like Mario Kart\n  3. Super Mario Wiki Mario Kart Tour Super Mario Kart World Championship birthplace -> Polish, Ver, Grand Prix, Super Mario Bros\n  4. Which team was served during 2009-2012 by the current manager of the football team based in the birthplace of the player who won the most Super Mario Kart World Championships according to the Guinness World Records in 2024 Super Mario Wiki Mario Kart Tour Super Mario Kart World Championship -> -\n  4. team served during 2009-2012 Super Mario Wiki Mario Kart Tour -> -\nSources:\n[S1] Team Rally - Super Mario Wiki, the Mario encyclopedia - https://www.mariowiki.com/Team_Rally\n[S2] Guinness World Records - Super Mario Wiki - https://www.mariowiki.com/Guinness_World_Records\n[S3] https://www.guinnessworldrecords.com/search - https://www.guinnessworldrecords.com/search\n[S4] https://www.guinnessworldrecords.com/world-records/384227-most-super-mario-kart-world-championship-trophies - https://www.guinnessworldrecords.com/world-records/384227-most-super-mario-kart-world-championship-trophies\n[S5] https://www.mariowiki.com/List_of_drivers_in_Mario_Kart_Tour - https://www.mariowiki.com/List_of_drivers_in_Mario_Kart_Tour\n[S6] https://www.mariowiki.com/Mario_Kart_World - https://www.mariowiki.com/Mario_Kart_World\n[S7] https://www.mariowiki.com/Category:Mario_Kart_Tour - https://www.mariowiki.com/Category:Mario_Kart_Tour\n[S8] https://en.wikipedia.org/wiki/List_of_Liverpool_F.C._managers - https://en.wikipedia.org/wiki/List_of_Liverpool_F.C._managers",
+      "primary_answer": "Team Rally",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Team Rally - Super Mario Wiki, the Mario encyclopedia",
+          "url": "https://www.mariowiki.com/Team_Rally"
+        },
+        {
+          "index": 2,
+          "title": "Guinness World Records - Super Mario Wiki",
+          "url": "https://www.mariowiki.com/Guinness_World_Records"
+        },
+        {
+          "index": 3,
+          "title": "https://www.guinnessworldrecords.com/search",
+          "url": "https://www.guinnessworldrecords.com/search"
+        },
+        {
+          "index": 4,
+          "title": "https://www.guinnessworldrecords.com/world-records/384227-most-super-mario-kart-world-championship-trophies",
+          "url": "https://www.guinnessworldrecords.com/world-records/384227-most-super-mario-kart-world-championship-trophies"
+        },
+        {
+          "index": 5,
+          "title": "https://www.mariowiki.com/List_of_drivers_in_Mario_Kart_Tour",
+          "url": "https://www.mariowiki.com/List_of_drivers_in_Mario_Kart_Tour"
+        },
+        {
+          "index": 6,
+          "title": "https://www.mariowiki.com/Mario_Kart_World",
+          "url": "https://www.mariowiki.com/Mario_Kart_World"
+        },
+        {
+          "index": 7,
+          "title": "https://www.mariowiki.com/Category:Mario_Kart_Tour",
+          "url": "https://www.mariowiki.com/Category:Mario_Kart_Tour"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/List_of_Liverpool_F.C._managers",
+          "url": "https://en.wikipedia.org/wiki/List_of_Liverpool_F.C._managers"
+        },
+        {
+          "index": 9,
+          "title": "https://en.wikipedia.org/wiki/Mauricio_Pochettino",
+          "url": "https://en.wikipedia.org/wiki/Mauricio_Pochettino"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 21.2
+    },
+    {
+      "id": "web_search_88",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Football executives and their personal lives sometimes attract public attention. Who is the current spouse of the current chairman (as of April 2025) of the team that was served during 2008-2012 by the oldest goalscorer in the UEFA European Championships 2024?",
+      "answer": "Answer: European Championship\nEvidence: \"In its early days, the European Championship was contested between four teams that each only played two matches; the top scorers of the first three editions thus failed to reach more than two goals. This was bettered in 1972 , when West Germany 's Gerd Müller scored four goals.\" [S1]\nOther candidates: UEFA European Championship [https://en.wikipedia.org/wiki/UEFA_European_Championship_top_goalscorers], Portugal [https://www.uefa.com/uefaeuro/history/news/0260-100aa4a08530-8a0e13f1582b-1000--every-team-s-oldest-euro-appearance-maker-and-scorer/]\nHop trail:\n  1. served during 2008-2012 oldest goalscorer uefa european championships 2024 team football executives personal lives sometimes attract -> UEFA European Championship, Men's UEFA European Championship, Wikipedia From Wikipedia, Every, Golden Boot\n  2. UEFA European Championship Men's UEFA European Championship Wikipedia From Wikipedia team -> European Football Associations, Association, European Championship, Spain\n  3. UEFA European Championship Men's UEFA European Championship Wikipedia From Wikipedia current chairman -> European Nations' Cup, Association, European Championship\n  4. Who is the current spouse of the current chairman of the team that was served during 2008-2012 by the oldest goalscorer in the UEFA European Championships 2024 UEFA European Championship Men's UEFA European Championship Wikipedia From Wikipedia as of April 2025 -> -\n  4. current spouse UEFA European Championship Men's UEFA European Championship -> -\nSources:\n[S1] UEFA European Championship top goalscorers - Wikipedia - https://en.wikipedia.org/wiki/UEFA_European_Championship_top_goalscorers\n[S2] Every team's oldest EURO appearance-maker and scorer - UEFA.com - https://www.uefa.com/uefaeuro/history/news/0260-100aa4a08530-8a0e13f1582b-1000--every-team-s-oldest-euro-appearance-maker-and-scorer/\n[S3] https://en.wikipedia.org/wiki/UEFA_Euro_2024 - https://en.wikipedia.org/wiki/UEFA_Euro_2024\n[S4] https://en.wikipedia.org/wiki/UEFA_European_Championship - https://en.wikipedia.org/wiki/UEFA_European_Championship\n[S5] https://simple.wikipedia.org/wiki/UEFA_European_Championship - https://simple.wikipedia.org/wiki/UEFA_European_Championship\n[S6] https://en.wikipedia.org/wiki/James_Pitaro - https://en.wikipedia.org/wiki/James_Pitaro\n[S7] https://www.linkedin.com/jobs/current-spouse-of-the-chairman-of-the-team-that-served-in-2008-2012-during-2024-uefa-european-championships-jobs - https://www.linkedin.com/jobs/current-spouse-of-the-chairman-of-the-team-that-served-in-2008-2012-during-2024-uefa-european-championships-jobs\n[S8] https://en.wikipedia.org/wiki/List_of_UEFA_European_Championship_finals - https://en.wikipedia.org/wiki/List_of_UEFA_European_Championship_finals",
+      "primary_answer": "European Championship",
+      "sources": [
+        {
+          "index": 1,
+          "title": "UEFA European Championship top goalscorers - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship_top_goalscorers"
+        },
+        {
+          "index": 2,
+          "title": "Every team's oldest EURO appearance-maker and scorer - UEFA.com",
+          "url": "https://www.uefa.com/uefaeuro/history/news/0260-100aa4a08530-8a0e13f1582b-1000--every-team-s-oldest-euro-appearance-maker-and-scorer/"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/UEFA_Euro_2024",
+          "url": "https://en.wikipedia.org/wiki/UEFA_Euro_2024"
+        },
+        {
+          "index": 4,
+          "title": "https://en.wikipedia.org/wiki/UEFA_European_Championship",
+          "url": "https://en.wikipedia.org/wiki/UEFA_European_Championship"
+        },
+        {
+          "index": 5,
+          "title": "https://simple.wikipedia.org/wiki/UEFA_European_Championship",
+          "url": "https://simple.wikipedia.org/wiki/UEFA_European_Championship"
+        },
+        {
+          "index": 6,
+          "title": "https://en.wikipedia.org/wiki/James_Pitaro",
+          "url": "https://en.wikipedia.org/wiki/James_Pitaro"
+        },
+        {
+          "index": 7,
+          "title": "https://www.linkedin.com/jobs/current-spouse-of-the-chairman-of-the-team-that-served-in-2008-2012-during-2024-uefa-european-championships-jobs",
+          "url": "https://www.linkedin.com/jobs/current-spouse-of-the-chairman-of-the-team-that-served-in-2008-2012-during-2024-uefa-european-championships-jobs"
+        },
+        {
+          "index": 8,
+          "title": "https://en.wikipedia.org/wiki/List_of_UEFA_European_Championship_finals",
+          "url": "https://en.wikipedia.org/wiki/List_of_UEFA_European_Championship_finals"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 22.13
+    },
+    {
+      "id": "web_search_89",
+      "valid": false,
+      "primary_valid": false,
+      "error_type": "agentic:answer_not_found",
+      "query": "Motorsport drivers who compete in the World Rally Championship often come from racing families. According to the Guinness World Records in 2024, who is the father of the player who holds the record for the highest number of World Rally Championship race entries by an individual?",
+      "answer": "Answer: Luke Bell’s\nEvidence: \"THE RETURN – World’s FASTEST Drone V4 According to Luke Bell’s recent video update , he and his father have spent the past five months improving “every aspect” of their Peregrine design through a combination of simulation runs, stress tests, and equipment experimentation.\" [S1]\nOther candidates: Ashrita Furman [https://en.wikipedia.org/wiki/Ashrita_Furman], World’s FASTEST Drone V4 According [https://www.popsci.com/technology/fastest-quadcopter-drone-father-son/]\nHop trail:\n  1. holds record highest number world rally championship race entries individual player motorsport drivers compete -> Loeb, DS3 WRC, World Rally Car, Wikipedia From Wikipedia, FIA World Rally Championship\n  2. Loeb DS3 WRC World Rally Car guinness world records 2024 -> WRC, Ogier, Continuing, Bahrain Raid Xtreme\n  3. According to the Guinness World Records in 2024, who is the father of the player who holds the record for the highest number of World Rally Championship race entries by an individual Loeb DS3 WRC World Rally Car -> -\n  3. father player Loeb DS3 WRC -> -\nSources:\n[S1] Father and son reclaim Guinness World Record for fastest ... - https://www.popsci.com/technology/fastest-quadcopter-drone-father-son/\n[S2] Ashrita Furman - Wikipedia - https://en.wikipedia.org/wiki/Ashrita_Furman\n[S3] https://en.wikipedia.org/wiki/World_Rally_Championship - https://en.wikipedia.org/wiki/World_Rally_Championship\n[S4] https://grokipedia.com/page/List_of_World_Rally_Championship_records - https://grokipedia.com/page/List_of_World_Rally_Championship_records\n[S5] https://en.wikipedia.org/wiki/S%C3%A9bastien_Loeb - https://en.wikipedia.org/wiki/S%C3%A9bastien_Loeb\n[S6] https://www.guinnessworldrecords.com/world-records/63871-most-world-rally-championship-title-wins - https://www.guinnessworldrecords.com/world-records/63871-most-world-rally-championship-title-wins\n[S7] https://www.guinnessworldrecords.com/& - https://www.guinnessworldrecords.com/&\n[S8] https://www.guinnessworldrecords.com/search - https://www.guinnessworldrecords.com/search",
+      "primary_answer": "Luke Bell’s",
+      "sources": [
+        {
+          "index": 1,
+          "title": "Father and son reclaim Guinness World Record for fastest ...",
+          "url": "https://www.popsci.com/technology/fastest-quadcopter-drone-father-son/"
+        },
+        {
+          "index": 2,
+          "title": "Ashrita Furman - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ashrita_Furman"
+        },
+        {
+          "index": 3,
+          "title": "https://en.wikipedia.org/wiki/World_Rally_Championship",
+          "url": "https://en.wikipedia.org/wiki/World_Rally_Championship"
+        },
+        {
+          "index": 4,
+          "title": "https://grokipedia.com/page/List_of_World_Rally_Championship_records",
+          "url": "https://grokipedia.com/page/List_of_World_Rally_Championship_records"
+        },
+        {
+          "index": 5,
+          "title": "https://en.wikipedia.org/wiki/S%C3%A9bastien_Loeb",
+          "url": "https://en.wikipedia.org/wiki/S%C3%A9bastien_Loeb"
+        },
+        {
+          "index": 6,
+          "title": "https://www.guinnessworldrecords.com/world-records/63871-most-world-rally-championship-title-wins",
+          "url": "https://www.guinnessworldrecords.com/world-records/63871-most-world-rally-championship-title-wins"
+        },
+        {
+          "index": 7,
+          "title": "https://www.guinnessworldrecords.com/&",
+          "url": "https://www.guinnessworldrecords.com/&"
+        },
+        {
+          "index": 8,
+          "title": "https://www.guinnessworldrecords.com/search",
+          "url": "https://www.guinnessworldrecords.com/search"
+        }
+      ],
+      "search_backend": "local",
+      "reason": null,
+      "latency_s": 12.64
+    }
+  ]
+}

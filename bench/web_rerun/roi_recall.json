@@ -1,0 +1,213 @@
+{
+  "n_examples": 21,
+  "stats": {
+    "examples": 21,
+    "no_gold_child": 19
+  },
+  "recall_lex": {
+    "1": 52.38095238095238,
+    "3": 80.95238095238095,
+    "5": 90.47619047619048,
+    "10": 90.47619047619048
+  },
+  "recall_ranker": {
+    "1": 42.857142857142854,
+    "3": 66.66666666666667,
+    "5": 71.42857142857143,
+    "10": 76.19047619047619
+  },
+  "ranker_status": {
+    "ok": 21
+  },
+  "examples": [
+    {
+      "id": "web_search_0",
+      "query": "In April 2025, who is the richest billionaire from china (according to Forbes)",
+      "n_rois": 16,
+      "gold_rois": 4,
+      "lex_rank": 2,
+      "ranker_rank": 1,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_3",
+      "query": "In what year was the School of Fine Arts founded at university college london",
+      "n_rois": 33,
+      "gold_rois": 6,
+      "lex_rank": 1,
+      "ranker_rank": 13,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_4",
+      "query": "What is the largest lake in connecticut",
+      "n_rois": 16,
+      "gold_rois": 8,
+      "lex_rank": 1,
+      "ranker_rank": 1,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_5",
+      "query": "How many floors are in Magnolias Waterfront Residences at ICONSIAM",
+      "n_rois": 15,
+      "gold_rois": 5,
+      "lex_rank": 1,
+      "ranker_rank": 2,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_6",
+      "query": "How many beds are in reading hospital",
+      "n_rois": 31,
+      "gold_rois": 1,
+      "lex_rank": 1,
+      "ranker_rank": 2,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_7",
+      "query": "In which year was Zhejiang University founded",
+      "n_rois": 39,
+      "gold_rois": 4,
+      "lex_rank": 4,
+      "ranker_rank": 13,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_8",
+      "query": "What was the first book of stories published by Jayne Anne Phillips",
+      "n_rois": 27,
+      "gold_rois": 3,
+      "lex_rank": 1,
+      "ranker_rank": 1,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_9",
+      "query": "Who is the eleventh dean of harvard business school",
+      "n_rois": 27,
+      "gold_rois": 6,
+      "lex_rank": 3,
+      "ranker_rank": 1,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_10",
+      "query": "In which year B.C., was the oldest building Cambridge built",
+      "n_rois": 22,
+      "gold_rois": 2,
+      "lex_rank": 2,
+      "ranker_rank": 6,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_11",
+      "query": "How many gates does the main airport in british have",
+      "n_rois": 26,
+      "gold_rois": 1,
+      "lex_rank": 12,
+      "ranker_rank": 12,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_13",
+      "query": "What was the founding year of Lineage",
+      "n_rois": 32,
+      "gold_rois": 1,
+      "lex_rank": 22,
+      "ranker_rank": 20,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_14",
+      "query": "In which year was the home stadium of Real Madrid inaugurated",
+      "n_rois": 14,
+      "gold_rois": 3,
+      "lex_rank": 1,
+      "ranker_rank": 1,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_15",
+      "query": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024",
+      "n_rois": 18,
+      "gold_rois": 2,
+      "lex_rank": 1,
+      "ranker_rank": 2,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_17",
+      "query": "What is the first name of innocent and naive (according to Forbes)",
+      "n_rois": 13,
+      "gold_rois": 1,
+      "lex_rank": 2,
+      "ranker_rank": 1,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_19",
+      "query": "In April 2025, when was the last time zurich held a cantonal election",
+      "n_rois": 18,
+      "gold_rois": 1,
+      "lex_rank": 2,
+      "ranker_rank": 3,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_20",
+      "query": "How many children does the president of Berry College have",
+      "n_rois": 24,
+      "gold_rois": 8,
+      "lex_rank": 1,
+      "ranker_rank": 3,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_23",
+      "query": "In which country was the first wife of Volodymyr Zelenskyy",
+      "n_rois": 26,
+      "gold_rois": 3,
+      "lex_rank": 1,
+      "ranker_rank": 11,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_24",
+      "query": "In what year was the MLB player born aaron judge",
+      "n_rois": 16,
+      "gold_rois": 1,
+      "lex_rank": 1,
+      "ranker_rank": 4,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_26",
+      "query": "Who is the producer for hit me hard and soft",
+      "n_rois": 22,
+      "gold_rois": 3,
+      "lex_rank": 5,
+      "ranker_rank": 1,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_35",
+      "query": "How many children does Rory McIlroy",
+      "n_rois": 20,
+      "gold_rois": 15,
+      "lex_rank": 1,
+      "ranker_rank": 1,
+      "ranker_status": "ok"
+    },
+    {
+      "id": "web_search_36",
+      "query": "Where did scott barlow complete their undergraduate studies",
+      "n_rois": 10,
+      "gold_rois": 5,
+      "lex_rank": 2,
+      "ranker_rank": 1,
+      "ranker_status": "ok"
+    }
+  ]
+}

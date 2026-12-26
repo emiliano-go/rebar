@@ -1,0 +1,916 @@
+{
+  "ckpt": "models/web_answer_generator/t5_small_generator_v2.pt",
+  "val_jsonl": "data/open_plan/answer_gen_val.jsonl",
+  "n": 50,
+  "projection_agreement": 98.0,
+  "citation_rate": 100.0,
+  "faithfulness": 87.80553956207045,
+  "mean_words": 34.22,
+  "quote_verbatim_rate": 83.6734693877551,
+  "n_distinct_structures": 5,
+  "structure_counts": {
+    "bare-answer/answer-first": 22,
+    "according-to-source/quote-first": 4,
+    "evidence-shows/quote-first": 6,
+    "the-answer-is/answer-first": 13,
+    "source-states/quote-first": 5
+  },
+  "rows": [
+    {
+      "id": "2hop__289246_159937:0",
+      "answer": "Bahrain",
+      "target": "Bahrain [S1]. The evidence says: \"Umm as Sabaan () is an islet in Bahrain\" [S1].",
+      "generated": "Bahrain [S1]. The evidence says: \"Umm as Sabaan () is an islet in Bahrain\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.75,
+      "has_citation": true,
+      "quotes": [
+        "Umm as Sabaan () is an islet in Bahrain"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__289246_159937:1",
+      "answer": "the twin towers of the Bahrain Financial Harbour",
+      "target": "According to the source, \"It currently ranks as the second-tallest building in Bahrain, after the twin towers of the Bahrain Financial Harbour\" [S1]. This means the answer is the twin towers of the Bahrain Financial Harbour [S1].",
+      "generated": "According to the source, \"It currently ranks as the second-tallest building in Bahrain, after the twin towers of the Bahrain Financial Harbour\" [S1]. This means the answer is the twin towers of the Bahrain Financial Harbour [S1].",
+      "structure": "according-to-source/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.896551724137931,
+      "has_citation": true,
+      "quotes": [
+        "It currently ranks as the second-tallest building in Bahrain, after the twin towers of the Bahrain Financial Harbour"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__427142_36163:0",
+      "answer": "Tuvalu",
+      "target": "According to the source, \"Tengako is a peninsula at the north end of Fongafale islet of Funafuti, Tuvalu\" [S1]. This means the answer is Tuvalu [S1].",
+      "generated": "According to the source, \"Tengako is a peninsula at the north end of Fongafale islet of Funafuti, Tuvalu\" [S1]. This means the answer is Tuvalu [S1].",
+      "structure": "according-to-source/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.8235294117647058,
+      "has_citation": true,
+      "quotes": [
+        "Tengako is a peninsula at the north end of Fongafale islet of Funafuti, Tuvalu"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__427142_36163:1",
+      "answer": "kilikiti",
+      "target": "The evidence shows that \"A traditional sport played in Tuvalu is kilikiti, which is similar to cricket\" [S1]. Therefore, the answer is kilikiti [S1].",
+      "generated": "The evidence shows that \"A traditional sport played in Tuvalu is kilikiti, which is similar to cricket\" [S1]. Therefore, the answer is kilikiti [S1].",
+      "structure": "evidence-shows/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.8125,
+      "has_citation": true,
+      "quotes": [
+        "A traditional sport played in Tuvalu is kilikiti, which is similar to cricket"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__266837_65665_490716:0",
+      "answer": "Jackson Browne",
+      "target": "The answer is Jackson Browne [S1]. The source states: \"Time the Conqueror is the 13th studio album by rock musician Jackson Browne\" [S1].",
+      "generated": "The answer is Jackson Browne [S1]. The source states: \"Time the Conqueror is the 13th studio album by rock musician Jackson Browne\" [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8888888888888888,
+      "has_citation": true,
+      "quotes": [
+        "Time the Conqueror is the 13th studio album by rock musician Jackson Browne"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__266837_65665_490716:1",
+      "answer": "David Lindley",
+      "target": "David Lindley [S1]. The evidence says: \"The first three verses of the song consist of Browne singing and playing piano with David Lindley playing steel guitar\" [S1].",
+      "generated": "David Lindley [S1]. The evidence says: \"The first three verses of the song consist of Browne singing and playing piano with David Lindley playing steel guitar\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9565217391304348,
+      "has_citation": true,
+      "quotes": [
+        "The first three verses of the song consist of Browne singing and playing piano with David Lindley playing steel guitar"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__266837_65665_490716:2",
+      "answer": "America",
+      "target": "The answer is America [S1]. The source states: \"'Redneck Friend' (or, alternately, 'Red Neck Friend') is a song written and performed by American singer-songwriter Jackson Browne, released as the first single from his 1973 album, For Everyman, and notable for its double entendre lyrics and guest appearances by Glenn Frey and Elton John, as well as the first appearance of David Lindley on a Jackson Browne single\" [S1].",
+      "generated": "The answer is America [S1]. The source states: \"'Redneck Friend' (or, alternately, 'Red Neck Friend') is a song written and performed by American singer-songwriter Jackson Browne, released as the first single from his 1973 album, For Everyman, and notable for its double entendre lyrics and guest appearances by Glenn Frey and Elton John, as well as the first appearance of David Lindley on a Jackson Browne single\" [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9636363636363636,
+      "has_citation": true,
+      "quotes": [
+        "'Redneck Friend' (or, alternately, 'Red Neck Friend') is a song written and performed by American singer-songwriter Jackson Browne, released as the first single from his 1973 album, For Everyman, and notable for its double entendre lyrics and guest appearances by Glenn Frey and Elton John, as well as the first appearance of David Lindley on a Jackson Browne single"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__445895_53028:0",
+      "answer": "Pinellas County",
+      "target": "Pinellas County [S1]. The source confirms this: \"Bear Creek is an unincorporated community and census-designated place (CDP) in Pinellas County, Florida, United States\" [S1].",
+      "generated": "Pinellas County [S1]. The source confirms this: \"Bear Creek is an unincorporated community and census-designated place (CDP) in Pinellas County, Florida, United States\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8,
+      "has_citation": true,
+      "quotes": [
+        "Bear Creek is an unincorporated community and census-designated place (CDP) in Pinellas County, Florida, United States"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__445895_53028:1",
+      "answer": "St. Petersburg",
+      "target": "St. Petersburg [S1]. The evidence says: \"Pinellas County is a county located in the state of Florida\" [S1].",
+      "generated": "St. Petersburg [S1]. The evidence says: \"Pinellas County is a county located in the state of Florida\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9090909090909091,
+      "has_citation": true,
+      "quotes": [
+        "Pinellas County is a county located in the state of Florida"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__129288_70585:0",
+      "answer": "Mississippi",
+      "target": "The answer is Mississippi [S1]. The evidence reports: \"Harrah's Casino Tunica, formerly Grand Casino Tunica, was a casino and resort located in Tunica Resorts, Mississippi\" [S1]. This is supported by the source [S1].",
+      "generated": "The answer is Mississippi [S1]. The evidence reports: \"Harrah's Casino Tunica, formerly Grand Casino Tunica, was a casino and resort located in Tunica Resorts, Mississippi\" [S1]. This is supported by the source [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.84,
+      "has_citation": true,
+      "quotes": [
+        "Harrah's Casino Tunica, formerly Grand Casino Tunica, was a casino and resort located in Tunica Resorts, Mississippi"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__129288_70585:1",
+      "answer": "November 5, 2019",
+      "target": "November 5, 2019 [S1]. The source confirms this: \"The 2019 Mississippi gubernatorial election will take place on November 5, 2019 to choose the next Governor of Mississippi\" [S1].",
+      "generated": "November 5, 2019 [S1]. The source confirms this: \"The 2019 Mississippi gubernatorial election will take place on November 5, 2019 to choose the next Governor of Mississippi\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8571428571428571,
+      "has_citation": true,
+      "quotes": [
+        "The 2019 Mississippi gubernatorial election will take place on November 5, 2019 to choose the next Governor of Mississippi"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__730304_646483:0",
+      "answer": "Kassel",
+      "target": "The evidence shows that \"Steffen Stranz (born 16 May 1960 in Kassel, Hessen) is a retired male judoka from Germany, who twice competed for West Germany at the Summer Olympics: 1984 and 1988\" [S1]. Therefore, the answer is Kassel [S1].",
+      "generated": "The evidence shows that \"Steffen Stranz (born 16 May 1960 in Kassel, Hessen) is a retired male judoka from Germany, who twice competed for West Germany at the Summer Olympics: 1984 and 1988\" [S1]. Therefore, the answer is Kassel [S1].",
+      "structure": "evidence-shows/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.90625,
+      "has_citation": true,
+      "quotes": [
+        "Steffen Stranz (born 16 May 1960 in Kassel, Hessen) is a retired male judoka from Germany, who twice competed for West Germany at the Summer Olympics: 1984 and 1988"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__730304_646483:1",
+      "answer": "Fulda",
+      "target": "Fulda [S1]. The source confirms this: \"Kassel (; spelled Cassel until 1928) is a city located on the Fulda River in northern Hesse, Germany\" [S1].",
+      "generated": "Fulda [S1]. The source confirms this: \"Kassel (; spelled Cassel until 1928) is a city located on the Fulda River in northern Hesse, Germany\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8333333333333334,
+      "has_citation": true,
+      "quotes": [
+        "Kassel (; spelled Cassel until 1928) is a city located on the Fulda River in northern Hesse, Germany"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__641554_854745:0",
+      "answer": "Amador County",
+      "target": "The answer is Amador County [S1]. The evidence reports: \"Clinton (formerly, Sarahville, Sarahsville, and Lincoln) is a small town in Amador County, California\" [S1]. This is supported by the source [S1].",
+      "generated": "The answer is Amador County [S1]. The evidence reports: \"Billiam (formerly, Sarahville, Sarahsville, and Lincoln) is a small town in Amador County, California\" [S1]. This is supported by the source [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.6363636363636364,
+      "has_citation": true,
+      "quotes": [
+        "Billiam (formerly, Sarahville, Sarahsville, and Lincoln) is a small town in Amador County, California"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0
+    },
+    {
+      "id": "2hop__641554_854745:1",
+      "answer": "El Dorado County",
+      "target": "The answer is El Dorado County [S1]. The evidence reports: \"In 1853 he resumed work as an attorney, first in El Dorado County and the next year in Jackson, Amador County\" [S1]. This is supported by the source [S1].",
+      "generated": "The answer is El Dorado County [S1]. The evidence reports: \"In 1853 he resumed work as an attorney, first in El Dorado County and the next year in Jackson, Amador County\" [S1]. This is supported by the source [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.88,
+      "has_citation": true,
+      "quotes": [
+        "In 1853 he resumed work as an attorney, first in El Dorado County and the next year in Jackson, Amador County"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__514410_82000:0",
+      "answer": "North Dakota",
+      "target": "The answer is North Dakota [S1]. The evidence reports: \"Northern Lights is a 1978 independent film which dramatizes the founding of the Nonpartisan League in North Dakota, a Populist political movement which took place in the American Midwest in the early 1900s\" [S1]. This is supported by the source [S1].",
+      "generated": "The answer is North Dakota [S1]. The evidence reports: \"Northern Lights is a 1978 independent film which dramatizes the founding of the Nonpartisan League in North Dakota, a Populist political movement which took place in the American Midwest in the early 1900s\" [S1]. This is supported by the source [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8918918918918919,
+      "has_citation": true,
+      "quotes": [
+        "Northern Lights is a 1978 independent film which dramatizes the founding of the Nonpartisan League in North Dakota, a Populist political movement which took place in the American Midwest in the early 1900s"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__514410_82000:1",
+      "answer": "26,977",
+      "target": "26,977 [S1]. The evidence says: \"The 2010 census gave its population as 14,716, and the Census Bureau gave the 2015 estimated population as 26,977, making Williston the sixth largest city in North Dakota\" [S1].",
+      "generated": "26,977 [S1]. The evidence says: \"The 2010 census gave its population as 14,716, and the Census Bureau gave the 2015 estimated population as 26,977, making Williston the sixth largest city in North Dakota\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9655172413793104,
+      "has_citation": true,
+      "quotes": [
+        "The 2010 census gave its population as 14,716, and the Census Bureau gave the 2015 estimated population as 26,977, making Williston the sixth largest city in North Dakota"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__527727_158277:0",
+      "answer": "Fars Province",
+      "target": "The source states: \"Sivand Dam is a dam built in 2007 in Fars Province, Iran\" [S1]. The answer is Fars Province [S1].",
+      "generated": "The source states: \"Sivand Dam is a dam built in 2007 in Fars Province, Iran\" [S1]. The answer is Fars Province [S1].",
+      "structure": "source-states/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.9333333333333333,
+      "has_citation": true,
+      "quotes": [
+        "Sivand Dam is a dam built in 2007 in Fars Province, Iran"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__527727_158277:1",
+      "answer": "Old Persian as Pars",
+      "target": "The evidence shows that \"Shiraz ( (listen); Persian: \u0634\u06cc\u0631\u0627\u0632\u200e, \u0160\u012br\u0101z, [\u0283i\u02d0\u02c8r\u0252\u02d0z] (listen)) is the fifth-most-populous city of Iran and the capital of Fars Province (Old Persian as Pars)\" [S1]. Therefore, the answer is Old Persian as Pars [S1].",
+      "generated": "The evidence shows that \"Shiraz ( (listen); Persian: , rz, [irz] (listen)) is the fifth-most-populous city of Iran and the capital of Fars Province (Old Persian as Pars)\" [S1]. Therefore, the answer is Old Persian as Pars [S1].",
+      "structure": "evidence-shows/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.8620689655172413,
+      "has_citation": true,
+      "quotes": [
+        "Shiraz ( (listen); Persian: , rz, [irz] (listen)) is the fifth-most-populous city of Iran and the capital of Fars Province (Old Persian as Pars)"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0
+    },
+    {
+      "id": "2hop__25987_25981:0",
+      "answer": "Unicode",
+      "target": "The evidence shows that \"Unicode has become the dominant scheme for internal processing and storage of text\" [S1]. Therefore, the answer is Unicode [S1].",
+      "generated": "The evidence shows that \"Unicode has become the dominant scheme for internal processing and storage of text\" [S1]. Therefore, the answer is Unicode [S1].",
+      "structure": "evidence-shows/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.85,
+      "has_citation": true,
+      "quotes": [
+        "Unicode has become the dominant scheme for internal processing and storage of text"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__25987_25981:1",
+      "answer": "WGL-4 with 652 characters",
+      "target": "WGL-4 with 652 characters [S1]. The evidence says: \"Several subsets of Unicode are standardized: Microsoft Windows since Windows NT 4.0 supports WGL-4 with 652 characters, which is considered to support all contemporary European languages using the Latin, Greek, or Cyrillic script\" [S1].",
+      "generated": "WGL-4 with 652 characters [S1]. The evidence says: \"Several subsets of Unicode are standardized: Microsoft Windows since Windows NT 4.0 supports WGL-4 with 652 characters, which is considered to support all contemporary European languages using the Latin, Greek, or Cyrillic script\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9705882352941176,
+      "has_citation": true,
+      "quotes": [
+        "Several subsets of Unicode are standardized: Microsoft Windows since Windows NT 4.0 supports WGL-4 with 652 characters, which is considered to support all contemporary European languages using the Latin, Greek, or Cyrillic script"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__543296_53519:0",
+      "answer": "Manitoba",
+      "target": "Manitoba [S1]. The evidence says: \"Fairford is a former provincial electoral division in Manitoba, Canada\" [S1].",
+      "generated": "Manitoba [S1]. The evidence says: \"Fairford is a former provincial electoral division in Manitoba, Canada\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9090909090909091,
+      "has_citation": true,
+      "quotes": [
+        "Fairford is a former provincial electoral division in Manitoba, Canada"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__543296_53519:1",
+      "answer": "Manitoba Hydro",
+      "target": "The evidence shows that \"Manitoba Hydro is the electric power and natural gas utility in the province of Manitoba, Canada\" [S1]. Therefore, the answer is Manitoba Hydro [S1].",
+      "generated": "The evidence shows that \"Manitoba Hydro is the electric power and natural gas utility in the province of Manitoba, Canada\" [S1]. Therefore, the answer is Manitoba Hydro [S1].",
+      "structure": "evidence-shows/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.8636363636363636,
+      "has_citation": true,
+      "quotes": [
+        "Manitoba Hydro is the electric power and natural gas utility in the province of Manitoba, Canada"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__234534_50519_159769:0",
+      "answer": "Bombay",
+      "target": "Bombay [S1]. The evidence says: \"Flora Steiger-Crawford (1 September 1899, Bombay \u2013 31 July 1991, Zurich) was a Swiss architect and sculptor\" [S1].",
+      "generated": "Bombay [S1]. The evidence says: \"Flora Steiger-Crawford (1 September 1899, Bombay \u2013 31 July 1991, Zurich) was a Swiss architect and sculptor\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8888888888888888,
+      "has_citation": true,
+      "quotes": [
+        "Flora Steiger-Crawford (1 September 1899, Bombay \u2013 31 July 1991, Zurich) was a Swiss architect and sculptor"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__234534_50519_159769:1",
+      "answer": "India",
+      "target": "India [S1]. The evidence says: \"Mumbai Bombay Megacity Mumbai Top to bottom: Cuffe Parade skyline, the Gateway of India (L), Taj Mahal Palace Hotel (R), Chhatrapati Shivaji Terminus and the Bandra -- Worli Sea Link\" [S1].",
+      "generated": "India [S1]. The evidence says: \"Mumbai Bombay Megacity Mumbai Top to bottom: Cuffe Parade skyline, the Gateway of India (L), Taj Mahal Palace Hotel (R), Chhatrapati Shivaji Terminus and the Bandra -- Worli Sea Link\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9655172413793104,
+      "has_citation": true,
+      "quotes": [
+        "Mumbai Bombay Megacity Mumbai Top to bottom: Cuffe Parade skyline, the Gateway of India (L), Taj Mahal Palace Hotel (R), Chhatrapati Shivaji Terminus and the Bandra -- Worli Sea Link"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__234534_50519_159769:2",
+      "answer": "29",
+      "target": "The answer is 29 [S1]. The evidence reports: \"The Government of India (ISO: Bh\u0101rat Sark\u0101r), often abbreviated as GoI, is the union government created by the constitution of India as the legislative, executive and judicial authority of the union of 29 states and seven union territories of a constitutionally democratic republic\" [S1]. This is supported by the source [S1].",
+      "generated": "The answer is 29 [S1]. The evidence reports: \"The Government of India (ISO: Bhrat Sarkr), often abbreviated as GoI, is the union government created by the constitution of India as the legislative, executive and judicial authority of the union of 29 states and seven union territories of a constitutionally democratic republic\" [S1]. This is supported by the source [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8536585365853658,
+      "has_citation": true,
+      "quotes": [
+        "The Government of India (ISO: Bhrat Sarkr), often abbreviated as GoI, is the union government created by the constitution of India as the legislative, executive and judicial authority of the union of 29 states and seven union territories of a constitutionally democratic republic"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0
+    },
+    {
+      "id": "2hop__87059_62309:0",
+      "answer": "Korea",
+      "target": "Korea [S1]. The source confirms this: \"An early attempt to translate these characters into English gave rise to the expression ``The Land of the Morning Calm ''for Korea, which parallels the expression`` The Land of the Rising Sun'' for Japan\" [S1].",
+      "generated": "Korea [S1]. The source confirms this: \"An early attempt to translate these characters into English gave rise to the expression The Land of the Morning Calm ''for Korea, which parallels the expression The Land of the Rising Sun'' for Japan\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9117647058823529,
+      "has_citation": true,
+      "quotes": [
+        "An early attempt to translate these characters into English gave rise to the expression The Land of the Morning Calm ''for Korea, which parallels the expression The Land of the Rising Sun'' for Japan"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__87059_62309:1",
+      "answer": "the Battle of Osan",
+      "target": "The evidence shows that \"The first battle the Americans entered in the Korean War was the Battle of Osan, where about four hundred strong landed in Pusan airport on the first of July\" [S1]. Therefore, the answer is the Battle of Osan [S1].",
+      "generated": "The evidence shows that \"The first battle the Americans entered in the Korean War was the Battle of Osan, where about four hundred strong landed in Pusan airport on the first of July\" [S1]. Therefore, the answer is the Battle of Osan [S1].",
+      "structure": "evidence-shows/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.9117647058823529,
+      "has_citation": true,
+      "quotes": [
+        "The first battle the Americans entered in the Korean War was the Battle of Osan, where about four hundred strong landed in Pusan airport on the first of July"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__2938_2913:0",
+      "answer": "Mahayana",
+      "target": "The answer is Mahayana [S1]. The source states: \"The Mahayana sutras often claim to articulate the Buddha's deeper, more advanced doctrines, reserved for those who follow the bodhisattva path\" [S1].",
+      "generated": "The answer is Mahayana [S1]. The source states: \"The Mahayana sutras often claim to articulate the Buddha's deeper, more advanced doctrines, reserved for those who follow the bodhisattva path\" [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9230769230769231,
+      "has_citation": true,
+      "quotes": [
+        "The Mahayana sutras often claim to articulate the Buddha's deeper, more advanced doctrines, reserved for those who follow the bodhisattva path"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__2938_2913:1",
+      "answer": "360 million",
+      "target": "360 million [S1]. The source confirms this: \"According to a demographic analysis reported by Peter Harvey (2013): Mahayana has 360 million adherents; Theravada has 150 million adherents; and Vajrayana has 18,2 million adherents\" [S1].",
+      "generated": "360 million [S1]. The source confirms this: \"According to a demographic analysis reported by Peter Harvey (2013): Mahayana has 360 million adherents; Theravada has 150 million adherents; and Vajrayana has 18,2 million adherents\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8928571428571429,
+      "has_citation": true,
+      "quotes": [
+        "According to a demographic analysis reported by Peter Harvey (2013): Mahayana has 360 million adherents; Theravada has 150 million adherents; and Vajrayana has 18,2 million adherents"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__766294_22183:0",
+      "answer": "Paul VI",
+      "target": "Paul VI [S1]. The source confirms this: \"Sacerdotalis caelibatus (Latin for 'Of priestly celibacy') is an encyclical written by Pope Paul VI\" [S1].",
+      "generated": "Paul VI [S1]. The source confirms this: \"Sacerdotalis caelibatus (Latin for 'Of priestly celibacy') is an encyclical written by Pope Paul VI\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8,
+      "has_citation": true,
+      "quotes": [
+        "Sacerdotalis caelibatus (Latin for 'Of priestly celibacy') is an encyclical written by Pope Paul VI"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__766294_22183:1",
+      "answer": "six",
+      "target": "The source states: \"Pope Paul VI became the first pope to visit six continents, and was the most travelled pope in history to that time, earning the nickname 'the Pilgrim Pope'\" [S1]. The answer is six [S1].",
+      "generated": "The source states: \"Pope Paul VI became the first pope to visit six continents, and was the most travelled pope in history to that time, earning the nickname 'the Pilgrim Pope'\" [S1]. The answer is six [S1].",
+      "structure": "source-states/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.9666666666666667,
+      "has_citation": true,
+      "quotes": [
+        "Pope Paul VI became the first pope to visit six continents, and was the most travelled pope in history to that time, earning the nickname 'the Pilgrim Pope'"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "2hop__696129_92217:0",
+      "answer": "Ho Chi Minh City",
+      "target": "The answer is Ho Chi Minh City [S1]. The source states: \"Tr\u01b0\u01a1ng Thanh H\u1eb1ng (born 1 May 1986 in Ho Chi Minh City) is a Vietnamese track and field athlete who specialises in middle-distance running events\" [S1].",
+      "generated": "The answer is Ho Chi Minh City [S1]. The source states: \"Trng Thanh Hng (born 1 May 1986 in Ho Chi Minh City) is a Vietnamese track and field athlete who specialises in middle-distance running events\" [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.7857142857142857,
+      "has_citation": true,
+      "quotes": [
+        "Trng Thanh Hng (born 1 May 1986 in Ho Chi Minh City) is a Vietnamese track and field athlete who specialises in middle-distance running events"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0
+    },
+    {
+      "id": "2hop__696129_92217:1",
+      "answer": "T\u00e2n S\u01a1n Nh\u1ea5t International Airport",
+      "target": "The answer is T\u00e2n S\u01a1n Nh\u1ea5t International Airport [S1]. The source states: \"T\u00e2n S\u01a1n Nh\u1ea5t International Airport (IATA: SGN, ICAO: VVTS) (Vietnamese: S\u00e2n bay qu\u1ed1c t\u1ebf T\u00e2n S\u01a1n Nh\u1ea5t, Vietnamese: C\u1ea3ng h\u00e0ng kh\u00f4ng qu\u1ed1c t\u1ebf T\u00e2n S\u01a1n Nh\u1ea5t) is the busiest airport in Vietnam with 32.5 million passengers in 2016, serving Ho Chi Minh City as well as the rest of southeastern Vietnam\" [S1].",
+      "generated": "The answer is T\u00e2n Sn Nht International Airport [S1]. The source states: \"T\u00e2n Sn Nht International Airport (IATA: SGN, ICAO: VVTS) (Vietnamese: S\u00e2n bay quc t T\u00e2n Sn Nht, Vietnamese: Cng h\u00e0ng kh\u00f4ng quc t T\u00e2n Sn Nht) is the busiest airport in Vietnam with 32.5 million passengers in 2016, serving Ho Chi Minh",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": false,
+      "faithfulness": 0.7352941176470589,
+      "has_citation": true,
+      "quotes": [],
+      "quote_verbatim": [],
+      "n_quotes": 0,
+      "n_quotes_verbatim": 0
+    },
+    {
+      "id": "2hop__107288_159613:0",
+      "answer": "Sweden",
+      "target": "The answer is Sweden [S1]. The source states: \"Mimikry is a Swedish punk rock band established by singer Hjalmar 'Hjalle' \u00d6stman and drummer Jonas 'Heavy' Stent\u00e4pp both coming from the Gagnef region west of Sweden\" [S1].",
+      "generated": "The answer is Sweden [S1]. The source states: \"Mimikry is a Swedish punk rock band established by singer Hjalmar 'Hjalle' stman and drummer Jonas 'Heavy' Stent\u00e4pp both coming from the Gagnef region west of Sweden\" [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9310344827586207,
+      "has_citation": true,
+      "quotes": [
+        "Mimikry is a Swedish punk rock band established by singer Hjalmar 'Hjalle' stman and drummer Jonas 'Heavy' Stent\u00e4pp both coming from the Gagnef region west of Sweden"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0
+    },
+    {
+      "id": "2hop__107288_159613:1",
+      "answer": "December 1917",
+      "target": "The answer is December 1917 [S1]. The evidence reports: \"In December 1917, during the turmoil of the Russian October Revolution, Finland declared its independence, but most of the \u00c5landers wished to rejoin Sweden\" [S1]. This is supported by the source [S1].",
+      "generated": "The answer is December 1917 [S1]. The evidence reports: \"In December 1917, during the turmoil of the Russian October Revolution, Finland declared its independence, but most of the landers wished to rejoin Sweden\" [S1]. This is supported by the source [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8709677419354839,
+      "has_citation": true,
+      "quotes": [
+        "In December 1917, during the turmoil of the Russian October Revolution, Finland declared its independence, but most of the landers wished to rejoin Sweden"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0
+    },
+    {
+      "id": "3hop1__522518_132413_16074:0",
+      "answer": "Pearl Jam",
+      "target": "Pearl Jam [S1]. The source confirms this: \"'In Hiding' is a song by the American rock band Pearl Jam\" [S1].",
+      "generated": "Pearl Jam [S1]. The source confirms this: \"'In Hiding' is a song by the American rock band Pearl Jam\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.7857142857142857,
+      "has_citation": true,
+      "quotes": [
+        "'In Hiding' is a song by the American rock band Pearl Jam"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__522518_132413_16074:1",
+      "answer": "Seattle",
+      "target": "The source states: \"Pearl Jam is an American rock band formed in 1990 in Seattle, Washington\" [S1]. The answer is Seattle [S1].",
+      "generated": "The source states: \"Pearl Jam is an American rock band formed in 1990 in Seattle, Washington\" [S1]. The answer is Seattle [S1].",
+      "structure": "source-states/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.8,
+      "has_citation": true,
+      "quotes": [
+        "Pearl Jam is an American rock band formed in 1990 in Seattle, Washington"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__522518_132413_16074:2",
+      "answer": "Gateway to Alaska",
+      "target": "Gateway to Alaska [S1]. The source confirms this: \"Seattle is also referred to informally as the 'Gateway to Alaska' for being the nearest major city in the contiguous US to Alaska, 'Rain City' for its frequent cloudy and rainy weather, and 'Jet City' from the local influence of Boeing\" [S1].",
+      "generated": "Gateway to Alaska [S1]. The source confirms this: \"Seattle is also referred to informally as the 'Gateway to Alaska' for being the nearest major city in the contiguous US to Alaska, 'Rain City' for its frequent cloudy and rainy weather, and 'Jet City' from the local influence of Boeing\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9230769230769231,
+      "has_citation": true,
+      "quotes": [
+        "Seattle is also referred to informally as the 'Gateway to Alaska' for being the nearest major city in the contiguous US to Alaska, 'Rain City' for its frequent cloudy and rainy weather, and 'Jet City' from the local influence of Boeing"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__723003_593059_76293:0",
+      "answer": "Henry Threadgill",
+      "target": "According to the source, \"Too Much Sugar for a Dime is an album by Henry Threadgill, released in 1993 on the Axiom label\" [S1]. This means the answer is Henry Threadgill [S1].",
+      "generated": "According to the source, \"Too Much Sugar for a Dime is an album by Henry Threadgill, released in 1993 on the Axiom label\" [S1]. This means the answer is Henry Threadgill [S1].",
+      "structure": "according-to-source/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.8636363636363636,
+      "has_citation": true,
+      "quotes": [
+        "Too Much Sugar for a Dime is an album by Henry Threadgill, released in 1993 on the Axiom label"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__723003_593059_76293:1",
+      "answer": "Chicago",
+      "target": "The source states: \"Brown grew up in Chicago and attended Wilson College, where he met musicians such as Jack DeJohnette, Henry Threadgill, Roscoe Mitchell, and Joseph Jarman\" [S1]. The answer is Chicago [S1].",
+      "generated": "The source states: \"Brown grew up in Chicago and attended Wilson College, where he met musicians such as Jack DeJohnette, Henry Threadgill, Roscoe Mitchell, and Joseph Jarman\" [S1]. The answer is Chicago [S1].",
+      "structure": "source-states/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.9615384615384616,
+      "has_citation": true,
+      "quotes": [
+        "Brown grew up in Chicago and attended Wilson College, where he met musicians such as Jack DeJohnette, Henry Threadgill, Roscoe Mitchell, and Joseph Jarman"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__723003_593059_76293:2",
+      "answer": "1997",
+      "target": "According to the source, \"New York City at the Astor Place Theatre (1991 -- present) Boston at the Charles Playhouse (1995 -- present) Chicago at the Briar Street Theater (1997 -- present) Las Vegas at the Luxor Hotel and Casino (November 18, 2015 -- present) Orlando at the Blue Man Group Theatre at CityWalk at the Universal Orlando Resort (June 6, 2007 -- present) World Tour (March 29, 2016 -- present) - a celebration of life in full color with the launch of a World Tour beginning March 29, 2016 in Singapore\" [S1]. This means the answer is 1997 [S1].",
+      "generated": "According to the source, \"New York City at the Astor Place Theatre (1991 -- present) Boston at the Charles Playhouse (1995 -- present) Chicago at the Briar Street Theater (1997 -- present) Las Vegas at the Luxor Hotel and Casino (November 18, 2015 -- present) Orlando at the Blue Man Group Theatre at CityWalk at the Universal Orlando Resort (June 6, 2007 -- present) World Tour (March 29, 2016 -- present) - a celebration of life in full color with the launch of a World Tour beginning March 29, 2016 in Singapore\" [S1]. This means the answer is 1997 [",
+      "structure": "according-to-source/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.9583333333333334,
+      "has_citation": true,
+      "quotes": [
+        "New York City at the Astor Place Theatre (1991 -- present) Boston at the Charles Playhouse (1995 -- present) Chicago at the Briar Street Theater (1997 -- present) Las Vegas at the Luxor Hotel and Casino (November 18, 2015 -- present) Orlando at the Blue Man Group Theatre at CityWalk at the Universal Orlando Resort (June 6, 2007 -- present) World Tour (March 29, 2016 -- present) - a celebration of life in full color with the launch of a World Tour beginning March 29, 2016 in Singapore"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "4hop1__102789_10079_503957_720028:0",
+      "answer": "China",
+      "target": "China [S1]. The evidence says: \"Dai Jitao or Tai Chi-t'ao (; January 6, 1891 \u2013 February 21, 1949) was a Chinese journalist, an early Kuomintang member, and the first head of the Examination Yuan of the Republic of China\" [S1].",
+      "generated": "China [S1]. The evidence says: \"Dai Jitao or Tai Chi-t'ao (; January 6, 1891 \u2013 February 21, 1949) was a Chinese journalist, an early Kuomintang member, and the first head of the Examination Yuan of the Republic of China\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9642857142857143,
+      "has_citation": true,
+      "quotes": [
+        "Dai Jitao or Tai Chi-t'ao (; January 6, 1891 \u2013 February 21, 1949) was a Chinese journalist, an early Kuomintang member, and the first head of the Examination Yuan of the Republic of China"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "4hop1__102789_10079_503957_720028:1",
+      "answer": "Jinhua",
+      "target": "Jinhua [S1]. The evidence says: \"Hengdian belongs to Jinhua, which is the largest base of shooting films and TV dramas in China\" [S1].",
+      "generated": "Jinhua [S1]. The evidence says: \"Hengdian belongs to Jinhua, which is the largest base of shooting films and TV dramas in China\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9375,
+      "has_citation": true,
+      "quotes": [
+        "Hengdian belongs to Jinhua, which is the largest base of shooting films and TV dramas in China"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "4hop1__102789_10079_503957_720028:2",
+      "answer": "Dongyang",
+      "target": "The answer is Dongyang [S1]. The evidence reports: \"Hengdian World Studios () is a film studio located in Hengdian, a Chinese town in the city of Dongyang, Jinhua, Zhejiang Province\" [S1]. This is supported by the source [S1].",
+      "generated": "The answer is Dongyang [S1]. The evidence reports: \"Hengdian World Studios () is a film studio located in Hengdian, a Chinese town in the city of Dongyang, Jinhua, Zhejiang Province\" [S1]. This is supported by the source [S1].",
+      "structure": "the-answer-is/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.84,
+      "has_citation": true,
+      "quotes": [
+        "Hengdian World Studios () is a film studio located in Hengdian, a Chinese town in the city of Dongyang, Jinhua, Zhejiang Province"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "4hop1__102789_10079_503957_720028:3",
+      "answer": "PRC",
+      "target": "PRC [S1]. The source confirms this: \"The Shouters, or more properly the Shouters sect (\u547c\u558a\u6d3e), is a label attached by the People's Republic of China (PRC) to an amorphous group within China that was targeted by the government first as counterrevolutionaries and subsequently as a criminal cult after incidents in Dongyang and Yiwu counties in Zhejiang province in February 1982\" [S1].",
+      "generated": "PRC [S1]. The source confirms this: \"The Shouters, or more properly the Shouters sect (), is a label attached by the People's Republic of China (PRC) to an amorphous group within China that was targeted by the government first as counterrevolutionaries and subsequently as a criminal cult after incidents in Dongyang and Yiwu counties in Zhejiang province in February 1982\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.9318181818181818,
+      "has_citation": true,
+      "quotes": [
+        "The Shouters, or more properly the Shouters sect (), is a label attached by the People's Republic of China (PRC) to an amorphous group within China that was targeted by the government first as counterrevolutionaries and subsequently as a criminal cult after incidents in Dongyang and Yiwu counties in Zhejiang province in February 1982"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0
+    },
+    {
+      "id": "3hop1__11697_35341_84668:0",
+      "answer": "Britain",
+      "target": "The source states: \"In Britain, further experiments in the genre boosted its appeal\" [S1]. The answer is Britain [S1].",
+      "generated": "The source states: \"In Britain, further experiments in the genre boosted its appeal\" [S1]. The answer is Britain [S1].",
+      "structure": "source-states/quote-first",
+      "projection_agree": true,
+      "faithfulness": 0.9285714285714286,
+      "has_citation": true,
+      "quotes": [
+        "In Britain, further experiments in the genre boosted its appeal"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__11697_35341_84668:1",
+      "answer": "Roman Empire",
+      "target": "Roman Empire [S1]. The source confirms this: \"Much of Brittonic-controlled Britain was conquered by the Roman Empire from AD 43\" [S1].",
+      "generated": "Roman Empire [S1]. The source confirms this: \"Much of Brittonic-controlled Britain was conquered by the Roman Empire from AD 43\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.875,
+      "has_citation": true,
+      "quotes": [
+        "Much of Brittonic-controlled Britain was conquered by the Roman Empire from AD 43"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    },
+    {
+      "id": "3hop1__11697_35341_84668:2",
+      "answer": "c. 100 BC -- c. AD 400",
+      "target": "c. 100 BC -- c. AD 400 [S1]. The evidence says: \"The Roman Empire (Latin: Imperium R\u014dm\u0101num, Classical Latin: (\u026am\u02c8p\u025b\" [S1].",
+      "generated": "c. 100 BC -- c. AD 400 [S1]. The evidence says: \"The Roman Empire (Latin: Imperium Rmnum, Classical Latin: (mp\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.8461538461538461,
+      "has_citation": true,
+      "quotes": [
+        "The Roman Empire (Latin: Imperium Rmnum, Classical Latin: (mp"
+      ],
+      "quote_verbatim": [
+        false
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 0
+    },
+    {
+      "id": "2hop__430752_92444:0",
+      "answer": "Justin Bieber",
+      "target": "Justin Bieber [S1]. The source confirms this: \"'Heartbreaker' is a song by Canadian singer Justin Bieber, taken from his second compilation album 'Journals' (2013)\" [S1].",
+      "generated": "Justin Bieber [S1]. The source confirms this: \"'Heartbreaker' is a song by Canadian singer Justin Bieber, taken from his second compilation album 'Journals' (2013)\" [S1].",
+      "structure": "bare-answer/answer-first",
+      "projection_agree": true,
+      "faithfulness": 0.85,
+      "has_citation": true,
+      "quotes": [
+        "'Heartbreaker' is a song by Canadian singer Justin Bieber, taken from his second compilation album 'Journals' (2013)"
+      ],
+      "quote_verbatim": [
+        true
+      ],
+      "n_quotes": 1,
+      "n_quotes_verbatim": 1
+    }
+  ]
+}
