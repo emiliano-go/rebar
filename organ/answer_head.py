@@ -14,6 +14,7 @@ Env:
 from __future__ import annotations
 
 import os
+import re
 from typing import Any, Dict, Optional
 
 from organ.answer_packet import (
@@ -40,18 +41,102 @@ def _generator_enabled() -> bool:
     return raw.strip().lower() not in ("0", "false", "off", "no", "")
 
 
+# ---------------------------------------------------------------- citations
+
+_CITE_RE = re.compile(r"\[S(\d+)\]")
+_SUPERSCRIPT_DIGITS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+_CITATION_MODES = ("html", "plain", "internal")
+
+
+def citation_mode() -> str:
+    """Final citation rendering: HTML links, Unicode superscripts, or internal."""
+    raw = os.environ.get("REBAR_ANSWER_CITATION_MODE", "html")
+    val = raw.strip().lower()
+    return val if val in _CITATION_MODES else "html"
+
+
+def citation_number(citation: Any) -> int:
+    if isinstance(citation, int):
+        return max(1, citation)
+    text = str(citation or "").strip().lstrip("[").rstrip("]")
+    if text[:1].upper() == "S":
+        text = text[1:]
+    try:
+        return max(1, int(text))
+    except ValueError:
+        return 1
+
+
+def superscript_number(number: Any) -> str:
+    return str(int(number)).translate(_SUPERSCRIPT_DIGITS)
+
+
+def citation_marker(citation: Any, mode: Optional[str] = None) -> str:
+    """Render one citation in the selected final-output mode."""
+    mode = (mode or citation_mode()).lower()
+    n = citation_number(citation)
+    if mode == "internal":
+        return "[S%d]" % n
+    if mode == "plain":
+        return superscript_number(n)
+    return '<sup><a href="#src-%d">%d</a></sup>' % (n, n)
+
+
+def format_citations(text: str, mode: Optional[str] = None) -> str:
+    """Convert the model's internal ``[S#]`` markers to final citation markup."""
+    mode = (mode or citation_mode()).lower()
+    return _CITE_RE.sub(
+        lambda match: citation_marker(int(match.group(1)), mode),
+        str(text or ""),
+    )
+
+
 # ------------------------------------------------------------------ renderers
 
-def render_card(packet: AnswerPacket) -> str:
+def render_card(packet: AnswerPacket, mode: Optional[str] = None) -> str:
     """Deterministic verbose card; byte-compatible with the web card."""
+    mode = (mode or citation_mode()).lower()
     answer = packet.answer
     if not answer:
         return ""
+    if mode == "internal":
+        style = (packet.style or "explain").lower()
+        top_citation = packet.facts[0]["citation"] if packet.facts else "S1"
+        lines = ["The answer is **%s** [%s]." % (answer, top_citation)]
+        if packet.grounded:
+            lines.append("The quoted evidence below directly supports it.")
+        elif packet.facts:
+            lines.append("The answer is normalized from the cited evidence; "
+                         "its exact wording may differ.")
+        if style != "brief":
+            for fact in packet.facts[:2]:
+                text = fact["text"]
+                if len(text) > 260:
+                    text = text[:257].rstrip() + "..."
+                lines.append("")
+                lines.append("- \"%s\" [%s]" % (text, fact["citation"]))
+        lines.append("")
+        lines.append("Sources:")
+        for src in packet.sources[:5]:
+            label = "S%d" % src["index"]
+            title = src["title"] or "source"
+            if src["url"]:
+                lines.append("- [%s] %s — %s" % (label, title, src["url"]))
+            else:
+                lines.append("- [%s] %s" % (label, title))
+        lines.append("")
+        lines.append("Confidence: %s" % packet.confidence)
+        for caveat in packet.caveats[:2]:
+            lines.append("Caveat: %s" % caveat)
+        lines.append("Next step: %s" % packet.next_action)
+        return "\n".join(lines).strip()
+
     style = (packet.style or "explain").lower()
     top_citation = packet.facts[0]["citation"] if packet.facts else "S1"
-    lines = ["The answer is **%s** [%s]." % (answer, top_citation)]
+    lines = ["The answer is **%s**%s." % (
+        answer, citation_marker(top_citation, mode))]
     if packet.grounded:
-        lines.append("The quoted evidence below directly supports it.")
+        lines.append("The evidence below supports it.")
     elif packet.facts:
         lines.append("The answer is normalized from the cited evidence; "
                      "its exact wording may differ.")
@@ -61,41 +146,69 @@ def render_card(packet: AnswerPacket) -> str:
             if len(text) > 260:
                 text = text[:257].rstrip() + "..."
             lines.append("")
-            lines.append("- \"%s\" [%s]" % (text, fact["citation"]))
+            lines.append("- %s%s" % (
+                text, citation_marker(fact["citation"], mode)))
     lines.append("")
-    lines.append("Sources:")
-    for src in packet.sources[:5]:
-        label = "S%d" % src["index"]
-        title = src["title"] or "source"
-        if src["url"]:
-            lines.append("- [%s] %s — %s" % (label, title, src["url"]))
-        else:
-            lines.append("- [%s] %s" % (label, title))
-    lines.append("")
-    lines.append("Confidence: %s" % packet.confidence)
-    for caveat in packet.caveats[:2]:
-        lines.append("Caveat: %s" % caveat)
-    lines.append("Next step: %s" % packet.next_action)
+    block = render_sources(packet, mode=mode)
+    if block:
+        lines.append(block)
     return "\n".join(lines).strip()
 
 
-def render_sources(packet: AnswerPacket) -> str:
+def render_sources(packet: AnswerPacket, mode: Optional[str] = None) -> str:
     """Sources + confidence/caveat/next-step block (no answer/facts)."""
-    if not packet.answer:
+    if not packet.answer and not packet.evidence and not packet.section_topic:
         return ""
+    mode = (mode or citation_mode()).lower()
     lines = ["Sources:"]
-    for src in packet.sources[:5]:
-        label = "S%d" % src["index"]
+    limit = 5 if mode == "internal" else 8
+    for src in packet.sources[:limit]:
+        n = citation_number(src.get("index", src.get("citation", "S1")))
         title = src["title"] or "source"
-        if src["url"]:
-            lines.append("- [%s] %s — %s" % (label, title, src["url"]))
+        if mode == "internal":
+            label = "S%d" % n
+            if src["url"]:
+                lines.append("- [%s] %s — %s" % (label, title, src["url"]))
+            else:
+                lines.append("- [%s] %s" % (label, title))
+            continue
+        if mode == "plain":
+            marker = superscript_number(n)
         else:
-            lines.append("- [%s] %s" % (label, title))
+            marker = '<a id="src-%d"></a><sup>%d</sup>' % (n, n)
+        if src["url"]:
+            lines.append("%s %s — %s" % (marker, title, src["url"]))
+        else:
+            lines.append("%s %s" % (marker, title))
+    lines.append("")
     lines.append("Confidence: %s" % packet.confidence)
     for caveat in packet.caveats[:2]:
         lines.append("Caveat: %s" % caveat)
     if packet.next_action:
         lines.append("Next step: %s" % packet.next_action)
+    return "\n".join(lines).strip()
+
+
+def render_section_card(packet: AnswerPacket, mode: Optional[str] = None) -> str:
+    """Deterministic fallback for one long-document section packet."""
+    mode = (mode or citation_mode()).lower()
+    if not packet.answer and not packet.evidence:
+        return ""
+    lines = []
+    if packet.section_topic:
+        lines.append("**%s**" % packet.section_topic)
+    rows = packet.facts or packet.evidence
+    for fact in rows[:3]:
+        text = str(fact.get("text") or "")
+        if len(text) > 260:
+            text = text[:257].rstrip() + "..."
+        if text:
+            lines.append("%s%s" % (
+                text, citation_marker(fact.get("citation") or "S1", mode)))
+    lines.append("")
+    block = render_sources(packet, mode=mode)
+    if block:
+        lines.append(block)
     return "\n".join(lines).strip()
 
 
@@ -130,6 +243,9 @@ class AnswerComposer:
         choice = (backend or backend_name()).lower()
         if choice not in ("auto", "card", "legacy", "looped"):
             choice = "auto"
+        is_section = packet.format == "section"
+        fallback_prose = (render_section_card(packet) if is_section
+                          else render_card(packet))
         if not packet.answer and not packet.evidence:
             return ComposedAnswer(prose="", style=packet.style,
                                   length=packet.length, source="deterministic",
@@ -141,7 +257,8 @@ class AnswerComposer:
                                   length=packet.length, source="deterministic",
                                   fallback_reason="brief-format")
 
-        if choice in ("auto", "legacy") and packet.organ == "web" \
+        if choice in ("auto", "legacy") and not is_section \
+                and packet.organ == "web" \
                 and _generator_enabled() and packet.evidence:
             try:
                 from organ import web_answer_generator as _gen
@@ -151,8 +268,10 @@ class AnswerComposer:
                 text = str(text or "").strip()
                 ok, reason = _verify.generated_ok(text, packet)
                 if ok:
-                    block = render_sources(packet)
-                    prose = (text + ("\n\n" + block if block else "")).strip()
+                    mode = citation_mode()
+                    rendered = format_citations(text, mode)
+                    block = render_sources(packet, mode=mode)
+                    prose = (rendered + ("\n\n" + block if block else "")).strip()
                     return ComposedAnswer(
                         prose=prose, style=packet.style, length=packet.length,
                         source="generator",
@@ -165,7 +284,9 @@ class AnswerComposer:
                 length=packet.length, source="card_fallback",
                 citations=[], fallback_reason=reason)
 
-        if choice == "looped" and packet.organ == "web" and packet.evidence:
+        if ((choice == "looped" and packet.organ == "web" and packet.evidence)
+                or (choice in ("auto", "looped") and is_section
+                    and packet.evidence)):
             reason = ""
             try:
                 from organ import web_cpu_runtime as _rt
@@ -179,10 +300,15 @@ class AnswerComposer:
                 if not text:
                     reason = "looped backend unavailable: empty output"
                 else:
-                    ok, reason = _verify.generated_ok(text, packet)
+                    if is_section:
+                        ok, reason = _verify.section_ok(text, packet)
+                    else:
+                        ok, reason = _verify.generated_ok(text, packet)
                     if ok:
-                        block = render_sources(packet)
-                        prose = (text + ("\n\n" + block if block else "")).strip()
+                        mode = citation_mode()
+                        rendered = format_citations(text, mode)
+                        block = render_sources(packet, mode=mode)
+                        prose = (rendered + ("\n\n" + block if block else "")).strip()
                         return ComposedAnswer(
                             prose=prose, style=packet.style,
                             length=packet.length, source="looped",
@@ -192,16 +318,16 @@ class AnswerComposer:
                 reason = "looped backend unavailable: %s: %s" % (
                     type(exc).__name__, exc)
             return ComposedAnswer(
-                prose=render_card(packet), style=packet.style,
+                prose=fallback_prose, style=packet.style,
                 length=packet.length, source="card_fallback",
                 citations=[], fallback_reason=reason)
 
         if choice == "looped":
             return ComposedAnswer(
-                prose=render_card(packet), style=packet.style,
+                prose=fallback_prose, style=packet.style,
                 length=packet.length, source="card_fallback",
                 citations=[], fallback_reason="looped backend unavailable")
-        return ComposedAnswer(prose=render_card(packet), style=packet.style,
+        return ComposedAnswer(prose=fallback_prose, style=packet.style,
                               length=packet.length, source="card_fallback",
                               citations=[])
 
@@ -223,10 +349,16 @@ def compose_web_result(result: Dict[str, Any], style: str = "",
 __all__ = [
     "AnswerComposer",
     "backend_name",
+    "citation_marker",
+    "citation_mode",
+    "citation_number",
     "compose",
     "compose_web_result",
     "enabled",
+    "format_citations",
     "generator_evidence",
     "render_card",
+    "render_section_card",
     "render_sources",
+    "superscript_number",
 ]

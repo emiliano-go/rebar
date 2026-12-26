@@ -94,6 +94,17 @@ def generated_ok(text: str, packet: Any) -> Tuple[bool, str]:
     return True, ""
 
 
+def section_ok(text: str, packet: Any) -> Tuple[bool, str]:
+    """Citation + copy gate for a long-document section (no short answer)."""
+    if not text or not _CITE_RE.search(text):
+        return False, "no citation"
+    if _copy_gate_enabled():
+        issue = copy_quote_issue(text, packet)
+        if issue:
+            return False, issue
+    return True, ""
+
+
 def _copy_gate_enabled() -> bool:
     raw = os.environ.get("REBAR_ANSWER_COPY_GATE", "1")
     return raw.strip().lower() not in ("0", "false", "off", "no", "")
@@ -104,5 +115,6 @@ __all__ = [
     "copy_quote_issue",
     "generated_ok",
     "project_short",
+    "section_ok",
     "surface_loose",
 ]

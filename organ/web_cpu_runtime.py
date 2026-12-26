@@ -100,7 +100,7 @@ def t5_meta() -> Dict[str, Any]:
     try:
         return json.loads(_T5_META.read_text())
     except Exception:
-        return {"max_input": 512, "max_target": 128, "style_control": False}
+        return {"max_input": 512, "max_target": 192, "style_control": False}
 
 
 def _drain_stderr(proc: subprocess.Popen) -> None:
@@ -127,6 +127,11 @@ def _ensure() -> subprocess.Popen:
         "--qa-vocab", str(qa_v),
         "--t5-weights", str(_T5_WEIGHTS),
         "--t5-tokenizer", str(_T5_TOKENIZER),
+    ]
+    meta = t5_meta()
+    cmd += [
+        "--t5-max-input", str(int(meta.get("max_input", 512))),
+        "--t5-max-target", str(int(meta.get("max_target", 192))),
     ]
     looped = looped_weights_path()
     if looped.is_file():

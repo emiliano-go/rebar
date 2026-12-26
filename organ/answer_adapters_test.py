@@ -50,7 +50,9 @@ def check_adapter(name, builder):
          (packet.organ, packet.answer, packet.evidence))
     out = compose(packet)
     gate("%s card renders answer + source" % name,
-         "The answer is **42** [S1]." in out.prose and "Sources:" in out.prose,
+         'The answer is **42**<sup><a href="#src-1">1</a></sup>.' in out.prose
+         and "Sources:" in out.prose
+         and '<a id="src-1"></a>' in out.prose,
          out.prose[:100])
     gate("%s grounded fact selected" % name,
          packet.grounded and packet.facts and packet.facts[0]["text"] == "The value is 42.",

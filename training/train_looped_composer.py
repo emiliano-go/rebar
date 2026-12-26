@@ -87,7 +87,7 @@ def main() -> int:
     ap.add_argument("--grad-accum", type=int, default=1)
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--max-input", type=int, default=384)
-    ap.add_argument("--max-target", type=int, default=96)
+    ap.add_argument("--max-target", type=int, default=192)
     ap.add_argument("--max-steps", type=int, default=0)
     ap.add_argument("--max-rows", type=int, default=0)
     ap.add_argument("--warm-frac", type=float, default=0.30)

@@ -33,7 +33,7 @@ fn parse_args() -> Result<Args, String> {
         t5_tokenizer: String::new(),
         qa_max_len: 384,
         t5_max_input: 512,
-        t5_max_target: 128,
+        t5_max_target: 192,
         no_qa: false,
         no_t5: false,
     };
@@ -53,7 +53,7 @@ fn parse_args() -> Result<Args, String> {
             "--t5-tokenizer" => a.t5_tokenizer = next(),
             "--qa-max-len" => a.qa_max_len = next().parse().unwrap_or(384),
             "--t5-max-input" => a.t5_max_input = next().parse().unwrap_or(512),
-            "--t5-max-target" => a.t5_max_target = next().parse().unwrap_or(128),
+            "--t5-max-target" => a.t5_max_target = next().parse().unwrap_or(192),
             "--no-qa" => a.no_qa = true,
             "--no-t5" => a.no_t5 = true,
             _ => return Err(format!("unknown argument {k}")),

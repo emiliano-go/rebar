@@ -35,6 +35,9 @@ class AnswerPacket:
     abstain_reason: str = ""
     forbidden_claims: List[str] = field(default_factory=list)
     citation_scheme: str = "[S#]"
+    section_topic: str = ""
+    state: str = ""
+    word_limit: int = 0
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -131,6 +134,41 @@ def _source_rows(items: Sequence[Any]) -> List[Dict[str, Any]]:
         else:
             out.append({"index": i, "title": str(src or ""), "url": ""})
     return out
+
+
+def section_packet(base: AnswerPacket, topic: str, evidence: Sequence[Any],
+                   sources: Sequence[Any] = (), state: str = "",
+                   word_limit: int = 0) -> AnswerPacket:
+    """Build one long-document section packet from a base organ packet.
+
+    The section writer gets its own evidence subset and no short answer; the
+    verifier uses ``section_ok`` (citation + copy gate) instead of short-answer
+    projection.  ``state`` is the plain-text running outline/claims summary.
+    """
+    rows = _evidence_rows(evidence)
+    srcs = _source_rows(sources if sources else base.sources)
+    return AnswerPacket(
+        organ=base.organ or "document",
+        question=base.question,
+        answer="",
+        kind="section",
+        confidence=base.confidence,
+        grounded=base.grounded,
+        facts=list(rows[:2]),
+        evidence=list(rows),
+        sources=srcs,
+        caveats=list(base.caveats),
+        next_action=base.next_action,
+        style=base.style,
+        length=base.length,
+        format="section",
+        abstain_reason=base.abstain_reason,
+        forbidden_claims=list(base.forbidden_claims),
+        citation_scheme=base.citation_scheme,
+        section_topic=str(topic or ""),
+        state=str(state or ""),
+        word_limit=int(word_limit or 0),
+    )
 
 
 def from_generic_result(organ: str, result: Dict[str, Any],
@@ -257,16 +295,22 @@ def loops_for_length(length: str) -> int:
     return LENGTH_LOOPS.get(str(length or "medium").strip().lower(), 2)
 
 
-def serialize_prompt(packet: AnswerPacket) -> str:
+def serialize_prompt(packet: AnswerPacket, max_evidence: int = 5) -> str:
     """Versioned serialization of a packet for a learned composer."""
     parts = ["ANSWER: %s" % packet.answer]
     ev = " ".join("[%s] %s" % (row.get("citation") or "S%d" % i,
                                str(row.get("text") or "")[:300])
-                  for i, row in enumerate(packet.evidence[:2], 1))
+                  for i, row in enumerate(packet.evidence[:max(1, int(max_evidence))], 1))
     parts.append("EVIDENCE: %s" % ev)
     parts.append("KIND: %s" % (packet.kind or "answer"))
     parts.append("STYLE: %s" % (packet.style or "explain"))
     parts.append("LENGTH: %s" % (packet.length or "medium"))
+    if packet.section_topic:
+        parts.append("SECTION: %s" % packet.section_topic)
+    if packet.state:
+        parts.append("STATE: %s" % str(packet.state)[:600])
+    if packet.word_limit:
+        parts.append("WORDS: %d" % int(packet.word_limit))
     if packet.next_action:
         parts.append("NEXT: %s" % packet.next_action)
     return " | ".join(parts)
@@ -285,5 +329,6 @@ __all__ = [
     "from_vision_result",
     "from_web_result",
     "loops_for_length",
+    "section_packet",
     "serialize_prompt",
 ]
