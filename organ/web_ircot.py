@@ -1931,6 +1931,15 @@ def _render_result_value(result: Dict[str, Any]) -> str:
     style = os.environ.get("REBAR_WEB_ANSWER_STYLE", "explain").strip().lower()
     if style == "brief" or not result.get("evidence"):
         return render_brief(result)
+    if os.environ.get("REBAR_ANSWER_HEAD", "1").strip().lower() not in (
+            "0", "false", "off", "no", ""):
+        try:
+            from organ.answer_head import compose_web_result
+            composed = compose_web_result(result, style=style)
+            if composed.prose:
+                return composed.prose
+        except Exception:
+            pass
     if os.environ.get("REBAR_WEB_ANSWER_GENERATOR", "1").strip().lower() not in (
             "0", "false", "off", "no", ""):
         try:
