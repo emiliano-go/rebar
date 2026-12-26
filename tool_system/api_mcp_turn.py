@@ -182,7 +182,7 @@ def _general_question(text):
         r"^(?:who|what|when|where|which|why|how|whose)\b", t, re.I))
 
 
-def _mcp_turn(controller, text, tools, messages):
+def _mcp_turn(controller, text, tools, messages, intent=None):
     """Decide this turn over the harness's own tool list. Never raises.
 
     Returns None to leave the turn to the record tools and the web, which is
@@ -193,24 +193,42 @@ def _mcp_turn(controller, text, tools, messages):
             _mtw.trace_turn(controller, text, tools, messages)
         except Exception:
             pass
+    try:
+        from organ import turn_intent
+        if intent is None:
+            intent = turn_intent.route(
+                controller, text, tools, messages,
+                mcp_available=mcp_can_own_turn(controller))
+    except Exception:
+        intent = intent or {}
+    try:
+        setattr(controller, "_turn_intent", intent)
+    except Exception:
+        pass
     if not MCP_TOOLS or mcp_client is None:
         return None
-    if _organ_owns_turn(text):
-        # the organ has a complete answer for this turn; the harness tools
-        # are for work the organ cannot do, and offering them here is what
-        # turned a code explanation into a 30 s `wait_agent`.
+    handler = (intent or {}).get("handler", "core")
+    if handler == "core":
+        # The central router selected the core REBAR pipeline; harness tools
+        # must not intercept that answer.
         return None
     record_route = None
-    try:
-        record_route = controller.route(text)
-    except Exception:                           # pragma: no cover - defensive
-        record_route = None
-    # With web-on-miss enabled, a plain world question that names no local
-    # file/code/action must reach the web fallback instead of a lexical
-    # harness-tool match (e.g. `glob` matching "whose" in its description).
-    if _auto_web_on(controller) and record_route is None \
-            and _general_question(text):
-        return None
+    if handler != "repo_review":
+        if _organ_owns_turn(text):
+            # the organ has a complete answer for this turn; the harness tools
+            # are for work the organ cannot do, and offering them here is what
+            # turned a code explanation into a 30 s `wait_agent`.
+            return None
+        try:
+            record_route = controller.route(text)
+        except Exception:                       # pragma: no cover - defensive
+            record_route = None
+        # With web-on-miss enabled, a plain world question that names no local
+        # file/code/action must reach the web fallback instead of a lexical
+        # harness-tool match (e.g. `glob` matching "whose" in its description).
+        if _auto_web_on(controller) and record_route is None \
+                and _general_question(text):
+            return None
     try:
         allow = mcp_client.read_allow(controller)
     except Exception:                           # pragma: no cover - defensive
@@ -224,22 +242,26 @@ def _mcp_turn(controller, text, tools, messages):
     except Exception:                           # pragma: no cover - defensive
         permit, profile = None, None
     # Model-side multi-step repo review: clone, list, read, then answer.
-    # It uses only the harness-provided tools (after the same policy screen)
-    # and owns its state across tool-result requests.
-    try:
-        import repo_agent
-        if tools:
-            if permit is not None:
-                _offered = [t for t in tools
-                            if mcp_client._fn(t) is not None
-                            and permit(mcp_client._fn(t))]
-            else:
-                _offered = mcp_client.allowed(tools, allow, declared)
-            _repo_got = repo_agent.turn(controller, text, _offered, messages)
-            if _repo_got is not None:
-                return _repo_got
-    except Exception as _repo_err:              # pragma: no cover - defensive
-        sys.stderr.write("repo agent unavailable: %s\n" % _repo_err)
+    # The central turn router selected this handler; the agent still uses
+    # only the harness-provided tools after the same policy screen and owns
+    # its state across tool-result requests.
+    if handler == "repo_review":
+        try:
+            import repo_agent
+            if tools:
+                if permit is not None:
+                    _offered = [t for t in tools
+                                if mcp_client._fn(t) is not None
+                                and permit(mcp_client._fn(t))]
+                else:
+                    _offered = mcp_client.allowed(tools, allow, declared)
+                _repo_got = repo_agent.turn(
+                    controller, text, _offered, messages, intent=intent)
+                if _repo_got is not None:
+                    return _repo_got
+        except Exception as _repo_err:          # pragma: no cover - defensive
+            sys.stderr.write("repo agent unavailable: %s\n" % _repo_err)
+        return None
     if tools:
         # the journal is the only place that shows whether the harness is
         # actually offering tools on this turn - silence here means it is not.

@@ -19,17 +19,10 @@ import os
 import re
 import sys
 
-_TASK_RE = re.compile(
-    r"\bclone\b[\s\S]{0,220}\b(?:architect\w*|overview|structure|layers?|"
-    r"codebase|repo(?:sitory)?|source)\b", re.I)
-_URL_RE = re.compile(r"(?:https?://|file://|ssh://|git@)[^\s`'\"<>]+")
-_PATH_RE = re.compile(r"(?<![\w])(?:~|\.{1,2})?/[\w.@+/-]+")
-_OWNER_REPO_RE = re.compile(r"\b([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\b")
-_SIMPLE_RE = re.compile(
-    r"\b(?:simple|simpler|simplest|less\s+technical|non[-\s]?technical|"
-    r"plain\s+english|plain[-\s]language|beginner|lay(?:man|person)|"
-    r"eli5|executive|high[-\s]level|no\s+jargon|easy\s+to\s+understand)\b",
-    re.I)
+from organ.turn_intent import extract_target
+
+# Compatibility alias for callers that still import the old private helper.
+_target_from_text = extract_target
 _MAX_FILES = 12
 
 _CODE_EXTS = (
@@ -125,27 +118,6 @@ def _pick(props, aliases):
         if alias in lower:
             return lower[alias]
     return None
-
-
-def _target_from_text(text):
-    m = _URL_RE.search(text or "")
-    if m:
-        return m.group(0).rstrip(".,);:")
-    m = _PATH_RE.search(text or "")
-    if m:
-        return m.group(0).rstrip(".,);:")
-    m = _OWNER_REPO_RE.search(text or "")
-    if m:
-        return m.group(1)
-    return ""
-
-
-def wants_repo_review(text):
-    return bool(_TASK_RE.search(text or "")) and bool(_target_from_text(text))
-
-
-def simple_requested(text):
-    return bool(_SIMPLE_RE.search(text or ""))
 
 
 def _call_id(state, name, args):
@@ -665,7 +637,7 @@ def _compose_simple_review(state, files, contents):
 
 def _compose_review(state, files, contents):
     """Write a prose explanation from the source actually read."""
-    if state.get("simple"):
+    if state.get("style") == "simple":
         return _compose_simple_review(state, files, contents)
     parsed = {rel: _parse_file(rel, contents.get(rel, "")) for rel in files}
     deps = {rel: _internal_deps(rel, parsed[rel], files) for rel in files}
@@ -983,8 +955,32 @@ def _key(text, messages):
         (text or "").strip().encode("utf-8", "replace")).hexdigest()
 
 
-def turn(ctl, text, tools, messages):
+def active_state(ctl, text, messages):
+    """The in-flight state for this turn, if one matches its pending results."""
+    key = _key(text, messages)
+    store = _state_store(ctl)
+    state = store.get(key)
+    if state is None:
+        for other in list(store.values()):
+            if _tool_results(messages, other.get("pending") or {}):
+                state = other
+                break
+    if state is not None and text and state.get("target") \
+            and extract_target(text) != state["target"]:
+        return None
+    return state
+
+
+def turn(ctl, text, tools, messages, intent=None):
     """Advance one step of a repo-review task, or return None to fall through."""
+    if intent is None:
+        try:
+            from organ import turn_intent
+            intent = turn_intent.route(
+                ctl, text, tools, messages,
+                mcp_available=bool(tools))
+        except Exception:
+            intent = None
     key = _key(text, messages)
     store = _state_store(ctl)
     state = store.get(key)
@@ -997,7 +993,7 @@ def turn(ctl, text, tools, messages):
                 key, state = other_key, other
                 break
     if state is None:
-        if not wants_repo_review(text):
+        if not intent or intent.get("intent") != "repo_review":
             return None
         clone_tool = _find_tool(tools, "clone")
         if clone_tool is None:
@@ -1006,12 +1002,14 @@ def turn(ctl, text, tools, messages):
         state = {"key": key, "target": target, "path": "", "files": [],
                  "contents": {}, "pending": {}, "stage": "clone",
                  "step": 0, "trace": [],
-                 "simple": simple_requested(text)}
+                 "style": (intent or {}).get("style", "technical")}
         call = _call(clone_tool, _clone_args(clone_tool, target), state)
         state["pending"] = {call["id"]: "clone"}
         store[key] = state
         return {"content": "", "tool_calls": [call],
-                "trace": "Repo review: requesting clone of %s." % target}
+               "trace": "Repo review: requesting clone of %s." % target}
+    if intent:
+        state["style"] = intent.get("style", state.get("style", "technical"))
     # A stale state from another user message must not swallow a new task.
     if text and state.get("target") and _target_from_text(text) != state["target"]:
         store.pop(key, None)
