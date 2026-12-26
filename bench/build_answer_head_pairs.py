@@ -148,9 +148,17 @@ def load_hotpot(path: Path, limit: int) -> Iterable[Dict[str, Any]]:
             for t, si in zip(ft[:2], fs[:2]):
                 if t in titles:
                     idx = titles.index(t)
-                    para = " ".join(sents[idx])
-                    if si < len(sents[idx]):
-                        text = " ".join(sents[idx][si:si + 2])
+                    para_sents = sents[idx]
+                    para = " ".join(para_sents)
+                    text = ""
+                    # Prefer the sentence(s) that actually contain the answer;
+                    # fall back to the annotated supporting sentence, then the
+                    # paragraph window.
+                    hits = [x for x in para_sents if a.lower() in x.lower()]
+                    if hits:
+                        text = " ".join(hits[:2])
+                    elif si < len(para_sents):
+                        text = para_sents[si]
                     else:
                         text = para
                     ev.append({"text": _window(text, a), "title": t})
