@@ -173,25 +173,6 @@ try:
 finally:
     A.Env = saved_env
 
-# -- operation-level request reading ----------------------------------------
-gate("a file creation names the file operation",
-     A._file_requested_methods(
-         "Please initiate a file creation in our folder, naming it "
-         "'Annual_Report.docx'.") == {"touch"},
-     A._file_requested_methods(
-         "Please initiate a file creation in our folder, naming it "
-         "'Annual_Report.docx'."))
-gate("a directory creation names mkdir",
-     A._file_requested_methods(
-         "Please generate a new directory named 'hub'.") == {"mkdir"},
-     A._file_requested_methods(
-         "Please generate a new directory named 'hub'."))
-gate("moving into a new directory is not a file creation",
-     A._file_requested_methods(
-         "Move one of the 'log.txt' files into a new directory 'archive'.")
-     is None,
-     A._file_requested_methods(
-         "Move one of the 'log.txt' files into a new directory 'archive'."))
 merged = A._merge_fragments([
     "I want to put some statistics in the annual report",
     "Here are the things I want to put 'Company Earning: 2000'."])

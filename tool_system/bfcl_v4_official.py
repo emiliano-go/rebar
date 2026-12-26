@@ -480,7 +480,8 @@ def run_web_search(category, entries, possible, limit=0):
     that distinction as its fetch function.
 
     ``REBAR_BFCL_WEB_READER=legacy`` restores the pre-reader research-brief
-    path for comparison; the default is ``web_reasoning``.
+    path; ``web_reasoning`` is the old static planner; ``ircot`` is the
+    dynamic one-subquestion reader.  The default is ``ircot``.
     """
     agentic_checker = _official_agentic_checker()
     from organ import web_research
@@ -490,20 +491,30 @@ def run_web_search(category, entries, possible, limit=0):
         possible = possible[:limit]
     max_pages = int(os.environ.get("BFCL_WEB_MAX_PAGES", "4"))
     timeout_s = float(os.environ.get("BFCL_WEB_TIMEOUT", "8"))
-    reader = os.environ.get("REBAR_BFCL_WEB_READER", "web_reasoning").strip().lower()
+    reader = os.environ.get("REBAR_BFCL_WEB_READER", "ircot").strip().lower()
     max_hops = int(os.environ.get("BFCL_WEB_MAX_HOPS", "3"))
     snippet_mode = category == "web_search_base"
+    cache = None
+    try:
+        from organ.web_cache import WebCache
+        cache = WebCache.from_env()
+    except Exception:
+        cache = None
 
     def _search(query, timeout):
         # base is the snippet condition; no_snippet withholds the summaries
         # so the reader has to fetch and read the pages.
-        return local_web_search(query, timeout_s=timeout,
-                                snippets=snippet_mode)
+        call = lambda: local_web_search(
+            query, timeout_s=timeout, snippets=snippet_mode)
+        return (cache.search(query, snippet_mode, timeout, call)
+                if cache is not None else call())
 
     def _fetch(url, timeout):
         # no_snippet reads pages; base never does (the organ treats a
         # raising fetch as "snippet only", but None says it directly).
-        return web_research._fetch_page_html(url, timeout)
+        call = lambda: web_research._fetch_page_html(url, timeout)
+        return (cache.fetch(url, timeout, call)
+                if cache is not None else call())
 
     correct, primary_correct, errors, rows = 0, 0, {}, []
     for idx, entry in enumerate(entries):
@@ -540,9 +551,28 @@ def run_web_search(category, entries, possible, limit=0):
                             answer = extracted[0] + "\n" + answer
                 else:
                     reason = result.get("reason") or result.get("detail")
-            else:
+            elif reader == "web_reasoning":
                 from organ import web_reasoning
                 result = web_reasoning.run_web_reasoning(
+                    query, search_fn=_search,
+                    fetch_fn=None if snippet_mode else _fetch,
+                    max_pages=max_pages, timeout_s=timeout_s,
+                    max_hops=max_hops,
+                )
+                backend = "local"
+                if result.get("status") == "done":
+                    answer = result.get("value") or ""
+                    primary_answer = result.get("answer") or ""
+                    sources = [
+                        {"index": src["index"], "title": src["title"],
+                         "url": src["url"]}
+                        for src in result.get("sources") or []
+                    ]
+                else:
+                    reason = result.get("reason")
+            else:
+                from organ import web_ircot
+                result = web_ircot.run_web_reasoning_ircot(
                     query, search_fn=_search,
                     fetch_fn=None if snippet_mode else _fetch,
                     max_pages=max_pages, timeout_s=timeout_s,
@@ -1324,6 +1354,8 @@ def main(argv=None):
     V3._prepare_bfcl()
     install_v4_checker_shims()
     V3._setup_work()
+    from bfcl_isolation import snapshot_mock_defaults
+    snapshot_mock_defaults()
     directory = data_dir()
     limit = (args.limit if args.limit is not None
              else int(os.environ.get("BFCL_OFFICIAL_LIMIT") or 0))

@@ -944,6 +944,7 @@ ENV_MEANING = {
     "REBAR_GEN_HEAD_DEVICE": "PyTorch device override for the fallback Pointer-Copy backend, for example cpu or cuda.",
     "REBAR_GEN_HEAD_ENCODER_RBCQ": "Path to the CQ ModernBERT encoder used with the Rust Pointer-Copy generator.",
     "REBAR_GEN_HEAD_RBCQ": "Path to the CQ Pointer-Copy generator file (default models/pointer_copy_gen_head/pointer_copy_head_v2_cq3.rbcq).",
+    "REBAR_GEN_HEAD_STYLE": "Default long-form Pointer-Copy style: BRIEF, EXPLAIN or BULLETS. Only checkpoints whose config/header says prompt_style=style honor it; old v2 checkpoints keep their [TASK: ...] prompt.",
     "REBAR_EXTRACT_TIMEOUT": "Seconds the extraction service may take for one page (default 10).",
     "REBAR_EXTRACT_URL": "Base URL of the FreeSearch extraction service used when a fetched page has no readable text; unset uses the FreeSearch backend in the chain.",
     "REBAR_FREESEARCH_URL": "FreeSearch base URL for the default search chain (default http://127.0.0.1:8899).",

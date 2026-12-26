@@ -340,6 +340,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
     rows = []
     for idx, inst in enumerate(instances):
         ptrmeta = {}
+        vcmeta = {}
         try:
             full_specs = _bf._instance_specs(inst["function"])
             query = user_text(inst)

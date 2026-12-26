@@ -170,10 +170,10 @@ def _multi_turn_with_agent(category, entry, data_dir):
     request cannot be resolved yet stays pending for the turn that supplies
     the missing function or parameter.
     """
-    from bfcl_mt_agent import MultiTurnAgent
+    from mt_default_agent import MTDefaultAgent
 
     funcs, holdout = _multi_turn_functions(entry, data_dir)
-    agent = MultiTurnAgent(entry, category, funcs, holdout)
+    agent = MTDefaultAgent(entry, category, funcs, holdout)
     decoded_turns = []
     turn_marks = []
     for turn_idx in range(len(entry["question"])):
@@ -195,6 +195,8 @@ def _multi_turn_with_agent(category, entry, data_dir):
 
 def run_multi_turn(category, entries, possible, data_dir, limit=0):
     import bfcl_run as _bf
+    from bfcl_isolation import snapshot_mock_defaults, reset_mock_defaults
+    snapshot_mock_defaults()
     from bfcl_eval.eval_checker.multi_turn_eval.multi_turn_checker import (
         multi_turn_checker)
 
@@ -208,6 +210,7 @@ def run_multi_turn(category, entries, possible, data_dir, limit=0):
     turn_total = turn_exact = turn_multiset = 0
     decomposed = 0
     for idx, entry in enumerate(entries):
+        reset_mock_defaults()
         decoded_turns, turn_marks = [], []
         try:
             if agent_on:
