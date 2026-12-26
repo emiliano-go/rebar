@@ -1,0 +1,13 @@
+- insert:
+    - id: mcp-repo-smoke
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: repo-smoke
+        transport: stdio
+        command: python3
+        args:
+          - /home/eclipse/Documents/GitHub/rebar-answer-head/bench/git_mcp_smoke/server.py
+        env:
+          REPO_MCP_WORK: /tmp/rebar-repo-mcp
+        startupTimeoutMs: 30000
+        toolCallTimeoutMs: 120000
