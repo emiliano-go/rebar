@@ -126,6 +126,50 @@ def test_flag_on_uses_head():
         os.environ.pop("REBAR_WEB_ANSWER_GENERATOR", None)
 
 
+def test_looped_backend():
+    import organ.web_cpu_runtime as rt
+    from organ.answer_packet import from_web_result, loops_for_length, serialize_prompt
+    from organ.answer_head import compose_web_result
+    result = sample()
+    packet = from_web_result(result, style="explain")
+    good = "The answer is **1897** [S1]. The evidence says it was founded in 1897."
+    old = rt.generate_looped
+    calls = []
+
+    def fake(src, loops=2):
+        calls.append((src, loops))
+        return good
+
+    rt.generate_looped = fake
+    os.environ["REBAR_ANSWER_BACKEND"] = "looped"
+    try:
+        out = compose_web_result(result, style="explain")
+        expected = good + "\n\n" + render_answer_sources(result)
+        gate("looped backend returns prose + sources", out.prose == expected and out.source == "looped",
+             (out.source, repr(out.prose)[:120]))
+        gate("looped prompt = packet serialization, loops from length",
+             bool(calls) and calls[0][0] == serialize_prompt(packet)
+             and calls[0][1] == loops_for_length(packet.length), calls[:1])
+
+        rt.generate_looped = lambda src, loops=2: "The answer is **1900** [S1]. Wrong."
+        out2 = compose_web_result(result, style="explain")
+        gate("looped gate failure falls back to card",
+             out2.source == "card_fallback" and out2.prose == render_answer_card(result),
+             out2.source)
+
+        def boom(src, loops=2):
+            raise FileNotFoundError("missing weights")
+
+        rt.generate_looped = boom
+        out3 = compose_web_result(result, style="explain")
+        gate("looped unavailable falls back to card",
+             out3.source == "card_fallback" and "unavailable" in (out3.fallback_reason or ""),
+             out3.fallback_reason)
+    finally:
+        rt.generate_looped = old
+        os.environ.pop("REBAR_ANSWER_BACKEND", None)
+
+
 def test_centralization_imports():
     allowed = {
         "answer_head.py", "answer_verify.py", "web_ircot.py",
@@ -166,6 +210,7 @@ if __name__ == "__main__":
     test_flag_off_still_legacy()
     test_default_is_on()
     test_flag_on_uses_head()
+    test_looped_backend()
     test_centralization_imports()
     test_no_torch_import_on_card_path()
     print("ANSWER-HEAD-TESTS %s fails=%d" % ("PASS" if not fails else "FAIL", fails))

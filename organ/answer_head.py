@@ -20,6 +20,8 @@ from organ.answer_packet import (
     AnswerPacket,
     ComposedAnswer,
     from_web_result,
+    loops_for_length,
+    serialize_prompt,
 )
 
 
@@ -139,7 +141,7 @@ class AnswerComposer:
                                   length=packet.length, source="deterministic",
                                   fallback_reason="brief-format")
 
-        if choice in ("auto", "legacy", "looped") and packet.organ == "web" \
+        if choice in ("auto", "legacy") and packet.organ == "web" \
                 and _generator_enabled() and packet.evidence:
             try:
                 from organ import web_answer_generator as _gen
@@ -163,11 +165,40 @@ class AnswerComposer:
                 length=packet.length, source="card_fallback",
                 citations=[], fallback_reason=reason)
 
+        if choice == "looped" and packet.organ == "web" and packet.evidence:
+            reason = ""
+            try:
+                from organ import web_cpu_runtime as _rt
+                from organ import answer_verify as _verify
+                prompt = serialize_prompt(packet)
+                text = _rt.generate_looped(prompt,
+                                           loops_for_length(packet.length))
+                text = str(text or "").strip()
+                if not text:
+                    reason = "looped backend unavailable: empty output"
+                else:
+                    ok, reason = _verify.generated_ok(text, packet)
+                    if ok:
+                        block = render_sources(packet)
+                        prose = (text + ("\n\n" + block if block else "")).strip()
+                        return ComposedAnswer(
+                            prose=prose, style=packet.style,
+                            length=packet.length, source="looped",
+                            citations=_verify.citations(text))
+                    reason = "gate: " + reason
+            except Exception as exc:
+                reason = "looped backend unavailable: %s: %s" % (
+                    type(exc).__name__, exc)
+            return ComposedAnswer(
+                prose=render_card(packet), style=packet.style,
+                length=packet.length, source="card_fallback",
+                citations=[], fallback_reason=reason)
+
         if choice == "looped":
             return ComposedAnswer(
                 prose=render_card(packet), style=packet.style,
                 length=packet.length, source="card_fallback",
-                citations=[], fallback_reason="looped backend not available")
+                citations=[], fallback_reason="looped backend unavailable")
         return ComposedAnswer(prose=render_card(packet), style=packet.style,
                               length=packet.length, source="card_fallback",
                               citations=[])

@@ -15,6 +15,7 @@ struct Args {
     qa_weights: String,
     qa_vocab: String,
     t5_weights: String,
+    t5_looped_weights: String,
     t5_tokenizer: String,
     qa_max_len: usize,
     t5_max_input: usize,
@@ -28,6 +29,7 @@ fn parse_args() -> Result<Args, String> {
         qa_weights: String::new(),
         qa_vocab: String::new(),
         t5_weights: String::new(),
+        t5_looped_weights: String::new(),
         t5_tokenizer: String::new(),
         qa_max_len: 384,
         t5_max_input: 512,
@@ -47,6 +49,7 @@ fn parse_args() -> Result<Args, String> {
             "--qa-weights" => a.qa_weights = next(),
             "--qa-vocab" => a.qa_vocab = next(),
             "--t5-weights" => a.t5_weights = next(),
+            "--t5-looped-weights" => a.t5_looped_weights = next(),
             "--t5-tokenizer" => a.t5_tokenizer = next(),
             "--qa-max-len" => a.qa_max_len = next().parse().unwrap_or(384),
             "--t5-max-input" => a.t5_max_input = next().parse().unwrap_or(512),
@@ -71,6 +74,7 @@ fn main() {
     let mut t0 = Instant::now();
     let mut qa: Option<BertQa> = None;
     let mut gen: Option<T5Gen> = None;
+    let mut gen_looped: Option<T5Gen> = None;
     let mut tok: Option<T5Tokenizer> = None;
     if !args.no_qa && !args.qa_weights.is_empty() && !args.qa_vocab.is_empty() {
         match BertQa::load(&args.qa_weights, &args.qa_vocab) {
@@ -97,6 +101,15 @@ fn main() {
             (_, Err(e)) => {
                 eprintln!("web_serve: tokenizer load failed: {e}");
                 std::process::exit(5);
+            }
+        }
+    }
+    if !args.no_t5 && !args.t5_looped_weights.is_empty() {
+        match T5Gen::load(&args.t5_looped_weights, args.t5_max_input, args.t5_max_target) {
+            Ok(m) => gen_looped = Some(m),
+            Err(e) => {
+                eprintln!("web_serve: looped t5 load failed: {e}");
+                std::process::exit(6);
             }
         }
     }
@@ -167,6 +180,32 @@ fn main() {
                 let source = req.get("source").and_then(|v| v.as_str()).unwrap_or("");
                 match (gen.as_ref(), tok.as_ref()) {
                     (None, _) | (_, None) => json!({"id": id, "error": "t5 model not loaded"}),
+                    (Some(model), Some(tok)) => {
+                        let t = Instant::now();
+                        let loops = req
+                            .get("loops")
+                            .and_then(|v| v.as_u64())
+                            .map(|x| x as usize)
+                            .unwrap_or_else(|| model.default_loops());
+                        let ids = tok.encode(source, model.max_input);
+                        let ids_u: Vec<u32> = ids.iter().map(|&x| x as u32).collect();
+                        match model.generate(&ids_u, loops) {
+                            Ok(out_ids) => {
+                                let out_i: Vec<i32> =
+                                    out_ids.iter().map(|&x| x as i32).collect();
+                                json!({"id": id, "text": tok.decode(&out_i),
+                                    "ids": out_i, "loops": loops,
+                                    "ms": t.elapsed().as_secs_f64() * 1000.0})
+                            }
+                            Err(e) => json!({"id": id, "error": format!("{e}")}),
+                        }
+                    }
+                }
+            }
+            "gen_looped" => {
+                let source = req.get("source").and_then(|v| v.as_str()).unwrap_or("");
+                match (gen_looped.as_ref(), tok.as_ref()) {
+                    (None, _) | (_, None) => json!({"id": id, "error": "looped t5 model not loaded"}),
                     (Some(model), Some(tok)) => {
                         let t = Instant::now();
                         let loops = req

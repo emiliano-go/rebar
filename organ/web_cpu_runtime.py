@@ -31,6 +31,7 @@ _QA_VOCAB = _REPO / "models" / "web_runtime" / "minilm" / "vocab.txt"
 _T5_WEIGHTS = _REPO / "models" / "web_runtime" / "t5" / "rl.safetensors"
 _T5_TOKENIZER = _REPO / "models" / "web_runtime" / "t5" / "tokenizer.json"
 _T5_META = _REPO / "models" / "web_runtime" / "t5" / "meta.json"
+_LOOPED_WEIGHTS = _REPO / "models" / "answer_head" / "looped_v1_rust" / "model.safetensors"
 
 _PROC: Optional[subprocess.Popen] = None
 _LOCK = threading.Lock()
@@ -60,6 +61,21 @@ def qa_paths() -> Tuple[Path, Path]:
         if p.is_file() and p.suffix == ".safetensors":
             return p, p.parent / "vocab.txt"
     return _QA_WEIGHTS, _QA_VOCAB
+
+
+def looped_weights_path() -> Path:
+    """Looped composer weights (safetensors + loop.json sidecar)."""
+    raw = os.environ.get("REBAR_LOOPED_T5_WEIGHTS", "").strip()
+    if raw:
+        return Path(raw)
+    raw_dir = os.environ.get("REBAR_LOOPED_T5_DIR", "").strip()
+    if raw_dir:
+        return Path(raw_dir) / "model.safetensors"
+    return _LOOPED_WEIGHTS
+
+
+def looped_available() -> bool:
+    return looped_weights_path().is_file()
 
 
 def binary_path() -> Path:
@@ -112,6 +128,9 @@ def _ensure() -> subprocess.Popen:
         "--t5-weights", str(_T5_WEIGHTS),
         "--t5-tokenizer", str(_T5_TOKENIZER),
     ]
+    looped = looped_weights_path()
+    if looped.is_file():
+        cmd += ["--t5-looped-weights", str(looped)]
     proc = subprocess.Popen(
         cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         stderr=subprocess.PIPE, text=True, bufsize=1, encoding="utf-8",
@@ -213,3 +232,17 @@ def shutdown() -> None:
 
 
 atexit.register(shutdown)
+
+
+def generate_looped(source: str, loops: int = 2) -> str:
+    """Greedy generation from the looped T5 composer (CPU rust runtime)."""
+    if runtime() != "rust":
+        raise RuntimeError("looped backend requires REBAR_WEB_RUNTIME=rust")
+    path = looped_weights_path()
+    if not path.is_file():
+        raise FileNotFoundError("looped weights missing: %s" % path)
+    resp = _call({"op": "gen_looped", "source": str(source or ""),
+                  "loops": int(loops)})
+    if resp.get("error"):
+        raise RuntimeError(str(resp["error"]))
+    return str(resp.get("text") or "").strip()
