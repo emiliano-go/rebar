@@ -223,6 +223,23 @@ def _mcp_turn(controller, text, tools, messages):
         permit, profile = mcp_client.profile_permit(controller)
     except Exception:                           # pragma: no cover - defensive
         permit, profile = None, None
+    # Model-side multi-step repo review: clone, list, read, then answer.
+    # It uses only the harness-provided tools (after the same policy screen)
+    # and owns its state across tool-result requests.
+    try:
+        import repo_agent
+        if tools:
+            if permit is not None:
+                _offered = [t for t in tools
+                            if mcp_client._fn(t) is not None
+                            and permit(mcp_client._fn(t))]
+            else:
+                _offered = mcp_client.allowed(tools, allow, declared)
+            _repo_got = repo_agent.turn(controller, text, _offered, messages)
+            if _repo_got is not None:
+                return _repo_got
+    except Exception as _repo_err:              # pragma: no cover - defensive
+        sys.stderr.write("repo agent unavailable: %s\n" % _repo_err)
     if tools:
         # the journal is the only place that shows whether the harness is
         # actually offering tools on this turn - silence here means it is not.
