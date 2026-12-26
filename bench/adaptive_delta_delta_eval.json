@@ -1,0 +1,88 @@
+{
+  "ckpt": "models/answer_head/ablate_delta.pt",
+  "n_val": 527,
+  "val_loss": {
+    "1": 0.2322,
+    "2": 0.2516,
+    "3": 0.2582,
+    "4": 0.2682
+  },
+  "gen": {
+    "1": {
+      "gate_ok": 11,
+      "n": 12,
+      "f1_mean": 0.849,
+      "words_mean": 32.4,
+      "sec_mean": 0.715,
+      "examples": [
+        {
+          "q": "ANSWER: M.I.T. | EVIDENCE: [S1] b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan t",
+          "gold": "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at ",
+          "out": "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1]."
+        },
+        {
+          "q": "ANSWER: 2001 | EVIDENCE: [S1] Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board. ",
+          "gold": "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+          "out": "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1]."
+        }
+      ]
+    },
+    "2": {
+      "gate_ok": 11,
+      "n": 12,
+      "f1_mean": 0.85,
+      "words_mean": 32.6,
+      "sec_mean": 0.963,
+      "examples": [
+        {
+          "q": "ANSWER: M.I.T. | EVIDENCE: [S1] b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan t",
+          "gold": "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at ",
+          "out": "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1]."
+        },
+        {
+          "q": "ANSWER: 2001 | EVIDENCE: [S1] Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board. ",
+          "gold": "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+          "out": "2001 [S1]. The source confirms this: \" Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1]."
+        }
+      ]
+    },
+    "3": {
+      "gate_ok": 11,
+      "n": 12,
+      "f1_mean": 0.821,
+      "words_mean": 34.2,
+      "sec_mean": 1.329,
+      "examples": [
+        {
+          "q": "ANSWER: M.I.T. | EVIDENCE: [S1] b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan t",
+          "gold": "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at ",
+          "out": "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1]."
+        },
+        {
+          "q": "ANSWER: 2001 | EVIDENCE: [S1] Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board. ",
+          "gold": "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+          "out": "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board. The British Railways Board had asked Roald Dahl to write the text of the"
+        }
+      ]
+    },
+    "4": {
+      "gate_ok": 10,
+      "n": 12,
+      "f1_mean": 0.813,
+      "words_mean": 34.1,
+      "sec_mean": 1.89,
+      "examples": [
+        {
+          "q": "ANSWER: M.I.T. | EVIDENCE: [S1] b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan t",
+          "gold": "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at ",
+          "out": "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, and photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1]."
+        },
+        {
+          "q": "ANSWER: 2001 | EVIDENCE: [S1] Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board. ",
+          "gold": "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+          "out": "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board. The British Railways Board had asked Roald Dahl to write the text of the"
+        }
+      ]
+    }
+  }
+}

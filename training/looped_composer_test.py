@@ -55,6 +55,13 @@ def main():
         z1 = model(enc.input_ids, enc.attention_mask, dec, k=1)
     d1 = float((ref0 - z1).abs().max())
     gate("zero-init conditioning preserves k=1", d1 < 1e-4, d1)
+    ad = LoopedT5Composer(base, LoopConfig(use_adaptive_delta=True)).eval()
+    with torch.no_grad():
+        y1 = ad(enc.input_ids, enc.attention_mask, dec, k=1)
+        y4 = ad(enc.input_ids, enc.attention_mask, dec, k=4)
+    gate("adaptive-delta forward is finite at k=1 and k=4",
+         y1.shape == ref0.shape and y4.shape == ref0.shape
+         and bool(torch.isfinite(y1).all()) and bool(torch.isfinite(y4).all()))
     print("LOOPED-COMPOSER-TESTS %s fails=%d" % ("PASS" if not fails else "FAIL", fails))
     return 1 if fails else 0
 
