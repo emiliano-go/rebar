@@ -171,8 +171,10 @@ class AnswerComposer:
                 from organ import web_cpu_runtime as _rt
                 from organ import answer_verify as _verify
                 prompt = serialize_prompt(packet)
-                text = _rt.generate_looped(prompt,
-                                           loops_for_length(packet.length))
+                raw_loops = os.environ.get("REBAR_ANSWER_LOOPS", "").strip()
+                loops = (max(1, min(4, int(raw_loops))) if raw_loops.isdigit()
+                         else loops_for_length(packet.length))
+                text = _rt.generate_looped(prompt, loops)
                 text = str(text or "").strip()
                 if not text:
                     reason = "looped backend unavailable: empty output"
