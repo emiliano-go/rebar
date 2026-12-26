@@ -4,8 +4,11 @@
 //! cache per layer; greedy argmax generation up to `max_target` tokens. Weights
 //! are f16, activations f32.
 
+use candle_core::quantized::{GgmlDType, QMatMul, QTensor};
 use candle_core::safetensors::MmapedSafetensors;
-use candle_core::{DType, Device, IndexOp, Result, Tensor, D};
+use candle_core::{DType, Device, IndexOp, Module, Result, Tensor, D};
+use std::fs;
+use std::path::Path;
 
 const D_MODEL: usize = 512;
 const D_KV: usize = 64;
@@ -15,16 +18,116 @@ const VOCAB: usize = 32128;
 const NUM_BUCKETS: usize = 32;
 const MAX_DISTANCE: i64 = 128;
 
+enum Weight {
+    F16(Tensor), // [in, out] F16
+    Q8(QMatMul),
+}
+
 struct Linear {
-    w: Tensor, // [in, out] F16
+    w: Weight,
 }
 
 impl Linear {
     fn forward(&self, x: &Tensor) -> Result<Tensor> {
+        match &self.w {
+            Weight::F16(w) => x.to_dtype(DType::F16)?.matmul(w)?.to_dtype(DType::F32),
+            Weight::Q8(q) => q.forward(&x.to_dtype(DType::F32)?)?.to_dtype(DType::F32),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct LoopCfg {
+    input_layers: usize,
+    recurrent_layers: usize,
+    output_layers: usize,
+    max_loops: usize,
+    default_loops: usize,
+    conditioning: bool,
+}
+
+impl LoopCfg {
+    fn is_looped(&self) -> bool {
+        self.recurrent_layers > 0
+            && self.input_layers + self.recurrent_layers + self.output_layers > 0
+    }
+}
+
+/// Affine layer with a bias (used by the loop-conditioning MLP and the
+/// per-layer scale/shift heads); weight is [in, out] F16, bias [1, out] F32.
+struct Affine {
+    w: Tensor,
+    b: Tensor,
+}
+
+impl Affine {
+    fn forward(&self, x: &Tensor) -> Result<Tensor> {
         x.to_dtype(DType::F16)?
             .matmul(&self.w)?
-            .to_dtype(DType::F32)
+            .to_dtype(DType::F32)?
+            .broadcast_add(&self.b)
     }
+}
+
+struct CondNet {
+    fc1: Affine,
+    fc2: Affine,
+    r_scale: Vec<Affine>,
+    r_shift: Vec<Affine>,
+    o_scale: Vec<Affine>,
+    o_shift: Vec<Affine>,
+}
+
+#[derive(Clone, Copy)]
+struct LoopSlot {
+    layer: usize,
+    cond_idx: Option<usize>,
+    kind: u8, // 0 = recurrent block, 1 = output block
+    pos: usize,
+}
+
+fn loop_cfg_from_file(weights: &str) -> LoopCfg {
+    let dir = Path::new(weights).parent().unwrap_or(Path::new("."));
+    let path = dir.join("loop.json");
+    if let Ok(raw) = fs::read_to_string(path) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+            let g = |k: &str, d: usize| -> usize {
+                v.get(k).and_then(|x| x.as_u64()).map(|x| x as usize).unwrap_or(d)
+            };
+            return LoopCfg {
+                input_layers: g("input_layers", 2),
+                recurrent_layers: g("recurrent_layers", 2),
+                output_layers: g("output_layers", 2),
+                max_loops: g("max_loops", 4),
+                default_loops: g("default_loops", 1),
+                conditioning: v.get("conditioning").and_then(|x| x.as_bool()).unwrap_or(true),
+            };
+        }
+    }
+    LoopCfg::default()
+}
+
+fn sinusoidal(scalar: f64, half: usize) -> Vec<f32> {
+    let denom = ((half as f64) - 1.0).max(1.0);
+    let mut out = Vec::with_capacity(half * 2);
+    let mut args = Vec::with_capacity(half);
+    for i in 0..half {
+        let freq = (-((10000.0f64).ln()) / denom * (i as f64)).exp();
+        args.push(scalar * freq);
+    }
+    for a in &args {
+        out.push(a.sin() as f32);
+    }
+    for a in &args {
+        out.push(a.cos() as f32);
+    }
+    out
+}
+
+fn cond_features(tau: f64, kappa: f64) -> Vec<f32> {
+    let mut out = sinusoidal(tau, 32);
+    out.extend(sinusoidal(kappa, 32));
+    out
 }
 
 fn softmax_last(x: &Tensor) -> Result<Tensor> {
@@ -127,11 +230,15 @@ pub struct T5Gen {
     pub max_input: usize,
     pub max_target: usize,
     eos_id: i32,
+    loop_cfg: LoopCfg,
+    cond: Option<CondNet>,
+    lm_head_q: Option<QMatMul>,
 }
 
 struct Loader<'a> {
     st: &'a MmapedSafetensors,
     dev: &'a Device,
+    int8: bool,
 }
 
 impl<'a> Loader<'a> {
@@ -140,8 +247,12 @@ impl<'a> Loader<'a> {
     }
     fn linear(&self, prefix: &str) -> Result<Linear> {
         let w = self.raw(&format!("{prefix}.weight"))?;
+        if self.int8 {
+            let qt = QTensor::quantize(&w.to_dtype(DType::F32)?, GgmlDType::Q8_0)?;
+            return Ok(Linear { w: Weight::Q8(QMatMul::from_qtensor(qt)?) });
+        }
         Ok(Linear {
-            w: w.t()?.contiguous()?.to_dtype(DType::F16)?,
+            w: Weight::F16(w.t()?.contiguous()?.to_dtype(DType::F16)?),
         })
     }
     fn vec(&self, name: &str) -> Result<Tensor> {
@@ -149,6 +260,18 @@ impl<'a> Loader<'a> {
     }
     fn mat(&self, name: &str) -> Result<Tensor> {
         self.raw(name)?.to_dtype(DType::F16)
+    }
+    fn affine(&self, prefix: &str) -> Result<Affine> {
+        let w = self.raw(&format!("{prefix}.weight"))?;
+        let out_d = w.dim(0)?;
+        let b = self
+            .raw(&format!("{prefix}.bias"))?
+            .to_dtype(DType::F32)?
+            .reshape((1, out_d))?;
+        Ok(Affine {
+            w: w.t()?.contiguous()?.to_dtype(DType::F16)?,
+            b,
+        })
     }
 }
 
@@ -162,9 +285,18 @@ impl T5Gen {
     pub fn load(weights: &str, max_input: usize, max_target: usize) -> Result<Self> {
         let dev = Device::Cpu;
         let st = unsafe { MmapedSafetensors::new(weights)? };
-        let ldr = Loader { st: &st, dev: &dev };
+        let int8 = std::env::var("REBAR_T5_INT8")
+            .map(|v| !matches!(v.trim().to_lowercase().as_str(), "0" | "false" | "off" | ""))
+            .unwrap_or(false);
+        let ldr = Loader { st: &st, dev: &dev, int8 };
         let shared = ldr.mat("shared.weight")?;
         let lm_head = shared.t()?.contiguous()?;
+        let lm_head_q = if int8 {
+            let qt = QTensor::quantize(&shared.to_dtype(DType::F32)?, GgmlDType::Q8_0)?;
+            Some(QMatMul::from_qtensor(qt)?)
+        } else {
+            None
+        };
         let mut enc = Vec::with_capacity(LAYERS);
         for i in 0..LAYERS {
             let p = format!("encoder.block.{i}");
@@ -206,6 +338,25 @@ impl T5Gen {
         let dec_rel_bias = read_rel_bias(&ldr.raw(
             "decoder.block.0.layer.0.SelfAttention.relative_attention_bias.weight",
         )?)?;
+        let loop_cfg = loop_cfg_from_file(weights);
+        let mut cond: Option<CondNet> = None;
+        if loop_cfg.is_looped() && loop_cfg.conditioning {
+            let fc1 = ldr.affine("looped.cond_mlp.0")?;
+            let fc2 = ldr.affine("looped.cond_mlp.2")?;
+            let mut r_scale = Vec::new();
+            let mut r_shift = Vec::new();
+            for j in 0..loop_cfg.recurrent_layers {
+                r_scale.push(ldr.affine(&format!("looped.r_scale.{j}"))?);
+                r_shift.push(ldr.affine(&format!("looped.r_shift.{j}"))?);
+            }
+            let mut o_scale = Vec::new();
+            let mut o_shift = Vec::new();
+            for j in 0..loop_cfg.output_layers {
+                o_scale.push(ldr.affine(&format!("looped.o_scale.{j}"))?);
+                o_shift.push(ldr.affine(&format!("looped.o_shift.{j}"))?);
+            }
+            cond = Some(CondNet { fc1, fc2, r_scale, r_shift, o_scale, o_shift });
+        }
         Ok(Self {
             dev,
             shared,
@@ -219,6 +370,9 @@ impl T5Gen {
             max_input,
             max_target,
             eos_id: 1,
+            loop_cfg,
+            cond,
+            lm_head_q,
         })
     }
 
@@ -317,12 +471,74 @@ impl T5Gen {
         Ok((ks, vs))
     }
 
+    fn cond_vector(&self, net: &CondNet, loop_idx: usize, k: usize) -> Result<Vec<f32>> {
+        let feat = cond_features(
+            loop_idx as f64 / k as f64,
+            k as f64 / self.loop_cfg.max_loops as f64,
+        );
+        let x = Tensor::from_slice(&feat, (1, feat.len()), &self.dev)?;
+        let h = net.fc1.forward(&x)?.relu()?;
+        let c = net.fc2.forward(&h)?;
+        c.i(0)?.to_vec1::<f32>()
+    }
+
+    fn cond_vectors(&self, k: usize) -> Result<Vec<Vec<f32>>> {
+        let mut out = Vec::new();
+        if let Some(net) = self.cond.as_ref() {
+            for i in 1..=k {
+                out.push(self.cond_vector(net, i, k)?);
+            }
+        }
+        Ok(out)
+    }
+
+    fn slots(&self, k: usize) -> Vec<LoopSlot> {
+        let lc = &self.loop_cfg;
+        if !lc.is_looped() {
+            return (0..self.dec.len())
+                .map(|i| LoopSlot { layer: i, cond_idx: None, kind: 0, pos: 0 })
+                .collect();
+        }
+        let mut v = Vec::new();
+        for i in 0..lc.input_layers {
+            v.push(LoopSlot { layer: i, cond_idx: None, kind: 0, pos: 0 });
+        }
+        for li in 0..k {
+            for j in 0..lc.recurrent_layers {
+                v.push(LoopSlot {
+                    layer: lc.input_layers + j,
+                    cond_idx: Some(li),
+                    kind: 0,
+                    pos: j,
+                });
+            }
+        }
+        for j in 0..lc.output_layers {
+            v.push(LoopSlot {
+                layer: lc.input_layers + lc.recurrent_layers + j,
+                cond_idx: Some(k - 1),
+                kind: 1,
+                pos: j,
+            });
+        }
+        v
+    }
+
+    fn modulate(&self, x: &Tensor, c: &[f32], scale: &Affine, shift: &Affine) -> Result<Tensor> {
+        let ct = Tensor::from_slice(c, (1, c.len()), &self.dev)?;
+        let sc = scale.forward(&ct)?.affine(1.0, 1.0)?;
+        let sh = shift.forward(&ct)?;
+        x.broadcast_mul(&sc)?.broadcast_add(&sh)
+    }
+
     fn decode_step(
         &self,
         token: u32,
         past_self: &mut Vec<(Tensor, Tensor)>,
         cross_k: &[Tensor],
         cross_v: &[Tensor],
+        slots: &[LoopSlot],
+        conds: &[Vec<f32>],
     ) -> Result<u32> {
         let first = past_self.is_empty();
         let past_len = if first {
@@ -334,7 +550,17 @@ impl T5Gen {
         let scale = 1.0;
         let pb = pos_bias_from(&self.dec_rel_bias, 1, past_len + 1, past_len, false);
         let pb_t = Tensor::from_slice(&pb, (HEADS, 1, past_len + 1), &self.dev)?;
-        for (i, layer) in self.dec.iter().enumerate() {
+        for (slot_i, slot) in slots.iter().enumerate() {
+            let layer = &self.dec[slot.layer];
+            if let (Some(ci), Some(net)) = (slot.cond_idx, self.cond.as_ref()) {
+                let c = &conds[ci];
+                let (sc, sh) = if slot.kind == 0 {
+                    (&net.r_scale[slot.pos], &net.r_shift[slot.pos])
+                } else {
+                    (&net.o_scale[slot.pos], &net.o_shift[slot.pos])
+                };
+                x = self.modulate(&x, c, sc, sh)?;
+            }
             let normed = layer_norm(&x, &layer.ln1, 1e-6)?;
             let q = layer.q.forward(&normed)?.reshape((1, HEADS, D_KV))?.transpose(0, 1)?;
             let k_new = layer.k.forward(&normed)?.reshape((1, HEADS, D_KV))?.transpose(0, 1)?;
@@ -342,7 +568,7 @@ impl T5Gen {
             let (k, v) = if first {
                 (k_new, v_new)
             } else {
-                let (pk, pv) = &past_self[i];
+                let (pk, pv) = &past_self[slot_i];
                 (
                     Tensor::cat(&[pk, &k_new], 1)?.contiguous()?,
                     Tensor::cat(&[pv, &v_new], 1)?.contiguous()?,
@@ -351,7 +577,7 @@ impl T5Gen {
             if first {
                 past_self.push((k.clone(), v.clone()));
             } else {
-                past_self[i] = (k.clone(), v.clone());
+                past_self[slot_i] = (k.clone(), v.clone());
             }
             let mut scores = q.matmul(&k.transpose(1, 2)?.contiguous()?)?;
             scores = (scores * scale)?;
@@ -368,10 +594,11 @@ impl T5Gen {
                 .forward(&normed2)?
                 .reshape((1, HEADS, D_KV))?
                 .transpose(0, 1)?;
-            let mut cscores = qc.matmul(&cross_k[i].transpose(1, 2)?.contiguous()?)?;
+            let mut cscores =
+                qc.matmul(&cross_k[slot.layer].transpose(1, 2)?.contiguous()?)?;
             cscores = (cscores * scale)?;
             let cprobs = softmax_last(&cscores)?;
-            let cctx = cprobs.matmul(&cross_v[i])?;
+            let cctx = cprobs.matmul(&cross_v[slot.layer])?;
             let cctx = cctx.transpose(0, 1)?.contiguous()?.reshape((1, D_MODEL))?;
             let cattn = layer.cross_o.forward(&cctx)?;
             x = x.add(&cattn)?;
@@ -384,7 +611,11 @@ impl T5Gen {
         let x = layer_norm(&x, &self.dec_final_ln, 1e-6)?;
         // T5ForConditionalGeneration scales decoder outputs before lm_head.
         let x = (x * (D_MODEL as f64).powf(-0.5))?;
-        let logits = x.to_dtype(DType::F16)?.matmul(&self.lm_head)?.to_dtype(DType::F32)?;
+        let logits = if let Some(q) = self.lm_head_q.as_ref() {
+            q.forward(&x.to_dtype(DType::F32)?)?.to_dtype(DType::F32)?
+        } else {
+            x.to_dtype(DType::F16)?.matmul(&self.lm_head)?.to_dtype(DType::F32)?
+        };
         let row = logits.i(0)?;
         let vals = row.to_vec1::<f32>()?;
         let mut best = 0usize;
@@ -464,14 +695,25 @@ impl T5Gen {
         Ok((dims, flat))
     }
 
-    pub fn generate(&self, input_ids: &[u32]) -> Result<Vec<u32>> {
+    pub fn default_loops(&self) -> usize {
+        self.loop_cfg.default_loops.max(1)
+    }
+
+    pub fn generate(&self, input_ids: &[u32], loops: usize) -> Result<Vec<u32>> {
         let enc_out = self.encode(input_ids)?;
         let (ck, cv) = self.cross_cache(&enc_out)?;
+        let k = if self.loop_cfg.is_looped() {
+            loops.clamp(1, self.loop_cfg.max_loops.max(1))
+        } else {
+            1
+        };
+        let slots = self.slots(k);
+        let conds = self.cond_vectors(k)?;
         let mut out = Vec::new();
         let mut past: Vec<(Tensor, Tensor)> = Vec::new();
         let mut token: u32 = 0; // decoder_start_token_id = pad = 0
         for _ in 0..self.max_target {
-            token = self.decode_step(token, &mut past, &ck, &cv)?;
+            token = self.decode_step(token, &mut past, &ck, &cv, &slots, &conds)?;
             if token == self.eos_id as u32 {
                 break;
             }

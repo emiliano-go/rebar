@@ -169,14 +169,19 @@ fn main() {
                     (None, _) | (_, None) => json!({"id": id, "error": "t5 model not loaded"}),
                     (Some(model), Some(tok)) => {
                         let t = Instant::now();
+                        let loops = req
+                            .get("loops")
+                            .and_then(|v| v.as_u64())
+                            .map(|x| x as usize)
+                            .unwrap_or_else(|| model.default_loops());
                         let ids = tok.encode(source, model.max_input);
                         let ids_u: Vec<u32> = ids.iter().map(|&x| x as u32).collect();
-                        match model.generate(&ids_u) {
+                        match model.generate(&ids_u, loops) {
                             Ok(out_ids) => {
                                 let out_i: Vec<i32> =
                                     out_ids.iter().map(|&x| x as i32).collect();
                                 json!({"id": id, "text": tok.decode(&out_i),
-                                    "ids": out_i,
+                                    "ids": out_i, "loops": loops,
                                     "ms": t.elapsed().as_secs_f64() * 1000.0})
                             }
                             Err(e) => json!({"id": id, "error": format!("{e}")}),
