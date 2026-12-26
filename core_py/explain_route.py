@@ -117,6 +117,20 @@ def looks_explainable(text):
     return bool(_EXPLAIN_START.search(text))
 
 
+def _render_card(card):
+    """Final prose for an explain Card; central composer owns the path."""
+    raw = os.environ.get("REBAR_ANSWER_HEAD", "1").strip().lower()
+    if raw not in ("0", "false", "off", "no", ""):
+        try:
+            from organ.answer_head import compose_explain_card
+            out = compose_explain_card(card)
+            if out.prose:
+                return out.prose
+        except Exception:
+            pass
+    return card.render()
+
+
 def _card_result(text, ctl, kinds=None):
     """A tool-shaped answer from organ.explain, or None to keep the refusal."""
     explain = _organ()
@@ -139,9 +153,19 @@ def _card_result(text, ctl, kinds=None):
             if (isinstance(got, dict) and got.get("status") == "done"
                     and str(got.get("value") or "").strip()
                     and got.get("tool") in ("docs", "documents")):
+                value = str(got["value"])
+                raw_head = os.environ.get("REBAR_ANSWER_HEAD", "1").strip().lower()
+                if raw_head not in ("0", "false", "off", "no", ""):
+                    try:
+                        from organ.answer_head import compose_result
+                        composed = compose_result("explain", got, style="explain")
+                        if composed.prose:
+                            value = composed.prose
+                    except Exception:
+                        pass
                 out = {
                     "status": "done", "tool": "explain", "action": "concept",
-                    "value": got["value"],
+                    "value": value,
                     "note": "documentary explanation: quoted from the archive",
                 }
                 if got.get("source"):
@@ -156,7 +180,7 @@ def _card_result(text, ctl, kinds=None):
     if kinds is not None and card.kind not in kinds:
         return None
     out = {"status": "done", "tool": "explain", "action": card.kind,
-           "value": card.render(),
+           "value": _render_card(card),
            "note": "copy-based explanation: every line is quoted with its "
                    "source"}
     if card.sources:

@@ -86,6 +86,7 @@ def test_generic_shapes():
 
 
 def test_explain_card():
+    from organ.answer_head import compose_explain_card
     src = Source(kind="file", label="a.py", path="a.py")
     card = Card(title="What is a.py?", kind="code")
     card.add("Quote", [Row(text="def f(): pass", source=src)])
@@ -98,6 +99,22 @@ def test_explain_card():
     gate("explain card has source", bool(packet.sources), packet.sources)
     out = compose(packet)
     gate("explain card composes non-empty", bool(out.prose), out.source)
+    central = compose_explain_card(card)
+    gate("explain card central renderer keeps heading/quote and links",
+         central.prose.startswith("## What is a.py?")
+         and "def f(): pass" in central.prose
+         and '<sup><a href="#src-1">1</a></sup>' in central.prose
+         and '<a id="src-1"></a>' in central.prose,
+         central.prose[:200])
+
+
+def test_compose_result_helper():
+    from organ.answer_head import compose_result
+    out = compose_result("tool", result())
+    gate("generic result helper composes with central links",
+         '<sup><a href="#src-1">1</a></sup>' in out.prose
+         and "The answer is **42**" in out.prose,
+         out.prose[:160])
 
 
 def test_no_learned_import_for_non_web():
@@ -117,6 +134,7 @@ if __name__ == "__main__":
     test_adapters()
     test_generic_shapes()
     test_explain_card()
+    test_compose_result_helper()
     test_no_learned_import_for_non_web()
     print("ANSWER-ADAPTER-TESTS %s fails=%d" % ("PASS" if not fails else "FAIL", fails))
     sys.exit(1 if fails else 0)

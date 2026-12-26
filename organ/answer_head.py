@@ -212,6 +212,41 @@ def render_section_card(packet: AnswerPacket, mode: Optional[str] = None) -> str
     return "\n".join(lines).strip()
 
 
+def render_explain_card(packet: AnswerPacket, mode: Optional[str] = None) -> str:
+    """Deterministic fallback for an explain-card packet."""
+    mode = (mode or citation_mode()).lower()
+    if not packet.answer and not packet.evidence:
+        return ""
+    lines = []
+    if packet.question:
+        lines.append("## %s" % packet.question)
+        lines.append("")
+    if packet.answer:
+        lines.append(packet.answer)
+        lines.append("")
+    current = None
+    for fact in packet.evidence[:8]:
+        section = str(fact.get("section") or "")
+        if section and section != current:
+            lines.append("**%s**" % section)
+            lines.append("")
+            current = section
+        text = str(fact.get("text") or "")
+        if not text:
+            continue
+        marker = citation_marker(fact.get("citation") or "S1", mode)
+        if fact.get("block"):
+            lang = str(fact.get("lang") or "")
+            lines.extend(["```%s" % lang, text, "```%s" % marker])
+        else:
+            lines.append("- %s%s" % (text, marker))
+    block = render_sources(packet, mode=mode)
+    if block:
+        lines.append("")
+        lines.append(block)
+    return "\n".join(lines).strip()
+
+
 def generator_evidence(packet: AnswerPacket):
     """Evidence rows in the legacy generator's source format.
 
@@ -244,8 +279,13 @@ class AnswerComposer:
         if choice not in ("auto", "card", "legacy", "looped"):
             choice = "auto"
         is_section = packet.format == "section"
-        fallback_prose = (render_section_card(packet) if is_section
-                          else render_card(packet))
+        is_explain = packet.organ == "explain"
+        if is_section:
+            fallback_prose = render_section_card(packet)
+        elif is_explain:
+            fallback_prose = render_explain_card(packet)
+        else:
+            fallback_prose = render_card(packet)
         if not packet.answer and not packet.evidence:
             return ComposedAnswer(prose="", style=packet.style,
                                   length=packet.length, source="deterministic",
@@ -346,6 +386,30 @@ def compose_web_result(result: Dict[str, Any], style: str = "",
     return compose(packet, backend=backend)
 
 
+def compose_result(organ: str, result: Dict[str, Any], style: str = "explain",
+                   backend: Optional[str] = None) -> ComposedAnswer:
+    """Generic organ adapter: archive/memory/tool/vision/explain result dict."""
+    from organ.answer_packet import from_generic_result
+    packet = from_generic_result(organ, result, style=style)
+    return compose(packet, backend=backend)
+
+
+def compose_explain_card(card: Any, style: str = "explain",
+                         backend: Optional[str] = None) -> ComposedAnswer:
+    """Explain-card adapter: central composer owns the final prose."""
+    from organ.answer_packet import from_explain_card
+    if getattr(card, "abstained", False):
+        return ComposedAnswer(prose="", style=style, length="medium",
+                              source="deterministic",
+                              fallback_reason="abstained")
+    packet = from_explain_card(card, style=style)
+    out = compose(packet, backend=backend)
+    if not out.prose:
+        out = ComposedAnswer(prose=render_explain_card(packet), style=style,
+                             length="medium", source="deterministic")
+    return out
+
+
 __all__ = [
     "AnswerComposer",
     "backend_name",
@@ -353,11 +417,14 @@ __all__ = [
     "citation_mode",
     "citation_number",
     "compose",
+    "compose_explain_card",
+    "compose_result",
     "compose_web_result",
     "enabled",
     "format_citations",
     "generator_evidence",
     "render_card",
+    "render_explain_card",
     "render_section_card",
     "render_sources",
     "superscript_number",
