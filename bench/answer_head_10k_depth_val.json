@@ -1,0 +1,45 @@
+{
+  "ckpt": "models/answer_head/looped_v1_10k_depth.pt",
+  "n": 60,
+  "card": {
+    "gate_ok": 59,
+    "n": 60,
+    "gate_rate": 0.983,
+    "f1_mean": 0.52,
+    "words_mean": 108.2
+  },
+  "looped": {
+    "1": {
+      "gate_ok": 58,
+      "n": 60,
+      "gate_rate": 0.967,
+      "f1_mean": 0.963,
+      "words_mean": 41.0,
+      "sec_mean": 0.553
+    },
+    "2": {
+      "gate_ok": 56,
+      "n": 60,
+      "gate_rate": 0.933,
+      "f1_mean": 0.958,
+      "words_mean": 41.4,
+      "sec_mean": 0.547
+    },
+    "3": {
+      "gate_ok": 56,
+      "n": 60,
+      "gate_rate": 0.933,
+      "f1_mean": 0.959,
+      "words_mean": 41.7,
+      "sec_mean": 0.885
+    },
+    "4": {
+      "gate_ok": 55,
+      "n": 60,
+      "gate_rate": 0.917,
+      "f1_mean": 0.951,
+      "words_mean": 42.3,
+      "sec_mean": 0.832
+    }
+  }
+}

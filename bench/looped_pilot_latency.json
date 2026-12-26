@@ -1,0 +1,154 @@
+{
+  "weights": "models/answer_head/looped_v1_pilot_rust/model.safetensors",
+  "n": 8,
+  "runs": {
+    "f16": {
+      "texts_k1": [
+        "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1].",
+        "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+        "comune [S1]. The source confirms this: \"Renzo Zorzi (12 December 1946, Ziano di Fiemme \u2013 15 May 2015, Magenta, Lombardy) was a racing driver from Italy who participated in 7 Formula One Grands Prix between 1975 and 1977\" [S1].",
+        "Allen County [S1]. The source confirms this: \"Hhumboldt is a city in Allen County, Kansas, United States. It is situated along the Neosho River\" [S1].",
+        "Thomas Woodrow Wilson [S1]. The source confirms this: \"Indoor toilets were at first a luxury of the rich and only gradually spread to the lower classes\" As late as the 1890s, building regulations in London did not require working - class housing to have indoor toilets; into the early 20th century, some English homes were built with an upstairs toilet fo [S1].",
+        "22,513 students [S1]. The source confirms this: \"Frog Baby Fountain is a statue set in the middle of a fountain on the Ball State University campus\" [S1].",
+        "Republican pontifices [S1]. The source confirms this: \"estivals. He had little or no civil authority\" [S1].",
+        "1898 [S1]. The source confirms this: \"Daniel Ricardo Manning (born May 17, 1966) is an American college basketball coach and retired National Basketball Association player\" [S1]."
+      ],
+      "texts_k2": [
+        "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1].",
+        "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+        "comune [S1]. The source confirms this: \"Renzo Zorzi (12 December 1946, Ziano di Fiemme \u2013 15 May 2015, Magenta, Lombardy) was a racing driver from Italy who participated in 7 Formula One Grands Prix between 1975 and 1977\" [S1].",
+        "Allen County [S1]. The source confirms this: \"Hhumboldt is a city in Allen County, Kansas, United States. It is situated along the Neosho River\" [S1].",
+        "Thomas Woodrow Wilson [S1]. The source confirms this: \"Indoor toilets were at first a luxury of the rich and only gradually spread to the lower classes\" As late as the 1890s, building regulations in London did not require working - class housing to have indoor toilets; into the early 20th century, some English homes were built with an upstairs toilet fo [S1].",
+        "22,513 students [S1]. The source confirms this: \"Frog Baby Fountain is a statue set in the middle of a fountain on the Ball State University campus\" [S1].",
+        "Republican pontifices [S1]. The source confirms this: \"estivals. He had little or no civil authority\" [S1].",
+        "1898 [S1]. The source confirms this: \"Daniel Ricardo Manning (born May 17, 1966) is an American college basketball coach and retired National Basketball Association player\" [S1]."
+      ],
+      "texts_k3": [
+        "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1].",
+        "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+        "comune [S1]. The source confirms this: \"Renzo Zorzi (12 December 1946, Ziano di Fiemme \u2013 15 May 2015, Magenta, Lombardy) was a racing driver from Italy who participated in 7 Formula One Grands Prix between 1975 and 1977\" [S1].",
+        "Allen County [S1]. The source confirms this: \"Hhumboldt is a city in Allen County, Kansas, United States. It is situated along the Neosho River\" [S1].",
+        "Thomas Woodrow Wilson [S1]. The source confirms this: \"Indoor toilets were at first a luxury of the rich and only gradually spread to the lower classes\" As late as the 1890s, building regulations in London did not require working - class housing to have indoor toilets; into the early 20th century, some English homes were built with an upstairs toilet fo [S1].",
+        "22,513 students [S1]. The source confirms this: \"Frog Baby Fountain is a statue set in the middle of a fountain on the Ball State University campus\" [S1].",
+        "Republican pontifices [S1]. The source confirms this: \"estivals. He had little or no civil authority\" [S1].",
+        "1898 [S1]. The source confirms this: \"Daniel Ricardo Manning (born May 17, 1966) is an American college basketball coach and retired National Basketball Association player\" [S1]."
+      ],
+      "texts_k4": [
+        "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1].",
+        "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+        "comune [S1]. The source confirms this: \"Renzo Zorzi (12 December 1946, Ziano di Fiemme \u2013 15 May 2015, Magenta, Lombardy) was a racing driver from Italy who participated in 7 Formula One Grands Prix between 1975 and 1977\" [S1].",
+        "Allen County [S1]. The source confirms this: \"Hhumboldt is a city in Allen County, Kansas, United States. It is situated along the Neosho River\" [S1].",
+        "Thomas Woodrow Wilson [S1]. The source confirms this: \"Indoor toilets were at first a luxury of the rich and only gradually spread to the lower classes\" As late as the 1890s, building regulations in London did not require working - class housing to have indoor toilets; into the early 20th century, some English homes were built with an upstairs toilet fo [S1].",
+        "22,513 students [S1]. The source confirms this: \"Frog Baby Fountain is a statue set in the middle of a fountain on the Ball State University campus\" [S1].",
+        "Republican pontifices [S1]. The source confirms this: \"estivals. He had little or no civil authority\" [S1].",
+        "1898 [S1]. The source confirms this: \"Daniel Ricardo Manning (born May 17, 1966) is an American college basketball coach and retired National Basketball Association player\" [S1]."
+      ],
+      "load_s": 0.24,
+      "rss_load_mb": 164.5,
+      "rss_hwm_mb": 273.9,
+      "loops": {
+        "1": {
+          "median_ms": 266.0,
+          "min_ms": 214.2,
+          "max_ms": 487.8,
+          "words_mean": 31
+        },
+        "2": {
+          "median_ms": 291.2,
+          "min_ms": 218.3,
+          "max_ms": 476.2,
+          "words_mean": 31
+        },
+        "3": {
+          "median_ms": 276.7,
+          "min_ms": 217.1,
+          "max_ms": 502.5,
+          "words_mean": 31
+        },
+        "4": {
+          "median_ms": 272.0,
+          "min_ms": 225.5,
+          "max_ms": 498.7,
+          "words_mean": 31
+        }
+      }
+    },
+    "int8": {
+      "texts_k1": [
+        "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1].",
+        "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+        "comune [S1]. The source confirms this: \"Renzo Zorzi (12 December 1946, Ziano di Fiemme \u2013 15 May 2015, Magenta, Lombardy) was a racing driver from Italy who participated in 7 Formula One Grands Prix between 1975 and 1977\" [S1].",
+        "Allen County [S1]. The source confirms this: \"Hhumboldt is a city in Allen County, Kansas, United States. It is situated along the Neosho River\" [S1].",
+        "Thomas Woodrow Wilson [S1]. The source confirms this: \"Indoor toilets were at first a luxury of the rich and only gradually spread to the lower classes\" As late as the 1890s, building regulations in London did not require working - class housing to have indoor toilets; into the early 20th century, some English homes were built with an upstairs toilet fo [S1].",
+        "22,513 students [S1]. The source confirms this: \"Frog Baby Fountain is a statue set in the middle of a fountain on the Ball State University campus\" [S1].",
+        "Republican pontifices [S1]. The source confirms this: \"estivals. He had little or no civil authority\" [S1].",
+        "1898 [S1]. The source confirms this: \"Daniel Ricardo Manning (born May 17, 1966) is an American college basketball coach and retired National Basketball Association player\" [S1]."
+      ],
+      "texts_k2": [
+        "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1].",
+        "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+        "comune [S1]. The source confirms this: \"Renzo Zorzi (12 December 1946, Ziano di Fiemme \u2013 15 May 2015, Magenta, Lombardy) was a racing driver from Italy who participated in 7 Formula One Grands Prix between 1975 and 1977\" [S1].",
+        "Allen County [S1]. The source confirms this: \"Hhumboldt is a city in Allen County, Kansas, United States. It is situated along the Neosho River\" [S1].",
+        "Thomas Woodrow Wilson [S1]. The source confirms this: \"Indoor toilets were at first a luxury of the rich and only gradually spread to the lower classes\" As late as the 1890s, building regulations in London did not require working - class housing to have indoor toilets; into the early 20th century, some English homes were built with an upstairs toilet fo [S1].",
+        "22,513 students [S1]. The source confirms this: \"Frog Baby Fountain is a statue set in the middle of a fountain on the Ball State University campus\" [S1].",
+        "Republican pontifices [S1]. The source confirms this: \"estivals. He had little or no civil authority\" [S1].",
+        "1898 [S1]. The source confirms this: \"Daniel Ricardo Manning (born May 17, 1966) is an American college basketball coach and retired National Basketball Association player\" [S1]."
+      ],
+      "texts_k3": [
+        "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1].",
+        "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+        "comune [S1]. The source confirms this: \"Renzo Zorzi (12 December 1946, Ziano di Fiemme \u2013 15 May 2015, Magenta, Lombardy) was a racing driver from Italy who participated in 7 Formula One Grands Prix between 1975 and 1977\" [S1].",
+        "Allen County [S1]. The source confirms this: \"Hhumboldt is a city in Allen County, Kansas, United States. It is situated along the Neosho River\" [S1].",
+        "Thomas Woodrow Wilson [S1]. The source confirms this: \"Indoor toilets were at first a luxury of the rich and only gradually spread to the lower classes\" As late as the 1890s, building regulations in London did not require working - class housing to have indoor toilets; into the early 20th century, some English homes were built with an upstairs toilet fo [S1].",
+        "22,513 students [S1]. The source confirms this: \"Frog Baby Fountain is a statue set in the middle of a fountain on the Ball State University campus\" [S1].",
+        "Republican pontifices [S1]. The source confirms this: \"estivals. He had little or no civil authority\" [S1].",
+        "1898 [S1]. The source confirms this: \"Daniel Ricardo Manning (born May 17, 1966) is an American college basketball coach and retired National Basketball Association player\" [S1]."
+      ],
+      "texts_k4": [
+        "M.I.T. [S1]. The source confirms this: \"b test, the advent of microelectronics, the ruby laser, as well as photos of Ali Javan timing the frequency of light at M.I.T. laboratory\" [S1].",
+        "2001 [S1]. The source confirms this: \"Roald Dahl's Guide to Railway Safety was published in 1991 by the British Railways Board\" [S1].",
+        "comune [S1]. The source confirms this: \"Renzo Zorzi (12 December 1946, Ziano di Fiemme \u2013 15 May 2015, Magenta, Lombardy) was a racing driver from Italy who participated in 7 Formula One Grands Prix between 1975 and 1977\" [S1].",
+        "Allen County [S1]. The source confirms this: \"Hhumboldt is a city in Allen County, Kansas, United States. It is situated along the Neosho River\" [S1].",
+        "Thomas Woodrow Wilson [S1]. The source confirms this: \"Indoor toilets were at first a luxury of the rich and only gradually spread to the lower classes\" As late as the 1890s, building regulations in London did not require working - class housing to have indoor toilets; into the early 20th century, some English homes were built with an upstairs toilet fo [S1].",
+        "22,513 students [S1]. The source confirms this: \"Frog Baby Fountain is a statue set in the middle of a fountain on the Ball State University campus\" [S1].",
+        "Republican pontifices [S1]. The source confirms this: \"estivals. He had little or no civil authority\" [S1].",
+        "1898 [S1]. The source confirms this: \"Daniel Ricardo Manning (born May 17, 1966) is an American college basketball coach and retired National Basketball Association player\" [S1]."
+      ],
+      "load_s": 0.21,
+      "rss_load_mb": 164.4,
+      "rss_hwm_mb": 274.0,
+      "loops": {
+        "1": {
+          "median_ms": 306.4,
+          "min_ms": 238.0,
+          "max_ms": 534.2,
+          "words_mean": 31
+        },
+        "2": {
+          "median_ms": 290.2,
+          "min_ms": 236.9,
+          "max_ms": 524.9,
+          "words_mean": 31
+        },
+        "3": {
+          "median_ms": 299.1,
+          "min_ms": 245.9,
+          "max_ms": 524.3,
+          "words_mean": 31
+        },
+        "4": {
+          "median_ms": 282.0,
+          "min_ms": 226.6,
+          "max_ms": 550.1,
+          "words_mean": 31
+        }
+      }
+    },
+    "agreement": {
+      "1": "8/8",
+      "2": "8/8",
+      "3": "8/8",
+      "4": "8/8"
+    }
+  }
+}
