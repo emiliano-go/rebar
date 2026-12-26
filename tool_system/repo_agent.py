@@ -25,6 +25,11 @@ _TASK_RE = re.compile(
 _URL_RE = re.compile(r"(?:https?://|file://|ssh://|git@)[^\s`'\"<>]+")
 _PATH_RE = re.compile(r"(?<![\w])(?:~|\.{1,2})?/[\w.@+/-]+")
 _OWNER_REPO_RE = re.compile(r"\b([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\b")
+_SIMPLE_RE = re.compile(
+    r"\b(?:simple|simpler|simplest|less\s+technical|non[-\s]?technical|"
+    r"plain\s+english|plain[-\s]language|beginner|lay(?:man|person)|"
+    r"eli5|executive|high[-\s]level|no\s+jargon|easy\s+to\s+understand)\b",
+    re.I)
 _MAX_FILES = 12
 
 _CODE_EXTS = (
@@ -137,6 +142,10 @@ def _target_from_text(text):
 
 def wants_repo_review(text):
     return bool(_TASK_RE.search(text or "")) and bool(_target_from_text(text))
+
+
+def simple_requested(text):
+    return bool(_SIMPLE_RE.search(text or ""))
 
 
 def _call_id(state, name, args):
@@ -480,8 +489,184 @@ def _words(items):
     return ", ".join(xs[:-1]) + ", and " + xs[-1]
 
 
+def _persistence_kind(parsed):
+    text = " ".join(p.get("text", "") for p in parsed.values()).lower()
+    if re.search(r"\b(?:sqlite3?|psycopg\d?|pymysql|redis|sqlalchemy|pymongo|"
+                 r"tinydb|duckdb|lmdb)\b", text):
+        return "database"
+    if re.search(r"json\.dump|write_text\(|write_bytes\(|"
+                 r"\bopen\([^)]*[\"'](?:w|a|x)", text):
+        return "file"
+    return ""
+
+
+def _compose_simple_review(state, files, contents):
+    parsed = {rel: _parse_file(rel, contents.get(rel, "")) for rel in files}
+    deps = {rel: _internal_deps(rel, parsed[rel], files) for rel in files}
+    ordered_classes = [c for rel in files for c in parsed[rel]["classes"]]
+    class_rel = {}
+    for rel in files:
+        for cls in parsed[rel]["classes"]:
+            class_rel.setdefault(cls, rel)
+
+    def role_of(cls):
+        rel = class_rel.get(cls)
+        return _role(rel, parsed[rel]) if rel else ""
+
+    api_cls = next((c for c in ordered_classes
+                    if role_of(c) in ("API / transport", "API")), None)
+    storage_cls = next((c for c in ordered_classes
+                        if role_of(c) == "storage"
+                        or parsed[class_rel[c]]["state_attrs"]), None)
+    service_cls = next((c for c in ordered_classes
+                        if role_of(c) == "service / orchestration"), None)
+    model_cls = next((c for c in ordered_classes
+                      if parsed[class_rel[c]]["fields"]), None)
+    entry_rels = [rel for rel in files if parsed[rel]["entry"]]
+    test_rels = [rel for rel in files if _role(rel, parsed[rel]) == "tests"]
+    packages = sorted({
+        rel.split("/", 1)[0] for rel in files
+        if "/" in rel and rel.split("/", 1)[0] not in ("tests", "test")
+    })
+    persistence = _persistence_kind(parsed)
+
+    intro = "This is a %s project%s." % (
+        "Python" if any(r.endswith(".py") for r in files) else "software",
+        (" built around the `%s` package" % packages[0]) if packages else "")
+    parts = []
+    if model_cls:
+        fields = parsed[class_rel[model_cls]]["fields"].get(model_cls, [])
+        parts.append("`%s` defines what one record looks like%s" % (
+            class_rel[model_cls],
+            (" (" + _words(["`%s`" % f for f in fields[:6]]) + ")") if fields else ""))
+    if storage_cls:
+        attrs = parsed[class_rel[storage_cls]]["state_attrs"]
+        kind = attrs[0][1] if attrs else "state"
+        what = {"dict": "a plain Python dictionary",
+                "list": "a plain Python list",
+                "set": "a Python set"}.get(kind, "private fields")
+        if persistence == "file":
+            parts.append("`%s` keeps the data in %s and saves it to a file"
+                         % (class_rel[storage_cls], what))
+        elif persistence == "database":
+            parts.append("`%s` keeps the data in %s backed by a database"
+                         % (class_rel[storage_cls], what))
+        else:
+            parts.append("`%s` keeps the data in memory in %s" % (
+                class_rel[storage_cls], what))
+    if service_cls:
+        methods = [m for m in parsed[class_rel[service_cls]]["methods"].get(
+            service_cls, []) if m != "__init__"]
+        parts.append("`%s` holds the main rules%s" % (
+            class_rel[service_cls],
+            (" (" + _words(["`%s`" % m for m in methods[:6]]) + ")")
+            if methods else ""))
+    if api_cls and api_cls != service_cls:
+        rel = class_rel[api_cls]
+        p = parsed[rel]
+        dispatch = next((m for m in ("handle", "route", "dispatch", "serve",
+                                     "process")
+                         if m in p["methods"].get(api_cls, [])),
+                        next(iter(p["methods"].get(api_cls, [])), "route"))
+        routes = [s for s in p["strings"].get("%s.%s" % (api_cls, dispatch), [])
+                  if s.startswith("/")][:4]
+        route_tail = (" for routes " + _words(["`%s`" % r for r in routes])
+                      if routes else "")
+        parts.append("`%s` is the front door: `%s` receives requests%s and "
+                     "passes the work to the service"
+                     % (rel, dispatch, route_tail))
+    if parts:
+        intro += " The code is split into a few clear parts: " + "; ".join(parts) + "."
+    else:
+        intro += " It is built from %d reviewed source files." % len(files)
+    if entry_rels:
+        intro += " `%s` is the starting point that connects them." % entry_rels[0]
+    paragraph_one = "**In plain English** — " + intro
+
+    how = []
+    if entry_rels:
+        rel = entry_rels[0]
+        p = parsed[rel]
+        keys = [k for k in p["calls"] if k == "main" or k.endswith(".main")]
+        classes = []
+        for key in (keys or list(p["calls"])):
+            for chain in p["calls"].get(key, []):
+                leaf = chain.split(".")[-1]
+                for cls, crel in class_rel.items():
+                    if crel in deps.get(rel, []) and leaf == cls and cls not in classes:
+                        classes.append(cls)
+        if classes:
+            how.append("`%s` starts the program and sets up %s." % (
+                rel, _words(["`%s`" % c for c in classes])))
+        else:
+            how.append("`%s` is where the program starts." % rel)
+    if api_cls:
+        p = parsed[class_rel[api_cls]]
+        dispatch = next((m for m in ("handle", "route", "dispatch", "serve",
+                                     "process")
+                         if m in p["methods"].get(api_cls, [])),
+                        next(iter(p["methods"].get(api_cls, [])), "route"))
+        how.append("A request comes in through `%s.%s`; it decides what the "
+                   "caller wants and hands the work to the service."
+                   % (api_cls, dispatch))
+    if service_cls:
+        methods = [m for m in parsed[class_rel[service_cls]]["methods"].get(
+            service_cls, []) if m != "__init__"]
+        if methods:
+            how.append("The service does the actual work through %s."
+                       % _words(["`%s`" % m for m in methods[:6]]))
+    persistence = _persistence_kind(parsed)
+    if storage_cls:
+        if persistence == "file":
+            how.append("`%s` holds the current data, and the code saves it to "
+                       "a file." % storage_cls)
+        elif persistence == "database":
+            how.append("`%s` holds the current data, and the code keeps it in "
+                       "a database." % storage_cls)
+        else:
+            how.append("`%s` holds the current data; it is not written to a "
+                       "database or file, so it disappears when the program stops."
+                       % storage_cls)
+    if how:
+        paragraph_two = "**What happens when it runs** — " + " ".join(how)
+    else:
+        paragraph_two = ""
+
+    limits = []
+    persistence = _persistence_kind(parsed)
+    if storage_cls and not persistence:
+        limits.append("there is no database, so a restart loses the data")
+    methods_all = [m for cls in ordered_classes
+                   for m in parsed[class_rel[cls]]["methods"].get(cls, [])]
+    if methods_all and not any(re.search(r"delete|remove|drop|destroy", m, re.I)
+                               for m in methods_all):
+        limits.append("there is no delete operation yet")
+    if api_cls and not any(re.search(r"flask|fastapi|django|starlette|aiohttp",
+                                     rel, re.I) for rel in files):
+        limits.append("the API is hand-written rather than a web framework")
+    # Drop the framework note when it is really just a file with no web code.
+    limits = [x for x in limits if not (x.startswith("the API is hand-written")
+                                        and not api_cls)]
+    tail = ""
+    if limits:
+        tail += " It is intentionally minimal: " + _words(limits) + "."
+    if test_rels:
+        names = [fn for rel in test_rels for fn in parsed[rel]["functions"]
+                 if fn.startswith("test")]
+        tail += " The test%s in %s check%s the main flow." % (
+            "" if len(test_rels) == 1 else "s",
+            _words(["`%s`" % r for r in test_rels[:4]]),
+            "s" if len(test_rels) == 1 else "")
+    tail += " This explanation comes from reading the source; there were no docs."
+    paragraph_three = "**What it is like to work with** —" + tail
+    return "\n\n".join(p for p in (paragraph_one, paragraph_two,
+                                   paragraph_three) if p).strip()
+
+
 def _compose_review(state, files, contents):
     """Write a prose explanation from the source actually read."""
+    if state.get("simple"):
+        return _compose_simple_review(state, files, contents)
     parsed = {rel: _parse_file(rel, contents.get(rel, "")) for rel in files}
     deps = {rel: _internal_deps(rel, parsed[rel], files) for rel in files}
     ordered_classes = [c for rel in files for c in parsed[rel]["classes"]]
@@ -728,11 +913,16 @@ def _compose_review(state, files, contents):
         design.append("Only standard-library modules are imported (%s)."
                       % _words(["`%s`" % x for x in sorted(stdlib)[:10]]))
     if storage_cls:
-        text_all = " ".join(parsed[r]["text"] for r in files).lower()
-        if not re.search(r"\b(?:sqlite|psycopg|redis|sqlalchemy|pymongo|"
-                         r"tinydb|duckdb|lmdb)\b", text_all):
-            design.append("State is process-memory only; no database driver appears "
-                          "in the reviewed imports, so a restart loses it.")
+        persistence = _persistence_kind(parsed)
+        if not persistence:
+            design.append("State is process-memory only; no database driver or "
+                          "file write appears in the reviewed source, so a "
+                          "restart loses it.")
+        elif persistence == "file":
+            design.append("The reviewed source writes state to a file, so it "
+                          "survives a restart.")
+        else:
+            design.append("The reviewed source uses a database for state.")
     methods_all = [m for cls in ordered_classes
                    for m in parsed[class_rel[cls]]["methods"].get(cls, [])]
     if methods_all and not any(re.search(r"delete|remove|drop|destroy", m, re.I)
@@ -815,7 +1005,8 @@ def turn(ctl, text, tools, messages):
         target = _target_from_text(text)
         state = {"key": key, "target": target, "path": "", "files": [],
                  "contents": {}, "pending": {}, "stage": "clone",
-                 "step": 0, "trace": []}
+                 "step": 0, "trace": [],
+                 "simple": simple_requested(text)}
         call = _call(clone_tool, _clone_args(clone_tool, target), state)
         state["pending"] = {call["id"]: "clone"}
         store[key] = state

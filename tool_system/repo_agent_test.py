@@ -95,6 +95,30 @@ def main():
     assert turn(ctl, "hello", TOOLS, [{"role": "user", "content": "hello"}]) is None
     print("REPO-AGENT-TEST PASS calls=%d" % len(host.calls))
 
+    ctl2, host2 = Ctl(), Host()
+    text2 = ("clone /tmp/demo and give me a simple, non-technical overview "
+             "of the codebase")
+    messages2 = [{"role": "user", "content": text2}]
+    simple = None
+    for _ in range(20):
+        got = turn(ctl2, text2, TOOLS, messages2)
+        assert got is not None
+        calls = got.get("tool_calls") or []
+        if not calls:
+            simple = got.get("content") or ""
+            break
+        messages2.append({"role": "assistant", "content": "",
+                          "tool_calls": calls})
+        for call in calls:
+            fn = call["function"]
+            out = _text(host2.call(fn["name"], json.loads(fn["arguments"])))
+            messages2.append({"role": "tool", "tool_call_id": call["id"],
+                              "content": out})
+    assert simple and "**In plain English**" in simple
+    assert "Dependency direction" not in simple
+    assert "dataclass" not in simple
+    print("REPO-AGENT-SIMPLE PASS calls=%d" % len(host2.calls))
+
 
 if __name__ == "__main__":
     main()
