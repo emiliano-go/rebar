@@ -245,6 +245,28 @@ def from_explain_result(result: Any, style: str = "explain") -> AnswerPacket:
     return from_generic_result("explain", result, style=style)
 
 
+LENGTH_LOOPS = {"short": 1, "medium": 2, "long": 3, "longest": 4}
+
+
+def loops_for_length(length: str) -> int:
+    return LENGTH_LOOPS.get(str(length or "medium").strip().lower(), 2)
+
+
+def serialize_prompt(packet: AnswerPacket) -> str:
+    """Versioned serialization of a packet for a learned composer."""
+    parts = ["ANSWER: %s" % packet.answer]
+    ev = " ".join("[%s] %s" % (row.get("citation") or "S%d" % i,
+                               str(row.get("text") or "")[:300])
+                  for i, row in enumerate(packet.evidence[:2], 1))
+    parts.append("EVIDENCE: %s" % ev)
+    parts.append("KIND: %s" % (packet.kind or "answer"))
+    parts.append("STYLE: %s" % (packet.style or "explain"))
+    parts.append("LENGTH: %s" % (packet.length or "medium"))
+    if packet.next_action:
+        parts.append("NEXT: %s" % packet.next_action)
+    return " | ".join(parts)
+
+
 __all__ = [
     "AnswerPacket",
     "ComposedAnswer",
@@ -257,4 +279,6 @@ __all__ = [
     "from_tool_result",
     "from_vision_result",
     "from_web_result",
+    "loops_for_length",
+    "serialize_prompt",
 ]

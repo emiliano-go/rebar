@@ -97,6 +97,28 @@ def render_sources(packet: AnswerPacket) -> str:
     return "\n".join(lines).strip()
 
 
+def generator_evidence(packet: AnswerPacket):
+    """Evidence rows in the legacy generator's source format.
+
+    ``web_answer_generator.build_source`` formats citations as ``[S%s]``, so it
+    expects a bare number (``1``), while packets carry ``S1``.  Strip the
+    prefix here to keep the prompt identical to the generator's training data.
+    """
+    rows = []
+    for i, ev in enumerate(packet.evidence, 1):
+        cite = str(ev.get("citation") or "")
+        if cite[:1].upper() == "S" and cite[1:].isdigit():
+            cite = cite[1:]
+        if not cite:
+            cite = str(i)
+        rows.append({
+            "citation": cite,
+            "title": ev.get("title") or "",
+            "text": ev.get("text") or "",
+        })
+    return rows
+
+
 # ------------------------------------------------------------------- composer
 
 class AnswerComposer:
@@ -122,7 +144,8 @@ class AnswerComposer:
             try:
                 from organ import web_answer_generator as _gen
                 from organ import answer_verify as _verify
-                text = _gen.generate(packet.question, packet.answer, packet.evidence)
+                text = _gen.generate(packet.question, packet.answer,
+                                     generator_evidence(packet))
                 text = str(text or "").strip()
                 ok, reason = _verify.generated_ok(text, packet)
                 if ok:
@@ -170,6 +193,7 @@ __all__ = [
     "compose",
     "compose_web_result",
     "enabled",
+    "generator_evidence",
     "render_card",
     "render_sources",
 ]
