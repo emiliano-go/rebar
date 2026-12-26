@@ -247,6 +247,58 @@ def render_explain_card(packet: AnswerPacket, mode: Optional[str] = None) -> str
     return "\n".join(lines).strip()
 
 
+def render_summary_card(packet: AnswerPacket, mode: Optional[str] = None) -> str:
+    """Deterministic summary renderer; output stays extractive and cited."""
+    facts = packet.facts or packet.evidence
+    if not facts:
+        if packet.caveats:
+            return "I could not summarize that: %s." % "; ".join(packet.caveats)
+        return "I could not find anything to summarize in that."
+    mode_name = packet.state or "bullets"
+    out = []
+    if mode_name == "key_facts":
+        out.append("**Key facts**")
+        for item in facts:
+            out.append("- %s %s" % (_summary_line(item.get("text")),
+                                    item.get("provenance", "")))
+        return "\n".join(out)
+    if mode_name == "diff_summary":
+        out.append("**Diff summary**")
+        for item in facts:
+            if item.get("kind") in ("file", "tests"):
+                text = str(item.get("text") or "")
+            else:
+                text = _summary_line(item.get("text"))
+            out.append("- %s %s" % (text, item.get("provenance", "")))
+        return "\n".join(out)
+    if mode_name == "tldr":
+        head = ""
+        for item in facts:
+            if item.get("section"):
+                head = _summary_line(item.get("section"))[:80]
+                break
+        if head:
+            out.append("**%s**" % head)
+        out.append("**TL;DR**")
+        for item in facts:
+            out.append("- %s %s" % (_summary_line(item.get("text")),
+                                    item.get("provenance", "")))
+        return "\n".join(out)
+    section = None
+    for item in facts:
+        current = str(item.get("section") or "")
+        if current and current != section:
+            section = current
+            out.append("**%s**" % _summary_line(section))
+        out.append("- %s %s" % (_summary_line(item.get("text")),
+                                item.get("provenance", "")))
+    return "\n".join(out)
+
+
+def _summary_line(text: Any) -> str:
+    return " ".join(str(text or "").split())
+
+
 def generator_evidence(packet: AnswerPacket):
     """Evidence rows in the legacy generator's source format.
 
@@ -282,6 +334,8 @@ class AnswerComposer:
         is_explain = packet.organ == "explain"
         if is_section:
             fallback_prose = render_section_card(packet)
+        elif packet.format == "summary":
+            fallback_prose = render_summary_card(packet)
         elif is_explain:
             fallback_prose = render_explain_card(packet)
         else:
@@ -394,6 +448,38 @@ def compose_result(organ: str, result: Dict[str, Any], style: str = "explain",
     return compose(packet, backend=backend)
 
 
+def compose_summary(summary: Any, backend: Optional[str] = None) -> ComposedAnswer:
+    """Summarizer adapter: central composer owns summary prose."""
+    facts = []
+    for item in getattr(summary, "items", []) or []:
+        facts.append({
+            "text": str(getattr(item, "text", "") or ""),
+            "citation": "",
+            "provenance": str(getattr(item, "provenance", "") or ""),
+            "section": str(getattr(item, "section", "") or ""),
+            "kind": str(getattr(item, "kind", "") or ""),
+        })
+    packet = AnswerPacket(
+        organ="summarize",
+        answer="",
+        kind="summary",
+        confidence="high",
+        grounded=True,
+        facts=facts,
+        evidence=facts,
+        caveats=[str(n) for n in (getattr(summary, "notes", []) or []) if str(n)],
+        style="explain",
+        length="short",
+        format="summary",
+        state=str(getattr(summary, "mode", "") or ""),
+    )
+    out = compose(packet, backend=backend)
+    if not out.prose:
+        out = ComposedAnswer(prose=render_summary_card(packet), style="explain",
+                             length="short", source="deterministic")
+    return out
+
+
 def compose_explain_card(card: Any, style: str = "explain",
                          backend: Optional[str] = None) -> ComposedAnswer:
     """Explain-card adapter: central composer owns the final prose."""
@@ -419,6 +505,7 @@ __all__ = [
     "compose",
     "compose_explain_card",
     "compose_result",
+    "compose_summary",
     "compose_web_result",
     "enabled",
     "format_citations",
@@ -426,6 +513,7 @@ __all__ = [
     "render_card",
     "render_explain_card",
     "render_section_card",
+    "render_summary_card",
     "render_sources",
     "superscript_number",
 ]

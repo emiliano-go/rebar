@@ -117,6 +117,18 @@ def test_compose_result_helper():
          out.prose[:160])
 
 
+def test_summary_lane_uses_central_composer():
+    from organ import summarize as S
+    from organ.answer_head import compose_summary
+    src = S.Source(kind="text", text="Alpha began in 2010. Beta grew in 2015.",
+                   label="example.txt")
+    out = compose_summary(S.summarize(src, mode="bullets",
+                                      query="summarize this"))
+    gate("summary lane composes through AnswerComposer",
+         "Alpha began in 2010." in out.prose and "[example.txt]" in out.prose,
+         out.prose)
+
+
 def test_no_learned_import_for_non_web():
     import organ.answer_head as AH
     imported = [m for m in sys.modules if m == "torch"]
@@ -135,6 +147,7 @@ if __name__ == "__main__":
     test_generic_shapes()
     test_explain_card()
     test_compose_result_helper()
+    test_summary_lane_uses_central_composer()
     test_no_learned_import_for_non_web()
     print("ANSWER-ADAPTER-TESTS %s fails=%d" % ("PASS" if not fails else "FAIL", fails))
     sys.exit(1 if fails else 0)

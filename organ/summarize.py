@@ -582,41 +582,9 @@ def verify(summary: Summary) -> dict:
 
 def render(summary: Summary) -> str:
     """The user-visible summary: headings, bullets and provenance lines."""
-    if not summary.items:
-        return _no_items(summary)
-    mode = summary.mode
-    out: List[str] = []
-    if mode == "key_facts":
-        out.append("**Key facts**")
-        for item in summary.items:
-            out.append("- %s %s" % (_one_line(item.text), item.provenance))
-        return "\n".join(out)
-    if mode == "diff_summary":
-        out.append("**Diff summary**")
-        for item in summary.items:
-            if item.kind == "file":
-                out.append("- %s %s" % (item.text, item.provenance))
-            elif item.kind == "tests":
-                out.append("- %s %s" % (item.text, item.provenance))
-            else:
-                out.append("- %s %s" % (_one_line(item.text), item.provenance))
-        return "\n".join(out)
-    if mode == "tldr":
-        head = _section_head(summary.items)
-        if head:
-            out.append("**%s**" % head)
-        out.append("**TL;DR**")
-        for item in summary.items:
-            out.append("- %s %s" % (_one_line(item.text), item.provenance))
-        return "\n".join(out)
-    # bullets: grouped by section, each group headed once
-    section = None
-    for item in summary.items:
-        if item.section and item.section != section:
-            section = item.section
-            out.append("**%s**" % _one_line(section))
-        out.append("- %s %s" % (_one_line(item.text), item.provenance))
-    return "\n".join(out)
+    from organ.answer_head import compose_summary
+    out = compose_summary(summary)
+    return out.prose or _no_items(summary)
 
 
 def _one_line(text: str) -> str:
