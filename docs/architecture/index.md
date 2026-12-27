@@ -10,64 +10,112 @@ answer or a named abstention.
 
 ```mermaid
 flowchart TB
-    USER([You: text, files, pictures])
+    USER([You: text, files, pictures]) --> SRV["Server: HTTP API and MCP<br/>identity, limits, reply language"]
 
-    SRV["Server: HTTP API and MCP<br/>identity, limits, reply language"]
-
-    subgraph GATES["Gates, tried in order"]
+    subgraph INPUT["Input head"]
         direction LR
-        ABOUT["Assistant questions<br/>who, what, time, recap"]
-        MEM["Memory<br/>save, recall, correct"]
-        SCHED["Schedule<br/>meetings, reminders"]
-        ABOUT --> MEM --> SCHED
+        UND["Understand<br/>tool, action, values, dates, 'it'<br/><i>off by default</i>"]:::off
+        ACT["Act<br/>guarded writes, asks first<br/><i>off by default</i>"]:::off
+        UND -.-> ACT
     end
 
-    subgraph DECIDE["Deciding what the request is"]
+    subgraph VISUAL["Visual head"]
         direction LR
-        ROUTE["Router and policy<br/>which tool, is it allowed"]
+        OCR["Text reading<br/>Tesseract · handwriting (Rust)<br/>personal corrections · layout"]
+        OBJ["Objects<br/>D-FINE · OWLv2 <i>(opt in)</i><br/>boxes, counts"]
+        CHART["Charts and tables<br/>geometry · table rows"]
+        REL["Spatial relations<br/>left · above · inside"]
+        OBJ --> REL
+    end
+
+    subgraph DECIDE["Deciding organs"]
+        direction LR
+        ASK["Assistant questions<br/>intent classifier · time · recap"]
+        ROUTE["Router and policy<br/>tool choice · permission<br/>call / no call / missing"]
         PLAN["Plan layer<br/>several steps, one at a time"]
+        BIND["Binding<br/>fills tool arguments"]
+        GPLAN["Graph planner<br/>goals · next step · preconditions<br/>call sets · pending calls<br/><i>not connected</i>"]:::off
+        ASK --> ROUTE
         ROUTE <--> PLAN
+        ROUTE --> BIND
+        GPLAN -.-> PLAN
     end
 
-    subgraph ORGANS["Organs: they gather and compute"]
+    subgraph STATE["Memory and records"]
         direction LR
-        REC["Records<br/>lists, money, contacts"]
-        DOC["Documents<br/>Rust archive search"]
-        WEB["Web<br/>search and read"]
-        SEE["Vision<br/>OCR, tables, charts"]
-        FILES["Files and shell<br/>sandboxed"]
+        MEM["Memory<br/>save · recall · correct<br/>background review"]
+        SCHED["Schedule<br/>meetings · reminders · dates"]
+        REC["Records<br/>lists · money · contacts"]
+        REASON["Reasoner<br/>derives answers from facts<br/><i>not connected</i>"]:::off
+        MEM -.-> REASON
+    end
+
+    subgraph GATHER["Gathering organs"]
+        direction LR
+        DOC["Documents<br/>Rust archive · chunk retrieval"]
+        WEB["Web<br/>planner · search · ranker · reader"]
+        FILES["Files, code, shell<br/>sandboxed"]
         CALC["Compute<br/>exact maths and dates"]
+        READ["Long-text reading<br/>looks · newest value · date maths<br/><i>not connected</i>"]:::off
+        SRC["Tool sources<br/>rebar.source/v1<br/><i>not connected</i>"]:::off
+        DOC -.-> READ
     end
 
     subgraph CHECK["Judging and checking"]
         direction LR
-        HEADS["Heads<br/>relevance, span, verify, copy"]
-        GATE["Deterministic checks<br/>grounding, types, confirmation"]
-        HEADS --> GATE
+        JUDGE["Core model<br/>relevance · span · verify · abstain"]
+        RULES["Code checks<br/>grounding · types · confirmation"]
+        EXEC["Executor and evidence store<br/>used by memory and schedule"]
+        JUDGE --> RULES
+        EXEC --> RULES
     end
 
-    subgraph REPLY["Reply"]
+    subgraph OUTPUT["Output head"]
         direction LR
-        COMPOSE["Composer<br/>catalog wording around the evidence"]
-        OUT(["Answer with sources,<br/>a question, or a named abstention"])
-        COMPOSE --> OUT
+        SEG["Checked quoting<br/>evidence copied unchanged"]
+        VOICE["Voice<br/>phrase tables per language"]
+        SHAPE["Answer shapes composer<br/><i>not connected</i>"]:::off
+        SEG --> VOICE
+        SHAPE -.-> SEG
     end
 
-    USER --> SRV --> GATES
-    GATES -->|not theirs| DECIDE
-    DECIDE --> ORGANS --> CHECK --> REPLY
-    GATES -->|answered| REPLY
+    TRACE[("Trace and journal<br/>every decision and call")]
+    OUT(["Answer with sources, a question, or a named abstention"])
+    KEY["Solid: runs in the server<br/>Dashed: off by default or not connected yet"]:::off
+    OUT ~~~ KEY
+
+    SRV -->|text| DECIDE
+    SRV -.->|text| INPUT
+    SRV -->|pictures| VISUAL
+    INPUT -.-> STATE
+    DECIDE --> STATE
+    DECIDE --> GATHER
+    VISUAL --> CHECK
+    STATE --> CHECK
+    GATHER --> CHECK
     CHECK -.->|needs another step| DECIDE
+    CHECK --> OUTPUT --> OUT
+    CHECK -.-> TRACE
+
+    classDef default fill:#ffffff,stroke:#4a4a4a,color:#1a1a1a
+    classDef off fill:#ffffff,stroke:#8a8a8a,stroke-dasharray:5 4,color:#555555
+    classDef head fill:#eef1fb,stroke:#3f51b5,color:#1a1a1a
+    classDef organ fill:#fafafa,stroke:#b8b8b8,color:#1a1a1a
+    class INPUT,VISUAL,OUTPUT head
+    class DECIDE,STATE,GATHER,CHECK organ
 ```
+
+Solid boxes run in the server. Dashed boxes are off by default or not connected yet.
 
 | Stage | What happens |
 |---|---|
 | Server | Accepts the request, identifies the user and sets the reply language. |
-| Gates | A question about the assistant, a fact to save or recall, or a schedule request is answered here. Memory and schedule run their calls through the executor, which checks the schema and permission of each. |
-| Router and policy | Picks the owning tool and whether it may run. A request with several steps is planned and run one step at a time. |
-| Organs | Gather the evidence or compute the value. |
-| Heads and checks | Propose a span, value or call, then check that it is grounded, well typed and allowed. Changes wait for a yes. |
-| Composer | Places the evidence unchanged inside wording from the language catalog. |
+| Input head | Turns free phrasing into a typed request. Off by default. |
+| Visual head | Reads text, objects, charts and tables from pictures. |
+| Deciding organs | Answer questions about the assistant, pick the tool, check it may run, and run several steps one at a time. |
+| Gathering organs, memory and records | Gather the evidence or compute the value. |
+| Judging and checking | Proposes a span, value or call, then checks that it is grounded, well typed and allowed. Changes wait for a yes. |
+| Output head | Places the evidence unchanged inside wording from the language catalog. |
 
 Every decision and call along the way is written to the trace and the journal.
 
