@@ -6,8 +6,10 @@ spans of the request picked by a start/end head; code never invents one.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -15,11 +17,16 @@ import torch
 from torch import nn
 from transformers import AutoModel, AutoTokenizer
 
+from organ.internal import goals
+from organ.internal.timex import read_when
+
 ENCODER = "intfloat/e5-small-v2"
 MODEL = Path(__file__).resolve().parents[2] / "models" / "understand" / "input.pt"
 NONE = "none"
 MAX_LEN = 160
 UNSURE = 0.6  # below this the head asks instead of acting
+CHANGES = ("create", "edit", "delete")  # these run only after the person says yes
+_REFERENCE = re.compile(r"\b(it|that|that one|this one|the same|them|those)\b", re.IGNORECASE)
 _VERBS = {"create": "add or save", "edit": "change or correct", "delete": "remove",
           "query": "look up or list", "total": "add up or count"}
 
@@ -38,10 +45,17 @@ class Request:
     action: str
     values: dict[str, str] = field(default_factory=dict)
     sure: float = 0.0
+    text: str = ""           # the words this request was read from
+    when: dict[str, str] = field(default_factory=dict)  # date/time values as ISO, by code
+    referred: str = ""       # the field filled from an earlier mention
 
     @property
     def ask(self) -> bool:
         return self.tool != NONE and self.sure < UNSURE
+
+    @property
+    def confirm(self) -> bool:
+        return self.action in CHANGES
 
 
 def from_registry(tools: Sequence[dict[str, Any]]) -> list[Tool]:
@@ -55,10 +69,14 @@ def from_registry(tools: Sequence[dict[str, Any]]) -> list[Tool]:
     return out
 
 
-def option_text(tool: Tool | None, action: str = "") -> str:
+def tool_text(tool: Tool | None) -> str:
     if tool is None:
         return "nothing to do with the saved records: chat, a general question, or something else"
-    return f"{_VERBS.get(action, action)} in {tool.name}: {tool.description}"
+    return f"{tool.name}: {tool.description}"
+
+
+def action_text(tool: Tool, action: str) -> str:
+    return f"{_VERBS.get(action, action)} something in {tool.name}"
 
 
 def slot_text(tool_name: str, name: str, kind: str) -> str:
@@ -130,23 +148,74 @@ def load(device: str = "cpu", loops: int = 1) -> InputModel:
 
 
 @torch.inference_mode()
-def understand(model: InputModel, text: str, tools: Sequence[Tool]) -> Request:
-    options = [(None, "")] + [(t, a) for t in tools for a in t.actions]
-    probs = model.scores([text] * len(options),
-                         [option_text(t, a) for t, a in options]).softmax(0)
+def understand(model: InputModel, text: str, tools: Sequence[Tool],
+               now: datetime | None = None) -> Request:
+    """One request: which tool (or none), then which action, then the values."""
+    options: list[Tool | None] = [None, *tools]
+    probs = model.scores([text] * len(options), [tool_text(t) for t in options]).softmax(0)
     best = int(probs.argmax())
-    tool, action = options[best]
+    tool = options[best]
     if tool is None:
-        return Request(NONE, "", sure=float(probs[best]))
-    out = Request(tool.name, action, sure=float(probs[best]))
+        return Request(NONE, "", sure=float(probs[best]), text=text)
+    acts = model.scores([text] * len(tool.actions),
+                        [action_text(tool, a) for a in tool.actions]).softmax(0)
+    chosen = int(acts.argmax())
+    out = Request(tool.name, tool.actions[chosen], sure=float(probs[best] * acts[chosen]),
+                  text=text)
     names = list(tool.fields)
-    if names:
-        start, end, offsets, _ = model.spans(
-            [slot_text(tool.name, n, tool.fields[n]) for n in names], [text] * len(names))
-        for i, name in enumerate(names):
-            a = int(start[i].argmax())
-            if a == 0:
-                continue
-            b = a + int(end[i][a:a + 12].argmax())
-            out.values[name] = text[int(offsets[i][a][0]):int(offsets[i][b][1])]
+    if not names:
+        return out
+    start, end, offsets, _ = model.spans(
+        [slot_text(tool.name, n, tool.fields[n]) for n in names], [text] * len(names))
+    for i, name in enumerate(names):
+        a = int(start[i].argmax())
+        if a == 0:
+            continue
+        b = a + int(end[i][a:a + 12].argmax())
+        out.values[name] = text[int(offsets[i][a][0]):int(offsets[i][b][1])]
+    moment = now or datetime.now().astimezone()
+    for name, value in out.values.items():
+        kind = tool.fields[name]
+        if kind not in ("date", "time"):
+            continue
+        read = read_when(value, moment)
+        stamp = read.day if kind == "date" else read.start
+        if stamp is not None and read.problem is None:
+            out.when[name] = stamp.isoformat()
     return out
+
+
+def resolve(request: Request, tool: Tool, recent: Sequence[tuple[str, str]]) -> Request:
+    """Fill a missing item or title that was only pointed at ("delete it"), from the newest
+    mention in this chat. `recent` holds (tool, value) pairs, oldest first."""
+    main = next((n for n in ("title", "item") if n in tool.fields), "")
+    said = request.values.get(main, "")
+    pointed = _REFERENCE.fullmatch(said.strip()) or (not said and _REFERENCE.search(request.text))
+    if not main or not pointed or request.action not in ("edit", "delete", "query"):
+        return request
+    for owner, value in reversed(recent):
+        if owner == request.tool:
+            request.values[main], request.referred = value, main
+            return request
+    request.values.pop(main, None)
+    request.sure = 0.0  # it points at something this chat never named: ask
+    return request
+
+
+def understand_all(model: InputModel, text: str, tools: Sequence[Tool],
+                   recent: Sequence[tuple[str, str]] = (),
+                   now: datetime | None = None) -> list[Request]:
+    """Every request in a message, in order; each may point back at the ones before it."""
+    by_name = {t.name: t for t in tools}
+    seen = list(recent)
+    out: list[Request] = []
+    for part in goals.split(text):
+        got = understand(model, part, tools, now)
+        if got.tool != NONE:
+            got = resolve(got, by_name[got.tool], seen)
+            main = got.values.get("title") or got.values.get("item")
+            if main:
+                seen.append((got.tool, main))
+        out.append(got)
+    real = [r for r in out if r.tool != NONE]
+    return real or out[:1]

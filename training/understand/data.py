@@ -14,7 +14,6 @@ from training.decision.wording import chat
 
 REGISTRY = "/data/agent-work/wt-voice-mcp/tools_registry.json"
 OUT = Path("/data/agent-work/understand/phrased.jsonl")
-TOOLS = ("expenses", "shopping", "meetings", "contacts", "facts", "tasks", "subscriptions", "books")
 HELD_TOOLS = ("books", "subscriptions")  # never trained on: they measure new tools
 
 _P = ["Ana", "Marta", "Joao", "Priya", "Sam", "my mum", "my boss", "Dr. Weber", "Lucia", "Ken"]
@@ -25,6 +24,8 @@ VALUES = {
     "place": ["Leeds", "the office", "Room 4", "Porto", "the clinic"],
     "money": ["4.50", "12", "30 euros", "$89", "7.20"],
     "number": ["2", "three", "6", "a dozen"],
+    "value": ["blue", "42", "weekly", "high priority", "peanuts", "DHL", "manager", "B-214",
+              "call back monday", "north region", "green folder"],
 }
 ITEMS = {
     "expenses": ["coffee", "lunch", "a taxi", "groceries", "new shoes", "the phone bill"],
@@ -35,6 +36,31 @@ ITEMS = {
     "tasks": ["fix the gate", "renew passport", "send the report", "water the plants"],
     "subscriptions": ["Netflix", "the gym", "Spotify", "cloud storage"],
     "books": ["Dune", "Emma", "Hamlet", "The Martian", "Beowulf"],
+    "issues": ["the login bug", "printer jam", "slow sync", "broken export"],
+    "invoices": ["the Acme invoice", "invoice 204", "the design bill"],
+    "crm": ["the Globex deal", "Northwind renewal", "the hospital lead"],
+    "inventory": ["M6 bolts", "toner", "safety gloves", "HDMI cables"],
+    "meds": ["ibuprofen", "vitamin D", "the inhaler", "antibiotics"],
+    "travel": ["the Lisbon trip", "Tokyo in spring", "the ski weekend"],
+    "jobs": ["backend role at Initech", "the museum job", "junior analyst post"],
+    "messages": ["the rent reminder", "the birthday note", "the status update"],
+    "procedures": ["server restart", "closing the shop", "the onboarding steps"],
+    "orders": ["the chair order", "order 5531", "new monitors"],
+    "quotes": ["the roofing quote", "catering estimate", "the van quote"],
+    "payments": ["rent", "the plumber", "school fees"],
+    "projects": ["website redesign", "the garden project", "Project Falcon"],
+    "employees": _P[:3] + ["Tariq", "Olga"],
+    "leave": ["annual leave", "sick day", "parental leave"],
+    "shipments": ["the parcel to Porto", "shipment 88", "the pallet of paper"],
+    "contracts": ["the lease", "the cleaning contract", "the NDA with Initech"],
+    "assets": ["the company laptop", "the projector", "the delivery van"],
+    "campaigns": ["spring sale", "the newsletter push", "back to school"],
+    "goals": ["run 10k", "save for a car", "learn Portuguese"],
+    "notes": ["gift ideas", "the wifi setup", "recipe for dal"],
+    "reminders": ["call the plumber", "take out the bins", "pay the fine"],
+    "approvals": ["the travel budget", "the new hire", "the software purchase"],
+    "documents": ["the tax return", "the floor plan", "meeting minutes"],
+    "outbox": ["the reply to the landlord", "the invoice email"],
 }
 MEAN = {"create": "add or record something in", "edit": "change something already in",
         "delete": "remove something from", "query": "look something up in",
@@ -50,7 +76,7 @@ def sample(rng: random.Random, tool: Tool) -> dict:
         kind = kind.split("@")[0]
         main = name in ("title", "item")
         wanted = (main and action != "total") or (not main and rng.random() < 0.3)
-        if not wanted:
+        if not wanted or kind == "boolean":
             continue
         pool = ITEMS[tool.name] if main else VALUES.get(kind)
         if pool:
@@ -76,13 +102,13 @@ def phrase(job: tuple[Tool, dict, str]) -> list[dict]:
     return out
 
 
-def main(count: int = 2400) -> None:
+def main(count: int = 6600) -> None:
     rng = random.Random(1)
     registry = json.loads(Path(REGISTRY).read_text())
     rows = registry["tools"] if isinstance(registry, dict) and "tools" in registry else registry
     if isinstance(rows, dict):
         rows = [dict(v, name=k) for k, v in rows.items()]
-    tools = [t for t in from_registry(rows) if t.name in TOOLS]
+    tools = from_registry(rows)
     jobs = []
     for i in range(count):
         tool = tools[i % len(tools)]

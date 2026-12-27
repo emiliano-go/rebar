@@ -896,6 +896,9 @@ class DispatchRoutes:
         gtrace = TraceLog.from_env().turn(cid_holder[0], path=path, model=model, stream=stream)
         messages = req.get("messages") or [{}]
         plain_user = messages[-1].get("role") == "user" and not extract_user_images(messages)
+        import api_input_shadow
+        if api_input_shadow.enabled() and plain_user:
+            api_input_shadow.observe(extract_user_text(messages), gtrace)
         import api_graph_assistant
         if api_graph_assistant.enabled() and plain_user:
             reply = api_graph_assistant.handle(messages, trace=gtrace)

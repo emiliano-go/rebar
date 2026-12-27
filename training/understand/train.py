@@ -14,7 +14,7 @@ from pathlib import Path
 import torch
 
 from organ.graph import understand as u
-from training.understand.data import HELD_TOOLS, OUT, REGISTRY, TOOLS
+from training.understand.data import HELD_TOOLS, OUT, REGISTRY
 
 MASSIVE = Path("/data/agent-work/multilang/massive/1.1/data/en-US.jsonl")
 # MASSIVE scenarios that have nothing to do with the records: they teach "none"
@@ -27,7 +27,29 @@ def tools_by_name() -> dict[str, u.Tool]:
     rows = registry["tools"] if isinstance(registry, dict) and "tools" in registry else registry
     if isinstance(rows, dict):
         rows = [dict(v, name=k) for k, v in rows.items()]
-    return {t.name: t for t in u.from_registry(rows) if t.name in TOOLS}
+    return {t.name: t for t in u.from_registry(rows)}
+
+
+# human messages for our tools: (MASSIVE intent) -> (tool, action, words it must contain)
+MAPPED = {"calendar_set": ("meetings", "create", ""), "calendar_query": ("meetings", "query", ""),
+          "calendar_remove": ("meetings", "delete", ""),
+          "alarm_set": ("reminders", "create", ""), "alarm_query": ("reminders", "query", ""),
+          "alarm_remove": ("reminders", "delete", ""),
+          "lists_createoradd": ("shopping", "create", r"shop|grocer"),
+          "lists_query": ("shopping", "query", r"shop|grocer"),
+          "lists_remove": ("shopping", "delete", r"shop|grocer"),
+          "email_addcontact": ("contacts", "create", "")}
+
+
+def real_requests() -> list[tuple[str, tuple[str, str]]]:
+    out = []
+    with MASSIVE.open() as fh:
+        for line in fh:
+            row = json.loads(line)
+            found = MAPPED.get(row["intent"])
+            if row["partition"] == "train" and found and re.search(found[2], row["utt"]):
+                out.append((row["utt"], (found[0], found[1])))
+    return out
 
 
 def massive(rng: random.Random):
@@ -82,9 +104,12 @@ def main(loops: int) -> None:
             "new tools": [r for r in rows if r["tool"] in HELD_TOOLS]}
     train = seen[len(seen) // 10:]
     none, human_spans = massive(rng)
-    matches = [(r["text"], (r["tool"], r["action"])) for r in train] + [(t, None) for t in none]
+    real = real_requests()
+    matches = [(r["text"], (r["tool"], r["action"])) for r in train] + real \
+        + [(t, None) for t in none]
+    print(f"== data phrased={len(train)} human={len(real)} none={len(none)}", flush=True)
     spans = span_rows(train, tools, rng) + human_spans
-    pool = [(n, a) for n, t in tools.items() if n not in HELD_TOOLS for a in t.actions] + [None]
+    pool = [n for n in tools if n not in HELD_TOOLS] + [None]
     model = u.InputModel(loops).to("cuda").train()
     optim = torch.optim.AdamW([
         {"params": model.encoder.parameters(), "lr": 4e-5},
@@ -93,18 +118,33 @@ def main(loops: int) -> None:
     steps = 2500
     schedule = torch.optim.lr_scheduler.OneCycleLR(optim, [4e-5, 1e-3], total_steps=steps,
                                                    pct_start=0.1, anneal_strategy="linear")
-    text_of = lambda o: u.option_text(None) if o is None else u.option_text(tools[o[0]], o[1])
     started = time.time()
     for step in range(steps):
         firsts, seconds = [], []
         chunk = rng.sample(matches, 6)
-        for text, gold in chunk:
-            options = [gold] + rng.sample([o for o in pool if o != gold], 11)
+        for text, gold in chunk:  # which tool: the right one against eleven others
+            name = gold[0] if gold else None
+            options = [name] + rng.sample([o for o in pool if o != name], 11)
             firsts += [text] * 12
-            seconds += [text_of(o) for o in options]
-        scores = model.scores(firsts, seconds).view(6, 12)
-        loss = torch.nn.functional.cross_entropy(scores, torch.zeros(6, dtype=torch.long,
-                                                                     device="cuda"))
+            seconds += [u.tool_text(tools[o] if o else None) for o in options]
+        first_zero = torch.zeros(6, dtype=torch.long, device="cuda")
+        loss = torch.nn.functional.cross_entropy(
+            model.scores(firsts, seconds).view(6, 12), first_zero)
+        firsts, seconds, sizes, right = [], [], [], []
+        for text, gold in chunk:  # which action of that tool
+            if not gold:
+                continue
+            tool = tools[gold[0]]
+            firsts += [text] * len(tool.actions)
+            seconds += [u.action_text(tool, a) for a in tool.actions]
+            sizes.append(len(tool.actions))
+            right.append(tool.actions.index(gold[1]))
+        if sizes:
+            scores, at = model.scores(firsts, seconds), 0
+            for size, gold_at in zip(sizes, right):
+                loss = loss + (torch.logsumexp(scores[at:at + size], 0)
+                               - scores[at + gold_at]) / len(sizes)
+                at += size
         batch = rng.sample(spans, 24)
         start, end, offsets, sides = model.spans([b[0] for b in batch], [b[1] for b in batch])
         gold = [token_span(offsets[i].tolist(), sides[i], b[2], b[3]) for i, b in enumerate(batch)]
@@ -125,12 +165,29 @@ def main(loops: int) -> None:
     evaluate(tools, exam, loops)
 
 
+def rss_mb() -> int:
+    line = next(x for x in Path("/proc/self/status").read_text().splitlines() if "VmRSS" in x)
+    return int(line.split()[1]) // 1024
+
+
 def evaluate(tools, exam, loops) -> None:
     """Input head against the keyword router, on CPU, on messages neither was fitted to."""
     from rebar_mcp_server.testing import engine_ctl
     torch.set_num_threads(4)
     model = u.load("cpu", loops)
     router = engine_ctl(user="exam", data=tempfile.mkdtemp())
+    small = torch.ao.quantization.quantize_dynamic(u.load("cpu", loops), {torch.nn.Linear},
+                                                   dtype=torch.qint8)
+    sample = [r["text"] for r in next(iter(exam.values()))[:40]]
+    for label, variant in (("fp32", model), ("int8", small)):
+        same, began = 0, time.time()
+        for text in sample:
+            got = u.understand(variant, text, list(tools.values()))
+            same += got.tool == u.understand(model, text, list(tools.values())).tool \
+                if label == "int8" else 1
+        took = (time.time() - began) / len(sample) / (2 if label == "int8" else 1)
+        print(f"== result speed {label} sec={took:.3f} same_tool={same / len(sample):.3f} "
+              f"process_rss_mb={rss_mb()}", flush=True)
     for name, rows in exam.items():
         head_tool = head_both = values = router_tool = asked = 0
         began = time.time()
