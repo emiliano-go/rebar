@@ -17,6 +17,7 @@ from organ.graph.loop_planner import bind, choose_tool, run_turn
 from organ.internal import goals
 from organ.internal.next_step import (FINISH, MODEL_DIR, Done, Ranker, State, Value, fits, load,
                                       tool_text, value_candidates, value_text)
+from training.decision import toolace
 from training.decision.world import HELDOUT, TRAIN, episode, ops_episode
 
 
@@ -123,7 +124,9 @@ def train(steps: int, batch: int = 6, seed: int = 1, resume: bool = False) -> Ra
     print(f"== data own-rollouts {len(visited)}", flush=True)
     model.train()
     model.encoder.gradient_checkpointing_enable()
-    data = visited + samples(seed, steps * batch - len(visited))
+    real = toolace.samples(seed, steps * batch * 2 // 5)
+    print(f"== data real conversations {len(real)}", flush=True)
+    data = visited + real + samples(seed, steps * batch - len(visited) - len(real))
     random.Random(seed).shuffle(data)
     optim = torch.optim.AdamW([
         {"params": model.encoder.parameters(), "lr": 5e-5},
@@ -203,6 +206,15 @@ def main() -> None:
         train(args.steps, seed=2 if args.resume else 1, resume=args.resume)
     model = load("cuda" if torch.cuda.is_available() else "cpu")
     report = {}
+    held = toolace.samples(7, 2000, held=True)
+    right = {"tool": [0, 0], "value": [0, 0]}
+    with torch.inference_mode():
+        for state_text, cands, good, head in held:
+            right[head][0] += int(model(state_text, cands, head).argmax()) in good
+            right[head][1] += 1
+    report["real_held_out"] = {k: v[0] / max(1, v[1]) for k, v in right.items()}
+    print(f"== result real_held_out next_step={report['real_held_out']['tool']:.3f} "
+          f"value={report['real_held_out']['value']:.3f} n={right['tool'][1]}+{right['value'][1]}", flush=True)
     for split, domains in (("seen_domains", TRAIN), ("unseen_domains", HELDOUT), ("file_ops", "ops")):
         for name, kwargs in (("loop_with_context", {"use_context": True}),
                              ("loop_without_context", {"use_context": False}),
