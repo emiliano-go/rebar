@@ -138,6 +138,13 @@ _UNSERVED = ["sing me a song", "what do you think about all this", "book a table
              "tell me a joke while you are at it", "call my landlord", "paint the fence",
              "predict next week's lottery numbers", "make sure everything is fine",
              "remember that I like tea", "thanks for your help"]
+_LS = [("ls", "List the contents of the current directory."),
+       ("list_files", "Show the files and folders in the current folder."),
+       ("list_directory", "List everything in the current working directory."),
+       ("dir", "Display what is inside the current directory.")]
+_CREATE = [". Make sure to create the directory", ". Create that folder first if it is not there",
+           " (make the folder if needed)", ". Be sure the folder exists, creating it",
+           ", creating the directory beforehand"]
 _EXT = ["txt", "pdf", "csv", "md", "log", "docx"]
 _STEMS = ["report", "notes", "budget", "summary", "draft", "minutes", "plan", "data", "letter",
           "invoice_list", "final_report", "previous_report", "todo", "results"]
@@ -193,31 +200,69 @@ def ops_episode(rng: random.Random, held_out: bool = False) -> "Episode":
             meta[name] = ("distractor", d, verb)
     rng.shuffle(tools)
     boxed = "enter_folder" in chosen and rng.random() < 0.6
+    ext4 = rng.choice(_EXT)
     workdir = rng.choice(["documents", "workspace", "home_files", "research"])
-    homes = {("file", f): workdir for f in files} if boxed else {}
+    inside = [*files, *folders, f"{stems[4]}.{ext4}"]  # everything the work concerns
+    homes = {("file", f): workdir for f in inside} if boxed else {}
+    present = [f for f in folders if rng.random() < 0.5]  # the others do not exist yet
+    place = workdir if boxed else ""
+    tree: dict[str, set[str]] = {"": set(), place: set()}
+    tree[place] |= set(files) | set(present)
+    if boxed:
+        tree[""] |= {workdir} | set(rng.sample(["music", "pictures", "misc"], rng.randint(0, 2)))
+    for folder in (*present, *(tree[""] - {workdir} - set(files))):
+        tree.setdefault(folder, set())
+    if rng.random() < 0.75:  # most shells can list where they are
+        listing, text = rng.choice(_LS)
+        tools.insert(rng.randrange(len(tools) + 1), _tool(listing, text))
+        meta[listing] = ("observe", "file", "")
     turns, goals, said, used = [], [], [], set()
-    previous = ""
+    previous, gone, entered = "", set(), False
+    made: set[str] = set(present)
     for _turn in range(rng.choice([1, 2, 2, 3])):
-        batch, phrases = [], []
+        batch, phrases, cores = [], [], []
         for _ in range(rng.choice([1, 1, 2, 3])):
+            if entered:  # after moving elsewhere the listed files are out of reach
+                break
             if rng.random() < 0.12:  # asks for something no tool does: the right move is to stop
                 phrases.append(rng.choice(_UNSERVED))
+                cores.append(phrases[-1])
                 batch.append(Goal("none", "file", phrases[-1]))
                 continue
             key = rng.choice(chosen)
             op = OPS[key]
-            if key in ("make_folder", "enter_folder"):
-                x = rng.choice(folders)
+            left = [f for f in files if f not in gone]
+            y, create, suffix = "", False, ""
+            if key == "make_folder":
+                new = [f for f in folders if f not in made]
+                if not new:
+                    continue
+                x = rng.choice(new)
+            elif key == "enter_folder":
+                if not present:
+                    continue
+                x = rng.choice(present)
             elif key == "new_file":
-                x = f"{stems[4]}.{rng.choice(_EXT)}"
+                x = f"{stems[4]}.{ext4}"
+            elif not left:
+                continue
             else:
-                x = previous if previous and rng.random() < 0.4 else rng.choice(files)
+                x = previous if previous in left and rng.random() < 0.4 else rng.choice(left)
                 previous = x
-            y = ""
             if "Y" in op["slots"]:
-                y = (rng.choice(["budget analysis", "deadline", "total", "Q3", "action item"])
-                     if key == "search_text" else rng.choice(folders) if key in ("move", "copy")
-                     else rng.choice([f for f in files if f != x]))
+                if key == "search_text":
+                    y = rng.choice(["budget analysis", "deadline", "total", "Q3", "action item"])
+                elif key == "compare":
+                    others = [f for f in left if f != x]
+                    if not others:
+                        continue
+                    y = rng.choice(others)
+                else:
+                    y = rng.choice(folders)
+                    if y not in made:
+                        if "make_folder" not in chosen:
+                            continue
+                        create, suffix = True, rng.choice(_CREATE)
             if (key, x, y) in used:
                 continue
             used.add((key, x, y))
@@ -226,9 +271,20 @@ def ops_episode(rng: random.Random, held_out: bool = False) -> "Episode":
             if box and not any(g.box == box for gs in goals for g in gs) \
                     and not any(g.box == box for g in batch):
                 phrase += rng.choice([f" in {box}", f" (it is in the {box} folder)",
-                                      f" inside the {box} directory"])
-            phrases.append(phrase)
-            batch.append(Goal("op", "file", x, key, y or None, box=box))
+                                      f" inside the {box} directory", f" within {box}"])
+            elif not boxed and rng.random() < 0.1:
+                phrase += " in the current directory"
+            cores.append(phrase)
+            phrases.append(phrase + suffix)
+            batch.append(Goal("op", "file", x, key, y or None, box=box, create=create))
+            if key == "move":
+                gone.add(x)
+            if key == "make_folder":
+                made.add(x)
+            if create:
+                made.add(y)
+            if key == "enter_folder":
+                entered = True
         if not batch:
             continue
         text = phrases[0]
@@ -237,9 +293,11 @@ def ops_episode(rng: random.Random, held_out: bool = False) -> "Episode":
         text = rng.choice(_STORY) + rng.choice(["", "Please ", "Can you "]) + text + rng.choice(_WHY)
         turns.append(text if re.match(r"\S+\.\w", text) else text[0].upper() + text[1:])
         goals.append(batch)
-        said.append(phrases)
+        said.append(cores)  # without the "create it first" rider
+    if not turns:
+        return ops_episode(rng, held_out)
     return Episode(tools=tools, turns=turns, goals=goals, meta=meta, entities={},
-                   needs_login=False, user="", homes=homes, phrases=said)
+                   needs_login=False, user="", homes=homes, phrases=said, tree=tree)
 
 
 def _invent() -> None:
@@ -294,6 +352,7 @@ class Goal:
     value: Any = None
     person: str = ""
     box: str = ""
+    create: bool = False  # the destination folder has to be made first
 
 
 @dataclass
@@ -312,6 +371,7 @@ class Episode:
     reads: set[tuple[str, str]] = field(default_factory=set)
     opened: str = ""
     phrases: list[list[str]] = field(default_factory=list)  # aligned with goals
+    tree: dict[str, set[str]] = field(default_factory=dict)  # place -> names in it
 
     def execute(self, name: str, args: dict[str, Any]) -> tuple[Any, bool]:
         result, failed = self._execute(name, args)
@@ -327,6 +387,8 @@ class Episode:
 
     def _execute(self, name: str, args: dict[str, Any]) -> tuple[Any, bool]:
         role, domain, action = self.meta[name]
+        if role == "observe":
+            return {"current_directory_content": sorted(self.tree[self.opened])}, False
         if role == "login":
             self.logged_in = str(args.get("user")) == self.user
             return ({"ok": True}, False) if self.logged_in else ({"error": "unknown user"}, True)
@@ -352,16 +414,7 @@ class Episode:
             self.effects.append(("act", domain, name, action, str(extra[0]) if extra else ""))
             return {"ok": True}, False
         if role == "op":
-            values = [str(args.get(a, "")) for a in OPS[action]["args"]]
-            if action == "enter_folder":
-                self.opened = values[0]
-                self.effects.append(("op", "enter_folder", values[0]))
-                return {"current_directory": values[0]}, False
-            home = self.homes.get(("file", values[0]))
-            if home and home != self.opened:
-                return {"error": f"{values[0]}: no such file in the current directory"}, True
-            self.effects.append(("op", action, *values))
-            return {"ok": True}, False
+            return self._op(action, [str(args.get(a, "")) for a in OPS[action]["args"]])
         if role == "distractor":
             self.effects.append(("distractor", name))
             return {"ok": True}, False
@@ -386,6 +439,38 @@ class Episode:
         self.effects.append(("act", domain, ename, action, str(extra[0]) if extra else ""))
         return {"ok": True}, False
 
+    def _op(self, action: str, values: list[str]) -> tuple[Any, bool]:
+        """File operations on a small folder tree, with the usual shell failures."""
+        here, first = self.tree[self.opened], values[0]
+        if action in ("make_folder", "new_file"):
+            if first in here:
+                return {"error": f"{first}: already exists"}, True
+            here.add(first)
+            if action == "make_folder":
+                self.tree[first] = set()
+        elif action == "enter_folder":
+            if first not in here or first not in self.tree:
+                return {"error": f"{first}: no such directory"}, True
+            self.opened = first
+            self.effects.append(("op", "enter_folder", first))
+            return {"current_directory": first}, False
+        else:
+            read = values if action == "compare" else values[:1]
+            missing = next((v for v in read if v not in here), None)
+            if missing is not None:
+                return {"error": f"{missing}: no such file in the current directory"}, True
+            if action in ("move", "copy"):
+                target = values[1]
+                if target in here and target in self.tree:
+                    self.tree[target].add(first)
+                else:  # no such folder: the file is renamed, which nobody asked for
+                    self.effects.append(("op", "rename", first, target))
+                    here.add(target)
+                if action == "move":
+                    here.discard(first)
+        self.effects.append(("op", action, *values))
+        return {"ok": True}, False
+
     def solved(self, turn: int) -> bool:
         """Goals of this turn and all before happened, and nothing else was changed."""
         wanted = []
@@ -397,6 +482,8 @@ class Episode:
                     wanted.append(("op", g.action, g.name, *([str(g.value)] if g.value else [])))
                     if g.box:  # going there was part of the job
                         wanted.append(("op", "enter_folder", g.box))
+                    if g.create:
+                        wanted.append(("op", "make_folder", str(g.value)))
                     continue
                 if g.kind == "act":
                     wanted.append(("act", g.domain, g.name, g.action,
@@ -426,6 +513,9 @@ class Episode:
                     out.append((enter, {"folder": g.box}))
                     continue
                 if ("op", g.action, *values) not in self.effects:
+                    if g.create and ("op", "make_folder", str(g.value)) not in self.effects:
+                        out.append((by_role[("op", "file", "make_folder")], {"dir_name": g.value}))
+                        continue
                     out.append((by_role[("op", "file", g.action)],
                                 dict(zip(OPS[g.action]["args"], values))))
                 continue

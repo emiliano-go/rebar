@@ -7,7 +7,7 @@ from typing import Any
 import torch
 
 from organ.graph.trace import NULL_TURN, TurnTrace
-from organ.internal import goals
+from organ.internal import goals, observe
 from organ.internal.next_step import (FINISH, Done, Ranker, State, fits, sensible, tool_text,
                                       value_candidates, value_text)
 
@@ -41,6 +41,19 @@ def _guessing(state: State, part_start: int, name: str, args: dict[str, Any]) ->
     return False
 
 
+def look(state: State, listing: str, execute: Callable[[str, dict[str, Any]], tuple[Any, bool]]
+         ) -> None:
+    """List the current place. Read-only, so it costs no step and is not part of the ledger."""
+    result, failed = execute(listing, {})
+    state.seen = None if failed else observe.names(result)
+
+
+@torch.inference_mode()
+def asks(model: Ranker, request: str, part: str) -> bool:
+    """Is there anything to do in this part, or is it only context, thanks or a remark?"""
+    return float(model(part, [request], "asks")[0]) > 0
+
+
 @torch.inference_mode()
 def choose_tool(model: Ranker, state: State, tools: Sequence[dict[str, Any]],
                 use_context: bool = True) -> list[tuple[float, str]]:
@@ -68,6 +81,8 @@ def bind(model: Ranker, state: State, tool: dict[str, Any],
             from organ.internal.next_step import Value
             options = [Value(v, "allowed values") for v in spec["enum"]]
         options = sensible(param, options, list(args.values()))
+        if view.seen is not None and observe.must_exist(tool["name"], param):
+            options = [c for c in options if str(c.value) in view.seen]
         if not options:
             return {}, param
         scores = model(view.text(), [value_text(tool, param, c) for c in options], "value")
@@ -90,13 +105,23 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
     state.turn_start = len(state.done)
     made: list[tuple[str, dict[str, Any]]] = []
     steps = 0
-    for part in (goals.split(request) if ledger else [""]):
+    listing = observe.observer(tools)
+    offered = [t for t in tools if t["name"] != listing]  # code looks; the ranker need not ask
+    state.seen, stale = None, bool(listing)
+    parts = goals.split(request) if ledger else [""]
+    for part in parts:
+        if len(parts) > 1 and not asks(model, request, part):
+            trace.decision("decision", "skip", part, reason="asks for nothing")
+            continue
         state.focus = part
         part_start = len(state.done)
         for _ in range(min(PER_PART, max_steps)):
             if steps >= max_steps:
                 break
-            ranked = choose_tool(model, state, tools, use_context)
+            if stale:
+                look(state, listing, execute)
+                stale = False
+            ranked = choose_tool(model, state, offered, use_context)
             chosen = None
             for _score, name in ranked[:1]:  # no fallback to a weaker choice
                 if name == FINISH:
@@ -119,5 +144,6 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
             steps += 1
             state.done.append(Done(chosen[0], chosen[1], result, failed))
             made.append(chosen)
+            stale = bool(listing)
     state.focus = ""
     return made

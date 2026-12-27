@@ -16,6 +16,7 @@ from organ.internal.next_step import (FINISH, Done, State, Value, fits, tool_tex
                                       value_candidates, value_text)
 
 PATH = "/data/agent-work/toolace/data.json"
+GLAIVE = "/data/agent-work/glaive/glaive-function-calling-v2.json"  # Apache-2.0
 HELD = 600
 
 
@@ -31,6 +32,8 @@ def _tools(system: str) -> list[dict[str, Any]]:
     for tool in tools:
         schema = tool.get("parameters") or {}
         required = schema.get("required") or tool.get("required") or []
+        if not isinstance(required, list):
+            required = []
         out.append({"name": tool["name"], "description": tool.get("description") or "",
                     "parameters": {"type": "object", "properties": schema.get("properties") or {},
                                    "required": [r for r in required if isinstance(r, str)]}})
@@ -88,6 +91,58 @@ def _reply(text: str) -> list[Any]:
     return [data]
 
 
+def _objects(text: str) -> list[Any]:
+    """Every JSON object written one after another in `text`."""
+    out, at = [], text.find("{")
+    while at >= 0:
+        try:
+            value, end = json.JSONDecoder().raw_decode(text, at)
+        except ValueError:
+            end = at + 1
+        else:
+            out.append(value)
+        at = text.find("{", end)
+    return out
+
+
+_TURN = re.compile(r"(USER|ASSISTANT|FUNCTION RESPONSE):\s*(.*?)(?=(?:USER|ASSISTANT|FUNCTION "
+                   r"RESPONSE):|$)", re.DOTALL)
+_GCALL = re.compile(r"""<functioncall>\s*\{\s*"name":\s*"([^"]+)",\s*"arguments":\s*'(.*)'\s*\}""",
+                    re.DOTALL)
+
+
+def glaive(seed: int, limit: int) -> list[tuple[list[dict[str, Any]], list[dict[str, str]]]]:
+    """Glaive conversations that use a tool, rewritten to the ToolACE turn format."""
+    with open(GLAIVE) as fh:
+        rows = [r for r in json.load(fh) if "<functioncall>" in r["chat"]]
+    random.Random(seed).shuffle(rows)
+    out = []
+    for row in rows[:limit]:
+        tools = _tools(json.dumps([t for t in _objects(row["system"]) if "name" in t]))
+        turns = []
+        for who, text in _TURN.findall(row["chat"]):
+            text = text.replace("<|endoftext|>", "").strip()
+            if who == "USER":
+                turns.append({"from": "user", "value": text})
+            elif who == "FUNCTION RESPONSE":
+                turns.append({"from": "tool", "value": text})
+            elif "<functioncall>" in text:
+                call = _GCALL.search(text)
+                try:
+                    args = json.loads(call.group(2)) if call else None
+                except ValueError:
+                    args = None
+                if not isinstance(args, dict) or not all(k.isidentifier() for k in args):
+                    break  # unreadable: keep only what came before
+                body = ", ".join(f"{k}={v!r}" for k, v in args.items())
+                turns.append({"from": "assistant", "value": f"[{call.group(1)}({body})]"})
+            else:
+                turns.append({"from": "assistant", "value": text})
+        if tools:
+            out.append((tools, turns))
+    return out
+
+
 def conversations(held: bool) -> list[tuple[list[dict[str, Any]], list[dict[str, str]]]]:
     with open(PATH) as fh:
         data = json.load(fh)
@@ -95,10 +150,10 @@ def conversations(held: bool) -> list[tuple[list[dict[str, Any]], list[dict[str,
     return [(t, row["conversations"]) for row in rows if (t := _tools(row["system"]))]
 
 
-def samples(seed: int, count: int, held: bool = False, others: int = 10
-            ) -> list[tuple[str, list[str], list[int], str]]:
+def samples(seed: int, count: int, held: bool = False, others: int = 10,
+            source: str = "toolace") -> list[tuple[str, list[str], list[int], str]]:
     rng = random.Random(seed)
-    convs = conversations(held)
+    convs = glaive(seed, count) if source == "glaive" else conversations(held)
     rng.shuffle(convs)
     pool = [t for tools, _ in convs[:2000] for t in tools]
     out: list[tuple[str, list[str], list[int], str]] = []
@@ -107,7 +162,7 @@ def samples(seed: int, count: int, held: bool = False, others: int = 10
         offered = tools + [{"name": FINISH}]
         keep = [t for t in offered if t["name"] in wanted]
         rest = [t for t in tools if t["name"] not in wanted]
-        rest += [t for t in rng.sample(pool, 6) if t["name"] not in {x["name"] for x in tools}]
+        rest += [t for t in rng.sample(pool, min(6, len(pool))) if t["name"] not in {x["name"] for x in tools}]
         cands = keep + rng.sample(rest, min(len(rest), others - len(keep)))
         if FINISH not in wanted:
             cands.append({"name": FINISH})
@@ -140,6 +195,8 @@ def samples(seed: int, count: int, held: bool = False, others: int = 10
                         break  # a call that could not be read: stop rather than teach "finish"
                     tool_sample(state, tools, {FINISH})
                     continue
+                if any(n not in by_name for n, _ in calls):
+                    break
                 for name, args in calls:
                     tool_sample(state, tools, {n for n, _ in calls[len(pending):]} or {name})
                     tool = by_name[name]

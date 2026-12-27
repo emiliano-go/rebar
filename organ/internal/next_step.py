@@ -20,6 +20,7 @@ from organ.internal.mentions import scan
 
 ENCODER = "intfloat/e5-small-v2"
 FINISH = "finish"
+HEADS = ("tool", "value", "asks")  # next tool, argument value, "does this part ask anything"
 MAX_LEN = 384
 MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "next_step"
 _PROPER = re.compile(r"\b[A-Z][\w&-]*(?:\s+[A-Z][\w&-]*)*")
@@ -48,12 +49,15 @@ class State:
     done: list[Done] = field(default_factory=list)
     turn_start: int = 0  # index into `done` of the current turn's first call
     focus: str = ""  # the part of the current request being worked on
+    seen: list[str] | None = None  # names in the current place, when something can list it
 
     def text(self) -> str:
         # newest first, so truncation drops the oldest context
         parts = ["now: " + self.requests[-1]]
         if self.focus:
             parts = ["do this part: " + self.focus, "whole request: " + self.requests[-1]]
+        if self.seen is not None:
+            parts.append("here: " + (", ".join(self.seen[:30]) or "nothing"))
         for index in range(len(self.done) - 1, -1, -1):
             d = self.done[index]
             args = ", ".join(f"{k}={v}" for k, v in d.args.items())
@@ -157,6 +161,8 @@ def value_candidates(state: State, limit: int = 60) -> list[Value]:
             add(value, f"result of {done.name} field {key}")
     for c in results_first:  # includes anything found in the focused part
         add(c.value, c.origin)
+    for name in state.seen or ():
+        add(name, "the current place")
     # plain words last: names are often written in lower case (folders, files)
     words = [w for w in _WORD.findall(state.requests[-1]) if w.lower() not in _STOP]
     for word in words:
@@ -215,14 +221,14 @@ def fits(value: Any, spec: dict[str, Any]) -> tuple[bool, Any]:
 
 
 class Ranker(nn.Module):
-    """One shared encoder, two heads."""
+    """One shared encoder, three heads."""
 
     def __init__(self) -> None:
         super().__init__()
         self.tokenizer = AutoTokenizer.from_pretrained(ENCODER, local_files_only=True)
         self.encoder = AutoModel.from_pretrained(ENCODER, local_files_only=True)
         width = self.encoder.config.hidden_size
-        self.heads = nn.ModuleDict({"tool": nn.Linear(width, 1), "value": nn.Linear(width, 1)})
+        self.heads = nn.ModuleDict({h: nn.Linear(width, 1) for h in HEADS})
 
     def forward(self, state: str, candidates: list[str], head: str) -> torch.Tensor:
         return self.score_pairs([state] * len(candidates), candidates, head)

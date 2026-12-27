@@ -116,7 +116,8 @@ def run_gaia(args: argparse.Namespace) -> None:
     frame = pd.read_parquet(args.data)
     rows = [r for i, (_, r) in enumerate(frame.iterrows())
             if i % 2 == (0 if args.parity == "even" else 1)
-            and not str(r.get("file_name") or "").strip()][:args.limit]
+            and not str(r.get("file_name") or "").strip()
+            and str(r["Level"]) in args.levels][:args.limit]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     funnel = Funnel(repo)
@@ -203,6 +204,7 @@ def main() -> None:
     parser.add_argument("--data")
     parser.add_argument("--out", required=True)
     parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument("--levels", default="123")
     parser.add_argument("--parity", default="even", choices=["even", "odd"])
     args = parser.parse_args()
     if args.bench == "report":
