@@ -137,8 +137,8 @@ gate("H8b bare confirm still clears it (gate precedence)",
 
 # ---- H9: renderer ----
 txt = rebar_api.render(alice.handle("help"))
-gate("H9a help card renders with commands in backticks",
-     "`remember that my sister is Maria`" in txt and "tools:" in txt,
+gate("H9a help card renders as plain prose",
+     "`" not in txt and "tools:" not in txt and len(txt) > 60,
      txt[:200])
 stxt = rebar_api.render(alice.handle("status"))
 gate("H9b status renders loaded archive + counts",

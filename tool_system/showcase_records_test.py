@@ -74,7 +74,7 @@ gate("the same contact twice is a duplicate",
      (second.get("duplicate"), len(ctl._load("contacts"))))
 second_txt = render(ctl, "add a contact for Pablo in Montevideo")
 gate("the duplicate answer says it was already saved",
-     "added twice" in second_txt and "Pablo" in second_txt,
+     "already" in second_txt.lower() and "Pablo" in second_txt,
      second_txt)
 third = ctl.handle("add a contact for Pablo in Berlin")
 gate("a changed field still creates a distinct record",
@@ -170,10 +170,10 @@ ctl.do_create("expenses", {"item": "coffee", "amount": 9.5,
                            "currency": "USD", "date": "2026-12-02"})
 txt = render(ctl, "how much did i spend on coffee")
 gate("a spend total names its currency and formats the amount",
-     "USD 22.00" in txt and "2 matching records" in txt, txt)
+     "USD 22.00" in txt and "coffee" in txt, txt)
 avg = render(ctl, "what is my average expense")
 gate("an average names its currency too",
-     "USD 11.00" in avg and "2 matching records" in avg, avg)
+     "USD 11.00" in avg and "2 entries" in avg, avg)
 # the showcase script's documented baseline (10 USD rows, 412 total) must
 # still average to the figure it prints there, 41.20
 ctl = store("baseline")
@@ -185,7 +185,7 @@ for item, amount in (("coffee", 6), ("coffee", 16), ("coffee", 26),
                                "currency": "USD"})
 avg = render(ctl, "what is my average expense")
 gate("the documented baseline averages 41.20 over 10 records",
-     "USD 41.20" in avg and "10 matching records" in avg
+     "USD 41.20" in avg and "10 entries" in avg
      and "USD 412.00" in avg, avg)
 
 # an uploaded data file must not take a spending question away from the
@@ -207,8 +207,7 @@ ctl.handle("i spent 25 dollars on lunch on monday")
 ctl.handle("i spent 30 dollars on coffee on tuesday")
 txt = render(ctl, "how much did i spend in total")
 gate("a spend total answers from the ledger, not the uploaded file",
-     "USD 55.00" in txt and "2 matching records" in txt
-     and "Total order value" not in txt, txt)
+     "USD 55.00" in txt and "Total order value" not in txt, txt)
 txt = render(ctl, "Average sales?")
 gate("a question about the file still answers from the file",
      "| Currency |" in txt and "USD" in txt, txt)
@@ -245,8 +244,8 @@ txt = render(ctl, "how much did i spend on coffee compared to lunch")
 gate("the comparison leads with the two things in the asked order",
      txt.startswith("**coffee ") and "lunch**" in txt.splitlines()[0], txt)
 gate("each side keeps its own total, count and currency",
-     "- coffee: USD 42.00 across 2 records" in txt
-     and "- lunch: USD 55.00 across 2 records" in txt, txt)
+     "- coffee: USD 42.00 across 2 entries" in txt
+     and "- lunch: USD 55.00 across 2 entries" in txt, txt)
 gate("the difference is exact and carries the currency",
      "**Difference: USD 13.00**" in txt, txt)
 

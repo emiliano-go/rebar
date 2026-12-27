@@ -246,7 +246,7 @@ def main():
     after_ask = len([r for r in rows(TOK_A, "contacts")
                      if "gate" in str(r.get("title", "")).lower()])
     gate("D1 a delete asks first and writes nothing",
-         before == 1 and after_ask == 1 and "confirm" in reply.lower(),
+         before == 1 and after_ask == 1 and " yes" in reply.lower(),
          (before, after_ask, reply))
     gate_chat.say("confirm")
     after = len([r for r in rows(TOK_A, "contacts")

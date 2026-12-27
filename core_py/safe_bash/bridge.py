@@ -299,7 +299,7 @@ def _pending(ctl, root, plan, preview, original, raw_shell=False):
         "status": "pending_confirm",
         "tool": "bash",
         "action": "write",
-        "echo": "Change files? say confirm",
+        "echo": "Change files? Say yes to go ahead, or no to cancel.",
         "reply": lead + "I can change files in this workspace, but only "
                  "after you confirm. Nothing has been changed yet: say "
                  "confirm to run it, or no to keep everything as it is.",

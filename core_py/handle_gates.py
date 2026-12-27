@@ -501,7 +501,7 @@ class HandleGatesMixin:
                 return {"status": "pending_confirm",
                         "tool": armed.get("tool"), "action": "delete",
                         "record": picked,
-                        "echo": "Delete '%s'? say confirm" % label}
+                        "echo": "Delete '%s'? Say yes to go ahead, or no to cancel." % label}
         if self.pending:
             # display exceptions: help/status are read-only, so answering
             # them must not destroy a write the user is still deciding on.
@@ -522,8 +522,8 @@ class HandleGatesMixin:
                             "tool": p.get("tool"), "action": "pick",
                             "candidates": p.get("names") or [],
                             "question": p.get("question"),
-                            "reply": "Which one? Name it by position "
-                                     "('the first one') or by its own words."}
+                            "reply": "Which one do you mean? Say the first "
+                                     "one, or use its own words."}
                 if p["action"] == "reconcile_goal":
                     return self._goal_execute(p["tool"], p["goal"])
                 if p["action"] == "bash_write":
@@ -1453,13 +1453,13 @@ class HandleGatesMixin:
                 day = str(old.get("valid_from") or "")[:10]
                 return {"status": "done", "tool": store, "action": "query",
                         "records": [old], "count": 1,
-                        "note": "already on record%s: %s = %s"
-                                % ((" from " + day) if day else "", thing, was)}
+                        "note": "I already have %s as %s%s."
+                                % (thing, was, (" from " + day) if day else "")}
             self.pending = {"action": "edit", "tool": store, "record": old,
                             "changes": {"value": qty}}
             return {"status": "pending_confirm", "tool": store,
                     "action": "edit",
-                    "note": "already on record: %s = %s; confirm to update to %s"
+                    "note": "%s is already %s. Say yes to change it to %s, or no to keep it."
                             % (thing, old.get("value", ""), qty)}
         changes = {"title": thing, "value": qty}
         if "source" in fields:

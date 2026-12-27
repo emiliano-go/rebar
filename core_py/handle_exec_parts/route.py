@@ -104,7 +104,7 @@ class RouteMixin:
                         "record": old, "changes": changes}
         return {"status": "pending_confirm", "tool": rec["tool"],
                 "action": "edit", "record": old, "changes": changes,
-                "echo": "Edit '%s' -> %s? say confirm"
+                "echo": "Edit '%s' -> %s? Say yes to go ahead, or no to cancel."
                         % (old.get("item", old.get("title", old["id"])),
                            changes)}
     def _memory_gate(self, text, tool=None, t=None, action=None,
