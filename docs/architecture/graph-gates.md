@@ -22,8 +22,10 @@ gate is on. Times and dates come from the machine clock, and the recap lists wha
 The server's background tick reviews saved statements.
 
 - An exact repeat merges into the newest one.
-- A statement is retired when a later one says it changed, for example with "now" or "moved".
-- Two values for the same thing without such a word are reported and both stay.
+- A statement is retired when a later one says it changed ("now", "moved") and the thing can
+  hold only one value: a name, number or favourite, or a named place or person.
+- Every other difference is logged once as a conflict and both stay.
+- "I am ..." statements are never retired by a later one with a different value.
 
 Nothing is erased: a retired statement is marked superseded and every change is logged in
-`memory_review.jsonl`. Turn it off with `REBAR_MEMORY_REVIEW=0`.
+`memory_review.jsonl`. Each statement records when it was said. Turn review off with `REBAR_MEMORY_REVIEW=0`.

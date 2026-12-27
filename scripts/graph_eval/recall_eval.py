@@ -11,7 +11,7 @@ import sys
 import time
 
 sys.path.insert(0, "tool_system")
-from longmemeval_run import em_f1, heldout  # noqa: E402
+from longmemeval_run import em_f1, heldout, norm  # noqa: E402
 
 from organ.consumer import memory_concise as mc  # noqa: E402
 from organ.internal import when  # noqa: E402
@@ -63,7 +63,7 @@ def main() -> None:
             for group in ("all", case["question_type"]):
                 row = score[name][group]
                 if name == "gold seen":
-                    row[0] += f" {gold.lower()} " in f" {pred.lower()} "
+                    row[0] += f" {norm(gold)} " in f" {norm(pred)} "
                 else:
                     em, f1 = em_f1(pred, [gold])[:2]
                     row[0] += em
