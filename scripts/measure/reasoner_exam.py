@@ -190,7 +190,7 @@ def run_case(case: dict, heads, raw: bool) -> dict:
         outcome = "wrong answer" if answers else "correctly refused"
     result["outcome"] = outcome
 
-    if outcome != "right":
+    if outcome in ("wrong answer", "missed"):
         result["stage"] = assign_stage(outcome, et, wants, report, store, answers,
                                        needs, extracted_attrs, statements, conflicts, refused)
     return result
@@ -235,7 +235,7 @@ def summarize(results: list[dict], load_s: float) -> str:
                                                   "not_reasoning")) for o in OUTCOMES]
     lines.append(f"{'total':<14}" + "".join(f"{c:>20}" for c in tot) + f"{sum(tot):>8}")
     lines.append("")
-    stages = Counter(r["stage"] for r in results if r["outcome"] != "right")
+    stages = Counter(r["stage"] for r in results if r["outcome"] in ("wrong answer", "missed"))
     lines.append("failing stage: " + ", ".join(f"{s}={stages.get(s, 0)}" for s in STAGES))
     lats = [r["latency"] for r in results]
     lines.append("")
@@ -252,15 +252,30 @@ def main() -> int:
                     help="diagnostic: pass month/year dates to the reasoner unfiltered")
     ap.add_argument("--details", action="store_true", help="print every non-right case")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--heads-file", type=Path, default=None,
+                    help="load a reader_heads.py revision from this file instead of "
+                         "model/reader_heads.py (weights still come from models/reasoner_heads)")
     args = ap.parse_args()
 
-    from model.reader_heads import load  # imported here so --help works without torch
+    if args.heads_file:
+        import importlib.util
+        sys.path.insert(0, str(args.heads_file.resolve().parent))  # its common.py and train_*.py
+        spec = importlib.util.spec_from_file_location("heads_under_test", args.heads_file)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module  # dataclasses look the module up by name
+        spec.loader.exec_module(module)
+        load = module.load
+    else:
+        from model.reader_heads import load  # imported here so --help works without torch
 
     cases = load_cases(EXAM)
     if args.limit:
         cases = cases[: args.limit]
     t0 = time.perf_counter()
-    heads = load(device="cpu")
+    if args.heads_file:
+        heads = load(models_dir=ROOT / "models" / "reasoner_heads", device="cpu")
+    else:
+        heads = load(device="cpu")
     load_s = time.perf_counter() - t0
 
     results = [run_case(c, heads, args.raw_dates) for c in cases]

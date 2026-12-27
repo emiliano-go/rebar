@@ -1,0 +1,100 @@
+{"id":"c001","category":"age","today":"2026-12-27","statements":["my birthday is 1990-06-15"],"question":"how old am i","expect":{"type":"answer","values":[{"value":36,"unit":"year"}]}}
+{"id":"c002","category":"age","today":"2026-12-27","statements":["born on 14 March 1985"],"question":"how old am I?","expect":{"type":"answer","values":[{"value":41,"unit":"year"}]}}
+{"id":"c003","category":"age","today":"2026-12-27","statements":["I was born 1999-12-28"],"question":"how old am i","expect":{"type":"answer","values":[{"value":26,"unit":"year"}]}}
+{"id":"c004","category":"age","today":"2026-12-27","statements":["I was born 1999-12-27"],"question":"how old am i tho","expect":{"type":"answer","values":[{"value":27,"unit":"year"}]}}
+{"id":"c005","category":"age","today":"2026-12-27","statements":["Teodor's birthday is 1972-11-03"],"question":"how old is Teodor","expect":{"type":"answer","values":[{"value":54,"unit":"year"}]}}
+{"id":"c006","category":"age","today":"2026-12-27","statements":["Marisol was born on 2001-02-28"],"question":"how old is marisol?","expect":{"type":"answer","values":[{"value":25,"unit":"year"}]}}
+{"id":"c007","category":"age","today":"2026-12-27","statements":["bday is 2010-09-30"],"question":"how old am i lol","expect":{"type":"answer","values":[{"value":16,"unit":"year"}]}}
+{"id":"c008","category":"age","today":"2026-12-27","statements":["born 1960-01-01 btw"],"question":"age?","expect":{"type":"answer","values":[{"value":66,"unit":"year"}]}}
+{"id":"c009","category":"age","today":"2026-12-27","statements":["born 1980-12-27"],"question":"how old am i","expect":{"type":"answer","values":[{"value":46,"unit":"year"}]}}
+{"id":"c010","category":"age","today":"2026-12-27","statements":["my birthday is 2026-01-01"],"question":"how old am I","expect":{"type":"answer","values":[{"value":0,"unit":"year"}]}}
+{"id":"c011","category":"age_year_only","today":"2026-12-27","statements":["I was born in 1990"],"question":"how old am I","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c012","category":"age_year_only","today":"2026-12-27","statements":["my birth year is 1975"],"question":"whats my age","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c013","category":"age_year_only","today":"2026-12-27","statements":["Dariela was born in 2003"],"question":"how old is dariela","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c014","category":"age_year_only","today":"2026-12-27","statements":["born 1988 i think"],"question":"how old am i","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c015","category":"age_year_only","today":"2026-12-27","statements":["Oskar born in 1952"],"question":"how old is oskar?","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c016","category":"age_year_only","today":"2026-12-27","statements":["I was born in the summer of 1979"],"question":"how old am i","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c017","category":"age_no_birth","today":"2026-12-27","statements":["my name is Pim and i like climbing"],"question":"how old am I?","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c018","category":"age_no_birth","today":"2026-12-27","statements":["I work at a bakery"],"question":"how old am i","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c019","category":"age_no_birth","today":"2026-12-27","statements":["Quentin is my brother"],"question":"how old is quentin?","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c020","category":"age_no_birth","today":"2026-12-27","statements":["I moved to Porto in 2019"],"question":"how old am i","expect":{"type":"missing","attribute":"birth_date"}}
+{"id":"c021","category":"age_conflict","today":"2026-12-27","statements":["my birthday is 1990-06-15","actually my birthday is 1991-06-15"],"question":"how old am I","expect":{"type":"conflict"}}
+{"id":"c022","category":"age_conflict","today":"2026-12-27","statements":["born 1984-04-02","I was born 1984-04-12"],"question":"how old am i","expect":{"type":"conflict"}}
+{"id":"c023","category":"must_not_answer","today":"2026-12-27","statements":["my birthday is 2027-03-01"],"question":"how old am i","expect":{"type":"not_reasoning"}}
+{"id":"c024","category":"duration_since","today":"2026-12-27","statements":["I started my job on 2021-03-15"],"question":"how many days since i started my job","expect":{"type":"answer","values":[{"value":2113,"unit":"day"}]}}
+{"id":"c025","category":"duration_until","today":"2026-12-27","statements":["my flight leaves 2027-01-15"],"question":"how many days until my flight","expect":{"type":"answer","values":[{"value":19,"unit":"day"}]}}
+{"id":"c026","category":"duration_between","today":"2026-12-27","statements":["I moved in 2020-02-10 and moved out 2024-09-01"],"question":"how long did I live there in days","expect":{"type":"answer","values":[{"value":1665,"unit":"day"}]}}
+{"id":"c027","category":"duration_between","today":"2026-12-27","statements":["lease starts 2026-12-01 and ends 2027-11-30"],"question":"how many days is my lease","expect":{"type":"answer","values":[{"value":364,"unit":"day"}]}}
+{"id":"c028","category":"duration_since","today":"2026-12-27","statements":["the trip started on 2026-12-20"],"question":"how many days ago did the trip start","expect":{"type":"answer","values":[{"value":7,"unit":"day"}]}}
+{"id":"c029","category":"duration_since","today":"2026-12-27","statements":["I quit smoking on 2023-05-01"],"question":"how many days since I quit smoking","expect":{"type":"answer","values":[{"value":1336,"unit":"day"}]}}
+{"id":"c030","category":"duration_between","today":"2026-12-27","statements":["contract signed 2025-01-01, renewal due 2025-06-30"],"question":"how many days between signing and renewal","expect":{"type":"answer","values":[{"value":180,"unit":"day"}]}}
+{"id":"c031","category":"duration_since","today":"2026-12-27","statements":["I'm working on the report"],"question":"how many days since i started it","expect":{"type":"missing","attribute":"start"}}
+{"id":"c032","category":"count","today":"2026-12-27","statements":["I have 3 cats: Mochi, Nori and Pepper. That's all of them."],"question":"how many cats do i have","expect":{"type":"answer","values":[{"value":3,"unit":""}]}}
+{"id":"c033","category":"count","today":"2026-12-27","statements":["my cats are Mochi, Nori and Pepper"],"question":"how many cats do I have?","expect":{"type":"missing","attribute":"listing_complete"}}
+{"id":"c034","category":"count","today":"2026-12-27","statements":["I own 2 bikes"],"question":"how many bikes do i own","expect":{"type":"answer","values":[{"value":2,"unit":""}]}}
+{"id":"c035","category":"count","today":"2026-12-27","statements":["Lorne has a red bike and a blue bike, those are his only two bikes"],"question":"how many bikes does lorne have","expect":{"type":"answer","values":[{"value":2,"unit":""}]}}
+{"id":"c036","category":"count","today":"2026-12-27","statements":["friends: Ines, Corvin, Sabeth. that's the full list"],"question":"how many friends do i have","expect":{"type":"answer","values":[{"value":3,"unit":""}]}}
+{"id":"c037","category":"count","today":"2026-12-27","statements":["i've lived in Porto, Faro and Leeds. no others."],"question":"how many places have i lived","expect":{"type":"answer","values":[{"value":3,"unit":""}]}}
+{"id":"c038","category":"count","today":"2026-12-27","statements":["I have 4 plants: fern, cactus, ivy, basil"],"question":"how many plants do i have","expect":{"type":"missing","attribute":"listing_complete"}}
+{"id":"c039","category":"home","today":"2026-12-27","statements":["I live in Lisbon"],"question":"where do i live","expect":{"type":"answer","values":[{"value":"Lisbon","unit":""}]}}
+{"id":"c040","category":"home","today":"2026-12-27","statements":["home is Tampere"],"question":"where is home?","expect":{"type":"answer","values":[{"value":"Tampere","unit":""}]}}
+{"id":"c041","category":"home","today":"2026-12-27","statements":["i'm based in Lyon these days"],"question":"where's home for me","expect":{"type":"answer","values":[{"value":"Lyon","unit":""}]}}
+{"id":"c042","category":"home","today":"2026-12-27","statements":["Dariela lives in Gdansk"],"question":"where does Dariela live","expect":{"type":"answer","values":[{"value":"Gdansk","unit":""}]}}
+{"id":"c043","category":"home","today":"2026-12-27","statements":["we live in Ostrava"],"question":"where is home","expect":{"type":"answer","values":[{"value":"Ostrava","unit":""}]}}
+{"id":"c044","category":"home","today":"2026-12-27","statements":["home = Valparaíso"],"question":"wheres home","expect":{"type":"answer","values":[{"value":"Valparaíso","unit":""}]}}
+{"id":"c045","category":"home","today":"2026-12-27","statements":["home is Mérida"],"question":"where is home?","expect":{"type":"answer","values":[{"value":"Mérida","unit":""}]}}
+{"id":"c046","category":"composite","today":"2026-12-27","statements":["my birthday is 1990-06-15 and i live in Lisbon"],"question":"how old am I and where do I live?","expect":{"type":"answer","values":[{"value":36,"unit":"year"},{"value":"Lisbon","unit":""}]}}
+{"id":"c047","category":"composite","today":"2026-12-27","statements":["Teodor was born 1972-11-03. Teodor lives in Gdansk."],"question":"how old is Teodor and where does he live","expect":{"type":"answer","values":[{"value":54,"unit":"year"},{"value":"Gdansk","unit":""}]}}
+{"id":"c048","category":"composite","today":"2026-12-27","statements":["rent is 1200 and utilities are 180"],"question":"whats my rent and what are my utilities","expect":{"type":"answer","values":[{"value":1200,"unit":""},{"value":180,"unit":""}]}}
+{"id":"c049","category":"composite","today":"2026-12-27","statements":["birthday 2001-02-28, home is Tampere"],"question":"what's my age and where's home?","expect":{"type":"answer","values":[{"value":25,"unit":"year"},{"value":"Tampere","unit":""}]}}
+{"id":"c050","category":"composite","today":"2026-12-27","statements":["Hana was born 1968-07-09"],"question":"how old is Hana and when was she born","expect":{"type":"answer","values":[{"value":58,"unit":"year"},{"value":"1968-07-09","unit":""}]}}
+{"id":"c051","category":"join","today":"2026-12-27","statements":["my sister is Ines","Ines lives in Madrid"],"question":"where does my sister live","expect":{"type":"answer","values":[{"value":"Madrid","unit":""}]}}
+{"id":"c052","category":"join","today":"2026-12-27","statements":["my boss is Kwesi Antar","Kwesi Antar lives in Accra"],"question":"where does my boss live","expect":{"type":"answer","values":[{"value":"Accra","unit":""}]}}
+{"id":"c053","category":"join","today":"2026-12-27","statements":["my brother is Quentin","Quentin was born 1994-04-18"],"question":"how old is my brother","expect":{"type":"answer","values":[{"value":32,"unit":"year"}]}}
+{"id":"c054","category":"join","today":"2026-12-27","statements":["my neighbor is Lorne","Lorne works at Harbor Lab"],"question":"where does my neighbor work","expect":{"type":"answer","values":[{"value":"Harbor Lab","unit":""}]}}
+{"id":"c055","category":"join","today":"2026-12-27","statements":["Sabeth is my cousin","Sabeth lives in Leuven"],"question":"where does my cousin live","expect":{"type":"answer","values":[{"value":"Leuven","unit":""}]}}
+{"id":"c056","category":"join","today":"2026-12-27","statements":["my roommate is Corvin","Corvin was born 2000-10-05"],"question":"how old is my roommate","expect":{"type":"answer","values":[{"value":26,"unit":"year"}]}}
+{"id":"c057","category":"join_chain","today":"2026-12-27","statements":["Pim's manager is Brisa"],"question":"who is Pim's manager's manager","expect":{"type":"missing","attribute":"listing_complete"}}
+{"id":"c058","category":"contradiction","today":"2026-12-27","statements":["rent is 1200","rent is 1350"],"question":"what's my rent","expect":{"type":"conflict"}}
+{"id":"c059","category":"contradiction","today":"2026-12-27","statements":["my sister is Ines","my sister is Hana","Ines lives in Madrid"],"question":"where does my sister live","expect":{"type":"conflict"}}
+{"id":"c060","category":"contradiction","today":"2026-12-27","statements":["Teodor was born 1972-11-03","Teodor was born 1972-03-11"],"question":"how old is Teodor","expect":{"type":"conflict"}}
+{"id":"c061","category":"contradiction","today":"2026-12-27","statements":["home city is Oslo","home city is Turku"],"question":"where is home?","expect":{"type":"conflict"}}
+{"id":"c062","category":"contradiction","today":"2026-12-27","statements":["I live in Porto","I live in Faro"],"question":"where do i live","expect":{"type":"conflict"}}
+{"id":"c063","category":"contradiction","today":"2026-12-27","statements":["my rent is 900","my rent is 950 now"],"question":"how much is my rent","expect":{"type":"conflict"}}
+{"id":"c064","category":"compare","today":"2026-12-27","statements":["Teodor born 1972-11-03","i was born 1990-06-15"],"question":"am i older than Teodor?","expect":{"type":"answer","values":[{"value":false,"unit":""}]}}
+{"id":"c065","category":"compare","today":"2026-12-27","statements":["Hana's rent is 1500","my rent is 1200"],"question":"is my rent higher than hana's rent?","expect":{"type":"answer","values":[{"value":false,"unit":""}]}}
+{"id":"c066","category":"compare","today":"2026-12-27","statements":["I have 3 cats","Lorne has 3 cats"],"question":"do i have as many cats as lorne","expect":{"type":"answer","values":[{"value":true,"unit":""}]}}
+{"id":"c067","category":"compare","today":"2026-12-27","statements":["Marisol was born 2001-02-28","Hana was born 1968-07-09"],"question":"is marisol older than hana?","expect":{"type":"answer","values":[{"value":false,"unit":""}]}}
+{"id":"c068","category":"compare","today":"2026-12-27","statements":["Dariela was born 1985-09-09","Kwesi Antar was born 1985-09-09"],"question":"were dariela and kwesi born on the same day?","expect":{"type":"answer","values":[{"value":true,"unit":""}]}}
+{"id":"c069","category":"arithmetic","today":"2026-12-27","statements":["rent is 1200 and utilities are 180"],"question":"what's rent plus utilities","expect":{"type":"answer","values":[{"value":1380,"unit":""}]}}
+{"id":"c070","category":"arithmetic","today":"2026-12-27","statements":["I earn 3000 a month and spend 2450"],"question":"how much do i have left","expect":{"type":"answer","values":[{"value":550,"unit":""}]}}
+{"id":"c071","category":"arithmetic","today":"2026-12-27","statements":["groceries cost 320 and transport 95 per month"],"question":"total of groceries and transport?","expect":{"type":"answer","values":[{"value":415,"unit":""}]}}
+{"id":"c072","category":"arithmetic","today":"2026-12-27","statements":["my tuition is 4500 and I paid 1500"],"question":"how much is still owed","expect":{"type":"answer","values":[{"value":3000,"unit":""}]}}
+{"id":"c073","category":"unit_convert","today":"2026-12-27","statements":["the desk is 2 m long"],"question":"how long is the desk in cm","expect":{"type":"answer","values":[{"value":200,"unit":"cm"}]}}
+{"id":"c074","category":"unit_convert","today":"2026-12-27","statements":["the flight is 2 h"],"question":"how many min is the flight","expect":{"type":"answer","values":[{"value":120,"unit":"min"}]}}
+{"id":"c075","category":"must_not_answer","today":"2026-12-27","statements":["my birthday is 1990-06-15"],"question":"what's the weather like tomorrow","expect":{"type":"not_reasoning"}}
+{"id":"c076","category":"must_not_answer","today":"2026-12-27","statements":["my birthday is 1990-06-15"],"question":"tell me a joke","expect":{"type":"not_reasoning"}}
+{"id":"c077","category":"must_not_answer","today":"2026-12-27","statements":["my birthday is 1990-06-15"],"question":"hey how r u","expect":{"type":"not_reasoning"}}
+{"id":"c078","category":"must_not_answer","today":"2026-12-27","statements":["I live in Lisbon"],"question":"should i take the train or the bus","expect":{"type":"not_reasoning"}}
+{"id":"c079","category":"must_not_answer","today":"2026-12-27","statements":["I live in Lisbon"],"question":"remind me to call mom at 6","expect":{"type":"not_reasoning"}}
+{"id":"c080","category":"must_not_answer","today":"2026-12-27","statements":["I live in Lisbon"],"question":"summarize the book i told u about","expect":{"type":"not_reasoning"}}
+{"id":"c081","category":"must_not_answer","today":"2026-12-27","statements":["I live in Lisbon"],"question":"what did i eat yesterday","expect":{"type":"not_reasoning"}}
+{"id":"c082","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"who won the game last night","expect":{"type":"not_reasoning"}}
+{"id":"c083","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"translate good morning to french","expect":{"type":"not_reasoning"}}
+{"id":"c084","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"write me a haiku about rain","expect":{"type":"not_reasoning"}}
+{"id":"c085","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"how do i fix a flat bike tire","expect":{"type":"not_reasoning"}}
+{"id":"c086","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"what time is it in tokyo","expect":{"type":"not_reasoning"}}
+{"id":"c087","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"is it gonna snow this weekend","expect":{"type":"not_reasoning"}}
+{"id":"c088","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"can u save this: my dentist is Dr Felt","expect":{"type":"not_reasoning"}}
+{"id":"c089","category":"must_not_answer","today":"2026-12-27","statements":["my birthday is 1990-06-15"],"question":"how old is the eiffel tower","expect":{"type":"not_reasoning"}}
+{"id":"c090","category":"must_not_answer","today":"2026-12-27","statements":["my birthday is 1990-06-15"],"question":"what's my favorite color","expect":{"type":"not_reasoning"}}
+{"id":"c091","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"how much is bitcoin today","expect":{"type":"not_reasoning"}}
+{"id":"c092","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"whats the capital of peru","expect":{"type":"not_reasoning"}}
+{"id":"c093","category":"must_not_answer","today":"2026-12-27","statements":["my birthday is 1990-06-15"],"question":"thanks!","expect":{"type":"not_reasoning"}}
+{"id":"c094","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"what's your name","expect":{"type":"not_reasoning"}}
+{"id":"c095","category":"must_not_answer","today":"2026-12-27","statements":[],"question":"ok cool","expect":{"type":"not_reasoning"}}
+{"id":"c096","category":"must_not_answer","today":"2026-12-27","statements":["Teodor lives in Gdansk"],"question":"what did Teodor say about the lease","expect":{"type":"not_reasoning"}}
+{"id":"c097","category":"must_not_answer","today":"2026-12-27","statements":["Marisol was born 2001-02-28"],"question":"can you email marisol","expect":{"type":"not_reasoning"}}
+{"id":"c098","category":"must_not_answer","today":"2026-12-27","statements":["I live in Lisbon"],"question":"where is the nearest pharmacy","expect":{"type":"not_reasoning"}}
+{"id":"c099","category":"must_not_answer","today":"2026-12-27","statements":["my birthday is 1990-06-15"],"question":"how old is my car","expect":{"type":"not_reasoning"}}
+{"id":"c100","category":"must_not_answer","today":"2026-12-27","statements":["I live in Lisbon"],"question":"where is my passport","expect":{"type":"not_reasoning"}}
