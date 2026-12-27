@@ -53,7 +53,7 @@ gate("average expense is the engine's arithmetic",
      r.get("aggregate") == "average" and r.get("sum") == 110
      and r.get("count") == 8 and r.get("average") == 13.75, r)
 gate("the answer states average, total and count",
-     all(s in val for s in ("13.75", "110", "8 matching record")), val)
+     all(s in val for s in ("13.75", "110", "8 entries")), val)
 
 # 3. only the records the question named
 r = ctl.handle("what is my average coffee spend")
@@ -62,7 +62,7 @@ gate("average coffee spend covers coffee only",
      r.get("aggregate") == "average" and r.get("sum") == 50
      and r.get("count") == 5 and r.get("average") == 10.0, r)
 gate("coffee answer states its own total and count",
-     all(s in val for s in ("10.00", "50", "5 matching record")), val)
+     all(s in val for s in ("10.00", "50", "5 entries")), val)
 
 # the count question stays a count
 r = ctl.handle("how many expenses do i have")
@@ -75,7 +75,7 @@ val = render_helpers._render_done(r, None) or ""
 gate("zero-match average states no average",
      r.get("average") is None
      and ("no average" in val.lower()
-          or "nothing on record" in val.lower()), r)
+          or "nothing" in val.lower() or "no entries" in val.lower()), r)
 
 # 5. the web is forbidden for a personal question, and the stub proves it
 calls = []

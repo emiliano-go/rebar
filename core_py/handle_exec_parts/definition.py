@@ -20,7 +20,7 @@ class DefinitionMixin:
             self.pending = {"action": "delete", "tool": tool, "record": rec}
             return {"status": "pending_confirm", "tool": tool, "action": "delete",
                     "record": rec,
-                    "echo": "Delete '%s'? say confirm" % rec.get("item",
+                    "echo": "Delete '%s'? Say yes to go ahead, or no to cancel." % rec.get("item",
                             rec.get("title", rec["id"]))}
         if action == "edit":
             if not changes:
@@ -34,7 +34,7 @@ class DefinitionMixin:
                             "changes": changes}
             return {"status": "pending_confirm", "tool": tool, "action": "edit",
                     "record": rec, "changes": changes,
-                    "echo": "Edit '%s' -> %s? say confirm"
+                    "echo": "Edit '%s' -> %s? Say yes to go ahead, or no to cancel."
                             % (rec.get("item", rec.get("title", rec["id"])), changes)}
         return {"status": "abstain", "reason": "no_action", "tool": tool}
     def _definition_turn(self, text, web_only=False):

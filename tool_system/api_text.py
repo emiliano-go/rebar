@@ -11,6 +11,7 @@ import sys
 import time
 
 
+
 def _diagram_envelope(text):
     """Re-emit mermaid fences as JSON-marked diagram blocks: the native
     harness renders ```diagram {"type":"diagram","mermaid":...} fences as
@@ -279,7 +280,7 @@ def _confirm_md(rec):
         else:
             parts.append(str(v))
     if not parts:
-        return "Nothing on record."
+        return "Nothing saved yet."
     return ", ".join(parts) + "."
 
 
@@ -311,7 +312,7 @@ def _kv_md(rec, gone=False):
         base = "%s %s on your shopping list" % (
             subject, "was" if gone else "is")
     elif subject:
-        base = "%s %s on record" % (subject, "was" if gone else "is")
+        base = "%s %s saved" % (subject, "was" if gone else "is")
     else:
         base = ""
 
@@ -351,7 +352,7 @@ def _kv_md(rec, gone=False):
 
     if not base:
         if not details:
-            return "Nothing on record."
+            return "Nothing saved yet."
         base = details.pop(0)
         base = base[:1].upper() + base[1:]
     if details:
@@ -629,7 +630,9 @@ def ui_metadata(r, text=""):
                            "send": send, "style": "choice"})
         elif reason == "tool_ambiguous":
             for name in (r.get("candidates") or [])[:4]:
-                ui.append({"kind": "button", "label": "Use the %s tool" % name,
+                from core_py.voice_lines import plain_name  # lazy: keeps imports light
+                ui.append({"kind": "button",
+                           "label": "Use %s" % plain_name(name),
                            "send": str(name), "style": "choice"})
         elif reason == "no_tool":
             ui.append({"kind": "button", "label": "Show me what you can do",

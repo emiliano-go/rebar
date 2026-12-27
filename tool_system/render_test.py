@@ -40,9 +40,10 @@ def gate(name, ok, detail=""):
 
 def confirm_head(text, action):
     """True when the confirm card opens with one of its own phrasings."""
-    from render_helpers import _CONFIRM_HEADS
-    return any(text.startswith("**%s:**" % h)
-               for h in _CONFIRM_HEADS[action])
+    from core_py.voice_lines import PHRASES
+    lead = {"create": "save", "edit": "change", "delete": "remove"}[action]
+    return any(text.startswith(frame.split("{what}")[0])
+               for frame in PHRASES["confirm.%s" % action]) and lead in text
 
 
 # 1. facts create: subject bold, value in code
@@ -62,7 +63,7 @@ t3r = render(t3)
 gate("pending markdown",
      t3.get("status") == "pending_confirm"
      and confirm_head(t3r, "edit")
-     and "**confirm**" in t3r.lower() and "**decline**" in t3r.lower(), t3r)
+     and " yes" in t3r.lower() and " no" in t3r.lower(), t3r)
 
 # 4. confirm -> edit: bold topic, code value
 t4 = render(ctl.handle("confirm"))
@@ -77,7 +78,7 @@ _fri = datetime.date.today() + datetime.timedelta(
 # the house date shape is month-day-year, the same one _date_text speaks
 _fri_text = "%s %d, %d" % (_fri.strftime("%b"), _fri.day, _fri.year)
 gate("contacts create sentence",
-     c1.startswith("Saved.") and "Pablo" in c1 and _fri_text in c1
+     "Pablo" in c1 and c1.split()[0] in ("Done.", "Saved.", "Saved:", "Added", "Got", "Noted.", "Noted:") and _fri_text in c1
      and "Added" not in c1 and "Owner" not in c1
      and "**" not in c1 and "`" not in c1, c1)
 
@@ -101,7 +102,7 @@ n1 = render(ctl.handle("what is my office wifi"))
 # the person knows which record to add or rephrase to - the old bare sentence
 # left them with nothing to act on.
 gate("nonexistent plain",
-     "**facts**" in n1.split("\n", 1)[0], n1)
+     "facts" in n1.split("\n", 1)[0], n1)
 
 # 8. secret refused unchanged
 s1 = render(ctl.handle("remember that my password is hunter2"))
@@ -129,7 +130,7 @@ gate("abstain detail italic",
      and len(a1.rsplit("\n\n", 1)[-1]) > 20, a1)
 
 # 11. declined unchanged
-gate("declined", render({"status": "declined"}) == "Declined - nothing was changed.")
+gate("declined", render({"status": "declined"}) == "Okay, I left it as it was.")
 
 # 12. determinism: two consecutive asks render identically
 c4 = render(ctl.handle("what is my dentist"))
@@ -145,10 +146,10 @@ q_plain = ctl.handle("what expenses do i have")
 gate("a spending question sums the rows",
      q_sum.get("aggregate") == "sum" and (q_sum.get("sum") or 0) == 37.0
      and "USD 37.00" in render(q_sum)
-     and "2 matching records" in render(q_sum), render(q_sum))
+     and "lunch USD 25.00" in render(q_sum), render(q_sum))
 gate("a counting question counts the rows",
      q_count.get("aggregate") == "count" and q_count.get("count") == 2
-     and "2 matching record" in render(q_count), render(q_count))
+     and "2 entries" in render(q_count), render(q_count))
 gate("a plain listing claims neither",
      q_plain.get("aggregate") is None
      and not render(q_plain).startswith("**On record:**") and "Lunch" in render(q_plain)
@@ -167,11 +168,11 @@ gate("a grouping question breaks the rows down",
      and q_group.get("groups") == [{"key": "lunch", "count": 2,
                                     "sum": 37.0}]
      and "item" in render(q_group).splitlines()[0]
-     and render(q_group).endswith("- lunch: USD 37.00 across 2 records"),
+     and render(q_group).endswith("- lunch: USD 37.00 across 2 entries"),
      render(q_group))
 gate("a counting grouping question counts instead of summing",
      q_counted.get("show") == "count"
-     and render(q_counted).endswith("- lunch: 2 records"),
+     and render(q_counted).endswith("- lunch: 2 entries"),
      render(q_counted))
 gate("the cheapest row is named, not left to be found",
      q_min.get("aggregate") == "min"

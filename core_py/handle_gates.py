@@ -501,7 +501,7 @@ class HandleGatesMixin:
                 return {"status": "pending_confirm",
                         "tool": armed.get("tool"), "action": "delete",
                         "record": picked,
-                        "echo": "Delete '%s'? say confirm" % label}
+                        "echo": "Delete '%s'? Say yes to go ahead, or no to cancel." % label}
         if self.pending:
             # display exceptions: help/status are read-only, so answering
             # them must not destroy a write the user is still deciding on.
@@ -522,8 +522,8 @@ class HandleGatesMixin:
                             "tool": p.get("tool"), "action": "pick",
                             "candidates": p.get("names") or [],
                             "question": p.get("question"),
-                            "reply": "Which one? Name it by position "
-                                     "('the first one') or by its own words."}
+                            "reply": "Which one do you mean? Say the first "
+                                     "one, or use its own words."}
                 if p["action"] == "reconcile_goal":
                     return self._goal_execute(p["tool"], p["goal"])
                 if p["action"] == "bash_write":

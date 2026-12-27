@@ -61,8 +61,8 @@ gate("the difference is the arithmetic difference",
 
 txt = rebar_api.render(r)
 gate("the answer prints both totals, both counts and the difference",
-     "lunch: USD 37.00 across 2 records" in txt
-     and "coffee: USD 30.00 across 1 record" in txt
+     "lunch: USD 37.00 across 2 entries" in txt
+     and "coffee: USD 30.00 across 1 entry" in txt
      and "Difference: USD 7.00" in txt, txt)
 gate("no single combined total is printed",
      "67" not in txt, txt)
@@ -81,8 +81,8 @@ gate("the missing side is named as missing",
      and (sides2.get("taxi") or {}).get("count") == 0, cmp2)
 txt2 = rebar_api.render(r2)
 gate("the answer names the missing side and keeps the real total",
-     "taxi: no records" in txt2
-     and "lunch: USD 37.00 across 2 records" in txt2,
+     "taxi: nothing saved" in txt2
+     and "lunch: USD 37.00 across 2 entries" in txt2,
      txt2)
 gate("the missing-side answer prints no combined total",
      "37 vs" not in txt2 and "67" not in txt2, txt2)

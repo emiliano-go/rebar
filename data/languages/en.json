@@ -32,7 +32,7 @@
     "abbreviations": ["mr", "mrs", "ms", "dr", "prof", "st", "ave"]
   },
   "templates": {
-    "declined": "Declined - nothing was changed."
+    "declined": "Okay, I left it as it was."
   },
   "locale": {
     "supported": true,

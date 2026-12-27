@@ -468,7 +468,7 @@ class QueryMixin:
                                     "records": shown, "names": names}
                     return {"status": "pending_confirm", "tool": tool,
                             "action": "delete", "records": shown,
-                            "echo": "Delete %d records (%s)? say confirm"
+                            "echo": "Delete %d records (%s)? Say yes to go ahead, or no to cancel."
                                     % (len(shown), "; ".join(names))}
                 # Keep the list the person is choosing from: "the second one"
                 # is the natural answer to "Which one do you mean", and with
