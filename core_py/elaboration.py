@@ -26,7 +26,7 @@ import json
 import os
 import re
 
-from core_py.voice import choose as _voice_choose
+from core_py.voice_lines import compose, has, join_with, say
 
 _ARTIFACT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "offer_vocabulary.json")
@@ -243,8 +243,10 @@ def _row_fields(rec):
     for key, value in rec.items():
         if key in _FIELD_SKIP or key.startswith("valid_"):
             continue
-        bits.append("%s: %s" % (key.replace("_", " "), _fmt(value)))
-    return "; ".join(bits) or _row_main(rec)
+        bits.append("%s: %s" % (
+            say(None, "field." + key).lower() if has("field." + key)
+            else key.replace("_", " "), _fmt(value)))
+    return join_with(bits, "list.semicolon") or _row_main(rec)
 
 
 class ElaborationMixin:
@@ -314,27 +316,12 @@ class ElaborationMixin:
         """
         if result.get("status") in ("abstain", "conflict"):
             return {"status": "smalltalk", "provenance": PROVENANCE,
-                    "reply": _voice_choose(
-                        "elaboration.provenance_refused",
-                        ("The last answer was a refusal, so there is nothing "
-                         "cited to show. Ask the question again and I will "
-                         "answer it first.",
-                         "There is no source to show for a refusal - ask "
-                         "again and I will answer first.",
-                         "A refusal cites nothing. Ask the question again "
-                         "and I will answer it first."),
-                        result.get("reason"), result.get("ask"))}
+                    "reply": say(None, "elaboration.provenance_refused",
+                        _extra=(result.get("reason"), result.get("ask"),))}
         if result.get("status") != "done":
             return {"status": "smalltalk", "provenance": PROVENANCE,
-                    "reply": _voice_choose(
-                        "elaboration.provenance_none",
-                        ("No answer has been given yet, so there is no "
-                         "source to show. Ask something first.",
-                         "Nothing has been answered yet - ask something "
-                         "first and I will cite it.",
-                         "There is no last answer to cite. Ask something "
-                         "first."),
-                        result.get("status"))}
+                    "reply": say(None, "elaboration.provenance_none",
+                        _extra=(result.get("status"),))}
         base = result if isinstance(result, dict) else {}
         value = str(base.get("value") or "")
         data_line = ""
@@ -387,10 +374,10 @@ class ElaborationMixin:
         tool = base.get("tool") or "answer"
         if not lines:
             return {"status": "smalltalk", "provenance": PROVENANCE,
-                    "reply": ("The last answer cited no document or page, so "
-                              "there is no source to show.")}
-        value = "Source of the last answer (%s):\n%s" % (
-            tool, "\n".join("- " + ln for ln in lines[:5]))
+                    "reply": say(None, "elaboration.provenance_uncited")}
+        value = compose(None, "provenance.lead",
+                        "\n".join("- " + ln for ln in lines[:5]),
+                        _extra=(tool,))
         return {"status": "done", "tool": tool, "action": "query",
                 "provenance": PROVENANCE, "value": value,
                 "source": lines[0]}
@@ -435,20 +422,10 @@ class ElaborationMixin:
     def _elaboration_nothing(self, kind, last=None):
         if isinstance(last, dict) and last.get("status") in (
                 "abstain", "conflict"):
-            reply = ("The last answer was a refusal, so there is nothing "
-                     "cited to elaborate on. Ask the question again and I "
-                     "will answer it first.")
+            reply = say(None, "elaboration.refused")
         else:
-            reply = _voice_choose(
-                "elaboration.nothing",
-                ("There is nothing to elaborate on yet - ask me something "
-                 "first, then say 'more detail', 'simpler' or 'an example'.",
-                 "Nothing to expand yet: ask a question first, then say "
-                 "'more detail', 'simpler' or 'an example'.",
-                 "I have no answer to work from yet - ask me something, "
-                 "then ask for more detail, a simpler version or an "
-                 "example."),
-                kind, last.get("tool") if isinstance(last, dict) else None)
+            reply = say(None, "elaboration.nothing", _extra=(
+                kind, last.get("tool") if isinstance(last, dict) else None))
         return {"status": "smalltalk", "reply": reply, "elaboration": kind}
 
     # ----- docs -----
@@ -461,12 +438,7 @@ class ElaborationMixin:
                 got["elaboration"] = "depth"
                 return got
             return self._elaboration_cannot(
-                "depth", _voice_choose(
-                    "elaboration.depth_empty",
-                    ("The archive has nothing further on that.",
-                     "That is all the archive holds on it.",
-                     "I found no more passages on that in the archive."),
-                    q), base)
+                "depth", say(None, "elaboration.depth_empty", _extra=(q,)), base)
         if kind == "simplify":
             got = self._docs_answer(q, depth=False)
             was = str(base.get("value") or "")
@@ -478,8 +450,7 @@ class ElaborationMixin:
                 return got
             return self._elaboration_cannot(
                 "simplify",
-                "The archive has no plainer form of that - this is "
-                "already its shortest cited form.", base)
+                say(None, "elaboration.no_plainer_docs"), base)
         material = str(base.get("value") or "")
         got = self._docs_answer(q, depth=True)
         if isinstance(got, dict) and got.get("status") == "done":
@@ -488,8 +459,7 @@ class ElaborationMixin:
         if found:
             return self._elaboration_done("example", found, base)
         return self._elaboration_cannot(
-            "example", "The cited passage contains no example, so I have "
-                       "none to quote.", base)
+            "example", say(None, "elaboration.no_example_docs"), base)
 
     # ----- web -----
 
@@ -500,22 +470,20 @@ class ElaborationMixin:
             # retrieved, and pretending to have more would be a new search
             # wearing the old answer's citations
             return self._elaboration_cannot(
-                "depth", "The cited web answer is all the lookup returned; "
-                         "I will not search again for a follow-up.", base)
+                "depth", say(None, "elaboration.web_all"), base)
         if kind == "simplify":
             plain = _plain_text(body)
             if plain and len(plain) < len(body):
                 return self._elaboration_done(
                     "simplify", plain + _sources_block(sources), base)
             return self._elaboration_cannot(
-                "simplify", "The cited web answer is already as plain as it "
-                            "gets.", base)
+                "simplify", say(None, "elaboration.web_plain"), base)
         found = _find_example(body)
         if found:
             return self._elaboration_done(
                 "example", found + _sources_block(sources), base)
         return self._elaboration_cannot(
-            "example", "The cited web answer contains no example.", base)
+            "example", say(None, "elaboration.web_no_example"), base)
 
     # ----- record rows -----
 
@@ -529,24 +497,25 @@ class ElaborationMixin:
         rows = self._rows(base)
         if not rows:
             return self._elaboration_cannot(
-                kind, "There are no cited rows to elaborate on.", base)
+                kind, say(None, "elaboration.no_rows"), base)
         n = base.get("count") or len(rows)
         if kind == "simplify":
             lines = ["- %s" % _row_main(r) for r in rows]
-            return self._elaboration_done("simplify", "\n".join(lines), base)
+            return self._elaboration_done(
+                "simplify", compose(None, "followup.lead", "\n".join(lines)),
+                base)
         if kind == "depth":
-            head = "%d cited row%s, every stored field:" % (
-                n, "" if n == 1 else "s")
+            head = say(None, "elaboration.rows_head", n=n)
             if base.get("aggregate") and base.get("sum") is not None:
-                head += " the answer's %s is %s." % (
-                    base["aggregate"], base["sum"])
+                head = say(None, "elaboration.rows_aggregate", head=head,
+                           aggregate=base["aggregate"], value=base["sum"])
             lines = ["- %s" % _row_fields(r) for r in rows]
             return self._elaboration_done(
                 "depth", head + "\n" + "\n".join(lines), base)
         first = rows[0]
         return self._elaboration_done(
-            "example", "One example from the %d cited row%s: %s."
-            % (n, "" if n == 1 else "s", _row_fields(first)), base)
+            "example", say(None, "elaboration.one_example", n=n,
+                           row=_row_fields(first)), base)
 
     # ----- any other cited text -----
 
@@ -555,22 +524,21 @@ class ElaborationMixin:
                    or base.get("note") or "")
         if not text:
             return self._elaboration_cannot(
-                kind, "The last answer has no cited text to elaborate on.",
+                kind, say(None, "elaboration.no_text"),
                 base)
         if kind == "simplify":
             plain = _plain_text(text)
             if plain and len(plain) < len(text):
                 return self._elaboration_done("simplify", plain, base)
             return self._elaboration_cannot(
-                "simplify", "That is already as plain as it gets.", base)
+                "simplify", say(None, "elaboration.plain"), base)
         if kind == "example":
             found = _find_example(text)
             if found:
                 return self._elaboration_done("example", found, base)
             return self._elaboration_cannot(
-                "example", "The cited answer contains no example.", base)
+                "example", say(None, "elaboration.no_example_answer"), base)
         if len(_sentences(text)) > 1:
             return self._elaboration_done("depth", text, base)
         return self._elaboration_cannot(
-            "depth", "The cited answer is already a single sentence; there "
-                     "is no more of it to give.", base)
+            "depth", say(None, "elaboration.one_sentence"), base)

@@ -40,10 +40,10 @@ def gate(name, ok, detail=""):
 
 def confirm_head(text, action):
     """True when the confirm card opens with one of its own phrasings."""
-    from core_py.voice_lines import PHRASES
+    from core_py.voice_lines import variants
     lead = {"create": "save", "edit": "change", "delete": "remove"}[action]
     return any(text.startswith(frame.split("{what}")[0])
-               for frame in PHRASES["confirm.%s" % action]) and lead in text
+               for frame in variants("confirm.%s" % action)) and lead in text
 
 
 # 1. facts create: subject bold, value in code
@@ -114,7 +114,7 @@ k1 = render({"status": "conflict", "tool": "docs",
              "value": "two values on record: 15/12/26 and 18/12/26",
              "source": ["delivery.md", "delivery-update.md"]})
 gate("docs conflict markdown",
-     k1.startswith("**Conflict on file:**") and "*delivery-update.md*" in k1, k1)
+     ("disagree" in k1.lower() or "don't agree" in k1) and "*delivery-update.md*" in k1, k1)
 
 # 10. abstain with docs note: italic detail on its own line, plus the exit
 a1 = render({"status": "abstain", "reason": "no_tool",

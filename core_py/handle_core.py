@@ -7,6 +7,7 @@ import os
 import re
 import threading
 
+from core_py.voice_lines import month_name, say, weekday_name
 from core_py.shared_words import (_name_forms, _slip, _vocabulary,
                                   corrected_statement)
 
@@ -1236,8 +1237,7 @@ class HandleCoreMixin:
                         "detail": "no web answer for: %s" % ask}
         elif offer == "mistake":
             return {"status": "smalltalk",
-                    "reply": "No problem - say what you meant in your own "
-                             "words and I will try again."}
+                    "reply": say(None, "gate.rephrase")}
 
         # 1b. what the owner HAS is not what they need to buy and not what they
         #     spent. Nothing here tracks stock, so an on-hand question is
@@ -1279,7 +1279,11 @@ class HandleCoreMixin:
                 "status": "done",
                 "tool": "clock",
                 "action": "now",
-                "value": _now.strftime("It is **%H:%M** (%A, %B %d, %Y %Z)."),
+                "value": say(None, "clock.now", time=_now.strftime("%H:%M"),
+                             weekday=weekday_name(_now.weekday()),
+                             month=month_name(_now.month),
+                             day=_now.strftime("%d"), year=_now.year,
+                             zone=_now.strftime("%Z")),
             }
         r = self._handle_early(text, low)
         if r is not None:

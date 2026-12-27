@@ -20,6 +20,7 @@ OCR reader and grounded answering). This module is the facade: it keeps the
 chat/analysis entry points and re-exports every moved name for compatibility.
 """
 from __future__ import annotations
+from core_py.voice_lines import say
 import re
 import time
 from typing import Any, Dict, List, Optional, Sequence, Union
@@ -302,7 +303,8 @@ def handle_visual_chat_turn(
             errors.append(f"Image {idx}: {exc}")
 
     if not results:
-        msg = "I could not read the attached image(s): " + "; ".join(errors or ["invalid image"])
+        msg = say(None, "error.image",
+                  why="; ".join(errors or ["invalid image"]))
         return {
             "status": "abstain",
             "tool": "vision",

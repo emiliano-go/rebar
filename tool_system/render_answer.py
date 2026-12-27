@@ -2,15 +2,14 @@
 import re
 from api_text import _tidy_fragment
 from render_records import (_engine_label)  # noqa: E402
-from core_py.voice_lines import PHRASES, join_words as _join_words, plain_name, say  # noqa: E402
-from answer_i18n import template as _i18n  # noqa: E402
+from core_py.voice_lines import compose, has, join_with, join_words as _join_words, plain_name, say  # noqa: E402
 
 def _render_b0(r, st):
     return r.get("reply", "")
 
 
 def _render_b1(r, st):
-    return _i18n("declined", "Declined - nothing was changed.")
+    return say(r, "declined")
 
 
 def _render_b2(r, st):
@@ -31,7 +30,7 @@ def _render_b2(r, st):
     if names:
         shown = [plain_name(n) for n in names[:6]]
         if len(names) > 6:
-            shown.append("%d more" % (len(names) - 6))
+            shown.append(say(r, "help.more", n=len(names) - 6))
         paras.append(say(r, "help.areas", areas=_join_words(shown)))
     if "fact" in sections:
         paras.append(say(r, "help.facts"))
@@ -64,7 +63,7 @@ def _render_b3(r, st):
     nonzero = {k: v for k, v in (r.get("counts") or {}).items() if v}
     if nonzero:
         out.append(say(r, "status.saved", counts=_join_words(
-            ["%d %s" % (v, plain_name(k, v))
+            [say(r, "count.kind", n=v, name=plain_name(k, v))
              for k, v in sorted(nonzero.items())])))
     else:
         out.append(say(r, "status.none_saved"))
@@ -85,22 +84,18 @@ def _render_b5(r, st):
 
 def _render_b6(r, st):
     pl = r.get("plan") or []
-    base = "**One step needs you:** %s" % r.get("question", "")
-    if pl:
-        base += "\n\n" + "\n".join(pl)
-    return base
+    return compose(r, "plan.ask", "\n".join(pl),
+                   question=r.get("question", ""))
 
 
 def _render_b7(r, st):
     act = r.get("action")
     pl = r.get("plan") or []
     if act == "cancel":
-        return "Plan cancelled - no further steps run."
+        return say(r, "plan.cancelled")
     if act == "paused":
-        return ("Plan paused - a step was left unconfirmed.\n\n"
-                + "\n".join(pl) + "\n\nSay **continue** to pick it up.")
+        return compose(r, "plan.paused", "\n".join(pl))
     if act == "complete":
-        out = "All steps done:\n\n" + "\n".join(pl)
         # Render every step's actual result: code steps carry `reply`, doc steps
         # carry `value`, and record tools (expenses, meetings, contacts, etc.)
         # return structured dicts rendered by `_render_done` / `_render_b23`.
@@ -118,34 +113,31 @@ def _render_b7(r, st):
                     txt = _render_done(x, xst)
             if txt and str(txt).strip():
                 said.append(str(txt).strip())
-        if said:
-            out += "\n\n" + "\n\n".join(said)
-        return out
-    return ("Current plan:\n\n" + "\n".join(pl))
+        return compose(r, "plan.complete",
+                       "\n\n".join(["\n".join(pl)] + said))
+    return compose(r, "plan.current", "\n".join(pl))
 
 
 def _render_b8(r, st):
     nouns = ", ".join(r.get("nouns", {}).get("specific", [])) or "none yet"
-    return ("Registered the **%s** tool - keywords: %s; record nouns: %s.\n"
-            "Try: \"add the <thing> to my %s\"."
-            % (r.get("tool"), ", ".join(r.get("keywords", [])),
-               nouns, r.get("tool")))
+    return say(r, "registry.added", name=r.get("tool"), nouns=nouns,
+               keywords=", ".join(r.get("keywords", [])))
 
 
 def _render_b9(r, st):
-    return ("Removed the **%s** tool from the registry. Its records and "
-            "journal stay on disk (%s)."
-            % (r.get("tool"), r.get("archive", "")))
+    return say(r, "registry.removed", name=r.get("tool"),
+               archive=r.get("archive", ""))
 
 
 def _render_b10(r, st):
     srcs = r.get("source")
+    sources = ""
     if isinstance(srcs, list) and srcs:
-        return ("**Conflict on file:** %s\n\nSources: %s"
-                % (r.get("value", ""), ", ".join("*%s*" % s for s in srcs)))
-    if srcs:
-        return "**Conflict on file:** %s *(source: %s)*" % (r.get("value", ""), srcs)
-    return "**Conflict on file:** %s" % r.get("value", "")
+        sources = say(r, "docs.sources", sources=join_with(
+            ["*%s*" % s for s in srcs], "list.plain"))
+    elif srcs:
+        sources = say(r, "docs.source", source=srcs)
+    return compose(r, "conflict.lead", r.get("value", ""), sources)
 
 
 def _code_source_note(r):
@@ -636,8 +628,8 @@ _INTERNAL_DETAIL = ("contract:", "no compatible", "no_tool", "family_rejected",
                     "trace", "replay", "unknown question type",
                     "no document retrieved")
 
-_ACTION_WORD = {"create": "add", "query": "list or total",
-                "edit": "edit", "delete": "remove"}
+#: the actions that have a message of their own
+_ACTIONS = ("create", "query", "edit", "delete")
 
 
 def _customer_detail(det):
@@ -662,10 +654,12 @@ def _supported_verbs(actions):
         actions = [a.strip() for a in actions.split(",") if a.strip()]
     words = []
     for a in actions or []:
-        w = _ACTION_WORD.get(str(a))
-        if w and w not in words:
+        if str(a) not in _ACTIONS:
+            continue
+        w = say(None, "verbs.%s" % a)
+        if w not in words:
             words.append(w)
-    return ", ".join(words)
+    return join_with(words, "list.plain")
 
 
 def _singular(name):
@@ -713,7 +707,7 @@ def _refusal_case(r):
 
 def _refusal_lane(reason):
     lane = "refusal.%s" % reason
-    return lane if lane in PHRASES else "refusal.no_tool"
+    return lane if has(lane) else "refusal.no_tool"
 
 
 def _render_b23(r, st):
@@ -734,10 +728,10 @@ def _render_b23(r, st):
     elif kind == "unsupported_action":
         actions = (_supported_verbs(case.get("verbs")
                                     or case.get("actions"))
-                   or "add, list or total, edit, remove")
+                   or say(r, "verbs.all"))
         base = say(r, "refusal.unsupported", subject=plain_name(subject))
         base += " " + say(r, "refusal.unsupported_can",
-                          subject="your " + plain_name(subject),
+                          subject=say(r, "kind.your", subject=plain_name(subject)),
                           actions=actions) + "."
     elif kind == "no_record":
         if subject:

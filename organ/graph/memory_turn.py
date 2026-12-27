@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from core_py.voice_lines import compose, say
 from organ.graph.contracts import PlanDelta, TaskNode
 from organ.graph.errors import GraphError
 from organ.graph.executor import Catalogue, Executor, Operation, OrganResult
@@ -191,10 +192,10 @@ class MemoryTurn:
             self._choose("save_statement", "first-person statement of a fact")
             observation, evidence = self._run("memory_save", {"text": statement})
             if observation.status != "done":
-                return self._note(observation, "I did not save that: it looks like a secret."
+                return self._note(observation, say(None, "memory.secret")
                                   if observation.reason == "secret" else
-                                  "I did not save that.")
-            return self._quote("Saved: ", observation, evidence)
+                                  say(None, "memory.not_saved"))
+            return self._quote("memory.saved", observation, evidence)
         if asks(text) and self.memory.list_all():
             self._choose("ask_memory", "question and saved statements exist")
             observation, evidence = self._run("memory_ask", {"text": text})
@@ -249,13 +250,16 @@ class MemoryTurn:
             sentences.append(render(segments, evidence))
         for entry in report.missing:
             for need in entry.get("needs", []):
-                sentences.append(f"I need {need['why']} for {need['entity']} "
-                                 f"({need['attribute']}).")
+                sentences.append(say(None, "memory.need", why=need["why"],
+                                     entity=need["entity"],
+                                     attribute=need["attribute"]))
         for conflict in report.conflicts:
-            sentences.append(f"I have conflicting values for {conflict['entity']} "
-                             f"{conflict['attribute']}, so I did not choose one.")
+            sentences.append(say(None, "memory.conflict",
+                                 entity=conflict["entity"],
+                                 attribute=conflict["attribute"]))
         for refusal in report.refused:
-            sentences.append(f"I could not derive that: {refusal['reason']}.")
+            sentences.append(say(None, "memory.refused",
+                                 reason=refusal["reason"]))
         for entry in report.chain:
             lines.append(_trace_line(entry))
         used = {p for e in report.chain for p in e["parents"]}
@@ -263,29 +267,29 @@ class MemoryTurn:
                           if evidence.get(i)["source"] is not None})
         status = ("ambiguous" if report.conflicts else "missing" if report.missing
                   else "failed" if report.refused or report.pending else "done")
-        text = " ".join(sentences) or "I could not work that out."
+        text = " ".join(sentences) or say(None, "memory.underivable")
         return {"text": text, "status": status, "sources": sources, "reasoning_content": lines}
 
     def _propose(self, text: str) -> dict[str, Any]:
         value = new_value_of(text)
         if not value:
-            return {"text": "I could not tell what the new value is. "
-                            "Say the whole sentence again and I will save it.",
+            return {"text": say(None, "memory.no_value", _extra=(text,)),
                     "status": "missing", "sources": []}
         old = self.memory.list_all()[-1]
         self.pending = Proposal(statement_id=old.id, new_value=value)
-        return {"text": f'Change "{_capital(old.text)}" to '
-                        f'"{_capital(restated(old.text, value))}"? Reply yes or no.',
+        return {"text": say(None, "memory.propose", old=_capital(old.text),
+                            new=_capital(restated(old.text, value))),
                 "status": "pending_confirm", "sources": []}
 
     def _resolve_correction(self, agreed: bool) -> dict[str, Any]:
         proposal, self.pending = self.pending, None
         if not agreed:
-            return {"text": "Left as it was.", "status": "done", "sources": []}
+            return {"text": say(None, "memory.kept"), "status": "done", "sources": []}
         old = next(s.text for s in self.memory.list_all() if s.id == proposal.statement_id)
         self.memory.apply_correction(proposal, confirmed=True)
         updated = self.memory.save(restated(old, proposal.new_value))
-        return {"text": f"Updated: {_capital(updated.text)}.", "status": "done",
+        return {"text": say(None, "memory.updated", _extra=(updated.text,),
+                            statement=_capital(updated.text)), "status": "done",
                 "sources": [updated.id]}
 
     # -- replies -------------------------------------------------------------
@@ -296,28 +300,29 @@ class MemoryTurn:
         """Quote the stored sentence through the segment checker."""
         item = evidence.get(observation.evidence_ids[0])
         quoted = render([Span(item["id"], 0, len(item["value"]))], evidence)
-        return {"text": f"{lead}{_capital(quoted)}.", "status": "done",
+        return {"text": say(None, lead, _extra=(quoted,),
+                            statement=_capital(quoted)), "status": "done",
                 "sources": [item["source"]["uri"]]}
 
     def _reply(self, observation: Any, evidence: EvidenceStore,
                listing: bool = False) -> dict[str, Any]:
         if observation.status == "missing":
-            return self._note(observation, "You have not told me anything yet.")
+            return self._note(observation, say(None, "memory.none"))
         if observation.status == "ambiguous":
             choices = " or ".join(observation.value["candidates"])
-            return self._note(observation, f"I have more than one answer: {choices}. "
-                                           "Which one do you mean?")
+            return self._note(observation, say(None, "memory.which", choices=choices))
         if observation.status != "done":
-            return self._note(observation, "I could not look that up.")
+            return self._note(observation, say(None, "memory.lookup_failed"))
         items = [evidence.get(i) for i in observation.evidence_ids]
         if listing:
             lines = "\n".join(f"- {_capital(item['value'])}" for item in items)
-            return {"text": f"Here is what you have told me:\n\n{lines}", "status": "done",
+            return {"text": compose(None, "memory.listing", lines), "status": "done",
                     "sources": [item["source"]["uri"] for item in items]}
         item, value = items[0], observation.value["answer"]
         start = item["value"].index(value)
         answer = render([Span(item["id"], start, start + len(value))], evidence)
-        return {"text": f'{_capital(answer)}.\n\n*You told me: "{item["value"]}"*',
+        return {"text": say(None, "memory.quote", answer=_capital(answer),
+                            source=item["value"]),
                 "status": "done", "sources": [item["source"]["uri"]]}
 
     # -- persistence ---------------------------------------------------------

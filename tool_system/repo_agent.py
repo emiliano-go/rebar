@@ -13,6 +13,7 @@ symbols actually read through the tools.
 from __future__ import annotations
 
 import ast
+from core_py.voice_lines import say
 import hashlib
 import json
 import os
@@ -1143,14 +1144,13 @@ def turn(ctl, text, tools, messages, intent=None):
         text_out = _message_text(result) if result is not None else ""
         if not text_out or _result_error(text_out):
             store.pop(key, None)
-            return {"content": "I could not clone the repository: %s"
-                               % (text_out or "no result"), "tool_calls": None,
+            return {"content": say(None, "repo.clone_failed",
+                                  output=text_out or "no result"), "tool_calls": None,
                     "trace": "Clone failed; stopped."}
         path = _clone_path(text_out)
         if not path:
             store.pop(key, None)
-            return {"content": "The clone tool returned no usable path: %s"
-                               % text_out[:400], "tool_calls": None,
+            return {"content": say(None, "repo.no_path", output=text_out[:400]), "tool_calls": None,
                     "trace": "Clone result had no path; stopped."}
         state["path"] = path
         tree_tool = _find_tool(tools, "tree")
@@ -1171,8 +1171,7 @@ def turn(ctl, text, tools, messages, intent=None):
         state["files"] = files
         if not files:
             store.pop(key, None)
-            return {"content": "The repository has no readable source files "
-                               "(tree: %s)." % text_out[:400], "tool_calls": None,
+            return {"content": say(None, "repo.no_files", output=text_out[:400]), "tool_calls": None,
                     "trace": "Tree had no source files; stopped."}
         read_tool = _find_tool(tools, "read")
         if read_tool is None:

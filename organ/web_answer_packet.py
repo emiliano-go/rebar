@@ -7,6 +7,8 @@ confidence, source links and a verification next step.
 from __future__ import annotations
 
 import re
+
+from core_py.voice_lines import has, say
 from typing import Any, Dict, List, Sequence
 
 
@@ -44,6 +46,12 @@ def _answer_in_text(answer: str, text: str) -> bool:
             if re.search(r"\b" + str(int(day)) + r"\b", text) or day in text:
                 return True
     return False
+
+
+def confidence_word(level: str) -> str:
+    """A confidence level in the reply language."""
+    key = "confidence." + str(level).lower()
+    return say(None, key) if has(key) else str(level)
 
 
 def build_answer_packet(result: Dict[str, Any]) -> Dict[str, Any]:
@@ -91,19 +99,17 @@ def build_answer_packet(result: Dict[str, Any]) -> Dict[str, Any]:
         _answer_in_text(answer, ev["text"]) for ev in evidence_rows)
     caveats: List[str] = []
     if answer and not evidence_rows:
-        caveats.append("No supporting evidence was returned.")
+        caveats.append(say(None, "caveat.no_evidence"))
     elif answer and not grounded:
-        caveats.append(
-            "The selected answer is normalized from the cited evidence; "
-            "verify its exact wording.")
+        caveats.append(say(None, "caveat.normalized"))
     if confidence.lower() not in ("high", "medium"):
-        caveats.append("Confidence is %s." % confidence)
+        caveats.append(say(None, "caveat.confidence",
+                           confidence=confidence_word(confidence)))
     if len(sources) == 1:
-        caveats.append("Only one source is cited.")
+        caveats.append(say(None, "caveat.one_source"))
     next_action = str(result.get("next_action") or "").strip()
     if not next_action:
-        next_action = ("Open the top cited source to verify the quoted "
-                       "evidence before relying on it.")
+        next_action = say(None, "card.next_open")
     return {
         "question": str(result.get("final_question")
                         or result.get("question") or ""),

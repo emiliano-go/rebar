@@ -240,7 +240,8 @@ class TestWebResearch(unittest.TestCase):
             "value": "Lead answer [1]\n\n**Sources**\n[1] Title — https://example.org",
         }
         rendered = api_core._render_core(sample)
-        self.assertEqual(rendered, sample["value"])
+        # the reply voice adds a lead; the value itself is untouched
+        self.assertTrue(rendered.endswith("\n\n" + sample["value"]), rendered)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, tzinfo
 from typing import Any, Callable, Optional
 
+from core_py.voice_lines import compose, say, weekday_name
 from organ.graph.contracts import PlanDelta, TaskNode
 from organ.graph.executor import Catalogue, Executor, Operation, OrganResult
 from organ.graph.store import EvidenceStore
@@ -33,7 +34,8 @@ _TITLE_STOP = re.compile(r"\s+(?:with|at|on|by|for|from|tomorrow|today|tonight|e
                          r"in|until|till)\b")
 _ARTICLE = re.compile(r"^(?:a|an|the|my|our|some)\s+")
 _QUERY = re.compile(
-    r"\bwhat (?:do|did|have|am|are) (?:i|we)\b|\bwhat'?s (?:on|up|coming)\b|\bwhat is on\b|"
+    r"\bwhat (?:do|did|have|am|are) (?:i|we)\b|\bwhat'?s (?:on|coming)\b|\bwhat is on\b|"
+    r"\bwhat'?s up (?:today|tomorrow|this week|next week)\b|"
     r"\banything (?:on|planned|scheduled|today|tomorrow)\b|\bdo i have\b|\bam i (?:busy|free)\b|"
     r"\bmy (?:schedule|agenda|calendar)\b|\bagenda\b|\bcoming up\b|\bupcoming\b")
 _DAYS = re.compile(r"\bhow many days?\s+(?:until|till|to|before|are there until|is it until)\s+"
@@ -104,12 +106,21 @@ def _listing(entries: list[sched.Entry], period: Period, today: date) -> str:
     multi = period.start != period.end
     lines = []
     for entry in entries:
-        clock = say_time(entry.start) if entry.start else "any time"
-        who = f" with {entry.who}" if entry.who else ""
-        kind = " (reminder)" if entry.kind == "reminder" else ""
-        day = f"{say_day(entry.day, today)}, " if multi else ""
-        lines.append(f"- {day}{clock} {entry.title}{who}{kind}")
-    return f"{_heading(period.label)}:\n" + "\n".join(lines)
+        clock = say_time(entry.start) if entry.start \
+            else say(None, "schedule.any_time")
+        title = entry.title
+        if entry.who:
+            title = say(None, "schedule.line_with", title=title, who=entry.who)
+        if multi:
+            line = say(None, "schedule.line_day", day=say_day(entry.day, today),
+                       clock=clock, title=title)
+        else:
+            line = say(None, "schedule.line", clock=clock, title=title)
+        if entry.kind == "reminder":
+            line = say(None, "schedule.line_reminder", line=line)
+        lines.append(line)
+    return compose(None, "schedule.listing", "\n".join(lines),
+                   _extra=(period.label,), period=period.label)
 
 
 class ScheduleTurn:
@@ -221,7 +232,7 @@ class ScheduleTurn:
             if low in _NO:
                 self._choose("pending", "cancel", PENDING, "no to a pending reminder")
                 self.pending = None
-                return self._say("Okay, I will not set it.", "done")
+                return self._say(say(None, "schedule.not_set"), "done")
             self._choose("pending", "dropped", PENDING, "neither yes nor no")
             self.pending = None
         if self.draft is not None:
@@ -279,24 +290,26 @@ class ScheduleTurn:
         else:
             observation = self._run("schedule_days", {"words": target_text.strip()})
         if observation.status == "ambiguous":
-            return self._say(f"More than one item matches: "
-                             f"{' or '.join(observation.value['candidates'])}. Which one?",
+            return self._say(say(None, "schedule.which_item",
+                                 choices=" or ".join(observation.value["candidates"])),
                              "ambiguous")
         if observation.status != "done":
-            return self._say(f"I have no date for {target_text.strip()}. Give me the date.",
+            return self._say(say(None, "schedule.no_date", target=target_text.strip()),
                              "missing")
         value = observation.value
         when = date.fromisoformat(value["date"])
         shown = say_day(when, self._today())
         days, label = value["days"], value["label"]
         if days == 0:
-            text = f"{label} is today."
+            text = say(None, "schedule.today", label=label)
         elif days == 1:
-            text = f"{label} is tomorrow."
+            text = say(None, "schedule.tomorrow", label=label)
         elif days > 0:
-            text = f"{days} days until {label} ({shown})."
+            text = say(None, "schedule.until", days=days, label=label,
+                       shown=shown)
         else:
-            text = f"{label} was {-days} days ago ({shown})."
+            text = say(None, "schedule.since", days=-days, label=label,
+                       shown=shown)
         return self._say(text, "done", (f"schedule:{value['date']}",))
 
     def _query_reply(self, text: str) -> dict[str, Any]:
@@ -309,9 +322,9 @@ class ScheduleTurn:
         observation = self._run("schedule_query", {
             "start": period.start.isoformat(), "end": period.end.isoformat()})
         if observation.status == "missing":
-            return self._say(f"Nothing scheduled for {period.label}.", "done")
+            return self._say(say(None, "schedule.empty", period=period.label), "done")
         if observation.status != "done":
-            return self._say("I could not read your schedule.", observation.status)
+            return self._say(say(None, "schedule.unreadable"), observation.status)
         entries = sched.query(self.store, period.start, period.end, self.tz, floor=today)
         return self._say(_listing(entries, period, today), "done",
                          tuple(f"schedule:{e.ref}" for e in entries))
@@ -320,13 +333,11 @@ class ScheduleTurn:
         reading = read_when(text, self._now())
         if reading.problem is not None:
             if reading.problem.reason == "unsupported_recurrence":
-                return self._say("Reminders can repeat daily or on weekdays. Which should it "
-                                 "be, or a single time?", "abstain")
+                return self._say(say(None, "schedule.repeat"), "abstain")
             return self._pick_or_abstain(reading.problem, text, "add")
         if reading.repeat and reading.repeat.startswith(("weekly", "monthly")) and \
                 _REMIND.search(_low(text)):
-            return self._say("Reminders can repeat daily or on weekdays. Which should it be, "
-                             "or a single time?", "abstain")
+            return self._say(say(None, "schedule.repeat"), "abstain")
         if _REMIND.search(_low(text)):
             note = _NOTE_HEAD.sub("", _NOTE_TAIL.sub("", _NOTE_LEAD.sub("", " " + reading.rest
                                                                     + " "))).strip(" ,.")
@@ -350,18 +361,18 @@ class ScheduleTurn:
         fields = draft.fields
         if draft.intent == "reminder" and not fields["title"]:
             draft.asked = "note"
-            return self._ask("What should I remind you about?")
+            return self._ask(say(None, "schedule.ask_note"))
         if not fields["start"] and not fields["day"]:
             draft.asked = "when"
-            return self._ask("When should I remind you?" if draft.intent == "reminder"
-                             else "When is it?")
+            return self._ask(say(None, "schedule.ask_when_reminder" if draft.intent == "reminder"
+                                 else "schedule.ask_when"))
         if not fields["start"]:
             draft.asked = "time"
-            return self._ask("What time should I remind you?" if draft.intent == "reminder"
-                             else "What time is it?")
+            return self._ask(say(None, "schedule.ask_time_reminder" if draft.intent == "reminder"
+                                 else "schedule.ask_time"))
         if not fields["day"]:
             draft.asked = "day"
-            return self._ask("Which day?")
+            return self._ask(say(None, "schedule.ask_day"))
         draft.asked = ""
         return self._finish(draft)
 
@@ -371,7 +382,7 @@ class ScheduleTurn:
     def _pick_or_abstain(self, problem: Ambiguous, original: str, kind: str):
         if problem.values and problem.token:
             return self._pick(problem, original, kind, "route")
-        return self._say("I could not read that date or time. Say it another way?", "abstain")
+        return self._say(say(None, "schedule.bad_date"), "abstain")
 
     def _pick(self, problem: Ambiguous, original: str, kind: str, then: str) -> dict[str, Any]:
         self.draft = Draft(intent=kind, original=original, token=problem.token,
@@ -382,8 +393,8 @@ class ScheduleTurn:
     def _pick_question(self) -> dict[str, Any]:
         draft = self.draft
         options = " or ".join(draft.labels)
-        question = {"question": "Which one do you mean?", "options": list(draft.labels)}
-        return self._say(f"Do you mean {options}?", "ambiguous", question=question)
+        question = {"question": say(None, "schedule.which_time"), "options": list(draft.labels)}
+        return self._say(say(None, "schedule.pick", options=options), "ambiguous", question=question)
 
     def _fill(self, text: str) -> Optional[dict[str, Any]]:
         """Use the answer to the draft's question. None when the text is not an answer."""
@@ -401,7 +412,7 @@ class ScheduleTurn:
                                    token=reading.problem.token, labels=reading.problem.candidates,
                                    values=reading.problem.values, asked="pick", then="fill")
                 return self._pick_question()
-            return self._say("I could not read that. Say it another way?", "abstain")
+            return self._say(say(None, "schedule.bad_answer"), "abstain")
         if reading.day is None and reading.start is None:
             return None
         self._apply(draft, reading)
@@ -460,38 +471,46 @@ class ScheduleTurn:
         self.draft = None
         if draft.intent == "meeting":
             if fields.get("repeat"):
-                return self._say("I can book single meetings for now; a repeating meeting "
-                                 "is not stored yet.", "abstain")
+                return self._say(say(None, "schedule.no_repeat_meeting"), "abstain")
             observation = self._run("schedule_add", {
                 "kind": "meeting", "title": fields["title"], "day": day.isoformat(),
                 "start": fields["start"], "end": "", "who": fields.get("who", ""),
                 "repeat": ""}, confirmed=True)
             if observation.status != "done":
-                return self._say("I could not save that meeting.", observation.status)
-            who = f" with {fields['who']}" if fields.get("who") else ""
+                return self._say(say(None, "schedule.meeting_failed"), observation.status)
+            what = fields["title"]
+            if fields.get("who"):
+                what = say(None, "schedule.line_with", title=what,
+                           who=fields["who"])
             kept = ""
             if fields.get("end"):
-                kept = f" The end time, {say_time(_clock(fields['end']))}, is not saved."
-            return self._say(f"Booked: {fields['title']}{who} "
-                             f"{self._when_text(fields, day, start)}.{kept}", "done",
+                kept = " " + say(None, "schedule.end_dropped",
+                                  end=say_time(_clock(fields["end"])))
+            return self._say(say(None, "schedule.booked", _extra=(fields["title"],),
+                                 what=what,
+                                 when=self._when_text(fields, day, start)) + kept, "done",
                              (f"schedule:{observation.value['ref']}",))
         self.pending = dict(fields, day=day.isoformat())
-        return self._say(f"Remind you to {fields['title']}, "
-                         f"{self._when_text(fields, day, start)}? Reply yes to set it.",
+        return self._say(say(None, "schedule.propose", what=fields["title"],
+                             when=self._when_text(fields, day, start)),
                          "pending_confirm")
 
     def _when_text(self, fields: dict[str, Any], day: date, start: Optional[time]) -> str:
         repeat = fields.get("repeat") or ""
-        clock = f" at {say_time(start)}" if start else ""
-        if repeat == "daily":
-            return f"every day{clock}"
-        if repeat == "weekdays":
-            return f"on weekdays{clock}"
-        if repeat.startswith("weekly:"):
-            return f"every {WEEKDAYS[int(repeat.split(':')[1])].capitalize()}{clock}"
-        if repeat.startswith("monthly:"):
-            return f"on the {int(repeat.split(':')[1])} of every month{clock}"
-        return say_day(day, self._today()) + clock
+        kind, _, number = repeat.partition(":")
+        if kind in ("daily", "weekdays"):
+            when = say(None, "schedule." + kind)
+        elif kind == "weekly":
+            when = say(None, "schedule.weekly",
+                       weekday=weekday_name(int(number)))
+        elif kind == "monthly":
+            when = say(None, "schedule.monthly", day=int(number))
+        else:
+            when = say_day(day, self._today())
+        if start:
+            when = say(None, "schedule.when_at", when=when,
+                       time=say_time(start))
+        return when
 
     def _confirm_reminder(self) -> dict[str, Any]:
         spec, self.pending = self.pending, None
@@ -500,8 +519,9 @@ class ScheduleTurn:
             "start": spec["start"], "end": "", "who": "", "repeat": spec.get("repeat", "")},
             confirmed=True)
         if observation.status != "done":
-            return self._say("I could not set that reminder.", observation.status)
+            return self._say(say(None, "schedule.reminder_failed"), observation.status)
         day = date.fromisoformat(spec["day"])
-        return self._say(f"Reminder set: {spec['title']}, "
-                         f"{self._when_text(spec, day, _clock(spec['start']))}.", "done",
+        return self._say(say(None, "schedule.reminder_set", _extra=(spec["title"],),
+                             what=spec["title"],
+                             when=self._when_text(spec, day, _clock(spec["start"]))), "done",
                          (f"schedule:{observation.value['ref']}",))

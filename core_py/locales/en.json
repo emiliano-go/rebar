@@ -1,0 +1,1610 @@
+{
+ "language": "en",
+ "plural_rules": [
+  {
+   "form": "one",
+   "in": [
+    1
+   ]
+  }
+ ],
+ "lowercase_common_nouns": true,
+ "forbidden": [
+  "on record",
+  "on file",
+  "matching record",
+  "lane",
+  "verb",
+  "pending",
+  "say confirm",
+  "reply confirm",
+  "details**",
+  "tool",
+  "command",
+  "table",
+  "tools:",
+  "route",
+  "routing",
+  "looked through"
+ ],
+ "messages": {
+  "answer.lead": [
+   "Here is what I found, with the passages it rests on.",
+   "This is what the material I checked says.",
+   "Here is the answer, taken from the passages below."
+  ],
+  "bash.lead": [
+   "Here is the output.",
+   "That ran, and this is what came back."
+  ],
+  "calc.failed": [
+   "I couldn't calculate that.",
+   "I wasn't able to work that out."
+  ],
+  "calc.lead": [
+   "Here is how that works out.",
+   "I worked that out for you."
+  ],
+  "card.answer": [
+   "From what I found, the answer is **{answer}**{cite}.",
+   "The sources point to **{answer}**{cite}.",
+   "It looks like the answer is **{answer}**{cite}."
+  ],
+  "card.caveat": [
+   "One thing to keep in mind: {caveat}",
+   "Please note: {caveat}"
+  ],
+  "card.confidence": [
+   "My confidence in this is {confidence}.",
+   "I would rate my confidence here as {confidence}."
+  ],
+  "card.grounded": [
+   "The evidence below supports it.",
+   "These are the lines that back it up."
+  ],
+  "card.next_cited": [
+   "Open the cited source to verify the quoted evidence before relying on it."
+  ],
+  "card.next_open": [
+   "Open the top cited source to verify the quoted evidence before relying on it."
+  ],
+  "card.normalized": [
+   "The answer is normalized from the cited evidence; its exact wording may differ.",
+   "I put that in a standard form, so the cited wording may differ."
+  ],
+  "card.sources": [
+   "Sources:"
+  ],
+  "caveat.confidence": [
+   "Confidence is {confidence}."
+  ],
+  "caveat.no_evidence": [
+   "No supporting evidence was returned."
+  ],
+  "caveat.normalized": [
+   "The selected answer is normalized from the cited evidence; verify its exact wording."
+  ],
+  "caveat.one_source": [
+   "Only one source is cited."
+  ],
+  "clock.now": [
+   "It is **{time}** ({weekday}, {month} {day}, {year} {zone})."
+  ],
+  "confidence.high": [
+   "high"
+  ],
+  "confidence.low": [
+   "low"
+  ],
+  "confidence.medium": [
+   "medium"
+  ],
+  "confirm.create": [
+   "I'm ready to save {what}. Say yes to go ahead, or no to cancel.",
+   "Shall I save {what}? Yes or no."
+  ],
+  "confirm.delete": [
+   "I'm ready to remove {what}. Say yes to remove it, or no to keep it.",
+   "Shall I remove {what}? Yes removes it, no keeps it."
+  ],
+  "confirm.edit": [
+   "I'm ready to change {what}. Say yes to go ahead, or no to cancel.",
+   "Shall I make that change to {what}? Yes or no."
+  ],
+  "confirm.other": [
+   "I'm ready to go ahead with {what}. Say yes or no.",
+   "Shall I go ahead with {what}? Yes or no."
+  ],
+  "conflict.lead": [
+   "Your sources disagree on this, so I haven't picked one for you.",
+   "I found answers that don't agree, so I'm not choosing between them."
+  ],
+  "count.entries": {
+   "one": [
+    "{n} entry"
+   ],
+   "other": [
+    "{n} entries"
+   ]
+  },
+  "count.kind": {
+   "one": [
+    "{n} {name}"
+   ],
+   "other": [
+    "{n} {name}"
+   ]
+  },
+  "currency.failed": [
+   "I couldn't convert that.",
+   "I wasn't able to make that conversion."
+  ],
+  "currency.lead": [
+   "Here is the conversion.",
+   "This is how that converts."
+  ],
+  "database.lead": [
+   "Here is what the database returned.",
+   "The database gave me this."
+  ],
+  "date.long": [
+   "{weekday} {day} {month}"
+  ],
+  "date.long_today": [
+   "today, {date}"
+  ],
+  "date.long_year": [
+   "{weekday} {day} {month} {year}"
+  ],
+  "date.medium": [
+   "{month} {day}, {year}"
+  ],
+  "date.month.1": [
+   "January"
+  ],
+  "date.month.10": [
+   "October"
+  ],
+  "date.month.11": [
+   "November"
+  ],
+  "date.month.12": [
+   "December"
+  ],
+  "date.month.2": [
+   "February"
+  ],
+  "date.month.3": [
+   "March"
+  ],
+  "date.month.4": [
+   "April"
+  ],
+  "date.month.5": [
+   "May"
+  ],
+  "date.month.6": [
+   "June"
+  ],
+  "date.month.7": [
+   "July"
+  ],
+  "date.month.8": [
+   "August"
+  ],
+  "date.month.9": [
+   "September"
+  ],
+  "date.month_short.1": [
+   "Jan"
+  ],
+  "date.month_short.10": [
+   "Oct"
+  ],
+  "date.month_short.11": [
+   "Nov"
+  ],
+  "date.month_short.12": [
+   "Dec"
+  ],
+  "date.month_short.2": [
+   "Feb"
+  ],
+  "date.month_short.3": [
+   "Mar"
+  ],
+  "date.month_short.4": [
+   "Apr"
+  ],
+  "date.month_short.5": [
+   "May"
+  ],
+  "date.month_short.6": [
+   "Jun"
+  ],
+  "date.month_short.7": [
+   "Jul"
+  ],
+  "date.month_short.8": [
+   "Aug"
+  ],
+  "date.month_short.9": [
+   "Sep"
+  ],
+  "date.month_year": [
+   "{month} {year}"
+  ],
+  "date.short": [
+   "{weekday} {day} {month}"
+  ],
+  "date.today": [
+   "today"
+  ],
+  "date.tomorrow": [
+   "tomorrow"
+  ],
+  "date.weekday.0": [
+   "Monday"
+  ],
+  "date.weekday.1": [
+   "Tuesday"
+  ],
+  "date.weekday.2": [
+   "Wednesday"
+  ],
+  "date.weekday.3": [
+   "Thursday"
+  ],
+  "date.weekday.4": [
+   "Friday"
+  ],
+  "date.weekday.5": [
+   "Saturday"
+  ],
+  "date.weekday.6": [
+   "Sunday"
+  ],
+  "date.weekday_short.0": [
+   "Mon"
+  ],
+  "date.weekday_short.1": [
+   "Tue"
+  ],
+  "date.weekday_short.2": [
+   "Wed"
+  ],
+  "date.weekday_short.3": [
+   "Thu"
+  ],
+  "date.weekday_short.4": [
+   "Fri"
+  ],
+  "date.weekday_short.5": [
+   "Sat"
+  ],
+  "date.weekday_short.6": [
+   "Sun"
+  ],
+  "declined": [
+   "Okay, I left it as it was.",
+   "Alright, nothing was changed."
+  ],
+  "docs.cleared": [
+   "I cleared the document archive. Nothing had been remembered from it."
+  ],
+  "docs.cleared_off": [
+   "I cleared the document archive. Memory is switched off here, so nothing was removed from it."
+  ],
+  "docs.cleared_with": [
+   "I cleared the document archive, and {count} remembered {sections} went with it."
+  ],
+  "docs.code_left_out": [
+   "(documents only - the folder holds 100+ document files, so code was left out)"
+  ],
+  "docs.diagram": [
+   "This outline of **{subject}** comes from *{source}*. Each point is a sentence from the text, with nothing added.",
+   "Here is **{subject}** as an outline from *{source}*. Every point is a sentence of the archived text."
+  ],
+  "docs.forgot": [
+   "I've forgotten {name}. Nothing had been remembered from it."
+  ],
+  "docs.forgot_off": [
+   "I've forgotten {name}. Memory is switched off here, so nothing was removed from it."
+  ],
+  "docs.forgot_with": [
+   "I've forgotten {name}, and {count} remembered {sections} went with it."
+  ],
+  "docs.ingest": [
+   "I've read {files} files from {source}, and they're indexed and ready for your questions.",
+   "I finished reading. {files} files from {source} are indexed now.",
+   "Done. I indexed {files} files from {source}, so you can ask about them."
+  ],
+  "docs.ingest_only": [
+   "I've read {files} document files from {source}, and they're ready for your questions."
+  ],
+  "docs.lead": [
+   "Here is what your documents say.",
+   "I found this in your documents.",
+   "Your documents have this on it."
+  ],
+  "docs.read_from": [
+   "{value} (read from {place})"
+  ],
+  "docs.receive": [
+   "I filed {files} to your searchable inbox.",
+   "I received {files}, and it's in your searchable inbox now."
+  ],
+  "docs.save": [
+   "I saved {files} to **{folder}**, and it's searchable now.",
+   "Done. {files} is filed under **{folder}** and you can search it from here.",
+   "Got it. {files} went into **{folder}** and is searchable now."
+  ],
+  "docs.section": {
+   "one": [
+    "section"
+   ],
+   "other": [
+    "sections"
+   ]
+  },
+  "docs.skipped": [
+   "Skipped {n} unreadable: {files}"
+  ],
+  "docs.source": [
+   "Source: *{source}*"
+  ],
+  "docs.source_tail": [
+   "{value} (source: {source})"
+  ],
+  "docs.sources": [
+   "Sources: {sources}"
+  ],
+  "dropped": [
+   "Okay, I dropped it and nothing was changed.",
+   "Alright, I left everything as it was."
+  ],
+  "elaboration.depth_empty": [
+   "The archive has nothing further on that.",
+   "That is all the archive holds on it.",
+   "I found no more passages on that in the archive."
+  ],
+  "elaboration.no_example_answer": [
+   "The cited answer contains no example."
+  ],
+  "elaboration.no_example_docs": [
+   "The cited passage doesn't contain an example, so I have none to quote."
+  ],
+  "elaboration.no_plainer_docs": [
+   "The archive has no plainer way of putting that. This is already its shortest cited form."
+  ],
+  "elaboration.no_rows": [
+   "There are no cited rows for me to expand on."
+  ],
+  "elaboration.no_text": [
+   "My last answer has no cited text for me to expand on."
+  ],
+  "elaboration.nothing": [
+   "There is nothing to expand on yet. Ask me something first, then say 'more detail', 'simpler' or 'an example'.",
+   "I don't have an answer to work from yet. Ask me something, then ask for more detail, a simpler version or an example."
+  ],
+  "elaboration.one_example": {
+   "one": [
+    "One example from the {n} cited row: {row}."
+   ],
+   "other": [
+    "One example from the {n} cited rows: {row}."
+   ]
+  },
+  "elaboration.one_sentence": [
+   "The cited answer is already a single sentence; there is no more of it to give."
+  ],
+  "elaboration.plain": [
+   "That is already as plain as it gets."
+  ],
+  "elaboration.provenance_none": [
+   "I haven't answered anything yet, so there is no source to show. Ask me something first.",
+   "There is no earlier answer to cite yet. Ask me something first."
+  ],
+  "elaboration.provenance_refused": [
+   "I turned the last question down, so there is no source to show. Ask it again and I'll answer it first.",
+   "There is no source to show for a refusal. Ask the question again and I'll answer it first."
+  ],
+  "elaboration.provenance_uncited": [
+   "My last answer didn't cite a document or a page, so there is no source to show."
+  ],
+  "elaboration.refused": [
+   "I turned the last question down, so there is nothing cited to expand on. Ask it again and I'll answer it first."
+  ],
+  "elaboration.rows_aggregate": [
+   "{head} the answer's {aggregate} is {value}."
+  ],
+  "elaboration.rows_head": {
+   "one": [
+    "{n} cited row, every stored field:"
+   ],
+   "other": [
+    "{n} cited rows, every stored field:"
+   ]
+  },
+  "elaboration.web_all": [
+   "The cited web answer is all the lookup returned, and I won't search again for a follow-up."
+  ],
+  "elaboration.web_no_example": [
+   "The cited web answer doesn't contain an example."
+  ],
+  "elaboration.web_plain": [
+   "The cited web answer is already as plain as it gets."
+  ],
+  "error.attachment": [
+   "I can't take that attachment: {why}."
+  ],
+  "error.image": [
+   "I couldn't read the attached image: {why}",
+   "I wasn't able to read that image: {why}"
+  ],
+  "error.internal": [
+   "Sorry, something went wrong on my side and I couldn't finish that (request {rid}).",
+   "I hit an internal error, so I couldn't complete that one (request {rid})."
+  ],
+  "explain.lead": [
+   "Here is an explanation put together from what the sources say.",
+   "This should explain it. The details below come straight from the sources.",
+   "Here is how the sources explain it."
+  ],
+  "field.amount": [
+   "Amount"
+  ],
+  "field.birthday": [
+   "Birthday"
+  ],
+  "field.bought": [
+   "Bought"
+  ],
+  "field.cadence": [
+   "Cadence"
+  ],
+  "field.category": [
+   "Category"
+  ],
+  "field.city": [
+   "City"
+  ],
+  "field.currency": [
+   "Currency"
+  ],
+  "field.customer": [
+   "Customer"
+  ],
+  "field.date": [
+   "Date"
+  ],
+  "field.done": [
+   "Done"
+  ],
+  "field.due": [
+   "Due"
+  ],
+  "field.email": [
+   "Email"
+  ],
+  "field.item": [
+   "Item"
+  ],
+  "field.location": [
+   "Location"
+  ],
+  "field.name": [
+   "Name"
+  ],
+  "field.note": [
+   "Note"
+  ],
+  "field.phone": [
+   "Phone"
+  ],
+  "field.priority": [
+   "Priority"
+  ],
+  "field.product": [
+   "Product"
+  ],
+  "field.renewal": [
+   "Next renewal"
+  ],
+  "field.source": [
+   "Source"
+  ],
+  "field.stated_since": [
+   "Since"
+  ],
+  "field.status": [
+   "Status"
+  ],
+  "field.time": [
+   "Time"
+  ],
+  "field.title": [
+   "Title"
+  ],
+  "field.valid_from": [
+   "Saved since"
+  ],
+  "field.value": [
+   "Value"
+  ],
+  "field.who": [
+   "Who"
+  ],
+  "followup.lead": [
+   "Sure. Here it is again, drawn from the same material.",
+   "Here is a follow-up based on the same material."
+  ],
+  "gate.askback_no": [
+   "No problem. Ask whenever you want.",
+   "Okay, I'll leave that topic alone.",
+   "That's fine. Ask me anything else."
+  ],
+  "gate.ready": [
+   "I'm ready when you are."
+  ],
+  "gate.rephrase": [
+   "No problem. Say what you meant in your own words and I'll try again."
+  ],
+  "gate.repick": [
+   "Which one do you mean? Say the first one, or use its own words."
+  ],
+  "gate.web_offer_ask": [
+   "Say yes and I'll search for it, or no to leave it.",
+   "Would you like me to search for it? Just say yes or no."
+  ],
+  "gate.web_offer_no": [
+   "No problem. Ask whenever you want.",
+   "That's fine, I'll leave it. Ask again whenever you like.",
+   "Okay, I won't search. You can ask any time."
+  ],
+  "gate.which": [
+   "Which item are you referring to?"
+  ],
+  "gate.who": [
+   "Who are you referring to?"
+  ],
+  "gate.who_which": [
+   "Who do you mean, and which item are you referring to?"
+  ],
+  "help.areas": [
+   "I can keep track of {areas}, add to them, change them and total them when that helps.",
+   "I keep {areas} for you, and can add, change, total or look them up."
+  ],
+  "help.calc": [
+   "I can do arithmetic and convert between currencies.",
+   "I can work out sums and convert currencies."
+  ],
+  "help.changes": [
+   "Adding, changing and removing things always waits for your yes, so nothing changes until you say so.",
+   "Nothing is changed or removed until you say yes."
+  ],
+  "help.close": [
+   "Just say what you need in your own words, and I'll ask if something is unclear.",
+   "Ask in plain words. If something is unclear, I'll ask you."
+  ],
+  "help.code": [
+   "I can also review code and draft changes in a repository you point me to.",
+   "For code, I can review a file or a repository you point me to."
+  ],
+  "help.documents": [
+   "I can read a folder of documents and answer from them, with the passage cited.",
+   "Give me a folder of documents and I'll answer questions from them, quoting what they say."
+  ],
+  "help.facts": [
+   "I can remember facts you tell me, such as family or preferences, and bring them back when you ask.",
+   "Tell me things about yourself or the people you mention, and I'll recall them later."
+  ],
+  "help.intro": [
+   "A few things. I can remember what you tell me, keep your records in order, and answer from them.",
+   "I work from your own records. Here is what I can do for you.",
+   "Here is what I handle for you."
+  ],
+  "help.more": [
+   "{n} more"
+  ],
+  "help.web": [
+   "When your own records have no answer, I can search the web. Nothing from the web is saved, and I show where it came from.",
+   "I can look things up online as a last resort, and I'll say where the answer came from."
+  ],
+  "job.cancelled": [
+   "Done. I cancelled {ids}."
+  ],
+  "job.created": [
+   "Done. Standing job {id} is active: {desc}. You can say 'list my jobs' or 'cancel job {id}'."
+  ],
+  "kind.books": {
+   "one": [
+    "book"
+   ],
+   "other": [
+    "books"
+   ]
+  },
+  "kind.contacts": {
+   "one": [
+    "contact"
+   ],
+   "other": [
+    "contacts"
+   ]
+  },
+  "kind.documents": {
+   "one": [
+    "document"
+   ],
+   "other": [
+    "documents"
+   ]
+  },
+  "kind.expenses": {
+   "one": [
+    "expense"
+   ],
+   "other": [
+    "expenses"
+   ]
+  },
+  "kind.facts": {
+   "one": [
+    "fact"
+   ],
+   "other": [
+    "facts"
+   ]
+  },
+  "kind.goals": {
+   "one": [
+    "goal"
+   ],
+   "other": [
+    "goals"
+   ]
+  },
+  "kind.invoices": {
+   "one": [
+    "invoice"
+   ],
+   "other": [
+    "invoices"
+   ]
+  },
+  "kind.meds": {
+   "one": [
+    "medication"
+   ],
+   "other": [
+    "medications"
+   ]
+  },
+  "kind.meetings": {
+   "one": [
+    "meeting"
+   ],
+   "other": [
+    "meetings"
+   ]
+  },
+  "kind.notes": {
+   "one": [
+    "note"
+   ],
+   "other": [
+    "notes"
+   ]
+  },
+  "kind.projects": {
+   "one": [
+    "project"
+   ],
+   "other": [
+    "projects"
+   ]
+  },
+  "kind.reminders": {
+   "one": [
+    "reminder"
+   ],
+   "other": [
+    "reminders"
+   ]
+  },
+  "kind.shopping": {
+   "one": [
+    "shopping list"
+   ],
+   "other": [
+    "shopping list"
+   ]
+  },
+  "kind.shopping_many": [
+   "shopping lists"
+  ],
+  "kind.subscriptions": {
+   "one": [
+    "subscription"
+   ],
+   "other": [
+    "subscriptions"
+   ]
+  },
+  "kind.tasks": {
+   "one": [
+    "task"
+   ],
+   "other": [
+    "tasks"
+   ]
+  },
+  "kind.travel": {
+   "one": [
+    "travel plan"
+   ],
+   "other": [
+    "travel plans"
+   ]
+  },
+  "kind.unnamed": [
+   "records"
+  ],
+  "kind.your": [
+   "your {subject}"
+  ],
+  "learn.saved": [
+   "Got it. I'll remember that {source} means {target}."
+  ],
+  "limit.email": [
+   "I can't send email from here, so nothing has been sent. You'll need to send it from your mail app."
+  ],
+  "limit.stock": [
+   "I don't have live market data, so I can't give you the current price. A broker or finance site will show it."
+  ],
+  "limit.weather": [
+   "I can't check live weather, so I don't know what it is like there right now. A weather site or app will have the current forecast."
+  ],
+  "list.and.end": [
+   "{a} and {b}"
+  ],
+  "list.and.pair": [
+   "{a} and {b}"
+  ],
+  "list.and.start": [
+   "{a}, {b}"
+  ],
+  "list.or.end": [
+   "{a} or {b}"
+  ],
+  "list.or.pair": [
+   "{a} or {b}"
+  ],
+  "list.or.start": [
+   "{a}, {b}"
+  ],
+  "list.plain": [
+   "{a}, {b}"
+  ],
+  "list.plus": [
+   "{a} + {b}"
+  ],
+  "list.semicolon": [
+   "{a}; {b}"
+  ],
+  "listing.cheapest": [
+   "Cheapest"
+  ],
+  "listing.dearest": [
+   "Most expensive"
+  ],
+  "listing.difference": [
+   "**Difference: {diff}**"
+  ],
+  "listing.fact": [
+   "Your {title} is {value}{since}."
+  ],
+  "listing.group_average": [
+   "- {key}: average {amount} across {entries}"
+  ],
+  "listing.group_count": [
+   "- {key}: {entries}"
+  ],
+  "listing.group_sum": [
+   "- {key}: {amount} across {entries}"
+  ],
+  "listing.not_comparable": [
+   "not comparable across currencies"
+  ],
+  "listing.paren": [
+   " ({text})"
+  ],
+  "listing.past": [
+   "{lead}: {items}"
+  ],
+  "listing.past_item": [
+   "your {title} was {was}{since}; it is {now} now."
+  ],
+  "listing.repeat": [
+   "{line} *(x{n})*"
+  ],
+  "listing.side_none": [
+   "- {key}: nothing saved"
+  ],
+  "memory.conflict": [
+   "I have conflicting values for {entity} {attribute}, so I did not choose one."
+  ],
+  "memory.kept": [
+   "Okay, I left it as it was."
+  ],
+  "memory.listing": [
+   "Here is what you have told me:"
+  ],
+  "memory.lookup_failed": [
+   "I wasn't able to look that up."
+  ],
+  "memory.need": [
+   "I need {why} for {entity} ({attribute})."
+  ],
+  "memory.no_value": [
+   "I couldn't tell what the new value is. Say the whole sentence again and I'll save it."
+  ],
+  "memory.none": [
+   "You haven't told me anything about that yet."
+  ],
+  "memory.not_saved": [
+   "I wasn't able to save that."
+  ],
+  "memory.propose": [
+   "Should I change \"{old}\" to \"{new}\"? Reply yes or no."
+  ],
+  "memory.quote": [
+   "{answer}.\n\nYou told me: \"{source}\""
+  ],
+  "memory.refused": [
+   "I couldn't derive that: {reason}."
+  ],
+  "memory.saved": [
+   "Got it, I saved this: {statement}.",
+   "Done. I saved this: {statement}."
+  ],
+  "memory.secret": [
+   "I didn't save that, because it looks like a secret."
+  ],
+  "memory.underivable": [
+   "I wasn't able to work that out."
+  ],
+  "memory.updated": [
+   "Done. I updated it: {statement}.",
+   "Updated. It now reads: {statement}."
+  ],
+  "memory.which": [
+   "I have more than one answer: {choices}. Which one do you mean?"
+  ],
+  "money.with_currency": [
+   "{currency} {amount}"
+  ],
+  "number.decimal": [
+   "."
+  ],
+  "plan.ask": [
+   "Before I go on, I need one thing from you. {question}"
+  ],
+  "plan.cancelled": [
+   "Okay, I cancelled the plan and no further steps will run.",
+   "Alright, the plan is cancelled. Nothing more will run."
+  ],
+  "plan.complete": [
+   "All the steps are done. Here is how each one went.",
+   "I finished every step. This is how they went."
+  ],
+  "plan.current": [
+   "Here is the plan as it stands.",
+   "This is where the plan is right now."
+  ],
+  "plan.paused": [
+   "I paused the plan because a step was left unconfirmed. Say **continue** when you want me to pick it up."
+  ],
+  "provenance.lead": [
+   "Source of the last answer:"
+  ],
+  "recap.lead": [
+   "Here is where this conversation stands.",
+   "This is what we have covered."
+  ],
+  "recap.none": [
+   "We haven't talked about anything earlier in this session yet."
+  ],
+  "record.a_meeting": [
+   "a meeting"
+  ],
+  "record.a_titled": [
+   "a {title}"
+  ],
+  "record.at_time": [
+   "{sentence} at {time}"
+  ],
+  "record.book": [
+   "I added {title} to your books",
+   "I put {title} on your reading list"
+  ],
+  "record.contact": [
+   "I saved {name} to your contacts",
+   "I added {name} to your contacts"
+  ],
+  "record.cost": [
+   "{subject} cost {money}"
+  ],
+  "record.delete": [
+   "Done. I removed {what}.",
+   "Removed {what}."
+  ],
+  "record.detail": [
+   "{label}: {value}"
+  ],
+  "record.details": [
+   "{base} ({details})."
+  ],
+  "record.duplicate": [
+   "You already have {what}.",
+   "That one is already saved: {what}."
+  ],
+  "record.edit": [
+   "Done. I updated {what}.",
+   "Updated: {what}."
+  ],
+  "record.end": [
+   "{sentence}."
+  ],
+  "record.expense": [
+   "I recorded a {what}",
+   "I logged a {what}",
+   "Done. I recorded a {what}"
+  ],
+  "record.expense_currency": [
+   "{item} costing {money}"
+  ],
+  "record.expense_money": [
+   "{money} {item}"
+  ],
+  "record.expense_plain": [
+   "expense"
+  ],
+  "record.for_day": [
+   "{sentence} for {day}"
+  ],
+  "record.from": [
+   "{sentence} from {start}"
+  ],
+  "record.from_to": [
+   "{sentence} from {start} to {end}"
+  ],
+  "record.is_saved": [
+   "{subject} is saved"
+  ],
+  "record.leave": [
+   "I recorded your leave",
+   "I added your leave"
+  ],
+  "record.mark": [
+   "Done. I marked {what}.",
+   "Marked {what}."
+  ],
+  "record.med": [
+   "I added {name} to your medications",
+   "I recorded {name} in your medications"
+  ],
+  "record.meeting": [
+   "I put {title} on your calendar",
+   "I booked {title} on your calendar"
+  ],
+  "record.nothing": [
+   "Nothing saved yet."
+  ],
+  "record.on_list": [
+   "{subject} is on your shopping list"
+  ],
+  "record.other": [
+   "I saved {name} to your {kind}",
+   "I added {name} to your {kind}"
+  ],
+  "record.renewing": [
+   "{sentence}, renewing {day}"
+  ],
+  "record.shopping": [
+   "I added {item} to your shopping list",
+   "I put {item} on your shopping list"
+  ],
+  "record.since": [
+   " saved since {date}"
+  ],
+  "record.subscription": [
+   "I added {name} to your subscriptions",
+   "I recorded the {name} subscription"
+  ],
+  "record.that": [
+   "that"
+  ],
+  "record.was_on_list": [
+   "{subject} was on your shopping list"
+  ],
+  "record.was_saved": [
+   "{subject} was saved"
+  ],
+  "record.with_number": [
+   "{sentence} with the number {number}"
+  ],
+  "record.with_who": [
+   "{title} with {who}"
+  ],
+  "records.average": [
+   "On average that is **{average}**, across {count} (**{total}** in all)",
+   "The average is **{average}** over {count}, and the total is **{total}**",
+   "**{average}** on average across {count}, **{total}** altogether"
+  ],
+  "records.average_empty": [
+   "There is nothing to average yet.",
+   "There are no entries yet, so there is no average."
+  ],
+  "records.compare": [
+   "**{a} compared with {b}**",
+   "**{a} against {b}**",
+   "**{a} and {b}**"
+  ],
+  "records.count": [
+   "There are {count} that match",
+   "I count {count} in all",
+   "That makes {count}"
+  ],
+  "records.create_fact": [
+   "Got it. Your {title} is {value}{since}.",
+   "Noted. Your {title} is {value}{since}.",
+   "Saved. Your {title} is {value}{since}."
+  ],
+  "records.create_many": [
+   "I saved {n} items. {records}{note}",
+   "Done, that is {n} saved. {records}{note}"
+  ],
+  "records.create_named": [
+   "Got it. {title} is {value}{since}.",
+   "Noted. {title} is {value}{since}.",
+   "Saved. {title} is {value}{since}."
+  ],
+  "records.delete_value": [
+   "Removed. Your {title} was {value}.",
+   "Gone. Your {title} was {value}."
+  ],
+  "records.edit_value": [
+   "Done. Your {title} is now {value}.",
+   "Updated. Your {title} is now {value}."
+  ],
+  "records.empty_count": [
+   "There are none yet.",
+   "Nothing matches that so far, so the count is zero.",
+   "I don't have any entries for that yet."
+  ],
+  "records.empty_sum": [
+   "Nothing has been added up yet, so the total is **0**.",
+   "There is nothing to add up, so the total is **0**.",
+   "There are no entries yet, so the total comes to **0**."
+  ],
+  "records.extreme": [
+   "**{label}: {value}**, out of {count}",
+   "**{label}: {value}**, picked from {count}",
+   "**{label}: {value}**, the pick of {count}"
+  ],
+  "records.group": [
+   "**By {key}:**",
+   "**Split by {key}:**",
+   "**Broken down by {key}:**"
+  ],
+  "records.group_empty": [
+   "**By {key}:**\nThere is nothing to show yet.",
+   "**By {key}:**\nNothing has been saved under that yet."
+  ],
+  "records.none": [
+   "I don't have anything saved for that yet.",
+   "There is nothing saved like that yet.",
+   "I don't see anything saved for that yet."
+  ],
+  "records.past": [
+   "Before",
+   "Earlier",
+   "It changed"
+  ],
+  "records.sum": [
+   "That comes to **{total}** across {count}",
+   "Altogether that is **{total}**, from {count}",
+   "All of it adds up to **{total}** over {count}",
+   "The total across {count} is **{total}**"
+  ],
+  "records.sum_short": [
+   "That comes to **{total}**: {items}.",
+   "Altogether that is **{total}**: {items}.",
+   "The total is **{total}**, made up of {items}."
+  ],
+  "refusal.ambiguous": [
+   "That could be more than one thing, so I won't pick one for you.",
+   "More than one thing fits that. Which one did you mean?",
+   "I can't tell which one you mean, so I haven't picked one."
+  ],
+  "refusal.comparison": [
+   "That asks for two numbers at once, so I didn't pick one.",
+   "That is two figures, not one, so I didn't invent a single answer.",
+   "I can't answer that as one number without guessing."
+  ],
+  "refusal.no_field": [
+   "I don't have what that question needs, so I didn't guess.",
+   "That detail isn't in what I have, so I won't guess.",
+   "I can't find that detail, so I won't guess at it."
+  ],
+  "refusal.no_owned": [
+   "Nothing in your {subject} is assigned to you.",
+   "None of your {subject} are assigned to you."
+  ],
+  "refusal.no_owned_next": [
+   "Ask me to show everything in your {subject}.",
+   "Say the word and I'll list everything in your {subject}."
+  ],
+  "refusal.no_record": [
+   "I don't have that saved, and nothing you've told me covers it. I won't guess, and I won't search the web for it.",
+   "Nothing you've told me covers that, so I won't guess or look it up online.",
+   "That isn't saved anywhere I can see, so I won't guess or search the web."
+  ],
+  "refusal.no_record_name": [
+   "I don't have that saved under that name.",
+   "I couldn't find anything saved under that name.",
+   "Nothing saved matches that name."
+  ],
+  "refusal.no_record_next": [
+   "If it goes by another name, tell me that, or add it first.",
+   "Tell me the name it's saved under, or add it first."
+  ],
+  "refusal.no_record_subject": [
+   "I don't have anything about that in your {subject} yet.",
+   "Nothing in your {subject} matches that, so I won't guess.",
+   "I couldn't find that in your {subject}."
+  ],
+  "refusal.no_record_subject_next": [
+   "If it's saved under another name, tell me that, or add it first.",
+   "Tell me the name it's saved under, or add it first.",
+   "If you call it something else, say so, or add it first."
+  ],
+  "refusal.no_stock": [
+   "I don't track what you have on hand, so I didn't answer from something else.",
+   "I don't keep stock counts, so I won't answer from a different list.",
+   "Stock on hand isn't something I track, so I didn't answer from another list."
+  ],
+  "refusal.no_subject": [
+   "I couldn't tell what this is about, so I did nothing.",
+   "I lost track of what that was about, so nothing happened.",
+   "I couldn't tell what to act on, so nothing happened."
+  ],
+  "refusal.no_tool": [
+   "I can't do that here.",
+   "That isn't something I can do here.",
+   "I don't have a way to do that here."
+  ],
+  "refusal.no_value": [
+   "I couldn't tell what to save, so nothing was saved.",
+   "I still need the value, so nothing was saved yet.",
+   "Nothing has been saved yet. What should the value be?"
+  ],
+  "refusal.nonexistent": [
+   "I don't have anything saved for that yet.",
+   "There is nothing saved like that.",
+   "I don't see that one saved."
+  ],
+  "refusal.nothing_pending": [
+   "There is nothing waiting for you to confirm.",
+   "Nothing is waiting on you right now.",
+   "There's nothing to confirm."
+  ],
+  "refusal.off_domain": [
+   "That isn't something I can do. I work from your own records: meetings, expenses, books, lists and documents.",
+   "I'm not a general search engine. I work from your own records: meetings, expenses, books, lists and documents.",
+   "That's outside what I handle. I answer from your own records, not from the world at large."
+  ],
+  "refusal.off_domain_next": [
+   "If you want it looked up online, say **web** and I'll search for it.",
+   "Say **web** if you'd like me to search online.",
+   "I can search online for that if you say **web**."
+  ],
+  "refusal.secret_refused": [
+   "I don't store secrets, so nothing was saved.",
+   "Passwords and secrets stay out of my notes, so nothing was saved.",
+   "I don't keep secrets. Nothing was saved."
+  ],
+  "refusal.tool_ambiguous": [
+   "That could mean more than one thing. Can you say a little more?",
+   "I can read that two ways. Which did you mean?",
+   "I can take that two ways. Could you say a bit more?"
+  ],
+  "refusal.unknown": [
+   "I didn't follow that, so I haven't done anything.",
+   "I'm not sure what you're asking, so I haven't changed anything."
+  ],
+  "refusal.unknown_next": [
+   "Try saying it another way, or tell me what you'd like me to save, look up or change.",
+   "Could you put it another way? Tell me what you'd like me to do."
+  ],
+  "refusal.unknown_subject": [
+   "I didn't follow that one, so I haven't changed anything.",
+   "I'm not sure what you mean by that, so I haven't done anything."
+  ],
+  "refusal.unsupported": [
+   "I can't do that with {subject}.",
+   "That isn't something I can do with {subject}.",
+   "I can't do that one with {subject}."
+  ],
+  "refusal.unsupported_can": [
+   "With {subject} I can {actions}",
+   "For {subject} I can {actions}"
+  ],
+  "refusal.web_failed": [
+   "I couldn't get a web answer for that.",
+   "The web didn't give me a source I can cite for that.",
+   "I searched, but found nothing I could cite."
+  ],
+  "refusal.web_failed_next": [
+   "Try asking in a different way, or name the person, place or event.",
+   "A more specific question may work better.",
+   "Naming the person, place or event directly usually helps."
+  ],
+  "registry.added": [
+   "I set up **{name}**. It listens for these words: {keywords}. Its record words are: {nouns}. You can try \"add <something> to my {name}\"."
+  ],
+  "registry.removed": [
+   "I removed **{name}**. Its records and journal are still on disk ({archive})."
+  ],
+  "repo.clone_failed": [
+   "I couldn't clone the repository, so I stopped there. This is what came back: {output}"
+  ],
+  "repo.no_files": [
+   "I didn't find any readable source files in the repository, so I stopped there. This is the listing: {output}"
+  ],
+  "repo.no_path": [
+   "I couldn't get a usable path from the clone, so I stopped there. This is what came back: {output}"
+  ],
+  "report.lead": [
+   "Here is the report.",
+   "This is what the check found.",
+   "Here are the results."
+  ],
+  "research.lead": [
+   "I looked into this, and here is what the sources say.",
+   "Here is what my research turned up.",
+   "This is what I found, with the sources it came from."
+  ],
+  "schedule.any_time": [
+   "any time"
+  ],
+  "schedule.ask_day": [
+   "Which day should it be?"
+  ],
+  "schedule.ask_note": [
+   "Sure. What should I remind you about?"
+  ],
+  "schedule.ask_time": [
+   "What time is it?"
+  ],
+  "schedule.ask_time_reminder": [
+   "What time should I remind you?"
+  ],
+  "schedule.ask_when": [
+   "When is it?"
+  ],
+  "schedule.ask_when_reminder": [
+   "When should I remind you?"
+  ],
+  "schedule.bad_answer": [
+   "I couldn't read that. Could you say it another way?"
+  ],
+  "schedule.bad_date": [
+   "I couldn't read that date or time. Could you say it another way?"
+  ],
+  "schedule.booked": [
+   "Done. I booked {what} {when}.",
+   "I put {what} on your calendar {when}."
+  ],
+  "schedule.daily": [
+   "every day"
+  ],
+  "schedule.empty": [
+   "You have nothing scheduled for {period}."
+  ],
+  "schedule.end_dropped": [
+   "I didn't save the end time, {end}."
+  ],
+  "schedule.line": [
+   "- {clock} {title}"
+  ],
+  "schedule.line_day": [
+   "- {day}, {clock} {title}"
+  ],
+  "schedule.line_reminder": [
+   "{line} (reminder)"
+  ],
+  "schedule.line_with": [
+   "{title} with {who}"
+  ],
+  "schedule.listing": [
+   "Here is your schedule for {period}:",
+   "This is what you have for {period}:"
+  ],
+  "schedule.meeting_failed": [
+   "I wasn't able to save that meeting."
+  ],
+  "schedule.monthly": [
+   "on the {day} of every month"
+  ],
+  "schedule.no_date": [
+   "I have no date for {target}. Give me the date."
+  ],
+  "schedule.no_repeat_meeting": [
+   "I can book single meetings for now, so I haven't stored a repeating one."
+  ],
+  "schedule.not_set": [
+   "Okay, I won't set it."
+  ],
+  "schedule.pick": [
+   "Do you mean {options}?"
+  ],
+  "schedule.propose": [
+   "Should I remind you to {what}, {when}? Reply yes to set it."
+  ],
+  "schedule.reminder_failed": [
+   "I wasn't able to set that reminder."
+  ],
+  "schedule.reminder_set": [
+   "Done. I'll remind you to {what}, {when}.",
+   "All set. I'll remind you to {what}, {when}."
+  ],
+  "schedule.repeat": [
+   "Reminders can repeat daily or on weekdays. Which should it be, or is it a single time?"
+  ],
+  "schedule.since": [
+   "{label} was {days} days ago ({shown})."
+  ],
+  "schedule.today": [
+   "{label} is today."
+  ],
+  "schedule.tomorrow": [
+   "{label} is tomorrow."
+  ],
+  "schedule.unreadable": [
+   "I wasn't able to read your schedule."
+  ],
+  "schedule.until": [
+   "There are {days} days until {label} ({shown})."
+  ],
+  "schedule.weekdays": [
+   "on weekdays"
+  ],
+  "schedule.weekly": [
+   "every {weekday}"
+  ],
+  "schedule.when_at": [
+   "{when} at {time}"
+  ],
+  "schedule.which_item": [
+   "More than one item matches: {choices}. Which one do you mean?"
+  ],
+  "schedule.which_time": [
+   "Which one do you mean?"
+  ],
+  "status.docs": [
+   "Your documents come from **{source}**: {files} files, {size} KB.",
+   "Documents are loaded from **{source}**, {files} files and {size} KB."
+  ],
+  "status.docs_registered": [
+   "Documents are registered from **{source}**.",
+   "Your documents are registered from **{source}**."
+  ],
+  "status.head": [
+   "You're working in **{user}**.",
+   "This workspace is **{user}**."
+  ],
+  "status.no_docs": [
+   "No documents are loaded yet. Give me a folder and I'll read it.",
+   "I don't have any documents yet. Point me at a folder to read."
+  ],
+  "status.none_saved": [
+   "You haven't saved anything yet.",
+   "Nothing has been saved yet."
+  ],
+  "status.saved": [
+   "So far you have {counts} saved.",
+   "Right now there is {counts} saved."
+  ],
+  "status.waiting": [
+   "Nothing is waiting for your answer.",
+   "Nothing is waiting on you."
+  ],
+  "status.waiting_one": [
+   "One change is waiting for your answer: {what}.",
+   "One change is waiting on you: {what}."
+  ],
+  "summary.lead": [
+   "Here are the main points, taken straight from the text.",
+   "This is the short version, using lines from the text itself.",
+   "Here is a summary drawn from the text."
+  ],
+  "table.count": [
+   "Count"
+  ],
+  "table.empty_hidden": {
+   "one": [
+    "*{n} empty record not shown.*"
+   ],
+   "other": [
+    "*{n} empty records not shown.*"
+   ]
+  },
+  "table.id": [
+   "Id"
+  ],
+  "table.no": [
+   "No"
+  ],
+  "table.topic": [
+   "Topic"
+  ],
+  "table.untitled": [
+   "(untitled)"
+  ],
+  "table.value": [
+   "Value"
+  ],
+  "table.yes": [
+   "Yes"
+  ],
+  "talk.bye": [
+   "Bye for now. Come back whenever you need me."
+  ],
+  "talk.greet": [
+   "Hi, I'm {name}. It's good to hear from you. What can I help you with?"
+  ],
+  "talk.how": [
+   "Doing well, thanks for asking. What can I help you with?"
+  ],
+  "talk.joke": [
+   "Here's one for you: Why did the spreadsheet cry? It had too many unresolved cells.",
+   "Here's one for you: I would tell you a UDP joke, but you might not get it.",
+   "Here's one for you: Why do programmers prefer dark mode? Because light attracts bugs."
+  ],
+  "talk.thanks": [
+   "You're welcome. I'm glad I could help."
+  ],
+  "talk.whats_up": [
+   "Not much on my side. What can I help you with?"
+  ],
+  "time.hour_am": [
+   "{hour}am"
+  ],
+  "time.hour_pm": [
+   "{hour}pm"
+  ],
+  "time.minute_am": [
+   "{hour}:{minute}am"
+  ],
+  "time.minute_pm": [
+   "{hour}:{minute}pm"
+  ],
+  "totals.entry": [
+   "entry"
+  ],
+  "totals.formula": [
+   "$${terms} = {total}$$"
+  ],
+  "totals.formula_currency": [
+   "$${terms} = {total} \\text{{ {currency}}}$$"
+  ],
+  "totals.formula_unstated": [
+   "$${terms} = {total} \\text{{ (currency unstated)}}$$"
+  ],
+  "totals.item": [
+   "{name} {amount}"
+  ],
+  "totals.skipped": {
+   "one": [
+    "{n} row without an amount is not in the total."
+   ],
+   "other": [
+    "{n} rows without an amount are not in the total."
+   ]
+  },
+  "totals.unstated": [
+   "{amount} (currency unstated)"
+  ],
+  "ui.confirm": [
+   "Confirm"
+  ],
+  "ui.decline": [
+   "Decline"
+  ],
+  "ui.download": [
+   "Download {format}"
+  ],
+  "ui.file": [
+   "file"
+  ],
+  "ui.hint_decoder": [
+   "phrasing repaired by the intent decoder"
+  ],
+  "ui.hint_learned": [
+   "phrasing repaired earlier and replayed from what it taught"
+  ],
+  "ui.live_fetch": [
+   "live fetch"
+  ],
+  "ui.notes": [
+   "your Totem notes"
+  ],
+  "ui.notes_detail": [
+   "facts mirrored from the memory layer"
+  ],
+  "ui.show_help": [
+   "Show me what you can do"
+  ],
+  "ui.use": [
+   "Use {name}"
+  ],
+  "ui.web_cite": [
+   "web: {query}"
+  ],
+  "undo.done": [
+   "Done. I undid that."
+  ],
+  "verbs.all": [
+   "add, list or total, edit, remove"
+  ],
+  "verbs.create": [
+   "add"
+  ],
+  "verbs.delete": [
+   "remove"
+  ],
+  "verbs.edit": [
+   "edit"
+  ],
+  "verbs.query": [
+   "list or total"
+  ],
+  "vision.lead": [
+   "Here is what I could read from the image.",
+   "This is what I could make out in the image."
+  ],
+  "web.head": [
+   "Here is what I found online about \"{query}\".",
+   "I searched the web for \"{query}\", and this is what the sources say.",
+   "This is what turned up online for \"{query}\"."
+  ],
+  "web.note": [
+   "I fetched this from the web just now, and I didn't save any of it.",
+   "This came from a live lookup, so nothing was saved.",
+   "It's a live web result, and I haven't recorded any of it."
+  ],
+  "web.resort_head": [
+   "I had nothing of yours on this, so I searched the web for \"{query}\". Here is what I found.",
+   "Nothing you've saved covers this, so I looked online for \"{query}\". This is what the sources say."
+  ],
+  "web.toggle_off": [
+   "**Web on miss: off**\n\nIf my own records don't have an answer, I say so and stop there. I won't search the web unless you ask me to."
+  ],
+  "web.toggle_on": [
+   "**Web on miss: on**\n\nWhen my own records and the decoder both come up empty, I look the question up on the web as a last resort. Nothing is saved, the page is cited, and the answer says it came from a lookup."
+  ],
+  "which.dated": [
+   "{name} on {day}"
+  ],
+  "which.many": [
+   "Which one did you mean? I have {names}."
+  ],
+  "which.one": [
+   "Do you mean {name}?"
+  ]
+ },
+ "hour_cycle": 12
+}
