@@ -89,49 +89,58 @@ def parse_value(text: str, cls: str) -> tuple[str, str] | None:
 
 
 class SharedEncoder(nn.Module):
-    """Frozen e5 encoder. One instance serves every reader organelle in a process.
+    """One e5 encoder for every reader organelle in a process.
 
-    It is never trained: only the per-organelle WordHead parameters are learned, so the
-    encoder weights are identical for every head and are stored once, in the HF cache.
+    Frozen by default: only the per-organelle WordHead parameters are learned, so the encoder
+    weights are identical for every head and stored once, in the HF cache. With
+    trainable=True the encoder is fine-tuned jointly with the heads (train_joint.py), and
+    `weights` loads its fine-tuned state dict instead of the base checkpoint.
     """
 
     def __init__(self, encoder: str = ENCODER, local_only: bool = True, device: str = "cpu",
-                 layers: tuple[int, ...] = (-1,)):
+                 layers: tuple[int, ...] = (-1,), trainable: bool = False,
+                 weights: str | None = None):
         super().__init__()
         from transformers import AutoModel
         self.name = encoder
         self.layers = tuple(layers)
+        self.trainable = trainable
         self.enc = AutoModel.from_pretrained(encoder, local_files_only=local_only)
-        self.enc.eval()
-        for p in self.enc.parameters():
-            p.requires_grad_(False)
+        if weights is not None:
+            self.enc.load_state_dict(torch.load(weights, map_location="cpu",
+                                                weights_only=False)["state_dict"])
         self.hidden = self.enc.config.hidden_size
         self.feature_dim = self.hidden * len(self.layers)
+        for p in self.enc.parameters():
+            p.requires_grad_(trainable)
+        self.enc.eval()
         self.to(device)
 
-    @torch.no_grad()
     def word_features(self, input_ids, attention_mask, word_index):
         """(B, W, F) first-subtoken features per word, the chosen layers concatenated; zeros
-        where word_index < 0."""
-        self.enc.eval()
-        out = self.enc(input_ids=input_ids, attention_mask=attention_mask,
-                       output_hidden_states=True)
-        h = torch.cat([out.hidden_states[layer] for layer in self.layers], dim=-1)
-        idx = word_index.clamp(min=0).unsqueeze(-1).expand(-1, -1, h.size(-1))
-        g = h.gather(1, idx)
-        return g * (word_index >= 0).unsqueeze(-1)
+        where word_index < 0. Gradients flow into the encoder only when trainable."""
+        if not self.trainable:
+            self.enc.eval()
+        with torch.set_grad_enabled(self.trainable and torch.is_grad_enabled()):
+            out = self.enc(input_ids=input_ids, attention_mask=attention_mask,
+                           output_hidden_states=True)
+            h = torch.cat([out.hidden_states[layer] for layer in self.layers], dim=-1)
+            idx = word_index.clamp(min=0).unsqueeze(-1).expand(-1, -1, h.size(-1))
+            g = h.gather(1, idx)
+            return g * (word_index >= 0).unsqueeze(-1)
 
 
-_SHARED: dict[tuple[str, str, tuple[int, ...]], SharedEncoder] = {}
+_SHARED: dict[tuple, SharedEncoder] = {}
 
 
 def shared_encoder(device: str = "cpu", encoder: str = ENCODER,
-                   layers: tuple[int, ...] = (-1,)) -> SharedEncoder:
-    """The one frozen encoder for this process, device and layer choice. Every organelle asks
-    for it here, so loading two or more heads never loads the 133 MB encoder twice."""
-    key = (encoder, device, tuple(layers))
+                   layers: tuple[int, ...] = (-1,), weights: str | None = None) -> SharedEncoder:
+    """The one frozen encoder for this process, device, layer choice and weights file. Every
+    organelle asks for it here, so loading two or more heads never loads the 133 MB encoder
+    twice."""
+    key = (encoder, device, tuple(layers), weights)
     if key not in _SHARED:
-        _SHARED[key] = SharedEncoder(encoder, device=device, layers=layers)
+        _SHARED[key] = SharedEncoder(encoder, device=device, layers=layers, weights=weights)
     return _SHARED[key]
 
 

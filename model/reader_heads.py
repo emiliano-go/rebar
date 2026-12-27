@@ -134,7 +134,8 @@ def evidence_value(item: dict) -> dict:
 def load(models_dir: Path | None = None, device: str = "cpu") -> ReaderHeads:
     """Loads both heads over one shared encoder. Raises if a head file or the encoder is missing.
 
-    The encoder is the process-wide instance from common.shared_encoder; each head file names
+    The encoder is the process-wide instance from common.shared_encoder: the frozen base
+    encoder, or the fine-tuned one when the directory holds encoder.pt. Each head file names
     the encoder it was trained on, and a mismatch is refused.
     """
     base = Path(models_dir) if models_dir else MODELS
@@ -146,7 +147,11 @@ def load(models_dir: Path | None = None, device: str = "cpu") -> ReaderHeads:
         if layers is not None and ck_layers != layers:
             raise ValueError("both heads must read the same encoder layers")
         layers = ck_layers
-    encoder = common.shared_encoder(device, layers=layers)
+    # a directory with encoder.pt holds a jointly fine-tuned encoder (train_joint.py);
+    # otherwise the frozen base encoder from the HF cache is used
+    weights = base / "encoder.pt"
+    encoder = common.shared_encoder(device, layers=layers,
+                                    weights=str(weights) if weights.exists() else None)
     tokenizer = AutoTokenizer.from_pretrained(common.ENCODER, local_files_only=True)
     heads = {}
     for name in ("extractor", "planner"):
