@@ -9,7 +9,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 
-from repo_agent import turn  # noqa: E402
+from repo_agent import _select_files, turn  # noqa: E402
+from organ import turn_intent  # noqa: E402
 
 TOOLS = [
     {"type": "function", "function": {
@@ -67,6 +68,14 @@ class Ctl:
 
 
 def main():
+    picked = _select_files([
+        ".devcontainer/devcontainer.json", "src/pkg/__init__.py",
+        "src/pkg/core.py", "tests/test_core.py",
+    ])
+    assert "src/pkg/__init__.py" in picked
+    assert "src/pkg/core.py" in picked
+    assert not any(p.startswith("devcontainer/") for p in picked), picked
+
     ctl, host = Ctl(), Host()
     text = "clone /tmp/demo and give me an architectural overview of the codebase"
     messages = [{"role": "user", "content": text}]
@@ -94,6 +103,20 @@ def main():
     assert "entry point" in final and "depends on" in final
     assert turn(ctl, "hello", TOOLS, [{"role": "user", "content": "hello"}]) is None
     print("REPO-AGENT-TEST PASS calls=%d" % len(host.calls))
+
+    # A style-only follow-up must reuse the completed review without tools.
+    follow_text = "make that simpler"
+    follow_messages = [{"role": "user", "content": follow_text}]
+    follow_intent = turn_intent.route(
+        ctl, follow_text, TOOLS, follow_messages, mcp_available=True)
+    assert follow_intent["handler"] == "repo_review", follow_intent
+    assert follow_intent["style"] == "simple", follow_intent
+    assert follow_intent["evidence"] == "style_followup", follow_intent
+    restyled = turn(ctl, follow_text, TOOLS, follow_messages,
+                    intent=follow_intent)
+    assert restyled and not restyled.get("tool_calls"), restyled
+    assert "**In plain English**" in restyled["content"], restyled
+    print("REPO-AGENT-FOLLOWUP PASS")
 
     ctl2, host2 = Ctl(), Host()
     text2 = ("clone /tmp/demo and give me a simple, non-technical overview "

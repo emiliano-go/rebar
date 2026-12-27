@@ -248,6 +248,7 @@ def _mcp_turn(controller, text, tools, messages, intent=None):
     if handler == "repo_review":
         try:
             import repo_agent
+            _offered = []
             if tools:
                 if permit is not None:
                     _offered = [t for t in tools
@@ -255,10 +256,10 @@ def _mcp_turn(controller, text, tools, messages, intent=None):
                                 and permit(mcp_client._fn(t))]
                 else:
                     _offered = mcp_client.allowed(tools, allow, declared)
-                _repo_got = repo_agent.turn(
-                    controller, text, _offered, messages, intent=intent)
-                if _repo_got is not None:
-                    return _repo_got
+            _repo_got = repo_agent.turn(
+                controller, text, _offered, messages, intent=intent)
+            if _repo_got is not None:
+                return _repo_got
         except Exception as _repo_err:          # pragma: no cover - defensive
             sys.stderr.write("repo agent unavailable: %s\n" % _repo_err)
         return None

@@ -42,6 +42,12 @@ _SIMPLE_RE = re.compile(
 _TECHNICAL_RE = re.compile(
     r"\b(?:technical|detailed|deep\s+dive|implementation|engineer(?:ing)?|"
     r"architecture\s+details|for\s+developers)\b", re.I)
+_STYLE_FOLLOWUP_RE = re.compile(
+    r"\b(?:make\s+(?:it|that|this)\s+(?:simpler|easier|less\s+technical|"
+    r"more\s+technical)|simplify\s+(?:it|that|this)|(?:less|more)\s+technical|"
+    r"plain\s+english|technical\s+version|simple\s+version|"
+    r"dumb\s+it\s+down|explain\s+(?:it|that|this)\s+(?:simply|more\s+simply))\b",
+    re.I)
 
 _FAST_INTENTS = (
     ("compaction", re.compile(r"\b(?:compact(?:ion)?|conversation\s+summary)\b", re.I)),
@@ -270,6 +276,14 @@ def _active_repo_turn(ctl, text, messages):
         return None
 
 
+def _last_repo_review(ctl):
+    try:
+        import repo_agent
+        return repo_agent.last_review(ctl)
+    except Exception:
+        return None
+
+
 def route(ctl, text, tools=None, messages=None, mcp_available=False):
     """Return the decision that drives this turn.
 
@@ -286,6 +300,7 @@ def route(ctl, text, tools=None, messages=None, mcp_available=False):
     messages = messages or []
     target = extract_target(text)
     active = _active_repo_turn(ctl, text, messages)
+    last = _last_repo_review(ctl)
     model = _model_scores(text)
     style, style_conf, style_evidence = _pick_style(text, model)
     intent, confidence, evidence = _pick_intent(text, model)
@@ -299,6 +314,10 @@ def route(ctl, text, tools=None, messages=None, mcp_available=False):
     if active is not None:
         intent, handler, confidence, evidence = (
             "repo_review", "repo_review", 0.99, "active_state")
+    elif last is not None and not target and _STYLE_FOLLOWUP_RE.search(text):
+        intent, handler, confidence, evidence = (
+            "repo_review", "repo_review", 0.95, "style_followup")
+        target = str(last.get("target") or "")
     elif repo_lexical or repo_model:
         intent, handler, confidence, evidence = (
             "repo_review", "repo_review", 0.99 if repo_lexical else confidence,

@@ -280,10 +280,19 @@ def _parse_files(text):
 def _select_files(files):
     found = []
     for raw in files:
-        rel = str(raw or "").strip().replace("\\", "/").lstrip("./")
+        rel = str(raw or "").strip().replace("\\", "/")
+        while rel.startswith("./"):
+            rel = rel[2:]
+        rel = rel.lstrip("/")
         if not rel or rel.endswith("/"):
             continue
-        parts = set(rel.split("/"))
+        path_parts = [p for p in rel.split("/") if p]
+        # The tool output may include dotfiles; "hidden" config trees are not
+        # architecture source, and stripping their leading dot used to make
+        # the later read fail (".devcontainer/x" -> "devcontainer/x").
+        if any(p.startswith(".") for p in path_parts):
+            continue
+        parts = set(path_parts)
         if parts & _SKIP_PARTS:
             continue
         base = os.path.basename(rel)
@@ -294,6 +303,19 @@ def _select_files(files):
         found.append(rel)
     source = [f for f in found if not f.startswith("tests/")
               and "/tests/" not in f and not os.path.basename(f).startswith("test_")]
+    def priority(rel):
+        base = os.path.basename(rel)
+        score = 0
+        if base == "__init__.py":
+            score += 5
+        if "/" in rel:
+            score += 3
+        if base in ("setup.py", "bench.py") or base.startswith("bench"):
+            score -= 2
+        if rel.endswith((".toml", ".json", ".yaml", ".yml")):
+            score -= 1
+        return -score
+    source.sort(key=priority)
     tests = [f for f in found if f not in source]
     return (source + tests)[:_MAX_FILES]
 
@@ -472,6 +494,34 @@ def _persistence_kind(parsed):
     return ""
 
 
+def _package_names(files):
+    """Likely import package names, preferring real ``__init__.py`` dirs."""
+    counts = {}
+    for rel in files:
+        if rel.endswith("/__init__.py"):
+            name = os.path.basename(os.path.dirname(rel))
+            counts[name] = counts.get(name, 0) + 1
+    if counts:
+        return sorted(counts, key=lambda n: (-counts[n], n))
+    return sorted({
+        rel.split("/", 1)[0] for rel in files
+        if "/" in rel and rel.split("/", 1)[0] not in (
+            "tests", "test", "src", "lib", "app")
+    })
+
+
+def _public_symbols(parsed, rel):
+    p = parsed.get(rel) or {}
+    out = []
+    for cls in p.get("classes") or []:
+        if not cls.startswith("_") and cls not in out:
+            out.append(cls)
+    for fn in p.get("functions") or []:
+        if not fn.startswith("_") and fn not in out:
+            out.append(fn)
+    return out
+
+
 def _compose_simple_review(state, files, contents):
     parsed = {rel: _parse_file(rel, contents.get(rel, "")) for rel in files}
     deps = {rel: _internal_deps(rel, parsed[rel], files) for rel in files}
@@ -496,10 +546,7 @@ def _compose_simple_review(state, files, contents):
                       if parsed[class_rel[c]]["fields"]), None)
     entry_rels = [rel for rel in files if parsed[rel]["entry"]]
     test_rels = [rel for rel in files if _role(rel, parsed[rel]) == "tests"]
-    packages = sorted({
-        rel.split("/", 1)[0] for rel in files
-        if "/" in rel and rel.split("/", 1)[0] not in ("tests", "test")
-    })
+    packages = _package_names(files)
     persistence = _persistence_kind(parsed)
 
     intro = "This is a %s project%s." % (
@@ -550,7 +597,21 @@ def _compose_simple_review(state, files, contents):
     if parts:
         intro += " The code is split into a few clear parts: " + "; ".join(parts) + "."
     else:
-        intro += " It is built from %d reviewed source files." % len(files)
+        main_files = [rel for rel in files
+                      if not _role(rel, parsed[rel]) == "tests"][:2]
+        library_bits = []
+        for rel in main_files:
+            syms = _public_symbols(parsed, rel)
+            if syms:
+                library_bits.append("`%s` exposes %s" % (
+                    rel, _words(["`%s`" % s for s in syms[:6]])))
+            else:
+                library_bits.append("`%s` contains the main code" % rel)
+        if library_bits:
+            intro += (" This is a library-style project: "
+                      + "; ".join(library_bits) + ".")
+        else:
+            intro += " It is built from %d reviewed source files." % len(files)
     if entry_rels:
         intro += " `%s` is the starting point that connects them." % entry_rels[0]
     paragraph_one = "**In plain English** — " + intro
@@ -699,6 +760,7 @@ def _compose_review(state, files, contents):
         rel.split("/", 1)[0] for rel in files
         if "/" in rel and rel.split("/", 1)[0] not in ("tests", "test")
     })
+    packages = _package_names(files) or packages
     intro = ("This repository is a %s codebase%s (%d reviewed source file%s; "
              "no docs were used)." % (
                  "Python" if any(r.endswith(".py") for r in files) else "source",
@@ -808,6 +870,22 @@ def _compose_review(state, files, contents):
                 % (service_cls, "; ".join(method_parts)))
     if flow_sentences:
         paragraphs.append("**How it works** — " + " ".join(flow_sentences))
+    if not (api_cls and service_cls and storage_cls):
+        main_files = [rel for rel in files
+                      if _role(rel, parsed[rel]) != "tests"][:4]
+        module_bits = []
+        for rel in main_files:
+            syms = _public_symbols(parsed, rel)
+            if syms:
+                module_bits.append("`%s` defines %s" % (
+                    rel, _words(["`%s`" % s for s in syms[:7]])))
+            else:
+                module_bits.append("`%s` provides supporting code" % rel)
+        if module_bits:
+            paragraphs.append(
+                "**Modules and API** — The reviewed code is organized around "
+                "modules rather than a full API/service/storage stack. "
+                + "; ".join(module_bits) + ".")
 
     component_parts = []
     if storage_cls:
@@ -858,7 +936,7 @@ def _compose_review(state, files, contents):
     paragraphs.append("**Components and state** — " + " ".join(component_parts))
 
     # External/stdlib imports, for the design paragraph.
-    internal_names = set()
+    internal_names = set(_package_names(files))
     for rel in files:
         if "/" in rel:
             internal_names.add(rel.split("/", 1)[0])
@@ -965,10 +1043,38 @@ def active_state(ctl, text, messages):
             if _tool_results(messages, other.get("pending") or {}):
                 state = other
                 break
+    if state is not None and state.get("stage") == "done":
+        return None
     if state is not None and text and state.get("target") \
             and extract_target(text) != state["target"]:
         return None
     return state
+
+
+def last_review(ctl):
+    """The most recent completed review, kept for style-only follow-ups."""
+    state = getattr(ctl, "_repo_agent_last", None)
+    if isinstance(state, dict) and state.get("stage") == "done":
+        return state
+    return None
+
+
+def _recompose(ctl, state, intent, key=None):
+    if intent:
+        state["style"] = intent.get("style", state.get("style", "technical"))
+    contents = state.get("contents") or {}
+    files = [f for f in state.get("files") or [] if f in contents]
+    if not files:
+        files = state.get("files") or []
+    answer = _compose_review(state, files, contents)
+    try:
+        setattr(ctl, "_repo_agent_last", state)
+        if key:
+            _state_store(ctl)[key] = state
+    except Exception:
+        pass
+    return {"content": answer, "tool_calls": None,
+            "trace": "Repo review restyled after %d file read(s)." % len(files)}
 
 
 def turn(ctl, text, tools, messages, intent=None):
@@ -995,6 +1101,14 @@ def turn(ctl, text, tools, messages, intent=None):
     if state is None:
         if not intent or intent.get("intent") != "repo_review":
             return None
+        # A style-only follow-up ("make it simpler") reuses the completed
+        # review rather than cloning or reading the repository again.
+        if intent.get("evidence") == "style_followup" \
+                and (intent.get("style") in ("simple", "technical")):
+            last = last_review(ctl)
+            if last is not None:
+                return _recompose(ctl, last, intent)
+            return None
         clone_tool = _find_tool(tools, "clone")
         if clone_tool is None:
             return None
@@ -1010,6 +1124,10 @@ def turn(ctl, text, tools, messages, intent=None):
                "trace": "Repo review: requesting clone of %s." % target}
     if intent:
         state["style"] = intent.get("style", state.get("style", "technical"))
+    if state.get("stage") == "done":
+        if intent and intent.get("style") in ("simple", "technical"):
+            return _recompose(ctl, state, intent, key=key)
+        return None
     # A stale state from another user message must not swallow a new task.
     if text and state.get("target") and _target_from_text(text) != state["target"]:
         store.pop(key, None)
@@ -1087,12 +1205,13 @@ def turn(ctl, text, tools, messages, intent=None):
                             done, len(state["files"]), nxt)}
         state["stage"] = "final"
     if state.get("stage") == "final":
-        contents = state.get("contents") or {}
-        files = [f for f in state.get("files") or [] if f in contents]
-        if not files:
-            files = state.get("files") or []
-        answer = _compose_review(state, files, contents)
-        store.pop(key, None)
-        return {"content": answer, "tool_calls": None,
-                "trace": "Repo review complete after %d file read(s)." % len(files)}
+        state["stage"] = "done"
+        try:
+            setattr(ctl, "_repo_agent_last", state)
+        except Exception:
+            pass
+        out = _recompose(ctl, state, intent, key=key)
+        out["trace"] = "Repo review complete after %d file read(s)." % len(
+            [f for f in state.get("files") or [] if f in (state.get("contents") or {})])
+        return out
     return None
