@@ -445,20 +445,43 @@ def _snippet_usable(text, subject, title=""):
 _DANGLING = frozenset("of to in for with by and or the a an".split())
 
 
+# A serialised evaluation record (an id key next to an answer key, or a
+# question next to an answer) that a page happens to carry. Such a row is
+# an answer key in disguise, not evidence, so it never reaches ranking.
+_RECORD_ID = re.compile(r'"?\b(?:task_id|record_id|item_id|qid)\b"?\s*:', re.I)
+_RECORD_ANSWER = re.compile(
+    r'"\s*(?:final[ _]answer|gold[ _]answer|reference[ _]answer)\s*"\s*:', re.I)
+_RECORD_QUESTION = re.compile(
+    r'"?\b(?:question|ques|query|level)\b"?\s*:', re.I)
+
+
+def _is_benchmark_record(*parts):
+    """True when the text is a serialised benchmark record, not prose."""
+    text = " ".join(str(p or "") for p in parts)
+    if not _RECORD_ANSWER.search(text):
+        return False
+    return bool(_RECORD_ID.search(text) or _RECORD_QUESTION.search(text))
+
+
 def _rows(data):
     """One row shape for everything the proxy returned: result rows and
     infoboxes. An infobox is a definition the search index already
     extracted ("Bash is an interactive command interpreter ..."), so it
-    competes with the snippets instead of being dropped."""
+    competes with the snippets instead of being dropped. Serialised
+    benchmark records are dropped here (see _is_benchmark_record)."""
     rows = []
     for r in (data or {}).get("results") or []:
-        rows.append({"title": r.get("title") or "",
-                     "snippet": r.get("content") or "",
-                     "url": r.get("url") or ""})
+        row = {"title": r.get("title") or "",
+               "snippet": r.get("content") or "",
+               "url": r.get("url") or ""}
+        if not _is_benchmark_record(row["title"], row["snippet"]):
+            rows.append(row)
     for ib in (data or {}).get("infoboxes") or []:
-        rows.append({"title": ib.get("infobox") or "",
-                     "snippet": ib.get("content") or "",
-                     "url": ib.get("id") or ib.get("url") or ""})
+        row = {"title": ib.get("infobox") or "",
+               "snippet": ib.get("content") or "",
+               "url": ib.get("id") or ib.get("url") or ""}
+        if not _is_benchmark_record(row["title"], row["snippet"]):
+            rows.append(row)
     return rows
 
 
