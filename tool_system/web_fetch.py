@@ -1553,6 +1553,42 @@ def _simplified_query(query, intent):
     return s or q
 
 
+LONG_QUERY = 20     # words; past this a search engine matches filler, not the subject
+_STOPWORDS = frozenset(
+    "a about after all also an and answer any are as at be been before being between both but by "
+    "can could did do does each for from give had has have how i if in into is it its many me more "
+    "most much my no not of on one only or other our out over please same should so some such "
+    "than that the their them then there these they this those to under up us use used using was "
+    "we were what when where which while who whom whose why will with without would you your "
+    "according first last name number find tell list provide format return".split())
+
+
+def _keywords(text, limit=10):
+    """The words of `text` a search engine can match, in order, names and numbers first."""
+    words = re.findall(r"[\w][\w'.-]*\w|\w", text)
+    kept = [w for w in words if w.lower() not in _STOPWORDS]
+    chosen = set()
+    for wanted in (lambda w: w[0].isupper() or any(c.isdigit() for c in w), lambda w: True):
+        for index, word in enumerate(kept):
+            if len(chosen) < limit and wanted(word):
+                chosen.add(index)
+    return " ".join(kept[i] for i in sorted(chosen))
+
+
+def _long_queries(query):
+    """Short queries for a long question: its names, its richest sentence, its actual ask."""
+    if len(query.split()) <= LONG_QUERY:
+        return []
+    sentences = [x for x in re.split(r"(?<=[.?!])\s+", query) if len(x.split()) > 3] or [query]
+    quoted = re.findall(r'["\u201c]([^"\u201d]{4,80})["\u201d]', query)
+    names = re.findall(r"\b[A-Z][\w'-]+(?:\s+(?:of\s+|the\s+)?[A-Z][\w'-]+)*|\b\d{4}\b", query)
+    names = [n for n in dict.fromkeys(names) if n.lower() not in _STOPWORDS]
+    richest = max(sentences, key=lambda x: len(_keywords(x, 40).split()))
+    out = [" ".join(quoted[:2] + names[:6]), _keywords(richest),
+           _keywords(sentences[-1] + " " + " ".join(names[:3]))]
+    return [q for q in out if len(q.split()) >= 2]
+
+
 def _attempt_queries(query, intent, subject, question_lang):
     """Search attempts in order: the question, one fallback, then the
     keyless-engine ladder for definition-shaped questions."""
@@ -1563,6 +1599,8 @@ def _attempt_queries(query, intent, subject, question_lang):
         if q and q not in out:
             out.append(q)
 
+    for compact in _long_queries(query):
+        add(compact)
     add(query)
     add(_simplified_query(query, intent))
     add(subject)
@@ -1614,9 +1652,10 @@ def condense(query, session=None):
                 seen.add(url)
                 rows.append(row)
         ranked = _rank_rows_v2(rows, query, intent, question_lang)
-        if len(ranked) >= 2:
+        # a long question is covered by several short queries: collect them all
+        if len(ranked) >= 2 and i + 1 >= len(_long_queries(query)):
             break
-        if i >= 1 and ranked:
+        if i >= max(1, len(_long_queries(query))) and ranked:
             break                  # the one fallback query already ran
     ranked = _rank_rows_v2(rows, query, intent, question_lang)
     if not ranked:
