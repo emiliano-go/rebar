@@ -13,6 +13,7 @@ from core_py.shared_words import asks_on_hand, declares_stock
 from core_py import code_commands
 from core_py import code_ground
 from core_py import memory_gate
+from core_py import small_talk
 from core_py.ar import ar_command
 from core_py.rebar_access import AccessDenied
 from core_py.voice import choose as _voice_choose
@@ -998,7 +999,7 @@ class HandleGatesMixin:
         #    the list" is a real request and routes normally. Responses are
         #    fixed data (registry), never generated; no feelings, no
         #    open-chat pretense - each reply steers to retrieval/tools.
-        st = self._smalltalk(low)
+        st = small_talk.reply(text)
         if st:
             return {"status": "smalltalk", "reply": st}
 

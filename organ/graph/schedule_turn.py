@@ -33,7 +33,8 @@ _TITLE_STOP = re.compile(r"\s+(?:with|at|on|by|for|from|tomorrow|today|tonight|e
                          r"in|until|till)\b")
 _ARTICLE = re.compile(r"^(?:a|an|the|my|our|some)\s+")
 _QUERY = re.compile(
-    r"\bwhat (?:do|did|have|am|are) (?:i|we)\b|\bwhat'?s (?:on|up|coming)\b|\bwhat is on\b|"
+    r"\bwhat (?:do|did|have|am|are) (?:i|we)\b|\bwhat'?s (?:on|coming)\b|\bwhat is on\b|"
+    r"\bwhat'?s up (?:today|tomorrow|this week|next week)\b|"
     r"\banything (?:on|planned|scheduled|today|tomorrow)\b|\bdo i have\b|\bam i (?:busy|free)\b|"
     r"\bmy (?:schedule|agenda|calendar)\b|\bagenda\b|\bcoming up\b|\bupcoming\b")
 _DAYS = re.compile(r"\bhow many days?\s+(?:until|till|to|before|are there until|is it until)\s+"
