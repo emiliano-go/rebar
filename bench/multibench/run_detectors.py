@@ -5,6 +5,7 @@ measured on held-out images.
 
   run_detectors.py detect  dfine|owl-int8|owl-fp32 --split heldout --n 200 --out FILE
   run_detectors.py score   FILE [--threshold T]
+  run_detectors.py gate --n 100 --out FILE
   run_detectors.py latency dfine|owl-int8|owl-fp32 --threads 4 --n 10
 
 ``score`` reports mAP@0.5 twice: over every image (pessimistic: Open Images does not box
@@ -17,6 +18,7 @@ import argparse
 import json
 import os
 import random
+import re
 import sys
 import time
 from pathlib import Path
@@ -207,6 +209,7 @@ def cmd_score(a) -> None:
     run = json.loads(Path(a.file).read_text())
     rows, names = records(run["split"], run["n"])
     rows = [r for r in rows if r["id"] in run["dets"]]
+    run["dets"] = {r["id"]: run["dets"][r["id"]] for r in rows}
     closed, other = queries(*records(run["split"], run["n"]))
     default = det.DFINE_MIN_SCORE if run["model"] == "dfine" else det.OWL_MIN_SCORE
     sets = {"coco": closed} if run["model"] == "dfine" else {"coco": closed, "other": other}
@@ -219,6 +222,68 @@ def cmd_score(a) -> None:
                     if k in ("recall50_at_threshold", "precision_at_threshold_floor", "f1")}
                 for t in (0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7)}
     print(json.dumps(out, indent=1))
+
+
+def gate_items(rows: list, names: dict) -> list[dict]:
+    """One presence, one count and one absent-object question per photo with a COCO box."""
+    from model.detect import COCO
+
+    gts, groups = truth(rows, names)
+    rng = random.Random(1)
+    common = ("cat", "dog", "car", "person", "chair", "bottle", "bicycle", "horse", "boat", "bird")
+    items = []
+    for r in rows:
+        here = {target(names[b["label"]]) for b in r["boxes"]}
+        present = sorted(t for t in here if t in COCO and r["id"] in gts.get(t, {})
+                         and r["id"] not in groups.get(t, {}))
+        if not present:
+            continue
+        word = rng.choice(present)
+        noun = "people" if word == "person" else word + "s"
+        absent = rng.choice([c for c in common if c not in here])
+        items += [
+            {"id": r["id"], "kind": "presence", "q": f"Is there a {word}?", "gold": "yes"},
+            {"id": r["id"], "kind": "count", "q": f"How many {noun} are there?",
+             "gold": len(gts[word][r["id"]])},
+            {"id": r["id"], "kind": "absent", "q": f"Is there a {absent}?", "gold": "none"},
+        ]
+    return items
+
+
+def grade(kind: str, gold, res: dict) -> str:
+    """right, wrong, abstain, or unread (an answer that states neither yes nor a count)."""
+    if res["abstained"]:
+        return "right" if kind == "absent" else "abstain"
+    text = res["answer"]
+    said = re.match(r"I count (\d+)", text)
+    if kind == "count":
+        return ("right" if int(said[1]) == gold else "wrong") if said else "unread"
+    if text.startswith("Yes"):
+        return "right" if kind == "presence" else "wrong"
+    return "unread"
+
+
+def cmd_gate(a) -> None:
+    """The product path (analyze_image) on held-out photos with D-FINE off, then on."""
+    from organ.visual_organ import analyze_image
+
+    rows, names = records("heldout", a.n)
+    items = gate_items(rows, names)
+    out = {}
+    for label, flag in (("off", "0"), ("on", "1")):
+        os.environ["REBAR_DETECT"] = flag
+        tally: dict = {}
+        answers = []
+        for it in items:
+            res = analyze_image(str(DATA / "images" / f"{it['id']}.jpg"), question=it["q"])
+            g = grade(it["kind"], it["gold"], res)
+            tally.setdefault(it["kind"], {}).setdefault(g, 0)
+            tally[it["kind"]][g] += 1
+            answers.append({**it, "grade": g, "reason": res["reason"],
+                            "words": res["ocr"].get("word_count"), "answer": res["answer"][:200]})
+        out[label] = {"tally": tally, "answers": answers}
+        print(label, len(items), "questions", json.dumps(tally), flush=True)
+    Path(a.out).write_text(json.dumps(out, indent=1))
 
 
 def _status(key: str) -> float:
@@ -275,12 +340,15 @@ def main() -> None:
     s.add_argument("file")
     s.add_argument("--threshold", type=float)
     s.add_argument("--sweep", action="store_true")
+    g = sub.add_parser("gate")
+    g.add_argument("--n", type=int, default=100)
+    g.add_argument("--out", required=True)
     lat = sub.add_parser("latency")
     lat.add_argument("model", choices=models)
     lat.add_argument("--threads", type=int, default=4)
     lat.add_argument("--n", type=int, default=10)
     a = p.parse_args()
-    {"detect": cmd_detect, "score": cmd_score, "latency": cmd_latency}[a.cmd](a)
+    {"detect": cmd_detect, "score": cmd_score, "gate": cmd_gate, "latency": cmd_latency}[a.cmd](a)
 
 
 if __name__ == "__main__":

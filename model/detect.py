@@ -32,8 +32,8 @@ DEFAULT_DIR = "/data/agent-work/detectors"
 DFINE_NAME = "dfine-small-obj2coco"
 OWL_NAME = "owlv2-base-patch16-ensemble"
 
-#: Score thresholds, chosen for best F1 on Open Images train-split images
-#: (bench/multibench/run_detectors.py calibrate), never on the held-out images.
+#: Score thresholds, chosen for best F1 on 200 Open Images train-split images
+#: (precision over images where the class is boxed), never on the held-out images.
 DFINE_MIN_SCORE = 0.5
 OWL_MIN_SCORE = 0.3
 #: Same-label boxes overlapping more than this are one object.
@@ -160,7 +160,7 @@ def _load_dfine() -> Tuple[Any, Any]:
         return _LOADED["dfine"]
 
 
-def _load_owl(int8: bool = True) -> Tuple[Any, Any]:
+def _load_owl(int8: bool = False) -> Tuple[Any, Any]:
     key = "owl_int8" if int8 else "owl_fp32"
     with _LOCK:
         if key not in _LOADED:
@@ -173,8 +173,9 @@ def _load_owl(int8: bool = True) -> Tuple[Any, Any]:
                 model = Owlv2ForObjectDetection.from_pretrained(
                     path, local_files_only=True, dtype=torch.float32).eval()
                 if int8:
-                    # Per-channel, encoders only. Per-tensor int8 over every layer
-                    # lost the boxes on the kittens photo.
+                    # Measured only, not used: held-out mAP on other words fell from
+                    # 0.54 to 0.37 and peak RAM rose. Per-tensor int8 over every layer
+                    # was worse still (no cat boxes on the kittens photo).
                     quant = torch.ao.quantization
                     encoders = {name: quant.per_channel_dynamic_qconfig
                                 for name, mod in model.named_modules()
@@ -239,7 +240,7 @@ def dfine_boxes(pil: Any, classes: Optional[Sequence[str]] = None,
 
 
 def owl_boxes(pil: Any, labels: Sequence[str], min_score: float = OWL_MIN_SCORE,
-              int8: bool = True) -> List[Box]:
+              int8: bool = False) -> List[Box]:
     """OWLv2 on an upright RGB image, one text query per label."""
     import torch
 
