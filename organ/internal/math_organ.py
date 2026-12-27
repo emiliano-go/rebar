@@ -162,6 +162,7 @@ class BreakEven(Problem):
         have = {"fixed": self.fixed, "price": self.price, "unit_cost": self.unit_cost}
         exact = calc.exact("fixed / (price - unit_cost)", **have)
         units = -(-exact.numerator // exact.denominator)  # whole units, rounded up
+        calc.steps.append(f"{self.fixed:,} / ({self.price:,} - {self.unit_cost:,}) = {units:,}")
         return say(None, "math.break_even", units=f"{units:,}",
                    revenue=calc("units * price", units=Decimal(units), price=self.price))
 
@@ -338,9 +339,18 @@ def _parse(text: str) -> tuple[Problem | None, str]:
     return result
 
 
+# a message that asks for something to be saved is not a sum, whatever numbers it carries
+_WRITES = re.compile(r"\s*(?:please )?(?:remind|remember|note|save)\b|\s*(?:please )?(?:create|add|log|record|"
+                     r"new|send|set|change|update|schedule)\b.*\b(?:invoices?|expenses?|quotes?|orders?|tasks?|"
+                     r"reminders?|contacts?|notes?|meetings?|subscriptions?|payments?|lists?)\b",
+                     re.IGNORECASE | re.DOTALL)
+
+
 def solve(text: str, last: Problem | None = None) -> Solved | None:
     """The worked answer, a named missing quantity, or None when this is not ours."""
     low = text.lower()
+    if _WRITES.match(text):
+        return None
     if last is not None and isinstance(last, Margin) and not _numbers(low) \
             and re.search(r"\b(margin|mark[- ]?up|profit)\b.*\b(that|it)\b", low):
         problem, missing = last, ""

@@ -1016,7 +1016,7 @@
    "Billed {billed} minus expenses {spent} is {profit}. Counting only paid invoices ({paid}), it is {cash}."
   ],
   "biz.by_category": [
-   "{total} spent, by category:"
+   "{total} spent, by what it was for:"
   ],
   "biz.mixed": [
    "Those records are in different currencies, so I didn't add them together."
@@ -1050,6 +1050,9 @@
   ],
   "biz.cancelled": [
    "Left as it was."
+  ],
+  "biz.ask_tax": [
+   "{net} plus {rate}% tax is {value}. Save it with that amount? Say yes or no."
   ],
   "memory.conflict": [
    "I have conflicting values for {entity} {attribute}, so I did not choose one."

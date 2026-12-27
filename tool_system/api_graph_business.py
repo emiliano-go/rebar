@@ -18,10 +18,12 @@ def enabled() -> bool:
     return os.environ.get("REBAR_GRAPH_BUSINESS", "1").strip() != "0"
 
 
-def handle(text: str, user: str, ctl) -> dict | None:
-    """`ctl` is this user's record controller."""
+def handle(text: str, user: str, ctl, said: str | None = None) -> dict | None:
+    """`ctl` is this user's record controller; `said` is the reply just above this message
+    when the client sends the conversation. Called on every plain turn, so any other message
+    drops a waiting plan."""
     if plan := _WAITING.pop(user, None):
-        if _YES.match(text):
+        if _YES.match(text) and (said is None or plan.intro in said):
             return {"text": business.carry_out(plan, ctl.handle), "status": "done"}
         if _NO.match(text):
             return {"text": say(None, "biz.cancelled"), "status": "done"}

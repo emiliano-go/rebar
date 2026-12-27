@@ -21,10 +21,10 @@ Rows = Callable[[str], list[dict]]
 @dataclass
 class Plan:
     """A change waiting for a yes: each step is (label, record command, record type it
-    must land in)."""
+    must land in, id of the record it must change or "")."""
 
     intro: str
-    steps: list[tuple[str, str, str]] = field(default_factory=list)
+    steps: list[tuple[str, str, str, str]] = field(default_factory=list)
 
 
 class _Mixed(Exception):
@@ -108,7 +108,10 @@ def _pay_overdue(rows: Rows, today):
         return say(None, "biz.none", what="overdue invoices")
     return Plan(say(None, "biz.ask_pay", count=len(late), total=_money(_total(late)))
                 + "\n" + _listed(late),
-                [(r["title"], f"mark the {r['title']} invoice paid", "invoices") for r in late])
+                [(f"{r['title']} {_money(Decimal(str(r['amount'])))}",
+                  # by amount: one customer usually has several invoices
+                  f"mark the {r['title']} invoice for {r['amount']} paid", "invoices", r["id"])
+                 for r in late])
 
 
 def _remind_overdue(rows: Rows, today):
@@ -117,7 +120,7 @@ def _remind_overdue(rows: Rows, today):
         return say(None, "biz.none", what="overdue invoices")
     return Plan(say(None, "biz.ask_remind", count=len(late)) + "\n" + _listed(late),
                 [(r["title"], f"remind me to chase {r['title']} about the overdue payment "
-                              "tomorrow", "jobs") for r in late])
+                              "tomorrow", "jobs", "") for r in late])
 
 
 def _invoice_quote(rows: Rows, today, who):
@@ -135,10 +138,22 @@ def _invoice_quote(rows: Rows, today, who):
                     value=_money(Decimal(str(quote["amount"]))), due=due),
                 [(quote["title"],
                   f"create an invoice for {quote['title']} {quote['amount']} due {due}",
-                  "invoices")])
+                  "invoices", "")])
+
+
+def _with_tax(rows: Rows, today, head, kind, mid, net, rate, tail):
+    """"... invoice for Zeta 1000 plus 21% VAT": the record engine reads "plus" as a second
+    record, so the total is worked out here and shown before anything is saved."""
+    total = (Decimal(net.replace(",", "")) * (100 + Decimal(rate)) / 100).quantize(Decimal("0.01"))
+    value = str(int(total)) if total == total.to_integral_value() else str(total)
+    return Plan(say(None, "biz.ask_tax", value=_money(total), net=net, rate=rate),
+                [(_money(total), f"{head}{kind}{mid}{value}{tail}", kind.lower() + "s", "")])
 
 
 _ASKS = [(re.compile(p, re.IGNORECASE), run) for p, run in (
+    (r"(?P<head>(?:please )?(?:create|add|log|record) (?:an? )?)(?P<kind>invoice|expense|quote)"
+     r"(?P<mid>\b.*?)(?P<net>\d[\d,]*(?:\.\d+)?) (?:plus|\+) (?P<rate>\d+(?:\.\d+)?)% ?(?:vat|iva|tax)"
+     r"(?P<tail>.*)$", _with_tax),
     (r"(?:what(?:'s| is) (?:the |my )?)?average (?P<what>invoice|expense|quote|order)s?"
      r"(?: amount| value)?\??$", _average),
     (r"(?:which|what) (?:customer|client|company) owes (?:me |us )?the most\??$|who owes "
@@ -159,7 +174,7 @@ def answer(text: str, rows: Rows, today: datetime.date) -> str | Plan | None:
     for pattern, run in _ASKS:
         if match := pattern.match(text):
             try:
-                return run(rows, today, **{k: v for k, v in match.groupdict().items() if v})
+                return run(rows, today, **{k: v for k, v in match.groupdict().items() if v is not None})
             except _Mixed:
                 return say(None, "biz.mixed")
     return None
@@ -168,11 +183,13 @@ def answer(text: str, rows: Rows, today: datetime.date) -> str | Plan | None:
 def carry_out(plan: Plan, run: Callable[[str], dict]) -> str:
     """Run each step through the record engine, confirming its own gate; report each."""
     lines, done = [], 0
-    for label, command, tool in plan.steps:
+    for label, command, tool, record in plan.steps:
         result = run(command)
         if result.get("status") == "pending_confirm":
             # our own command's gate is answered only if it is about to do what was shown
-            result = run("yes" if result.get("tool") == tool else "no")
+            about = (result.get("record") or {}).get("id")
+            right = result.get("tool") == tool and (not record or about == record)
+            result = run("yes" if right else "no")
         ok = result.get("status") == "done" and result.get("tool") == tool
         done += ok
         lines.append(say(None, "biz.row_done" if ok else "biz.row_failed", label=label))

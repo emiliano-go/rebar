@@ -42,3 +42,12 @@ def test_other_messages_are_left_alone(text):
 
 def test_a_missing_quantity_is_named():
     assert "fixed costs" in solve("when do I break even if I sell at 25?").text
+
+
+@pytest.mark.parametrize("text", [
+    "create an invoice for Acme 1200 plus 21% VAT",
+    "remind me in 2 days to give Ana a 10% discount",
+    "add an expense of 100 plus 21% tax",
+])
+def test_a_request_to_save_something_is_not_answered_as_a_sum(text):
+    assert solve(text) is None

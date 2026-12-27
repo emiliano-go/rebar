@@ -195,7 +195,11 @@ def _control_char_response(text):
                             "request"}
     return None
 
-_RECORD_WRITE = re.compile(r"\s*(?:please\s+)?(?:create|add|log|record|new)\b[^\n]*\Z", re.IGNORECASE)
+# money records only: a saved note keeps its commas
+_RECORD_WRITE = re.compile(
+    r"\s*(?:please\s+)?(?:(?:create|add|log|record|new|change|update|edit|set)\b(?=[^\n]*\b"
+    r"(?:invoice|expense|quote|payment|order|subscription)s?\b)|i\s+(?:spent|paid)\b)[^\n]*\Z",
+    re.IGNORECASE)
 _THOUSANDS = re.compile(r"(?<![\d,.])\d{1,3}(?:,\d{3})+(?![\d,])")
 
 class HandleCoreMixin:

@@ -945,7 +945,7 @@
    "Facturado {billed} menos gastos {spent} da {profit}. Contando solo facturas pagadas ({paid}), da {cash}."
   ],
   "biz.by_category": [
-   "{total} gastados, por categoría:"
+   "{total} gastados, según en qué:"
   ],
   "biz.mixed": [
    "Esos registros están en monedas distintas, así que no los sumé."
@@ -979,6 +979,9 @@
   ],
   "biz.cancelled": [
    "Quedó como estaba."
+  ],
+  "biz.ask_tax": [
+   "{net} más {rate}% de impuesto son {value}. ¿Lo guardo con ese importe? Di sí o no."
   ],
   "memory.conflict": [
    "Tengo valores en conflicto para {entity} {attribute}, así que no elegí ninguno."
