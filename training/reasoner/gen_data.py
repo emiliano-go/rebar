@@ -294,7 +294,17 @@ PIECES_TRAIN = [
     ("until_a", "how many days until", "{E}'s {A}", "until", "UNTIL"),
     ("count_a", "how many", "{A} does {E} have", "count", "COUNT"),
     ("home_a", "where does", "{E} live", "home", "HOME"),
+    ("lookup_d", "tell me", "{E}'s {A}", "lookup", "LOOKUP"),
+    ("lookup_e", "i want to know", "{E}'s {A}", "lookup", "LOOKUP"),
+    ("lookup_f", "what's", "{E}'s {A} again", "lookup", "LOOKUP"),
+    ("age_c", "how many years old is", "{E}", "age", "AGE"),
+    ("age_d", "how old would", "{E} be", "age", "AGE"),
+    ("since_b", "how long ago did", "{E}'s {A} happen", "since", "SINCE"),
+    ("home_b", "where does", "{E} stay", "home", "HOME"),
+    ("home_c", "where is", "{E} based", "home", "HOME"),
+    ("count_b", "how many", "{A} does {E} own", "count", "COUNT"),
 ]
+PREFIXES = ["hey", "ok so", "btw", "hi", "question:", "ok", "um", "yo", "random q"]
 PIECES_TEST = [
     ("lookup_t", "quick q: what's", "{E}'s {A}", "lookup", "LOOKUP"),
     ("age_t", "i need to know how old", "{E} is", "age", "AGE"),
@@ -310,6 +320,9 @@ NONE_TRAIN = [
     "say {V} to {E} for me",
     "what's the weather like in {V}",
     "do you know any good jokes",
+    "can you send {E} a note",
+    "can you call {E} tomorrow morning",
+    "could you remind me to email {E}",
 ]
 NONE_TEST = [
     "{E} and I went to {V} last year, it was fun",
@@ -350,7 +363,8 @@ def plan_piece(piece, rng, words_test: bool):
     return toks, goal
 
 
-def gen_plan(n: int, pieces, none_templates, rng, words_test: bool, tag: str):
+def gen_plan(n: int, pieces, none_templates, rng, words_test: bool, tag: str,
+             prefixes=None):
     out = []
     for _ in range(n):
         r = rng.random()
@@ -374,6 +388,10 @@ def gen_plan(n: int, pieces, none_templates, rng, words_test: bool, tag: str):
                 fams.append(piece[0])
             family = "+".join(fams)
             toks = chat_noise(toks, rng, chat=rng.random() < 0.4)
+            if prefixes and rng.random() < 0.3:
+                lead = [{"tok": w, "tag": "O", "slot": None}
+                        for w in TOKEN_RE.findall(pick(rng, prefixes))]
+                toks = lead + toks
             if rng.random() < 0.8:
                 toks.append({"tok": "?", "tag": "O", "slot": None})
         out.append({"words": [t["tok"] for t in toks], "tags": [t["tag"] for t in toks],
@@ -406,7 +424,7 @@ def main() -> None:
     write("extract_test_word", gen_extract(800, EXTRACT_TRAIN, rng, True, "tr"))
     write("extract_test_both", gen_extract(800, EXTRACT_TEST, rng, True, "te"))
 
-    pl = gen_plan(args.n_plan, PIECES_TRAIN, NONE_TRAIN, rng, False, "tr")
+    pl = gen_plan(args.n_plan, PIECES_TRAIN, NONE_TRAIN, rng, False, "tr", PREFIXES)
     write("plan_train", pl[: int(0.9 * len(pl))])
     write("plan_dev", pl[int(0.9 * len(pl)):])
     write("plan_test_fam", gen_plan(600, PIECES_TEST, NONE_TEST, rng, False, "te"))

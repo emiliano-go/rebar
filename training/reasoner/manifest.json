@@ -37,6 +37,15 @@
       "until_a",
       "count_a",
       "home_a",
+      "lookup_d",
+      "lookup_e",
+      "lookup_f",
+      "age_c",
+      "age_d",
+      "since_b",
+      "home_b",
+      "home_c",
+      "count_b",
       "none"
     ],
     "test": [
