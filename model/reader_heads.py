@@ -4,6 +4,7 @@
     heads = load()
     heads.extract("Ana's birthday is 12 April 1990.")
     heads.plan("how old is Ana?")
+    evidence_value(item)  # the dict to store as a reasoner fact, precision included
 
 Both heads are trained by training/reasoner/train_extract.py and train_plan.py on synthetic data
 (see training/reasoner/manifest.json) and saved under models/reasoner_heads/. Each returns
@@ -12,16 +13,18 @@ nothing below its calibrated threshold (calibration_*.json, chosen on unseen-wor
 extract(sentence) -> list of dicts with keys entity, attribute, value, unit, vtype, precision,
     confidence. vtype is one of "number", "date", "text", "bool" (the reasoner's fact types).
     For vtype "date", precision is "day" (value ISO YYYY-MM-DD), "month" (YYYY-MM) or "year"
-    (YYYY). The reasoner's fact check accepts only day precision, so callers should store
-    only precision == "day" dates. A statement about the speaker ("my salary is ...") has
-    entity "user".
+    (YYYY). Every precision is kept: the reasoner answers at the precision it was given.
+    A statement about the speaker ("my salary is ...") has entity "user".
+
+evidence_value(item) -> the value dict to store as a reasoner fact (entity, attribute, value,
+    vtype, unit, and precision for dates).
 
 plan(question) -> list of organ.internal.reasoner.Want, or None when the question is not a
     derivation. Mapping: lookup -> direct; home -> direct on "home city" (assumed attribute);
     age -> age (birth attribute defaults to birth_date); since/until -> date_diff with the
-    other side set to "today" (assumed; the reasoner's clock handling is not verified here);
-    count goals are dropped: the reasoner's count rule needs a scalar value and complete/basis,
-    which a question does not state.
+    other side set to the reasoner's TODAY_REF (the injected today); count -> count over the
+    entity's stored facts for the attribute (the answer states what it counted, and is not a
+    completeness claim).
 """
 
 from __future__ import annotations
@@ -42,13 +45,13 @@ sys.path.insert(0, str(ROOT))
 import common  # noqa: E402
 import train_extract as _ex  # noqa: E402
 import train_plan as _pl  # noqa: E402
-from organ.internal.reasoner import Want  # noqa: E402
+from organ.internal.reasoner import TODAY_REF, Want  # noqa: E402
 
 TOKEN_RE = re.compile(r"\w+|[^\w\s]")
 MODELS = ROOT / "models" / "reasoner_heads"
 ASSUMED_HOME_ATTRIBUTE = "home city"
 ASSUMED_BIRTH_ATTRIBUTE = "birth_date"
-CLOCK = "today"
+CLOCK = TODAY_REF
 
 _VTYPE_OF = {"date_day": ("date", "day"), "date_month": ("date", "month"),
              "date_year": ("date", "year"), "number": ("number", None),
@@ -114,7 +117,18 @@ class ReaderHeads:
             elif kind == "until" and attr:
                 wants.append(Want(goal_id=gid, entity=ent, attribute=attr, rule="date_diff",
                                   params={"start": CLOCK, "end": attr}))
+            elif kind == "count" and attr:
+                wants.append(Want(goal_id=gid, entity=ent, attribute=attr, rule="count"))
         return wants or None
+
+
+def evidence_value(item: dict) -> dict:
+    """The reasoner fact value for one extract() item. Dates keep their precision."""
+    out = {"entity": item["entity"], "attribute": item["attribute"], "value": item["value"],
+           "vtype": item["vtype"], "unit": item["unit"] or ""}
+    if item["vtype"] == "date":
+        out["precision"] = item["precision"]
+    return out
 
 
 def load(models_dir: Path | None = None, device: str = "cpu") -> ReaderHeads:

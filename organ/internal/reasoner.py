@@ -15,12 +15,22 @@ Any other evidence item is not a fact and no rule reads it. Dates are ISO string
 "date". `today` is injected by the caller; nothing here reads the clock.
 
 Units convert only inside the closed table `_UNITS` (length, mass, time), with exact rationals.
+
+Dates carry a precision: "day" (YYYY-MM-DD), "month" (YYYY-MM) or "year" (YYYY), given by the
+value's `precision` key (inferred from the format when absent). A month or year is never turned
+into a day. Comparisons need equal precision; a difference is answered at the coarser of its
+two precisions (days, whole months or whole years). The reserved reference `TODAY_REF` ("$today")
+in a date_diff means the injected `today`; it is never an attribute name.
+
+A rule's answer is stored under its own answer attribute (see `_answer_attribute`), so a stored
+fact can never answer a goal that asks for a derived quantity (a count, an age or an elapsed time).
 """
 
 from __future__ import annotations
 
 import copy
 import datetime
+import hashlib
 import json
 import math
 import re
@@ -45,6 +55,12 @@ COMPOSITE = "composite"
 LEAF_RULES = ("direct", "compare", "count", "age", "date_diff", "arithmetic", "join",
               "transitive")
 COMPARE_OPS = ("gt", "lt", "eq")
+TODAY_REF = "$today"
+COUNT_ANY = "*"
+PRECISIONS = ("day", "month", "year")
+_PRECISION_ORDER = {"day": 0, "month": 1, "year": 2}
+_MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
+_YEAR_RE = re.compile(r"^\d{4}$")
 
 _UNIT = re.compile(r"^[A-Za-z]{1,16}$")
 _ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -66,7 +82,7 @@ _WANT_KEYS = frozenset({"goal_id", "entity", "attribute", "unit", "rule", "param
 _PARAM_SPEC: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "direct": ((), ()),
     "compare": (("a", "b", "op"), ()),
-    "count": (("attribute", "value", "complete", "basis"), ()),
+    "count": ((), ("value", "complete", "basis")),
     "age": ((), ("birth",)),
     "date_diff": (("start", "end"), ()),
     "arithmetic": (("expression", "operands"), ()),
@@ -186,10 +202,10 @@ def _check_params(rule: str, params: dict[str, Any]) -> None:
         if params["op"] not in COMPARE_OPS:
             raise ReasonerError("invalid_param", f"op must be one of {COMPARE_OPS}")
     elif rule == "count":
-        _text(params["attribute"], "attribute")
-        if not _scalar(params["value"]):
+        if "value" in params and not _scalar(params["value"]):
             raise ReasonerError("invalid_param", "count value must be a scalar")
-        _check_complete(params)
+        if "complete" in params:
+            _check_complete(params)
     elif rule == "transitive":
         _text(params["relation"], "relation")
         _check_complete(params)
@@ -214,6 +230,10 @@ def _check_params(rule: str, params: dict[str, Any]) -> None:
 def _check_complete(params: dict[str, Any]) -> None:
     if not isinstance(params["complete"], bool):
         raise ReasonerError("invalid_param", "complete must be true or false")
+    if "basis" not in params and not params["complete"]:
+        return
+    if "basis" not in params:
+        raise ReasonerError("missing_param", "complete goals need a basis evidence id")
     _text(params["basis"], "basis")
 
 
@@ -228,6 +248,7 @@ class Fact:
     vtype: str
     unit: str
     rule: str
+    precision: str = "day"
 
 
 def _date(value: object) -> datetime.date | None:
@@ -239,12 +260,41 @@ def _date(value: object) -> datetime.date | None:
         return None
 
 
-def _value_ok(value: object, vtype: str) -> bool:
+def _date_value(value: object, precision: str) -> Any:
+    """The ordered key of a date at its precision, or None when the text does not match it.
+
+    day -> datetime.date; month -> (year, month); year -> year number.
+    """
+    if not isinstance(value, str):
+        return None
+    if precision == "day":
+        return _date(value)
+    if precision == "month":
+        if not _MONTH_RE.match(value):
+            return None
+        year, month = int(value[:4]), int(value[5:])
+        return (year, month) if 1 <= month <= 12 else None
+    if precision == "year":
+        return int(value) if _YEAR_RE.match(value) else None
+    return None
+
+
+def _infer_precision(value: object) -> str | None:
+    """The precision a date text is written at, by its format alone; None if no format fits."""
+    if not isinstance(value, str):
+        return None
+    for name in ("day", "month", "year"):
+        if _date_value(value, name) is not None:
+            return name
+    return None
+
+
+def _value_ok(value: object, vtype: str, precision: str = "day") -> bool:
     if vtype == "number":
         return (isinstance(value, (int, float)) and not isinstance(value, bool)
                 and math.isfinite(value))
     if vtype == "date":
-        return _date(value) is not None
+        return _date_value(value, precision) is not None
     if vtype == "bool":
         return isinstance(value, bool)
     return isinstance(value, str)
@@ -263,10 +313,16 @@ def _as_fact(item: Mapping[str, Any]) -> Fact | None:
         raise ReasonerError("malformed_fact", f"{where}: unknown vtype or unit")
     if unit and (vtype != "number" or not _UNIT.match(unit)):
         raise ReasonerError("malformed_fact", f"{where}: only numbers carry a unit")
-    if not _value_ok(value["value"], vtype):
-        raise ReasonerError("malformed_fact", f"{where}: value does not match {vtype}")
+    precision = "day"
+    if vtype == "date":
+        precision = value.get("precision") or _infer_precision(value["value"])
+        if precision not in PRECISIONS:
+            raise ReasonerError("malformed_fact", f"{where}: date text matches no precision")
+    if not _value_ok(value["value"], vtype, precision):
+        raise ReasonerError("malformed_fact", f"{where}: value does not match {vtype} "
+                                              f"at {precision} precision")
     return Fact(where, entity, attribute, value["value"], vtype, unit,
-                value.get("rule", "direct"))
+                value.get("rule", "direct"), precision)
 
 
 def _text_ok(value: object) -> bool:
@@ -307,7 +363,7 @@ def _signature(fact: Fact) -> tuple:
     if fact.vtype == "number" and fact.unit in _UNITS:
         dimension, factor = _UNITS[fact.unit]
         return ("number", dimension, _exact(_frac(fact.value) * factor))
-    return (fact.vtype, fact.unit, _canon(fact.value))
+    return (fact.vtype, fact.unit, _canon(fact.value), fact.precision)
 
 
 @dataclass(frozen=True)
@@ -471,38 +527,80 @@ def _compare_apply(goal: Want, inputs: tuple[str, ...], index: _Index, env: _Env
     if a.vtype == "number":
         left, right = _frac(a.value), _frac(b.value)
     else:
-        left, right = _date(a.value), _date(b.value)
+        if a.precision != b.precision:
+            raise _Refused("precision_mismatch")
+        left, right = _date_value(a.value, a.precision), _date_value(b.value, b.precision)
+        if left is None or right is None:
+            raise _Refused("malformed_date")
     op = goal.params["op"]
     holds = {"gt": left > right, "lt": left < right, "eq": left == right}[op]
     return _Made(holds, "bool", "", (a.id, b.id), {"op": op})
 
 
+def _count_members(index: _Index, goal: Want) -> list[Fact]:
+    """The stored fact items the count is over: the goal's attribute, for its entity (or for
+    every entity when the entity is COUNT_ANY), optionally restricted to params.value."""
+    attribute = goal.attribute
+    if goal.entity == COUNT_ANY:
+        _blocked_attribute(index, attribute)
+        pool = [f for key, facts in index.groups.items() if key[1] == attribute for f in facts]
+    else:
+        pool = list(_facts_for(index, goal.entity, attribute))
+    if "value" in goal.params:
+        pool = [f for f in pool if _same(f.value, goal.params["value"])]
+    return pool
+
+
+def _count_basis(goal: Want) -> str | None:
+    """The basis of a complete count or chain; None when no completeness is claimed."""
+    return goal.params["basis"] if goal.params.get("complete") is True else None
+
+
 def _count_candidates(goal: Want, index: _Index, env: _Env) -> list[tuple[str, ...]]:
-    p = goal.params
-    _blocked_attribute(index, p["attribute"])
-    if p["complete"] is not True or not _exists(env.store, p["basis"]):
+    basis = _count_basis(goal)
+    if goal.params.get("complete") is True and not _exists(env.store, basis):
         return []
-    members = _matching(index, p["attribute"], p["value"])
-    return [(p["basis"], *[f.id for f in members])]
+    members = _count_members(index, goal)
+    if not members and basis is None:
+        # a derived item needs parents: a zero count is derivable only from a complete listing
+        return []
+    return [((basis,) if basis else ()) + tuple(f.id for f in members)]
 
 
 def _count_needs(goal: Want, index: _Index, env: _Env) -> list[dict[str, Any]]:
-    p = goal.params
-    if p["complete"] is True and _exists(env.store, p["basis"]):
-        return []
-    return [_need(goal.entity, "listing_complete", "bool",
-                  "a count is exact only over a listing stated complete; state it as evidence "
-                  "and pass its id as params.basis")]
+    if goal.params.get("complete") is True and not _exists(env.store, _count_basis(goal)):
+        return [_need(goal.entity, "listing_complete", "bool",
+                      "a count is stated complete only over a listing stated complete; pass "
+                      "that statement's id as params.basis")]
+    if not _count_members(index, goal) and _count_basis(goal) is None:
+        return [_need(goal.entity, goal.attribute, None,
+                      "a stored fact for this count; none is stored, and a zero count can "
+                      "only be stated against a listing that params.basis states is complete")]
+    return []
 
 
 def _count_apply(goal: Want, inputs: tuple[str, ...], index: _Index, env: _Env) -> _Made:
-    _blocked_attribute(index, goal.params["attribute"])
-    members = [_by(index, i) for i in inputs[1:]]
-    for fact in members:
-        if fact.attribute != goal.params["attribute"] or not _same(fact.value,
-                                                                  goal.params["value"]):
-            raise _Refused("stale_candidate")
-    return _Made(len(members), "number", "", inputs, {})
+    basis = _count_basis(goal)
+    ids = inputs[1:] if basis else inputs
+    if basis and inputs[0] != basis:
+        raise _Refused("stale_candidate")
+    if set(ids) != {f.id for f in _count_members(index, goal)}:
+        raise _Refused("stale_candidate")
+    scope = "all entities" if goal.entity == COUNT_ANY else f"entity {goal.entity}"
+    counted = {"scope": scope, "attribute": goal.attribute,
+               "value": goal.params.get("value"), "fact_ids": list(ids),
+               "statement": f"exact count of the {len(ids)} stored fact item(s) with "
+                            f"attribute {goal.attribute!r} for {scope}"
+                            + (f" and value {goal.params['value']!r}" if "value" in goal.params
+                               else "")}
+    if basis:
+        claim = f"complete: the listing {basis} is stated complete"
+    else:
+        claim = ("not a completeness claim: the store may hold fewer such facts than exist, "
+                 "so this is the count of what is stored")
+    return _Made(len(ids), "number", "", tuple(inputs),
+                 {"counted": counted, "complete": basis is not None, "basis": basis,
+                  "claim": claim})
 
 
 def _birth_attribute(goal: Want) -> str:
@@ -511,7 +609,7 @@ def _birth_attribute(goal: Want) -> str:
 
 def _age_candidates(goal: Want, index: _Index, env: _Env) -> list[tuple[str, ...]]:
     facts = _facts_for(index, goal.entity, _birth_attribute(goal))
-    if not facts or facts[0].vtype != "date" or env.today is None:
+    if not facts or facts[0].vtype != "date" or facts[0].precision != "day" or env.today is None:
         return []
     return [(facts[0].id,)]
 
@@ -522,10 +620,10 @@ def _age_needs(goal: Want, index: _Index, env: _Env) -> list[dict[str, Any]]:
     out = []
     if not facts:
         out.append(_need(goal.entity, attribute, "date", "exact age needs a full birth date"))
-    elif facts[0].vtype != "date":
+    elif facts[0].vtype != "date" or facts[0].precision != "day":
         out.append(_need(goal.entity, attribute, "date",
-                         "a birth year alone gives only a range of ages; a full birth date "
-                         "is needed"))
+                         "a birth year or month alone gives only a range of ages; a full birth "
+                         "date is needed"))
     if env.today is None:
         out.append(_need(CLOCK_ENTITY, "today", "date",
                          "age needs the current date, which the caller must inject"))
@@ -535,6 +633,8 @@ def _age_needs(goal: Want, index: _Index, env: _Env) -> list[dict[str, Any]]:
 def _age_apply(goal: Want, inputs: tuple[str, ...], index: _Index, env: _Env) -> _Made:
     if env.today is None:
         raise _Refused("today_not_injected")
+    if _by(index, inputs[0]).precision != "day":
+        raise _Refused("birth_not_full_date")
     born = _date(_by(index, inputs[0]).value)
     today = env.today
     if born is None or born > today:
@@ -544,26 +644,73 @@ def _age_apply(goal: Want, inputs: tuple[str, ...], index: _Index, env: _Env) ->
 
 
 def _diff_candidates(goal: Want, index: _Index, env: _Env) -> list[tuple[str, ...]]:
-    start = _facts_for(index, goal.entity, goal.params["start"])
-    end = _facts_for(index, goal.entity, goal.params["end"])
-    if not start or not end or start[0].vtype != "date" or end[0].vtype != "date":
-        return []
-    return [(start[0].id, end[0].id)]
+    ids: list[str] = []
+    for name in ("start", "end"):
+        ref = goal.params[name]
+        if ref == TODAY_REF:
+            if env.today is None:
+                return []
+            continue
+        facts = _facts_for(index, goal.entity, ref)
+        if not facts or facts[0].vtype != "date":
+            return []
+        ids.append(facts[0].id)
+    return [tuple(ids)]
 
 
 def _diff_needs(goal: Want, index: _Index, env: _Env) -> list[dict[str, Any]]:
     out = []
     for name in ("start", "end"):
-        attribute = goal.params[name]
-        facts = _facts_for(index, goal.entity, attribute)
+        ref = goal.params[name]
+        if ref == TODAY_REF:
+            if env.today is None:
+                out.append(_need(CLOCK_ENTITY, "today", "date",
+                                 "since or until needs the current date, which the caller must "
+                                 "inject"))
+            continue
+        facts = _facts_for(index, goal.entity, ref)
         if not facts or facts[0].vtype != "date":
-            out.append(_need(goal.entity, attribute, "date", f"the {name} date of the difference"))
+            out.append(_need(goal.entity, ref, "date", f"the {name} date of the difference"))
     return out
 
 
+def _period(value: str, target: str) -> int:
+    """Index of the period containing a date value, at the target precision."""
+    year = int(value[:4])
+    if target == "year":
+        return year
+    return year * 12 + int(value[5:7]) - 1
+
+
 def _diff_apply(goal: Want, inputs: tuple[str, ...], index: _Index, env: _Env) -> _Made:
-    operands = [_operand("start", _by(index, inputs[0])), _operand("end", _by(index, inputs[1]))]
-    return _from_compute(compute.evaluate("end - start", operands), inputs)
+    ids = list(inputs)
+    sides: dict[str, tuple[str, str, str]] = {}
+    for name in ("start", "end"):
+        ref = goal.params[name]
+        if ref == TODAY_REF:
+            if env.today is None:
+                raise _Refused("today_not_injected")
+            sides[name] = (env.today.isoformat(), "day", _clock_id(env.store, env.today))
+        else:
+            fact = _by(index, ids.pop(0))
+            if fact.entity != goal.entity or fact.attribute != ref or fact.vtype != "date":
+                raise _Refused("bad_input")
+            sides[name] = (fact.value, fact.precision, fact.id)
+    parents = (sides["start"][2], sides["end"][2])
+    precision = max((sides["start"][1], sides["end"][1]), key=_PRECISION_ORDER.__getitem__)
+    if precision == "day":
+        operands = [_operand("start", _side_fact(sides["start"])),
+                    _operand("end", _side_fact(sides["end"]))]
+        return _from_compute(compute.evaluate("end - start", operands), parents)
+    target = precision
+    n = _period(sides["end"][0], target) - _period(sides["start"][0], target)
+    unit = "month" if target == "month" else "year"
+    return _Made(n, "number", unit, parents, {"precision": target})
+
+
+def _side_fact(side: tuple[str, str, str]) -> Fact:
+    value, precision, where = side
+    return Fact(where, "", "", value, "date", "", "direct", precision)
 
 
 def _arith_candidates(goal: Want, index: _Index, env: _Env) -> list[tuple[str, ...]]:
@@ -721,10 +868,46 @@ class _Examined:
     blocked: tuple[str, str] | None = None
 
 
+def _answer_attribute(goal: Want, index: _Index, env: _Env) -> str:
+    """The attribute under which this goal's answer is stored.
+
+    Direct, join and unit goals answer under their own attribute. A derived quantity answers
+    under a name that carries every input it depends on: the injected today for age and
+    since/until, and for a count the basis and the exact stored facts counted. A changed input
+    therefore gets a new answer; an old derived answer is never reused as if it were current.
+    """
+    if goal.rule == "count":
+        members = _count_members(index, goal)
+        fingerprint = "|".join([_count_basis(goal) or "-"] + sorted(f.id for f in members))
+        digest = hashlib.sha1(fingerprint.encode()).hexdigest()[:12]
+        return f"count of {goal.attribute} [{digest}]"
+    if goal.rule == "age":
+        when = f" on {env.today.isoformat()}" if env.today is not None else ""
+        return f"age from {_birth_attribute(goal)}{when}"
+    if goal.rule == "date_diff":
+        uses_today = TODAY_REF in (goal.params["start"], goal.params["end"])
+        when = f" on {env.today.isoformat()}" if uses_today and env.today is not None else ""
+        return f"elapsed from {goal.params['start']} to {goal.params['end']}{when}"
+    if goal.rule == "compare":
+        a, b = goal.params["a"], goal.params["b"]
+        return (f"{goal.params['op']} of {a['entity']}.{a['attribute']} and "
+                f"{b['entity']}.{b['attribute']}")
+    if goal.rule == "arithmetic":
+        names = ", ".join(f"{n}={a}" for n, a in sorted(goal.params["operands"].items()))
+        return f"{goal.attribute} = {goal.params['expression']} ({names})"
+    if goal.rule == "transitive":
+        edges = _walk(index, goal, goal.params["relation"]) or []
+        fingerprint = "|".join([_count_basis(goal) or "-"] + [e.id for e in edges])
+        digest = hashlib.sha1(fingerprint.encode()).hexdigest()[:12]
+        return f"top of {goal.params['relation']} from {goal.entity} [{digest}]"
+    return goal.attribute
+
+
 def _examine(goal: Want, index: _Index, env: _Env) -> _Examined:
     """What the store says about one leaf goal now: satisfied, blocked, candidates or needs."""
     try:
-        facts = _facts_for(index, goal.entity, goal.attribute)
+        slot = _answer_attribute(goal, index, env)
+        facts = _facts_for(index, goal.entity, slot)
         match = [f for f in facts if goal.unit is None or f.unit == goal.unit]
         if match:
             return _Examined(fact=match[0])
@@ -735,10 +918,10 @@ def _examine(goal: Want, index: _Index, env: _Env) -> _Examined:
         if not found:
             needs = rule.needs(goal, index, env)
             if goal.unit is not None and facts:
-                needs.append(_need(goal.entity, goal.attribute, "number",
-                                   f"{goal.attribute} in unit {goal.unit}", goal.unit))
+                needs.append(_need(goal.entity, slot, "number",
+                                   f"{slot} in unit {goal.unit}", goal.unit))
             if not needs:
-                needs = [_need(goal.entity, goal.attribute, None,
+                needs = [_need(goal.entity, slot, None,
                                "no rule input is available for this goal")]
         return _Examined(candidates=tuple(found), needs=tuple(needs))
     except _Blocked as exc:
@@ -755,11 +938,12 @@ def _split_done(store: EvidenceStore) -> set[str]:
     return done
 
 
-def _emit(env: _Env, goal: Want, rule: str, made: _Made) -> tuple[str, Any]:
+def _emit(env: _Env, goal: Want, rule: str, made: _Made, slot: str) -> tuple[str, Any]:
     if made.vtype is None:
         value: Any = made.value
     else:
-        value = {"entity": goal.entity, "attribute": goal.attribute, "value": made.value,
+        value = {"entity": goal.entity, "attribute": slot,
+                 "value": made.value,
                  "vtype": made.vtype, "unit": made.unit, "rule": rule,
                  "goal_id": goal.goal_id, **made.extra}
     item_id = env.store.add("derived", value, PRODUCER, None,
@@ -774,6 +958,7 @@ def _apply_step(choice: Candidate, goals: dict[str, Want], index: _Index, env: _
                              "inputs": list(choice.inputs), "status": "refused", "reason": "",
                              "derived_id": None, "parents": [], "value": None}
     try:
+        slot = _answer_attribute(goal, index, env)
         if choice.rule == "split":
             made = _Made({"split": goal.goal_id, "parts": [p.goal_id for p in goal.parts]},
                          None, None, choice.inputs, {})
@@ -787,7 +972,7 @@ def _apply_step(choice: Candidate, goals: dict[str, Want], index: _Index, env: _
     except _Blocked:
         entry["reason"] = "conflicting_evidence"
         return entry
-    item_id, value = _emit(env, goal, choice.rule, made)
+    item_id, value = _emit(env, goal, choice.rule, made, slot)
     entry.update(status="applied", derived_id=item_id, parents=list(made.parents), value=value)
     return entry
 

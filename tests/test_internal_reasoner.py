@@ -8,7 +8,7 @@ from organ.graph.contracts import PlanDelta, TaskNode
 from organ.graph.errors import StoreError
 from organ.graph.executor import Catalogue, Executor
 from organ.graph.store import EvidenceStore
-from organ.internal.reasoner import (OPERATION, Candidate, ReasonerError, Want,
+from organ.internal.reasoner import (COUNT_ANY, OPERATION, Candidate, ReasonerError, Want,
                                      exhaustive_chooser, reason, reasoner_operations,
                                      want_from_dict)
 
@@ -62,7 +62,8 @@ def test_date_difference_in_days_and_age_from_injected_today():
     ]
     report = reason(store, goals, today=TODAY)
     values = {i["value"]["attribute"]: i["value"]["value"] for i in derived_items(store)}
-    assert values == {"days": 59, "age": 36}
+    assert values == {"elapsed from start_date to end_date": 59,
+                      "age from birth_date on 2026-12-27": 36}
     assert report.goals == {"d": "satisfied", "a": "satisfied"}
     assert_all_derived_have_parents(store)
 
@@ -147,26 +148,78 @@ def test_unit_conversion_is_exact_and_not_a_conflict():
     assert item["value"]["value"] == 2000 and item["value"]["unit"] == "m"
 
 
-def test_count_requires_completeness_assertion():
+def test_count_states_what_it_counted_and_claims_no_completeness_by_default():
     store = EvidenceStore()
-    fact(store, "Ana", "member_of", "team_x", "text")
-    fact(store, "Ben", "member_of", "team_x", "text")
-    goal = Want("g", "team_x", "member_count", None, "count",
-                {"attribute": "member_of", "value": "team_x", "complete": False,
-                 "basis": text(store, "listing")})
-    report = reason(store, [goal])
-    assert report.goals == {"g": "missing"}
-    assert derived_items(store) == []
-
-    basis = text(store, "the member list is complete")
-    goal = Want("g", "team_x", "member_count", None, "count",
-                {"attribute": "member_of", "value": "team_x", "complete": True,
-                 "basis": basis})
+    ana = fact(store, "Ana", "member_of", "team_x", "text")
+    ben = fact(store, "Ben", "member_of", "team_x", "text")
+    fact(store, "Cy", "member_of", "team_y", "text")
+    goal = Want("g", COUNT_ANY, "member_of", None, "count", {"value": "team_x"})
     report = reason(store, [goal])
     assert report.goals == {"g": "satisfied"}
     (item,) = derived_items(store)
     assert item["value"]["value"] == 2
-    assert basis in item["parents"]
+    assert item["value"]["complete"] is False and item["value"]["basis"] is None
+    assert "not a completeness claim" in item["value"]["claim"]
+    assert item["value"]["counted"]["fact_ids"] == [ana, ben]
+    assert item["value"]["counted"]["scope"] == "all entities"
+    assert item["value"]["attribute"].startswith("count of member_of [")
+    assert set(item["parents"]) == {ana, ben}
+
+
+def test_count_for_one_entity_counts_only_that_entity():
+    store = EvidenceStore()
+    pet = fact(store, "Chloe", "owns a dog", True, "bool")
+    fact(store, "Ben", "owns a dog", True, "bool")
+    report = reason(store, [Want("g", "Chloe", "owns a dog", None, "count")])
+    assert report.goals == {"g": "satisfied"}
+    (item,) = derived_items(store)
+    assert item["value"]["value"] == 1
+    assert item["value"]["counted"]["scope"] == "entity Chloe"
+    assert item["value"]["counted"]["fact_ids"] == [pet]
+
+
+def test_count_with_no_stored_fact_is_not_a_silent_zero():
+    store = EvidenceStore()
+    report = reason(store, [Want("g", "Chloe", "owns a dog", None, "count")])
+    assert report.goals == {"g": "missing"}
+    assert "zero count" in report.missing[0]["needs"][0]["why"]
+    assert derived_items(store) == []
+    basis = text(store, "Chloe's pet register is complete and empty")
+    report = reason(store, [Want("h", "Chloe", "owns a dog", None, "count",
+                                 {"complete": True, "basis": basis})])
+    assert report.goals == {"h": "satisfied"}
+    (item,) = derived_items(store)
+    assert item["value"]["value"] == 0 and item["value"]["counted"]["fact_ids"] == []
+    assert item["parents"] == (basis,)
+
+
+def test_count_claims_completeness_only_with_a_stated_basis():
+    store = EvidenceStore()
+    fact(store, "Chloe", "owns a dog", True, "bool")
+    missing_basis = Want("g", "Chloe", "owns a dog", None, "count",
+                         {"complete": True, "basis": text(store, "a note")})
+    report = reason(store, [missing_basis])
+    assert report.goals == {"g": "satisfied"}
+    (first,) = derived_items(store)
+    assert first["value"]["complete"] is True
+    basis = text(store, "the pet register for Chloe is complete")
+    report = reason(store, [Want("h", "Chloe", "owns a dog", None, "count",
+                                 {"complete": True, "basis": basis})])
+    assert report.goals == {"h": "satisfied"}
+    item = [i for i in derived_items(store) if i["value"]["goal_id"] == "h"][0]
+    assert item["value"]["complete"] is True and item["value"]["basis"] == basis
+    assert "complete" in item["value"]["claim"] and basis in item["parents"]
+    # the earlier answer, given a different basis, is not reused for this goal
+    assert item["value"]["attribute"] != first["value"]["attribute"]
+
+
+def test_count_asked_complete_with_unknown_basis_is_missing():
+    store = EvidenceStore()
+    fact(store, "Chloe", "owns a dog", True, "bool")
+    report = reason(store, [Want("g", "Chloe", "owns a dog", None, "count",
+                                 {"complete": True, "basis": "ev_404"})])
+    assert report.goals == {"g": "missing"}
+    assert derived_items(store) == []
 
 
 def test_join_follows_a_link_between_two_entities():
