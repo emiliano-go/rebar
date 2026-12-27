@@ -27,6 +27,7 @@ for a few gates, not a proof of refinement.
 | --- | --- |
 | `RebarCqPerformance.lean` | CQ bit-packing arithmetic, Hadamard operation counts, attention-pair counts, and the dependent copy-span grounding verifier. These are analytical cost-model theorems, not measured hardware performance. |
 | `RebarVgdOracle.lean` | Executable oracle and proofs for the write-mutation policy, the NLI polarity/year decision layer, and the exact numeric whitelist, with strict batch parsing. The NLI model consumes lexical facts (predicate relation, context overlap, negation cues, year sets) documented at `decideVerify`; it is not a reimplementation of the tokenizer/stemmer. Supports batch differential queries with `lean --run ... --batch`. |
+| `RebarReplyGrounding.lean` | The heads and the reply writer: input values are slices of the request, object answers name only detected objects, an accepted reply holds only allowed words and planned values (so no new numbers), and a record change needs a yes. `tests/test_reply_check_lean.py` compares its checker with `organ/internal/reply_check.py`. It does not prove that the chosen evidence answers the question. |
 | `RebarZeroHallucination.lean` | Five-head pipeline model: reranking, extractive spans, NLI gate, tool routing, pointer-copy mixing with labelled entries and a generation witness, numeric trie and evidence provenance, quantity-aware symbolic aggregation, and the end-to-end grounding theorem. |
 
 ## Evidence, quantity and generation model
