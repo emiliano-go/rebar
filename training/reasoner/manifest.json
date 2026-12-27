@@ -109,24 +109,30 @@
     "attributes_test": {
       "day": [
         "passport expiry",
-        "gym start date"
+        "gym start date",
+        "insurance renewal date"
       ],
       "month": [
-        "subscription month"
+        "subscription month",
+        "rent due month"
       ],
       "year": [
-        "first job year"
+        "first job year",
+        "year of diagnosis"
       ],
       "number": [
         "shoe size",
-        "years at company"
+        "years at company",
+        "hours of sleep"
       ],
       "text": [
         "blood type",
-        "hometown"
+        "hometown",
+        "eye color"
       ],
       "bool": [
-        "left-handed"
+        "left-handed",
+        "pescatarian"
       ]
     },
     "cities_test": [

@@ -60,26 +60,36 @@ FOOD = "ramen tacos paella curry pho falafel lasagna sushi dumplings bibimbap jo
 EMPLOYER = "Northwind Halcyon Brightpath Quarry Tessera Orbital Lumen Cobalt Redwood Fenmark".split()
 BREED = "beagle poodle whippet husky corgi collie labrador boxer terrier dachshund".split()
 CAR = "Corolla Civic Golf Model3 Outback Focus Clio Fiesta Mazda3 Leaf".split()
-BLOOD = "A+ A- B+ B- O+ O- AB+".split()
+BLOOD = ["A positive", "O negative", "B positive", "AB negative", "O positive", "A negative"]
 HOMETOWN = "Ashford Brackley Carmody Dunmore Elgin Fairhope Galway Hexham".split()
 
 ATTR_TRAIN = {
     "day": ["birthday", "date of birth", "start date", "move-in date", "contract end date",
-            "wedding date", "last visit date"],
-    "month": ["membership month", "renewal month"],
-    "year": ["graduation year", "year joined"],
+            "wedding date", "last visit date", "lease start date", "last checkup date",
+            "license renewal date", "policy start date", "trial end date", "first visit date",
+            "date of hire", "visa expiry date"],
+    "month": ["membership month", "renewal month", "billing month", "payment month",
+              "fiscal month"],
+    "year": ["graduation year", "year joined", "year founded", "year of purchase",
+             "year started school", "year graduated"],
     "number": ["salary", "height", "weight", "number of kids", "distance to work",
-               "monthly rent", "number of pets"],
-    "text": ["home city", "employer", "favorite color", "dog breed", "car model", "favorite food"],
-    "bool": ["vegetarian", "married", "smoker"],
+               "monthly rent", "number of pets", "number of cars", "hours per week",
+               "annual bonus", "number of siblings", "savings amount", "credit score",
+               "number of rooms", "monthly budget"],
+    "text": ["home city", "employer", "favorite color", "dog breed", "car model", "favorite food",
+             "favorite band", "favorite movie", "job title", "spouse name", "school name",
+             "preferred language", "pet name", "favorite sport", "coffee order", "nickname",
+             "bank name"],
+    "bool": ["vegetarian", "married", "smoker", "has a car", "owns a dog", "vegan", "retired",
+             "employed", "subscribed"],
 }
 ATTR_TEST = {
-    "day": ["passport expiry", "gym start date"],
-    "month": ["subscription month"],
-    "year": ["first job year"],
-    "number": ["shoe size", "years at company"],
-    "text": ["blood type", "hometown"],
-    "bool": ["left-handed"],
+    "day": ["passport expiry", "gym start date", "insurance renewal date"],
+    "month": ["subscription month", "rent due month"],
+    "year": ["first job year", "year of diagnosis"],
+    "number": ["shoe size", "years at company", "hours of sleep"],
+    "text": ["blood type", "hometown", "eye color"],
+    "bool": ["left-handed", "pescatarian"],
 }
 
 UNITS = {"height": "cm", "weight": "kg", "distance to work": "km"}
@@ -121,17 +131,24 @@ def gen_value(rng, cls: str, attr: str, words_test: bool):
             lo, hi = {"height": (140, 205), "weight": (45, 120), "distance to work": (1, 90)}[attr]
             n = rng.randint(lo, hi)
             return f"{n} {UNITS[attr]}", str(n), UNITS[attr]
-        n = rng.randint(1, 9) if attr in ("number of kids", "number of pets", "years at company") \
-            else rng.randint(20, 250) * 100 if attr == "salary" \
-            else rng.randint(300, 4000) if attr == "monthly rent" else rng.randint(30, 52)
-        if attr == "shoe size":
-            n = rng.randint(36, 47)
+        ranges = {"number of kids": (0, 5), "number of pets": (0, 4), "years at company": (1, 30),
+                  "salary": (20000, 250000), "monthly rent": (300, 4000), "shoe size": (36, 47),
+                  "number of cars": (0, 4), "hours per week": (5, 70), "annual bonus": (0, 40000),
+                  "number of siblings": (0, 6), "savings amount": (100, 90000),
+                  "credit score": (300, 850), "number of rooms": (1, 9), "monthly budget": (200, 5000),
+                  "hours of sleep": (3, 10)}
+        lo, hi = ranges.get(attr, (1, 500))
+        n = rng.randint(lo, hi)
         return str(n), str(n), ""
     if cls == "text":
         pools = {"home city": CITY_TRAIN if not words_test else CITY_TEST,
                  "employer": EMPLOYER, "favorite color": COLOR, "dog breed": BREED,
                  "car model": CAR, "favorite food": FOOD, "blood type": BLOOD,
-                 "hometown": HOMETOWN}
+                 "hometown": HOMETOWN, "eye color": COLOR, "favorite band": EMPLOYER,
+                 "favorite movie": CAR, "job title": EMPLOYER, "spouse name": FIRST_TRAIN,
+                 "school name": CITY_TRAIN, "preferred language": FOOD,
+                 "pet name": FIRST_TRAIN, "favorite sport": FOOD, "coffee order": FOOD,
+                 "nickname": FIRST_TRAIN, "bank name": EMPLOYER}
         v = pick(rng, pools.get(attr, COLOR))
         return v, v.lower(), ""
     if cls == "bool":
