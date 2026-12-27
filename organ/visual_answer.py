@@ -10,6 +10,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from organ.visual_detect import answer_from_boxes
 from organ.non_generative_pipeline import NonGenerativePipeline
 from organ.visual_concepts import describe_spatial_regions, lookup_visual_concepts
 from organ.visual_core import (
@@ -539,6 +540,15 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         matched_records=matched_records,
     )
 
+def _answer_detected_objects(image, ocr, classification, q, header, matched_records):
+    # Presence, count and where questions about objects: detector boxes.
+    hit = answer_from_boxes(image, ocr, classification, q)
+    if hit is None:
+        return None
+    return VisualAnswer(
+        markdown=f"{header}\n\n{hit['answer']}", matched_records=matched_records, **hit)
+
+
 def answer_visual_question(
     image: ImagePayload,
     ocr: OcrResult,
@@ -564,6 +574,10 @@ def answer_visual_question(
     if answer is not None:
         return answer
     answer = _answer_transcription(ocr, q_low, header, matched_records)
+    if answer is not None:
+        return answer
+    answer = _answer_detected_objects(
+        image, ocr, classification, q, header, matched_records)
     if answer is not None:
         return answer
     answer = _answer_general_description(

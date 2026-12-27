@@ -21,6 +21,7 @@ chat/analysis entry points and re-exports every moved name for compatibility.
 """
 from __future__ import annotations
 from core_py.voice_lines import say
+from model.detect import DetectorError
 import re
 import time
 from typing import Any, Dict, List, Optional, Sequence, Union
@@ -299,6 +300,8 @@ def handle_visual_chat_turn(
                 cq_backend=cq_backend,
             )
             results.append(res)
+        except DetectorError:
+            raise  # a detector that cannot run is an error, not an unreadable image
         except Exception as exc:
             errors.append(f"Image {idx}: {exc}")
 
