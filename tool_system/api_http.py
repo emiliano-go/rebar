@@ -1,7 +1,7 @@
 """Part of rebar_api: HttpRoutes."""
 from core_py.loud import fell_back as _fell_back
 from http.server import BaseHTTPRequestHandler
-from api_views import (_note_turn, ctl,
+from api_views import (_note_turn, _usage_block, ctl,
                        _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
 import json
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
@@ -256,11 +256,10 @@ class HttpRoutes(CqRoutes):
         calls = got.get("tool_calls") or []
         out = strip_answer_scaffolding(got.get("content") or "")
         reasoning = got.get("trace") or ""
-        ctok = len(out.encode("utf-8", "replace"))
+        # completion counts the answer and the reasoning it was built from
+        usage, ctok = _usage_block(ptok, out, reasoning)
         # a tool decision is not a model turn and carries no wall time
         _note_turn("harness", ptok, ctok, None)
-        usage = {"prompt_tokens": ptok, "completion_tokens": ctok,
-                 "total_tokens": ptok + ctok}
         finish = "tool_calls" if calls else "stop"
         if not stream:
             msg = {"role": "assistant", "content": out,

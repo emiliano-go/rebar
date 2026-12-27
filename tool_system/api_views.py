@@ -232,6 +232,25 @@ def _records_payload(user=None, controller=None):
 
 
 
+def _usage_block(ptok, answer, reasoning=""):
+    """OpenAI-shape usage for one turn, counted in bytes (the wire's unit).
+
+    `reasoning` is the reasoning text the response actually carries on its
+    reasoning channel (for a stream, the deltas it sent). completion_tokens is
+    the answer plus that reasoning, as OpenAI counts it: reasoning is part of
+    the completion, and completion_tokens_details.reasoning_tokens says how
+    much of it was reasoning. Returns (usage, completion_bytes) so the cost
+    ledger charges the same number the caller reports.
+    """
+    abytes = len((answer or "").encode("utf-8", "replace"))
+    rbytes = len((reasoning or "").encode("utf-8", "replace"))
+    ctok = abytes + rbytes
+    usage = {"prompt_tokens": ptok, "completion_tokens": ctok,
+             "total_tokens": ptok + ctok,
+             "completion_tokens_details": {"reasoning_tokens": rbytes}}
+    return usage, ctok
+
+
 def _note_turn(path, ptok, ctok, ms, proposed=False):
     """Charge one turn to the path that answered it.
 

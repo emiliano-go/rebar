@@ -293,6 +293,14 @@ def _a_models():
          and isinstance(usage.get("completion_tokens"), int)
          and usage.get("total_tokens") == usage.get("prompt_tokens")
          + usage.get("completion_tokens"), usage)
+    rtok = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
+    reasoning_bytes = len((msg.get("reasoning_content") or "").encode("utf-8"))
+    answer_bytes = len((msg.get("content") or "").encode("utf-8"))
+    gate("B3 completion includes reasoning: reasoning_tokens is the reasoning "
+         "bytes and completion is answer plus reasoning",
+         isinstance(rtok, int) and rtok == reasoning_bytes
+         and usage.get("completion_tokens") == answer_bytes + reasoning_bytes,
+         (rtok, reasoning_bytes, answer_bytes, usage))
     answer = msg.get("content")
 
     code, body, _h = http(PORT, "POST", "/v1/chat/completions",
@@ -376,6 +384,19 @@ def _c_stream(body, frames, code, done, headers, err):
          + usage_frames[0]["usage"]["completion_tokens"]
          and lines[-1].strip() == "[DONE]",
          (code, done, usage_frames[-1:] if usage_frames else []))
+    # the streamed reasoning deltas are what the usage counts as reasoning
+    s_reason = "".join(
+        ((f.get("choices") or [{}])[0].get("delta") or {}).get("reasoning_content") or ""
+        for f in frames).encode("utf-8")
+    s_answer = "".join(
+        ((f.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
+        for f in frames).encode("utf-8")
+    s_usage = usage_frames[0]["usage"] if usage_frames else {}
+    gate("C4b streamed usage counts the reasoning deltas it sent",
+         s_usage.get("completion_tokens_details", {}).get("reasoning_tokens")
+         == len(s_reason)
+         and s_usage.get("completion_tokens") == len(s_answer) + len(s_reason),
+         (len(s_reason), len(s_answer), s_usage))
 
     code, body, _h = http(PORT, "POST", "/v1/chat/completions",
                           chat("hello", stream=True, stream_options="x"), auth())
