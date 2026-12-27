@@ -166,6 +166,7 @@ class Episode:
     effects: list[tuple] = field(default_factory=list)
     reads: set[tuple[str, str]] = field(default_factory=set)
     opened: str = ""
+    phrases: list[list[str]] = field(default_factory=list)  # aligned with goals
 
     def execute(self, name: str, args: dict[str, Any]) -> tuple[Any, bool]:
         role, domain, action = self.meta[name]
@@ -414,7 +415,7 @@ def episode(rng: random.Random, domains: tuple[str, ...]) -> Episode:
                           name=_param("string", f"the {d}'s name")), "distractor", d, verb)
     rng.shuffle(tools)
 
-    turns, goals, previous = [], [], None
+    turns, goals, previous, said = [], [], None, []
     for t in range(rng.choice([1, 1, 2, 3])):
         batch, phrases = [], []
         for _ in range(rng.choice([1, 1, 2, 3] if t == 0 else [1, 1, 2])):
@@ -465,5 +466,6 @@ def episode(rng: random.Random, domains: tuple[str, ...]) -> Episode:
             text += rng.choice([f". My login is {user}.", f" (user {user})", f". Sign in as {user}."])
         turns.append(text[0].upper() + text[1:])
         goals.append(batch)
+        said.append(list(phrases))
     return Episode(tools=tools, turns=turns, goals=goals, meta=meta, entities=entities,
-                   needs_login=needs_login, user=user, boxes=boxes, homes=homes)
+                   needs_login=needs_login, user=user, boxes=boxes, homes=homes, phrases=said)

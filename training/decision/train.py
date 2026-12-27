@@ -14,9 +14,21 @@ from typing import Any
 import torch
 
 from organ.graph.loop_planner import bind, choose_tool, run_turn
+from organ.internal import goals
 from organ.internal.next_step import (FINISH, MODEL_DIR, Done, Ranker, State, Value, fits, load,
                                       tool_text, value_candidates, value_text)
 from training.decision.world import HELDOUT, TRAIN, episode
+
+
+def parts_of(ep):
+    """(turn, part, goals that part asks for); part None marks the start of a turn."""
+    for turn, request in enumerate(ep.turns):
+        yield turn, None, []
+        low = [p.lower() for p in ep.phrases[turn]]
+        for part in goals.split(request):
+            text = part.lower()
+            yield turn, part, [g for g, phrase in zip(ep.goals[turn], low)
+                               if phrase.strip(" .,") in text or text in phrase]
 
 
 def samples(seed: int, count: int, policy: Ranker | None = None
@@ -31,18 +43,21 @@ def samples(seed: int, count: int, policy: Ranker | None = None
     while len(out) < count:
         ep = episode(rng, TRAIN)
         state = State()
-        for turn, request in enumerate(ep.turns):
-            state.requests.append(request)
-            state.turn_start = len(state.done)
-            for _ in range(12):
-                gold = ep.next_calls(ep.goals[turn], turn)
+        for turn, part, wanted_goals in parts_of(ep):
+            if part is None:  # a new turn begins
+                state.requests.append(ep.turns[turn])
+                state.turn_start = len(state.done)
+                continue
+            state.focus = part
+            for _ in range(8):
+                gold = ep.next_calls(wanted_goals, turn) if wanted_goals else []
                 if (gold and ep.needs_login and not ep.logged_in and rng.random() < 0.3
                         and not any(d.failed for d in state.done)):
                     probe = next((t for t in ep.tools if ep.meta[t["name"]][0] == "find"
                                   and any(g.domain == ep.meta[t["name"]][1]
-                                          for g in ep.goals[turn])), None)
+                                          for g in wanted_goals)), None)
                     if probe:
-                        goal = next(g for g in ep.goals[turn]
+                        goal = next(g for g in wanted_goals
                                     if g.domain == ep.meta[probe["name"]][1])
                         args = {"name": goal.name}
                         result, failed = ep.execute(probe["name"], args)

@@ -46,10 +46,13 @@ class State:
     requests: list[str] = field(default_factory=list)
     done: list[Done] = field(default_factory=list)
     turn_start: int = 0  # index into `done` of the current turn's first call
+    focus: str = ""  # the part of the current request being worked on
 
     def text(self) -> str:
         # newest first, so truncation drops the oldest context
         parts = ["now: " + self.requests[-1]]
+        if self.focus:
+            parts = ["do this part: " + self.focus, "whole request: " + self.requests[-1]]
         for index in range(len(self.done) - 1, -1, -1):
             d = self.done[index]
             args = ", ".join(f"{k}={v}" for k, v in d.args.items())
@@ -124,6 +127,14 @@ def value_candidates(state: State, limit: int = 60) -> list[Value]:
             seen.add(mark)
             out.append(Value(value, origin))
 
+    if state.focus:  # values named in the part being worked on come first
+        for match in _FILE.finditer(state.focus):
+            add(match.group(0), "this part")
+        for match in _PROPER.finditer(state.focus):
+            add(match.group(0), "this part")
+        for m in scan(state.focus):
+            add(m.text.strip("'\"") if m.value is None or m.kind in ("quoted", "id", "path", "email")
+                else m.value, "this part")
     for request in reversed(state.requests):
         for m in scan(request):
             add(m.text.strip("'\"") if m.value is None or m.kind in ("quoted", "id", "path", "email")
@@ -143,7 +154,7 @@ def value_candidates(state: State, limit: int = 60) -> list[Value]:
             continue
         for key, value in _leaves(done.result):
             add(value, f"result of {done.name} field {key}")
-    for c in results_first:
+    for c in results_first:  # includes anything found in the focused part
         add(c.value, c.origin)
     # plain words last: names are often written in lower case (folders, files)
     words = [w for w in _WORD.findall(state.requests[-1]) if w.lower() not in _STOP]
