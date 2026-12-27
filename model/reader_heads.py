@@ -37,6 +37,7 @@ CLOCK = TODAY_REF
 _erf = np.vectorize(math.erf, otypes=[np.float32])
 _BIRTH_WORDS = frozenset({"birthday", "birth day", "date of birth", "birth date"})
 _I_WAS_BORN = re.compile(r"\bI was born\b", re.IGNORECASE)
+_MY_NAMED_BORN = re.compile(r"\b[Mm]y \w+ ([A-Z][a-z]+) was born\b")
 _VTYPE_OF = {"date_day": ("date", "day"), "date_month": ("date", "month"),
              "date_year": ("date", "year"), "number": ("number", None),
              "text": ("text", None), "bool": ("bool", None)}
@@ -163,6 +164,11 @@ class ReaderHeads:
 def _named(sentence: str, facts: list[dict]) -> list[dict]:
     """One name per attribute: the reasoner's age rule reads "birth_date", and "moved to"
     said of both a place and a date is two attributes, not two values of one."""
+    if whose := _MY_NAMED_BORN.search(sentence):  # "my dog Rex was born": Rex's, not mine
+        for f in facts:
+            if f["attribute"] == "born" and f["entity"] == "user":
+                f["entity"], f["attribute"] = whose[1].lower(), ASSUMED_BIRTH_ATTRIBUTE
+        facts = [f for f in facts if not (f["entity"] == "user" and f["value"] == whose[1].lower())]
     for f in facts:
         born = f["attribute"] == "born" and f["entity"] == "user" and _I_WAS_BORN.search(sentence)
         if f["vtype"] == "date" and (f["attribute"] in _BIRTH_WORDS or born):
@@ -171,7 +177,9 @@ def _named(sentence: str, facts: list[dict]) -> list[dict]:
         if f["vtype"] == "date" and any(
                 g["vtype"] != "date" and (g["entity"], g["attribute"]) == (f["entity"], f["attribute"])
                 for g in facts):
-            f["attribute"] += " date"
+            place = next(g["value"] for g in facts if g["vtype"] != "date"
+                         and (g["entity"], g["attribute"]) == (f["entity"], f["attribute"]))
+            f["attribute"] += f" {place} date"  # two moves must not read as one, disagreeing
     return facts
 
 

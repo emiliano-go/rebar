@@ -764,6 +764,114 @@
   "memory.basis": [
    "\n\nMe dijiste: \"{source}\""
   ],
+  "think.found": [
+   "{what}: {value}, según \"{source}\""
+  ],
+  "think.your_birth": [
+   "tu cumpleaños"
+  ],
+  "think.unknown": [
+   "Todavía no sé {what}. Dímelo y lo calculo."
+  ],
+  "think.several": [
+   "Tengo más de una respuesta para {what}, así que no elegí: \"{sources}\""
+  ],
+  "think.year": [
+   "{n} año"
+  ],
+  "think.years": [
+   "{n} años"
+  ],
+  "think.month": [
+   "{n} mes"
+  ],
+  "think.months": [
+   "{n} meses"
+  ],
+  "think.week": [
+   "{n} semana"
+  ],
+  "think.weeks": [
+   "{n} semanas"
+  ],
+  "think.day": [
+   "{n} día"
+  ],
+  "think.days": [
+   "{n} días"
+  ],
+  "think.same_age": [
+   "{a} y {b} nacieron el mismo día."
+  ],
+  "think.older": [
+   "Mayor: {who}, por {gap}."
+  ],
+  "think.younger": [
+   "Menor: {who}, por {gap}."
+  ],
+  "think.oldest": [
+   "De las {count} personas que conozco, la de más edad: {who}."
+  ],
+  "think.youngest": [
+   "De las {count} personas que conozco, la más joven: {who}."
+  ],
+  "think.gap_older": [
+   "{a}: mayor que {b} por {gap}."
+  ],
+  "think.gap_younger": [
+   "{a}: menor que {b} por {gap}."
+  ],
+  "think.not_born": [
+   "{who}: todavía sin nacer en ese momento."
+  ],
+  "think.age_at": [
+   "{who}: {years} en ese momento."
+  ],
+  "think.not_yet": [
+   "Todavía no ha pasado: está fechado el {when}."
+  ],
+  "think.since": [
+   "{length}, desde el {when}."
+  ],
+  "think.passed": [
+   "Eso fue el {when}, ya pasó."
+  ],
+  "think.until": [
+   "{length}, hasta el {when}."
+  ],
+  "think.same_day": [
+   "Las dos cosas el {when}."
+  ],
+  "think.first": [
+   "Primero: {what}, el {when}."
+  ],
+  "think.yes": [
+   "Sí: {a} y {b}."
+  ],
+  "think.no": [
+   "No: {a} y {b}."
+  ],
+  "think.units": [
+   "Están en unidades distintas ({a} y {b}), así que no las sumé."
+  ],
+  "think.more": [
+   "{a}: {amount} más que {b}."
+  ],
+  "think.less": [
+   "{a}: {amount} menos que {b}."
+  ],
+  "think.is_older": [
+   "Sí. {a}: mayor que {b} por {gap}."
+  ],
+  "think.is_younger": [
+   "Sí. {a}: menor que {b} por {gap}."
+  ],
+  "think.not_older": [
+   "No. {a}: no es mayor que {b}, la diferencia es {gap}."
+  ],
+  "think.not_younger": [
+   "No. {a}: no es menor que {b}, la diferencia es {gap}."
+  ],
   "memory.conflict": [
    "Tengo valores en conflicto para {entity} {attribute}, así que no elegí ninguno."
   ],

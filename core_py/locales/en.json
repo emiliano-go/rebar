@@ -835,6 +835,114 @@
   "memory.basis": [
    "\n\nYou told me: \"{source}\""
   ],
+  "think.found": [
+   "{what}: {value}, from \"{source}\""
+  ],
+  "think.your_birth": [
+   "your birthday"
+  ],
+  "think.unknown": [
+   "I don't know {what} yet. Tell me and I can work it out."
+  ],
+  "think.several": [
+   "I have more than one answer for {what}, so I didn't pick: \"{sources}\""
+  ],
+  "think.year": [
+   "{n} year"
+  ],
+  "think.years": [
+   "{n} years"
+  ],
+  "think.month": [
+   "{n} month"
+  ],
+  "think.months": [
+   "{n} months"
+  ],
+  "think.week": [
+   "{n} week"
+  ],
+  "think.weeks": [
+   "{n} weeks"
+  ],
+  "think.day": [
+   "{n} day"
+  ],
+  "think.days": [
+   "{n} days"
+  ],
+  "think.same_age": [
+   "{a} and {b} were born on the same day."
+  ],
+  "think.older": [
+   "Older: {who}, by {gap}."
+  ],
+  "think.younger": [
+   "Younger: {who}, by {gap}."
+  ],
+  "think.oldest": [
+   "Oldest of the {count} I know: {who}."
+  ],
+  "think.youngest": [
+   "Youngest of the {count} I know: {who}."
+  ],
+  "think.gap_older": [
+   "{a}: older than {b} by {gap}."
+  ],
+  "think.gap_younger": [
+   "{a}: younger than {b} by {gap}."
+  ],
+  "think.not_born": [
+   "{who}: not born yet at that time."
+  ],
+  "think.age_at": [
+   "{who}: {years} at the time."
+  ],
+  "think.not_yet": [
+   "That hasn't happened yet: it is dated {when}."
+  ],
+  "think.since": [
+   "{length}, since {when}."
+  ],
+  "think.passed": [
+   "That was on {when}, which has passed."
+  ],
+  "think.until": [
+   "{length}, until {when}."
+  ],
+  "think.same_day": [
+   "Both on {when}."
+  ],
+  "think.first": [
+   "First: {what}, on {when}."
+  ],
+  "think.yes": [
+   "Yes: {a} and {b}."
+  ],
+  "think.no": [
+   "No: {a} and {b}."
+  ],
+  "think.units": [
+   "Those are in different units ({a} and {b}), so I didn't add them up."
+  ],
+  "think.more": [
+   "{a}: {amount} more than {b}."
+  ],
+  "think.less": [
+   "{a}: {amount} less than {b}."
+  ],
+  "think.is_older": [
+   "Yes. {a}: older than {b} by {gap}."
+  ],
+  "think.is_younger": [
+   "Yes. {a}: younger than {b} by {gap}."
+  ],
+  "think.not_older": [
+   "No. {a}: not older than {b}, the gap is {gap}."
+  ],
+  "think.not_younger": [
+   "No. {a}: not younger than {b}, the gap is {gap}."
+  ],
   "memory.conflict": [
    "I have conflicting values for {entity} {attribute}, so I did not choose one."
   ],

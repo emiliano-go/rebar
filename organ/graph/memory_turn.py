@@ -19,6 +19,7 @@ from organ.graph.executor import Catalogue, Executor, Operation, OrganResult
 from organ.graph.segments import Connective, Field, Span, render
 from organ.graph.store import EvidenceStore
 from organ.graph.trace import NULL_TURN, TurnTrace
+from organ.internal import think
 from organ.internal.fact_recall import Proposal, Statement, StatementStore, is_question
 from organ.internal.facts import FactError
 from organ.internal.reasoner import DEFAULT_MAX_STEPS, Want, reason
@@ -199,18 +200,30 @@ class MemoryTurn:
         if asks(text) and self.memory.list_all():
             # a sum over what was said comes first: the reader would answer "how old" with
             # the birth date it can see
-            if derived := self._derive(text):
+            if derived := self._think(text) or self._derive(text):
                 return derived
             self._choose("ask_memory", "question and saved statements exist")
             observation, evidence = self._run("memory_ask", {"text": text})
             if observation.status == "missing":
-                # the reader found nothing: a lookup the reasoner can place is better than none
-                return self._derive(text, lookups=True)
+                return None
             return self._reply(observation, evidence)
         self._choose("not_ours", "no branch matched")
         return None
 
-    def _derive(self, question: str, lookups: bool = False) -> dict[str, Any] | None:
+    def _think(self, question: str) -> dict[str, Any] | None:
+        """A question with more than one step, worked through over the saved statements."""
+        if self.reasoning is None:
+            return None
+        thought = think.solve(question, self.memory.list_all(), self.reasoning.today())
+        if thought is None:
+            return None
+        self._trace.decision("memory_turn", "think", thought.status,
+                             candidates=["done", "missing", "ambiguous"],
+                             reason=f"{len(thought.steps)} steps")
+        return {"text": thought.text, "status": thought.status, "sources": thought.sources,
+                "reasoning_content": thought.steps}
+
+    def _derive(self, question: str) -> dict[str, Any] | None:
         """Answer by derivation over saved statements, or None when this is not ours.
 
         Ours means: something has to be computed (a plain lookup is the reader's), and every
@@ -221,13 +234,15 @@ class MemoryTurn:
             self._trace.decision("memory_turn", "derive", "none", candidates=candidates,
                                  reason="derivation heads are not configured")
             return None
+        if re.search(r"\b(?:than|compared|when (?:i|my|he|she|they))\b", question, re.IGNORECASE):
+            return None  # two things weighed against each other: one value would mislead
         goals = self.reasoning.plan(question)
         if not goals:
             self._trace.decision("memory_turn", "derive", "none", candidates=candidates,
                                  reason="planner found no derivation goals")
             return None
         said = " ".join(s.text.casefold() for s in self.memory.list_all())
-        if (not lookups and all(g.rule == "direct" for g in goals)) or any(
+        if all(g.rule == "direct" for g in goals) or any(
                 g.entity != "user" and not re.search(r"\b" + re.escape(g.entity) + r"\b", said)
                 for g in goals):
             self._trace.decision("memory_turn", "derive", "none", candidates=candidates,
@@ -273,7 +288,8 @@ class MemoryTurn:
         asked = {a for g in goals for a in (g.attribute, *(g.params or {}).values(),
                                            "birth_date" if g.rule == "age" else None)
                  if isinstance(a, str)}
-        for conflict in (c for c in report.conflicts if c["attribute"] in asked):
+        conflicts = [c for c in report.conflicts if c["attribute"] in asked]
+        for conflict in conflicts:
             sentences.append(say(None, "memory.conflict",
                                  entity=conflict["entity"],
                                  attribute=conflict["attribute"]))
@@ -285,8 +301,10 @@ class MemoryTurn:
         used = {p for e in report.chain for p in e["parents"]}
         sources = sorted({evidence.get(i)["source"]["uri"] for i in used
                           if evidence.get(i)["source"] is not None})
-        status = ("ambiguous" if report.conflicts else "missing" if report.missing
+        status = ("ambiguous" if conflicts else "missing" if report.missing
                   else "failed" if report.refused or report.pending else "done")
+        if status == "missing" and not sources and all(g.rule != "age" for g in goals):
+            return None  # nothing saved bears on it: not ours to answer
         if segments:
             # what the answer rests on, in the user's own words
             used_text = [s.text for s in statements if f"memory:{s.id}" in set(sources)]

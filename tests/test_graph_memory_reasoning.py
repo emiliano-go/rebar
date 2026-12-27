@@ -116,7 +116,7 @@ def test_bool_result_is_refused_by_the_checker_not_printed():
 
     t = MemoryTurn(store(), reasoning(plan=compare_plan, facts=fake_facts))
     t.handle("my birthday is 1990-06-15")
-    reply = t.handle("Am I older than me?")
+    reply = t.handle("Do I count as older?")
     # a bool has no checked rendering yet: refused, never printed as text
     assert reply["status"] == "failed"
     assert reply["text"] == "I could not work that out."
