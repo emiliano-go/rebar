@@ -267,7 +267,11 @@ class MemoryTurn:
                 sentences.append(say(None, "memory.need", why=need["why"],
                                      entity=need["entity"],
                                      attribute=need["attribute"]))
-        asked = {goal.attribute for goal in goals}
+        # what the goals read: their own attribute, what their rule takes, and for an age the
+        # birth date
+        asked = {a for g in goals for a in (g.attribute, *(g.params or {}).values(),
+                                           "birth_date" if g.rule == "age" else None)
+                 if isinstance(a, str)}
         for conflict in (c for c in report.conflicts if c["attribute"] in asked):
             sentences.append(say(None, "memory.conflict",
                                  entity=conflict["entity"],
