@@ -14,6 +14,8 @@ from organ.internal.next_step import (FINISH, Done, Ranker, State, fits, sensibl
 MAX_STEPS = 10
 PER_PART = 4  # enter a folder, look something up, act, and one retry
 ATTEMPTS = 2  # identical failing calls before giving up: one retry covers a passing fault
+_LOOKS = frozenset("get list search find read show view lookup check fetch query".split())
+_LOOKS_ALONE = frozenset("ls cat grep pwd wc head tail du diff".split())
 
 
 def _spent(state: State, name: str, args: dict[str, Any]) -> bool:
@@ -46,6 +48,24 @@ def look(state: State, listing: str, execute: Callable[[str, dict[str, Any]], tu
     """List the current place. Read-only, so it costs no step and is not part of the ledger."""
     result, failed = execute(listing, {})
     state.seen = None if failed else observe.names(result)
+
+
+def _reads(name: str) -> bool:
+    """Only looks: nothing is changed, sent, or moved."""
+    words = name.lower().replace("-", "_").replace(".", "_").split("_")
+    return any(w in _LOOKS for w in words) or (len(words) == 1 and words[0] in _LOOKS_ALONE)
+
+
+def _supplier(model: Ranker, state: State, ranked, by_name, wanted: str,
+              use_context: bool) -> tuple[str, dict[str, Any]] | None:
+    """A read-only call, not yet made, that could bring the value `wanted` is missing."""
+    for _score, name in ranked:
+        if name in (FINISH, wanted) or not _reads(name):
+            continue
+        args, missing = bind(model, state, by_name[name], use_context)
+        if not missing and not _spent(state, name, args):
+            return name, args
+    return None
 
 
 @torch.inference_mode()
@@ -93,7 +113,8 @@ def bind(model: Ranker, state: State, tool: dict[str, Any],
 def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str, Any]],
              execute: Callable[[str, dict[str, Any]], tuple[Any, bool]],
              trace: TurnTrace | None = None, use_context: bool = True,
-             max_steps: int = MAX_STEPS, ledger: bool = True) -> list[tuple[str, dict[str, Any]]]:
+             max_steps: int = MAX_STEPS, ledger: bool = True, recover: bool = True,
+             resume: bool = False) -> list[tuple[str, dict[str, Any]]]:
     """Work through the request part by part; "finish" closes a part (the exit gate).
 
     `execute` returns (result, failed). Changing or sending actions run only when the
@@ -102,7 +123,8 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
     trace = trace or NULL_TURN
     by_name = {t["name"]: t for t in tools}
     state.requests.append(request)
-    state.turn_start = len(state.done)
+    if not resume:  # resuming a request: its earlier calls still count as made
+        state.turn_start = len(state.done)
     made: list[tuple[str, dict[str, Any]]] = []
     steps = 0
     listing = observe.observer(tools)
@@ -123,13 +145,21 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
                 stale = False
             ranked = choose_tool(model, state, offered, use_context)
             chosen = None
-            for _score, name in ranked[:1]:  # no fallback to a weaker choice
+            # recover: a tool that cannot run is not the end of the part. The next one that
+            # still beats finishing is tried, and a missing value is first looked up.
+            for _score, name in ranked if recover else ranked[:1]:
                 if name == FINISH:
                     break
                 if not goals.asked_for(name, request):
                     trace.decision("decision", "blocked", name, reason="not asked for")
-                    continue
+                    break  # an action nobody asked for ends the part: nothing is tried after it
                 args, missing = bind(model, state, by_name[name], use_context)
+                if missing and recover:
+                    supplier = _supplier(model, state, ranked, by_name, name, use_context)
+                    if supplier:
+                        trace.decision("decision", "supply", supplier[0], reason=missing)
+                        chosen = supplier
+                        break
                 if missing or _spent(state, name, args) or _guessing(state, part_start, name, args):
                     trace.decision("decision", "skip", name, reason=missing or "repeated call")
                     continue

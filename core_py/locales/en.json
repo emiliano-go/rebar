@@ -943,6 +943,9 @@
   "think.not_younger": [
    "No. {a}: not younger than {b}, the gap is {gap}."
   ],
+  "steps.result": ["That comes to {value}."],
+  "steps.mixed": ["Those are in different currencies, so I won't combine them."],
+  "steps.no_figure": ["I couldn't work out a figure for \"{what}\"."],
   "math.percent_of": [
    "{rate}% of {base} is {result}."
   ],

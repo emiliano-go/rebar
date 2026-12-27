@@ -906,9 +906,9 @@ class DispatchRoutes:
             api_input_shadow.later(extract_user_text(messages), lambda: TraceLog.from_env().turn(
                 cid_holder[0] + ":shadow", path=path, model=model, stream=False))
         import api_input_act
-        if api_input_act.enabled() and plain_user:
+        if api_input_act.enabled() and plain_user:  # a yes to what the input head asked
             reply = api_input_act.handle(messages, self._turn_ctl(), self._auth_user(),
-                                         str(extract_user_text(messages[:2]))[:80], gtrace)
+                                         str(extract_user_text(messages[:2]))[:80], gtrace, answer_only=True)
             if reply is not None:
                 asked = extract_user_text(messages)
                 gtrace.close("input_head", reply["text"])
@@ -918,6 +918,20 @@ class DispatchRoutes:
                     cid_holder[0], created_holder[0], model,
                     {"content": reply["text"], "tool_calls": None,
                      "trace": "Input head: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+        import api_graph_reason
+        if api_graph_reason.enabled() and plain_user:  # steps that build on each other come first
+            asked = extract_user_text(messages)
+            chain = api_graph_reason.handle(asked, self._turn_ctl(), self._auth_user(), gtrace,
+                                            linked_only=True)
+            if chain is not None:
+                gtrace.close("plan", chain["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": chain["text"], "tool_calls": None,
+                     "trace": "Plan: %s" % chain["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
         import api_graph_business
         if api_graph_business.enabled() and plain_user:
@@ -938,13 +952,19 @@ class DispatchRoutes:
                      "trace": "Business: %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
         import api_graph_math
-        if api_graph_math.enabled() and plain_user:
+        if plain_user:
             asked = extract_user_text(messages)
-            reply = api_graph_math.handle(asked, self._auth_user())
+            reply = api_graph_math.handle(asked, self._auth_user()) \
+                if api_graph_math.enabled() else None
             if reply is not None:
                 gtrace.decision("math_organ", "solve", reply["status"],
                                 candidates=["done", "missing"],
                                 reason=f"{len(reply['steps'])} calculator calls")
+            if reply is None or reply["status"] != "done":
+                # the math organ could not finish: the input head may read it another way
+                other = api_graph_reason.handle(asked, self._turn_ctl(), self._auth_user(), gtrace)
+                reply = other or reply
+            if reply is not None:
                 gtrace.close("math", reply["text"])
                 api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
                 _say("in", asked)
@@ -1026,6 +1046,29 @@ class DispatchRoutes:
                     sse, stream, len(asked.encode("utf-8", "replace")))
             gtrace.decision("api_dispatch", "schedule_gate", "pass",
                             candidates=["answer", "pass"], reason="schedule turn declined")
+        if api_input_act.enabled() and plain_user:  # record requests the parts above left
+            reply = api_input_act.handle(messages, self._turn_ctl(), self._auth_user(),
+                                         str(extract_user_text(messages[:2]))[:80], gtrace)
+            if reply is not None:
+                asked = extract_user_text(messages)
+                gtrace.close("input_head", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Input head: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+        import api_graph_planner
+        if api_graph_planner.enabled():
+            planned = api_graph_planner.handle(req, gtrace)
+            if planned is not None:
+                gtrace.close("planner", planned["content"])
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": planned["content"], "tool_calls": planned["tool_calls"],
+                     "trace": "Planner: %s" % planned["status"]},
+                    sse, stream, len(str(messages[-1].get("content")).encode("utf-8", "replace")))
         _repo_path = bool(req.get("tools")) or bool(FILE_HANDLE_RE.search(
             extract_user_text(req.get("messages")) or "")) or bool(
             COMPACTION_MARK in (extract_user_text(req.get("messages")) or ""))

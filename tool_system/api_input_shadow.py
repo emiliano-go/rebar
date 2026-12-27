@@ -9,6 +9,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from model import input_rust
 from organ.graph import understand
 
 REGISTRY = os.environ.get("REBAR_TOOL_REGISTRY", "")
@@ -23,8 +24,8 @@ def enabled() -> bool:
 
 def missing() -> str:
     """Why shadow mode cannot start, or ""."""
-    if not understand.MODEL.is_file():
-        return f"missing {understand.MODEL} (train it: python -m training.understand.train)"
+    if not (input_rust.FOLDER / "model.safetensors").is_file():
+        return f"missing {input_rust.FOLDER} (scripts/export_rust_models.py writes it)"
     if not Path(REGISTRY).is_file():
         return "REBAR_TOOL_REGISTRY must name the tool registry file"
     return ""
@@ -37,7 +38,7 @@ def loaded() -> tuple[Any, list]:
         rows = data["tools"] if isinstance(data, dict) and "tools" in data else data
         if isinstance(rows, dict):
             rows = [dict(v, name=k) for k, v in rows.items()]
-        _LOADED.extend((understand.load(), understand.from_registry(rows)))
+        _LOADED.extend((input_rust.RustInput(), understand.from_registry(rows)))
     return _LOADED[0], _LOADED[1]
 
 

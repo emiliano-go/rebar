@@ -14,7 +14,7 @@ from pathlib import Path
 
 import torch
 
-from organ.graph import understand as u
+from organ.graph import input_model as im, understand as u
 from training.understand.data import HELD_TOOLS, OUT, REGISTRY
 
 MASSIVE = Path("/data/agent-work/multilang/massive/1.1/data/en-US.jsonl")
@@ -111,10 +111,10 @@ def main(loops: int) -> None:
     print(f"== data phrased={len(train)} human={len(real)} none={len(none)}", flush=True)
     spans = span_rows(train, tools, rng) + human_spans
     pool = [n for n in tools if n not in HELD_TOOLS] + [None]
-    if "--reuse" in sys.argv and u.path_for(loops).is_file():  # trained already: only measure
+    if "--reuse" in sys.argv and im.path_for(loops).is_file():  # trained already: only measure
         evaluate(tools, exam, loops)
         return
-    model = u.InputModel(loops).to("cuda").train()
+    model = im.InputModel(loops).to("cuda").train()
     optim = torch.optim.AdamW([
         {"params": model.encoder.parameters(), "lr": 4e-5},
         {"params": [p for n, p in model.named_parameters() if not n.startswith("encoder.")],
@@ -163,7 +163,7 @@ def main(loops: int) -> None:
             print(f"== step {step + 1} loss {float(loss):.3f} {time.time() - started:.0f}s",
                   flush=True)
     u.MODEL.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({k: v.cpu() for k, v in model.state_dict().items()}, u.path_for(loops))
+    torch.save({k: v.cpu() for k, v in model.state_dict().items()}, im.path_for(loops))
     del model, optim
     torch.cuda.empty_cache()
     evaluate(tools, exam, loops)
@@ -174,24 +174,10 @@ def rss_mb() -> int:
     return int(line.split()[1]) // 1024
 
 
-def evaluate(tools, exam, loops) -> None:
-    """Input head against the keyword router, on CPU, on messages neither was fitted to."""
+def evaluate_records(tools, exam, model, router=None) -> None:
+    """Tool, action and values on messages neither the head nor the router was fitted to."""
     from rebar_mcp_server.testing import engine_ctl
-    torch.set_num_threads(4)
-    model = u.load("cpu", loops)
-    router = engine_ctl(user="exam", data=tempfile.mkdtemp())
-    small = torch.ao.quantization.quantize_dynamic(u.load("cpu", loops), {torch.nn.Linear},
-                                                   dtype=torch.qint8)
-    sample = [r["text"] for r in next(iter(exam.values()))[:40]]
-    for label, variant in (("fp32", model), ("int8", small)):
-        same, began = 0, time.time()
-        for text in sample:
-            got = u.understand(variant, text, list(tools.values()))
-            same += got.tool == u.understand(model, text, list(tools.values())).tool \
-                if label == "int8" else 1
-        took = (time.time() - began) / len(sample) / (2 if label == "int8" else 1)
-        print(f"== result speed {label} sec={took:.3f} same_tool={same / len(sample):.3f} "
-              f"process_rss_mb={rss_mb()}", flush=True)
+    router = router or engine_ctl(user="exam", data=tempfile.mkdtemp())
     for name, rows in exam.items():
         head_tool = head_both = values = router_tool = asked = 0
         began = time.time()
@@ -211,6 +197,27 @@ def evaluate(tools, exam, loops) -> None:
               f"head_tool_action={head_both / n:.3f} head_all_values={values / n:.3f} "
               f"router_tool={router_tool / n:.3f} asked={asked / n:.3f} cpu_s={spent:.3f}",
               flush=True)
+
+
+def evaluate(tools, exam, loops) -> None:
+    """Input head against the keyword router, on CPU, on messages neither was fitted to."""
+    from rebar_mcp_server.testing import engine_ctl
+    torch.set_num_threads(4)
+    model = im.load("cpu", loops)
+    router = engine_ctl(user="exam", data=tempfile.mkdtemp())
+    small = torch.ao.quantization.quantize_dynamic(im.load("cpu", loops), {torch.nn.Linear},
+                                                   dtype=torch.qint8)
+    sample = [r["text"] for r in next(iter(exam.values()))[:40]]
+    for label, variant in (("fp32", model), ("int8", small)):
+        same, began = 0, time.time()
+        for text in sample:
+            got = u.understand(variant, text, list(tools.values()))
+            same += got.tool == u.understand(model, text, list(tools.values())).tool \
+                if label == "int8" else 1
+        took = (time.time() - began) / len(sample) / (2 if label == "int8" else 1)
+        print(f"== result speed {label} sec={took:.3f} same_tool={same / len(sample):.3f} "
+              f"process_rss_mb={rss_mb()}", flush=True)
+    evaluate_records(tools, exam, model, router)
     print(f"== DONE loops={loops}", flush=True)
 
 

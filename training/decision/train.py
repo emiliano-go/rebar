@@ -246,7 +246,7 @@ def train(steps: int, batch: int = 6, seed: int = 1, resume: bool = False) -> Ra
 
 
 def evaluate(model: Ranker, domains: tuple[str, ...], count: int, seed: int,
-             use_context: bool, max_steps: int = 10) -> dict[str, Any]:
+             use_context: bool, max_steps: int = 10, recover: bool = True) -> dict[str, Any]:
     rng = random.Random(seed)
     solved = turns_ok = turns = 0
     multi = multi_ok = 0
@@ -256,7 +256,7 @@ def evaluate(model: Ranker, domains: tuple[str, ...], count: int, seed: int,
         ok = True
         for turn, request in enumerate(ep.turns):
             run_turn(model, state, request, ep.tools, ep.execute, use_context=use_context,
-                     max_steps=max_steps)
+                     max_steps=max_steps, recover=recover)
             good = ep.solved(turn)
             turns += 1
             turns_ok += good

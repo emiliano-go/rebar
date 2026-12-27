@@ -105,6 +105,8 @@ class TraceLog:
         """Open a turn. Writes a ``turn_start`` record when enabled."""
         turn = TurnTrace(self, str(turn_id))
         if self.enabled:
+            from organ.graph import calltrace
+            calltrace.set_turn(turn.turn_id)
             turn._write("turn_start", meta=_scrub(meta))
         return turn
 

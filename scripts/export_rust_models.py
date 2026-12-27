@@ -50,6 +50,29 @@ def reasoner() -> None:
     print("reasoner ->", out, meta)
 
 
+def input_head(source: Path, name: str) -> None:
+    """The input head: the encoder, the loop if it has one, and the two output layers."""
+    import torch
+
+    out = MODELS / name
+    out.mkdir(parents=True, exist_ok=True)
+    state = torch.load(source, map_location="cpu", weights_only=True)
+    encoder, head = {}, {}
+    for key, value in state.items():
+        value = value.contiguous().numpy()
+        if key.startswith("encoder."):
+            encoder[key.removeprefix("encoder.")] = value
+        elif key.startswith(("match.", "span.")):
+            head[key] = value
+        else:  # gate, step and the per-pass adapters
+            encoder["loop." + key] = value
+    save_file(encoder, str(out / "model.safetensors"))
+    save_file(head, str(out / "head.safetensors"))
+    shutil.copyfile(MODELS / "embedder" / "config.json", out / "config.json")
+    shutil.copyfile(MODELS / "embedder" / "tokenizer.json", out / "tokenizer.json")
+    print("input head ->", out, "from", source.name)
+
+
 def main() -> None:
     for name, (repo, heads) in SOURCES.items():
         def cached(file):
@@ -66,6 +89,10 @@ def main() -> None:
                           str(out / "head.safetensors"))
         print(name, "->", out)
     reasoner()
+    # two heads: one trained for records alone, one for operations (joint training cost the
+    # first eleven points on unseen tools)
+    input_head(MODELS.parent / "understand" / "input_loop3.pt", "input")
+    input_head(MODELS.parent / "understand" / "ops_loop3.pt", "operations")
 
 
 if __name__ == "__main__":

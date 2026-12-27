@@ -19,7 +19,8 @@ def enabled() -> bool:
 
 
 def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
-           trace: Any) -> dict[str, str] | None:
+           trace: Any, answer_only: bool = False) -> dict[str, str] | None:
+    """`answer_only`: take just the yes or no to something this head asked about."""
     users = [extract_user_text([m]) or "" for m in messages if m.get("role") == "user"]
     text, key = users[-1], (user, chat)
     waiting = _PENDING.pop(key, None)
@@ -30,6 +31,10 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
             trace.decision("input_head", "confirm", "apply" if agreed else "drop")
             return {"text": reply.text if reply else act.voice.say(None, "act.dropped"),
                     "status": "confirm"}
+    if answer_only:
+        if waiting is not None:  # not an answer: it is read as a request further on
+            _PENDING[key] = waiting
+        return None
     model, tools = loaded()
     by_name = {t.name: t for t in tools}
     recent = []  # what this chat named before, so "it" has something to point at

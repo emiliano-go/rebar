@@ -872,6 +872,9 @@
   "think.not_younger": [
    "No. {a}: no es menor que {b}, la diferencia es {gap}."
   ],
+  "steps.result": ["Eso da {value}."],
+  "steps.mixed": ["Están en monedas distintas, así que no las voy a combinar."],
+  "steps.no_figure": ["No pude sacar una cifra para \"{what}\"."],
   "math.percent_of": [
    "El {rate}% de {base} es {result}."
   ],

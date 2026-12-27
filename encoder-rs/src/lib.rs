@@ -56,7 +56,17 @@ struct Layer {
     after_feed: Norm,
 }
 
+/// The relaxed loop: the last two layers run again, each pass moving the state by a gated
+/// step, with a small adapter of its own. Absent from most models.
+struct Loop {
+    gate: Linear,
+    step: Tensor,         // [passes, hidden]
+    down: Vec<Tensor>,    // [hidden, rank] per pass
+    up: Vec<Tensor>,      // [rank, hidden] per pass
+}
+
 pub struct Encoder {
+    again: Option<Loop>,
     words: Tensor,
     positions: Tensor,
     types: Tensor,
@@ -132,7 +142,27 @@ impl Encoder {
             });
         }
         let roberta = config["model_type"].as_str() == Some("roberta");
+        let again = if file.get("loop.step").is_ok() {
+            let raw = |name: &str| file.load(name, &Device::Cpu)?.to_dtype(DType::F32);
+            let step = raw("loop.step")?;
+            let (mut down, mut up) = (Vec::new(), Vec::new());
+            if file.get("loop.down").is_ok() {
+                let (d, u) = (raw("loop.down")?, raw("loop.up")?);
+                for k in 0..step.dim(0)? {
+                    down.push(d.get(k)?.contiguous()?);
+                    up.push(u.get(k)?.contiguous()?);
+                }
+            }
+            let gate = Linear {
+                w: raw("loop.gate.weight")?.t()?.contiguous()?.to_dtype(stored())?,
+                b: raw("loop.gate.bias")?,
+            };
+            Some(Loop { gate, step, down, up })
+        } else {
+            None
+        };
         Ok(Self {
+            again,
             words: weights.half("embeddings.word_embeddings.weight")?,
             positions: weights.half("embeddings.position_embeddings.weight")?,
             types: weights.half("embeddings.token_type_embeddings.weight")?,
@@ -142,6 +172,41 @@ impl Encoder {
             hidden: number("hidden_size")? as usize,
             first_position: if roberta { number("pad_token_id")? as u32 + 1 } else { 0 },
         })
+    }
+
+    fn block(&self, layer: &Layer, x: &Tensor, n: usize) -> Result<Tensor> {
+        let width = self.hidden / self.heads;
+        let scale = 1.0 / (width as f64).sqrt();
+        let split = |t: Tensor| t.reshape((n, self.heads, width))?.transpose(0, 1)?.contiguous();
+        let q = split(layer.q.forward(x)?)?;
+        let k = split(layer.k.forward(x)?)?;
+        let v = split(layer.v.forward(x)?)?;
+        let scores = (q.matmul(&k.transpose(1, 2)?.contiguous()?)? * scale)?;
+        let top = scores.max_keepdim(D::Minus1)?;
+        let raised = scores.broadcast_sub(&top)?.exp()?;
+        let chances = raised.broadcast_div(&raised.sum_keepdim(D::Minus1)?)?;
+        let mixed = chances.matmul(&v)?.transpose(0, 1)?.contiguous()?.reshape((n, self.hidden))?;
+        let x1 = layer.after_attention.forward(&(x + layer.o.forward(&mixed)?)?)?;
+        let fed = layer.down.forward(&layer.up.forward(&x1)?.gelu_erf()?)?;
+        layer.after_feed.forward(&(x1 + fed)?)
+    }
+
+    fn repeat(&self, again: &Loop, mut hidden: Tensor, n: usize) -> Result<Tensor> {
+        let last = &self.layers[self.layers.len().saturating_sub(2)..];
+        for k in 0..again.step.dim(0)? {
+            let mut state = hidden.clone();
+            for layer in last {
+                state = self.block(layer, &state, n)?;
+            }
+            let mut delta = (&state - &hidden)?;
+            if let (Some(down), Some(up)) = (again.down.get(k), again.up.get(k)) {
+                delta = (delta + state.matmul(down)?.matmul(up)?)?;
+            }
+            let gate = sigmoid(&again.gate.forward(&hidden)?)?;
+            let moved = (gate.broadcast_mul(&again.step.get(k)?)? * delta)?;
+            hidden = (hidden + moved)?;
+        }
+        Ok(hidden)
     }
 
     /// One unpadded sequence in, [tokens, hidden] out.
@@ -157,33 +222,27 @@ impl Encoder {
         let sum = ((pick(&self.words, ids)? + pick(&self.positions, &positions)?)?
             + pick(&self.types, types)?)?;
         let mut x = self.norm.forward(&sum)?;
-        let width = self.hidden / self.heads;
-        let scale = 1.0 / (width as f64).sqrt();
         let mut kept: Vec<Option<Tensor>> = vec![None; keep.len()];
         for (number, layer) in self.layers.iter().enumerate() {
-            let split = |t: Tensor| t.reshape((n, self.heads, width))?.transpose(0, 1)?.contiguous();
-            let q = split(layer.q.forward(&x)?)?;
-            let k = split(layer.k.forward(&x)?)?;
-            let v = split(layer.v.forward(&x)?)?;
-            let scores = (q.matmul(&k.transpose(1, 2)?.contiguous()?)? * scale)?;
-            let top = scores.max_keepdim(D::Minus1)?;
-            let raised = scores.broadcast_sub(&top)?.exp()?;
-            let chances = raised.broadcast_div(&raised.sum_keepdim(D::Minus1)?)?;
-            let mixed = chances.matmul(&v)?.transpose(0, 1)?.contiguous()?.reshape((n, self.hidden))?;
-            let x1 = layer.after_attention.forward(&(x + layer.o.forward(&mixed)?)?)?;
-            let fed = layer.down.forward(&layer.up.forward(&x1)?.gelu_erf()?)?;
-            x = layer.after_feed.forward(&(x1 + fed)?)?;
+            x = self.block(layer, &x, n)?;
             for (slot, _) in keep.iter().enumerate().filter(|(_, k)| **k == number + 1) {
                 kept[slot] = Some(x.clone());
             }
         }
         if keep.is_empty() {
+            if let Some(again) = &self.again {
+                x = self.repeat(again, x, n)?;
+            }
             return Ok(x);
         }
         let kept: Option<Vec<Tensor>> = kept.into_iter().collect();
         let kept = kept.ok_or_else(|| candle_core::Error::Msg("no such layer".into()))?;
         Tensor::cat(&kept, 1)
     }
+}
+
+fn sigmoid(x: &Tensor) -> Result<Tensor> {
+    (x.neg()?.exp()? + 1.0)?.recip()
 }
 
 fn path(raw: *const c_char) -> Option<std::path::PathBuf> {
