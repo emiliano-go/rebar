@@ -1041,6 +1041,17 @@ def _coverage(tokens, text_tokens):
     return hit / float(len(tokens))
 
 
+def _subject_floor(size):
+    """Subject tokens a row must share for a subject of ``size`` tokens.
+
+    A third of the subject, but never more than two: a long question's named
+    subject has many words, and a row about it shares the name and a couple
+    of its distinctive words, not a third of every term in the question. A
+    single incidental word still never passes a subject of three or more.
+    """
+    return min(-(-size // 3), 2)
+
+
 def _row_ok_v2(row, token_sets, intent):
     """Whether a result row is admissible evidence for this query.
 
@@ -1072,7 +1083,7 @@ def _row_ok_v2(row, token_sets, intent):
             overlap = sum(1 for t in required if _matches(t, row_tokens))
             if overlap == 0:
                 continue
-            if len(required) >= 3 and overlap * 3 < len(required):
+            if len(required) >= 3 and overlap < _subject_floor(len(required)):
                 continue
             covered = True
             break
