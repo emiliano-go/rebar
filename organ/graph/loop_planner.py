@@ -13,7 +13,6 @@ from organ.internal.next_step import (FINISH, Done, Ranker, State, fits, sensibl
 
 MAX_STEPS = 10
 PER_PART = 4  # enter a folder, look something up, act, and one retry
-FLOOR = 0.0   # calibrated score below which nothing offered is good enough
 ATTEMPTS = 2  # identical failing calls before giving up: one retry covers a passing fault
 
 
@@ -88,7 +87,7 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
             ranked = choose_tool(model, state, tools, use_context)
             chosen = None
             for _score, name in ranked[:4]:
-                if name == FINISH or _score < FLOOR:
+                if name == FINISH:
                     break
                 if not goals.asked_for(name, request):
                     trace.decision("decision", "blocked", name, reason="not asked for")
