@@ -6,16 +6,20 @@ the topic. Anything it does not own returns None, and the caller's normal path h
 """
 from __future__ import annotations
 
+import datetime
 import re
-from dataclasses import asdict
+from collections.abc import Callable, Sequence
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from organ.graph.contracts import PlanDelta, TaskNode
+from organ.graph.errors import GraphError
 from organ.graph.executor import Catalogue, Executor, Operation, OrganResult
-from organ.graph.segments import Span, render
+from organ.graph.segments import Connective, Field, Span, render
 from organ.graph.store import EvidenceStore
 from organ.internal.fact_recall import Proposal, Statement, StatementStore, is_question
 from organ.internal.facts import FactError
+from organ.internal.reasoner import DEFAULT_MAX_STEPS, Want, reason
 
 _WORD = re.compile(r"[a-z']+")
 _FIRST_PERSON = frozenset({"my", "i", "i'm", "im", "i've", "our", "we"})
@@ -76,11 +80,39 @@ def _capital(line: str) -> str:
     return line[:1].upper() + line[1:]
 
 
+def _trace_line(entry: dict[str, Any]) -> str:
+    """One step of the reasoning trace, in plain words."""
+    number, goal = entry["step"], entry["goal_id"]
+    if entry["status"] != "applied":
+        return f"Step {number}: {entry['rule']} for {goal} was refused ({entry['reason']})."
+    if entry["derived_id"] is None or entry["rule"] == "split":
+        return f"Step {number}: split the question into its parts."
+    value = entry["value"].get("value")
+    return (f"Step {number}: {entry['rule']} for {goal} from {len(entry['parents'])} "
+            f"stated or derived facts gave {value}.")
+
+
+@dataclass(frozen=True)
+class Reasoning:
+    """Injected heads for derivation questions. Without them, derivation is off.
+
+    plan: question -> goals, or None when the question is not a derivation (a trained planner).
+    facts: saved statements -> (statement id, typed fact) pairs (a trained extractor).
+    today: the injected clock; nothing in the derivation reads the system date.
+    """
+
+    plan: Callable[[str], Sequence[Want] | None]
+    facts: Callable[[Sequence[Statement]], Sequence[tuple[str, dict[str, Any]]]]
+    today: Callable[[], datetime.date]
+    max_steps: int = DEFAULT_MAX_STEPS
+
+
 class MemoryTurn:
     """Memory for one user. `pending` holds a correction waiting for yes or no."""
 
-    def __init__(self, store: StatementStore) -> None:
+    def __init__(self, store: StatementStore, reasoning: Reasoning | None = None) -> None:
         self.memory = store
+        self.reasoning = reasoning
         self.pending: Proposal | None = None
         self._turn = 0
 
@@ -152,9 +184,63 @@ class MemoryTurn:
         if asks(text) and self.memory.list_all():
             observation, evidence = self._run("memory_ask", {"text": text})
             if observation.status == "missing":
-                return None  # not something memory holds: records and tools may know it
+                # not a plain lookup: try derivation over saved statements, else leave it
+                return self._derive(text)
             return self._reply(observation, evidence)
         return None
+
+    def _derive(self, question: str) -> dict[str, Any] | None:
+        """Answer by derivation over saved statements, or None when this is not ours."""
+        if self.reasoning is None:
+            return None
+        goals = self.reasoning.plan(question)
+        if not goals:
+            return None
+        try:
+            return self._derivation_reply(list(goals), self.reasoning)
+        except GraphError as exc:
+            return {"text": "I could not work that out.", "status": "failed", "sources": [],
+                    "reasoning_content": [f"Derivation refused: {exc.reason}."]}
+
+    def _derivation_reply(self, goals: list[Want], reasoning: Reasoning) -> dict[str, Any]:
+        statements = self.memory.list_all()
+        known = {s.id for s in statements}
+        evidence = EvidenceStore()
+        for statement_id, fact in reasoning.facts(statements):
+            if statement_id not in known:
+                raise GraphError("unknown_statement", statement_id)
+            evidence.add("record", fact, "memory.facts", {"uri": f"memory:{statement_id}"})
+        report = reason(evidence, goals, today=reasoning.today(), max_steps=reasoning.max_steps)
+        segments: list[Any] = []
+        for entry in report.satisfied:
+            if "evidence_ids" not in entry:
+                continue  # a compound goal is answered through its parts
+            if segments:
+                segments.append(Connective("also"))
+            segments.append(Field(entry["evidence_ids"][0], ("value",)))
+            segments.append(Connective("period"))
+        lines = [f"Stated facts used: {len(evidence.items())}."]
+        sentences: list[str] = []
+        if segments:
+            sentences.append(render(segments, evidence))
+        for entry in report.missing:
+            for need in entry.get("needs", []):
+                sentences.append(f"I need {need['why']} for {need['entity']} "
+                                 f"({need['attribute']}).")
+        for conflict in report.conflicts:
+            sentences.append(f"I have conflicting values for {conflict['entity']} "
+                             f"{conflict['attribute']}, so I did not choose one.")
+        for refusal in report.refused:
+            sentences.append(f"I could not derive that: {refusal['reason']}.")
+        for entry in report.chain:
+            lines.append(_trace_line(entry))
+        used = {p for e in report.chain for p in e["parents"]}
+        sources = sorted({evidence.get(i)["source"]["uri"] for i in used
+                          if evidence.get(i)["source"] is not None})
+        status = ("ambiguous" if report.conflicts else "missing" if report.missing
+                  else "failed" if report.refused or report.pending else "done")
+        text = " ".join(sentences) or "I could not work that out."
+        return {"text": text, "status": status, "sources": sources, "reasoning_content": lines}
 
     def _propose(self, text: str) -> dict[str, Any]:
         value = new_value_of(text)
