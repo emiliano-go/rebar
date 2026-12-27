@@ -21,6 +21,7 @@ from organ.visual_core import (
     OcrResult,
     VisualAnswer,
 )
+from organ.visual_relations import answer_relation_question
 from organ.visual_reader import (
     _answer_from_ocr_units,
     _content_tokens,
@@ -566,6 +567,11 @@ def answer_visual_question(
     # The order of these readers is the contract: an explicit metadata or
     # classification question outranks OCR, a transcription request outranks
     # the general summary, and the specific-question reader comes last.
+    # A relation between named things comes first: "what text is above X"
+    # would otherwise read as a transcription request.
+    answer = answer_relation_question(image, ocr, q, matched_records)
+    if answer is not None:
+        return answer
     answer = _answer_metadata_question(image, q_low, header, matched_records)
     if answer is not None:
         return answer
