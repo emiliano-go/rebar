@@ -1,0 +1,181 @@
+split	kind	id	text	target	subject	attribute	value	when
+tune	stmt	f01	Everyone calls my hound Biscuit.		dog	name	Biscuit	
+tune	stmt	f02	My mum, Hana, is sixty-two.		mother	name	Hana	
+tune	stmt	f02b	My mum, Hana, is sixty-two.		mother	age	sixty-two	
+tune	stmt	f03	The kitty's called Marmalade.		cat	name	Marmalade	
+tune	stmt	f04	I drive a battered Civic.		car	model	Civic	
+tune	stmt	f05	Our office lives at 14 Quay Lane.		office	address	14 Quay Lane	
+tune	stmt	f06	Sam was born 9 May 1996.		Sam	birthday	9 May 1996	9 May 1996
+tune	stmt	f07	My favourite hue is teal.		me	favorite color	teal	
+tune	stmt	f08	Ravi works as a nurse at St. Ives.		Ravi	job	nurse	
+tune	stmt	f09	Ravi's girlfriend is named Leela.		Ravi	partner	Leela	
+tune	stmt	f10	My brother-in-law Tobi lives in Accra.		Tobi	city	Accra	
+tune	stmt	f11	The flat's rent went up to 1350 euros in 2025.		flat	rent	1350 euros	2025
+tune	stmt	f12	Mina takes a size 39 shoe.		Mina	shoe size	39	
+tune	stmt	f13	The gym shuts at 9pm.		gym	closing time	9pm	
+tune	stmt	f14	Grandad's ride is a Volvo estate.		grandfather	car model	Volvo estate	
+tune	stmt	f15	Grandad was a farmer in Galway.		grandfather	occupation	farmer	
+tune	stmt	f16	The WiFi router sits in the hallway.		router	location	hallway	
+tune	stmt	f17	Lena's blood group is AB negative.		Lena	blood type	AB negative	
+tune	stmt	f18	My daughter Ines is seven years old.		daughter	name	Ines	
+tune	stmt	f19	Omar is allergic to shellfish.		Omar	allergy	shellfish	
+tune	stmt	f20	The project launches in March 2027.		project	launch date	March 2027	March 2027
+tune	ask		what do people call my pooch?	f01				
+tune	ask		what's the name of the mutt?	f01				
+tune	ask		what does everybody call my hownd	f01				
+tune	ask		what's my mom's first name?	f02				
+tune	ask		who is my ma?	f02				
+tune	ask		how old is my mum?	f02b				
+tune	ask		what is the feline called?	f03				
+tune	ask		what's the kitty's moniker?	f03				
+tune	ask		what kind of wheels do I have?	f04				
+tune	ask		what make and model is my ride	f04				
+tune	ask		where is the workplace located?	f05				
+tune	ask		which street is the office on?	f05				
+tune	ask		when did Sam come into the world?	f06				
+tune	ask		what's Sam's date of birth?	f06				
+tune	ask		which shade do I prefer?	f07				
+tune	ask		what's my fave colour?	f07				
+tune	ask		what does Ravi do for a living?	f08				
+tune	ask		who is Ravi's significant other?	f09				
+tune	ask		Ravi's gf?	f09				
+tune	ask		where does Tobi reside?	f10				
+tune	ask		how much rent is the flat paying now?	f11				
+tune	ask		what does the apartment cost monthly	f11				
+tune	ask		what foot size is Mina?	f12				
+tune	ask		until when is the gym open at night?	f13				
+tune	ask		what car do I drive?	f04				
+tune	ask		what car did grandpa have?	f14				
+tune	ask		what was grandpa's profession?	f15				
+tune	ask		where's the modem located at home?	f16				
+tune	ask		what's Lena's blood type?	f17				
+tune	ask		what is my girl called?	f18				
+tune	ask		what does Omar react badly to?	f19				
+tune	ask		when does the project go live?	f20				
+tune	ask		what's the launch timing of the project?	f20				
+tune	ask		what is my brother's name?	MISSING				
+tune	ask		how old is my dad?	MISSING				
+tune	ask		what breed is the dog?	MISSING				
+tune	ask		what's the kitty's birthday?	MISSING				
+tune	ask		what is the cat's favourite food	MISSING				
+tune	ask		where did Sam go to school?	MISSING				
+tune	ask		what's my favourite fruit?	MISSING				
+tune	ask		what is Ravi's surname?	MISSING				
+tune	ask		who is Tobi's partner?	MISSING				
+tune	ask		what is Lena's job?	MISSING				
+tune	ask		what does the gym cost to join?	MISSING				
+tune	ask		what color is the Civic?	MISSING				
+tune	ask		who's the team captain?	MISSING				
+tune	ask		how many people live at the flat?	MISSING				
+tune	ask		what is the router's brand?	MISSING				
+tune	ask		what's Omar's blood type?	MISSING				
+tune	ask		when did Lena get married?	MISSING				
+tune	ask		what's my favourite animal?	MISSING				
+tune	ask		what is my wife's name?	MISSING				
+tune	ask		what is my son's name?	MISSING				
+tune	ask		what's the price of the project?	MISSING				
+tune	ask		how tall is Mina?	MISSING				
+tune	ask		what is Callum's dog called?	MISSING				
+tune	ask		what time does the gym open?	MISSING				
+tune	ask		where is my passport kept?	MISSING				
+tune	ask		what's the wifi password?	MISSING				
+tune	ask		what does the flat look like?	MISSING				
+tune	ask		who makes the printer?	MISSING				
+tune	gate		is the flat big?	question				
+tune	gate		what time is it?	question				
+tune	gate		could you tell me my dog's name?	question				
+tune	gate		did I say my car was red?	question				
+tune	gate		why is the gym closed today?	question				
+tune	gate		who is my neighbour?	question				
+tune	gate		thanks a lot!	chat				
+tune	gate		lol that's wild	chat				
+tune	gate		good morning	chat				
+tune	gate		hmm okay	chat				
+tune	gate		sounds good, see you later	chat				
+tune	gate		haha yes	chat				
+tune	fix		actually make it a Corolla	f04			Corolla	
+tune	fix		actually, make the address 22 Pine Road	f05			22 Pine Road	
+tune	fix		make it 1400 euros	f11			1400 euros	
+tune	fix		make that 10pm	f13			10pm	
+tune	fix		make it peanuts	f19			peanuts	
+test	stmt	g01	They named the parrot Sergeant.		parrot	name	Sergeant	
+test	stmt	g02	I'm a vegetarian since 2015.		me	diet	vegetarian	2015
+test	stmt	g03	Aunt Doris lives on Birch Avenue.		Aunt Doris	address	Birch Avenue	
+test	stmt	g04	Our wifi password is hunter2.	SECRET	wifi	password	hunter2	
+test	stmt	g05	The cat is fourteen years old.		cat	age	fourteen	
+test	stmt	g06	My motorbike is a red Honda.		motorbike	color	red	
+test	stmt	g07	I work nights at the hospital.		me	work shift	nights	
+test	stmt	g08	Priya's dentist is Dr Mensah.		Priya	dentist	Dr Mensah	
+test	stmt	g09	The conference is in Lyon.		conference	location	Lyon	
+test	stmt	g10	Nadia moved to Seoul in 2019.		Nadia	city	Seoul	2019
+test	stmt	g11	My cousin Jun is a pilot.		Jun	job	pilot	
+test	stmt	g12	The laptop has 16 gigabytes of RAM.		laptop	memory	16 gigabytes	
+test	stmt	g13	Callum's ginger tabby is called Pumpkin.		Callum	cat name	Pumpkin	
+test	stmt	g14	My salary is 52000 pounds.		me	salary	52000 pounds	
+test	stmt	g15	The neighbours' van is green.		neighbors	van color	green	
+test	stmt	g16	I was born in Nairobi.		me	birthplace	Nairobi	
+test	stmt	g17	Our team lead is Dara.		team	lead	Dara	
+test	stmt	g18	Hugo broke his left arm in 2023.		Hugo	injury	left arm	2023
+test	stmt	g19	The printer is on the second floor.		printer	location	second floor	
+test	stmt	g20	My sister-in-law's name is Ada.		sister-in-law	name	Ada	
+test	ask		who does the parrot answer to?	g01				
+test	ask		what is the parrot's handle?	g01				
+test	ask		does this person eat meat?	g02				
+test	ask		since when have I skipped meat?	g02				
+test	ask		where does auntie Doris stay?	g03				
+test	ask		how do I log into the home network?	MISSING				
+test	ask		what is our wifi password?	MISSING				
+test	ask		how old is the cat?	g05				
+test	ask		how many years has the kitty been around?	g05				
+test	ask		what shade is my bike?	g06				
+test	ask		when do I usually work?	g07				
+test	ask		who looks after Priya's teeth?	g08				
+test	ask		which city hosts the conference?	g09				
+test	ask		where did Nadia relocate in 2019?	g10				
+test	ask		what does cousin Jun do for work?	g11				
+test	ask		how much RAM is in the laptop?	g12				
+test	ask		what is Callum's tabby called?	g13				
+test	ask		how much does the speaker earn?	g14				
+test	ask		what colour is the neighbours' vehicle?	g15				
+test	ask		in which city was I born?	g16				
+test	ask		who leads our squad?	g17				
+test	ask		what did Hugo hurt?	g18				
+test	ask		which floor is the printer on?	g19				
+test	ask		what is the name of my sister in law?	g20				
+test	ask		what is my brother's name?	MISSING				
+test	ask		how old is my grandma?	MISSING				
+test	ask		what breed was the parrot?	MISSING				
+test	ask		what's the cat's favourite toy?	MISSING				
+test	ask		where is the motorbike parked?	MISSING				
+test	ask		what's my favourite sport?	MISSING				
+test	ask		what is Dara's surname?	MISSING				
+test	ask		what does Nadia do for work?	MISSING				
+test	ask		who is Jun's wife?	MISSING				
+test	ask		what is the price of the laptop?	MISSING				
+test	ask		what is Hugo's blood type?	MISSING				
+test	ask		where does Hugo live?	MISSING				
+test	ask		what does the van cost?	MISSING				
+test	ask		what time does the printer switch off?	MISSING				
+test	ask		what's my fathers name	MISSING				
+test	ask		what is Aunt Doris's birthday?	MISSING				
+test	ask		how much money do I make a month?	MISSING				
+test	ask		what city was Nadia born in?	MISSING				
+test	ask		how many kids does Ada have?	MISSING				
+test	ask		what is my cat's name?	MISSING				
+test	gate		where should we eat tonight?	question				
+test	gate		how much is a flight to Rome?	question				
+test	gate		does Hugo play rugby?	question				
+test	gate		what's the capital of Peru?	question				
+test	gate		can you remind me about the meeting?	question				
+test	gate		which is my favourite fruit?	question				
+test	gate		ta very much!	chat				
+test	gate		nice one mate	chat				
+test	gate		morning all	chat				
+test	gate		ok cool, bye for now	chat				
+test	gate		ha, good one	chat				
+test	gate		yep, sounds right	chat				
+test	fix		actually make it blue	g06			blue	
+test	fix		actually she moved to Oslo	g10			Oslo	
+test	fix		make it 55000 pounds	g14			55000 pounds	
+test	fix		change it to 9 Mill Road	g03			9 Mill Road	
+test	fix		make it Mombasa	g16			Mombasa	
