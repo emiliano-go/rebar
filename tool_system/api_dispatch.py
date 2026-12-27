@@ -898,7 +898,8 @@ class DispatchRoutes:
         plain_user = messages[-1].get("role") == "user" and not extract_user_images(messages)
         import api_input_shadow
         if api_input_shadow.enabled() and plain_user:
-            api_input_shadow.observe(extract_user_text(messages), gtrace)
+            api_input_shadow.later(extract_user_text(messages), lambda: TraceLog.from_env().turn(
+                cid_holder[0] + ":shadow", path=path, model=model, stream=False))
         import api_input_act
         if api_input_act.enabled() and plain_user:
             reply = api_input_act.handle(messages, self._turn_ctl(), self._auth_user(),

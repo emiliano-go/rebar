@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from organ.graph import understand
 
 REGISTRY = os.environ.get("REBAR_TOOL_REGISTRY", "")
 _LOADED: list = []
+# one at a time, after the reply has gone its own way: watching must not slow it
+_WATCH = ThreadPoolExecutor(1, thread_name_prefix="input-shadow")
 
 
 def enabled() -> bool:
@@ -43,3 +47,16 @@ def observe(text: str, trace: Any) -> None:
                        reason="would ask" if got.ask else "sure" if got.tool != "none" else "",
                        scores={"sure": round(got.sure, 2)},
                        candidates=sorted(got.values))  # field names only, never the words
+
+
+def later(text: str, open_trace: Any) -> None:
+    """Watch this message on another thread. `open_trace` starts the trace turn to write to."""
+    def watch():
+        try:
+            trace = open_trace()
+            observe(text, trace)
+            trace.close("input_head", "")
+        except Exception as error:  # watching never breaks a chat, and never fails unseen
+            sys.stderr.write("input shadow: %s: %s\n" % (type(error).__name__, error))
+
+    _WATCH.submit(watch)
