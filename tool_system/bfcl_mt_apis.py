@@ -235,9 +235,21 @@ def _veh_setCruiseControl(agent, inst, method, clause, low):
 def _veh_set_navigation(agent, inst, method, clause, low):
     dest = _quoted(clause)
     if dest is None:
+        for source in (clause, getattr(agent, "turn_text", "") or ""):
+            m = re.search(r"\b(\d{1,5}\s+[A-Za-z][^.\n]*)", source)
+            if m:
+                dest = m.group(1).strip(" ,?")
+                break
+    if dest is None and re.search(
+            r"\b(?:nearest|shop|that location|that address|destination|"
+            r"there)\b", low):
+        dest = (agent.facts.get("shopLocation", "destination", "address",
+                                "location")
+                if hasattr(agent, "facts") else None)
+    if dest is None:
         m = re.search(r"\bto\s+(.+?)(?:[.?!]|$)", clause)
         if m:
-            dest = m.group(1).strip(" ,")
+            dest = m.group(1).strip(" ,?")
     if dest is None:
         return Unresolved(clause, "no_destination", method)
     return [Call("set_navigation", {"destination": dest})]
@@ -288,6 +300,20 @@ def _veh_get_zipcode_based_on_city(agent, inst, method, clause, low):
 def _veh_estimate_drive_feasibility_by_mileage(agent, inst, method, clause,
                                               low):
     distance = _num(clause)
+    full = agent.turn_text or clause
+    if distance is None:
+        m = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:miles?|mi)\b", full, re.I)
+        if m:
+            distance = float(m.group(1))
+    if distance is None:
+        places = agent._cities_in(full) or _places(full)
+        if len(places) >= 2:
+            prefix = _veh_estimate_distance(agent, inst, method,
+                                            clause, low)
+            if isinstance(prefix, list) and prefix:
+                return prefix + [Call(
+                    "estimate_drive_feasibility_by_mileage",
+                    {"distance": Ref(len(prefix) - 1, "distance")})]
     if distance is None:
         # the trip is the one the conversation just measured
         distance = agent.facts.get("distance", "total_distance",
@@ -338,6 +364,20 @@ def plan_math(agent, method, clause):
     if name in ("mean", "max_value", "min_value", "sum_values",
                 "standard_deviation"):
         if not values:
+            facts = getattr(agent, "facts", None)
+            last = getattr(facts, "last", None) or {}
+            flat = re.sub(r"[^a-z0-9]", "", low)
+            found = []
+            for key, val in last.items():
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    continue
+                norm_key = re.sub(r"[^a-z0-9]", "", str(key).lower())
+                if norm_key and norm_key in flat:
+                    found.append((flat.find(norm_key), float(val)))
+            if found:
+                found.sort()
+                values = [val for _pos, val in found]
+        if not values:
             return Unresolved(clause, "no_numbers", method)
         args["numbers"] = values
     elif name in ("add", "subtract", "multiply", "divide"):
@@ -349,10 +389,56 @@ def plan_math(agent, method, clause):
     elif name == "absolute_value":
         take("number", 0)
     elif name in ("square_root", "logarithm"):
-        take("number" if name == "square_root" else "value", 0)
         if name == "logarithm":
-            take("base", 1, 10.0)
-        take("precision", 2 if name == "square_root" else 1, 2, int)
+            base_m = re.search(r"\bbase\s*(?:of\s*)?(\d+(?:\.\d+)?)", low)
+            args["base"] = float(base_m.group(1)) if base_m else 10.0
+            ref_m = re.search(
+                r"\b(?:character|characters|previous|prior|earlier|above|"
+                r"that|this|same|obtained|result|count)\b", low)
+            if ref_m or not _nums(clause):
+                rows = list(getattr(getattr(agent, "values", None),
+                                    "entries", []) or [])
+                candidates = []
+                for row in reversed(rows):
+                    value = getattr(row, "value", None)
+                    kind = str(getattr(row, "kind", "") or "")
+                    field = str(getattr(row, "field", "") or "")
+                    producer = str(getattr(row, "producer", "") or "")
+                    if isinstance(value, (int, float)):
+                        score = 0
+                        if field in ("count", "value", "number", "result",
+                                     "sum", "mean", "total"):
+                            score += 2
+                        if "character" in low and (
+                                "character" in str(value).lower()
+                                or field == "type"
+                                or producer == "wc"):
+                            score += 3
+                        if kind in ("count", "number", "value", "result"):
+                            score += 1
+                        candidates.append((score, value))
+                if candidates:
+                    candidates.sort(key=lambda item: item[0], reverse=True)
+                    args["value"] = float(candidates[0][1])
+            else:
+                take("value", 0)
+            if "value" not in args:
+                take("value", 0)
+        else:
+            take("number", 0)
+        precision_word = {"one": 1, "two": 2, "three": 3, "four": 4,
+                          "five": 5, "six": 6, "seven": 7, "eight": 8,
+                          "nine": 9, "ten": 10}
+        prec_m = re.search(
+            r"precision\s*(?:up to|to|of|=)?\s*(\d+)|"
+            r"(\d+)\s*(?:decimal places?|decimal digits?)|"
+            r"\b(one|two|three|four|five|six|seven|eight|nine|ten)\s*"
+            r"decimal places?", low)
+        if prec_m:
+            token = next((g for g in prec_m.groups() if g), "")
+            args["precision"] = int(precision_word.get(token, token or 2))
+        else:
+            args["precision"] = 2 if name == "square_root" else 2
     elif name == "percentage":
         take("part", 0)
         take("whole", 1)
@@ -379,6 +465,46 @@ def plan_math(agent, method, clause):
 # ---------------------------------------------------------------------------
 # MessageAPI
 
+
+def _message_receiver(agent, clause, inst, qs=None):
+    """The intended recipient: explicit ID, then the person after a send-to phrase."""
+    qs = qs or []
+    texts = [str(clause or "")]
+    turn_text = str(getattr(agent, "turn_text", "") or "")
+    if turn_text and turn_text != clause:
+        texts.append(turn_text)
+    for text in texts:
+        usrs = re.findall(r"\bUSR\d+\b", text)
+        if not usrs:
+            continue
+        m = re.search(r"\b(?:send|relay|forward|text|message|notify|inform|"
+                      r"tell|delete|remove|recipient|receiver)\b[^.\n]*?"
+                      r"\bto\b[^.\n]*?\b(USR\d+)\b", text, re.I)
+        if m is None:
+            m = re.search(r"\bto\b[^.\n]*?\b(USR\d+)\b", text, re.I)
+        if m:
+            return m.group(1)
+        return usrs[-1] if len(usrs) > 1 else usrs[0]
+    users = getattr(inst, "user_map", {}) or {}
+    tail = clause
+    mt = re.search(r"\b(?:send|forward|relay|message|text|notify|inform|"
+                   r"tell|delete|remove)\b[^.\n]*?\bto\b[^.\n]*(?:$|\.)",
+                   clause, re.I)
+    if mt:
+        tail = mt.group(0)
+    people = [name for name in users
+              if re.search(r"\b" + re.escape(name) + r"\b", tail, re.I)]
+    if not people:
+        people = [name for name in users
+                  if re.search(r"\b" + re.escape(name) + r"\b", clause, re.I)]
+    if people:
+        return users[people[-1]]
+    for q in qs:
+        if q in users:
+            return users[q]
+    return None
+
+
 def plan_message(agent, method, clause):
     inst = agent.instance_for("MessageAPI")
     low = _low(clause)
@@ -386,10 +512,13 @@ def plan_message(agent, method, clause):
     args = {}
     qs = quoted_literals(clause)
     if name == "message_login":
-        m = re.search(r"\bUSR\d+\b", clause) or re.search(
+        m = re.search(
+            r"\bmy\s+(?:user\s*)?id\s*(?:is|:)?\s*'?(USR\d+)'?",
+            clause, re.I) or re.search(r"\bUSR\d+\b", clause) or re.search(
             r"(?:user\s*id|id)\s*(?:is|:)?\s*'?(\w+)'?", clause, re.I)
         if m:
-            args["user_id"] = m.group(0)
+            args["user_id"] = (m.group(1) if m.lastindex
+                               else m.group(0))
         else:
             return Unresolved(clause, "no_user_id", method)
     elif name == "add_contact":
@@ -397,15 +526,7 @@ def plan_message(agent, method, clause):
             return Unresolved(clause, "no_contact_name", method)
         args["user_name"] = qs[0]
     elif name == "send_message":
-        m = re.search(r"\bUSR\d+\b", clause)
-        receiver = m.group(0) if m else (
-            inst.user_map.get(qs[0]) if qs and inst is not None
-            and qs[0] in inst.user_map else None)
-        if receiver is None:
-            # a named person: "send to Kelly"
-            people = [n for n in (getattr(inst, "user_map", {}) or {})
-                      if re.search(r"\b" + re.escape(n) + r"\b", clause)]
-            receiver = (inst.user_map[people[0]] if people else None)
+        receiver = _message_receiver(agent, clause, inst, qs)
         if receiver is None:
             receiver = agent.facts.get("receiver_id", "user_id")
         content = None
@@ -414,7 +535,12 @@ def plan_message(agent, method, clause):
                 content = q
                 break
         if content is None:
-            content = agent.facts.get("content", "message")
+            if hasattr(agent, "values") and re.search(
+                    r"\b(?:what'?s\s+inside|verbatim|previous\s+(?:result|"
+                    r"content)|that\s+content|inside\s+it)\b", clause, re.I):
+                content = agent.values.latest_value("content")
+            if content is None:
+                content = agent.facts.get("content", "message")
         if receiver is not None:
             args["receiver_id"] = receiver
         if content is not None:
@@ -432,10 +558,9 @@ def plan_message(agent, method, clause):
             return Unresolved(clause, "no_keyword", method)
         args["keyword"] = keyword
     elif name == "delete_message":
-        receiver = agent.facts.get("receiver_id")
+        receiver = _message_receiver(agent, clause, inst, qs)
         if receiver is None:
-            m = re.search(r"\bUSR\d+\b", clause)
-            receiver = m.group(0) if m else None
+            receiver = agent.facts.get("receiver_id")
         if receiver is None:
             return Unresolved(clause, "no_receiver", method)
         args["receiver_id"] = receiver
@@ -462,13 +587,44 @@ def plan_twitter(agent, method, clause):
         inst = agent.instance_for("TwitterAPI")
         args["username"] = user.group(1) if user else getattr(inst, "username",
                                                              "")
-        args["password"] = pw.group(1) if pw else getattr(inst, "password", "")
+        args["password"] = (pw.group(1).rstrip(".,;") if pw
+                            else getattr(inst, "password", ""))
     elif name == "post_tweet":
         content = None
+        label_text = getattr(agent, "turn_text", "") or clause
+        m = re.search(
+            r"(?:post|tweet)\s+content[^:]*:\s*(.+?)(?=\s*(?:my\s+user|"
+            r"username|password|$))", label_text, re.I)
+        if m:
+            content = m.group(1).strip()
         for q in qs:
             if len(q.split()) >= 2 and not q.startswith("#"):
-                content = q
+                if content is None:
+                    content = q
                 break
+        if content is None and re.search(
+                r"\b(?:file ?names?|files|current directory|terminal)\b",
+                low):
+            import json as _json
+            names = (agent.facts.last.get("current_directory_content")
+                     if hasattr(agent, "facts") and agent.facts.last else None)
+            if isinstance(names, list):
+                content = ", ".join(str(name) for name in names)
+            last = getattr(getattr(agent, "state", None), "last_result", None)
+            data = last.get("result") if isinstance(last, dict) else None
+            if data is None and hasattr(agent, "facts"):
+                data = agent.facts.last.get("result")
+            if isinstance(data, str):
+                try:
+                    data = _json.loads(data)
+                except Exception:
+                    data = None
+            if isinstance(data, dict):
+                names = data.get("current_directory_content")
+                if content is None and isinstance(names, list):
+                    content = ", ".join(str(name) for name in names)
+        if isinstance(content, bool):
+            content = None
         if content is None:
             content = agent.facts.get("content", "diff_lines",
                                       "matching_lines", "sorted_content",
@@ -481,7 +637,13 @@ def plan_twitter(agent, method, clause):
         tags = re.findall(r"#\w+", clause)
         if tags:
             args["tags"] = tags
-        mentions = re.findall(r"(?:mention|tag|to)\s+@?([A-Z][a-z]+)", clause)
+        at_mentions = re.findall(r"@([A-Za-z_]\w*)", clause)
+        mentions = ["@" + name for name in at_mentions]
+        if not mentions:
+            mentions = re.findall(
+                r"(?:mention(?:ing|ed|s)?|tag)\s+@?([A-Z][a-z]+)",
+                clause)
+            mentions = ["@" + name for name in mentions]
         if mentions:
             args["mentions"] = mentions
     elif name == "retweet":
@@ -571,15 +733,48 @@ def plan_ticket(agent, method, clause):
         args["username"] = user.group(1)
         args["password"] = pw.group(1)
     elif name == "create_ticket":
-        title = qs[0] if qs else None
+        title = None
+        tm = re.search(r"\btitle(?:d)?\s*(?:is|:)?\s*['\"]([^'\"]+)['\"]",
+                       clause, re.I)
+        if tm:
+            title = tm.group(1)
+        desc = None
+        dm = re.search(r"\bdescription\s*(?:is|:)?\s*['\"]([^'\"]+)['\"]",
+                       clause, re.I)
+        if dm:
+            desc = dm.group(1)
+        if title is None and re.search(r"\bsame title\b", clause, re.I):
+            if hasattr(agent, "values"):
+                title = agent.values.latest_value("title")
+            if title is None:
+                title = agent.facts.get("title")
+        if title is None:
+            title = qs[0] if qs else None
         if title is None:
             return Unresolved(clause, "no_title", method)
         args["title"] = title
-        desc = qs[1] if len(qs) > 1 else ""
+        if desc is None:
+            creds = set()
+            um = re.search(r"(?:username|user name)\s*(?:is|:)?\s*['\"]?"
+                           r"([\w.@-]+)", clause, re.I)
+            pm = re.search(r"password\s*(?:is|:)?\s*['\"]?([\w.@#$!-]+)",
+                           clause, re.I)
+            if um:
+                creds.add(um.group(1))
+            if pm:
+                creds.add(pm.group(1))
+            cand = [q for q in qs if q != title and q not in creds]
+            desc = cand[0] if cand else ""
         args["description"] = desc
         num = _num(clause)
         if num is not None:
             args["priority"] = int(num)
+        elif re.search(r"\bhigh[- ]priority\b", clause, re.I):
+            args["priority"] = 4
+        elif re.search(r"\bmedium[- ]priority\b", clause, re.I):
+            args["priority"] = 3
+        elif re.search(r"\blow[- ]priority\b", clause, re.I):
+            args["priority"] = 2
     elif name == "get_ticket":
         tid = agent.facts.get("ticket_id") or agent._latest_state_id("ticket")
         if tid is None:
@@ -703,7 +898,7 @@ def plan_trading(agent, method, clause):
             for word in ("technology", "finance", "automotive", "healthcare",
                          "consumer", "energy"):
                 if word in low:
-                    sector = word
+                    sector = "Automobile" if word == "automotive" else word.capitalize()
             if sector is not None:
                 args["sector"] = sector
     elif name == "update_market_status":
@@ -762,6 +957,23 @@ def _symbol_plan(agent, clause):
     symbol = _stock_symbol(agent, clause)
     if symbol:
         return [], symbol
+    m = re.search(r"\b(first|second|third|fourth|fifth|sixth|seventh|"
+                  r"eighth|ninth|tenth|last)\b", clause, re.I)
+    if m and re.search(r"\b(stock|symbol|ticker|one)\b", clause, re.I) \
+            and hasattr(agent, "values"):
+        words = {"first": 1, "second": 2, "third": 3, "fourth": 4,
+                 "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8,
+                 "ninth": 9, "tenth": 10}
+        ordinal = 10 ** 6 if m.group(1).lower() == "last" else words.get(
+            m.group(1).lower())
+        if ordinal is not None:
+            if m.group(1).lower() == "last":
+                rows = agent.values.latest_list("stock_symbol")
+                symbol = rows[-1].value if rows else None
+            else:
+                symbol = agent.values.list_item("stock_symbol", ordinal)
+            if symbol:
+                return [], symbol
     # the company may have been named earlier in the same turn
     company = _company_name(clause) or _company_name(agent.turn_text or "")
     if company is None and getattr(agent, "turn_entities", None):
@@ -790,6 +1002,23 @@ def _stock_symbol(agent, clause):
     for q in qs:
         if q.upper() in stocks:
             return q.upper()
+        for sym, info in stocks.items():
+            if (isinstance(info, dict)
+                    and q.lower() in str(info.get("name", "")).lower()):
+                return sym
+        first = re.split(r"[^A-Za-z0-9]+", q.strip())[0].upper()
+        for size in range(min(5, len(first)), 3, -1):
+            candidate = first[:size]
+            if candidate in stocks:
+                return candidate
+    for match in re.finditer(
+            r"\b([A-Z][A-Za-z0-9]{3,})",
+            clause + " " + (getattr(agent, "turn_text", "") or "")):
+        first = match.group(1).upper()
+        for size in range(min(5, len(first)), 3, -1):
+            candidate = first[:size]
+            if candidate in stocks:
+                return candidate
     # company name: match against the stock's registered name table
     m = re.search(r"(?:company|stock|shares? of)\s+(?:called |named )?"
                   r"['\"]?([A-Z][\w&]*(?:\s+[A-Z][\w&]*)*)", clause)
@@ -813,13 +1042,45 @@ def plan_travel(agent, method, clause):
     prefix = []
     qs = quoted_literals(clause)
     inst = agent.instance_for("TravelAPI")
-    token = getattr(inst, "access_token", None)
+    token = getattr(inst, "access_token", None) or (
+        agent.values.latest_value("access_token") if hasattr(agent, "values")
+        else None)
     if name in ("book_flight", "cancel_booking", "purchase_insurance",
                 "retrieve_invoice", "set_budget_limit", "get_credit_card_balance",
                 "register_credit_card"):
         if token:
             args["access_token"] = token
     if name == "list_all_airports":
+        text = agent.turn_text or clause
+        if re.search(r"\b(?:airfare|fare|flight cost|cost|price|estimate)\b",
+                     text, re.I) and re.search(
+                r"\b(?:first|1st)\s+airport\b|\b(?:second|2nd)\s+"
+                r"(?:airport|one)\b", text, re.I):
+            dates = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", text)
+            date = dates[0] if dates else _date_from_words(text)
+            low_text = _low(text)
+            travel_class = "economy"
+            for cls in ("business", "first", "premium economy", "economy"):
+                if re.search(
+                        r"\b%s\s+(?:class|ticket|seat|fare)\b" % cls,
+                        low_text):
+                    travel_class = cls
+                    break
+            codes = []
+            if inst is not None:
+                try:
+                    codes = inst.list_all_airports()
+                except Exception:
+                    codes = []
+            if isinstance(codes, list) and len(codes) >= 2:
+                return [
+                    Call("list_all_airports", {}),
+                    Call("get_flight_cost", {
+                        "travel_from": codes[0], "travel_to": codes[1],
+                        "travel_date": date or "",
+                        "travel_class": travel_class,
+                    }),
+                ]
         pass
     elif name == "get_nearest_airport_by_city":
         places = _known_places(agent, clause)
@@ -843,6 +1104,19 @@ def plan_travel(agent, method, clause):
         # resolve cities to codes at plan time on a snapshot: the provider
         # call is an implementation detail, not a step the user asked for
         codes = _travel_codes(agent, agent.turn_text or clause)
+        if re.search(r"\b(?:first|1st)\s+airport\b",
+                     agent.turn_text or clause, re.I) and re.search(
+                r"\b(?:second|2nd)\s+(?:airport|one)\b",
+                agent.turn_text or clause, re.I):
+            if not prefix:
+                prefix.append(Call("list_all_airports", {}))
+            if not codes and inst is not None:
+                try:
+                    listed = inst.list_all_airports()
+                except Exception:
+                    listed = None
+                if isinstance(listed, list) and len(listed) >= 2:
+                    codes = [listed[0], listed[1]]
         if len(codes) == 1:
             # a leg the previous clause just resolved ("from there to LAX")
             prior = agent.facts.get("nearest_airport")
@@ -865,6 +1139,11 @@ def plan_travel(agent, method, clause):
         m = re.search(r"\b([A-Z]{3})\b", clause)
         target = re.search(r"\b(?:to|in|into)\s+([A-Z]{3})\b", clause)
         value = _num(clause)
+        if value is None:
+            value = agent.facts.get("travel_cost_list", "travel_cost",
+                                    "exchanged_value", "distance")
+            if isinstance(value, (list, tuple)) and value:
+                value = value[0]
         if not m or not target or value is None:
             return Unresolved(clause, "missing:currency,value", method)
         args = {"base_currency": m.group(1), "target_currency": target.group(1),
@@ -879,15 +1158,21 @@ def plan_travel(agent, method, clause):
                 k: args[k] for k in ("travel_from", "travel_to",
                                     "travel_date", "travel_class")
                 if k in args})]
+        # travel_cost is a derived observation, never a book_flight parameter
+        args.pop("travel_cost", None)
     elif name == "cancel_booking":
-        bid = agent.facts.get("booking_id") or _latest_booking(inst)
+        bid = _booking_id(agent, inst)
         if bid is None:
             return Unresolved(clause, "no_booking", method)
         args["booking_id"] = str(bid)
     elif name == "purchase_insurance":
-        bid = agent.facts.get("booking_id") or _latest_booking(inst)
+        bid = _booking_id(agent, inst)
         cost = _num(clause)
-        card = _first_card(inst)
+        card = (agent.facts.get("card_id")
+                if hasattr(agent, "facts") else None) \
+            or (agent.values.latest_value("card_id")
+                if hasattr(agent, "values") else None) \
+            or _first_card(inst)
         if bid is None or cost is None or card is None:
             return Unresolved(clause, "missing:booking,cost,card", method)
         typ = "comprehensive" if re.search(r"comprehensive", low) else (
@@ -895,18 +1180,18 @@ def plan_travel(agent, method, clause):
         args.update({"booking_id": str(bid), "insurance_cost": float(cost),
                      "card_id": card, "insurance_type": typ})
     elif name == "retrieve_invoice":
-        bid = agent.facts.get("booking_id") or _latest_booking(inst)
+        bid = _booking_id(agent, inst)
         if bid is None:
             return Unresolved(clause, "no_booking", method)
         args["booking_id"] = str(bid)
     elif name == "contact_customer_support":
-        bid = agent.facts.get("booking_id") or _latest_booking(inst)
+        bid = _booking_id(agent, inst)
         message = qs[0] if qs else "Booking-related query."
         if bid is None:
             return Unresolved(clause, "no_booking", method)
         args.update({"booking_id": str(bid), "message": message})
     elif name == "set_budget_limit":
-        if not re.search(r"\b(?:set|put|establish|limit|update|cap|allocate|anchor\w*|tether\w*)\b",
+        if not re.search(r"\b(?:set|put|establish|limit|update|cap|allocate|anchor\w*|tether\w*)\b|\bbudget\s+(?:me|us|my|our)\b",
                          low):
             # a budget mentioned as context ("with a budget of $2400") is
             # not a request to change the account's limit
@@ -938,6 +1223,16 @@ def plan_travel(agent, method, clause):
                           r"([A-Z][a-z]+)\s+([A-Z][a-z]+)", clause, re.I)
             if m:
                 names = [m.group(1), m.group(2)]
+        if len(names) < 2:
+            for m in re.finditer(r"\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b",
+                                 clause):
+                if m.group(2).lower() in (
+                        "march", "april", "may", "june", "july", "august",
+                        "september", "october", "november", "december",
+                        "january", "february"):
+                    continue
+                names = [m.group(1), m.group(2)]
+                break
         passport = nums[-1] if nums else None
         if passport is None:
             m = re.search(r"passport[^']{0,40}'([^']+)'", clause, re.I) \
@@ -948,7 +1243,9 @@ def plan_travel(agent, method, clause):
             return Unresolved(clause, "missing:traveler", method)
         args.update({"first_name": names[0], "last_name": names[1],
                      "passport_number": passport,
-                     "date_of_birth": (_date_from_words(clause) or "")})
+                     "date_of_birth": (
+                         _date_from_words(clause)
+                         or _date_from_words(agent.turn_text or "") or "")})
     elif name == "authenticate_travel":
         inst = agent.instance_for("TravelAPI")
         args = {"client_id": "client_id", "client_secret": "client_secret",
@@ -963,6 +1260,26 @@ def plan_travel(agent, method, clause):
         return Unresolved(clause, "missing:%s" % ",".join(missing), method,
                           args)
     return prefix + [Call(name, args)]
+
+
+def _booking_id(agent, inst):
+    text = str(getattr(agent, "turn_text", "") or "")
+    explicit = re.search(
+        r"\b(?:booking|reservation)\s+(?:code|id|number)\s*[:#]?\s*"
+        r"([A-Za-z0-9][A-Za-z0-9-]{3,})\b", text, re.I)
+    if explicit:
+        return explicit.group(1)
+    uuid = re.search(r"\b[0-9a-f]{8}-[0-9a-f-]{27,}\b", text, re.I)
+    if uuid:
+        return uuid.group(0)
+    bid = agent.facts.get("booking_id") if hasattr(agent, "facts") else None
+    if bid is not None:
+        return bid
+    if hasattr(agent, "values"):
+        bid = agent.values.latest_value("booking_id")
+    if bid is None:
+        bid = agent.facts.get("booking_id") or _latest_booking(inst)
+    return bid
 
 
 def _first_card(inst):
@@ -1109,19 +1426,46 @@ def _travel_codes(agent, text):
 
 def _date_from_words(clause):
     """A date phrase in the sentence as an ISO date, or None."""
+    from datetime import date, timedelta
+    default_year = date.today().year
+    low = _low(clause)
+    if re.search(r"\bchristmas(?: day)?\b", low):
+        years = re.findall(r"\b(20\d{2})\b", low)
+        year = int(years[0]) if years else default_year
+        return "%04d-12-25" % year
     months = {m: i + 1 for i, m in enumerate(
         ["january", "february", "march", "april", "may", "june", "july",
          "august", "september", "october", "november", "december"])}
-    low = _low(clause)
     m = re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s+(?:day of\s+)?([a-z]+)"
                   r"(?:\s*,?\s*(\d{4}))?", low)
     if m and m.group(2) in months:
         day = int(m.group(1))
-        year = int(m.group(3)) if m.group(3) else 2024
+        year = int(m.group(3)) if m.group(3) else default_year
         return "%04d-%02d-%02d" % (year, months[m.group(2)], day)
     m = re.search(r"([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?", low)
     if m and m.group(1) in months:
         day = int(m.group(2))
-        year = int(m.group(3)) if m.group(3) else 2024
+        year = int(m.group(3)) if m.group(3) else default_year
         return "%04d-%02d-%02d" % (year, months[m.group(1)], day)
+    # relative date in a month: "two days after close of the 14th day in 2026"
+    month = next((i for name, i in months.items()
+                  if re.search(r"\b%s\b" % name, low)), None)
+    if month is not None:
+        day_m = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)\s+day\b", low)
+        off_m = re.search(r"\b(one|two|three|four|five|six|seven|eight|nine|"
+                          r"ten|\d+)\s+days?\s+(after|before|prior to)\b",
+                          low)
+        years = re.findall(r"\b(20\d{2})\b", low)
+        if day_m and off_m:
+            words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                     "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+            n = words.get(off_m.group(1), None)
+            n = int(off_m.group(1)) if n is None else n
+            sign = -1 if off_m.group(2) in ("before", "prior to") else 1
+            try:
+                year = int(years[0]) if years else default_year
+                return (date(year, month, int(day_m.group(1)))
+                        + timedelta(days=sign * n)).isoformat()
+            except Exception:
+                pass
     return None

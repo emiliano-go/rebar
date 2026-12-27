@@ -406,7 +406,6 @@ def validate_hop_answer(answer: str, spec: HopSpec,
             return False, "place-type"
         if re.search(r"(?i)\b(?:inc|corp|ltd|llc|company|corporation|holdings|group)\b", text):
             return False, "place-type"
-        # Nationality adjectives are not place entities (e.g. "Belgian").
         if (low in {"belgian", "dutch", "french", "german", "italian", "spanish",
                     "british", "american", "canadian", "brazilian", "indian",
                     "chinese", "japanese", "russian", "australian", "mexican"}

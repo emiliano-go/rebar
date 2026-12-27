@@ -987,6 +987,10 @@ class ExtractiveQAReader:
             except Exception:
                 _rt = None
                 use_rust = False
+            qa_runtime = os.environ.get(
+                "REBAR_WEB_QA_RUNTIME", "").strip().lower()
+            if qa_runtime in ("torch", "python", "legacy"):
+                use_rust = False
             if use_rust and _rt is not None:
                 ok, reason = _rt.available()
                 if ok:

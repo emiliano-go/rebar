@@ -33,16 +33,29 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
+from dataclasses import dataclass, field
 from typing import Any, Iterable
 
-DEFAULT_SELECTOR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                               "method_select.npz")
+_HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-#: The planner checkpoint is a local artifact (``*.pt`` is not tracked):
-#: ``training/train_mt_planner.py`` writes it and ``REBAR_MT_PLANNER_CKPT``
-#: points the runtime at it.
-DEFAULT_CKPT = "/data/agent-work/tmp/mt_planner.pt"
+#: The planner checkpoint ships under ``models/`` (git-ignored, so a fresh
+#: checkout reports the organ unavailable); ``REBAR_MT_PLANNER_CKPT``
+#: overrides it.
+DEFAULT_CKPT = os.path.join(_HERE, "models", "mt_planner", "mt_planner.pt")
+
+
+def _default_selector():
+    """The shipped selector, then the tracked organ weights as fallback."""
+    shipped = os.path.join(_HERE, "models", "mt_planner", "method_select.npz")
+    if os.path.isfile(shipped):
+        return shipped
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "method_select.npz")
+
+
+DEFAULT_SELECTOR = _default_selector()
 
 #: How much of one tool result is kept in the prompt.  The Savant rows keep
 #: the whole result; live results can be long, so they are clipped.
@@ -135,7 +148,8 @@ class MTMethodSelector:
         """Catalogue names, best first; empty when the organ cannot rank."""
         try:
             selector = self._get()
-            return selector.rank(query, specs, top_k=top_k, prior=prior)
+            return selector.rank(query, specs, top_k=top_k, prior=prior,
+                                 demote_auxiliary=True)
         except Exception:
             return []
 
@@ -204,9 +218,121 @@ class MTPlanner:
         except Exception:
             return []
 
+    def plan(self, query: str, specs: dict,
+             prior: dict | None = None) -> dict:
+        """Return mode + calls for a state-conditioned planner checkpoint."""
+        if not self.available():
+            return {}
+        shortlist = self.shortlist(query, specs, prior=prior)
+        offered = {name: specs[name] for name in shortlist if name in specs}
+        if not offered:
+            return {}
+        try:
+            return self._get().plan(query, offered)
+        except Exception:
+            if os.environ.get("REBAR_MT_STATE_DEBUG", "0") == "1":
+                import traceback
+                traceback.print_exc()
+            return {}
+
+
+
+@dataclass
+class AgendaItem:
+    """One unit of owed work: a pending request, a request, or a fragment."""
+
+    kind: str
+    text: str
+    turn: int = 0
+    payload: Any = None
+
+    def render(self) -> str:
+        return str(self.text or "")
+
+
+class TurnAgenda:
+    """Ordered work for one turn, with fragment merging in source order."""
+
+    def __init__(self, turn: int = 0, pending: Iterable[Any] = (),
+                 clauses: Iterable[Any] = (), is_fragment=None) -> None:
+        self.turn = int(turn)
+        self.items: list[AgendaItem] = []
+        for item in pending or ():
+            self.items.append(AgendaItem(
+                kind="pending", text=str(getattr(item, "text", item)),
+                turn=self.turn, payload=item))
+        previous = self.items[-1] if self.items else None
+        for clause in clauses or ():
+            text = str(clause)
+            fragment = bool(is_fragment and is_fragment(text))
+            if (fragment and previous is not None
+                    and previous.payload is None and previous.kind == "request"):
+                previous.text = (previous.text.rstrip(" .,?") + ", " + text)
+                continue
+            item = AgendaItem(kind="fragment" if fragment else "request",
+                              text=text, turn=self.turn)
+            self.items.append(item)
+            previous = item
+
+    def work(self) -> list[Any]:
+        return [item.payload if item.payload is not None else item.text
+                for item in self.items]
+
+    def texts(self) -> list[str]:
+        return [item.text for item in self.items]
+
+    def pending(self) -> list[Any]:
+        return [item.payload for item in self.items
+                if item.payload is not None]
+
+
+_FRAGMENT_BREAK = re.compile(r"(?<=[.!?])\s+")
+
+
+def split_fragments(text: str) -> list[str]:
+    """Split prose into sentence fragments, preserving their order."""
+    raw = str(text or "")
+    if not raw.strip():
+        return []
+    if "\n" in raw:
+        return [line for line in raw.splitlines() if line.strip()]
+    parts = [part for part in _FRAGMENT_BREAK.split(raw) if part.strip()]
+    if len(parts) > 1:
+        return parts
+    chunks = re.findall(r"[A-Z][A-Za-z0-9]*(?:\s+[a-z0-9]+)+", raw.strip())
+    if len(chunks) > 1 and " ".join(chunks) == raw.strip():
+        return chunks
+    return parts
+
+
+def sort_fragments(text: str) -> str:
+    """Sort fragments as units (the general rule behind sorted content)."""
+    raw = str(text or "")
+    if not raw.strip():
+        return raw
+    if "\n" in raw:
+        lines = raw.splitlines()
+        return "\n".join(sorted(lines))
+    parts = split_fragments(raw)
+    return " ".join(sorted(parts)) if len(parts) > 1 else raw
+
+
+def ordered_fragments(texts: Iterable[str]) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for text in texts or ():
+        norm = " ".join(str(text or "").split()).casefold()
+        if not norm or norm in seen:
+            continue
+        seen.add(norm)
+        out.append(str(text))
+    return out
+
 
 _SINGLETON: MTPlanner | None = None
 _SINGLETON_LOCK = threading.Lock()
+_STATE_SINGLETON: MTPlanner | None = None
+_STATE_LOCK = threading.Lock()
 
 
 def get_mt_planner() -> MTPlanner:
@@ -222,3 +348,44 @@ def reset_mt_planner() -> None:
     global _SINGLETON
     with _SINGLETON_LOCK:
         _SINGLETON = None
+
+
+def get_mt_state_planner() -> MTPlanner:
+    """State-conditioned planner (separate checkpoint/env from fallback)."""
+    global _STATE_SINGLETON
+    if _STATE_SINGLETON is None:
+        with _STATE_LOCK:
+            if _STATE_SINGLETON is None:
+                ckpt = os.environ.get("REBAR_MT_STATE_PLANNER_CKPT", "")
+                if not ckpt:
+                    balanced = os.path.join(
+                        _HERE, "models", "mt_state_planner",
+                        "mt_state_planner_balanced.pt")
+                    legacy = os.path.join(
+                        _HERE, "models", "mt_state_planner",
+                        "mt_state_planner.pt")
+                    use_balanced = os.environ.get(
+                        "REBAR_MT_DECODER_PRIMARY", "0").strip() == "1" or \
+                        os.environ.get(
+                            "REBAR_MT_DECODER_FALLBACK_ONLY", "0").strip() == "1"
+                    ckpt = (balanced if use_balanced and os.path.isfile(balanced)
+                            else legacy)
+                max_tools = int(os.environ.get(
+                    "REBAR_MT_STATE_MAX_TOOLS", "16"))
+                call_threshold = float(os.environ.get(
+                    "REBAR_MT_STATE_CALL_CONF", "0.5"))
+                presence_threshold = float(os.environ.get(
+                    "REBAR_MT_STATE_PRESENCE_CONF", str(call_threshold)))
+                _STATE_SINGLETON = MTPlanner(
+                    ckpt=ckpt, max_tools=max_tools,
+                    max_length=int(os.environ.get(
+                        "REBAR_MT_STATE_MAX_LEN", "384")),
+                    call_threshold=call_threshold,
+                    presence_threshold=presence_threshold)
+    return _STATE_SINGLETON
+
+
+def reset_mt_state_planner() -> None:
+    global _STATE_SINGLETON
+    with _STATE_LOCK:
+        _STATE_SINGLETON = None

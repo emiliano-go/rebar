@@ -82,7 +82,7 @@ def batch_to_device(batch, device):
             "param_token_mask", "param_type", "param_required", "active",
             "active_mask", "presence", "presence_mask", "span_start",
             "span_end", "span_gate", "action_target", "enum_target",
-            "bool_target")
+            "bool_target", "mode_target", "source_target")
     return {k: (batch[k].to(device, non_blocking=True)
                 if isinstance(batch[k], torch.Tensor) else batch[k])
             for k in keys}

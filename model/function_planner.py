@@ -35,7 +35,7 @@ import math
 import os
 import re
 import string
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -51,6 +51,8 @@ TYPE_FAMILIES = (
     "other", "string", "number", "integer", "boolean", "array", "object", "any",
 )
 _TYPE_INDEX = {name: i for i, name in enumerate(TYPE_FAMILIES)}
+MODE_LABELS = ("call", "clarify", "no_call", "missing_function")
+SOURCE_LABELS = ("dialogue", "ledger", "enum", "constant", "absent")
 
 #: Closed literal vocabulary of the generative value decoder.  Anything a
 #: canonical value needs beyond a query copy must be one of these.  Every
@@ -100,7 +102,8 @@ def _short(value: Any, limit: int = 24) -> str:
     return text if len(text) <= limit else text[:limit - 1] + "~"
 
 
-def param_decl_text(name: str, decl: Any, required: bool) -> str:
+def param_decl_text(name: str, decl: Any, required: bool,
+                    include_description: bool = False) -> str:
     """Compact one parameter declaration for the encoder prompt."""
     decl = decl if isinstance(decl, dict) else {}
     typ = decl.get("type") or "any"
@@ -113,6 +116,10 @@ def param_decl_text(name: str, decl: Any, required: bool) -> str:
     default = decl.get("default")
     if default is not None and not isinstance(default, (dict, list)):
         tag += "=" + _short(default, 12)
+    if include_description:
+        desc = str(decl.get("description") or "").replace("\n", " ").strip()
+        if desc and desc.lower() != str(typ).lower():
+            tag += " - " + _short(desc, 80)
     return tag + " "
 
 
@@ -161,6 +168,8 @@ def encode_planner_source(
     max_length: int = 512,
     max_tools: int = 8,
     max_params: int = 10,
+    include_param_desc: bool = False,
+    max_query_tokens: int | None = None,
 ) -> dict[str, Any]:
     """Tokenise ``[CLS] query [SEP] tool0 [SEP] tool1 [SEP] ...``.
 
@@ -177,8 +186,17 @@ def encode_planner_source(
     # Keep the query intact up to half the window: the pointer can only copy
     # what is actually present.
     q_cap = max(8, max_length // 2)
+    if max_query_tokens:
+        q_cap = min(q_cap, int(max_query_tokens))
     q_full_len = len(q_ids)
-    q_ids, q_off = q_ids[:q_cap], q_off[:q_cap]
+    # State summaries and previous tool results precede the current user
+    # utterance.  Keep both ends: a small head preserves the task/mode prefix
+    # and early identifiers, while the tail preserves the actual request.
+    if len(q_ids) > q_cap:
+        head = min(64, q_cap // 3)
+        tail = q_cap - head
+        q_ids = q_ids[:head] + q_ids[-tail:]
+        q_off = q_off[:head] + q_off[-tail:]
 
     n_tools = len(tools)
     n_special = 1 + 1 + n_tools  # CLS, SEP after query, one SEP per tool
@@ -193,7 +211,8 @@ def encode_planner_source(
         pieces.append(("tool", -1, list(tokenizer.encode(head, add_special_tokens=False))))
         props, required = _params_of(fn)
         for p, (pname, decl) in enumerate(list(props.items())[:max_params]):
-            text = param_decl_text(pname, decl, pname in required)
+            text = param_decl_text(pname, decl, pname in required,
+                                   include_description=include_param_desc)
             pieces.append(("param", p, list(tokenizer.encode(text, add_special_tokens=False))))
         desc = _tool_desc(fn)
         tail = (") - " + desc) if desc else ")"
@@ -249,6 +268,8 @@ def encode_planner_example(
     max_length: int = 512,
     max_tools: int = 8,
     max_params: int = 10,
+    include_param_desc: bool = False,
+    max_query_tokens: int | None = None,
 ) -> dict[str, Any]:
     """Encode one request into the tensors the planner head consumes.
 
@@ -258,7 +279,9 @@ def encode_planner_example(
     """
     enc = encode_planner_source(
         tokenizer, query, tools, max_length=max_length,
-        max_tools=max_tools, max_params=max_params)
+        max_tools=max_tools, max_params=max_params,
+        include_param_desc=include_param_desc,
+        max_query_tokens=max_query_tokens)
     tools = enc["tools"]
     entries_by_tool: list[list[tuple[str, dict, tuple[int, int], bool]]] = []
     for ti, fn in enumerate(tools):
@@ -756,6 +779,10 @@ class FunctionPlannerHead(nn.Module):
         self.cfg = cfg or FunctionPlannerConfig()
         c = self.cfg
         self.q_proj = nn.Linear(c.enc_dim, c.hidden)
+        self.mode_head = nn.Linear(c.hidden, len(MODE_LABELS))
+        # Source class for each argument slot: where the decoder should copy
+        # the value from (dialogue, typed ledger, enum, constant, absent).
+        self.source_head = nn.Linear(c.hidden, len(SOURCE_LABELS))
         # Mean + max pooling keeps both the gist and the single most
         # discriminative schema token (often the tool name).
         self.t_proj = nn.Linear(2 * c.enc_dim, c.hidden)
@@ -767,6 +794,10 @@ class FunctionPlannerHead(nn.Module):
             nn.Linear(3 * c.hidden, c.hidden), nn.GELU(),
             nn.Dropout(c.dropout))
         self.active_head = nn.Linear(c.hidden, 1, bias=True)
+        # Global call-count head: how many calls the full plan needs.  Active
+        # slots are independent, so extras (e.g. get_user_details) are common;
+        # a count prediction lets decode keep only the best K calls.
+        self.count_head = nn.Linear(c.hidden, c.max_calls + 1)
         self.param_proj = nn.Linear(c.enc_dim, c.param_dim)
         self.type_emb = nn.Embedding(len(TYPE_FAMILIES), c.param_dim)
         self.req_emb = nn.Embedding(2, c.param_dim)
@@ -876,8 +907,11 @@ class FunctionPlannerHead(nn.Module):
             start_logits = start_logits.squeeze(4)
             end_logits = end_logits.squeeze(4)
         return {
+            "mode_logits": self.mode_head(qh),
+            "source_logits": self.source_head(p_state),
             "tool_logits": tool_logits,
             "active_logits": active_logits,
+            "count_logits": self.count_head(qh),
             "presence_logits": presence_logits,
             "enum_logits": enum_logits,
             "bool_logits": bool_logits,
@@ -916,8 +950,17 @@ def planner_loss(
     enum_target: torch.Tensor | None = None,
     bool_target: torch.Tensor | None = None,
     span_gate: torch.Tensor | None = None,
+    mode_target: torch.Tensor | None = None,
+    source_target: torch.Tensor | None = None,
+    w_mode: float = 1.0,
+    w_source: float = 0.5,
     w_active: float = 1.0,
+    active_pos_weight: float = 1.0,
+    w_count: float = 1.0,
+    tool_pos_weight: float = 1.0,
+    w_stop: float = 0.0,
     w_presence: float = 1.0,
+    presence_pos_weight: float = 1.0,
     w_span: float = 2.0,
     w_tool: float = 0.5,
     w_list: float = 0.5,
@@ -926,29 +969,67 @@ def planner_loss(
     w_gate: float = 0.5,
 ) -> dict[str, torch.Tensor]:
     """Multi-task loss: BCE for decisions, CE for the two pointers."""
-    def _bce(logits, target, mask):
+    def _bce(logits, target, mask, pos_weight=None):
         raw = F.binary_cross_entropy_with_logits(
-            logits, target, reduction="none") * mask
+            logits, target, reduction="none", pos_weight=pos_weight) * mask
         return raw.sum() / mask.sum().clamp(min=1.0)
 
-    loss_active = _bce(outputs["active_logits"], active, active_mask)
+    pw = (active.new_tensor(float(active_pos_weight))
+          if active_pos_weight and float(active_pos_weight) != 1.0 else None)
+    loss_active = _bce(outputs["active_logits"], active, active_mask, pw)
+    stop_mask = active_mask * (1.0 - active)
+    if w_stop:
+        # Only the first slot after a tool's last true call is a *stop*
+        # decision.  Weighting every negative (including unselected tools)
+        # shifted the global active bias and dropped true calls; mask just
+        # the stop slot so a true call's confidence is untouched.
+        pos = active * active_mask
+        has_pos = pos.sum(-1) > 0
+        last_pos = torch.zeros(pos.shape[:-1], dtype=torch.long,
+                               device=pos.device)
+        for slot in range(pos.shape[-1]):
+            at = torch.full_like(last_pos, slot)
+            last_pos = torch.where(pos[..., slot] > 0, at, last_pos)
+        stop_slot = (last_pos + 1).clamp(max=pos.shape[-1] - 1)
+        sm = torch.zeros_like(pos)
+        sm.scatter_(-1, stop_slot.unsqueeze(-1),
+                    has_pos.unsqueeze(-1).to(pos.dtype))
+        stop_mask = sm * active_mask * (1.0 - active)
+        loss_stop = _bce(outputs["active_logits"], active, stop_mask)
+    else:
+        loss_stop = loss_active.new_zeros(())
+    if w_count and outputs.get("count_logits") is not None:
+        count_target = (active * active_mask).sum((1, 2)).long()
+        count_target = count_target.clamp(
+            max=outputs["count_logits"].shape[-1] - 1)
+        loss_count = F.cross_entropy(outputs["count_logits"], count_target)
+    else:
+        loss_count = loss_active.new_zeros(())
+    tpw = (active.new_tensor(float(tool_pos_weight))
+           if tool_pos_weight and float(tool_pos_weight) != 1.0 else None)
     loss_tool = _bce(
         outputs["tool_logits"],
         ((active * active_mask).sum(-1) > 0).to(active.dtype),
-        active_mask.any(-1).to(active.dtype))
-    # Listwise term: when exactly one tool is called, the offered set is a
-    # softmax competition and a wrong sibling must lose mass, not just fail a
-    # per-tool threshold.
+        active_mask.any(-1).to(active.dtype), tpw)
+    # Listwise term: softmax competition over the offered tools.  For one
+    # present tool this is ordinary CE; for a multi-call plan it is a multi-
+    # positive listwise loss (logsumexp all - logsumexp present), which
+    # pushes confusable siblings below the true tools instead of only
+    # teaching an independent per-tool threshold.
     tool_present = (active * active_mask).sum(-1) > 0  # [B,T]
     valid_tool = active_mask.any(-1)  # [B,T]
-    single = tool_present.sum(-1) == 1  # [B]
-    if bool(single.any()):
+    any_tool = (valid_tool.any(-1) & tool_present.any(-1))
+    if bool(any_tool.any()):
         logits = outputs["tool_logits"].masked_fill(~valid_tool, -1e9)
-        target = tool_present.float().argmax(-1)
-        loss_list = F.cross_entropy(logits[single], target[single])
+        lse_all = torch.logsumexp(logits, dim=-1)
+        lse_pos = torch.logsumexp(
+            logits.masked_fill(~tool_present, -1e9), dim=-1)
+        loss_list = (lse_all - lse_pos)[any_tool].mean()
     else:
         loss_list = outputs["tool_logits"].new_zeros(())
-    loss_presence = _bce(outputs["presence_logits"], presence, presence_mask)
+    ppw = (presence.new_tensor(float(presence_pos_weight))
+           if presence_pos_weight and float(presence_pos_weight) != 1.0 else None)
+    loss_presence = _bce(outputs["presence_logits"], presence, presence_mask, ppw)
     start, end = outputs["start_logits"], outputs["end_logits"]
     if start.dim() == 5:  # single-span layout [B,T,S,P,Q]
         start, end = start.unsqueeze(4), end.unsqueeze(4)
@@ -1001,12 +1082,34 @@ def planner_loss(
         reduction="none") * bool_mask.float()).sum() / bool_mask.float().sum(
             ).clamp(min=1.0) if bool_mask is not None else \
         outputs["bool_logits"].new_zeros(())
-    total = (w_active * loss_active + w_presence * loss_presence
+    total = (w_active * loss_active + float(w_count) * loss_count
+             + float(w_stop) * loss_stop
+             + w_presence * loss_presence
              + w_span * (loss_start + loss_end) + w_tool * loss_tool
              + w_list * loss_list + w_enum * loss_enum + w_bool * loss_bool
              + w_gate * loss_gate)
+    loss_mode = outputs["mode_logits"].new_zeros(())
+    if mode_target is not None:
+        valid_mode = mode_target >= 0
+        if bool(valid_mode.any()):
+            loss_mode = F.cross_entropy(
+                outputs["mode_logits"], mode_target.to(torch.long),
+                ignore_index=-1)
+            total = total + w_mode * loss_mode
+    loss_source = outputs["source_logits"].new_zeros(())
+    if source_target is not None:
+        valid_source = source_target >= 0
+        if bool(valid_source.any()):
+            loss_source = F.cross_entropy(
+                outputs["source_logits"].reshape(
+                    -1, outputs["source_logits"].shape[-1]),
+                source_target.to(torch.long).reshape(-1),
+                ignore_index=-100)
+            total = total + w_source * loss_source
     return {
         "loss": total,
+        "mode": loss_mode.detach(),
+        "source": loss_source.detach(),
         "active": loss_active.detach(),
         "tool": loss_tool.detach(),
         "list": loss_list.detach(),
@@ -1223,6 +1326,41 @@ def _choose_argument_value(
     return None
 
 
+def canonical_calls(calls) -> list[dict[str, Any]]:
+    """Normalise both runtime mapping calls and raw {name,args} labels."""
+    out: list[dict[str, Any]] = []
+    for item in calls or []:
+        if not isinstance(item, dict):
+            continue
+        if "name" in item:
+            out.append({"name": str(item["name"]),
+                        "args": dict(item.get("args") or {})})
+        else:
+            for name, args in item.items():
+                out.append({"name": str(name),
+                            "args": dict(args or {}) if isinstance(args, dict)
+                            else args})
+    return out
+
+
+def calls_equal(a, b) -> bool:
+    """Compare call sets the way the BFCL multi-turn checker does.
+
+    Call order is ignored; duplicate calls are multiset elements.
+    """
+    import json as _json
+    ca = canonical_calls(a)
+    cb = canonical_calls(b)
+    if len(ca) != len(cb):
+        return False
+
+    def key(c):
+        return (c.get("name"), _json.dumps(c.get("args") or {},
+                                           sort_keys=True, default=str))
+
+    return sorted(map(key, ca)) == sorted(map(key, cb))
+
+
 def decode_planner_calls(
     outputs: dict[str, torch.Tensor],
     meta: Sequence[dict[str, Any]],
@@ -1237,6 +1375,15 @@ def decode_planner_calls(
 ) -> list[list[dict[str, Any]]]:
     """Turn planner logits into calls: multi-span pointer + value actions."""
     active = torch.sigmoid(outputs["active_logits"]).cpu()
+    counts = (outputs.get("count_logits").argmax(-1).cpu()
+              if outputs.get("count_logits") is not None else None)
+    # With an explicit call-count head the top-K cap suppresses extras, so a
+    # lower active threshold only improves recall (measured .5 -> .2 on
+    # reachable-200: exact .85 -> .87, call presence .965 -> .99).
+    eff_call_threshold = (min(float(call_threshold), 0.2)
+                          if counts is not None else float(call_threshold))
+    tool_logits = (outputs["tool_logits"].detach().float().cpu()
+                   if outputs.get("tool_logits") is not None else None)
     presence = torch.sigmoid(outputs["presence_logits"]).cpu()
     start = outputs["start_logits"].detach().float().cpu()
     end = outputs["end_logits"].detach().float().cpu()
@@ -1266,7 +1413,7 @@ def decode_planner_calls(
             pnames = (param_names[ti] if ti < len(param_names)
                       else list(props)[:presence.shape[3]])
             for slot in range(active.shape[2]):
-                if float(active[b, ti, slot]) < call_threshold:
+                if float(active[b, ti, slot]) < eff_call_threshold:
                     break
                 key = (b, ti, slot)
                 arg_maps[key] = {}
@@ -1343,19 +1490,50 @@ def decode_planner_calls(
                 if max(p_true, 1.0 - p_true) >= bool_threshold:
                     value = p_true >= 0.5
         if value is not None:
+            # Schema type coercion: a float that is integral for an integer
+            # parameter must round-trip as int, otherwise canonical compare
+            # (and some mocks) reject a valid 95.0 vs 95.
+            typ = decl.get("type")
+            if isinstance(typ, (list, tuple)):
+                typ = typ[0] if typ else None
+            if typ in ("integer", "int") and isinstance(value, float) and \
+                    value.is_integer():
+                value = int(value)
+            if typ in ("number", "float") and isinstance(value, float) and \
+                    value.is_integer() and not isinstance(value, bool):
+                src = atext or next((t for t in job["texts"] if t), "")
+                if src and "." not in src and "e" not in src.lower():
+                    value = int(value)
             arg_maps[(b, ti, slot)][job["pname"]] = value
 
     results: list[list[dict[str, Any]]] = []
     for b, m in enumerate(meta):
-        calls: list[dict[str, Any]] = []
+        scored: list[tuple[float, int, dict[str, Any]]] = []
+        order = 0
         for ti, fn in enumerate(m["tools"]):
             for slot in range(active.shape[2]):
-                if float(active[b, ti, slot]) < call_threshold:
+                if float(active[b, ti, slot]) < eff_call_threshold:
                     break
                 args = arg_maps.get((b, ti, slot), {})
-                if args or float(active[b, ti, slot]) >= 0.9:
-                    calls.append({str(fn["name"]): args})
-        results.append(calls)
+                # Active already exceeded call_threshold; a no-argument call
+                # is still a real call.  The old 0.9 gate silently dropped
+                # no-arg tools (generate_random_fact, get_stock_info, ...).
+                rank = float(active[b, ti, slot])
+                if tool_logits is not None:
+                    import os as _os
+                    w = float(_os.environ.get("REBAR_MT_TOOL_RANK_W", "1"))
+                    # The tool head is trained for tool selection; decode
+                    # must use it.  Active tells *how many* slots a tool has,
+                    # tool_logits tells *which* tool.
+                    rank += w * float(tool_logits[b, ti])
+                scored.append((rank, order,
+                               {str(fn["name"]): args}))
+                order += 1
+        if counts is not None:
+            k = int(counts[b])
+            scored = sorted(scored, key=lambda x: (-x[0], x[1]))[:k]
+            scored.sort(key=lambda x: x[1])
+        results.append([c for _p, _o, c in scored])
     return results
 
 
@@ -1425,8 +1603,30 @@ class FunctionPlanner:
         for p in self._encoder.parameters():
             p.requires_grad = False
         ck = torch.load(self.ckpt, map_location="cpu", weights_only=False)
-        cfg = FunctionPlannerConfig(**(ck.get("config") or {}))
+        # Optional fine-tuned encoder layers saved with the planner checkpoint.
+        # Old checkpoints have no encoder_state and keep the frozen encoder.
+        enc_state = ck.get("encoder_state") or {}
+        if isinstance(enc_state, dict) and enc_state:
+            prefixed = {k[len("encoder."):]: v for k, v in enc_state.items()
+                        if k.startswith("encoder.")}
+            encoder.load_state_dict(prefixed or enc_state, strict=False)
+        # Checkpoints trained by a newer branch may carry config fields this
+        # runtime does not know (e.g. the joint assignment head's label_dim).
+        # Keep the known configuration and let load_head_state drop the
+        # matching weights instead of failing the whole planner.
+        raw_cfg = ck.get("config") or {}
+        known = {f.name for f in fields(FunctionPlannerConfig)}
+        cfg = FunctionPlannerConfig(**{k: v for k, v in raw_cfg.items()
+                                       if k in known})
         state = ck["state_dict"]
+        if any(k.startswith("planner.") for k in state):
+            # A training checkpoint (MTControllerHead) nests the planner head
+            # under ``planner.``.  Without stripping it, load_head_state sees
+            # only unexpected keys and silently runs a random planner head
+            # (observed 1/20 through production inference).  Accept both
+            # formats so no caller can hit that path.
+            state = {k[len("planner."):]: v for k, v in state.items()
+                     if k.startswith("planner.")}
         if not any(k.startswith("span_emb.") for k in state):
             # Checkpoint from before the multi-span pointer: its config has no
             # max_spans, so the dataclass default would enable random heads.
@@ -1441,6 +1641,10 @@ class FunctionPlanner:
         self._span_gate = not any(k.startswith("span_gate") for k in missing)
         self._action_decode = not any(
             k.startswith("action_") for k in list(missing) + dropped)
+        self._mode_head = not any(k.startswith("mode_head")
+                                  for k in list(missing) + dropped)
+        self._count_head = not any(k.startswith("count_head")
+                                   for k in list(missing) + dropped)
         self._head.eval()
 
     def generate(self, query: str, specs: Any) -> list[dict]:
@@ -1467,6 +1671,8 @@ class FunctionPlanner:
                 param_type=batch["param_type"],
                 param_required=batch["param_required"],
             )
+        if not self._count_head:
+            out.pop("count_logits", None)
         calls = decode_planner_calls(
             out, [ex["meta"]], call_threshold=self.call_threshold,
             presence_threshold=self.presence_threshold,
@@ -1475,6 +1681,55 @@ class FunctionPlanner:
             head=self._head if self._action_decode else None,
             use_gate=self._span_gate)
         return calls[0] if calls else []
+
+    def plan(self, query: str, specs: Any) -> dict:
+        """Return ``{"mode", "calls", "mode_logits"}`` for a state query.
+
+        The mode head is new; older checkpoints without it get ``call`` when
+        calls are emitted and ``direct`` otherwise, preserving fallback
+        behaviour.  No free-form text is generated.
+        """
+        self._ensure()
+        torch = self._torch
+        ex = encode_planner_example(
+            self._tok, query, specs, max_length=self.max_length,
+            max_tools=self._head.cfg.max_tools,
+            max_params=self._head.cfg.max_params)
+        keys = ("input_ids", "attention_mask", "query_mask", "tool_mask",
+                "param_token_mask", "param_type", "param_required")
+        batch = {k: ex[k].unsqueeze(0).to(self.device) for k in keys}
+        with torch.no_grad():
+            hidden = self._encoder(
+                input_ids=batch["input_ids"],
+                attention_mask=batch["attention_mask"],
+            ).last_hidden_state
+            out = self._head(
+                enc_hidden=hidden,
+                query_mask=batch["query_mask"],
+                tool_mask=batch["tool_mask"],
+                param_token_mask=batch["param_token_mask"],
+                param_type=batch["param_type"],
+                param_required=batch["param_required"],
+            )
+        if not self._count_head:
+            out.pop("count_logits", None)
+        calls = decode_planner_calls(
+            out, [ex["meta"]], call_threshold=self.call_threshold,
+            presence_threshold=self.presence_threshold,
+            enum_threshold=0.5 if self._value_completion else 2.0,
+            bool_threshold=0.5 if self._value_completion else 2.0,
+            head=self._head if self._action_decode else None,
+            use_gate=self._span_gate)
+        calls = calls[0] if calls else []
+        if self._mode_head:
+            probs = torch.softmax(out["mode_logits"][0].float(), -1)
+            mode_idx = int(probs.argmax())
+            mode = MODE_LABELS[mode_idx]
+            mode_prob = float(probs[mode_idx])
+        else:
+            mode = "call" if calls else "direct"
+            mode_prob = 1.0
+        return {"mode": mode, "mode_prob": mode_prob, "calls": calls}
 
 
 def value_action_loss(

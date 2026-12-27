@@ -419,6 +419,8 @@ class HeadTest(unittest.TestCase):
         out["presence_logits"][:, :, 0, 2] = 10.0
         out["start_logits"] = torch.zeros_like(out["start_logits"])
         out["end_logits"] = torch.zeros_like(out["end_logits"])
+        # This test exercises decode without a trained count head.
+        out.pop("count_logits", None)
         out["enum_logits"] = torch.full_like(out["enum_logits"], -10.0)
         out["enum_logits"][:, :, 0, 2, 0] = 10.0
         out["bool_logits"] = torch.full_like(out["bool_logits"], -10.0)
@@ -457,6 +459,8 @@ class HeadTest(unittest.TestCase):
         out["presence_logits"][:, :, 0, 0] = 10.0
         out["start_logits"] = torch.zeros_like(out["start_logits"])
         out["end_logits"] = torch.zeros_like(out["end_logits"])
+        # This test exercises decode without a trained count head.
+        out.pop("count_logits", None)
         out["span_gate_logits"] = torch.full_like(
             out["span_gate_logits"], 10.0)
         out["start_logits"][:, :, 0, 0, 0, 3] = 10.0

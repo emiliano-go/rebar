@@ -1,0 +1,33 @@
+{
+  "args": {
+    "data": "data/open_plan/hop_reader_train.jsonl",
+    "val_data": "data/open_plan/hop_reader_val_500.jsonl",
+    "base": "deepset/minilm-uncased-squad2",
+    "out": "models/web_reader_hop_v1",
+    "metrics": "bench/web_rerun/reader_hop_metrics.json",
+    "epochs": 2,
+    "batch_size": 32,
+    "lr": 3e-05,
+    "max_length": 256,
+    "max_train": 8000,
+    "seed": 47
+  },
+  "epoch_1": {
+    "loss": 1.2226971546411514,
+    "em": 73.06501547987617,
+    "none_acc": 93.78531073446328,
+    "n_pos": 323,
+    "n_none": 177
+  },
+  "epoch_2": {
+    "loss": 0.8060683897733688,
+    "em": 77.39938080495357,
+    "none_acc": 94.35028248587571,
+    "n_pos": 323,
+    "n_none": 177
+  },
+  "best": {
+    "em": 77.39938080495357,
+    "epoch": 2
+  }
+}

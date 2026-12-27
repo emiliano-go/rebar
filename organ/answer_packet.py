@@ -128,9 +128,6 @@ def _evidence_rows(items: Sequence[Any]) -> List[Dict[str, Any]]:
                 "citation": str(ev.get("citation") or "S%d" % i),
                 "url": str(ev.get("url") or ""),
                 "title": str(ev.get("title") or ""),
-                "section": str(ev.get("section") or ""),
-                "block": bool(ev.get("block")),
-                "lang": str(ev.get("lang") or ""),
             })
         else:
             text = " ".join(str(ev or "").split())
@@ -244,10 +241,7 @@ def from_explain_card(card: Any, style: str = "explain") -> AnswerPacket:
                 rows.append({"text": text, "citation": "S%d" % (len(rows) + 1),
                              "url": str(getattr(rsrc, "url", "") or ""),
                              "title": (str(getattr(rsrc, "label", "") or "")
-                                       or title),
-                             "section": title,
-                             "block": bool(getattr(row, "block", False)),
-                             "lang": str(getattr(row, "lang", "") or "")})
+                                       or title)})
                 if rsrc is not None:
                     key = (getattr(rsrc, "kind", ""), getattr(rsrc, "label", ""),
                            getattr(rsrc, "url", ""), getattr(rsrc, "path", ""))
@@ -260,20 +254,25 @@ def from_explain_card(card: Any, style: str = "explain") -> AnswerPacket:
         sources.append({"index": i,
                         "title": str(getattr(src, "label", "") or ""),
                         "url": str(getattr(src, "url", "") or "")})
+    prose = str(getattr(card, "prose", "") or "").strip()
+    if not prose:
+        try:
+            prose = str(card.plain() or "").strip()
+        except Exception:
+            prose = ""
     return AnswerPacket(
         organ="explain",
         question=str(getattr(card, "title", "") or ""),
-        answer="",
-        kind="explain",
-        confidence="high" if evidence else "low",
-        grounded=bool(evidence),
+        answer=prose,
+        kind="explanation",
+        confidence="high" if evidence or prose else "low",
+        grounded=bool(evidence or prose),
         facts=evidence[:3],
         evidence=evidence,
         sources=sources,
         caveats=[],
         next_action="",
         style=style,
-        format="explain",
     )
 
 

@@ -39,7 +39,7 @@ def encode_example(tok, row, max_len):
     context = str(row.get("context") or "")
     answers = row.get("answers") or []
     enc = tok(question, context, truncation="only_second",
-              max_length=max_len, padding="max_length",
+              max_length=max_len, padding=False,
               return_offsets_mapping=True)
     offsets = enc["offset_mapping"]
     seq = enc.sequence_ids(0)
@@ -161,16 +161,25 @@ def main() -> int:
             encs.append(enc)
             starts.append(sp)
             ends.append(ep)
-        input_ids = torch.tensor([e["input_ids"] for e in encs],
-                                 dtype=torch.long)
-        attn = torch.tensor([e["attention_mask"] for e in encs],
-                            dtype=torch.long)
-        tok_type = torch.tensor(
-            [e.get("token_type_ids", [0] * len(ids))
-             for e, ids in zip(encs, [e["input_ids"] for e in encs])],
-            dtype=torch.long)
-        return input_ids, attn, tok_type, torch.tensor(
-            starts, dtype=torch.long), torch.tensor(ends, dtype=torch.long)
+        widest = max(len(e["input_ids"]) for e in encs)
+        pad_id = tok.pad_token_id if tok.pad_token_id is not None else 0
+        input_ids, attn, tok_type = [], [], []
+        for e in encs:
+            ids = list(e["input_ids"])
+            n = widest - len(ids)
+            input_ids.append(ids + [pad_id] * n)
+            attn.append(list(e["attention_mask"]) + [0] * n)
+            ttype = list(e.get("token_type_ids") or [0] * len(ids))
+            tok_type.append(ttype + [0] * n)
+        return input_ids, attn, tok_type, starts, ends
+
+    def make_tensor_batch(batch):
+        ids, attn, ttype, starts, ends = make_batch(batch)
+        return (torch.tensor(ids, dtype=torch.long),
+                torch.tensor(attn, dtype=torch.long),
+                torch.tensor(ttype, dtype=torch.long),
+                torch.tensor(starts, dtype=torch.long),
+                torch.tensor(ends, dtype=torch.long))
 
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     steps_per_epoch = max(1, (len(train_rows) + args.batch_size - 1)
@@ -183,13 +192,17 @@ def main() -> int:
     metrics = {"args": vars(args)}
     for epoch in range(1, args.epochs + 1):
         model.train()
-        random.shuffle(train_rows)
+        # Length-bucketed batches (random order) keep CPU dynamic padding
+        # tight without changing the epoch sample count.
+        ordered = sorted(train_rows, key=lambda r: len(str(r.get("context") or "")))
+        batches = [ordered[i:i + args.batch_size]
+                   for i in range(0, len(ordered), args.batch_size)]
+        random.shuffle(batches)
         t0 = time.time()
         loss_sum = 0.0
         n_batches = 0
-        for i in range(0, len(train_rows), args.batch_size):
-            batch = train_rows[i:i + args.batch_size]
-            ids, attn, ttype, starts, ends = make_batch(batch)
+        for batch in batches:
+            ids, attn, ttype, starts, ends = make_tensor_batch(batch)
             ids, attn = ids.to(device), attn.to(device)
             ttype, starts, ends = ttype.to(device), starts.to(device), ends.to(device)
             out = model(input_ids=ids, attention_mask=attn,
@@ -205,7 +218,7 @@ def main() -> int:
             sched.step()
             loss_sum += float(loss.item())
             n_batches += 1
-            if n_batches % 200 == 0:
+            if n_batches % 50 == 0:
                 print("epoch %d batch %d/%d loss %.4f dt=%.0fs" % (
                     epoch, n_batches, steps_per_epoch,
                     loss_sum / max(1, n_batches), time.time() - t0),
@@ -218,9 +231,13 @@ def main() -> int:
             "loss": loss_sum / max(1, n_batches), **ev}
         if best is None or ev["em"] > best["em"]:
             best = {"em": ev["em"], "epoch": epoch}
-    os.makedirs(args.out, exist_ok=True)
-    model.save_pretrained(args.out)
-    tok.save_pretrained(args.out)
+            os.makedirs(args.out, exist_ok=True)
+            model.save_pretrained(args.out)
+            tok.save_pretrained(args.out)
+    if best is None:
+        os.makedirs(args.out, exist_ok=True)
+        model.save_pretrained(args.out)
+        tok.save_pretrained(args.out)
     metrics["best"] = best
     os.makedirs(os.path.dirname(os.path.abspath(args.metrics)), exist_ok=True)
     with open(args.metrics, "w") as f:

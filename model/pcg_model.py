@@ -40,6 +40,8 @@ class PointerCopyConfig:
     bos_token_id: int = 50281  # ModernBERT [CLS]
     eos_token_id: int = 50282  # ModernBERT [SEP]
     pad_token_id: int = 50283  # ModernBERT [PAD]
+    # "task" uses the v2 [TASK: ...] prompt; "style" uses [STYLE: ...].
+    prompt_style: str = "task"
 
 
 class RMSNorm(nn.Module):
@@ -457,6 +459,8 @@ class PointerCopyGenHead(nn.Module):
         allowed_num_trie: Optional["AllowedNumTrie | list[AllowedNumTrie]"] = None,
         grammar: Optional["CallGrammar | list[CallGrammar]"] = None,
         use_cache: bool = True,
+        repetition_penalty: float = 1.0,
+        no_repeat_ngram_size: int = 0,
     ) -> dict[str, torch.Tensor]:
         """Autoregressive greedy (top_p <= 0) or nucleus (0 < top_p < 1) generation.
 
@@ -482,6 +486,10 @@ class PointerCopyGenHead(nn.Module):
                 call) stays available.
             use_cache: If True (default), precomputes cross-attention K/V once and
                 caches per-layer self-attention K/V across decode steps.
+            repetition_penalty: Divide the probability of already generated
+                tokens by this factor before choosing the next token. 1.0 is off.
+            no_repeat_ngram_size: If greater than 0, forbid any next token that
+                would repeat an n-gram already generated in this sequence.
 
         Returns:
             dict with:
@@ -599,6 +607,34 @@ class PointerCopyGenHead(nn.Module):
                     else:
                         probs[empty] = 1.0
                 probs = probs / probs.sum(dim=-1, keepdim=True).clamp(min=_PROB_EPS)
+
+            if repetition_penalty and repetition_penalty != 1.0 and gen_tokens:
+                for b in range(B):
+                    hist = {int(t[b].item()) for t in gen_tokens}
+                    if hist:
+                        ids = torch.tensor(
+                            sorted(hist), device=device, dtype=torch.long)
+                        probs[b, ids] = probs[b, ids] / float(repetition_penalty)
+                probs = probs / probs.sum(
+                    dim=-1, keepdim=True).clamp(min=_PROB_EPS)
+
+            if no_repeat_ngram_size and no_repeat_ngram_size > 0 \
+                    and len(gen_tokens) >= no_repeat_ngram_size - 1:
+                n = int(no_repeat_ngram_size)
+                for b in range(B):
+                    hist = [bos] + [int(t[b].item()) for t in gen_tokens]
+                    prefix = tuple(hist[-(n - 1):])
+                    forbidden = set()
+                    for i in range(0, len(hist) - (n - 1)):
+                        if tuple(hist[i:i + n - 1]) == prefix:
+                            forbidden.add(hist[i + n - 1])
+                    forbidden.discard(eos)
+                    if forbidden:
+                        ids = torch.tensor(
+                            sorted(forbidden), device=device, dtype=torch.long)
+                        probs[b, ids] = 0.0
+                probs = probs / probs.sum(
+                    dim=-1, keepdim=True).clamp(min=_PROB_EPS)
 
             if top_p is not None and top_p > 0.0:
                 if temperature != 1.0 and temperature > 0.0:

@@ -154,7 +154,7 @@ _VALUE_GATE = None
 
 
 def _function_planner_on():
-    """Opt-in: the FunctionPlanner replaces the PCG decoder when switched on."""
+    """The FunctionPlanner head; main() enables it for shipped artifacts."""
     return os.environ.get(
         "REBAR_BFCL_FUNCTION_PLANNER", "").strip().lower() in (
             "1", "true", "yes", "on")
@@ -230,10 +230,10 @@ def _schema_call_decoder_on():
 
 def _schema_call_decoder_mode():
     raw = os.environ.get("REBAR_BFCL_SCHEMA_DECODER_MODE")
-    if raw is None and _function_planner_on():
-        # The planner is opt-in to be used directly; fusion/fallback stay
-        # available by setting the mode explicitly.
-        return "direct"
+    # Default to fallback even with a planner head on: the learned decoder
+    # may only fill a turn or argument the deterministic planner left
+    # incomplete, never replace a complete call.  `replace`/other values
+    # remain the explicit opt-in to the old direct behaviour.
     return (raw or "fallback").strip().lower()
 
 
@@ -340,6 +340,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
     rows = []
     for idx, inst in enumerate(instances):
         ptrmeta = {}
+        vcmeta = {}
         try:
             full_specs = _bf._instance_specs(inst["function"])
             query = user_text(inst)
@@ -351,11 +352,19 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                          if keep else full_specs)
             else:
                 specs = full_specs
+            _tools = []
+            for _v in specs.values():
+                _fn = _spec_entry(_v)[0]
+                if _is_irrelevance(category) and _fn.get("call_only"):
+                    # irrelevance judges whether a call happens at all: keep
+                    # the ordinary assistant action gate that can abstain
+                    _fn = dict(_fn)
+                    _fn.pop("call_only", None)
+                _tools.append(_fn)
             ctl = _bf.tool_ctl.ToolCtl(
                 user="bfcl-official",
                 data=os.path.join(WORK, "instances", category, str(idx)),
-                registry={"tools": [_spec_entry(v)[0]
-                                     for v in specs.values()]})
+                registry={"tools": _tools})
             gate = gate_decision = None
             if RelevanceGate is not None \
                     and (_is_irrelevance(category) or _is_relevance(category)):
@@ -485,7 +494,15 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                     if short["candidates"] \
                             and short["candidates"][0] not in tried:
                         hint = short["candidates"][0]
-                        retry = ctl.handle("%s (using %s)" % (query, hint))
+                        # Re-read the request against the one candidate tool
+                        # alone.  Appending the tool name to the user text
+                        # polluted extraction: the hint itself became the
+                        # argument value ("cellbio_get_proteins" as a cell
+                        # compartment) and changed the call's grounding.
+                        retry = _forced_handle(query, specs, hint, category,
+                                               idx, tag="retry")
+                        if retry is None:
+                            retry = ctl.handle(query)
                         retried = calls_from_result(retry, specs)
                         if retried and _expects_one_call(category):
                             # the retry is still one request: a fan-out that
@@ -500,6 +517,15 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 raw_calls = _one_call(
                     raw_calls, query, specs,
                     _bf.fuse_calls if _call_fusion_on() else None)
+            if raw_calls and not _is_irrelevance(category) \
+                    and not _is_relevance(category) \
+                    and _expects_one_call(category):
+                # Schema-conditioned reconciliation: normalize the values the
+                # planner bound, replace a leaked label with a stated quoted
+                # entity, fill schema-described dates/places/text, and drop
+                # an invented optional value the request never states.
+                from core_py.argument_reconcile import reconcile_calls
+                raw_calls = reconcile_calls(query, raw_calls, specs)
             if raw_calls and _argument_head_on():
                 raw_calls = _fill_missing_with_argument_head(
                     query, raw_calls, specs)
@@ -581,6 +607,8 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             "rows": rows}
 
 def main():
+    from organ.head_registry import apply_defaults
+    apply_defaults()
     _prepare_bfcl()
     _setup_work()
     data_dir = _data_dir()

@@ -1,0 +1,2241 @@
+{
+  "summary": {
+    "model": "models/web_reader_hop_v1",
+    "rows": 18,
+    "hops_total": 58,
+    "hop_strict": 23,
+    "hop_loose": 24,
+    "intermediate_total": 41,
+    "intermediate_strict": 16,
+    "intermediate_loose": 18,
+    "final_strict": 7,
+    "final_loose": 6,
+    "rows_all_hops_strict": 0,
+    "rows_all_hops_loose": 1,
+    "ids_all_hops_strict": [],
+    "ids_all_hops_loose": [
+      "web_search_22"
+    ]
+  },
+  "rows": [
+    {
+      "id": "web_search_11",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "person",
+          "query": "actor searched Google 2024",
+          "ask": "Who was the actor most searched on Google in 2024?",
+          "targets": [
+            "Katt Williams"
+          ],
+          "raw": "katt walliams",
+          "raw_score": 18.051997184753418,
+          "chosen": "katt walliams",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "katt walliams",
+              "score": 18.052
+            },
+            {
+              "answer": "katt walliams",
+              "score": 18.052
+            },
+            {
+              "answer": "katt walliams",
+              "score": 17.878
+            },
+            {
+              "answer": "pawan kalyan",
+              "score": 15.334
+            },
+            {
+              "answer": "[SEP] google ' s year in search explore the searches that defined 2024 top trend",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "place",
+          "query": "birthplace Katt Williams",
+          "ask": "What is the birthplace of Katt Williams?",
+          "targets": [
+            "Cincinnati"
+          ],
+          "raw": "cincinnati",
+          "raw_score": 17.97312593460083,
+          "chosen": "cincinnati",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "cincinnati",
+              "score": 17.973
+            },
+            {
+              "answer": "cincinnati",
+              "score": 17.973
+            },
+            {
+              "answer": "america",
+              "score": 2.119
+            },
+            {
+              "answer": "wikipedia",
+              "score": -0.084
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "place",
+          "query": "main airport Cincinnati",
+          "ask": "What is the main airport in Cincinnati?",
+          "targets": [
+            "Cincinnati/Northern Kentucky International Airport"
+          ],
+          "raw": "greater cincinnati international airport",
+          "raw_score": 16.510173320770264,
+          "chosen": "greater cincinnati international airport",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "greater cincinnati international airport",
+              "score": 16.51
+            },
+            {
+              "answer": "greater cincinnati international airport",
+              "score": 16.51
+            },
+            {
+              "answer": "greater cincinnati international airport",
+              "score": 16.05
+            },
+            {
+              "answer": "northern kentucky international airport",
+              "score": 15.805
+            },
+            {
+              "answer": "northern kentucky international airport",
+              "score": 14.873
+            }
+          ]
+        },
+        {
+          "hop": 3,
+          "kind": "number",
+          "query": "Cincinnati/Northern Kentucky International Airport number gates",
+          "ask": "How many gates does Cincinnati/Northern Kentucky International Airport have?",
+          "targets": [
+            "51"
+          ],
+          "raw": "51",
+          "raw_score": 19.23404359817505,
+          "chosen": "51",
+          "strict": true,
+          "loose": false,
+          "raw_strict": true,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "51",
+              "score": 19.234
+            },
+            {
+              "answer": "51",
+              "score": 19.234
+            },
+            {
+              "answer": "3",
+              "score": 13.266
+            },
+            {
+              "answer": "3",
+              "score": 13.266
+            },
+            {
+              "answer": "51",
+              "score": 6.747
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_12",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "person",
+          "query": "TIME 2024 Person Year",
+          "ask": "Who is TIME's 2024 Person of the Year?",
+          "targets": [
+            "Donald Trump"
+          ],
+          "raw": "musk",
+          "raw_score": 13.465760707855225,
+          "chosen": "musk",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "musk",
+              "score": 13.466
+            },
+            {
+              "answer": "musk",
+              "score": 13.466
+            },
+            {
+              "answer": "dario amodei",
+              "score": 6.278
+            },
+            {
+              "answer": "mel gibson",
+              "score": 2.557
+            },
+            {
+              "answer": "bush",
+              "score": 2.504
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "org",
+          "query": "Donald Trump undergraduate university",
+          "ask": "Which university did Donald Trump attend for undergraduate studies?",
+          "targets": [
+            "University of Pennsylvania"
+          ],
+          "raw": "fordham university",
+          "raw_score": 17.724623680114746,
+          "chosen": "fordham university",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "fordham university",
+              "score": 17.725
+            },
+            {
+              "answer": "fordham university",
+              "score": 17.725
+            },
+            {
+              "answer": "university of pennsylvania",
+              "score": 17.29
+            },
+            {
+              "answer": "penn",
+              "score": 16.189
+            },
+            {
+              "answer": "wharton",
+              "score": 15.459
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "person",
+          "query": "president University of Pennsylvania",
+          "ask": "Who is the president of University of Pennsylvania?",
+          "targets": [
+            "J. Larry Jameson"
+          ],
+          "raw": "larry jameson",
+          "raw_score": 17.659613609313965,
+          "chosen": "larry jameson",
+          "strict": false,
+          "loose": true,
+          "raw_strict": false,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "larry jameson",
+              "score": 17.66
+            },
+            {
+              "answer": "larry jameson",
+              "score": 17.66
+            },
+            {
+              "answer": "larry jameson",
+              "score": 17.199
+            },
+            {
+              "answer": "dr. larry jameson",
+              "score": 12.409
+            },
+            {
+              "answer": "j.",
+              "score": 11.094
+            }
+          ]
+        },
+        {
+          "hop": 3,
+          "kind": "place",
+          "query": "J. Larry Jameson bachelor degree",
+          "ask": "Where did J. Larry Jameson earn their bachelor's degree?",
+          "targets": [
+            "University of North Carolina at Chapel Hill",
+            "UNC-Chapel Hill"
+          ],
+          "raw": "university of north carolina at chapel hill",
+          "raw_score": 13.927513718605042,
+          "chosen": "university of north carolina at chapel hill",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "university of north carolina at chapel hill",
+              "score": 13.928
+            },
+            {
+              "answer": "university of north carolina at chapel hill",
+              "score": 13.928
+            },
+            {
+              "answer": "university of north carolina at chapel hill",
+              "score": 13.928
+            },
+            {
+              "answer": "university of pennsylvania",
+              "score": 13.455
+            },
+            {
+              "answer": "university of pennsylvania",
+              "score": 13.455
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_15",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "place",
+          "query": "highest GDP growth 2024 country",
+          "ask": "Which country had the highest GDP growth in 2024?",
+          "targets": [
+            "Guyana"
+          ],
+          "raw": "the south american country",
+          "raw_score": 12.636083841323853,
+          "chosen": "the south american country",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "the south american country",
+              "score": 12.636
+            },
+            {
+              "answer": "the south american country",
+              "score": 12.636
+            },
+            {
+              "answer": "20 countries",
+              "score": 4.25
+            },
+            {
+              "answer": "the south american country",
+              "score": 1.796
+            },
+            {
+              "answer": "[SEP] list of countries by real gdp growth rate - wikipedia.. mw - parser - outp",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "place",
+          "query": "largest waterfall Guyana",
+          "ask": "What is the largest waterfall in Guyana?",
+          "targets": [
+            "Kaieteur Falls"
+          ],
+          "raw": "kaieteur falls",
+          "raw_score": 17.521408081054688,
+          "chosen": "kaieteur falls",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "kaieteur falls",
+              "score": 17.521
+            },
+            {
+              "answer": "kaieteur falls",
+              "score": 17.521
+            },
+            {
+              "answer": "kaieteur falls",
+              "score": 16.694
+            },
+            {
+              "answer": "kaieteur falls",
+              "score": 14.079
+            },
+            {
+              "answer": "kaieteur falls",
+              "score": 12.762
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "place",
+          "query": "national park containing Kaieteur Falls",
+          "ask": "What is the national park containing Kaieteur Falls?",
+          "targets": [
+            "Kaieteur National Park"
+          ],
+          "raw": "kaieteur national park",
+          "raw_score": 15.045229434967041,
+          "chosen": "kaieteur national park",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "kaieteur national park",
+              "score": 15.045
+            },
+            {
+              "answer": "kaieteur national park",
+              "score": 15.045
+            },
+            {
+              "answer": "guyana",
+              "score": 14.301
+            },
+            {
+              "answer": "guianan moist forests",
+              "score": 14.141
+            },
+            {
+              "answer": "guianan moist forests",
+              "score": 13.621
+            }
+          ]
+        },
+        {
+          "hop": 3,
+          "kind": "place",
+          "query": "jungle surrounds Kaieteur National Park",
+          "ask": "Which jungle surrounds Kaieteur National Park?",
+          "targets": [
+            "Amazon Rainforest",
+            "Amazon"
+          ],
+          "raw": "amazon",
+          "raw_score": 13.158005475997925,
+          "chosen": "amazon",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "amazon",
+              "score": 13.158
+            },
+            {
+              "answer": "amazon",
+              "score": 13.158
+            },
+            {
+              "answer": "amazon",
+              "score": 13.158
+            },
+            {
+              "answer": "amazonian",
+              "score": 8.972
+            },
+            {
+              "answer": "potaro - siparuni",
+              "score": 8.305
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_17",
+      "error": "parser-count",
+      "parsed": 2,
+      "annotated": 3
+    },
+    {
+      "id": "web_search_18",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "org",
+          "query": "SP 500 company highest revenue growth 2024",
+          "ask": "Which S&P 500 company achieved the highest revenue growth in 2024?",
+          "targets": [
+            "Palantir"
+          ],
+          "raw": "rapidyear",
+          "raw_score": 17.639477729797363,
+          "chosen": "rapidyear",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "rapidyear",
+              "score": 17.639
+            },
+            {
+              "answer": "rapidyear",
+              "score": 17.639
+            },
+            {
+              "answer": "rapidyear",
+              "score": 11.365
+            },
+            {
+              "answer": "rapidyear",
+              "score": 5.569
+            },
+            {
+              "answer": "fatfire",
+              "score": 2.455
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "place",
+          "query": "headquarters city Palantir",
+          "ask": "What is the headquarters city of Palantir?",
+          "targets": [
+            "Denver"
+          ],
+          "raw": "denver",
+          "raw_score": 19.546753883361816,
+          "chosen": "denver",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "denver",
+              "score": 19.547
+            },
+            {
+              "answer": "denver",
+              "score": 19.547
+            },
+            {
+              "answer": "denver",
+              "score": 18.906
+            },
+            {
+              "answer": "denver",
+              "score": 17.253
+            },
+            {
+              "answer": "denver",
+              "score": 17.148
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "org",
+          "query": "largest research university Denver",
+          "ask": "What is the largest research university in Denver?",
+          "targets": [
+            "University of Colorado Denver"
+          ],
+          "raw": "university of denver",
+          "raw_score": 12.789575695991516,
+          "chosen": "university of denver",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "university of denver",
+              "score": 12.79
+            },
+            {
+              "answer": "university of denver",
+              "score": 12.79
+            },
+            {
+              "answer": "university of denver",
+              "score": 12.79
+            },
+            {
+              "answer": "university of denver",
+              "score": 9.676
+            },
+            {
+              "answer": "university of denver",
+              "score": 9.007
+            }
+          ]
+        },
+        {
+          "hop": 3,
+          "kind": "name",
+          "query": "mascot University of Colorado Denver",
+          "ask": "What is the mascot of University of Colorado Denver?",
+          "targets": [
+            "Milo the Lynx",
+            "Milo"
+          ],
+          "raw": "denver boone",
+          "raw_score": 18.55129623413086,
+          "chosen": "denver boone",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "denver boone",
+              "score": 18.551
+            },
+            {
+              "answer": "denver boone",
+              "score": 18.551
+            },
+            {
+              "answer": "denver boone",
+              "score": 15.32
+            },
+            {
+              "answer": "denver boone",
+              "score": 13.662
+            },
+            {
+              "answer": "denver boone",
+              "score": 8.222
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_21",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "org",
+          "query": "company owns brand producing brand producing Crystal Light lemonade powder mix",
+          "ask": "What company owns the brand producing brand producing Crystal Light lemonade powder mix?",
+          "targets": [
+            "Kraft Heinz"
+          ],
+          "raw": "",
+          "raw_score": null,
+          "chosen": "",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": []
+        },
+        {
+          "hop": 1,
+          "kind": "org",
+          "query": "company owns largest equity stake Kraft Heinz",
+          "ask": "Which company owns the largest equity stake in Kraft Heinz?",
+          "targets": [
+            "Berkshire Hathaway"
+          ],
+          "raw": "berkshire hathaway",
+          "raw_score": 17.46146297454834,
+          "chosen": "berkshire hathaway",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "berkshire hathaway",
+              "score": 17.461
+            },
+            {
+              "answer": "berkshire hathaway",
+              "score": 17.461
+            },
+            {
+              "answer": "berkshire hathaway",
+              "score": 17.052
+            },
+            {
+              "answer": "3g capital",
+              "score": 13.004
+            },
+            {
+              "answer": "state street global advisors state street",
+              "score": 7.535
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "person",
+          "query": "CEO Berkshire Hathaway",
+          "ask": "Who is the CEO of Berkshire Hathaway?",
+          "targets": [
+            "Warren Buffett",
+            "Warren Edward Buffett"
+          ],
+          "raw": "greg abel",
+          "raw_score": 18.812166213989258,
+          "chosen": "greg abel",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "greg abel",
+              "score": 18.812
+            },
+            {
+              "answer": "greg abel",
+              "score": 18.812
+            },
+            {
+              "answer": "warren buffett",
+              "score": 16.309
+            },
+            {
+              "answer": "warren buffett",
+              "score": 15.822
+            },
+            {
+              "answer": "abel",
+              "score": 13.78
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_22",
+      "chosen_all_strict": false,
+      "chosen_all_loose": true,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "person",
+          "query": "driver won 2024 Formula 1 World Championship",
+          "ask": "Who was the driver who won the 2024 Formula 1 World Championship?",
+          "targets": [
+            "Max Verstappen"
+          ],
+          "raw": "verstappen",
+          "raw_score": 4.829433381557465,
+          "chosen": "verstappen",
+          "strict": false,
+          "loose": true,
+          "raw_strict": false,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "verstappen",
+              "score": 4.829
+            },
+            {
+              "answer": "verstappen",
+              "score": 4.829
+            },
+            {
+              "answer": "formula one cars",
+              "score": 4.336
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "place",
+          "query": "birth country Max Verstappen",
+          "ask": "What is the birth country of Max Verstappen?",
+          "targets": [
+            "Belgium"
+          ],
+          "raw": "belgium",
+          "raw_score": 19.14085626602173,
+          "chosen": "belgium",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "belgium",
+              "score": 19.141
+            },
+            {
+              "answer": "belgium",
+              "score": 19.141
+            },
+            {
+              "answer": "belgium",
+              "score": 18.224
+            },
+            {
+              "answer": "belgium",
+              "score": 17.786
+            },
+            {
+              "answer": "belgium",
+              "score": 17.709
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "date",
+          "query": "year first national park established Belgium",
+          "ask": "In which year was the first national park established in Belgium?",
+          "targets": [
+            "2006"
+          ],
+          "raw": "2006",
+          "raw_score": 16.61584186553955,
+          "chosen": "2006",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "2006",
+              "score": 16.616
+            },
+            {
+              "answer": "2006",
+              "score": 16.616
+            },
+            {
+              "answer": "2006",
+              "score": 15.529
+            },
+            {
+              "answer": "2006",
+              "score": 15.338
+            },
+            {
+              "answer": "2006",
+              "score": 10.53
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_25",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "name",
+          "query": "album won Album Year 67th annual Grammy Awards ceremony",
+          "ask": "What is the album that won Album of the Year at the 67th annual Grammy Awards ceremony?",
+          "targets": [
+            "Cowboy Carter"
+          ],
+          "raw": "beyonce",
+          "raw_score": 14.448004245758057,
+          "chosen": "beyonce",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "beyonce",
+              "score": 14.448
+            },
+            {
+              "answer": "beyonce",
+              "score": 14.448
+            },
+            {
+              "answer": "beyonce",
+              "score": 12.357
+            },
+            {
+              "answer": "kendrick lamar",
+              "score": 10.689
+            },
+            {
+              "answer": "beyonce",
+              "score": 9.75
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "name",
+          "query": "release date Cowboy Carter",
+          "ask": "What is the release date of Cowboy Carter?",
+          "targets": [
+            "03/29/2024"
+          ],
+          "raw": "march 29, 2024",
+          "raw_score": 16.581636905670166,
+          "chosen": "march 29, 2024",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "march 29, 2024",
+              "score": 16.582
+            },
+            {
+              "answer": "march 29, 2024",
+              "score": 16.582
+            },
+            {
+              "answer": "march 29",
+              "score": 16.396
+            },
+            {
+              "answer": "april 12",
+              "score": 16.083
+            },
+            {
+              "answer": "2024",
+              "score": 14.915
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_27",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "name",
+          "query": "AI model highest performance ARC-AGI benchmark January 2025",
+          "ask": "What is the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025?",
+          "targets": [
+            "OpenAI o3"
+          ],
+          "raw": "",
+          "raw_score": null,
+          "chosen": "",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": []
+        },
+        {
+          "hop": 1,
+          "kind": "name",
+          "query": "release date OpenAI o3",
+          "ask": "What is the release date of OpenAI o3?",
+          "targets": [
+            "2025-01-31"
+          ],
+          "raw": "june 11, 2025",
+          "raw_score": 14.712626934051514,
+          "chosen": "june 11, 2025",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "june 11, 2025",
+              "score": 14.713
+            },
+            {
+              "answer": "june 11, 2025",
+              "score": 14.713
+            },
+            {
+              "answer": "wikipedia",
+              "score": 11.912
+            },
+            {
+              "answer": "april 16, 2025",
+              "score": 11.793
+            },
+            {
+              "answer": "o4 - mini",
+              "score": 8.948
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_28",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "place",
+          "query": "country launched second-highest number satellites 2024",
+          "ask": "Which country launched the second-highest number of satellites in 2024?",
+          "targets": [
+            "China"
+          ],
+          "raw": "europe",
+          "raw_score": 4.484217643737793,
+          "chosen": "europe",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "europe",
+              "score": 4.484
+            },
+            {
+              "answer": "europe",
+              "score": 4.484
+            },
+            {
+              "answer": "asia",
+              "score": 3.531
+            },
+            {
+              "answer": "europe",
+              "score": 3.187
+            },
+            {
+              "answer": "asia",
+              "score": 2.246
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "person",
+          "query": "current premier China",
+          "ask": "Who is the current premier of China?",
+          "targets": [
+            "Li Qiang"
+          ],
+          "raw": "li qiang",
+          "raw_score": 18.59990406036377,
+          "chosen": "li qiang",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "li qiang",
+              "score": 18.6
+            },
+            {
+              "answer": "li qiang",
+              "score": 18.6
+            },
+            {
+              "answer": "li qiang",
+              "score": 15.829
+            },
+            {
+              "answer": "hua guofeng",
+              "score": 11.563
+            },
+            {
+              "answer": "yuan",
+              "score": 8.312
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "person",
+          "query": "wrote 2024 Influential People article profiling Li Qiang",
+          "ask": "Who wrote the 2024 Most Influential People article profiling Li Qiang?",
+          "targets": [
+            "Charlie Campbell"
+          ],
+          "raw": "the wall street journal",
+          "raw_score": 10.426866948604584,
+          "chosen": "the wall street journal",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "the wall street journal",
+              "score": 10.427
+            },
+            {
+              "answer": "the wall street journal",
+              "score": 10.427
+            },
+            {
+              "answer": "ying yong gong zheng",
+              "score": 3.854
+            },
+            {
+              "answer": "xi jinping",
+              "score": 3.853
+            },
+            {
+              "answer": "olaf scholz",
+              "score": 3.486
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_29",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "place",
+          "query": "country hosted 2024 Summer Olympics",
+          "ask": "Which country hosted the 2024 Summer Olympics?",
+          "targets": [
+            "France"
+          ],
+          "raw": "france",
+          "raw_score": 16.511205673217773,
+          "chosen": "france",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "france",
+              "score": 16.511
+            },
+            {
+              "answer": "france",
+              "score": 16.511
+            },
+            {
+              "answer": "france",
+              "score": 14.828
+            },
+            {
+              "answer": "beijing",
+              "score": 10.195
+            },
+            {
+              "answer": "paris",
+              "score": 7.05
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "place",
+          "query": "capital city France",
+          "ask": "What is the capital city of France?",
+          "targets": [
+            "Paris"
+          ],
+          "raw": "paris",
+          "raw_score": 15.695611715316772,
+          "chosen": "paris",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "paris",
+              "score": 15.696
+            },
+            {
+              "answer": "paris",
+              "score": 15.696
+            },
+            {
+              "answer": "tours",
+              "score": 13.973
+            },
+            {
+              "answer": "algiers",
+              "score": 13.717
+            },
+            {
+              "answer": "tours",
+              "score": 13.028
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "person",
+          "query": "current mayor Paris April 2025",
+          "ask": "Who is the current mayor of Paris as of April 2025?",
+          "targets": [
+            "Anne Hidalgo"
+          ],
+          "raw": "jean sylvain bailly",
+          "raw_score": 6.5674004554748535,
+          "chosen": "jean sylvain bailly",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "patrick bloche in accordance with the rules against holding multiple elected off",
+              "score": 7.758
+            },
+            {
+              "answer": "jean sylvain bailly",
+              "score": 6.567
+            },
+            {
+              "answer": "jean sylvain bailly",
+              "score": 6.567
+            },
+            {
+              "answer": "patrick bloche",
+              "score": 1.581
+            },
+            {
+              "answer": "[CLS] who is the current mayor of paris as of april 2025? [SEP] mayor of paris -",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "hop": 3,
+          "kind": "org",
+          "query": "political party Anne Hidalgo belongs",
+          "ask": "Which political party does Anne Hidalgo belong to?",
+          "targets": [
+            "Socialist Party"
+          ],
+          "raw": "socialist party",
+          "raw_score": 19.686845779418945,
+          "chosen": "socialist party",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "socialist party",
+              "score": 19.687
+            },
+            {
+              "answer": "socialist party",
+              "score": 19.687
+            },
+            {
+              "answer": "socialist party",
+              "score": 19.108
+            },
+            {
+              "answer": "socialist party",
+              "score": 17.634
+            },
+            {
+              "answer": "parti socialiste",
+              "score": 16.788
+            }
+          ]
+        },
+        {
+          "hop": 4,
+          "kind": "person",
+          "query": "Socialist Party France leader April 2025",
+          "ask": "Who is the party leader of Socialist Party in France as of April 2025?",
+          "targets": [
+            "Olivier Faure"
+          ],
+          "raw": "boris vallaud",
+          "raw_score": 9.702822923660278,
+          "chosen": "boris vallaud",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "boris vallaud",
+              "score": 9.703
+            },
+            {
+              "answer": "boris vallaud",
+              "score": 9.703
+            },
+            {
+              "answer": "patrick kanner",
+              "score": 9.15
+            },
+            {
+              "answer": "anne - sylvaine chassany",
+              "score": 8.856
+            },
+            {
+              "answer": "pierre jouvet",
+              "score": 7.65
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_30",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "person",
+          "query": "artist created artwork sold highest price auction 2024",
+          "ask": "Who is the artist who created the artwork that sold for the highest price at auction in 2024?",
+          "targets": [
+            "Ren\u00e9 Magritte"
+          ],
+          "raw": "",
+          "raw_score": null,
+          "chosen": "",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": []
+        },
+        {
+          "hop": 1,
+          "kind": "place",
+          "query": "country Ren\u00e9 Magritte come",
+          "ask": "Which country does Ren\u00e9 Magritte come from?",
+          "targets": [
+            "Belgium"
+          ],
+          "raw": "belgium",
+          "raw_score": 18.911489486694336,
+          "chosen": "belgium",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "belgium",
+              "score": 18.911
+            },
+            {
+              "answer": "belgium",
+              "score": 18.911
+            },
+            {
+              "answer": "belgium",
+              "score": 18.793
+            },
+            {
+              "answer": "belgium",
+              "score": 18.738
+            },
+            {
+              "answer": "belgium",
+              "score": 18.452
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_31",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "person",
+          "query": "Forbes youngest billionaire 2024",
+          "ask": "Who is Forbes' youngest billionaire in 2024?",
+          "targets": [
+            "L\u00edvia Voigt"
+          ],
+          "raw": "33",
+          "raw_score": 7.281301021575928,
+          "chosen": "alexandra andresen",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "33",
+              "score": 7.281
+            },
+            {
+              "answer": "33",
+              "score": 7.281
+            },
+            {
+              "answer": "alexandra andresen",
+              "score": 5.955
+            },
+            {
+              "answer": "leonardo maria del vecchio illustration by stephanie jones for forbes ; photos, ",
+              "score": 3.314
+            },
+            {
+              "answer": "ryan breslow",
+              "score": 1.203
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "place",
+          "query": "country L\u00edvia Voigt",
+          "ask": "Which country is L\u00edvia Voigt from?",
+          "targets": [
+            "Brazil"
+          ],
+          "raw": "brazilian",
+          "raw_score": 10.780953407287598,
+          "chosen": "",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "brazilian",
+              "score": 10.781
+            },
+            {
+              "answer": "brazilian",
+              "score": 10.781
+            },
+            {
+              "answer": "brazilian",
+              "score": 7.069
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "org",
+          "query": "political party votes nationwide 2024 municipal election Brazil",
+          "ask": "Which political party received the most votes nationwide in the 2024 municipal election in Brazil?",
+          "targets": [
+            "Liberal Party (PL)"
+          ],
+          "raw": "dc",
+          "raw_score": 3.452892303466797,
+          "chosen": "dc",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "dc",
+              "score": 3.453
+            },
+            {
+              "answer": "dc",
+              "score": 3.453
+            }
+          ]
+        },
+        {
+          "hop": 3,
+          "kind": "person",
+          "query": "president Liberal Party (PL)",
+          "ask": "Who is the president of Liberal Party (PL)?",
+          "targets": [
+            "Valdemar Costa Neto"
+          ],
+          "raw": "valdemar costa neto",
+          "raw_score": 19.212905883789062,
+          "chosen": "valdemar costa neto",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "valdemar costa neto",
+              "score": 19.213
+            },
+            {
+              "answer": "valdemar costa neto",
+              "score": 19.213
+            },
+            {
+              "answer": "valdemar costa neto",
+              "score": 18.655
+            },
+            {
+              "answer": "jose alencar",
+              "score": 3.661
+            },
+            {
+              "answer": "marcos pereira",
+              "score": 0.55
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_32",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "name",
+          "query": "game won Game Year 2024 Game Awards",
+          "ask": "What is the game that won Game of the Year at the 2024 Game Awards?",
+          "targets": [
+            "Astro Bot"
+          ],
+          "raw": "astro bot",
+          "raw_score": 17.19517469406128,
+          "chosen": "astro bot",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "astro bot",
+              "score": 17.195
+            },
+            {
+              "answer": "astro bot",
+              "score": 17.195
+            },
+            {
+              "answer": "final fantasy vii",
+              "score": 14.606
+            },
+            {
+              "answer": "final fantasy vii",
+              "score": 10.216
+            },
+            {
+              "answer": "astro bot",
+              "score": 8.844
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "org",
+          "query": "studio created Astro Bot",
+          "ask": "Which studio created Astro Bot?",
+          "targets": [
+            "Team Asobi"
+          ],
+          "raw": "wikipedia",
+          "raw_score": 18.17004632949829,
+          "chosen": "wikipedia",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "wikipedia",
+              "score": 18.17
+            },
+            {
+              "answer": "wikipedia",
+              "score": 18.17
+            },
+            {
+              "answer": "wikipedia",
+              "score": 17.911
+            },
+            {
+              "answer": "wikipedia",
+              "score": 17.664
+            },
+            {
+              "answer": "wikipedia",
+              "score": 17.409
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "place",
+          "query": "city Team Asobi located",
+          "ask": "What is the city where Team Asobi is located?",
+          "targets": [
+            "Tokyo"
+          ],
+          "raw": "tokyo",
+          "raw_score": 18.562965393066406,
+          "chosen": "tokyo",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "tokyo",
+              "score": 18.563
+            },
+            {
+              "answer": "tokyo",
+              "score": 18.563
+            },
+            {
+              "answer": "wikipedia",
+              "score": 16.369
+            },
+            {
+              "answer": "wikipedia",
+              "score": 16.019
+            },
+            {
+              "answer": "japan",
+              "score": 13.8
+            }
+          ]
+        },
+        {
+          "hop": 3,
+          "kind": "person",
+          "query": "current mayor Tokyo",
+          "ask": "Who is the current mayor of Tokyo?",
+          "targets": [
+            "Yuriko Koike"
+          ],
+          "raw": "governor",
+          "raw_score": 7.925196886062622,
+          "chosen": "governor",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "governor",
+              "score": 7.925
+            },
+            {
+              "answer": "governor",
+              "score": 7.925
+            },
+            {
+              "answer": "governor",
+              "score": 7.925
+            },
+            {
+              "answer": "edo prefecture",
+              "score": 7.741
+            },
+            {
+              "answer": "seiichiro yasui",
+              "score": 6.032
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_33",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "org",
+          "query": "world largest non-government employer 2024",
+          "ask": "What is the world's largest non-government employer in 2024?",
+          "targets": [
+            "Walmart"
+          ],
+          "raw": "indian railways",
+          "raw_score": 2.106992721557617,
+          "chosen": "indian railways",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "indian railways",
+              "score": 2.107
+            },
+            {
+              "answer": "indian railways",
+              "score": 2.107
+            },
+            {
+              "answer": "[CLS] what is the world ' s largest non - government employer in 2024? [SEP] ret",
+              "score": 0.0
+            },
+            {
+              "answer": "[CLS] what is the world ' s largest non - government employer in 2024? [SEP]",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "place",
+          "query": "headquarters city Walmart",
+          "ask": "What is the headquarters city of Walmart?",
+          "targets": [
+            "Bentonville"
+          ],
+          "raw": "bentonville",
+          "raw_score": 15.99109172821045,
+          "chosen": "bentonville",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "bentonville",
+              "score": 15.991
+            },
+            {
+              "answer": "bentonville",
+              "score": 15.991
+            },
+            {
+              "answer": "arkansas",
+              "score": 13.396
+            },
+            {
+              "answer": "bentonville",
+              "score": 12.695
+            },
+            {
+              "answer": "rogers",
+              "score": 11.916
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "org",
+          "query": "largest museum Bentonville",
+          "ask": "What is the largest museum in Bentonville?",
+          "targets": [
+            "Crystal Bridges Museum of American Art"
+          ],
+          "raw": "crystal bridges museum of american art",
+          "raw_score": 14.526160597801208,
+          "chosen": "crystal bridges museum of american art",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "crystal bridges museum of american art",
+              "score": 14.526
+            },
+            {
+              "answer": "crystal bridges museum of american art",
+              "score": 14.526
+            },
+            {
+              "answer": "crystal bridges museum of american art",
+              "score": 13.882
+            },
+            {
+              "answer": "crystal bridges museum of american art",
+              "score": 13.345
+            },
+            {
+              "answer": "crystal bridges museum of american art",
+              "score": 11.679
+            }
+          ]
+        },
+        {
+          "hop": 3,
+          "kind": "person",
+          "query": "founded Crystal Bridges Museum of American Art",
+          "ask": "Who founded Crystal Bridges Museum of American Art?",
+          "targets": [
+            "Alice Walton",
+            "Alice Louise Walton"
+          ],
+          "raw": "alice walton",
+          "raw_score": 19.19346332550049,
+          "chosen": "alice walton",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "alice walton",
+              "score": 19.193
+            },
+            {
+              "answer": "alice walton",
+              "score": 19.193
+            },
+            {
+              "answer": "alice walton",
+              "score": 18.994
+            },
+            {
+              "answer": "alice walton",
+              "score": 18.994
+            },
+            {
+              "answer": "alice walton",
+              "score": 16.375
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_34",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "person",
+          "query": "Hollywood highest-paid actor 2024",
+          "ask": "Who is the Hollywood's highest-paid actor of 2024?",
+          "targets": [
+            "Dwayne Johnson"
+          ],
+          "raw": "blunt",
+          "raw_score": 16.652904510498047,
+          "chosen": "blunt",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "blunt",
+              "score": 16.653
+            },
+            {
+              "answer": "blunt",
+              "score": 16.653
+            },
+            {
+              "answer": "blunt",
+              "score": 14.334
+            },
+            {
+              "answer": "robert downey jr.",
+              "score": 4.62
+            },
+            {
+              "answer": "[SEP] list of highest - paid film actors - wikipedia from wikipedia, the free en",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "name",
+          "query": "animated movie starring Dwayne Johnson",
+          "ask": "What is the animated movie starring Dwayne Johnson?",
+          "targets": [
+            "Moana 2"
+          ],
+          "raw": "planet 51",
+          "raw_score": 16.849358558654785,
+          "chosen": "planet 51",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "planet 51",
+              "score": 16.849
+            },
+            {
+              "answer": "planet 51",
+              "score": 16.849
+            },
+            {
+              "answer": "hobbs & shaw",
+              "score": 14.172
+            },
+            {
+              "answer": "wwe",
+              "score": 12.07
+            },
+            {
+              "answer": "ballers",
+              "score": 10.97
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "place",
+          "query": "Moana 2 first premiere",
+          "ask": "Where did Moana 2 first premiere?",
+          "targets": [
+            "Hawaii"
+          ],
+          "raw": "wikipedia",
+          "raw_score": 13.972764015197754,
+          "chosen": "wikipedia",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "wikipedia",
+              "score": 13.973
+            },
+            {
+              "answer": "wikipedia",
+              "score": 13.973
+            },
+            {
+              "answer": "wikipedia",
+              "score": 12.761
+            },
+            {
+              "answer": "wikipedia",
+              "score": 12.76
+            },
+            {
+              "answer": "wikipedia",
+              "score": 12.268
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_37",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "org",
+          "query": "company produced best-selling electric vehicle 2024",
+          "ask": "Which company produced the best-selling electric vehicle in 2024?",
+          "targets": [
+            "Tesla"
+          ],
+          "raw": "visual capitalist",
+          "raw_score": 12.826735109090805,
+          "chosen": "visual capitalist",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "visual capitalist",
+              "score": 12.827
+            },
+            {
+              "answer": "visual capitalist",
+              "score": 12.827
+            },
+            {
+              "answer": "tesla",
+              "score": 12.042
+            },
+            {
+              "answer": "tesla",
+              "score": 10.856
+            },
+            {
+              "answer": "byd",
+              "score": 10.475
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "person",
+          "query": "chief financial officer Tesla",
+          "ask": "Who is the chief financial officer of Tesla?",
+          "targets": [
+            "Vaibhav Taneja"
+          ],
+          "raw": "vaibhav taneja",
+          "raw_score": 18.114992141723633,
+          "chosen": "vaibhav taneja",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "vaibhav taneja",
+              "score": 18.115
+            },
+            {
+              "answer": "vaibhav taneja",
+              "score": 18.115
+            },
+            {
+              "answer": "vaibhav taneja",
+              "score": 16.597
+            },
+            {
+              "answer": "vaibhav taneja",
+              "score": 14.635
+            },
+            {
+              "answer": "denholm",
+              "score": 11.242
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "place",
+          "query": "Vaibhav Taneja bachelor degree",
+          "ask": "Where did Vaibhav Taneja receive their bachelor's degree?",
+          "targets": [
+            "2003"
+          ],
+          "raw": "delhi university",
+          "raw_score": 20.52603816986084,
+          "chosen": "delhi university",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "delhi university",
+              "score": 20.526
+            },
+            {
+              "answer": "delhi university",
+              "score": 20.526
+            },
+            {
+              "answer": "delhi university",
+              "score": 19.815
+            },
+            {
+              "answer": "delhi university",
+              "score": 18.895
+            },
+            {
+              "answer": "delhi university",
+              "score": 18.814
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_39",
+      "chosen_all_strict": false,
+      "chosen_all_loose": false,
+      "hops": [
+        {
+          "hop": 0,
+          "kind": "name",
+          "query": "highest-grossing 2024 2024",
+          "ask": "What was the highest-grossing movie of 2024?",
+          "targets": [
+            "Inside Out 2"
+          ],
+          "raw": "deadpool & wolverine",
+          "raw_score": 13.275913953781128,
+          "chosen": "deadpool & wolverine",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "deadpool & wolverine",
+              "score": 13.276
+            },
+            {
+              "answer": "deadpool & wolverine",
+              "score": 13.276
+            },
+            {
+              "answer": "deadpool & wolverine",
+              "score": 12.702
+            },
+            {
+              "answer": "kung fu panda 4",
+              "score": 8.101
+            }
+          ]
+        },
+        {
+          "hop": 1,
+          "kind": "person",
+          "query": "director Inside Out 2",
+          "ask": "Who is the director of Inside Out 2?",
+          "targets": [
+            "Kelsey Mann"
+          ],
+          "raw": "kelsey mann",
+          "raw_score": 19.670294761657715,
+          "chosen": "kelsey mann",
+          "strict": true,
+          "loose": true,
+          "raw_strict": true,
+          "raw_loose": true,
+          "cands": [
+            {
+              "answer": "kelsey mann",
+              "score": 19.67
+            },
+            {
+              "answer": "kelsey mann",
+              "score": 19.67
+            },
+            {
+              "answer": "kelsey mann",
+              "score": 19.133
+            },
+            {
+              "answer": "kelsey mann",
+              "score": 18.399
+            },
+            {
+              "answer": "kelsey mann",
+              "score": 15.821
+            }
+          ]
+        },
+        {
+          "hop": 2,
+          "kind": "org",
+          "query": "company Kelsey Mann first started working",
+          "ask": "What company did Kelsey Mann first start working for?",
+          "targets": [
+            "UNKNOWN_COMPANY"
+          ],
+          "raw": "wikipedia",
+          "raw_score": 16.55930995941162,
+          "chosen": "wikipedia",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "wikipedia",
+              "score": 16.559
+            },
+            {
+              "answer": "wikipedia",
+              "score": 16.559
+            },
+            {
+              "answer": "pixar",
+              "score": 15.178
+            },
+            {
+              "answer": "pixar",
+              "score": 14.442
+            },
+            {
+              "answer": "wikipedia",
+              "score": 14.411
+            }
+          ]
+        },
+        {
+          "hop": 3,
+          "kind": "date",
+          "query": "year UNKNOWN_COMPANY launched",
+          "ask": "What year was UNKNOWN_COMPANY launched?",
+          "targets": [
+            "1992"
+          ],
+          "raw": "",
+          "raw_score": null,
+          "chosen": "",
+          "strict": false,
+          "loose": false,
+          "raw_strict": false,
+          "raw_loose": false,
+          "cands": [
+            {
+              "answer": "[CLS] what year was unknown _ company launched? [SEP]",
+              "score": 0.0
+            },
+            {
+              "answer": "[CLS] what year was unknown _ company launched? [SEP]",
+              "score": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
