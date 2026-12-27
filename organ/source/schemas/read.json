@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rebar.source/v1/read",
+  "title": "rebar.source/v1 read result",
+  "description": "The exact content behind one locator, with its version and digest. Level 1 is the highest level a read can declare: the digest is what a citation is checked against.",
+  "type": "object",
+  "required": ["locator", "digest", "content"],
+  "properties": {
+    "locator": {"type": "string", "minLength": 1},
+    "digest": {"type": "string", "minLength": 1},
+    "content": {"type": "string"},
+    "version": {"type": ["string", "null"]}
+  }
+}

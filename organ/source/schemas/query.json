@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rebar.source/v1/query",
+  "title": "rebar.source/v1 query result",
+  "description": "Rows of a typed query. Level 1 requires key_columns, and every row must hold each key column. Level 2 requires total (the row count), truncated and cursor. Level 3 requires scope, whose freshness is the snapshot time.",
+  "type": "object",
+  "required": ["rows", "key_columns"],
+  "properties": {
+    "rows": {"type": "array", "items": {"type": "object"}},
+    "key_columns": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "total": {"type": "integer", "minimum": 0},
+    "truncated": {"type": "boolean"},
+    "cursor": {"type": ["string", "null"]},
+    "scope": {"$ref": "scope.json"}
+  }
+}

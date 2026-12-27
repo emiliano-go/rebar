@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rebar.source/v1/scope",
+  "title": "rebar.source/v1 scope (coverage record)",
+  "description": "What a result searched, what it skipped and why, and how fresh the data is. A source that omits coverage can support a found answer, never a not-found one.",
+  "type": "object",
+  "required": ["searched", "skipped", "freshness"],
+  "properties": {
+    "searched": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["locator", "reason"],
+        "properties": {
+          "locator": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "freshness": {"type": "string", "format": "date-time", "description": "ISO-8601 time the data was read."}
+  }
+}

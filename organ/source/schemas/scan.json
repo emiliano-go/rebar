@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rebar.source/v1/scan",
+  "title": "rebar.source/v1 scan result",
+  "description": "Hits from a predicate scan, with the items checked and the items skipped. Level 1 requires each hit to carry a locator and a digest. Level 2 requires total (checked plus skipped in scope), truncated, cursor and items_checked. Level 3 requires scope. A complete scan must account for every item: items_checked plus skipped equals total.",
+  "type": "object",
+  "required": ["hits"],
+  "properties": {
+    "hits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["locator", "digest"],
+        "properties": {
+          "locator": {"type": "string", "minLength": 1},
+          "digest": {"type": "string", "minLength": 1},
+          "snippet": {"type": "string"},
+          "line": {"type": ["integer", "null"], "minimum": 1}
+        }
+      }
+    },
+    "total": {"type": "integer", "minimum": 0},
+    "truncated": {"type": "boolean"},
+    "cursor": {"type": ["string", "null"]},
+    "items_checked": {"type": "integer", "minimum": 0},
+    "scope": {"$ref": "scope.json"}
+  }
+}

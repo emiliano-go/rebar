@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rebar.source/v1/search",
+  "title": "rebar.source/v1 search result",
+  "description": "One page of hits. Level 1 requires each hit to carry a locator and a digest. Level 2 requires total, truncated and cursor, with truncated true exactly when a cursor is set and the hits on the page no more than total. Level 3 requires scope. A complete result must hold exactly total hits across its pages.",
+  "type": "object",
+  "required": ["hits"],
+  "properties": {
+    "hits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["locator", "digest"],
+        "properties": {
+          "locator": {"type": "string", "minLength": 1},
+          "digest": {"type": "string", "minLength": 1},
+          "snippet": {"type": "string"},
+          "line": {"type": ["integer", "null"], "minimum": 1}
+        }
+      }
+    },
+    "total": {"type": "integer", "minimum": 0},
+    "truncated": {"type": "boolean"},
+    "cursor": {"type": ["string", "null"]},
+    "scope": {"$ref": "scope.json"}
+  }
+}
