@@ -119,7 +119,7 @@ def train(steps: int, batch: int = 6, seed: int = 1, resume: bool = False) -> Ra
     device = "cuda"
     model = (load(device) if resume else Ranker().to(device))
     # DAgger: states visited by the current model, labelled by the expert
-    visited = samples(seed + 1000, steps * batch // 2, policy=model) if resume else []
+    visited = samples(seed + 1000, steps * batch // 4, policy=model) if resume else []
     print(f"== data own-rollouts {len(visited)}", flush=True)
     model.train()
     model.encoder.gradient_checkpointing_enable()

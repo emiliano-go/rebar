@@ -55,4 +55,6 @@ def asked_for(tool_name: str, request: str) -> bool:
         return True
     said = set(re.findall(r"[a-z]+", request.lower()))
     said |= {w[:-1] for w in said if w.endswith("s")}
-    return any(said & set(_ASKED[verb].split()) or verb in said for verb in risky)
+    # "order" or "message" next to a real verb is the object, not the action
+    verbs = [v for v in risky if v not in ("order", "message", "post")] or risky
+    return all(verb in said or said & set(_ASKED[verb].split()) for verb in verbs)
