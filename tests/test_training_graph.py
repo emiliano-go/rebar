@@ -329,3 +329,132 @@ def test_evaluate_metrics_on_a_known_output():
     res = evaluate.score(wrong, gold)
     assert res["op_set_exact"] and not res["call_set_exact"] and res["arg_exact"] == 0.0
     assert evaluate.score(None, gold)["valid"] is False
+
+
+def test_overfit_gate_39_examples_exact_at_k1_and_k4(tmp_path):
+    """T0 gate: the trunk memorizes the 39 steps of 20 train traces. At least 38/39 must
+    decode to the exact gold call set at loop depth 1 and at loop depth 4.
+
+    Root cause of the earlier 20/39: no positional signal and an unscaled unit-norm LM
+    head. Ablation (scratch, CPU, 400 steps): base 21/20 exact at k=1/k=4; +position
+    38/33; +position +logit scale 39/39. Both fixes are needed for k=4.
+    """
+    cfg = train.load_config(None)
+    cfg["out_dir"] = str(tmp_path / "gate")
+    cfg["threads"] = 4
+    cfg["train"].update(steps=400, batch=8, lr=3e-3, log_every=1000,
+                        checkpoint_every=400, one_loop_share=0.5, mixed_after=0.0)
+    cfg["data"].update(split="train", traces=20, data_seed=1)
+    train.train(cfg, torch.device("cpu"), resume=False, log=lambda *_: None)
+    state = torch.load(tmp_path / "gate" / "latest.pt", weights_only=False)
+    model = train.build_model(cfg)
+    model.load_state_dict(state["model"])
+    model.eval()
+    traces, _ = synth.generate("train", 20, 1)
+    for loops in (1, 4):
+        exact = 0
+        total = 0
+        for tr in traces:
+            for ex in tr.examples:
+                total += 1
+                pred, _reason = evaluate.decode(model, ex, tr.tools, loops,
+                                                torch.device("cpu"), 1024)
+                exact += evaluate.score(pred, ex.target)["call_set_exact"]
+        assert total == 39
+        assert exact >= 38, f"k={loops}: {exact}/{total} exact call sets"
+
+
+def test_positions_are_used_and_length_is_bounded():
+    from model.looped.trunk import LoopedTrunk, TrunkConfig
+    model = LoopedTrunk(TrunkConfig(max_positions=16))
+    ids = torch.zeros((1, 16), dtype=torch.long)
+    assert model(ids, loops=1).logits.shape[1] == 16
+    with pytest.raises(ValueError):
+        model(torch.zeros((1, 17), dtype=torch.long), loops=1)
+    # Same token at two positions must get different states, or the model cannot copy.
+    out = model(torch.tensor([[5, 5, 5]]), loops=1).logits[0]
+    assert not torch.allclose(out[0], out[2])
+
+
+def test_resume_accepts_a_larger_step_target(tmp_path):
+    cfg = train.load_config(None)
+    a = train.config_hash(cfg)
+    cfg["train"]["steps"] = cfg["train"]["steps"] + 100
+    assert train.config_hash(cfg) == a
+    cfg["model"]["dim"] = 32
+    assert train.config_hash(cfg) != a
+
+
+def test_incremental_decode_matches_full_forward():
+    from model.looped.trunk import LoopedTrunk, TrunkConfig, extend
+    torch.manual_seed(0)
+    model = LoopedTrunk(TrunkConfig(dim=64, heads=4)).eval()
+    ids = torch.randint(0, 256, (2, 30))
+    with torch.no_grad():
+        full = model(ids, loops=3).logits
+        cache, parts = None, []
+        for chunk in (ids[:, :7], ids[:, 7:8], ids[:, 8:20], ids[:, 20:]):
+            logits, cache = extend(model, chunk, cache, 3)
+            parts.append(logits)
+    assert torch.allclose(full, torch.cat(parts, dim=1), atol=1e-4)
+
+
+def test_loop_state_is_identity_at_init_for_every_k():
+    """Dory 2.0 init: conditioning heads and exit gate are zero, so logits do not depend on k."""
+    from model.looped.trunk import LoopedTrunk, TrunkConfig
+    torch.manual_seed(0)
+    model = LoopedTrunk(TrunkConfig(dim=32, heads=4)).eval()
+    ids = torch.randint(0, 256, (1, 20))
+    with torch.no_grad():
+        outs = [model(ids, loops=k).logits for k in (1, 2, 3, 4)]
+    for o in outs[1:]:
+        assert torch.allclose(outs[0], o, atol=1e-6)
+
+
+def test_conditioned_block_is_identity_at_init():
+    from model.looped.trunk import Block, TrunkConfig
+    torch.manual_seed(0)
+    block = Block(TrunkConfig(dim=32, heads=4), conditioned=True).eval()
+    h = torch.nn.functional.normalize(torch.randn(1, 6, 32), dim=-1)
+    c = torch.randn(256)  # a non-trivial conditioning vector
+    with torch.no_grad():
+        plain, _ = block(h)
+        cond, _ = block(h, c)
+    assert torch.allclose(plain, cond, atol=1e-6)
+
+
+def test_gate_and_exit_shapes_and_first_loop_step():
+    from model.looped.trunk import LoopedTrunk, TrunkConfig
+    model = LoopedTrunk(TrunkConfig(dim=32, heads=4))
+    assert model.w_beta.weight.shape == (32, 32) and model.gamma.shape == (32,)
+    assert model.g_exit.weight.shape == (32, model.cfg.cond_dim)
+    s = torch.randn(1, 5, 32)
+    x = torch.nn.functional.normalize(s, dim=-1)
+    beta = torch.sigmoid(model.w_beta(x)) * torch.nn.functional.softplus(model.gamma)
+    assert beta.shape == (1, 5, 32)
+    # Zero-init base rate: sigmoid(0) * softplus(0) = 0.5 * ln 2 per channel.
+    assert torch.allclose(beta, torch.full_like(beta, 0.5 * torch.log(torch.tensor(2.0))), atol=1e-6)
+
+
+def test_mixed_depth_schedule_starts_with_one_loop():
+    import random
+    cfg = train.load_config(None)
+    rng = random.Random(0)
+    steps = 100
+    loops = []
+    for step in range(steps):
+        if step < cfg["train"]["mixed_after"] * steps or steps == 0:
+            loops.append(1)
+        else:
+            loops.append(train.sample_loops(rng, cfg["train"]["one_loop_share"], 4))
+    assert set(loops[:50]) == {1}
+    assert set(loops[50:]) == {1, 2, 3, 4}
+
+
+def test_control_has_no_loop_parameters_and_runs_once():
+    from model.looped.trunk import LoopedTrunk, TrunkConfig
+    control = LoopedTrunk(TrunkConfig(dim=32, heads=4, core=4, looped=False, conditioned=False))
+    names = {n for n, _ in control.named_parameters()}
+    assert not any(n.startswith(("w_beta", "gamma", "g_exit", "cond_mlp")) for n in names)
+    ids = torch.randint(0, 256, (1, 9))
+    assert control(ids, loops=3).logits.shape == (1, 9, 259)

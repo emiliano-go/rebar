@@ -29,6 +29,7 @@ from typing import Any
 import torch
 
 from model.looped.grammar import BOS, Grammar, compile_calls, constrained_greedy
+from model.looped.trunk import extend
 from organ.graph.errors import GraphError
 from training.graph import synth
 from training.graph.data_format import Example, decode_target
@@ -72,10 +73,15 @@ def decode(model: torch.nn.Module, ex: Example, tools: Sequence[dict[str, Any]],
            loops: int, device: torch.device, max_bytes: int) -> tuple[bytes | None, str]:
     """Constrained greedy decode. Returns (bytes or None, failure reason or '')."""
     prefix = [BOS, *ex.prompt]
+    # Incremental: each call feeds only the bytes added since the last call (KV cache).
+    state: dict = {"cache": None, "fed": 0}
 
     def next_logits(ids: list[int]) -> torch.Tensor:
-        tokens = torch.tensor([ids], dtype=torch.long, device=device)
-        return model(tokens, loops=loops).logits[0, -1]
+        new = ids[state["fed"]:]
+        tokens = torch.tensor([new], dtype=torch.long, device=device)
+        logits, state["cache"] = extend(model, tokens, state["cache"], loops)
+        state["fed"] = len(ids)
+        return logits[0, -1]
 
     try:
         decoded = constrained_greedy(next_logits, grammar_for(tools), max_bytes=max_bytes,
@@ -103,15 +109,21 @@ def _summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def evaluate(checkpoint: str, split: str, traces: int, seed: int, loops_list: Sequence[int],
-             device_name: str = "cpu", max_bytes: int = 1024) -> dict[str, Any]:
+             device_name: str = "cpu", max_bytes: int = 1024,
+             data_dir: str | None = None) -> dict[str, Any]:
     state = torch.load(checkpoint, map_location="cpu", weights_only=False)
     cfg = state["config"]
     device = select_device(device_name)
     model = build_model(cfg).to(device)
     model.load_state_dict(state["model"])
     model.eval()
-    generated, stats = synth.generate(split, traces, seed)
-    items = [(ex, tr.tools, tr.failure) for tr in generated for ex in tr.examples]
+    if data_dir:
+        from training.graph import dataset
+        items = dataset.load(data_dir, split)
+        generated, stats = [], synth.GenStats()
+    else:
+        generated, stats = synth.generate(split, traces, seed)
+        items = [(ex, tr.tools, tr.failure) for tr in generated for ex in tr.examples]
     rows: dict[int, list[dict[str, Any]]] = defaultdict(list)
     by_family: dict[tuple[int, str], list[dict[str, Any]]] = defaultdict(list)
     by_failure: dict[tuple[int, str], list[dict[str, Any]]] = defaultdict(list)
@@ -142,7 +154,8 @@ def evaluate(checkpoint: str, split: str, traces: int, seed: int, loops_list: Se
             "latency_ms_p95": 1000 * lat[int(0.95 * (len(lat) - 1))] if lat else None,
         }
     return {
-        "checkpoint": checkpoint, "split": split, "traces": len(generated),
+        "checkpoint": checkpoint, "split": split, "data_dir": data_dir,
+        "traces": len(generated) if not data_dir else None,
         "examples": len(items), "generation_rejected": stats.rejected,
         "seed": seed, "device": str(device), "config_hash": state.get("config_hash"),
         "max_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
@@ -159,12 +172,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--loops", default="1,2,3,4")
     parser.add_argument("--device", default="cpu", choices=("cpu", "cuda"))
     parser.add_argument("--out", default=None)
+    parser.add_argument("--data-dir", default=None, help="frozen dataset dir (dataset.build)")
     args = parser.parse_args(argv)
     if args.device == "cpu":
         torch.set_num_threads(min(16, torch.get_num_threads()))
     loops_list = [int(x) for x in args.loops.split(",")]
     report = evaluate(args.checkpoint, args.split, args.traces, args.seed, loops_list,
-                      args.device)
+                      args.device, data_dir=args.data_dir)
     text = json.dumps(report, indent=2, sort_keys=True)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:

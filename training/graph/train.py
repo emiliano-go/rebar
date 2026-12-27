@@ -40,11 +40,20 @@ from training.graph.manifest import default_manifest
 DEFAULT_CONFIG: dict[str, Any] = {
     "seed": 0,
     "threads": 4,
-    "model": {"dim": 64, "heads": 4, "prelude": 1, "core": 2, "coda": 1},
+    "model": {"dim": 64, "heads": 4, "prelude": 1, "core": 2, "coda": 1,
+              "max_positions": 2048, "logit_init": 10.0, "looped": True,
+              "conditioned": True, "cond_dim": 256, "cond_embed": 16, "lowrank": 16},
     "train": {"steps": 1000, "batch": 8, "lr": 3e-3, "weight_decay": 0.0,
-              "grad_clip": 1.0, "one_loop_share": 0.5, "max_seq": 2048,
-              "log_every": 50, "checkpoint_every": 200},
-    "data": {"split": "train", "traces": 200, "data_seed": 1},
+              "grad_clip": 1.0, "one_loop_share": 0.1, "mixed_after": 0.5, "grad_checkpoint": False, "max_seq": 2048,
+              "log_every": 50, "checkpoint_every": 200, "amp": False},
+    "data": {"split": "train", "traces": 200, "data_seed": 1, "dir": ""},
+    "binding": "grammar",
+    "name": "",
+    "eval": {"loops": [1], "splits": ["heldout_schema", "heldout_family"]},
+    "matrix": {"size": "", "arm": "", "looped_dim": 0, "control_dim": 0, "looped_params": 0,
+               "control_params": 0, "config_hash": ""},
+    "gate": {"metric": "call_set_exact", "split": "heldout_schema", "k": [1, 2, 3, 4],
+             "margin": 0.05, "max_family_drop": 0.02, "seeds": 3},
     "out_dir": "checkpoints/graph",
     "smoke": {"steps": 20, "traces": 20, "batch": 4},
 }
@@ -77,7 +86,11 @@ def load_config(path: str | None) -> dict[str, Any]:
 
 
 def config_hash(cfg: dict[str, Any]) -> str:
-    return hashlib.sha256(json.dumps(cfg, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    """Hash of everything that defines the model and data. The step target is excluded,
+    so a resumed run may extend `train.steps`; the checkpoint hash must not refuse that."""
+    keyed = copy.deepcopy(cfg)
+    keyed.get("train", {}).pop("steps", None)
+    return hashlib.sha256(json.dumps(keyed, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
 
 def select_device(name: str) -> torch.device:
@@ -91,10 +104,19 @@ def select_device(name: str) -> torch.device:
 
 
 def build_model(cfg: dict[str, Any]) -> LoopedTrunk:
-    return LoopedTrunk(TrunkConfig(vocab=VOCAB, dim=cfg["model"]["dim"],
+    model = LoopedTrunk(TrunkConfig(vocab=VOCAB, dim=cfg["model"]["dim"],
                                    heads=cfg["model"]["heads"],
                                    prelude=cfg["model"]["prelude"],
-                                   core=cfg["model"]["core"], coda=cfg["model"]["coda"]))
+                                   core=cfg["model"]["core"], coda=cfg["model"]["coda"],
+                                   max_positions=cfg["model"]["max_positions"],
+                                   logit_init=cfg["model"]["logit_init"],
+                                   looped=cfg["model"]["looped"],
+                                   conditioned=cfg["model"]["conditioned"],
+                                   cond_dim=cfg["model"]["cond_dim"],
+                                   cond_embed=cfg["model"]["cond_embed"],
+                                   lowrank=cfg["model"]["lowrank"]))
+    model.grad_ckpt = bool(cfg["train"]["grad_checkpoint"])
+    return model
 
 
 def sample_loops(rng: random.Random, one_loop_share: float, max_loops: int) -> int:
@@ -134,9 +156,13 @@ def make_batch(examples: list[Example], device: torch.device, max_seq: int
 
 
 def loss_on_batch(model: LoopedTrunk, batch: tuple[torch.Tensor, torch.Tensor, torch.Tensor],
-                  loops: int) -> torch.Tensor:
+                  loops: int, amp: bool = False) -> torch.Tensor:
+    """Masked next-byte cross-entropy. `amp` runs the trunk under bf16 autocast on CUDA;
+    the loss itself stays in fp32."""
     inputs, targets, mask = batch
-    logits = model(inputs, loops=loops).logits
+    with torch.autocast(device_type=inputs.device.type, dtype=torch.bfloat16,
+                        enabled=amp and inputs.device.type == "cuda"):
+        logits = model(inputs, loops=loops).logits.float()
     per_token = F.cross_entropy(logits.reshape(-1, VOCAB), targets.reshape(-1),
                                 reduction="none")
     return (per_token * mask.reshape(-1)).sum() / mask.sum().clamp(min=1)
@@ -182,8 +208,17 @@ def train(cfg: dict[str, Any], device: torch.device, resume: bool,
     if resume and latest.exists():
         step = load_checkpoint(latest, model, opt, py_rng, cfg)
         log(f"resumed from step {step}")
-    examples = load_examples(cfg["data"]["split"], cfg["data"]["traces"],
-                             cfg["data"]["data_seed"])
+    if cfg["binding"] != "grammar":
+        # Pointer and hybrid binding need a pointer loss on argument spans; not written yet.
+        raise GraphError("binding_not_implemented",
+                         f"binding {cfg['binding']!r} has no training loss yet; use grammar")
+    if cfg["data"]["dir"]:
+        from training.graph import dataset
+        examples = [row[0] for row in dataset.load_for_training(cfg["data"]["dir"],
+                                                                cfg["data"]["split"])]
+    else:
+        examples = load_examples(cfg["data"]["split"], cfg["data"]["traces"],
+                                 cfg["data"]["data_seed"])
     tcfg = cfg["train"]
     max_loops = model.cfg.max_loops
     if device.type == "cuda":
@@ -195,10 +230,15 @@ def train(cfg: dict[str, Any], device: torch.device, resume: bool,
     while step < tcfg["steps"]:
         batch_examples = [examples[py_rng.randrange(len(examples))]
                           for _ in range(tcfg["batch"])]
-        loops = sample_loops(py_rng, tcfg["one_loop_share"], max_loops)
+        # Delayed mixed depth (Dory 2.0): one loop until mixed_after * steps, then uniform
+        # k in 1..max_loops with a one_loop_share override.
+        if step < tcfg["mixed_after"] * tcfg["steps"]:
+            loops = 1
+        else:
+            loops = sample_loops(py_rng, tcfg["one_loop_share"], max_loops)
         batch = make_batch(batch_examples, device, tcfg["max_seq"])
         model.train()
-        loss = loss_on_batch(model, batch, loops)
+        loss = loss_on_batch(model, batch, loops, amp=tcfg["amp"])
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), tcfg["grad_clip"])
@@ -237,8 +277,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--smoke", action="store_true", help="CPU smoke run from cfg.smoke")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--out-dir", default=None)
+    parser.add_argument("--data-dir", default=None, help="dataset dir; overrides data.dir")
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
+    if args.data_dir:
+        cfg["data"]["dir"] = args.data_dir
     device_name = args.device
     if args.smoke:
         device_name = "cpu"
