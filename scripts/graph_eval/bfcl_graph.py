@@ -15,7 +15,8 @@ checker (bfcl_eval ast_checker) still decides every score. Per row:
 The executor result is observed only, never used to edit or drop a call, so the
 graph-routed scores equal the baseline's by construction.
 
-Categories outside SINGLE_TURN (multi-turn, web search, memory) run through the
+Multi-turn runs through the graph decision loop (mt_graph.py, --mt-mode). Web search
+and memory run through the
 baseline runner unchanged and are marked baseline-only in the summary.
 
 Usage (venv python):
@@ -197,6 +198,7 @@ def main(argv=None) -> int:
     ap.add_argument("--run", required=True)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--categories", default="")
+    ap.add_argument("--mt-mode", default="repair", choices=("route", "repair", "continue"))
     args = ap.parse_args(argv)
 
     run_dir = common.run_dir_for(args.run)
@@ -209,11 +211,15 @@ def main(argv=None) -> int:
     from bfcl_isolation import snapshot_mock_defaults
     snapshot_mock_defaults()
     _install_hooks()
+    import mt_graph
+    current = [""]
+    mt_graph.install(args.mt_mode, TraceLog(run_dir / "trace"), lambda: current[0])
     directory = V4.data_dir()
     categories = V4._selected_categories(args.categories or None)
 
     scores, details = {}, {}
     for category in categories:
+        current[0] = category
         if category not in V4.SUPPORTED:
             scores[category] = None
             progress("unsupported %s" % category)
@@ -236,7 +242,9 @@ def main(argv=None) -> int:
                     got = _run_graph_category(category, instances, possible, directory,
                                               run_dir, args.limit, progress)
                 else:
-                    progress("baseline-only %s (not graph-routed)" % category)
+                    progress("%s %s" % (category, "graph loop, mode %s" % args.mt_mode
+                                        if category in V4.MULTI_TURN
+                                        else "baseline-only (not graph-routed)"))
                     got = V4.run_category(category, instances, possible, directory,
                                           args.limit)
             except Exception:
@@ -252,7 +260,9 @@ def main(argv=None) -> int:
                "limit": args.limit,
                "categories": {k: V4._public(v) for k, v in details.items()},
                "sections": sections, "rows": {k: v["rows"] for k, v in details.items()},
-               "graph_routed": sorted(c for c in details if c in GRAPH_CATEGORIES)}
+               "mt_mode": args.mt_mode,
+               "graph_routed": sorted(c for c in details
+                                      if c in GRAPH_CATEGORIES or c in V4.MULTI_TURN)}
     V4.finalize_payload(payload)
     common.write_json(run_dir / "summary.json", payload)
     V4.write_markdown(payload, str(run_dir / "summary.md"))
