@@ -8,10 +8,12 @@ import torch
 
 from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal import goals
-from organ.internal.next_step import (FINISH, Done, Ranker, State, fits, tool_text,
+from organ.internal.next_step import (FINISH, Done, Ranker, State, fits, sensible, tool_text,
                                       value_candidates, value_text)
 
 MAX_STEPS = 10
+PER_PART = 4  # enter a folder, look something up, act, and one retry
+FLOOR = 0.0   # calibrated score below which nothing offered is good enough
 ATTEMPTS = 2  # identical failing calls before giving up: one retry covers a passing fault
 
 
@@ -55,6 +57,7 @@ def bind(model: Ranker, state: State, tool: dict[str, Any],
         if spec.get("enum"):  # enum members are candidates even when not quoted
             from organ.internal.next_step import Value
             options = [Value(v, "allowed values") for v in spec["enum"]]
+        options = sensible(param, options, list(args.values()))
         if not options:
             return {}, param
         scores = model(view.text(), [value_text(tool, param, c) for c in options], "value")
@@ -79,13 +82,13 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
     steps = 0
     for part in (goals.split(request) if ledger else [""]):
         state.focus = part
-        for _ in range(max_steps):
+        for _ in range(min(PER_PART, max_steps)):
             if steps >= max_steps:
                 break
             ranked = choose_tool(model, state, tools, use_context)
             chosen = None
             for _score, name in ranked[:4]:
-                if name == FINISH:
+                if name == FINISH or _score < FLOOR:
                     break
                 if not goals.asked_for(name, request):
                     trace.decision("decision", "blocked", name, reason="not asked for")

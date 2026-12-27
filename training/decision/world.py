@@ -192,6 +192,9 @@ def ops_episode(rng: random.Random, held_out: bool = False) -> "Episode":
                                name=_param("string", f"the {d}'s name")))
             meta[name] = ("distractor", d, verb)
     rng.shuffle(tools)
+    boxed = "enter_folder" in chosen and rng.random() < 0.6
+    workdir = rng.choice(["documents", "workspace", "home_files", "research"])
+    homes = {("file", f): workdir for f in files} if boxed else {}
     turns, goals, said, used = [], [], [], set()
     previous = ""
     for _turn in range(rng.choice([1, 2, 2, 3])):
@@ -218,8 +221,14 @@ def ops_episode(rng: random.Random, held_out: bool = False) -> "Episode":
             if (key, x, y) in used:
                 continue
             used.add((key, x, y))
-            phrases.append(_said(rng, key, op["phrase"].format(X=x, Y=y), x, y))
-            batch.append(Goal("op", "file", x, key, y or None))
+            phrase = _said(rng, key, op["phrase"].format(X=x, Y=y), x, y)
+            box = homes.get(("file", x), "")
+            if box and not any(g.box == box for gs in goals for g in gs) \
+                    and not any(g.box == box for g in batch):
+                phrase += rng.choice([f" in {box}", f" (it is in the {box} folder)",
+                                      f" inside the {box} directory"])
+            phrases.append(phrase)
+            batch.append(Goal("op", "file", x, key, y or None, box=box))
         if not batch:
             continue
         text = phrases[0]
@@ -230,7 +239,7 @@ def ops_episode(rng: random.Random, held_out: bool = False) -> "Episode":
         goals.append(batch)
         said.append(phrases)
     return Episode(tools=tools, turns=turns, goals=goals, meta=meta, entities={},
-                   needs_login=False, user="", phrases=said)
+                   needs_login=False, user="", homes=homes, phrases=said)
 
 
 def _invent() -> None:
@@ -305,6 +314,18 @@ class Episode:
     phrases: list[list[str]] = field(default_factory=list)  # aligned with goals
 
     def execute(self, name: str, args: dict[str, Any]) -> tuple[Any, bool]:
+        result, failed = self._execute(name, args)
+        if not failed and result in ({"ok": True}, {"sent": True}):
+            values = [str(v) for v in args.values()] or [name]
+            style = random.Random(f"{name}{values}{len(self.effects)}")
+            result = style.choice([
+                {"ok": True}, {}, None, "done", "Success", {"status": "success"},
+                {"result": f"'{values[0]}' {name.replace('_', ' ')} completed."},
+                {"message": f"{values[-1]} updated"}, f"{values[0]}: operation successful",
+                {"result": "None"}, {"id": values[0], "state": "changed"}])
+        return result, failed
+
+    def _execute(self, name: str, args: dict[str, Any]) -> tuple[Any, bool]:
         role, domain, action = self.meta[name]
         if role == "login":
             self.logged_in = str(args.get("user")) == self.user
@@ -332,6 +353,13 @@ class Episode:
             return {"ok": True}, False
         if role == "op":
             values = [str(args.get(a, "")) for a in OPS[action]["args"]]
+            if action == "enter_folder":
+                self.opened = values[0]
+                self.effects.append(("op", "enter_folder", values[0]))
+                return {"current_directory": values[0]}, False
+            home = self.homes.get(("file", values[0]))
+            if home and home != self.opened:
+                return {"error": f"{values[0]}: no such file in the current directory"}, True
             self.effects.append(("op", action, *values))
             return {"ok": True}, False
         if role == "distractor":
@@ -367,6 +395,8 @@ class Episode:
                     continue
                 if g.kind == "op":
                     wanted.append(("op", g.action, g.name, *([str(g.value)] if g.value else [])))
+                    if g.box:  # going there was part of the job
+                        wanted.append(("op", "enter_folder", g.box))
                     continue
                 if g.kind == "act":
                     wanted.append(("act", g.domain, g.name, g.action,
@@ -376,7 +406,9 @@ class Episode:
                                    str(self.entities[(g.domain, g.name)]["attr"])))
                 elif (g.domain, g.name) not in self.reads:
                     return False
-        return sorted(wanted) == sorted(self.effects)
+        return sorted(set(wanted)) == sorted(set(self.effects)) and len(
+            [e for e in self.effects if e[:2] != ("op", "enter_folder")]) == len(
+            [w for w in set(wanted) if w[:2] != ("op", "enter_folder")])
 
     def next_calls(self, goals: list[Goal], turn: int) -> list[tuple[str, dict[str, Any]]]:
         """Every call that is a correct next step for this turn now; empty means finish."""
@@ -389,6 +421,10 @@ class Episode:
                 continue
             if g.kind == "op":
                 values = [g.name] + ([str(g.value)] if g.value else [])
+                if g.box and self.opened != g.box and ("op", g.action, *values) not in self.effects:
+                    enter = by_role.get(("op", "file", "enter_folder"))
+                    out.append((enter, {"folder": g.box}))
+                    continue
                 if ("op", g.action, *values) not in self.effects:
                     out.append((by_role[("op", "file", g.action)],
                                 dict(zip(OPS[g.action]["args"], values))))

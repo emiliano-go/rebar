@@ -148,6 +148,11 @@ def train(steps: int, batch: int = 6, seed: int = 1, resume: bool = False) -> Ra
                 part = scores[at:at + len(options)]
                 at += len(options)
                 loss = loss + torch.logsumexp(part, 0) - torch.logsumexp(part[right], 0)
+                if head == "tool":  # calibrate: above zero means "right to do now"
+                    truth = torch.zeros_like(part)
+                    truth[right] = 1.0
+                    loss = loss + torch.nn.functional.binary_cross_entropy_with_logits(
+                        part, truth) * 2.0
             (loss / len(chunk)).backward()
             total += float(loss.detach()) / len(chunk)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

@@ -173,6 +173,19 @@ def value_text(tool: dict[str, Any], param: str, candidate: Value) -> str:
             f"{candidate.value} from {candidate.origin}")
 
 
+_FILEISH = re.compile(r"(file|path|source|destination|folder|dir)", re.IGNORECASE)
+
+
+def sensible(param: str, options: list["Value"], taken: list[Any]) -> list["Value"]:
+    """Code checks a ranker cannot be trusted with: two arguments of one call name different
+    things, and a file parameter takes a file name when one is on offer."""
+    out = [c for c in options if c.value not in taken] or []
+    if re.search(r"file|path", param, re.IGNORECASE):
+        named = [c for c in out if _FILE.fullmatch(str(c.value))]
+        out = named or out
+    return out
+
+
 def fits(value: Any, spec: dict[str, Any]) -> tuple[bool, Any]:
     """Code check of a ranked value against the parameter's declared type and enum."""
     kind = spec.get("type", "string")
