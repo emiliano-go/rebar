@@ -239,6 +239,9 @@ def _tick_user(user):
             summary["errors"].append("record %s: %s" % (type(e).__name__, e))
     try:
         import proactive as _proactive
+        import api_memory_review
+        if api_memory_review.enabled():
+            api_memory_review.review_user(c.data, user)
         result = _proactive.tick(c)
         for action in result.get("actions", []):
             summary["actions"] += 1
