@@ -144,6 +144,18 @@ def load_embedder():
     return embed
 
 
+_DOC_CACHE: dict = {}
+
+
+def _doc_matrix(sentences, embed):
+    """Sentence embeddings, computed once per distinct memory document."""
+    import hashlib
+    key = hashlib.sha1("\n".join(sentences).encode("utf-8")).hexdigest()
+    if key not in _DOC_CACHE:
+        _DOC_CACHE[key] = embed(sentences)
+    return _DOC_CACHE[key]
+
+
 def hybrid_rank(question, sentences, embed=None, w_dense=0.5):
     """(score, index) best first: max-normalised BM25 blended with MiniLM cosine."""
     bm = dict((i, s) for s, i in bm25_rank(question, sentences))
@@ -151,7 +163,7 @@ def hybrid_rank(question, sentences, embed=None, w_dense=0.5):
     scores = {i: (1 - w_dense) * (v / top_bm) for i, v in bm.items()} if embed is None else {}
     if embed is not None and sentences:
         import numpy as np
-        mat = embed(sentences)
+        mat = _doc_matrix(sentences, embed)
         q = embed([question])[0]
         cos = mat @ q
         lo, hi = float(cos.min()), float(cos.max())

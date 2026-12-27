@@ -1091,8 +1091,14 @@ def run_memory(category, entries, possible, limit=0):
         if not ok:
             errors[error_type] = errors.get(error_type, 0) + 1
         strict_ok = ok and len(answer) <= STRICT_MEMORY_CHARS
+        # Span-only: the checker must pass on the span alone (text before the
+        # quote), so a quoted source cannot carry a wrong answer.
+        span_text = answer.split('. Source: "', 1)[0]
+        span_ok = bool(agentic_checker(span_text, possible.get(entry["id"], [])).get("valid")) \
+            and len(span_text) <= STRICT_MEMORY_CHARS
         rows.append({
             "id": entry["id"], "valid": ok, "strict_valid": strict_ok,
+            "span_valid": span_ok,
             "error_type": error_type,
             "scenario": scenario, "question": question,
             "answer": answer, "evidence": evidence,
