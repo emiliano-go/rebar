@@ -12,7 +12,6 @@ from organ.internal.next_step import (FINISH, Done, Ranker, State, fits, tool_te
                                       value_candidates, value_text)
 
 MAX_STEPS = 10
-SHORTLIST = 14
 ATTEMPTS = 2  # identical failing calls before giving up: one retry covers a passing fault
 
 
@@ -28,29 +27,6 @@ def _spent(state: State, name: str, args: dict[str, Any]) -> bool:
         elif not done.failed:
             failures = 0
     return failures >= ATTEMPTS
-
-
-@torch.inference_mode()
-def shortlist(model: Ranker, query: str, tools: Sequence[dict[str, Any]],
-              keep: int = SHORTLIST) -> list[dict[str, Any]]:
-    """Cheap first pass for large catalogues: nearest tool descriptions to the request part.
-    Tool embeddings are computed once, so the costly ranker only reads `keep` candidates."""
-    if len(tools) <= keep:
-        return list(tools)
-    cache = model.__dict__.setdefault("_embeddings", {})
-    texts = [f"{t['name'].replace('_', ' ')}: {t.get('description', '')[:200]}" for t in tools]
-    new = [x for x in dict.fromkeys(texts + [query]) if x not in cache]
-    if new:
-        device = next(model.heads.parameters()).device
-        batch = model.tokenizer(new, truncation=True, max_length=96, padding=True,
-                                return_tensors="pt").to(device)
-        hidden = model.encoder(**batch).last_hidden_state
-        mask = batch["attention_mask"].unsqueeze(-1)
-        pooled = torch.nn.functional.normalize((hidden * mask).sum(1) / mask.sum(1), dim=-1)
-        cache.update(zip(new, pooled.cpu()))
-    scores = torch.stack([cache[x] for x in texts]) @ cache[query]
-    best = sorted(scores.topk(keep).indices.tolist())
-    return [tools[i] for i in best]
 
 
 @torch.inference_mode()
@@ -106,11 +82,7 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
         for _ in range(max_steps):
             if steps >= max_steps:
                 break
-            offered = shortlist(model, part or request, tools)
-            # a tool already used this turn stays offered: later parts may need it again
-            offered += [by_name[d.name] for d in state.done[state.turn_start:]
-                        if by_name.get(d.name) is not None and by_name[d.name] not in offered]
-            ranked = choose_tool(model, state, offered, use_context)
+            ranked = choose_tool(model, state, tools, use_context)
             chosen = None
             for _score, name in ranked[:4]:
                 if name == FINISH:
