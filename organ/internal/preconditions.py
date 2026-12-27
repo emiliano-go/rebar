@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from organ.graph.errors import GraphError
+from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal.ledger import Ledger, LedgerError
 
 
@@ -95,7 +96,22 @@ def _state(ledger: Ledger, need: Need) -> str:
 
 
 def check(operations: Sequence[str], tools: Sequence[Mapping[str, Any]],
-          ledger: Ledger) -> Report:
+          ledger: Ledger, *, trace: TurnTrace | None = None) -> Report:
+    """List every unmet need (see _check) and record each need's state on `trace`."""
+    report = _check(operations, tools, ledger)
+    t = trace or NULL_TURN
+    if t.enabled:
+        t.decision("preconditions", "check", report.status, candidates=list(operations),
+                   reason=report.reason or ",".join(s.status for s in report.needs))
+        for state in report.needs:
+            t.decision("preconditions", "need", state.status,
+                       candidates=[p.name for p in state.providers],
+                       reason=state.reason or state.need.key)
+    return report
+
+
+def _check(operations: Sequence[str], tools: Sequence[Mapping[str, Any]],
+           ledger: Ledger) -> Report:
     """List every unmet need of `operations` with the offered tools that could provide it."""
     by_name: dict[str, Mapping[str, Any]] = {}
     for tool in tools:

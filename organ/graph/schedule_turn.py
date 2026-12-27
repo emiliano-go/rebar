@@ -16,6 +16,7 @@ from typing import Any, Callable, Optional
 from organ.graph.contracts import PlanDelta, TaskNode
 from organ.graph.executor import Catalogue, Executor, Operation, OrganResult
 from organ.graph.store import EvidenceStore
+from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal import schedule as sched
 from organ.internal.timex import (Ambiguous, Period, WEEKDAYS, answer_json, days_until,
                                   read_period, read_when, say_day, say_time)
@@ -43,6 +44,9 @@ _NOT_NAMES = frozenset({"at", "on", "by", "the", "a", "an", "tomorrow", "today",
 _NOTE_LEAD = re.compile(r"^.*?\bremind (?:me|us)(?:\s+to|\s+about)?\s+", re.I)
 _NOTE_TAIL = re.compile(r"\s+(?:at|on|by|in|every|for|next|this|to)\s*$", re.I)
 _NOTE_HEAD = re.compile(r"^\s*(?:(?:on|at|by|for|in|to|about)\s+)+", re.I)
+ROUTES = ("not_ours", "days_reply", "query_reply", "new_item")
+PENDING = ("confirm_reminder", "cancel", "dropped")
+DRAFT = ("fill", "discard")
 _NOT_OURS = re.compile(r"\b(jobs?|digests?|standing orders?|applications?)\b")
 _TITLE = {"stand-up": "Standup", "catchup": "Catch-up", "catch-up": "Catch-up"}
 
@@ -118,6 +122,7 @@ class ScheduleTurn:
         self.pending: Optional[dict[str, Any]] = None
         self.draft: Optional[Draft] = None
         self._turn = 0
+        self._trace: TurnTrace = NULL_TURN
 
     # -- organ operations ----------------------------------------------------
     def _add(self, args: dict[str, Any]) -> OrganResult:
@@ -190,31 +195,42 @@ class ScheduleTurn:
         key = f"add-{self._turn}" if write else None
         evidence = EvidenceStore()
         executor = Executor(self._catalogue(), evidence,
-                            confirmed={key} if (key and confirmed) else set())
+                            confirmed={key} if (key and confirmed) else set(),
+                            trace=self._trace)
         node = TaskNode("n1", operation, arguments, access="write" if write else "read",
                         idempotency_key=key)
         observation = executor.execute(PlanDelta(f"s{self._turn}", 0, (node,)))[0]
         return observation
 
     # -- turn ----------------------------------------------------------------
-    def handle(self, text: str) -> Optional[dict[str, Any]]:
+    def _choose(self, what: str, chosen: str, candidates: tuple[str, ...], reason: str) -> None:
+        self._trace.decision("schedule_turn", what, chosen, candidates=list(candidates),
+                             reason=reason)
+
+    def handle(self, text: str, trace: Optional[TurnTrace] = None) -> Optional[dict[str, Any]]:
         """Reply to a schedule turn, or None when this message is not ours."""
+        self._trace = trace or NULL_TURN
         answered = answer_json(text)
         if answered is not None:
             text = answered
         low = _low(text)
         if self.pending is not None:
             if low in _YES:
+                self._choose("pending", "confirm_reminder", PENDING, "yes to a pending reminder")
                 return self._confirm_reminder()
             if low in _NO:
+                self._choose("pending", "cancel", PENDING, "no to a pending reminder")
                 self.pending = None
                 return self._say("Okay, I will not set it.", "done")
+            self._choose("pending", "dropped", PENDING, "neither yes nor no")
             self.pending = None
         if self.draft is not None:
             if not self._is_new_request(low):
                 reply = self._fill(text)
                 if reply is not None:
+                    self._choose("draft", "fill", DRAFT, "message fills the open draft")
                     return reply
+            self._choose("draft", "discard", DRAFT, "new request or unfilled draft")
             self.draft = None
         return self._route(text)
 
@@ -224,17 +240,24 @@ class ScheduleTurn:
     def _route(self, text: str) -> Optional[dict[str, Any]]:
         low = _low(text)
         if _NOT_OURS.search(low):
-            return None  # standing jobs, digests and applications are the jobs tools' own
+            # standing jobs, digests and applications are the jobs tools' own
+            self._choose("route", "not_ours", ROUTES, "standing job, digest or application")
+            return None
         days = _DAYS.search(low)
         if days:
+            self._choose("route", "days_reply", ROUTES, "day-count question")
             return self._days_reply(days.group(1))
         if _QUERY.search(low):
+            self._choose("route", "query_reply", ROUTES, "listing question")
             return self._query_reply(text)
         if _REMIND.search(low) or (_EVENT.search(low) and _ADD_VERB.search(low)):
+            self._choose("route", "new_item", ROUTES, "reminder or event with an add verb")
             return self._new_item(text)
         if _BOOK_VERB.search(low) and (read_when(text, self._now()).day is not None
                                        or read_when(text, self._now()).start is not None):
+            self._choose("route", "new_item", ROUTES, "booking verb with a day or time")
             return self._new_item(text)
+        self._choose("route", "not_ours", ROUTES, "no schedule pattern matched")
         return None
 
     # -- replies -------------------------------------------------------------

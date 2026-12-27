@@ -9,6 +9,7 @@ from typing import Any
 
 from organ.graph.errors import GraphError, ReplayMiss
 from organ.graph.executor import Catalogue, Operation, OrganResult, canonical_json, json_copy
+from organ.graph.trace import NULL_TURN, TurnTrace
 
 CALL_OUTCOMES = ("result", "raised", "invalid")
 RECORD_KEYS = frozenset({"delta", "calls", "observations"})
@@ -25,8 +26,10 @@ class _ReplayedException(RuntimeError):
 class Journal:
     """One record per execute call: the delta, every invoked organ call, and the observations."""
 
-    def __init__(self, records: list[dict[str, Any]] | None = None) -> None:
+    def __init__(self, records: list[dict[str, Any]] | None = None, *,
+                 trace: TurnTrace | None = None) -> None:
         self._records: list[dict[str, Any]] = list(records or [])
+        self._trace = trace or NULL_TURN
 
     @property
     def records(self) -> list[dict[str, Any]]:
@@ -40,6 +43,8 @@ class Journal:
         """Append one execute call. Values are stored in JSON-native form."""
         self._records.append(json_copy({"delta": delta, "calls": calls,
                                         "observations": observations}))
+        self._trace.event("journal", "record", calls=len(calls),
+                          observations=len(observations), records=len(self._records))
 
     def to_jsonl(self) -> str:
         return "".join(canonical_json(record) + "\n" for record in self._records)
@@ -63,11 +68,12 @@ class Journal:
         return cls(records)
 
 
-def _replayer(name: str, queues: dict[tuple[str, str], collections.deque[dict[str, Any]]]
-              ) -> Callable[[dict[str, Any]], Any]:
+def _replayer(name: str, queues: dict[tuple[str, str], collections.deque[dict[str, Any]]],
+              trace: TurnTrace = NULL_TURN) -> Callable[[dict[str, Any]], Any]:
     def invoke(arguments: dict[str, Any]) -> Any:
         queue = queues.get((name, canonical_json(arguments)))
         if not queue:
+            trace.event("journal", "replay_miss", operation=name)
             raise ReplayMiss("replay_miss", f"no recorded call for operation {name!r} "
                                             f"with these arguments")
         call = queue.popleft()
@@ -100,7 +106,7 @@ def replay_catalogue(journal: Journal, catalogue: Catalogue) -> Catalogue:
             queues.setdefault(key, collections.deque()).append(call)
     operations = [
         Operation(name=op.name, parameters=op.parameters, access=op.access,
-                  invoke=_replayer(op.name, queues), producer=op.producer)
+                  invoke=_replayer(op.name, queues, journal._trace), producer=op.producer)
         for op in catalogue.operations()
     ]
     return Catalogue(operations)

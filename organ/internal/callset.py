@@ -15,6 +15,7 @@ from typing import Any
 
 from organ.graph.contracts import ACCESS_MODES
 from organ.graph.errors import ContractError
+from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal.mentions import Mention
 
 MAX_FANOUT = 16
@@ -89,7 +90,20 @@ def _check_inputs(template: CallTemplate, groups: Sequence[Mapping[str, Mention]
 
 
 def expand(template: CallTemplate, groups: Sequence[Mapping[str, Mention]],
-           listed: Sequence[Mention] = ()) -> CallSet:
+           listed: Sequence[Mention] = (), *, trace: TurnTrace | None = None) -> CallSet:
+    """Build the call set (see _expand) and record its status and reasons on `trace`."""
+    result = _expand(template, groups, listed)
+    t = trace or NULL_TURN
+    if t.enabled:
+        t.decision("callset", "expand", result.status,
+                   candidates=["done", "ambiguous", "failed", "missing"],
+                   reason=",".join(result.reasons) or "all groups bound",
+                   scores={"groups": len(groups), "calls": len(result.calls)})
+    return result
+
+
+def _expand(template: CallTemplate, groups: Sequence[Mapping[str, Mention]],
+            listed: Sequence[Mention] = ()) -> CallSet:
     """Build one call per group and verify the set. See the module docstring for the checks.
 
     `groups[i]` maps slot names to the mentions that fill them for call i. `listed` are the

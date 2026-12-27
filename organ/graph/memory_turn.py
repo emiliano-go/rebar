@@ -17,6 +17,7 @@ from organ.graph.errors import GraphError
 from organ.graph.executor import Catalogue, Executor, Operation, OrganResult
 from organ.graph.segments import Connective, Field, Span, render
 from organ.graph.store import EvidenceStore
+from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal.fact_recall import Proposal, Statement, StatementStore, is_question
 from organ.internal.facts import FactError
 from organ.internal.reasoner import DEFAULT_MAX_STEPS, Want, reason
@@ -33,6 +34,8 @@ _LEAD = re.compile(r"^\s*(?:please\s+)?remember(?:\s+that)?[\s:,]+", re.I)
 _TAIL = re.compile(r"[\s,;]+remember\s+(?:that|this)\s*[.!]?\s*$", re.I)
 _ANY = {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}
 _NONE = {"type": "object", "properties": {}}
+ROUTES = ("resolve_correction", "propose_correction", "list_memory", "save_statement",
+          "ask_memory", "not_ours")
 
 
 def statement_of(text: str) -> str | None:
@@ -115,6 +118,7 @@ class MemoryTurn:
         self.reasoning = reasoning
         self.pending: Proposal | None = None
         self._turn = 0
+        self._trace: TurnTrace = NULL_TURN
 
     # -- organ operations ---------------------------------------------------
     def _save(self, args: dict[str, Any]) -> OrganResult:
@@ -157,24 +161,34 @@ class MemoryTurn:
         write = operation == "memory_save"
         key = f"save-{self._turn}" if write else None
         evidence = EvidenceStore()
-        executor = Executor(self._catalogue(), evidence, confirmed={key} if key else set())
+        executor = Executor(self._catalogue(), evidence, confirmed={key} if key else set(),
+                            trace=self._trace)
         node = TaskNode("n1", operation, arguments, access="write" if write else "read",
                         idempotency_key=key)
         observation = executor.execute(PlanDelta(f"t{self._turn}", 0, (node,)))[0]
         return observation, evidence
 
+    def _choose(self, chosen: str, reason: str) -> None:
+        self._trace.decision("memory_turn", "route", chosen, candidates=list(ROUTES),
+                             reason=reason)
+
     # -- turn ----------------------------------------------------------------
-    def handle(self, text: str) -> dict[str, Any] | None:
+    def handle(self, text: str, trace: TurnTrace | None = None) -> dict[str, Any] | None:
         """Reply to a memory turn, or None when this message is not ours."""
+        self._trace = trace or NULL_TURN
         low = text.strip().casefold().rstrip(" .!")
         if self.pending is not None and low in _YES | _NO:
+            self._choose("resolve_correction", "a correction is pending a yes or no")
             return self._resolve_correction(low in _YES)
         self.pending = None
         if is_correction(text) and self.memory.list_all():
+            self._choose("propose_correction", "correction lead and saved statements")
             return self._propose(text)
         if about_me(text):
+            self._choose("list_memory", "question about the user")
             return self._reply(*self._run("memory_list", {}), listing=True)
         if statement := statement_of(text):
+            self._choose("save_statement", "first-person statement of a fact")
             observation, evidence = self._run("memory_save", {"text": statement})
             if observation.status != "done":
                 return self._note(observation, "I did not save that: it looks like a secret."
@@ -182,23 +196,33 @@ class MemoryTurn:
                                   "I did not save that.")
             return self._quote("Saved: ", observation, evidence)
         if asks(text) and self.memory.list_all():
+            self._choose("ask_memory", "question and saved statements exist")
             observation, evidence = self._run("memory_ask", {"text": text})
             if observation.status == "missing":
                 # not a plain lookup: try derivation over saved statements, else leave it
                 return self._derive(text)
             return self._reply(observation, evidence)
+        self._choose("not_ours", "no branch matched")
         return None
 
     def _derive(self, question: str) -> dict[str, Any] | None:
         """Answer by derivation over saved statements, or None when this is not ours."""
+        candidates = ["derivation", "none"]
         if self.reasoning is None:
+            self._trace.decision("memory_turn", "derive", "none", candidates=candidates,
+                                 reason="derivation heads are not configured")
             return None
         goals = self.reasoning.plan(question)
         if not goals:
+            self._trace.decision("memory_turn", "derive", "none", candidates=candidates,
+                                 reason="planner found no derivation goals")
             return None
+        self._trace.decision("memory_turn", "derive", "derivation", candidates=candidates,
+                             reason=f"planner gave {len(goals)} goals")
         try:
             return self._derivation_reply(list(goals), self.reasoning)
         except GraphError as exc:
+            self._trace.event("memory_turn", "derivation_refused", reason=exc.reason)
             return {"text": "I could not work that out.", "status": "failed", "sources": [],
                     "reasoning_content": [f"Derivation refused: {exc.reason}."]}
 

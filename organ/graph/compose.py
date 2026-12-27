@@ -17,6 +17,7 @@ from organ.graph.phrases import FRAMES, LANGUAGES, REFUSAL, LABEL, Rotation, STY
 from organ.graph.response_plan import (Arranger, Goal, Shape, arrange, legal_shapes)
 from organ.graph.segments import Aggregate, Connective, Field, Frame, Span, render
 from organ.graph.store import EvidenceStore
+from organ.graph.trace import NULL_TURN, TurnTrace
 
 LAYOUTS = ("prose", "list", "table")
 WRITE_PREFIX = "write:"
@@ -101,8 +102,9 @@ def _typed_values(segments: Sequence[Any], store: EvidenceStore,
 def compose(store: EvidenceStore, *, goals: Sequence[Goal] = (), language: str = "en",
             style: str = "plain", length: str = "short", layout: str = "prose",
             typed: Mapping[str, str] | None = None, arranger: Arranger | None = None,
-            rotation: Rotation | None = None) -> Result:
+            rotation: Rotation | None = None, trace: TurnTrace | None = None) -> Result:
     """Compose an answer from the store, or refuse with the reason."""
+    t = trace or NULL_TURN
     _check_language(language)
     if style not in STYLES or length not in LENGTHS:
         raise ComposeError("bad_style", f"{style}/{length}")
@@ -111,7 +113,11 @@ def compose(store: EvidenceStore, *, goals: Sequence[Goal] = (), language: str =
     rotation = Rotation() if rotation is None else rotation
     typed = dict(typed or {})
     try:
-        shapes = arrange(legal_shapes(store, goals), arranger)
+        offered = legal_shapes(store, goals)
+        shapes = arrange(offered, arranger)
+        t.decision("composer", "arrange", [s.shape_id for s in shapes],
+                   candidates=[s.shape_id for s in offered],
+                   reason="arranger" if arranger is not None else "default order")
         if not any(s.kind in ANSWER_KINDS for s in shapes):
             raise ComposeError("no_answer_shape", "no direct, comparison, derivation, missing")
         segments: list[Any] = []
@@ -125,10 +131,15 @@ def compose(store: EvidenceStore, *, goals: Sequence[Goal] = (), language: str =
                 segments.append(Connective("period"))
                 shapes = tuple(s for s in shapes if s.kind != "direct")
         segments.extend(_segments_for(shapes, rotation, language, style, length))
+        t.event("composer", "segments", count=len(segments), layout=layout, language=language)
         text = render(segments, store, FRAMES)
         text = surface.finish(text, _typed_values(segments, store, typed))
     except GraphError as exc:
+        t.decision("composer", "compose", "refusal", candidates=["answer", "refusal"],
+                   reason=exc.reason)
         return Refusal(REFUSAL[language], exc.reason)
+    t.decision("composer", "compose", "answer", candidates=["answer", "refusal"],
+               reason=f"{len(shapes)} shapes")
     return Answer(text, tuple(s.shape_id for s in shapes), tuple(segments))
 
 

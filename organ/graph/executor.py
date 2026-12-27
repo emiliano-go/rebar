@@ -15,6 +15,7 @@ from organ.graph.errors import (ContractError, GraphError, ReplayMiss, SchemaErr
                                StoreError)
 from organ.graph.schema import check_schema, validate
 from organ.graph.store import KINDS, EvidenceStore
+from organ.graph.trace import NULL_TURN, TurnTrace
 
 if TYPE_CHECKING:
     from organ.graph.journal import Journal
@@ -182,8 +183,9 @@ class Executor:
     def __init__(self, catalogue: Catalogue, store: EvidenceStore, budgets: Budgets = Budgets(),
                  confirmed: set[str] | None = None,
                  clock: Callable[[], float] = time.monotonic,
-                 journal: Journal | None = None) -> None:
+                 journal: Journal | None = None, trace: TurnTrace | None = None) -> None:
         self._catalogue = catalogue
+        self._trace = trace or NULL_TURN
         self._store = store
         self._budgets = budgets
         self._confirmed = confirmed if confirmed is not None else set()
@@ -205,7 +207,14 @@ class Executor:
 
     def execute(self, delta: PlanDelta) -> list[Observation]:
         """Validate the whole delta, then run its nodes in dependency order."""
-        order, reads = self._validate(delta)
+        try:
+            order, reads = self._validate(delta)
+        except GraphError as exc:
+            self._trace.event("executor", "rejected", reason=exc.reason, message=exc.message,
+                              nodes=[n.id for n in delta.add_nodes])
+            raise
+        self._trace.event("executor", "validated", nodes=[n.id for n in delta.add_nodes],
+                          order=[n.id for n in order], reads=reads)
         self._planner_steps += 1
         self._planned_reads += reads
         self._known_ids.update(n.id for n in delta.add_nodes)
@@ -220,6 +229,9 @@ class Executor:
             produced.append(obs)
         if self._journal is not None:
             self._journal.record(delta.to_dict(), calls, [o.to_dict() for o in produced])
+        if self._trace.enabled:
+            evidence = [self._store.get(i) for o in produced for i in o.evidence_ids]
+            self._trace.graph(delta.to_dict(), [o.to_dict() for o in produced], evidence)
         return produced
 
     def _validate(self, delta: PlanDelta) -> tuple[list[TaskNode], int]:
@@ -279,9 +291,13 @@ class Executor:
         try:
             ids = tuple(self._store.add(kind, item, node.id, source)
                         for kind, item, source in evidence)
-        except StoreError:
+        except StoreError as exc:
+            self._trace.event("executor", "store_rejected", node=node.id, reason=exc.reason)
             status, value, reason, ids = "failed", None, "invalid_result", ()
         latency = max(0, round((self._clock() - started) * 1000))
+        self._trace.event("executor", "node", node=node.id, call_id=call_id,
+                          operation=op.name, status=status, reason=reason,
+                          evidence_ids=list(ids), latency_ms=latency)
         return Observation(node_id=node.id, call_id=call_id, status=status, value=value,
                            evidence_ids=ids, reason=reason, producer=op.producer,
                            latency_ms=latency)
@@ -313,9 +329,12 @@ class Executor:
                 self._invoked_reads.add(marker)
             result = self._call(node, op, args, calls)
             if result.status == "failed" and result.transient and op.access == "read":
+                self._trace.event("executor", "retry", node=node.id, operation=op.name)
                 result = self._call(node, op, args, calls)
             return result.status, result.value, result.reason, result.evidence
         except _Halt as halt:
+            self._trace.event("executor", "halt", node=node.id, operation=op.name,
+                              status=halt.status, reason=halt.reason)
             return halt.status, None, halt.reason, ()
 
     def _resolve(self, node: TaskNode) -> dict[str, Any]:
@@ -340,12 +359,19 @@ class Executor:
             logger.exception("organ operation %s raised on node %s", op.name, node.id)
             self.exception_count += 1
             calls.append(_call_entry(node, op, args, "raised", None))
+            self._trace.event("executor", "call", node=node.id, operation=op.name,
+                              arguments=args, outcome="raised")
             raise _Halt("failed", "organ_exception") from None
         result = _normalize_result(raw)
         if result is None:
             calls.append(_call_entry(node, op, args, "invalid", None))
+            self._trace.event("executor", "call", node=node.id, operation=op.name,
+                              arguments=args, outcome="invalid")
             raise _Halt("failed", "invalid_result")
         calls.append(_call_entry(node, op, args, "result", _serialize_result(result)))
+        self._trace.event("executor", "call", node=node.id, operation=op.name,
+                          arguments=args, outcome="result", status=result.status,
+                          reason=result.reason, evidence=len(result.evidence))
         return result
 
 

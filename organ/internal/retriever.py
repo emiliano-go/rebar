@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from organ.graph.errors import GraphError
+from organ.graph.trace import NULL_TURN, TurnTrace
 
 FIELDS = ("name", "description", "parameters", "enums")
 DEFAULT_WEIGHTS: Mapping[str, float] = {
@@ -129,7 +130,22 @@ def lexical_hit(query_terms: frozenset[str], tool: Mapping[str, Any],
 
 def retrieve(query: str, tools: Sequence[Mapping[str, Any]], *, k: int = DEFAULT_K,
              margin: float = DEFAULT_MARGIN, ranker: Ranker | None = None,
-             weights: Mapping[str, float] | None = None) -> Retrieval:
+             weights: Mapping[str, float] | None = None,
+             trace: TurnTrace | None = None) -> Retrieval:
+    """Retrieve (see _retrieve) and record the chosen tools on `trace`."""
+    result = _retrieve(query, tools, k=k, margin=margin, ranker=ranker, weights=weights)
+    t = trace or NULL_TURN
+    if t.enabled:
+        names = [tool.get("name") for tool in tools if isinstance(tool, Mapping)]
+        t.decision("retriever", "select_tools", [h.name for h in result.hits],
+                   candidates=names, reason=result.reason or result.status,
+                   scores={h.name: round(h.score, 4) for h in result.hits})
+    return result
+
+
+def _retrieve(query: str, tools: Sequence[Mapping[str, Any]], *, k: int = DEFAULT_K,
+              margin: float = DEFAULT_MARGIN, ranker: Ranker | None = None,
+              weights: Mapping[str, float] | None = None) -> Retrieval:
     """Return up to `k` tools whose score is within `margin` of the best one.
 
     Every offered tool is in the pool. With `ranker`, it is called once with the query and

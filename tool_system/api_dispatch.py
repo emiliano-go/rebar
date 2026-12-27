@@ -891,36 +891,73 @@ class DispatchRoutes:
         # only a plain user message without images; everything else is unchanged.
         import api_graph_memory
         from api_text import extract_user_images
+        from organ.graph.trace import TraceLog
+        # Route trace (REBAR_GRAPH_TRACE_DIR, off by default): one turn per chat request.
+        gtrace = TraceLog.from_env().turn(cid_holder[0], path=path, model=model, stream=stream)
         messages = req.get("messages") or [{}]
-        if (api_graph_memory.enabled() and messages[-1].get("role") == "user"
-                and not extract_user_images(messages)):
+        plain_user = messages[-1].get("role") == "user" and not extract_user_images(messages)
+        if not api_graph_memory.enabled():
+            gtrace.decision("api_dispatch", "memory_gate", "pass", candidates=["answer", "pass"],
+                            reason="REBAR_GRAPH_MEMORY is off")
+        elif not plain_user:
+            gtrace.decision("api_dispatch", "memory_gate", "pass", candidates=["answer", "pass"],
+                            reason="not a plain user message (images or last role is not user)")
+        if api_graph_memory.enabled() and plain_user:
             asked = extract_user_text(messages)
-            reply = api_graph_memory.handle(asked, self._turn_ctl().data, self._auth_user())
+            try:
+                reply = api_graph_memory.handle(asked, self._turn_ctl().data,
+                                                self._auth_user(), trace=gtrace)
+            except Exception:
+                gtrace.close("error")
+                raise
             if reply is not None:
+                gtrace.decision("api_dispatch", "memory_gate", "answer",
+                                candidates=["answer", "pass"], reason="memory turn answered")
+                gtrace.close("memory", reply["text"])
                 _say("in", asked)
                 return self._mcp_reply(
                     cid_holder[0], created_holder[0], model,
                     {"content": reply["text"], "tool_calls": None,
                      "trace": "Memory (graph): %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
+            gtrace.decision("api_dispatch", "memory_gate", "pass",
+                            candidates=["answer", "pass"], reason="memory turn declined")
         # Meetings, reminders and schedule questions over the graph (REBAR_GRAPH_SCHEDULE=1,
         # off by default). Like memory, it owns only a plain user message without images.
         import api_graph_schedule
-        if (api_graph_schedule.enabled() and messages[-1].get("role") == "user"
-                and not extract_user_images(messages)):
+        if not api_graph_schedule.enabled():
+            gtrace.decision("api_dispatch", "schedule_gate", "pass",
+                            candidates=["answer", "pass"],
+                            reason="REBAR_GRAPH_SCHEDULE is off")
+        elif not plain_user:
+            gtrace.decision("api_dispatch", "schedule_gate", "pass",
+                            candidates=["answer", "pass"],
+                            reason="not a plain user message (images or last role is not user)")
+        if api_graph_schedule.enabled() and plain_user:
             asked = extract_user_text(messages)
-            reply = api_graph_schedule.handle(asked, self._turn_ctl(), self._auth_user(),
-                                              api_graph_schedule.offers_question(req))
+            try:
+                reply = api_graph_schedule.handle(asked, self._turn_ctl(), self._auth_user(),
+                                                  api_graph_schedule.offers_question(req),
+                                                  trace=gtrace)
+            except Exception:
+                gtrace.close("error")
+                raise
             if reply is not None:
+                gtrace.decision("api_dispatch", "schedule_gate", "answer",
+                                candidates=["answer", "pass"], reason="schedule turn answered")
+                gtrace.close("schedule", reply["content"])
                 _say("in", asked)
                 return self._mcp_reply(
                     cid_holder[0], created_holder[0], model,
                     {"content": reply["content"], "tool_calls": reply["tool_calls"],
                      "trace": "Schedule (graph): %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
+            gtrace.decision("api_dispatch", "schedule_gate", "pass",
+                            candidates=["answer", "pass"], reason="schedule turn declined")
         _repo_path = bool(req.get("tools")) or bool(FILE_HANDLE_RE.search(
             extract_user_text(req.get("messages")) or "")) or bool(
             COMPACTION_MARK in (extract_user_text(req.get("messages")) or ""))
+        _request_needs_repo = _repo_path
         if not _repo_path:
             # A configured MCP host is server-side state: the harness may send
             # no tools at all and the shortlist still has work to do, so the
@@ -930,6 +967,12 @@ class DispatchRoutes:
             except Exception:
                 _repo_path = False
         if _repo_path:
+            gtrace.decision("api_dispatch", "engine", "repo_pipeline",
+                            candidates=["graph", "repo_pipeline", "class_path"],
+                            reason=("request has tools, a file handle or a compaction mark"
+                                    if _request_needs_repo else
+                                    "configured MCP host owns the turn"))
+            gtrace.close("fallthrough_repo")
             res = self._run_turn(req, stream, model, sse, emit_reasoning,
                                  emit_event, cid_holder, created_holder,
                                  on_token=emit_token if stream else None)
@@ -940,6 +983,10 @@ class DispatchRoutes:
                                      created_holder[0], res["out"],
                                      res["r"], res["text"], res["ptok"],
                                      res["t0"], events=res.get("events"))
+        gtrace.decision("api_dispatch", "engine", "class_path",
+                        candidates=["graph", "repo_pipeline", "class_path"],
+                        reason="plain chat: no graph gate took the turn")
+        gtrace.close("fallthrough_class")
         return self._web_run_turn(req, stream, model, sse, emit_reasoning,
                                   emit_event, cid_holder, created_holder,
                                   self._finish_turn, live_parts,

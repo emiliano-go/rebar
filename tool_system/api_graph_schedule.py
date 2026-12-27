@@ -16,6 +16,7 @@ from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
 from organ.graph.schedule_turn import ScheduleTurn
+from organ.graph.trace import NULL_TURN
 from organ.internal import schedule as sched
 
 _LOCK = threading.Lock()
@@ -109,21 +110,29 @@ def _turn_for(user: str, tz: tzinfo) -> ScheduleTurn:
     return _USERS[user]
 
 
-def handle(text: str, ctl: Any, user: str, offers: bool) -> Optional[dict[str, Any]]:
+def handle(text: str, ctl: Any, user: str, offers: bool,
+           trace: Any = None) -> Optional[dict[str, Any]]:  # trace: TurnTrace | None
     """The reply for a schedule turn, or None when the message is not a schedule turn.
 
     The reply has `content`, `status` and `tool_calls` (a question card when the request
     declares the question tool and the reply asks something), in the chat wire shape.
     """
+    trace = trace or NULL_TURN
     if not enabled() or not text.strip():
+        trace.decision("api_graph_schedule", "gate", "skip", candidates=["handle", "skip"],
+                       reason="disabled or empty message")
         return None
     with _LOCK:
         tz = _zone()
         turn = _turn_for(user, tz)
         turn.store = ControllerStore(ctl, tz)
-        reply = turn.handle(text)
+        reply = turn.handle(text, trace=trace)
     if reply is None:
+        trace.decision("api_graph_schedule", "gate", "skip", candidates=["handle", "skip"],
+                       reason="schedule turn declined the message")
         return None
+    trace.decision("api_graph_schedule", "gate", "handle", candidates=["handle", "skip"],
+                   reason=f"schedule turn answered ({reply['status']})")
     calls = None
     content = reply["text"]
     question = reply.get("question")

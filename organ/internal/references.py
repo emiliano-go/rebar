@@ -18,6 +18,7 @@ from typing import Any
 
 from organ.graph.errors import GraphError
 from organ.graph.schema import TYPES, SchemaError, validate
+from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal.ledger import Ledger
 
 REFERENCE_SOURCES = ("user", "tool_result")
@@ -67,7 +68,23 @@ def _canon(value: Any) -> str:
 
 def resolve(surface: str, ledger: Ledger, expected_type: str | None = None, *,
             margin: float = DEFAULT_MARGIN, decay: float = DEFAULT_DECAY,
-            scorer: Scorer | None = None) -> Resolution:
+            scorer: Scorer | None = None, trace: TurnTrace | None = None) -> Resolution:
+    """Resolve (see _resolve) and record the chosen referent on `trace`."""
+    result = _resolve(surface, ledger, expected_type, margin=margin, decay=decay,
+                      scorer=scorer)
+    t = trace or NULL_TURN
+    if t.enabled:
+        chosen = result.referent.entry_id if result.referent is not None else None
+        t.decision("references", "resolve", chosen,
+                   candidates=[r.entry_id for r in result.candidates],
+                   reason=result.reason or result.status,
+                   scores={r.entry_id: round(r.score, 4) for r in result.candidates})
+    return result
+
+
+def _resolve(surface: str, ledger: Ledger, expected_type: str | None = None, *,
+             margin: float = DEFAULT_MARGIN, decay: float = DEFAULT_DECAY,
+             scorer: Scorer | None = None) -> Resolution:
     """Resolve a reference against the ledger. See the module docstring for the rules."""
     if not isinstance(surface, str) or not surface.strip():
         raise ReferenceRequestError("empty_value", "surface must be a non-empty string")

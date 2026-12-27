@@ -14,6 +14,7 @@ from typing import Any
 
 from model.qa import load_qa
 from organ.graph.memory_turn import MemoryTurn
+from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal.fact_recall import Reading, Statement, StatementStore
 
 _LOCK = threading.Lock()
@@ -77,16 +78,21 @@ def _turn_for(path: Path) -> MemoryTurn:
     return _USERS[key]
 
 
-def handle(text: str, root: str, user: str) -> dict[str, Any] | None:
+def handle(text: str, root: str, user: str, trace: TurnTrace | None = None
+           ) -> dict[str, Any] | None:
     """The reply for a memory turn, or None when the message is not a memory turn."""
+    trace = trace or NULL_TURN
     if not enabled() or not text.strip():
+        trace.decision("api_graph_memory", "gate", "skip",
+                       candidates=["handle", "skip"], reason="disabled or empty message")
         return None
     with _LOCK:
         path = _path(root, user)
         turn = _turn_for(path)
         before = turn.dump()
-        reply = turn.handle(text)
+        reply = turn.handle(text, trace=trace)
         after = turn.dump()
+        trace.event("api_graph_memory", "persist", changed=after != before)
         if after != before:
             path.parent.mkdir(parents=True, exist_ok=True)
             staged = path.with_suffix(".tmp")

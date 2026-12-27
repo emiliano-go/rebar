@@ -173,3 +173,7 @@ class TurnTrace:
             return
         self._write("turn_end", outcome=outcome, answer=answer)
         self._closed = True
+
+
+#: A disabled turn: every method is a no-op. Used when a caller passes no trace.
+NULL_TURN = TraceLog(None).turn("")

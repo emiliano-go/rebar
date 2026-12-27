@@ -24,6 +24,7 @@ from typing import Any
 
 from organ.graph.errors import GraphError
 from organ.graph.schema import SchemaError, check_schema, validate
+from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal.mentions import Mention
 from organ.internal.normalize import normalize
 
@@ -177,7 +178,26 @@ _PRIORITY = ("failed", "missing", "ambiguous", "needs_generation", "done")
 
 def bind(schema: Mapping[str, Any], mentions: Sequence[Mention],
          ledger_entries: Sequence[Mapping[str, Any]] = (), *,
-         fixed: Mapping[str, Any] | None = None, ranker: Ranker | None = None) -> BindResult:
+         fixed: Mapping[str, Any] | None = None, ranker: Ranker | None = None,
+         trace: TurnTrace | None = None) -> BindResult:
+    """Bind (see _bind) and record each argument's choice on `trace`."""
+    result = _bind(schema, mentions, ledger_entries, fixed=fixed, ranker=ranker)
+    t = trace or NULL_TURN
+    if t.enabled:
+        t.decision("binder", "bind", result.status,
+                   candidates=sorted(schema.get("properties", {})),
+                   reason=result.reason or ("ranker" if ranker is not None else "default"))
+        for b in result.bindings:
+            t.decision("binder", f"arg:{b.name}", b.value if b.status == "done" else None,
+                       candidates=[{"cid": c.cid, "source": c.source, "value": c.value}
+                                   for c in b.candidates],
+                       reason=f"{b.status}:{b.reason or b.source}")
+    return result
+
+
+def _bind(schema: Mapping[str, Any], mentions: Sequence[Mention],
+          ledger_entries: Sequence[Mapping[str, Any]] = (), *,
+          fixed: Mapping[str, Any] | None = None, ranker: Ranker | None = None) -> BindResult:
     """Bind every property of an object `schema`. Raises SchemaError for an unsupported one.
 
     `ledger_entries` are ledger entries already chosen as relevant to this call (for
