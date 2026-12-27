@@ -69,6 +69,8 @@ def bfcl(run: Path, limit: int, wanted: str) -> None:
                     called += bool(raw)
                     if "irrelevance" in category:
                         ok = not raw
+                    elif "relevance" in category:
+                        ok = bool(raw)
                     else:
                         specs = bfcl_run._instance_specs(inst["function"])
                         calls = [V3.render_call(n, a, V3._spec_entry(specs[n])[0], language)
