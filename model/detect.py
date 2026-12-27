@@ -32,10 +32,11 @@ DEFAULT_DIR = "/data/agent-work/detectors"
 DFINE_NAME = "dfine-small-obj2coco"
 OWL_NAME = "owlv2-base-patch16-ensemble"
 
-#: Score thresholds, chosen for best F1 on 200 Open Images train-split images
-#: (precision over images where the class is boxed), never on the held-out images.
+#: Score thresholds, chosen for best F1 on Open Images train-split images (200 for
+#: D-FINE, 50 for OWLv2; precision over images where the class is boxed), never on the
+#: held-out images. At 0.1 OWLv2 also reports about one unboxed word in ten.
 DFINE_MIN_SCORE = 0.5
-OWL_MIN_SCORE = 0.3
+OWL_MIN_SCORE = 0.1
 #: Same-label boxes overlapping more than this are one object.
 DFINE_NMS_IOU = 0.8
 OWL_NMS_IOU = 0.5
