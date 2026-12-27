@@ -95,6 +95,7 @@ def main() -> int:
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--seed", type=int, default=13)
     ap.add_argument("--use-conditioning", type=int, default=1)
+    ap.add_argument("--use-adaptive-delta", type=int, default=0)
     args = ap.parse_args()
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -107,7 +108,8 @@ def main() -> int:
         sd = ck.get("state_dict", ck)
         missing, unexpected = base.load_state_dict(sd, strict=False)
         print("init from", args.init_ckpt, "missing", len(missing), "unexpected", len(unexpected))
-    cfg = LoopConfig(use_conditioning=bool(args.use_conditioning))
+    cfg = LoopConfig(use_conditioning=bool(args.use_conditioning),
+                     use_adaptive_delta=bool(args.use_adaptive_delta))
     model = LoopedT5Composer(base, cfg)
     model.to(args.device)
     n_params = sum(p.numel() for p in model.parameters())

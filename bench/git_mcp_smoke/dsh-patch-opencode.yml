@@ -1,0 +1,31 @@
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: opencode-go
+    model: deepseek-v4.1-flash
+- id: llm-pi-ai
+  config:
+    providers:
+      opencode-go:
+        displayName: OpenCode Go
+        api: openai-completions
+        baseURL: http://127.0.0.1:3081/v1
+        apiKeyEnv: OPENCODE_GO_API_KEY
+        models:
+          - id: deepseek-v4.1-flash
+            name: DeepSeek V4.1 Flash
+            contextWindow: 1000000
+            maxTokens: 32768
+- insert:
+    - id: mcp-repo-smoke
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: repo-smoke
+        transport: stdio
+        command: python3
+        args:
+          - /home/eclipse/Documents/GitHub/rebar-answer-head/bench/git_mcp_smoke/server.py
+        env:
+          REPO_MCP_WORK: /tmp/rebar-repo-mcp-model
+        startupTimeoutMs: 30000
+        toolCallTimeoutMs: 120000

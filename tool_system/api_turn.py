@@ -152,12 +152,25 @@ class TurnRoutes:
                         sse, stream, len(text.encode("utf-8", "replace"))),
                         "out": None, "r": None, "text": text, "ptok": 0,
                         "t0": None}
+            # Central understanding: every turn is classified once here and
+            # dispatched to the repo agent, harness tools, or the core lane.
+            _intent = {}
+            try:
+                from organ import turn_intent
+                _ctl = self._turn_ctl()
+                _intent = turn_intent.route(
+                    _ctl, text, req.get("tools") or [],
+                    req.get("messages") or [],
+                    mcp_available=mcp_can_own_turn(_ctl))
+                setattr(_ctl, "_turn_intent", _intent)
+            except Exception:
+                _intent = {}
             # A harness tool call, or a tool result coming back, is answered
             # here and leaves the record pipeline exactly as it was. When the
             # shortlist is empty or an argument cannot be found in the user's
             # words, this returns None and the model behaves as it always has.
             got = _mcp_turn(self._turn_ctl(), text, req.get("tools") or [],
-                            req.get("messages") or [])
+                            req.get("messages") or [], intent=_intent)
             if got is not None and (got.get("tool_calls")
                                     or got.get("content")):
                 return {"early": self._mcp_reply(

@@ -88,6 +88,11 @@ class LoopedT5Composer(nn.Module):
                 nn.init.zeros_(layer.bias)
         if self.cfg.use_adaptive_delta:
             self.r_gate = nn.ModuleList([nn.Linear(self.d_model, self.d_model) for _ in self.recurrent_blocks])
+            # Near-identity start: sigmoid(-6) ~= 0.0025, so k=1 starts close
+            # to the base T5 path before the gate learns loop corrections.
+            for gate in self.r_gate:
+                nn.init.zeros_(gate.weight)
+                nn.init.constant_(gate.bias, -6.0)
 
     # -- conditioning
     def _condition(self, loop_idx: int, k: int) -> torch.Tensor:
@@ -159,7 +164,8 @@ class LoopedT5Composer(nn.Module):
                     r_in = run_block(blk, r_in)
             r_i = r_in
             if self.cfg.use_adaptive_delta:
-                beta = torch.sigmoid(self.r_gate[j](s_tilde))
+                gate = self.r_gate[len(self.recurrent_blocks) - 1]
+                beta = torch.sigmoid(gate(s_tilde))
                 state = s_tilde + beta * (r_i - state)
             else:
                 state = r_i
