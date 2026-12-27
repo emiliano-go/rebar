@@ -204,12 +204,13 @@ class MemoryTurn:
             self._choose("ask_memory", "question and saved statements exist")
             observation, evidence = self._run("memory_ask", {"text": text})
             if observation.status == "missing":
-                return None
+                # the reader found nothing: a lookup the reasoner can place is better than none
+                return self._derive(text, lookups=True)
             return self._reply(observation, evidence)
         self._choose("not_ours", "no branch matched")
         return None
 
-    def _derive(self, question: str) -> dict[str, Any] | None:
+    def _derive(self, question: str, lookups: bool = False) -> dict[str, Any] | None:
         """Answer by derivation over saved statements, or None when this is not ours.
 
         Ours means: something has to be computed (a plain lookup is the reader's), and every
@@ -226,7 +227,7 @@ class MemoryTurn:
                                  reason="planner found no derivation goals")
             return None
         said = " ".join(s.text.casefold() for s in self.memory.list_all())
-        if all(g.rule == "direct" for g in goals) or any(
+        if (not lookups and all(g.rule == "direct" for g in goals)) or any(
                 g.entity != "user" and not re.search(r"\b" + re.escape(g.entity) + r"\b", said)
                 for g in goals):
             self._trace.decision("memory_turn", "derive", "none", candidates=candidates,

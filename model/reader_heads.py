@@ -139,6 +139,8 @@ class ReaderHeads:
             ent, attr, kind = g["entity"], g["attribute"], g["kind"]
             if not ent:
                 continue
+            if attr in _BIRTH_WORDS:
+                attr = ASSUMED_BIRTH_ATTRIBUTE  # asked and stored under one name
             if kind == "lookup" and attr:
                 wants.append(Want(goal_id=gid, entity=ent, attribute=attr, rule="direct"))
             elif kind == "home":
