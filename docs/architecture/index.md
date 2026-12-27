@@ -54,10 +54,10 @@ flowchart TB
     end
 
     USER --> SRV --> GATES
-    GATES -- "not theirs" --> DECIDE
+    GATES -->|not theirs| DECIDE
     DECIDE --> ORGANS --> CHECK --> REPLY
-    GATES -- "answered" --> REPLY
-    CHECK -. "needs another step" .-> DECIDE
+    GATES -->|answered| REPLY
+    CHECK -.->|needs another step| DECIDE
 ```
 
 | Stage | What happens |
