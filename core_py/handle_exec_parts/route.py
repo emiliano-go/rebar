@@ -107,6 +107,29 @@ class RouteMixin:
                 "echo": "Edit '%s' -> %s? Say yes to go ahead, or no to cancel."
                         % (old.get("item", old.get("title", old["id"])),
                            changes)}
+    def _archive_memory_only_answer(self, text):
+        """A grounded answer from the archive's own memory reader, if any.
+
+        The memory reader reads the whole archive, so an archive-memory
+        question is asked of it first, with any change clause removed from
+        the retrieval query ("... before I changed it" asks about the
+        attribute, not the change event). The original wording is tried when
+        the shortened one does not answer.
+        """
+        queries = [memory_gate.archive_query(text), text]
+        kinds = []
+        for query in dict.fromkeys(queries):
+            try:
+                kinds.append(self._docs_answer(query, memory_only=True))
+            except TypeError:
+                break
+            except Exception:
+                pass
+        for got in kinds:
+            if memory_gate.acceptable_answer(got):
+                return got
+        return None
+
     def _memory_gate(self, text, tool=None, t=None, action=None,
                      outcome="no_tool"):
         """Hand a refused personal-history turn to the docs lane.
