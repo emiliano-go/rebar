@@ -21,7 +21,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 
 from organ.internal.facts import FactError, looks_secret
 
@@ -50,6 +51,7 @@ class Statement:
     text: str
     superseded: bool = False
     pending_value: str | None = None
+    saved_at: str | None = None  # when it was said: "tomorrow" means nothing without it
 
 
 @dataclass(frozen=True)
@@ -90,6 +92,7 @@ class StatementStore:
     primary_min: float = 3.0
     secondary_min: float = 6.0
     did_you_mean_gap: float = 1.0
+    clock: Callable[[], datetime] = field(default=lambda: datetime.now().astimezone())
     _statements: list[Statement] = field(default_factory=list)
 
     def save(self, text: str) -> Statement:
@@ -100,7 +103,8 @@ class StatementStore:
             raise FactError("question", "a question is not stored")
         if looks_secret(text):
             raise FactError("secret", "this looks like a secret and is not stored")
-        statement = Statement(id=f"stmt_{len(self._statements) + 1}", text=text.strip())
+        statement = Statement(id=f"stmt_{len(self._statements) + 1}", text=text.strip(),
+                              saved_at=self.clock().isoformat(timespec="seconds"))
         self._statements.append(statement)
         return statement
 
@@ -165,8 +169,7 @@ class StatementStore:
             if statement.id == proposal.statement_id:
                 if statement.superseded:
                     raise FactError("not_current", f"{statement.id} is already superseded")
-                self._statements[index] = Statement(
-                    id=statement.id, text=statement.text, superseded=True,
-                    pending_value=proposal.new_value)
+                self._statements[index] = replace(
+                    statement, superseded=True, pending_value=proposal.new_value)
                 return self._statements[index]
         raise FactError("unknown_statement", f"{proposal.statement_id} does not exist")
