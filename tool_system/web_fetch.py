@@ -1023,6 +1023,14 @@ def _subject_token_sets(query, intent):
         sides = _compare_sides(query)
         if sides:
             return sides
+    if len(query.split()) > LONG_QUERY:
+        # A long question names its subject; the rest of it is the ask, and
+        # a row need not repeat the ask to be about the subject. Requiring
+        # every word of it made a row admissible only when it restated most
+        # of the question.
+        named = set(_query_terms(" ".join(_long_subject_names(query))))
+        if named:
+            return [named]
     return [set(_query_terms(_subject_words(query)))]
 
 
@@ -1575,16 +1583,22 @@ def _keywords(text, limit=10):
     return " ".join(kept[i] for i in sorted(chosen))
 
 
+def _long_subject_names(query):
+    """Quoted phrases, capitalised names and years of a long question."""
+    quoted = re.findall(r'["\u201c]([^"\u201d]{4,80})["\u201d]', query)
+    names = re.findall(r"\b[A-Z][\w'-]+(?:\s+(?:of\s+|the\s+)?[A-Z][\w'-]+)*|\b\d{4}\b", query)
+    names = [n for n in dict.fromkeys(names) if n.lower() not in _STOPWORDS]
+    return quoted[:2] + names[:6]
+
+
 def _long_queries(query):
     """Short queries for a long question: its names, its richest sentence, its actual ask."""
     if len(query.split()) <= LONG_QUERY:
         return []
     sentences = [x for x in re.split(r"(?<=[.?!])\s+", query) if len(x.split()) > 3] or [query]
-    quoted = re.findall(r'["\u201c]([^"\u201d]{4,80})["\u201d]', query)
-    names = re.findall(r"\b[A-Z][\w'-]+(?:\s+(?:of\s+|the\s+)?[A-Z][\w'-]+)*|\b\d{4}\b", query)
-    names = [n for n in dict.fromkeys(names) if n.lower() not in _STOPWORDS]
+    names = _long_subject_names(query)
     richest = max(sentences, key=lambda x: len(_keywords(x, 40).split()))
-    out = [" ".join(quoted[:2] + names[:6]), _keywords(richest),
+    out = [" ".join(names[:8]), _keywords(richest),
            _keywords(sentences[-1] + " " + " ".join(names[:3]))]
     return [q for q in out if len(q.split()) >= 2]
 
