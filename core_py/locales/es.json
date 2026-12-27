@@ -872,6 +872,66 @@
   "think.not_younger": [
    "No. {a}: no es menor que {b}, la diferencia es {gap}."
   ],
+  "math.percent_of": [
+   "El {rate}% de {base} es {result}."
+  ],
+  "math.add_tax": [
+   "{total} con impuesto. El impuesto del {rate}% sobre {net} es {tax}."
+  ],
+  "math.remove_tax": [
+   "{net} sin impuesto. El impuesto incluido en {gross} al {rate}% es {tax}."
+  ],
+  "math.discount": [
+   "{final} con un {rate}% de descuento sobre {price}. Ahorras {saved}."
+  ],
+  "math.before_discount": [
+   "{price} antes del descuento, si {final} es el precio con un {rate}% menos."
+  ],
+  "math.margin": [
+   "Ganancia {profit}. Margen {margin} del precio, recargo {markup} sobre el costo."
+  ],
+  "math.price_for_margin": [
+   "Vende a {price} para un margen del {margin}% sobre un costo de {cost}."
+  ],
+  "math.price_for_markup": [
+   "Vende a {price} para un recargo del {markup}% sobre un costo de {cost}."
+  ],
+  "math.increase": [
+   "Subió {change}, de {old} a {new}."
+  ],
+  "math.decrease": [
+   "Bajó {change}, de {old} a {new}."
+  ],
+  "math.break_even": [
+   "El punto de equilibrio son {units} unidades, {revenue} en ventas."
+  ],
+  "math.no_break_even": [
+   "No hay punto de equilibrio: cada unidad se vende por no más de lo que cuesta."
+  ],
+  "math.loan": [
+   "{payment} al mes durante {months} meses. Total pagado {total}, de lo cual {interest} es interés. Supone tasa fija y pagos mensuales."
+  ],
+  "math.compound": [
+   "{total} después de {years} años, {interest} de interés. Compuesto anual."
+  ],
+  "math.simple": [
+   "{total} después de {years} años, {interest} de interés. Interés simple."
+  ],
+  "math.need_break_even": [
+   "Para el punto de equilibrio necesito los costos fijos, el precio y el costo por unidad."
+  ],
+  "math.need_loan": [
+   "Para la cuota necesito el monto, la tasa anual y el plazo."
+  ],
+  "math.need_interest": [
+   "Para el interés necesito el monto, la tasa anual y los años."
+  ],
+  "math.need_margin": [
+   "Para el margen necesito el costo y el precio de venta, o un costo y un porcentaje objetivo."
+  ],
+  "math.cannot": [
+   "No puedo calcular eso con exactitud."
+  ],
   "memory.conflict": [
    "Tengo valores en conflicto para {entity} {attribute}, así que no elegí ninguno."
   ],

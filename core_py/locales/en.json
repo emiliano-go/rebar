@@ -943,6 +943,66 @@
   "think.not_younger": [
    "No. {a}: not younger than {b}, the gap is {gap}."
   ],
+  "math.percent_of": [
+   "{rate}% of {base} is {result}."
+  ],
+  "math.add_tax": [
+   "{total} with tax. Tax at {rate}% on {net} is {tax}."
+  ],
+  "math.remove_tax": [
+   "{net} before tax. The tax inside {gross} at {rate}% is {tax}."
+  ],
+  "math.discount": [
+   "{final} after {rate}% off {price}. You save {saved}."
+  ],
+  "math.before_discount": [
+   "{price} before the discount, if {final} is the price after {rate}% off."
+  ],
+  "math.margin": [
+   "Profit {profit}. Margin {margin} of the price, markup {markup} on the cost."
+  ],
+  "math.price_for_margin": [
+   "Sell at {price} for a {margin}% margin on a cost of {cost}."
+  ],
+  "math.price_for_markup": [
+   "Sell at {price} for a {markup}% markup on a cost of {cost}."
+  ],
+  "math.increase": [
+   "Up {change}, from {old} to {new}."
+  ],
+  "math.decrease": [
+   "Down {change}, from {old} to {new}."
+  ],
+  "math.break_even": [
+   "You break even at {units} units, {revenue} in sales."
+  ],
+  "math.no_break_even": [
+   "There is no break-even: each unit sells for no more than it costs."
+  ],
+  "math.loan": [
+   "{payment} a month for {months} months. Total paid {total}, of which interest {interest}. Assumes a fixed rate and monthly payments."
+  ],
+  "math.compound": [
+   "{total} after {years} years, {interest} of it interest. Compounded yearly."
+  ],
+  "math.simple": [
+   "{total} after {years} years, {interest} of it interest. Simple interest."
+  ],
+  "math.need_break_even": [
+   "For break-even I need the fixed costs, the price per unit and the cost per unit."
+  ],
+  "math.need_loan": [
+   "For a loan payment I need the amount, the yearly rate and the term."
+  ],
+  "math.need_interest": [
+   "For interest I need the amount, the yearly rate and the number of years."
+  ],
+  "math.need_margin": [
+   "For margin I need the cost and the selling price, or a cost and a target percentage."
+  ],
+  "math.cannot": [
+   "I can't calculate that one exactly."
+  ],
   "memory.conflict": [
    "I have conflicting values for {entity} {attribute}, so I did not choose one."
   ],
