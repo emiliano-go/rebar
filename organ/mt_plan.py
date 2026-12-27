@@ -218,6 +218,23 @@ class MTPlanner:
         except Exception:
             return []
 
+    def plan(self, query: str, specs: dict,
+             prior: dict | None = None) -> dict:
+        """Return mode + calls for a state-conditioned planner checkpoint."""
+        if not self.available():
+            return {}
+        shortlist = self.shortlist(query, specs, prior=prior)
+        offered = {name: specs[name] for name in shortlist if name in specs}
+        if not offered:
+            return {}
+        try:
+            return self._get().plan(query, offered)
+        except Exception:
+            if os.environ.get("REBAR_MT_STATE_DEBUG", "0") == "1":
+                import traceback
+                traceback.print_exc()
+            return {}
+
 
 
 @dataclass
@@ -314,6 +331,8 @@ def ordered_fragments(texts: Iterable[str]) -> list[str]:
 
 _SINGLETON: MTPlanner | None = None
 _SINGLETON_LOCK = threading.Lock()
+_STATE_SINGLETON: MTPlanner | None = None
+_STATE_LOCK = threading.Lock()
 
 
 def get_mt_planner() -> MTPlanner:
@@ -329,3 +348,44 @@ def reset_mt_planner() -> None:
     global _SINGLETON
     with _SINGLETON_LOCK:
         _SINGLETON = None
+
+
+def get_mt_state_planner() -> MTPlanner:
+    """State-conditioned planner (separate checkpoint/env from fallback)."""
+    global _STATE_SINGLETON
+    if _STATE_SINGLETON is None:
+        with _STATE_LOCK:
+            if _STATE_SINGLETON is None:
+                ckpt = os.environ.get("REBAR_MT_STATE_PLANNER_CKPT", "")
+                if not ckpt:
+                    balanced = os.path.join(
+                        _HERE, "models", "mt_state_planner",
+                        "mt_state_planner_balanced.pt")
+                    legacy = os.path.join(
+                        _HERE, "models", "mt_state_planner",
+                        "mt_state_planner.pt")
+                    use_balanced = os.environ.get(
+                        "REBAR_MT_DECODER_PRIMARY", "0").strip() == "1" or \
+                        os.environ.get(
+                            "REBAR_MT_DECODER_FALLBACK_ONLY", "0").strip() == "1"
+                    ckpt = (balanced if use_balanced and os.path.isfile(balanced)
+                            else legacy)
+                max_tools = int(os.environ.get(
+                    "REBAR_MT_STATE_MAX_TOOLS", "16"))
+                call_threshold = float(os.environ.get(
+                    "REBAR_MT_STATE_CALL_CONF", "0.5"))
+                presence_threshold = float(os.environ.get(
+                    "REBAR_MT_STATE_PRESENCE_CONF", str(call_threshold)))
+                _STATE_SINGLETON = MTPlanner(
+                    ckpt=ckpt, max_tools=max_tools,
+                    max_length=int(os.environ.get(
+                        "REBAR_MT_STATE_MAX_LEN", "384")),
+                    call_threshold=call_threshold,
+                    presence_threshold=presence_threshold)
+    return _STATE_SINGLETON
+
+
+def reset_mt_state_planner() -> None:
+    global _STATE_SINGLETON
+    with _STATE_LOCK:
+        _STATE_SINGLETON = None

@@ -1,0 +1,436 @@
+{
+  "summary": {
+    "holdout": {
+      "n": 12,
+      "primary": 0.0,
+      "answer_raw": 0.0,
+      "alternatives": 8.3,
+      "candidates": 8.3,
+      "evidence": 16.7,
+      "chunks": 75.0,
+      "hop_evidence": 8.3,
+      "event_candidates": 16.7,
+      "event_chunks": 91.7,
+      "pool": 91.7
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_42",
+      "split": "holdout",
+      "gold": [
+        "Jayson Tatum",
+        "Jayson Christopher Tatum"
+      ],
+      "answer": "bijan robinson",
+      "answer_raw": "bijan robinson",
+      "format_hint": "",
+      "n_candidates": 5,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 2,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 5.83203125,
+        "n_candidates": 5,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_45",
+      "split": "holdout",
+      "gold": [
+        "Aisen Nikolayev",
+        "Aysen Nikolayev",
+        "Aysen Sergeyevich Nikolayev"
+      ],
+      "answer": "vyacheslav shtyrov",
+      "answer_raw": "vyacheslav shtyrov",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 6.6875,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_47",
+      "split": "holdout",
+      "gold": [
+        "El Bulli"
+      ],
+      "answer": "no.1",
+      "answer_raw": "No.1",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 0,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 1.5171132723835166,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_49",
+      "split": "holdout",
+      "gold": [
+        "Atlantic Records"
+      ],
+      "answer": "spotify",
+      "answer_raw": "spotify",
+      "format_hint": "",
+      "n_candidates": 7,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 2,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 18.669921875,
+        "n_candidates": 7,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": true,
+        "candidates": true,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_57",
+      "split": "holdout",
+      "gold": [
+        "1-8"
+      ],
+      "answer": "130",
+      "answer_raw": "130",
+      "format_hint": "Format your answer as x-y, where x is the number of years and y is the number of months.",
+      "n_candidates": 1,
+      "n_chunks": 8,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 3.970703125,
+        "n_candidates": 1,
+        "n_chunks": 8
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_62",
+      "split": "holdout",
+      "gold": [
+        "Order of St. Andrew",
+        "Order of Saint Andrew"
+      ],
+      "answer": "putin",
+      "answer_raw": "Putin",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 1.4099493978239916,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_63",
+      "split": "holdout",
+      "gold": [
+        "3"
+      ],
+      "answer": "92",
+      "answer_raw": "92",
+      "format_hint": "Format your answer as a number.",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": false,
+        "reader_score": 5.1484375,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_79",
+      "split": "holdout",
+      "gold": [
+        "0",
+        "zero"
+      ],
+      "answer": "21",
+      "answer_raw": "21",
+      "format_hint": "",
+      "n_candidates": 4,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 14.689453125,
+        "n_candidates": 4,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_80",
+      "split": "holdout",
+      "gold": [
+        "1996-10-16"
+      ],
+      "answer": "2021",
+      "answer_raw": "2021",
+      "format_hint": "Format your answer as YYYY-MM-DD",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 5.505859375,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_83",
+      "split": "holdout",
+      "gold": [
+        "3",
+        "three"
+      ],
+      "answer": "2",
+      "answer_raw": "2",
+      "format_hint": "Format your answer as a single number.",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 2,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 8.966796875,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": true,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_86",
+      "split": "holdout",
+      "gold": [
+        "1.82",
+        "182",
+        "6 ft 0 in"
+      ],
+      "answer": "feet",
+      "answer_raw": "feet",
+      "format_hint": "Format your answer as a single number.",
+      "n_candidates": 8,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 3,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 11.8299560546875,
+        "n_candidates": 8,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_99",
+      "split": "holdout",
+      "gold": [
+        "2",
+        "two"
+      ],
+      "answer": "3",
+      "answer_raw": "3",
+      "format_hint": "Format your answer as a single number.",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 2,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 1.078125,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    }
+  ]
+}

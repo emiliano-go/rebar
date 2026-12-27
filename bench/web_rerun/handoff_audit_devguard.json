@@ -1,0 +1,1413 @@
+{
+  "summary": {
+    "guard": {
+      "n": 20,
+      "primary": 70.0,
+      "answer_raw": 70.0,
+      "alternatives": 10.0,
+      "candidates": 70.0,
+      "evidence": 55.0,
+      "chunks": 70.0,
+      "hop_evidence": 0.0,
+      "event_candidates": 40.0,
+      "event_chunks": 70.0,
+      "pool": 70.0
+    },
+    "dev": {
+      "n": 20,
+      "primary": 30.0,
+      "answer_raw": 30.0,
+      "alternatives": 5.0,
+      "candidates": 30.0,
+      "evidence": 30.0,
+      "chunks": 35.0,
+      "hop_evidence": 0.0,
+      "event_candidates": 25.0,
+      "event_chunks": 35.0,
+      "pool": 35.0
+    }
+  },
+  "rows": [
+    {
+      "id": "web_search_0",
+      "split": "guard",
+      "gold": [
+        "Zhang Yiming"
+      ],
+      "answer": "zhang yiming",
+      "answer_raw": "Zhang Yiming",
+      "format_hint": "",
+      "n_candidates": 3,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 1,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 2.3676728901284,
+        "n_candidates": 3,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_1",
+      "split": "guard",
+      "gold": [
+        "7",
+        "seven"
+      ],
+      "answer": "7 \u2013 10",
+      "answer_raw": "7 \u2013 10",
+      "format_hint": "Format your answer as a number.",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 2,
+        "hops_expected": 3,
+        "grounded": false,
+        "reader_score": 10.59552001953125,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_2",
+      "split": "guard",
+      "gold": [
+        "Dong-Sup Yoon",
+        "Yoo Dong-Sup",
+        "Yoon Dong-Sup"
+      ],
+      "answer": "yoon dong-sup",
+      "answer_raw": "yoon dong-sup",
+      "format_hint": "",
+      "n_candidates": 4,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 2,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 4.7578125,
+        "n_candidates": 4,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_3",
+      "split": "guard",
+      "gold": [
+        "1871"
+      ],
+      "answer": "1871",
+      "answer_raw": "1871",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 2,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 10.62890625,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_4",
+      "split": "guard",
+      "gold": [
+        "Candlewood",
+        "Candlewood Lake"
+      ],
+      "answer": "candlewood lake",
+      "answer_raw": "candlewood lake",
+      "format_hint": "",
+      "n_candidates": 3,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 3,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 16.4560546875,
+        "n_candidates": 3,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": true,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_5",
+      "split": "guard",
+      "gold": [
+        "70"
+      ],
+      "answer": "70",
+      "answer_raw": "70",
+      "format_hint": "Format your answer as a single number.",
+      "n_candidates": 6,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 2,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 17.166015625,
+        "n_candidates": 6,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_6",
+      "split": "guard",
+      "gold": [
+        "697"
+      ],
+      "answer": "697",
+      "answer_raw": "697",
+      "format_hint": "Format your answer as a single number.",
+      "n_candidates": 3,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 2,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 19.240234375,
+        "n_candidates": 3,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_7",
+      "split": "guard",
+      "gold": [
+        "1897"
+      ],
+      "answer": "1897",
+      "answer_raw": "1897",
+      "format_hint": "",
+      "n_candidates": 4,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 3,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 1.4316114859242357,
+        "n_candidates": 4,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_8",
+      "split": "guard",
+      "gold": [
+        "Black Tickets"
+      ],
+      "answer": "black tickets",
+      "answer_raw": "black tickets",
+      "format_hint": "",
+      "n_candidates": 4,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 15.22509765625,
+        "n_candidates": 4,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_9",
+      "split": "guard",
+      "gold": [
+        "Srikant Madhav Datar",
+        "Srikant M. Datar",
+        "Srikant Datar"
+      ],
+      "answer": "dean srikant datar",
+      "answer_raw": "Dean Srikant Datar",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 2,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 2.64453125,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_10",
+      "split": "guard",
+      "gold": [
+        "27"
+      ],
+      "answer": "1132",
+      "answer_raw": "1132",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 2,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 1.5126046799513209,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_11",
+      "split": "guard",
+      "gold": [
+        "51"
+      ],
+      "answer": "192",
+      "answer_raw": "192",
+      "format_hint": "Format your answer as a single number.",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 0,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 10.0732421875,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_12",
+      "split": "guard",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "answer": "wharton school",
+      "answer_raw": "wharton school",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 19.44921875,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_13",
+      "split": "guard",
+      "gold": [
+        "2012"
+      ],
+      "answer": "2012",
+      "answer_raw": "2012",
+      "format_hint": "",
+      "n_candidates": 5,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 100.0,
+        "n_candidates": 5,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": true,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_14",
+      "split": "guard",
+      "gold": [
+        "1947"
+      ],
+      "answer": "1947",
+      "answer_raw": "1947",
+      "format_hint": "",
+      "n_candidates": 7,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 13.656005859375,
+        "n_candidates": 7,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_15",
+      "split": "guard",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "answer": "canaima national park",
+      "answer_raw": "Canaima National Park",
+      "format_hint": "",
+      "n_candidates": 3,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 0,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 1.9631045624431511,
+        "n_candidates": 3,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_16",
+      "split": "guard",
+      "gold": [
+        "2024-10-25"
+      ],
+      "answer": "2024-10-25",
+      "answer_raw": "2024-10-25",
+      "format_hint": "Format YYYY-MM-DD",
+      "n_candidates": 3,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 100.0,
+        "n_candidates": 3,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_17",
+      "split": "guard",
+      "gold": [
+        "Samuel",
+        "Sam"
+      ],
+      "answer": "ingenue",
+      "answer_raw": "ingenue",
+      "format_hint": "",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 3,
+        "hops_expected": 3,
+        "grounded": false,
+        "reader_score": 1.81640625,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_18",
+      "split": "guard",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "answer": "united states",
+      "answer_raw": "United States",
+      "format_hint": "",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 1.5347951762298129,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_19",
+      "split": "guard",
+      "gold": [
+        "2023-02-12"
+      ],
+      "answer": "2023-02-12",
+      "answer_raw": "2023-02-12",
+      "format_hint": "Answer in the format of YYYY-MM-DD.",
+      "n_candidates": 4,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 2,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 1.5064644568071799,
+        "n_candidates": 4,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_20",
+      "split": "dev",
+      "gold": [
+        "3"
+      ],
+      "answer": "3",
+      "answer_raw": "3",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 9.6923828125,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_21",
+      "split": "dev",
+      "gold": [
+        "Warren Buffett",
+        "Warren Edward Buffett"
+      ],
+      "answer": "kraft heinz",
+      "answer_raw": "Kraft Heinz",
+      "format_hint": "",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 1,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 1.5616743455567672,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_22",
+      "split": "dev",
+      "gold": [
+        "2006"
+      ],
+      "answer": "1902",
+      "answer_raw": "1902",
+      "format_hint": "",
+      "n_candidates": 5,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 2,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 1.0872756883839327,
+        "n_candidates": 5,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_23",
+      "split": "dev",
+      "gold": [
+        "Czechoslovakia",
+        "Czechoslovak",
+        "\u010cSSR",
+        "CSSR",
+        "CS"
+      ],
+      "answer": "czechoslovakia",
+      "answer_raw": "czechoslovakia",
+      "format_hint": "",
+      "n_candidates": 7,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 2,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 12.7734375,
+        "n_candidates": 7,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_24",
+      "split": "dev",
+      "gold": [
+        "1992"
+      ],
+      "answer": "1992",
+      "answer_raw": "1992",
+      "format_hint": "",
+      "n_candidates": 4,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 1,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 16.30078125,
+        "n_candidates": 4,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_25",
+      "split": "dev",
+      "gold": [
+        "03/29/2024"
+      ],
+      "answer": "december 13, 2013",
+      "answer_raw": "december 13, 2013",
+      "format_hint": "",
+      "n_candidates": 10,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 17.3896484375,
+        "n_candidates": 10,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_26",
+      "split": "dev",
+      "gold": [
+        "Finneas O'Connell",
+        "Finneas",
+        "Finneas Baird O'Connell"
+      ],
+      "answer": "finneas o'connell",
+      "answer_raw": "finneas o'connell",
+      "format_hint": "",
+      "n_candidates": 4,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 13.742431640625,
+        "n_candidates": 4,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_27",
+      "split": "dev",
+      "gold": [
+        "2025-01-31"
+      ],
+      "answer": "2026-11-19",
+      "answer_raw": "2026-11-19",
+      "format_hint": "Format YYYY-MM-DD",
+      "n_candidates": 10,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 6.7568359375,
+        "n_candidates": 10,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_28",
+      "split": "dev",
+      "gold": [
+        "Charlie Campbell"
+      ],
+      "answer": "steven pruitt",
+      "answer_raw": "steven pruitt",
+      "format_hint": "",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 0,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 2.4140625,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_29",
+      "split": "dev",
+      "gold": [
+        "Olivier Faure"
+      ],
+      "answer": "zohran mamdani",
+      "answer_raw": "Zohran Mamdani",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 0,
+        "hops_expected": 2,
+        "grounded": false,
+        "reader_score": 11.2957763671875,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_30",
+      "split": "dev",
+      "gold": [
+        "Belgium"
+      ],
+      "answer": "united nations",
+      "answer_raw": "United Nations",
+      "format_hint": "",
+      "n_candidates": 3,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 1,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 1.4942722274260394,
+        "n_candidates": 3,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_31",
+      "split": "dev",
+      "gold": [
+        "Valdemar Costa Neto"
+      ],
+      "answer": "trump and ohio junior",
+      "answer_raw": "Trump and Ohio junior",
+      "format_hint": "",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 0,
+        "hops_expected": 2,
+        "grounded": false,
+        "reader_score": 10.8699951171875,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_32",
+      "split": "dev",
+      "gold": [
+        "Yuriko Koike",
+        "Koike Yuriko"
+      ],
+      "answer": "pete fry",
+      "answer_raw": "pete fry",
+      "format_hint": "",
+      "n_candidates": 4,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 2,
+        "hops_expected": 3,
+        "grounded": true,
+        "reader_score": 15.46435546875,
+        "n_candidates": 4,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_33",
+      "split": "dev",
+      "gold": [
+        "Alice Walton",
+        "Alice Louise Walton"
+      ],
+      "answer": "smithsonian institution",
+      "answer_raw": "Smithsonian Institution",
+      "format_hint": "",
+      "n_candidates": 2,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 0,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 1.44140625,
+        "n_candidates": 2,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_34",
+      "split": "dev",
+      "gold": [
+        "Hawaii"
+      ],
+      "answer": "united states",
+      "answer_raw": "United States",
+      "format_hint": "",
+      "n_candidates": 6,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 0,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 1.8974853900241202,
+        "n_candidates": 6,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_35",
+      "split": "dev",
+      "gold": [
+        "one",
+        "1"
+      ],
+      "answer": "1",
+      "answer_raw": "1",
+      "format_hint": "Format your answer as a single number.",
+      "n_candidates": 6,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 1,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 10.36700439453125,
+        "n_candidates": 6,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": false,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_36",
+      "split": "dev",
+      "gold": [
+        "Georgetown University",
+        "GU"
+      ],
+      "answer": "conduct",
+      "answer_raw": "Conduct",
+      "format_hint": "",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 1.1064644568071798,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_37",
+      "split": "dev",
+      "gold": [
+        "2003"
+      ],
+      "answer": "bevs",
+      "answer_raw": "BEVs",
+      "format_hint": "",
+      "n_candidates": 1,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": false,
+        "hops_resolved": 1,
+        "hops_expected": 2,
+        "grounded": true,
+        "reader_score": 1.1696353997098272,
+        "n_candidates": 1,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    },
+    {
+      "id": "web_search_38",
+      "split": "dev",
+      "gold": [
+        "TOSS"
+      ],
+      "answer": "toss",
+      "answer_raw": "toss",
+      "format_hint": "",
+      "n_candidates": 8,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 1,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 11.061279296875,
+        "n_candidates": 8,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": true,
+        "answer_raw": true,
+        "alternatives": true,
+        "candidates": true,
+        "evidence": true,
+        "chunks": true,
+        "hop_evidence": false,
+        "event_candidates": true,
+        "event_chunks": true,
+        "pool": true
+      }
+    },
+    {
+      "id": "web_search_39",
+      "split": "dev",
+      "gold": [
+        "1992"
+      ],
+      "answer": "2017",
+      "answer_raw": "2017",
+      "format_hint": "",
+      "n_candidates": 3,
+      "n_chunks": 48,
+      "abstain_recommended": false,
+      "confidence_signals": {
+        "all_hops_resolved": true,
+        "hops_resolved": 1,
+        "hops_expected": 1,
+        "grounded": true,
+        "reader_score": 15.48828125,
+        "n_candidates": 3,
+        "n_chunks": 48
+      },
+      "flags": {
+        "primary": false,
+        "answer_raw": false,
+        "alternatives": false,
+        "candidates": false,
+        "evidence": false,
+        "chunks": false,
+        "hop_evidence": false,
+        "event_candidates": false,
+        "event_chunks": false,
+        "pool": false
+      }
+    }
+  ]
+}

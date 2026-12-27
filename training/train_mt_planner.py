@@ -149,8 +149,8 @@ def train_head(examples, val_examples, encoder, args, device, init=""):
     for epoch in range(1, args.epochs + 1):
         t0 = time.time()
         head.train()
-        sums = {"loss": 0.0, "active": 0.0, "tool": 0.0, "presence": 0.0,
-                "start": 0.0, "end": 0.0}
+        sums = {"loss": 0.0, "mode": 0.0, "source": 0.0, "active": 0.0,
+                "tool": 0.0, "presence": 0.0, "start": 0.0, "end": 0.0}
         for batch in loader:
             moved = batch_to_device(batch, device)
             hidden = encode_hidden(encoder, moved, device, args.use_amp)
@@ -160,7 +160,9 @@ def train_head(examples, val_examples, encoder, args, device, init=""):
                 moved["presence"], moved["presence_mask"],
                 moved["span_start"], moved["span_end"], moved["query_mask"],
                 enum_target=moved["enum_target"],
-                bool_target=moved["bool_target"])
+                bool_target=moved["bool_target"],
+                mode_target=moved["mode_target"],
+                source_target=moved["source_target"])
             opt.zero_grad(set_to_none=True)
             losses["loss"].backward()
             torch.nn.utils.clip_grad_norm_(head.parameters(), 1.0)

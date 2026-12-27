@@ -1,0 +1,1818 @@
+{
+  "summary": {
+    "n": 18,
+    "strict_flips": 1,
+    "strict_ids": [
+      "web_search_22"
+    ],
+    "loose_flips": 2,
+    "loose_ids": [
+      "web_search_15",
+      "web_search_17"
+    ],
+    "manual_verified_strict_flips": 0,
+    "manual_verified_loose_flips": 0,
+    "false_positive_ids": [
+      "web_search_22",
+      "web_search_15",
+      "web_search_17"
+    ],
+    "verdict": "FAIL (<2 verified flips): kill QA-top3 fanout; blocker is candidate/query coverage"
+  },
+  "rows": [
+    {
+      "id": "web_search_11",
+      "gold": [
+        "51"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Which birthplace of the actor most searched on Google in 2024",
+              "",
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_12",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 3,
+      "branches": [
+        {
+          "repl": [
+            [
+              "donald trump",
+              "donald trump"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is TIME's 2024 Person of the Year completed their undergraduate studies",
+              "",
+              []
+            ],
+            [
+              "hop",
+              "Which university did TIME's 2024 Person of the Year completed their undergraduate attend",
+              "",
+              []
+            ],
+            [
+              "final_subject",
+              "Who is the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies",
+              "donald trump",
+              [
+                "donald trump",
+                "trump",
+                "dario"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "donald trump",
+              "trump"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is TIME's 2024 Person of the Year completed their undergraduate studies",
+              "",
+              []
+            ],
+            [
+              "hop",
+              "Which university did TIME's 2024 Person of the Year completed their undergraduate attend",
+              "",
+              []
+            ],
+            [
+              "final_subject",
+              "Who is the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies",
+              "trump",
+              [
+                "donald trump",
+                "trump",
+                "dario"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "donald trump",
+              "dario"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is TIME's 2024 Person of the Year completed their undergraduate studies",
+              "",
+              []
+            ],
+            [
+              "hop",
+              "Which university did TIME's 2024 Person of the Year completed their undergraduate attend",
+              "",
+              []
+            ],
+            [
+              "final_subject",
+              "Who is the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies",
+              "dario",
+              [
+                "donald trump",
+                "trump",
+                "dario"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_15",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": true,
+      "hit_branch": {
+        "final_query": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024",
+        "replacements": [],
+        "trace": [],
+        "n_passages": 111,
+        "semantic": true,
+        "gold_contexts": "lished on 12 June 1962. As early as 1990, the countries that participate in the Amazonian Cooperation Treaty had recommended expanding the Canaima National Park southward to connect it with Monte Rora"
+      },
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_17",
+      "gold": [
+        "Samuel",
+        "Sam"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": true,
+      "hit_branch": {
+        "final_query": "What is the first name of innocent and naive (according to Forbes)",
+        "replacements": [
+          [
+            "kim hyung - sik",
+            "parul sharma gau"
+          ],
+          [
+            "lee ji - yi",
+            "lee ji - yi"
+          ],
+          [
+            "innocent and naive",
+            "innocent and naive"
+          ]
+        ],
+        "trace": [
+          [
+            "subject",
+            "Who is the director of Netflix's most-watched fictional period drama",
+            "parul sharma gau",
+            [
+              "parul sharma gau",
+              "kim hyung - sik"
+            ]
+          ],
+          [
+            "hop",
+            "Which ABC drama did parul sharma gau play",
+            "lee ji - yi",
+            [
+              "lee ji - yi",
+              "30"
+            ]
+          ],
+          [
+            "hop",
+            "Who is the character of lee ji - yi",
+            "innocent and naive",
+            [
+              "innocent and naive",
+              "lim ji - yeon",
+              "lee ji - yi is initially swayed by material conditions"
+            ]
+          ]
+        ],
+        "n_passages": 81,
+        "semantic": true,
+        "gold_contexts": "clopedia Stock character in literature and media For other uses, see Ing\u00e9nue (disambiguation) . Silent film actress Mary Pickford became one of the first movie stars and helped codify the ing\u00e9nue arch"
+      },
+      "n_branches": 12,
+      "branches": [
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "parul sharma gau"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "innocent and naive"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "parul sharma gau",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did parul sharma gau play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "30"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "innocent and naive",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "parul sharma gau"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "lim ji - yeon"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "parul sharma gau",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did parul sharma gau play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "30"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "lim ji - yeon",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "parul sharma gau"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "lee ji - yi is initially swayed by material conditions"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "parul sharma gau",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did parul sharma gau play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "30"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "lee ji - yi is initially swayed by material conditions",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "parul sharma gau"
+            ],
+            [
+              "lee ji - yi",
+              "30"
+            ],
+            [
+              "innocent and naive",
+              "innocent and naive"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "parul sharma gau",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did parul sharma gau play",
+              "30",
+              [
+                "lee ji - yi",
+                "30"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of 30",
+              "innocent and naive",
+              [
+                "innocent and naive",
+                "pete reveals that he is afraid of his son kyle",
+                "30"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "parul sharma gau"
+            ],
+            [
+              "lee ji - yi",
+              "30"
+            ],
+            [
+              "innocent and naive",
+              "pete reveals that he is afraid of his son kyle"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "parul sharma gau",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did parul sharma gau play",
+              "30",
+              [
+                "lee ji - yi",
+                "30"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of 30",
+              "pete reveals that he is afraid of his son kyle",
+              [
+                "innocent and naive",
+                "pete reveals that he is afraid of his son kyle",
+                "30"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "parul sharma gau"
+            ],
+            [
+              "lee ji - yi",
+              "30"
+            ],
+            [
+              "innocent and naive",
+              "30"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "parul sharma gau",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did parul sharma gau play",
+              "30",
+              [
+                "lee ji - yi",
+                "30"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of 30",
+              "30",
+              [
+                "innocent and naive",
+                "pete reveals that he is afraid of his son kyle",
+                "30"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "kim hyung - sik"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "innocent and naive"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "kim hyung - sik",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did kim hyung - sik play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "high"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "innocent and naive",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "kim hyung - sik"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "lim ji - yeon"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "kim hyung - sik",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did kim hyung - sik play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "high"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "lim ji - yeon",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "kim hyung - sik"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "lee ji - yi is initially swayed by material conditions"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "kim hyung - sik",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did kim hyung - sik play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "high"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "lee ji - yi is initially swayed by material conditions",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "kim hyung - sik"
+            ],
+            [
+              "lee ji - yi",
+              "high"
+            ],
+            [
+              "innocent and naive",
+              "innocent and naive"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "kim hyung - sik",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did kim hyung - sik play",
+              "high",
+              [
+                "lee ji - yi",
+                "high"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of high",
+              "innocent and naive",
+              [
+                "innocent and naive",
+                "high school musical film series",
+                "her first friend at east high is troy bolton"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "kim hyung - sik"
+            ],
+            [
+              "lee ji - yi",
+              "high"
+            ],
+            [
+              "innocent and naive",
+              "high school musical film series"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "kim hyung - sik",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did kim hyung - sik play",
+              "high",
+              [
+                "lee ji - yi",
+                "high"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of high",
+              "high school musical film series",
+              [
+                "innocent and naive",
+                "high school musical film series",
+                "her first friend at east high is troy bolton"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "kim hyung - sik"
+            ],
+            [
+              "lee ji - yi",
+              "high"
+            ],
+            [
+              "innocent and naive",
+              "her first friend at east high is troy bolton"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "kim hyung - sik",
+              [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            ],
+            [
+              "hop",
+              "Which ABC drama did kim hyung - sik play",
+              "high",
+              [
+                "lee ji - yi",
+                "high"
+              ]
+            ],
+            [
+              "hop",
+              "Who is the character of high",
+              "her first friend at east high is troy bolton",
+              [
+                "innocent and naive",
+                "high school musical film series",
+                "her first friend at east high is troy bolton"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_18",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [
+            [
+              "s & p 500",
+              "s & p 500"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which P 500 company achieved the highest revenue growth in 2024",
+              "s & p 500",
+              [
+                "s & p 500"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of s & p 500",
+              "",
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_21",
+      "gold": [
+        "Warren Buffett",
+        "Warren Edward Buffett"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 3,
+      "branches": [
+        {
+          "repl": [
+            [
+              "kraft foods heinz",
+              "kraft heinz"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which CEO company owns the largest equity stake in the brand producing Crystal Light lemonade powder mix",
+              "kraft heinz",
+              [
+                "kraft heinz",
+                "general foods kraft foods",
+                "kraft foods heinz"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kraft foods heinz",
+              "general foods kraft foods"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which CEO company owns the largest equity stake in the brand producing Crystal Light lemonade powder mix",
+              "general foods kraft foods",
+              [
+                "kraft heinz",
+                "general foods kraft foods",
+                "kraft foods heinz"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kraft foods heinz",
+              "kraft foods heinz"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which CEO company owns the largest equity stake in the brand producing Crystal Light lemonade powder mix",
+              "kraft foods heinz",
+              [
+                "kraft heinz",
+                "general foods kraft foods",
+                "kraft foods heinz"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_22",
+      "gold": [
+        "2006"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": true,
+      "fanout_loose_hit": false,
+      "hit_branch": {
+        "final_query": "In which year was the first national park established in franco",
+        "replacements": [
+          [
+            "franco colapinto",
+            "franco"
+          ],
+          [
+            "argentina",
+            "franco"
+          ]
+        ],
+        "trace": [
+          [
+            "hop",
+            "who won the 2024 Formula 1 World Championship",
+            "franco",
+            [
+              "franco colapinto",
+              "formula one cars",
+              "franco"
+            ]
+          ],
+          [
+            "hop",
+            "What is the country of franco",
+            "franco",
+            [
+              "argentina",
+              "franco and u. s",
+              "franco"
+            ]
+          ]
+        ],
+        "n_passages": 109,
+        "gold_contexts": "ife. The government is dedicated to increasing its number of national parks. In 2006, for example, it changed its constitutional definition of national parks. The new definition says that these protec"
+      },
+      "n_branches": 5,
+      "branches": [
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "franco colapinto"
+            ],
+            [
+              "argentina",
+              "argentina"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "franco colapinto",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco"
+              ]
+            ],
+            [
+              "hop",
+              "What is the country of franco colapinto",
+              "argentina",
+              [
+                "argentina"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "formula one cars"
+            ],
+            [
+              "argentina",
+              "argentina"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "formula one cars",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco"
+              ]
+            ],
+            [
+              "hop",
+              "What is the country of formula one cars",
+              "argentina",
+              [
+                "argentina"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "franco"
+            ],
+            [
+              "argentina",
+              "argentina"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "franco",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco"
+              ]
+            ],
+            [
+              "hop",
+              "What is the country of franco",
+              "argentina",
+              [
+                "argentina",
+                "franco and u. s",
+                "franco"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "franco"
+            ],
+            [
+              "argentina",
+              "franco and u. s"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "franco",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco"
+              ]
+            ],
+            [
+              "hop",
+              "What is the country of franco",
+              "franco and u. s",
+              [
+                "argentina",
+                "franco and u. s",
+                "franco"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "franco"
+            ],
+            [
+              "argentina",
+              "franco"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "franco",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco"
+              ]
+            ],
+            [
+              "hop",
+              "What is the country of franco",
+              "franco",
+              [
+                "argentina",
+                "franco and u. s",
+                "franco"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_25",
+      "gold": [
+        "03/29/2024"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 3,
+      "branches": [
+        {
+          "repl": [
+            [
+              "beyonce",
+              "beyonce"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which album won Album of the Year at the 67th annual Grammy Awards ceremony",
+              "beyonce",
+              [
+                "beyonce",
+                "kendrick lamar",
+                "lauryn hill"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "beyonce",
+              "kendrick lamar"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which album won Album of the Year at the 67th annual Grammy Awards ceremony",
+              "kendrick lamar",
+              [
+                "beyonce",
+                "kendrick lamar",
+                "lauryn hill"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "beyonce",
+              "lauryn hill"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which album won Album of the Year at the 67th annual Grammy Awards ceremony",
+              "lauryn hill",
+              [
+                "beyonce",
+                "kendrick lamar",
+                "lauryn hill"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_27",
+      "gold": [
+        "2025-01-31"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [
+            [
+              "google gemini",
+              "google gemini"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which AI model achieved the highest performance on the ARC-AGI benchmark as of January 2025",
+              "google gemini",
+              [
+                "google gemini"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_28",
+      "gold": [
+        "Charlie Campbell"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Which country launched the second-highest number of satellites in 2024",
+              "",
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_29",
+      "gold": [
+        "Olivier Faure"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Which political party did the current mayor belongs to in the capital city of the country that host",
+              "",
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_30",
+      "gold": [
+        "Belgium"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 2,
+      "branches": [
+        {
+          "repl": [
+            [
+              "ed ruscha",
+              "ed"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who created the artwork that sold for the highest price at auction in 2024 come from",
+              "ed",
+              [
+                "ed",
+                "ed ruscha"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "ed ruscha",
+              "ed ruscha"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who created the artwork that sold for the highest price at auction in 2024 come from",
+              "ed ruscha",
+              [
+                "ed",
+                "ed ruscha"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_31",
+      "gold": [
+        "Valdemar Costa Neto"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Where did Forbes' youngest billionaire in 2024 is from",
+              "",
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_32",
+      "gold": [
+        "Yuriko Koike",
+        "Koike Yuriko"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 9,
+      "branches": [
+        {
+          "repl": [
+            [
+              "wildcard",
+              "wildcard"
+            ],
+            [
+              "vancouver",
+              "vancouver"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "wildcard",
+              [
+                "wildcard",
+                "studio wildcard",
+                "stockholm"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of wildcard",
+              "vancouver",
+              [
+                "vancouver",
+                "the wild - card series is the opening act of the postseason",
+                "wild cards"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "wildcard"
+            ],
+            [
+              "vancouver",
+              "the wild - card series is the opening act of the postseason"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "wildcard",
+              [
+                "wildcard",
+                "studio wildcard",
+                "stockholm"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of wildcard",
+              "the wild - card series is the opening act of the postseason",
+              [
+                "vancouver",
+                "the wild - card series is the opening act of the postseason",
+                "wild cards"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "wildcard"
+            ],
+            [
+              "vancouver",
+              "wild cards"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "wildcard",
+              [
+                "wildcard",
+                "studio wildcard",
+                "stockholm"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of wildcard",
+              "wild cards",
+              [
+                "vancouver",
+                "the wild - card series is the opening act of the postseason",
+                "wild cards"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "studio wildcard"
+            ],
+            [
+              "vancouver",
+              "vancouver"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "studio wildcard",
+              [
+                "wildcard",
+                "studio wildcard",
+                "stockholm"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of studio wildcard",
+              "vancouver",
+              [
+                "vancouver",
+                "redmond, washington, and gainesville, florida",
+                "trade"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "studio wildcard"
+            ],
+            [
+              "vancouver",
+              "redmond, washington, and gainesville, florida"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "studio wildcard",
+              [
+                "wildcard",
+                "studio wildcard",
+                "stockholm"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of studio wildcard",
+              "redmond, washington, and gainesville, florida",
+              [
+                "vancouver",
+                "redmond, washington, and gainesville, florida",
+                "trade"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "studio wildcard"
+            ],
+            [
+              "vancouver",
+              "trade"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "studio wildcard",
+              [
+                "wildcard",
+                "studio wildcard",
+                "stockholm"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of studio wildcard",
+              "trade",
+              [
+                "vancouver",
+                "redmond, washington, and gainesville, florida",
+                "trade"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "stockholm"
+            ],
+            [
+              "vancouver",
+              "vancouver"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "stockholm",
+              [
+                "wildcard",
+                "studio wildcard",
+                "stockholm"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of stockholm",
+              "vancouver",
+              [
+                "vancouver",
+                "stockholm is sweden's primary financial centre",
+                "stockholm"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "stockholm"
+            ],
+            [
+              "vancouver",
+              "stockholm is sweden's primary financial centre"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "stockholm",
+              [
+                "wildcard",
+                "studio wildcard",
+                "stockholm"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of stockholm",
+              "stockholm is sweden's primary financial centre",
+              [
+                "vancouver",
+                "stockholm is sweden's primary financial centre",
+                "stockholm"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "stockholm"
+            ],
+            [
+              "vancouver",
+              "stockholm"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "stockholm",
+              [
+                "wildcard",
+                "studio wildcard",
+                "stockholm"
+              ]
+            ],
+            [
+              "hop",
+              "What is the city of stockholm",
+              "stockholm",
+              [
+                "vancouver",
+                "stockholm is sweden's primary financial centre",
+                "stockholm"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_33",
+      "gold": [
+        "Alice Walton",
+        "Alice Louise Walton"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Where did the headquarters of the world's largest non-government employer in 2024 is located",
+              "",
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_34",
+      "gold": [
+        "Hawaii"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_37",
+      "gold": [
+        "2003"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 3,
+      "branches": [
+        {
+          "repl": [
+            [
+              "grecale folgore",
+              "grecale folgore"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which company produced the best-selling electric vehicle in 2024",
+              "grecale folgore",
+              [
+                "grecale folgore",
+                "byd",
+                "tesla"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "grecale folgore",
+              "byd"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which company produced the best-selling electric vehicle in 2024",
+              "byd",
+              [
+                "grecale folgore",
+                "byd",
+                "tesla"
+              ]
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "grecale folgore",
+              "tesla"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which company produced the best-selling electric vehicle in 2024",
+              "tesla",
+              [
+                "grecale folgore",
+                "byd",
+                "tesla"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_39",
+      "gold": [
+        "1992"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [
+            [
+              "42west",
+              "42west"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Where did the director of the highest-grossing movie of 2024 first started working",
+              "42west",
+              [
+                "42west"
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

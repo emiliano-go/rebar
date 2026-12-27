@@ -15,8 +15,16 @@ from __future__ import annotations
 import os
 import re
 import threading
+from html import unescape
+from html.parser import HTMLParser
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from organ.web_handoff import (
+    HANDOFF_BASE_CHUNKS,
+    HANDOFF_CHUNK_LIMIT,
+    attach_handoff,
+    build_chunks,
+)
 from organ.web_reasoning import (
     Candidate,
     HopPart,
@@ -835,6 +843,11 @@ def _answer_norm_enabled() -> bool:
 
 def _empty_hop_enabled() -> bool:
     raw = os.environ.get("REBAR_WEB_EMPTY_HOP", "1")
+    return raw.strip().lower() not in ("0", "false", "off", "no", "")
+
+
+def _hop_hygiene_enabled() -> bool:
+    raw = os.environ.get("REBAR_WEB_HOP_HYGIENE", "1")
     return raw.strip().lower() not in ("0", "false", "off", "no", "")
 
 
@@ -1889,6 +1902,508 @@ def collect_pages_reranked(query: str, hits: Sequence[Dict[str, Any]],
     return kept or passages
 
 
+_URL_RE = re.compile(r"https?://[^\s<>\"'\)\]]+", re.I)
+_SUMMARY_RE = re.compile(
+    r"(?i)(?:^|[^a-z])(tl;?dr|tldr|summar(?:y|ize|ise)|key points?|"
+    r"main points?|outline)(?:[^a-z]|$)")
+_PAGE_REF_RE = re.compile(
+    r"(?i)\b(?:this|that|the|above|linked|following)\s+"
+    r"(?:page|article|post|blog(?:\s+post)?|site|webpage|website|link|url)\b")
+_PAGE_HINT_RE = re.compile(
+    r"(?i)\([^)]*(?:blog|post|article|page|link|website|url)[^)]*\)")
+_PAYWALL_RE = re.compile(
+    r"(?i)(?:subscribe to (?:continue|read)|sign in to (?:continue|read)|"
+    r"create a (?:free )?account to (?:continue|read)|paid subscribers only|"
+    r"premium content)")
+
+
+def _extract_request_urls(question: str, urls: Optional[Sequence[str]] = None,
+                          context: str = "") -> List[str]:
+    found: List[str] = []
+    for text in (question or "", context or ""):
+        found.extend(m.group(0) for m in _URL_RE.finditer(text))
+    found.extend(str(u) for u in (urls or []) if str(u).strip())
+    out: List[str] = []
+    for raw in found:
+        url = raw.strip().strip(".,;:!?)]}>\"'")
+        if not url.lower().startswith(("http://", "https://")):
+            continue
+        if url not in out:
+            out.append(url)
+    return out
+
+
+def _digest_query(question: str) -> str:
+    """Question text stripped of page/summary instructions and URLs."""
+    q = _URL_RE.sub(" ", question or "")
+    q = _PAGE_HINT_RE.sub(" ", q)
+    q = re.sub(r"(?i)\b(?:please|can you|could you|give me|provide|write|"
+               r"make|show me|get|create)\b", " ", q)
+    q = re.sub(r"(?i)\b(?:the\s+)?(?:tl;?dr|tldr|summary|summarize|summarise|"
+               r"overview|outline|key points|main points)\b"
+               r"(?:\s+(?:of|for|about|on))?\s*:?", " ", q)
+    q = _PAGE_REF_RE.sub(" ", q)
+    q = re.sub(r"(?i)\b(?:say|says|discuss|cover|covers|contain|contains)\s+"
+               r"about\b", " ", q)
+    return norm_space(q).strip(" .,:;?!")
+
+
+def _page_qa_query(question: str) -> str:
+    q = _URL_RE.sub(" ", question or "")
+    q = _PAGE_HINT_RE.sub(" ", q)
+    return norm_space(q)
+
+
+_TOPIC_STOP = frozenset({
+    "a", "an", "the", "of", "in", "on", "at", "to", "for", "from", "with",
+    "by", "and", "or", "about", "into", "over", "under", "is", "are", "was",
+    "were", "be", "been", "being", "do", "does", "did", "what", "which", "who",
+    "whom", "whose", "where", "when", "why", "how", "can", "could", "should",
+    "would", "will", "may", "might", "please", "give", "me", "tell", "show",
+    "summary", "summarize", "summarise", "tldr", "tl;dr", "overview", "key",
+    "points", "main", "guide", "guides", "tips", "best", "top", "ways",
+    "explain", "explained", "article", "page", "post", "blog", "review",
+})
+
+
+def _topic_terms(text: str) -> List[str]:
+    out = []
+    for tok in re.findall(r"[a-z0-9]+(?:'[a-z0-9]+)?", str(text or "").lower()):
+        if tok in _TOPIC_STOP or len(tok) < 2:
+            continue
+        if tok not in out:
+            out.append(tok)
+    return out
+
+
+def _topic_queries(question: str) -> List[str]:
+    """2-3 simple topic wordings; no first-page feedback loop."""
+    clean = _digest_query(question)
+    if not clean:
+        return []
+    out = [clean]
+    terms = " ".join(_topic_terms(clean))
+    if terms and terms.lower() != clean.lower() and terms not in out:
+        out.append(terms)
+    if len(out) < 2 and not re.match(
+            r"(?i)^(?:what|who|where|when|why|how|which|is|are|does|do|did|"
+            r"can|should|will)\b", clean):
+        out.append("what is " + clean)
+    return out[:3]
+
+
+def _url_domain(url: str) -> str:
+    match = re.match(r"(?i)^https?://([^/]+)", str(url or "").strip())
+    if not match:
+        return ""
+    host = match.group(1).lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def _select_topic_hits(hit_lists: Sequence[Sequence[Dict[str, Any]]],
+                       max_pages: int) -> List[Dict[str, Any]]:
+    """Round-robin query results, prefer distinct domains and URLs."""
+    lists = [list(hl or []) for hl in hit_lists]
+    if not lists:
+        return []
+    merged: List[Dict[str, Any]] = []
+    seen_urls = set()
+    for rank in range(max(len(hl) for hl in lists)):
+        for hl in lists:
+            if rank >= len(hl):
+                continue
+            hit = hl[rank]
+            url = str(hit.get("url") or "").strip()
+            if not url or url in seen_urls:
+                continue
+            seen_urls.add(url)
+            merged.append(hit)
+    out: List[Dict[str, Any]] = []
+    used_urls = set()
+    used_domains = set()
+    for hit in merged:
+        dom = _url_domain(str(hit.get("url") or ""))
+        if dom and dom in used_domains:
+            continue
+        out.append(hit)
+        used_urls.add(str(hit.get("url") or "").strip())
+        if dom:
+            used_domains.add(dom)
+        if len(out) >= max_pages:
+            return out[:max_pages]
+    for hit in merged:
+        url = str(hit.get("url") or "").strip()
+        if url in used_urls:
+            continue
+        out.append(hit)
+        used_urls.add(url)
+        if len(out) >= max_pages:
+            break
+    return out[:max_pages]
+
+
+class _DigestMetaParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title = ""
+        self.description = ""
+        self.headings: List[str] = []
+        self._in_title = False
+        self._heading = ""
+        self._buf: List[str] = []
+
+    def handle_starttag(self, tag: str, attrs: Any) -> None:
+        if tag == "title":
+            self._in_title = True
+        elif tag == "meta":
+            data = {str(k).lower(): str(v or "") for k, v in attrs}
+            key = (data.get("name") or data.get("property") or "").lower()
+            if key in ("description", "og:description") and data.get("content"):
+                if not self.description:
+                    self.description = data["content"]
+        elif tag in ("h1", "h2", "h3"):
+            self._heading = tag
+            self._buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self._in_title = False
+        elif tag == self._heading:
+            text = norm_space(unescape("".join(self._buf)))
+            if text:
+                self.headings.append(text)
+            self._heading = ""
+            self._buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_title:
+            self.title += data
+        if self._heading:
+            self._buf.append(data)
+
+
+def _digest_page_meta(body: str) -> Dict[str, Any]:
+    meta = _DigestMetaParser()
+    try:
+        meta.feed(body or "")
+    except Exception:
+        pass
+    return {
+        "title": norm_space(unescape(meta.title)),
+        "description": norm_space(unescape(meta.description)),
+        "headings": [norm_space(unescape(h)) for h in meta.headings if h],
+    }
+
+
+def _extract_html_title(body: str, fallback: str = "") -> str:
+    if not body:
+        return fallback
+    match = re.search(r"(?is)<title[^>]*>(.*?)</title>", body)
+    if match:
+        title = norm_space(re.sub(r"<[^>]+>", " ", match.group(1)))
+        if title:
+            return title
+    return fallback
+
+
+def _cached_fetcher(fetch_fn: Optional[FetchFn]) -> Optional[FetchFn]:
+    """Per-run fetch dedupe: one underlying call per normalized URL."""
+    if fetch_fn is None:
+        return None
+    cache: Dict[str, str] = {}
+
+    def cached(url: str, timeout_s: float) -> str:
+        key = str(url or "").strip()
+        if not key:
+            return ""
+        if key in cache:
+            return cache[key]
+        try:
+            body = fetch_fn(key, timeout_s) or ""
+        except Exception:
+            body = ""
+        cache[key] = str(body)
+        return cache[key]
+
+    return cached
+
+
+def _digest_abstain(question: str, mode: str, query: str, reason: str,
+                    urls: Sequence[str] = ()) -> Dict[str, Any]:
+    out = _no_evidence(question, reason)
+    out["mode"] = mode
+    out["abstain_reason"] = reason
+    out["final_question"] = question
+    out["final_query"] = query
+    out["value"] = ""
+    if urls:
+        out["sources"] = [{"index": i, "url": u, "title": u}
+                          for i, u in enumerate(urls, 1)]
+    return out
+
+
+def _route_web_request(question: str, urls: Optional[Sequence[str]] = None,
+                       context: str = "", mode: Optional[str] = None
+                       ) -> Tuple[str, List[str], bool, str]:
+    """Rule-based request routing: page (seed URLs) / summary / qa."""
+    requested = str(mode or "").strip().lower()
+    seed_urls = _extract_request_urls(question, urls, context)
+    summary_requested = bool(_SUMMARY_RE.search(question or ""))
+    if requested in ("page", "summary"):
+        route = requested
+    elif requested == "qa":
+        route = "qa"
+    elif seed_urls:
+        route = "page"
+    elif summary_requested:
+        route = "summary"
+    else:
+        route = "qa"
+    return route, seed_urls, summary_requested, _digest_query(question)
+
+
+def _digest_pages(
+    hits: Sequence[Dict[str, Any]],
+    fetch_fn: Optional[FetchFn],
+    max_pages: int,
+    timeout_s: float,
+) -> Tuple[List[Dict[str, Any]], bool]:
+    """Fetch pages once each and clean them for document-level handoff.
+
+    Includes title, meta description, and h1-h3 headings (deduped) before body
+    paragraphs so summaries can use structure; page QA still ranks chunks.
+    """
+    from organ.web_reasoning import _clean_html
+    from organ.web_research import chunk_page_text
+    pages: List[Dict[str, Any]] = []
+    paywall_seen = False
+    for hit in list(hits)[:max(1, max_pages)]:
+        url = str(hit.get("url") or "").strip()
+        body = ""
+        if fetch_fn is not None and url:
+            try:
+                body = fetch_fn(url, timeout_s) or ""
+            except Exception:
+                body = ""
+        meta = _digest_page_meta(body) if body else {
+            "title": "", "description": "", "headings": []}
+        title = norm_space(str(hit.get("title") or "")) or meta["title"] or \
+            _extract_html_title(body, url)
+        text = (_clean_html(body) if "<" in body
+                else str(body or "")).strip()
+        if not text:
+            text = norm_space(str(
+                hit.get("snippet") or hit.get("content") or
+                hit.get("description") or ""))
+        blocked = bool(_PAYWALL_RE.search(body or "") or
+                       _PAYWALL_RE.search(text or ""))
+        paywall_seen = paywall_seen or blocked
+        if not text:
+            continue
+        body_paragraphs: List[str] = []
+        for line in (ln.strip() for ln in text.splitlines()):
+            if not line:
+                continue
+            if len(line) <= 700:
+                body_paragraphs.append(line)
+            else:
+                body_paragraphs.extend(chunk_page_text(line, max_chars=550))
+        if not body_paragraphs:
+            body_paragraphs = chunk_page_text(text, max_chars=550) or [text]
+        body_joined = " ".join(body_paragraphs).lower()
+        meta_lines: List[str] = []
+        desc = norm_space(meta.get("description") or "")
+        if desc and desc.lower() not in body_joined:
+            meta_lines.append(desc)
+        seen_heads = {title.lower()} if title else set()
+        for heading in meta.get("headings") or []:
+            low = heading.lower()
+            if not heading or low in seen_heads or low in body_joined:
+                continue
+            seen_heads.add(low)
+            meta_lines.append(heading)
+            if len(meta_lines) >= 10:
+                break
+        paragraphs: List[str] = []
+        if title:
+            paragraphs.append(title)
+        paragraphs.extend(meta_lines)
+        paragraphs.extend(body_paragraphs)
+        # drop exact duplicates while keeping first occurrence
+        deduped: List[str] = []
+        seen_text = set()
+        for para in paragraphs:
+            key = para.lower()
+            if not para or key in seen_text:
+                continue
+            seen_text.add(key)
+            deduped.append(para)
+        paragraphs = deduped
+        passages = [Passage(text=para, url=url, title=title, hop=1,
+                            rank=i, kind="prose")
+                    for i, para in enumerate(paragraphs) if para]
+        if passages:
+            pages.append({"url": url, "title": title, "text": text,
+                          "blocked": blocked, "passages": passages})
+    return pages, paywall_seen
+
+
+def _run_digest_request(
+    question: str,
+    mode: str,
+    urls: Sequence[str],
+    query: str,
+    summary: bool,
+    search_fn: SearchFn,
+    fetch_fn: Optional[FetchFn],
+    max_pages: int,
+    timeout_s: float,
+    trace: Optional[Callable[[Dict[str, Any]], None]],
+) -> Dict[str, Any]:
+    """Fetch seed pages (or search for a topic) and return document evidence.
+
+    The composer owns prose; this mode never forces a short extractive answer.
+    Summaries keep document order; page QA adds lexical ranking.  Fetching is
+    deduped by the entrypoint's per-run cache, so each URL is read once.
+    """
+    page_ref = bool(_PAGE_REF_RE.search(question or ""))
+    if not urls and not query:
+        return _digest_abstain(
+            question, mode, query,
+            "page reference without URL or context" if page_ref
+            else "no page URL provided")
+    hits: List[Dict[str, Any]] = []
+    queries: List[str] = []
+    if urls:
+        for url in urls[:max(1, max_pages)]:
+            hits.append({"title": "", "url": url, "snippet": ""})
+    else:
+        queries = _topic_queries(question) or ([query] if query else [])
+        hit_lists: List[List[Dict[str, Any]]] = []
+        for variant in queries:
+            try:
+                found = list(search_fn(variant, timeout_s) or [])
+            except Exception:
+                found = []
+            hit_lists.append(found)
+        if not any(hit_lists):
+            return _digest_abstain(question, mode, query,
+                                   "no search results", urls)
+        hits = _select_topic_hits(hit_lists, max(1, max_pages))
+    if not hits:
+        return _digest_abstain(question, mode, query,
+                               "no search results" if not urls
+                               else "fetch failed or no readable text", urls)
+
+    pages, paywall_seen = _digest_pages(
+        hits, fetch_fn, max_pages, timeout_s)
+    total_chars = sum(len(p["text"]) for p in pages)
+    if paywall_seen and total_chars < 600:
+        return _digest_abstain(question, mode, query,
+                               "page blocked by paywall/login", urls)
+    if not pages:
+        return _digest_abstain(question, mode, query,
+                               "fetch failed or no readable text", urls)
+
+    page_lists = [p["passages"] for p in pages]
+    if summary:
+        per_cap = max(4, HANDOFF_CHUNK_LIMIT // max(1, len(page_lists)))
+        ordered: List[Passage] = []
+        for plist in page_lists:
+            ordered.extend(plist[:per_cap])
+        ordered = ordered[:HANDOFF_CHUNK_LIMIT]
+        chunks = build_chunks(
+            ordered, support=ordered[0], limit=HANDOFF_CHUNK_LIMIT,
+            base_limit=HANDOFF_CHUNK_LIMIT)
+    else:
+        ordered = [p for plist in page_lists for p in plist]
+        chunks = build_chunks(
+            ordered, support=ordered[0], limit=HANDOFF_CHUNK_LIMIT,
+            pool=ordered, query=_page_qa_query(question),
+            base_limit=min(8, HANDOFF_CHUNK_LIMIT))
+
+    sources: List[Dict[str, Any]] = []
+    for c in chunks:
+        _source_index(sources, str(c.get("url") or ""),
+                      str(c.get("title") or ""))
+    evidence: List[Dict[str, Any]] = []
+    for c in chunks[:12]:
+        citation = "S%d" % _source_index(
+            sources, str(c.get("url") or ""), str(c.get("title") or ""))
+        evidence.append({
+            "text": str(c.get("text") or ""),
+            "citation": citation,
+            "url": str(c.get("url") or ""),
+            "title": str(c.get("title") or ""),
+        })
+    kind = "summary" if summary else "page"
+    try:
+        format_hint = plan_question(question).format_hint
+    except Exception:
+        format_hint = ""
+    if trace is not None:
+        trace({
+            "role": mode,
+            "hop": 1,
+            "part": None,
+            "subquestion": question,
+            "query": query,
+            "expected": kind,
+            "target": "",
+            "passages": list(ordered),
+            "ranked": list(ordered[:16]),
+            "answer": "",
+            "score": None,
+            "kind": kind,
+            "final": True,
+        })
+    return {
+        "status": "done",
+        "tool": "web_reasoning",
+        "mode": mode,
+        "question": question,
+        "answer": "",
+        "answer_raw": "",
+        "kind": kind,
+        "confidence": "medium",
+        "evidence": evidence,
+        "alternatives": [],
+        "sources": sources,
+        "hops": [{
+            "index": 1,
+            "role": mode,
+            "subquestion": question,
+            "query": query,
+            "expected": kind,
+            "resolved": [],
+            "evidence": ordered[0].text,
+            "sources": [src["index"] for src in sources],
+        }],
+        "resolved": [],
+        "final_query": query,
+        "queries": queries,
+        "final_question": question,
+        "plan": {"ask": question, "final_kind": kind, "parts": []},
+        "error": "",
+        "qa": {},
+        "chunks": chunks,
+        "candidates": [],
+        "format_hint": format_hint,
+        "abstain_recommended": False,
+        "abstain_reason": "",
+        "confidence_signals": {
+            "all_hops_resolved": False,
+            "hops_resolved": 0,
+            "hops_expected": 0,
+            "grounded": False,
+            "reader_score": None,
+            "n_candidates": 0,
+            "n_chunks": len(chunks),
+        },
+        "value": "",
+    }
+
+
 def _direct_question_kind(question: str) -> str:
     """Yes/no and explicit A-or-B questions bypass multi-hop decomposition."""
     text = (question or "").strip()
@@ -2052,6 +2567,7 @@ def _direct_answers(question: str, search_fn: SearchFn,
         })
     result = {
         "status": "done",
+        "mode": "qa",
         "question": question,
         "answer": answer,
         "kind": final_kind,
@@ -2070,8 +2586,292 @@ def _direct_answers(question: str, search_fn: SearchFn,
         "final_question": question,
         "plan": {"ask": question, "final_kind": final_kind, "parts": []},
         "error": "",
+        "abstain_reason": "",
         "qa": qa.status() if hasattr(qa, "status") else {},
     }
+    attach_handoff(
+        result, answer_surface=answer, got=got, ranked=ranked,
+        passages=passages, pool=passages,
+        qa_candidates=list(getattr(qa, "last_candidates", []) or []),
+        format_hint="", resolved=[answer], hops_expected=1)
+    result["value"] = _render_result_value(result)
+    return result
+
+
+
+def _hop_spec_enabled() -> bool:
+    raw = os.environ.get("REBAR_WEB_HOP_SPEC", "0")
+    return raw.strip().lower() not in ("0", "false", "off", "no", "")
+
+
+def _hop_spec_run(
+    question: str,
+    plan: HopPlan,
+    specs: Sequence[Any],
+    search_fn: SearchFn,
+    fetch_fn: Optional[FetchFn],
+    qa_reader: ExtractiveQAReader,
+    *,
+    max_pages: int,
+    hop_passages: int,
+    search_results: int,
+    timeout_s: float,
+    trace: Optional[Callable[[Dict[str, Any]], None]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Execute deterministic HopSpec queries; return None to fall back.
+
+    Every hop must yield a fetched-passage reader answer that passes the
+    deterministic type/chain gate.  A single failure aborts to the existing
+    pipeline, so the guard set keeps its accepted behavior.
+    """
+    from organ.web_hop_spec import canonical_kind, validate_hop_answer
+    structured: List[Dict[str, Any]] = []
+    for spec in specs:
+        structured.append(spec.to_dict())
+    resolved: List[str] = []
+    hops: List[Dict[str, Any]] = []
+    sources: List[Dict[str, Any]] = []
+    ranked_all: List[Any] = []
+    passages_all: List[Any] = []
+    final_ranked: List[Any] = []
+    final_passages: List[Any] = []
+    final_got: Optional[Dict[str, Any]] = None
+    final_support: Any = None
+    final_answer = ""
+    final_query = ""
+    final_question = ""
+    final_kind = plan.final_kind
+    seen_queries: set[str] = set()
+
+    for hi, spec in enumerate(specs):
+        fallback_kind = plan.final_kind if spec.final else "name"
+        kind = canonical_kind(spec.target_type, fallback_kind)
+        query_tpl = str(spec.query or "")
+        ask_tpl = str(getattr(spec, "ask", "") or "") or (
+            query_tpl.rstrip("?") + "?")
+        for ai, aval in enumerate(resolved):
+            query_tpl = query_tpl.replace("{a%d}" % ai, str(aval))
+            ask_tpl = ask_tpl.replace("{a%d}" % ai, str(aval))
+        if resolved:
+            query_tpl = query_tpl.replace("{anchor}", str(resolved[-1]))
+            ask_tpl = ask_tpl.replace("{anchor}", str(resolved[-1]))
+        if (not query_tpl.strip() or re.search(r"\{[^}]+\}", query_tpl)
+                or re.search(r"\{[^}]+\}", ask_tpl)):
+            return None
+        query = " ".join(query_tpl.split()).strip()
+        subq = " ".join(ask_tpl.split()).strip()
+        if not subq.endswith("?"):
+            subq += "?"
+        if query.lower() in seen_queries:
+            query = (query + " " + (resolved[-1] if resolved else "")).strip()
+        seen_queries.add(query.lower())
+        try:
+            raw_hits = list(search_fn(query, timeout_s) or [])
+        except Exception:
+            return None
+        hits = raw_hits[:max(1, search_results)]
+        if not hits:
+            return None
+        try:
+            passages = collect_pages_reranked(
+                query, hits, hi + 1, max_pages, fetch_fn, timeout_s)
+            ranked = rank_passages(passages, query, kind)[:hop_passages]
+        except Exception:
+            return None
+        got = qa_reader.answer(subq, _reader_passages(ranked, passages))
+        candidates: List[Dict[str, Any]] = []
+        if got:
+            candidates.append(got)
+        candidates.extend(list(getattr(qa_reader, "last_candidates", []) or []))
+
+        def pick_valid() -> Optional[Dict[str, Any]]:
+            best = None
+            best_score = -1e9
+            seen = set()
+            for cand in candidates:
+                if not isinstance(cand, dict):
+                    continue
+                ans = " ".join(str(cand.get("answer") or "").split()).strip()
+                if not ans or ans.lower() in seen:
+                    continue
+                seen.add(ans.lower())
+                ok, _reason = validate_hop_answer(
+                    ans, spec, resolved, fallback_kind)
+                if not ok:
+                    continue
+                score = float(cand.get("score") or 0.0)
+                if score > best_score:
+                    best_score = score
+                    best = dict(cand)
+                    best["answer"] = ans
+            return best
+
+        chosen = pick_valid()
+        if chosen is None and fetch_fn is not None and len(hits) > max_pages:
+            try:
+                extra = _collect_ircot(
+                    hits[max_pages:], hi + 1, max_pages, fetch_fn, timeout_s)
+            except Exception:
+                extra = []
+            if extra:
+                passages = list(passages) + list(extra)
+                ranked = rank_passages(passages, query, kind)[:hop_passages]
+                got2 = qa_reader.answer(
+                    subq, _reader_passages(ranked, passages))
+                if got2:
+                    candidates.append(got2)
+                candidates.extend(list(
+                    getattr(qa_reader, "last_candidates", []) or []))
+                chosen = pick_valid()
+        if chosen is None and fetch_fn is not None and hits:
+            try:
+                aux = _collect_aux(
+                    hits, hi + 1, max_pages, fetch_fn, timeout_s)
+            except Exception:
+                aux = []
+            if aux:
+                passages = list(passages) + list(aux)
+                ranked = rank_passages(passages, query, kind)[:hop_passages]
+                got3 = qa_reader.answer(
+                    subq, _reader_passages(ranked, passages))
+                if got3:
+                    candidates.append(got3)
+                candidates.extend(list(
+                    getattr(qa_reader, "last_candidates", []) or []))
+                chosen = pick_valid()
+        if chosen is None:
+            return None
+        answer = str(chosen.get("answer") or "").strip()
+        if kind == "person":
+            expanded = _expand_single_name(answer, ranked)
+            if expanded and expanded != answer:
+                ok_exp, _r = validate_hop_answer(
+                    expanded, spec, resolved, fallback_kind)
+                if ok_exp:
+                    answer = expanded
+        support = chosen.get("passage")
+        if support is None and ranked:
+            support = ranked[0]
+        resolved.append(answer)
+        ranked_all.extend(list(ranked))
+        passages_all.extend(list(passages))
+        hop_sources = []
+        for passage in ranked[:2]:
+            sid = _source_index(sources, passage.url, passage.title)
+            hop_sources.append(sid)
+        hops.append({
+            "index": hi + 1,
+            "part": None,
+            "subquestion": subq,
+            "query": query,
+            "expected": kind,
+            "target": spec.relation,
+            "resolved": [answer],
+            "score": round(float(chosen.get("score") or 0.0), 4),
+            "evidence": getattr(support, "text", "") if support else "",
+            "sources": sorted(set(hop_sources)),
+        })
+        if trace is not None:
+            trace({
+                "role": "final" if spec.final else "hop",
+                "hop": hi + 1,
+                "part": None,
+                "subquestion": subq,
+                "query": query,
+                "expected": kind,
+                "target": spec.relation,
+                "passages": list(passages),
+                "ranked": list(ranked),
+                "answer": answer,
+                "score": chosen.get("score"),
+                "kind": kind,
+                "final": bool(spec.final),
+            })
+        if spec.final:
+            final_answer = answer
+            final_got = chosen
+            final_support = support
+            final_ranked = list(ranked)
+            final_passages = list(passages)
+            final_query = query
+            final_question = subq
+            final_kind = kind
+
+    if not final_answer:
+        return None
+    answer = final_answer
+    if final_kind == "person":
+        answer = _expand_single_name(answer, final_ranked)
+    answer = _normalize_place_answer(answer, final_passages)
+    answer = _format_answer(answer, plan, final_ranked)
+    answer = _digits_for_number_word(answer, plan.question or final_question)
+    answer = re.sub(r"(?<=\w)\s*-\s*(?=\w)", "-", answer)
+    answer = re.sub(r"\s+", " ", answer).strip()
+    final_spec = specs[-1]
+    ok, _reason = validate_hop_answer(
+        answer, final_spec, resolved[:-1], plan.final_kind)
+    if not ok:
+        return None
+    answer_surface = answer
+    if _answer_norm_enabled() and answer:
+        answer = _normalize_emitted(answer)
+    if not answer:
+        return None
+    evidence = []
+    if final_support is not None:
+        evidence.append({
+            "text": final_support.text,
+            "citation": _source_index(
+                sources, final_support.url, final_support.title),
+            "url": final_support.url,
+            "title": final_support.title,
+        })
+    for passage in final_ranked[:3]:
+        if final_support is not None and passage.text == final_support.text:
+            continue
+        evidence.append({
+            "text": passage.text,
+            "citation": _source_index(sources, passage.url, passage.title),
+            "url": passage.url,
+            "title": passage.title,
+        })
+    result: Dict[str, Any] = {
+        "status": "done",
+        "mode": "qa",
+        "question": question,
+        "answer": answer,
+        "kind": plan.final_kind,
+        "confidence": "high" if len(resolved) >= len(specs) else "medium",
+        "evidence": evidence,
+        "alternatives": [],
+        "sources": sources,
+        "hops": hops,
+        "resolved": resolved,
+        "final_query": final_query,
+        "final_question": final_question,
+        "plan": {
+            "ask": plan.ask,
+            "final_kind": plan.final_kind,
+            "parts": [{"text": p.text, "relation": p.relation,
+                       "head": p.head, "expected": p.expected}
+                      for p in plan.parts],
+        },
+        "error": "",
+        "abstain_reason": "",
+        "qa": qa_reader.status() if hasattr(qa_reader, "status") else {},
+        "hop_spec": {
+            "specs": structured,
+            "parsed_hops": len(specs),
+        },
+    }
+    attach_handoff(
+        result, answer_surface=answer_surface, got=final_got,
+        ranked=list(ranked_all),
+        passages=final_passages,
+        pool=list(passages_all),
+        qa_candidates=list(getattr(qa_reader, "last_candidates", []) or []),
+        format_hint=plan.format_hint, resolved=resolved,
+        hops_expected=max(1, len(specs)))
     result["value"] = _render_result_value(result)
     return result
 
@@ -2088,8 +2888,27 @@ def run_web_reasoning_ircot(
     max_hops: int = 3,
     qa: Optional[ExtractiveQAReader] = None,
     trace: Optional[Callable[[Dict[str, Any]], None]] = None,
+    urls: Optional[Sequence[str]] = None,
+    mode: Optional[str] = None,
+    context: str = "",
 ) -> Dict[str, Any]:
-    """Run the dynamic one-subquestion-per-hop web reader."""
+    """Run the dynamic one-subquestion-per-hop web reader.
+
+    ``mode`` defaults to routing: explicit seed URLs -> page mode (direct
+    fetch, no search); summary/TLDR wording -> summary mode; otherwise the
+    existing factual-QA path (BFCL-compatible).
+    """
+    fetch_fn = _cached_fetcher(fetch_fn)
+    route, seed_urls, summary_requested, query = _route_web_request(
+        question, urls, context, mode)
+    if route in ("page", "summary"):
+        digest_summary = summary_requested or str(mode or "").lower() == "summary"
+        if route == "page" and not seed_urls:
+            return _digest_abstain(
+                question, "page", query, "no page URL provided")
+        return _run_digest_request(
+            question, route, seed_urls, query, digest_summary,
+            search_fn, fetch_fn, max_pages, timeout_s, trace)
     plan = plan_question(question)
     order = descriptor_order(plan, max_hops)
     qa_reader = qa or get_qa_reader()
@@ -2098,6 +2917,23 @@ def run_web_reasoning_ircot(
         return _direct_answers(
             question, search_fn, fetch_fn, direct_kind, max_pages,
             timeout_s, search_results, hop_passages, qa_reader)
+    if _hop_spec_enabled():
+        try:
+            from organ.web_hop_spec import parse_hop_specs
+            specs = parse_hop_specs(question)
+        except Exception:
+            specs = []
+        if len(specs) >= 2:
+            try:
+                hop_spec_result = _hop_spec_run(
+                    question, plan, specs, search_fn, fetch_fn, qa_reader,
+                    max_pages=max_pages, hop_passages=hop_passages,
+                    search_results=search_results, timeout_s=timeout_s,
+                    trace=trace)
+            except Exception:
+                hop_spec_result = None
+            if hop_spec_result is not None:
+                return hop_spec_result
     hops: List[Dict[str, Any]] = []
     sources: List[Dict[str, Any]] = []
     resolved: List[str] = []
@@ -2201,6 +3037,8 @@ def run_web_reasoning_ircot(
     main_text = plan.parts[main_index(plan)].text
     main_has_do = bool(re.search(r"\b(do|does|did)\b", main_text, re.I))
     had_empty_hop = False
+    handoff_ranked: List[Any] = []
+    handoff_pool: List[Any] = []
     for hop_no, idx in enumerate(order, 1):
         part = plan.parts[idx]
         focus_by_part[idx] = _clean_focus(
@@ -2235,6 +3073,8 @@ def run_web_reasoning_ircot(
                 subject_q, subject_hits, hop_no,
                 lambda ps: rank_passages(
                     ps, subject_query, "person")[:hop_passages])
+            handoff_ranked.extend(list(subject_ranked or [])[:hop_passages])
+            handoff_pool.extend(list(subject_passages or []))
             subject_got = apply_selector(
                 subject_got, subject_ranked, subject_q, "person", [])
             subject_answer = ((subject_got or {}).get("answer") or "").strip()
@@ -2273,6 +3113,17 @@ def run_web_reasoning_ircot(
             query = subq.rstrip("?")[:240]
         if not query:
             query = subq.rstrip("?")
+        template_info = None
+        if _hop_hygiene_enabled():
+            from organ.web_hop_hygiene import check_subquestion
+            clean_sq, template_info = check_subquestion(
+                subq, kind=kind, noun=noun, last_entity=last_entity,
+                question=plan.question)
+            if clean_sq != subq:
+                subq = clean_sq
+                query = (subq.rstrip("?")[:240] if subq
+                         else _query_for_hop(
+                             plan, idx, last_entity, noun, focus))
         if query.lower() in seen_queries:
             query = (query + " " + str(last_entity or "")).strip()
         seen_queries.add(query.lower())
@@ -2291,6 +3142,8 @@ def run_web_reasoning_ircot(
         passages, ranked, got = read_with_retry(
             subq, hits, hop_no,
             lambda ps: rank_passages(ps, query, kind)[:hop_passages])
+        handoff_ranked.extend(list(ranked or [])[:hop_passages])
+        handoff_pool.extend(list(passages or []))
         winner, winner_hit = _title_winner_answer(subq or query, raw_hits, kind)
         if not winner and kind == "person":
             person_action = _title_person_action_answer(
@@ -2358,8 +3211,79 @@ def run_web_reasoning_ircot(
                     else:
                         answer = ""
                         got = None
+        hygiene_info = None
+        if _hop_hygiene_enabled():
+            from organ.web_hop_hygiene import check_hop_answer
+            context = ""
+            if got:
+                ctx = got.get("context")
+                if isinstance(ctx, str):
+                    context = ctx
+                elif got.get("passage") is not None:
+                    p = got["passage"]
+                    context = "%s. %s" % (
+                        getattr(p, "title", "") or "",
+                        getattr(p, "text", "") or "")
+            clean_ans, hygiene_info = check_hop_answer(
+                answer, kind=_hop_effective_kind(kind, subq),
+                noun=noun, subq=subq, question=plan.question,
+                context=context, is_nationality=_is_nationality,
+                junk_re=_JUNK_SPAN_RE, junk_tokens=_JUNK_TOKENS)
+            if hygiene_info.get("reject"):
+                answer = ""
+                got = None
+                # One clean retry per rejected hop, anchored on the last
+                # valid entity (never on the rejected value or a list).
+                if last_entity:
+                    from organ.web_hop_hygiene import fallback_question
+                    fb = fallback_question(
+                        kind, noun, last_entity, plan.question)
+                    fb_query = fb.rstrip("?")[:240]
+                    if fb and fb_query.lower() not in seen_queries:
+                        seen_queries.add(fb_query.lower())
+                        try:
+                            retry = _direct_answers(
+                                fb, search_fn, fetch_fn, kind, max_pages,
+                                timeout_s, search_results, hop_passages,
+                                qa_reader)
+                        except Exception:
+                            retry = {}
+                        cand = str(retry.get("answer") or "").strip()
+                        clean2, info2 = check_hop_answer(
+                            cand, kind=_hop_effective_kind(kind, fb),
+                            noun=noun, subq=fb, question=plan.question,
+                            context="", is_nationality=_is_nationality,
+                            junk_re=_JUNK_SPAN_RE,
+                            junk_tokens=_JUNK_TOKENS)
+                        if (cand and not info2.get("reject")
+                                and _hop_answer_ok(clean2, kind, fb)):
+                            answer = clean2
+                            got = {"answer": clean2,
+                                   "score": float(
+                                       retry.get("score") or 0.0),
+                                   "passage": retry.get("passage")}
+                            hygiene_info["retry"] = {
+                                "question": fb, "answer": clean2,
+                                "action": "recover"}
+                        else:
+                            hygiene_info["retry"] = {
+                                "question": fb, "answer": cand,
+                                "action": "reject2",
+                                "reason": info2.get("reason")}
+                    else:
+                        hygiene_info["retry"] = {
+                            "question": fb, "action": "seen"}
+                else:
+                    hygiene_info["retry"] = {
+                        "action": "original_question_fallback"}
+            elif clean_ans != answer:
+                answer = clean_ans
+                if got is not None:
+                    got = dict(got)
+                    got["answer"] = clean_ans
         emit("hop", hop_no, idx, subq, query, kind, noun,
-             passages, ranked, got)
+             passages, ranked, got, hygiene=hygiene_info,
+             template=template_info)
         resolved_value = answer.strip() if answer else ""
         if not resolved_value and _empty_hop_enabled():
             had_empty_hop = True
@@ -2381,6 +3305,13 @@ def run_web_reasoning_ircot(
                          if got and got.get("passage") else ""),
             "sources": sorted(set(hop_sources)),
         })
+        if not resolved_value and _empty_hop_enabled():
+            # An unresolved anchor poisons the chain: later hops would only
+            # build nonsense subquestions from a missing entity (e.g. "Which
+            # university of the university?").  Stop here and let the final
+            # direct fallback (had_empty_hop) answer from the original
+            # question instead.
+            break
 
     # Final ask: substitute the single resolved entity into the last
     # descriptor slot and drop the deeper descriptor fragments.
@@ -2588,6 +3519,8 @@ def run_web_reasoning_ircot(
             return direct
     if not answer:
         out = _no_evidence(question, "no answer in final hop")
+        out["mode"] = "qa"
+        out["abstain_reason"] = "no answer in final hop"
         out["plan"] = {
             "ask": plan.ask, "final_kind": plan.final_kind,
             "parts": [{"text": p.text, "relation": p.relation,
@@ -2595,8 +3528,36 @@ def run_web_reasoning_ircot(
                       for p in plan.parts],
         }
         out["hops"] = hops
+        out["resolved"] = resolved
+        out["final_question"] = final_question
+        out["final_query"] = final_query
+        if ranked or handoff_ranked or passages:
+            attach_handoff(
+                out, answer_surface="", got=got,
+                ranked=list(ranked or []) + handoff_ranked,
+                passages=passages,
+                pool=list(passages or []) + handoff_pool,
+                qa_candidates=list(
+                    getattr(qa_reader, "last_candidates", []) or []),
+                format_hint=plan.format_hint, resolved=resolved,
+                hops_expected=max(1, len(order)))
+            evidence = []
+            for c in (out.get("chunks") or [])[:8]:
+                evidence.append({
+                    "text": str(c.get("text") or ""),
+                    "citation": "S%d" % _source_index(
+                        sources, str(c.get("url") or ""),
+                        str(c.get("title") or "")),
+                    "url": str(c.get("url") or ""),
+                    "title": str(c.get("title") or ""),
+                })
+            out["evidence"] = evidence
+            out["sources"] = sources
+            out["abstain_recommended"] = not bool(evidence)
+            out["value"] = ""
         return out
     answer = answer.strip()
+    answer_surface = answer
     if _answer_norm_enabled() and answer:
         answer = _normalize_emitted(answer)
     support = got.get("passage") if got else None
@@ -2620,6 +3581,7 @@ def run_web_reasoning_ircot(
         })
     result = {
         "status": "done",
+        "mode": "qa",
         "question": question,
         "answer": answer,
         "kind": plan.final_kind,
@@ -2638,8 +3600,17 @@ def run_web_reasoning_ircot(
                       for p in plan.parts],
         },
         "error": final_error,
+        "abstain_reason": "",
         "qa": qa_reader.status() if hasattr(qa_reader, "status") else {},
     }
+    attach_handoff(
+        result, answer_surface=answer_surface, got=got,
+        ranked=list(ranked or []) + handoff_ranked,
+        passages=passages,
+        pool=list(passages or []) + handoff_pool,
+        qa_candidates=list(getattr(qa_reader, "last_candidates", []) or []),
+        format_hint=plan.format_hint, resolved=resolved,
+        hops_expected=max(1, len(order)))
     result["value"] = _render_result_value(result)
     return result
 

@@ -1,0 +1,1172 @@
+{
+  "summary": {
+    "n_rows": 18,
+    "hops_total": 60,
+    "hops_found_top4": 45,
+    "intermediate_hops_total": 42,
+    "intermediate_hops_found_top4": 31,
+    "rows_all_hops_hit": 7,
+    "rows_final_hit": 14,
+    "ids_all_hops_hit": [
+      "web_search_12",
+      "web_search_22",
+      "web_search_28",
+      "web_search_29",
+      "web_search_32",
+      "web_search_33",
+      "web_search_34"
+    ],
+    "ids_final_hit": [
+      "web_search_11",
+      "web_search_12",
+      "web_search_15",
+      "web_search_17",
+      "web_search_21",
+      "web_search_22",
+      "web_search_28",
+      "web_search_29",
+      "web_search_30",
+      "web_search_31",
+      "web_search_32",
+      "web_search_33",
+      "web_search_34",
+      "web_search_39"
+    ]
+  },
+  "rows": [
+    {
+      "id": "web_search_11",
+      "gold": [
+        "51"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "most searched actor Google 2024",
+          "target": "Katt Williams",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 2,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "Most Searched Actors 2024 - IMDb",
+            "Hina Khan, Nimrat Kaur in Google's Top 10 Most Searched ...",
+            "Google's Year in Search - trends.withgoogle.com",
+            "Google\u2019s most searched actors globally in 2024 - Moneycontrol"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Katt Williams birthplace",
+          "target": "Cincinnati",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Katt_Williams",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "y Galore , and portrayed Lord Have Mercy in Norbit . Micah Williams was born in Cincinnati, Ohio , on September 2, 1971. He was raised in Dayton, Ohio . He stated that he learned to read at",
+          "top_titles": [
+            "Katt Williams - Wikipedia",
+            "Katt Williams - Age, Bio, Family | Famous Birthdays",
+            "Katt Williams - Biography - IMDb",
+            "Katt Williams Biography - Facts, Childhood, Family Life ..."
+          ]
+        },
+        {
+          "index": 2,
+          "query": "main airport Cincinnati",
+          "target": "Cincinnati/Northern Kentucky International Airport",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Cincinnati/Northern_Kentucky_International_Airport",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "Cincinnati/Northern Kentucky International Airport It is the primary commercial airport for Cincinnati, Ohio and the tri-state area . The airport's co",
+          "top_titles": [
+            "Cincinnati/Northern Kentucky International Airport",
+            "Cincinnati & Northern Kentucky International Airport | CVG ...",
+            "Cincinnati Airport - Wikipedia",
+            "Cincinnati, OH (CVG) - American Airlines"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Cincinnati Northern Kentucky International Airport number of gates",
+          "target": "51",
+          "found_rank": 1,
+          "found_url": "https://airportmaphq.com/cincinnati-airport-map-terminal.html",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "y, CVG parking, people mover and ground transport. 9.0M Passengers (2025) 60+ 2 51 Cincinnati Airport Map The Cincinnati Airport map below shows the full layout of Cincinnati/Norther",
+          "top_titles": [
+            "Cincinnati Airport Map 2026 \u2014 CVG Terminal Guide",
+            "Cincinnati/Northern Kentucky International Airport - Wikipedia",
+            "Cincinnati Northern Kentucky International Airport (KCVG ...",
+            "CVG Terminals & Concourses \u2014 Gate Guides"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_12",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "TIME 2024 Person of the Year",
+          "target": "Donald Trump",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Time_Person_of_the_Year",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "t is not the right thing to do.' So they put Bush on the cover.\" U.S. president Donald Trump claimed on Twitter in November 2017 that Time editors had told him he would \"probably\" be named Per",
+          "top_titles": [
+            "Time Person of the Year - Wikipedia",
+            "Person of the Year 2024: Donald Trump - TIME",
+            "Person of the Year 2024: See the Shortlist - TIME",
+            "Trump is named Time's Person of the Year for 2024 - CBS News"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Donald Trump undergraduate university Wharton",
+          "target": "University of Pennsylvania",
+          "found_rank": 1,
+          "found_url": "https://studyinternational.com/news/trump-student-wharton/",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "he fact that he finished \u201c top of his class \u201d at Wharton Business School at the University of Pennsylvania , his former college professor, William T. Kelley, had another view. After Kelley\u2019s death, Frank Di",
+          "top_titles": [
+            "Education of Donald Trump: \"Dumbest student ever\"",
+            "Early life and education of Donald Trump - Wikipedia",
+            "This Is How Far Donald Trump Actually Got In School",
+            "Was Donald Trump Admitted to Wharton and When Did He E"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "University of Pennsylvania president 2025",
+          "target": "J. Larry Jameson",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/List_of_presidents_of_the_University_of_Pennsylvania",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": ", Katie; Seshadri, Nitin (December 12, 2023). \"Perelman School of Medicine Dean J. Larry Jameson named Penn's interim president\" . The Daily Pennsylvanian . \u2191 Abebe, Zion (March 13, 2025). \"Larry",
+          "top_titles": [
+            "List of presidents of the University of Pennsylvania - Wikipedia",
+            "University - Wikipedia",
+            "Inicio | UM",
+            "UM International | UM"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "J. Larry Jameson bachelor's degree",
+          "target": "University of North Carolina at Chapel Hill",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/J._Larry_Jameson",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "). Regulation of Microtubule Assembly and Steady-State Dynamics (Ph.D. thesis). University of North Carolina at Chapel Hill. 1 2 3 4 5 6 7 8 Jameson, J. Larry (October 2024). \"CV\" (PDF) . University of Pennsylvania . 1 2 3",
+          "top_titles": [
+            "J. Larry Jameson - Wikipedia",
+            "J - Wikipedia",
+            "Letter J | Sing and Learn the Letters of the Alphabet | Learn the ...",
+            "Letter J Song - YouTube"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_15",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "country highest GDP growth 2024",
+          "target": "Guyana",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 4,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "List of Countries of the world in alphabetical order (A to Z ...",
+            "Country - Wikipedia",
+            "What is a Country? - WorldAtlas",
+            "Country Music 2026 - Top Country Songs Playlist - Morgan ..."
+          ]
+        },
+        {
+          "index": 1,
+          "query": "largest waterfall Guyana",
+          "target": "Kaieteur Falls",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Kaieteur_Falls",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "Kaieteur Falls - Wikipedia It is located on the Potaro River in Kaieteur National Park , central Essequibo Territo",
+          "top_titles": [
+            "Kaieteur Falls - Wikipedia",
+            "Kaieteur Falls",
+            "This Amazon Waterfall Is Taller Than Niagara Falls - Travel",
+            "Kaieteur Falls | World's Largest Single-Drop Waterfall"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "national park Kaieteur Falls",
+          "target": "Kaieteur National Park",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Kaieteur_National_Park",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "Kaieteur National Park - Wikipedia Kaieteur National Park is a national park located in the Potaro-Siparuni Region of Guya",
+          "top_titles": [
+            "Kaieteur National Park - Wikipedia",
+            "Kaieteur Falls - Wikipedia",
+            "Kaieteur National Park \u2013 Protected Areas Commission",
+            "Kaieteur National Park | (Official GANP Page)"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "jungle surrounding Kaieteur National Park",
+          "target": "Amazon Rainforest",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Kaieteur_National_Park",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "tural features (such as the aforementioned Kaieteur Falls), its biodiversity of Amazonian flora and fauna, and for the several Amerindian tribes whom have lived and thrived in this fores",
+          "top_titles": [
+            "Kaieteur National Park - Wikipedia",
+            "Kaieteur National Park | Protected Areas Trust (Guyana)",
+            "Kaieteur National Park \u2013 Protected Areas Commission",
+            "Kaieteur National Park | (Official GANP Page)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_17",
+      "gold": [
+        "Samuel",
+        "Sam"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "director Netflix most-watched fictional period drama 2024",
+          "target": "Tom Verica",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 4,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "The Empress (TV series) - Wikipedia",
+            "Forbes Most-Watched Netflix Fictional Period Drama 2024: The ...",
+            "Queen of Tears - Wikipedia",
+            "Forbes Most Watched Fictional Period Drama on Netflix 2024 ..."
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Tom Verica ABC drama 2014 2020",
+          "target": "How to Get Away with Murder",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Tom_Verica",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "cer. As an actor, he is best known for his role as Sam Keating in the ABC drama How to Get Away with Murder (2014\u20132020). He also played Jack Pryor in the NBC critically acclaimed drama American Dreams from 2",
+          "top_titles": [
+            "Tom Verica - Wikipedia",
+            "Tom Verica - The Movie Database (TMDB)",
+            "Tom Verica - IMDb",
+            "Tom Verica Cast In ABC Pilot \u2018How To Get Away\u2019; Morgan ..."
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Tom Verica character How to Get Away with Murder first name",
+          "target": "Sam Keating",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/List_of_How_to_Get_Away_with_Murder_characters",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "rman. Annalise eventually gets involved in the accidental murder of her husband Sam Keating, co-caused by four of her students. In the aftermath of Sam's death, the four students come",
+          "top_titles": [
+            "List of How to Get Away with Murder characters - Wikipedia",
+            "Tom Verica - Wikipedia",
+            "Tom Verica | How to Get Away with Murder Wiki | Fandom",
+            "How to Get Away with Murder (TV Series 2014\u20132020) - Tom ..."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_18",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "S&P 500 company highest revenue growth 2024",
+          "target": "Palantir",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 3,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "S - Wikipedia",
+            "The Letter S | Alphabet A-Z | Jack Hartmann Alphabet Song",
+            "S | Letter, History, Etymology, & Pronunciation | Britannica",
+            "Spotify - Web Player: Listen to Music, Podcasts, and ..."
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Palantir headquarters city",
+          "target": "Denver",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Palantir",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "States. [ 70 ] In August 2020, Palantir Technologies moved its headquarters to Denver, Colorado , distancing itself from the \"engineering elite of Silicon Valley ... they do not know mo",
+          "top_titles": [
+            "Palantir - Wikipedia",
+            "Contact Us - Palantir",
+            "Palantir moving headquarters from Denver to Miami - CNBC",
+            "Home | Palantir"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "largest research university Denver",
+          "target": "University of Colorado Denver",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/University_of_Denver",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "encyclopedia Private university in Denver, Colorado, US Not to be confused with University of Colorado Denver . {{cite book |url=https://books.google.com/books?Rid=sw9ILcqw2hsC&pg=PA162 |title=Separated brethr",
+          "top_titles": [
+            "University of Denver - Wikipedia",
+            "List of research universities in the United States - Wikipedia",
+            "Research Overview | University of Denver",
+            "R1 Research | University of Denver"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "University of Colorado Denver mascot",
+          "target": "Milo the Lynx",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 4,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "University - Wikipedia",
+            "Inicio | UM",
+            "UM International | UM",
+            "La Universidad - Udelar"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_21",
+      "gold": [
+        "Warren Buffett",
+        "Warren Edward Buffett"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "company owns Crystal Light brand",
+          "target": "Kraft Heinz",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 4,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "Courtney Brown Warren Named Kickstarter's New Chief Marketing ...",
+            "#TeamKickstarter: Company News - Kickstarter Project Updates Blog",
+            "#teamkickstarter | Courtney Brown Warren | 170 comments",
+            "CMO of the Week: Kickstarter\u2019s Courtney Brown Warren"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "largest shareholder Kraft Heinz",
+          "target": "Berkshire Hathaway",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 1,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "Kraft Heinz (KHC) Institutional Ownership 2026 - MarketBeat",
+            "The Kraft Heinz Company (KHC) Stock Major Holders - Yahoo Finance",
+            "Who Owns Kraft Heinz? KHC Shareholders - Investing.com",
+            "Kraft Heinz still has Berkshire Hathaway as its top investor"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Berkshire Hathaway CEO",
+          "target": "Warren Buffett",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Greg_Abel",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "first time as chief executive. He received a Horatio Alger award in 2018. 1 2 \"Warren Buffett shocks shareholders by announcing his intention to retire at the end of the year\" . AP News . Retri",
+          "top_titles": [
+            "Greg Abel",
+            "Berkshire Hathaway",
+            "Greg Abel: Warren Buffett\u2019s Successor\u2019s Life, Salary, and ...",
+            "Greg Abel - Forbes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_22",
+      "gold": [
+        "2006"
+      ],
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "2024 Formula 1 World Champion",
+          "target": "Max Verstappen",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "nd World Constructors' Champion respectively. Defending world drivers\u2019 champion Max Verstappen of Red Bull Racing dominated the opening 10 races with seven wins; however, the season as a whole w",
+          "top_titles": [
+            "2024 Formula One World Championship",
+            "List of Formula One World Drivers' Champions",
+            "2024 RACE RESULTS - Formula 1",
+            "F1 World Champions List by Year: Every Champion (1950-2026)"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Max Verstappen birthplace country",
+          "target": "Belgium",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Max_Verstappen",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "ssau in 2022. Max Emilian Verstappen was born on 30 September 1997 in Hasselt , Belgium, to Jos Verstappen and Sophie Kumpen . Verstappen's parents separated when he was young, after whic",
+          "top_titles": [
+            "Max Verstappen - Wikipedia",
+            "Max Verstappen\u2019s Roots and Racing Identity Defined",
+            "The story behind Max Verstappen\u2019s Belgian and Dutch roots",
+            "Max Verstappen's dual nationality and passport details ..."
+          ]
+        },
+        {
+          "index": 2,
+          "query": "first national park Belgium established year",
+          "target": "2006",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Hoge_Kempen_National_Park",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "ver Demer that covers most of Belgian Limburg. It was opened on Sunday 29 March 2006. Covering 67 square kilometres, it forms part of the Natura 2000 network. The area is mostly heathl",
+          "top_titles": [
+            "Hoge Kempen National Park - Wikipedia",
+            "Belgium National Parks | (Official GANP Page)",
+            "From idea to realisation, the first National Park",
+            "List of protected areas of Belgium - Wikipedia"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_25",
+      "gold": [
+        "03/29/2024"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "Album of the Year 67th Grammy Awards winner",
+          "target": "Cowboy Carter",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "en and won three awards, including Album of the Year and Best Country Album for Cowboy Carter . She became the first Black artist to win Best Country Album and the first Black woman to win Albu",
+          "top_titles": [
+            "67th Annual Grammy Awards - Wikipedia",
+            "Instagram",
+            "Instagram",
+            "Help Center"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Cowboy Carter release date",
+          "target": "03/29/2024",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 3,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "Cowboy Carter",
+            "BEYONC\u00c9 RELEASES COWBOY CARTER - PR Newswire",
+            "Beyonc\u00e9 Announces 'Cowboy Carter' Album & Release Date",
+            "Beyonc\u00e9 \u2013 Cowboy Carter \u2013 2 x Vinyl (\"Beads\" (Black) Cover ..."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_27",
+      "gold": [
+        "2025-01-31"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "AI model highest ARC-AGI benchmark January 2025",
+          "target": "OpenAI o3",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 4,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "OpenAI | Research & Deployment",
+            "What is artificial intelligence (AI)? - IBM",
+            "\u200eGoogle Gemini",
+            "Artificial intelligence (AI) | Definition, Examples, Types ..."
+          ]
+        },
+        {
+          "index": 1,
+          "query": "OpenAI o3 release date",
+          "target": "2025-01-31",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 2,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "OpenAI | Research & Deployment",
+            "OpenAI (@OpenAI) / X",
+            "OpenAI - LinkedIn",
+            "OpenAI - Reddit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_28",
+      "gold": [
+        "Charlie Campbell"
+      ],
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "country launched second-highest satellites 2024",
+          "target": "China",
+          "found_rank": 2,
+          "found_url": "https://en.wikipedia.org/wiki/Country",
+          "fetched": 2,
+          "hit_top4": true,
+          "context": "lag of Cuba is labelled \"Cuban (so called) \". The Chinese dragon on the Flag of China was drawn mistakenly as a western dragon . Originally, flags representing a country would generally",
+          "top_titles": [
+            "List of Countries of the world in alphabetical order (A to Z ...",
+            "Country - Wikipedia",
+            "What is a Country? - WorldAtlas",
+            "Country Music 2026 - Top Country Songs Playlist - Morgan ..."
+          ]
+        },
+        {
+          "index": 1,
+          "query": "current premier of China",
+          "target": "Li Qiang",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Premier_of_China",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "nding in 1949, except during brief transition periods. The incumbent premier is Li Qiang , who took office on 11 March 2023, succeeding Li Keqiang . Main article: List of premiers of the P",
+          "top_titles": [
+            "Premier of China - Wikipedia",
+            "Li Qiang - Wikipedia",
+            "Xi Jinping | Biography, Education, Age, Wife, Peng Liyuan ...",
+            "Li Qiang biography. 8th Premier of the State Council of the ..."
+          ]
+        },
+        {
+          "index": 2,
+          "query": "TIME 100 2024 Li Qiang article author",
+          "target": "Charlie Campbell",
+          "found_rank": 1,
+          "found_url": "https://time.com/collections/100-most-influential-people-2024/6965011/li-qiang/",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": ":true},\\\"collectionItem\\\":{\\\"__typename\\\":\\\"CollectionItem\\\",\\\"guest_author\\\":\\\"Charlie Campbell\\\",\\\"publication_dates\\\":{\\\"__typename\\\":\\\"PublicationDates\\\",\\\"modified\\\":null,\\\"published\\\":\\\"2024",
+          "top_titles": [
+            "Li Qiang: The 100 Most Influential People of 2024 - TIME",
+            "Li Qiang Is on the 2024 TIME100 List - Yahoo News UK",
+            "The 100 Most Influential People of 2024 - TIME",
+            "Davos 2024: Special Address by Li Qiang, Premier of the State ..."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_29",
+      "gold": [
+        "Olivier Faure"
+      ],
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "2024 Summer Olympics host country",
+          "target": "France",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/2024_Summer_Olympics",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "ty, with events (mainly football ) held in 16 additional cities in metropolitan France , including the sailing centre in the second-largest city of France, Marseille , on the Mediterrane",
+          "top_titles": [
+            "2024 Summer Olympics - Wikipedia",
+            "List of Olympic Games host cities - Wikipedia",
+            "2024/2028 Host City Election - Olympics.com",
+            "Paris 2024 - Olympic Games"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "capital of France",
+          "target": "Paris",
+          "found_rank": 4,
+          "found_url": "https://en.wikipedia.org/wiki/Paris",
+          "fetched": 4,
+          "hit_top4": true,
+          "context": "Paris - Wikipedia For other uses, see Paris (disambiguation) . \"Parisien\" redirects here. Located on the",
+          "top_titles": [
+            "Traductor de Google",
+            "Google Traductor: Un int\u00e9rprete personal en tu tel\u00e9fono o computadora",
+            "El Traductor de Google: un int\u00e9rprete personal en tu tel\u00e9fono u \u2026",
+            "Paris - Wikipedia"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "current mayor Paris April 2025",
+          "target": "Anne Hidalgo",
+          "found_rank": 4,
+          "found_url": "https://en.wikipedia.org/wiki/Emmanuel_Gr%C3%A9goire",
+          "fetched": 3,
+          "hit_top4": true,
+          "context": "e circonscription de Paris\" (in French). BFM TV . 1 July 2024. \u2191 \"L\u00e9gislatives: Anne Hidalgo assure qu'elle ne s'attendait pas \u00e0 la candidature d'Emmanuel Gr\u00e9goire\" (in French). BFM TV . 26 Ju",
+          "top_titles": [
+            "Emmanuel Gr\u00e9goire Officially Elected Mayor of Paris",
+            "Mayor of Paris - Wikipedia",
+            "Socialist Emmanuel Gr\u00e9goire elected Paris mayor in runoff ...",
+            "Emmanuel Gr\u00e9goire - Wikipedia"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "Anne Hidalgo political party",
+          "target": "Socialist Party",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Anne_Hidalgo",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "Anne Hidalgo - Wikipedia She is a member of the Socialist Party (PS). While the COVID-19 pandemic led to a record low voter turnout, she was reelected with a plura",
+          "top_titles": [
+            "Anne Hidalgo - Wikipedia",
+            "Anne Hidalgo - Wikiwand",
+            "Anne Hidalgo \u2014 Grokipedia",
+            "The French Left Is in Disarray, but Here Comes Anne Hidalgo"
+          ]
+        },
+        {
+          "index": 4,
+          "query": "Socialist Party France leader 2025",
+          "target": "Olivier Faure",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Socialist_Party_(France)",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "r a Popular Movement in the early 2000s. It is currently led by First Secretary Olivier Faure . The PS is a member of the Party of European Socialists , Progressive Alliance and Socialist Inter",
+          "top_titles": [
+            "Socialist Party (France) - Wikipedia",
+            "Jean-Luc M\u00e9lenchon - Wikipedia",
+            "French Socialists fracture over presidential primary",
+            "Socialist Party France leader 2025 Crossword Clue - Wordplays.com"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_30",
+      "gold": [
+        "Belgium"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "artwork highest price auction 2024 artist",
+          "target": "Ren\u00e9 Magritte",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 1,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "The 10 Most Expensive Works Sold at Auction in 2024 - Artsy",
+            "Here Are the Most Expensive Lots Sold at Auction in 2024",
+            "These Are the 10 Most Expensive Artworks Sold at Auction in ...",
+            "Most Valuable Artworks Sold At Auction in 2024 Is Stark Drop ..."
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Ren\u00e9 Magritte country",
+          "target": "Belgium",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Ren%C3%A9_Magritte",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "nterdite , also known as Not to Be Reproduced . During the German occupation of Belgium during World War II , Magritte remained in Brussels, which led to a break with Breton. During this",
+          "top_titles": [
+            "Ren\u00e9 Magritte - Wikipedia",
+            "Rene Magritte | Biography, Art, Paintings, Time Transfixed ...",
+            "Ren\u00e9 Magritte - Museo Nacional Thyssen-Bornemisza",
+            "Magritte Foundation \u2013 This is the official Ren\u00e9 Magritte website"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_31",
+      "gold": [
+        "Valdemar Costa Neto"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "Forbes youngest billionaire 2024",
+          "target": "L\u00edvia Voigt",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 2,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "The World\u2019s Youngest Billionaires 2024 - Forbes",
+            "The Youngest Billionaires On The 2024 Forbes 400 List",
+            "The World\u2019s Youngest Billionaires 2024 - Forbes Australia",
+            "Forbes 400 2024: Meet The Youngest Billionaires On The List"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "L\u00edvia Voigt country",
+          "target": "Brazil",
+          "found_rank": 2,
+          "found_url": "https://marketrealist.com/who-is-worlds-youngest-billionaire-livia-voigt/",
+          "fetched": 2,
+          "hit_top4": true,
+          "context": "19-Year-Old Brazilian Student Becomes the World\u2019s Youngest ... 19-Year-Old Brazilian Student Becomes the World\u2019s Young",
+          "top_titles": [
+            "L\u00edvia Voigt de Assis - Forbes",
+            "19-Year-Old Brazilian Student Becomes the World\u2019s Youngest ...",
+            "Meet The World's Youngest Billionaire: Brazilian Heiress ...",
+            "As\u00ed es Livia Voigt, la multimillonaria m\u00e1s joven del mundo (y ..."
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Brazil 2024 municipal election party most votes",
+          "target": "Liberal Party (PL)",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 2,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "2024 Brazilian municipal elections",
+            "10-Day Weather Forecast for Montevideo, Montevideo, Uruguay ...",
+            "Montevideo, Montevideo, Uruguay Hourly Weather | AccuWeather",
+            "Montevideo, Montevideo, Uruguay Weather Forecast | AccuWeather"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "president Liberal Party Brazil Valdemar Costa Neto",
+          "target": "Valdemar Costa Neto",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Valdemar_Costa_Neto",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "Valdemar Costa Neto Valdemar Costa Neto - Wikipedia From Wikipedia, the free encyclopedia Brazilian politician (born 19",
+          "top_titles": [
+            "Valdemar Costa Neto",
+            "Valdemar Costa Neto \u2013 Wikip\u00e9dia, a enciclop\u00e9dia livre",
+            "Valdemar Costa Neto - Wikipedia, la enciclopedia libre",
+            "Quem \u00e9 Valdemar Costa Neto, presidente do PL - O GLOBO"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_32",
+      "gold": [
+        "Yuriko Koike"
+      ],
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "Game of the Year 2024 Game Awards",
+          "target": "Astro Bot",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/The_Game_Awards_2024",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "from celebrity guests including Harrison Ford , Hideo Kojima , and Aaron Paul . Astro Bot and Final Fantasy VII Rebirth led the nominees with seven each, and the former led the show with fo",
+          "top_titles": [
+            "The Game Awards 2024 - Wikipedia",
+            "TGA 2024 | The Game Awards",
+            "The Game Awards 2024 Winners: The Full List - IGN",
+            "The Game Awards 2024: Everything Announced - IGN"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "studio created Astro Bot",
+          "target": "Team Asobi",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Astro_Bot",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "the fifth game in the Astro Bot series , following Astro's Playroom (2020), and Team Asobi's first game since its separation from Japan Studio . As Astro, the player embarks on a quest to sa",
+          "top_titles": [
+            "Astro Bot - Wikipedia",
+            "Astro Bot (series) - Wikipedia",
+            "TeamASOBI",
+            "Studio Spotlight \u2013 Team ASOBI - Sony Interactive Entertainment"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Team Asobi location city",
+          "target": "Tokyo",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Team_Asobi",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "udio) April 1, 2021 ; 5 years ago ( 2021-04-01 ) (as Team Asobi) Headquarters | Tokyo , Japan Key people | Nicolas Doucet ( Studio Director , Creative Director ) Products | Astro Bot se",
+          "top_titles": [
+            "Team Asobi - Wikipedia",
+            "Team ASOBI",
+            "Contact Us - TeamASOBI",
+            "Team ASOBI - LinkedIn"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "current mayor Tokyo",
+          "target": "Yuriko Koike",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Governor_of_Tokyo",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "nobe Shunichi Suzuki Yukio Aoshima Shintaro Ishihara Naoki Inose Y\u014dichi Masuzoe Yuriko Koike Governor of Tokyo - Wikipedia From Wikipedia, the free encyclopedia Head of government of Tokyo Thi",
+          "top_titles": [
+            "Governor of Tokyo - Wikipedia",
+            "Yuriko Koike - Wikipedia",
+            "Governor's Office-TMG - Tokyo Metropolitan Government",
+            "City Mayors: Japanese Mayors"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_33",
+      "gold": [
+        "Alice Walton",
+        "Alice Louise Walton"
+      ],
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "world's largest non-government employer 2024",
+          "target": "Walmart",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/List_of_largest_employers",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": ".91 | Yes | [ 1 ] 3 | People's Liberation Army | China | 2.55 | Yes | [ 1 ] 4 | Walmart | United States | 2.30 | No | [ 1 ] 5 | Amazon | United States | 1.61 | No | [ 1 ] 6 | China Nation",
+          "top_titles": [
+            "List of largest employers - Wikipedia",
+            "List of largest private non-governmental companies by revenue",
+            "The 15 Biggest NGOs in the World - Human Rights Careers",
+            "Largest Non Government Employer Worldwide 2024 Jobs in United ..."
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Walmart headquarters city",
+          "target": "Bentonville",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Walmart",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "lleted list|[[Sam Walton]]| [[Bud Walton]]}}\"},\"headquarters_location\":{\"wt\":\"[[Bentonville, Arkansas]], United States<br/>{{Coord|36|21|56|N|94|13|03|W|region:US-AR_type:landmark|display=tit",
+          "top_titles": [
+            "Walmart - Wikipedia",
+            "Walmart | Save Money. Live better.",
+            "Walmart.com",
+            "All Departments - Walmart.com"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "largest museum Bentonville",
+          "target": "Crystal Bridges Museum of American Art",
+          "found_rank": 1,
+          "found_url": "https://crystalbridges.org/",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "Crystal Bridges Museum of American Art Crystal Bridges Museum of American Art Check out current exhibitions, free drop-in tours, and upcom",
+          "top_titles": [
+            "Crystal Bridges Museum of American Art",
+            "Crystal Bridges Museum of American Art - Wikipedia",
+            "Bentonville, Arkansas - Wikipedia",
+            "Visit Crystal Bridges | Crystal Bridges Museum of American Art"
+          ]
+        },
+        {
+          "index": 3,
+          "query": "founder Crystal Bridges museum",
+          "target": "Alice Walton",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Crystal_Bridges_Museum_of_American_Art",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "Bridges Museum of American Art\" . Crystal Bridges . Retrieved 14 July 2026 . \u2191 \"Alice Walton | Crystal Bridges Museum of American Art\" . Crystal Bridges . Retrieved 14 July 2026 . \u2191 Jan Cottin",
+          "top_titles": [
+            "Crystal Bridges Museum of American Art - Wikipedia",
+            "Alice Walton - Crystal Bridges Museum of American Art",
+            "About - Crystal Bridges Museum of American Art",
+            "Leadership | Crystal Bridges Museum of American Art"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_34",
+      "gold": [
+        "Hawaii"
+      ],
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "highest paid actor 2024 Forbes",
+          "target": "Dwayne Johnson",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/List_of_highest-paid_film_actors",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "The film ultimately had a global gross of $433 million. Highest annual earnings Dwayne Johnson was the highest-paid actor in 2016, 2019, 2020, 2021, and 2024. Sylvester Stallone was the highest-",
+          "top_titles": [
+            "List of highest-paid film actors - Wikipedia",
+            "The Highest-Paid Actors Of 2024 - Forbes",
+            "Oscars 2025: Who are the world's highest-paid actors?",
+            "Forbes List: Highest-Paid Actors Of 2024"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Dwayne Johnson animated movie 2024",
+          "target": "Moana 2",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Dwayne_Johnson_filmography",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "e also provided the voice of Maui in the Disney animated films Moana (2016) and Moana 2 (2024), as well as portraying Maui in the live-action Moana (2026). Johnson has also ventured into",
+          "top_titles": [
+            "Dwayne Johnson filmography",
+            "Moana 2 (2024) - IMDb",
+            "Moana 2 - Wikipedia",
+            "All About Moana 2 Starring Dwayne Johnson and Auli'i Cravalho"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Moana 2 world premiere Hawaii",
+          "target": "Hawaii",
+          "found_rank": 2,
+          "found_url": "https://koolina.com/press/moana-2-premiere/",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "vites Travellers to Embrace the Winter Blues 15 Dec 2026 Hi\u2018iaka Tells a Deeply Hawaiian Story 07 Dec 2026 Thanksgiving Outreach Delivers Meals to West Oahu",
+          "top_titles": [
+            "Disney's 'Moana 2' premiere honors Hawaiian culture | Reuters",
+            "World Premiere of \u201cMoana 2\u201d \u2013 Ko Olina",
+            "Aulani Celebrates the World Premiere of Moana 2",
+            "Big names hit the blue carpet in Leeward Oahu for the world ..."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_37",
+      "gold": [
+        "2003"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "company produced best-selling electric vehicle 2024",
+          "target": "Tesla",
+          "found_rank": 2,
+          "found_url": "https://www.caranddriver.com/news/g63396028/bestselling-evs-2024/",
+          "fetched": 2,
+          "hit_top4": true,
+          "context": "nue to flood the market as traditional automakers look to steal sales away from Tesla, although they are still a long way from unseating the Texas-based company as the king of EVs. We'v",
+          "top_titles": [
+            "10 Best-Selling Electric Vehicles Of 2024 - How-To Geek",
+            "The 10 Bestselling EVs of 2024 - Car and Driver",
+            "The 10 Best-Selling EVs of 2024 - Motor1.com",
+            "Top Electric Vehicle Manufacturers 2024, BYD, Tesla and More"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "Tesla CFO",
+          "target": "Vaibhav Taneja",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Vaibhav_Taneja",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "Vaibhav Taneja He is also the company's chief accounting officer and one of the directors of Tesla India Motors an",
+          "top_titles": [
+            "Vaibhav Taneja",
+            "Electric Cars, Solar & Clean Energy | Tesla",
+            "New & Pre-Owned Electric Cars | Tesla",
+            "The Official Tesla Shop | Tesla"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Vaibhav Taneja bachelor's degree university",
+          "target": "Delhi University",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 1,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "Vaibhav Taneja - Wikipedia",
+            "Summer Place Apartment Homes | Summer Place",
+            "Floor Plans | Summer Place Apartment Homes",
+            "Guestcard | Summer Place Apartment Homes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_39",
+      "gold": [
+        "1992"
+      ],
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "highest-grossing movie 2024",
+          "target": "Inside Out 2",
+          "found_rank": null,
+          "found_url": null,
+          "fetched": 3,
+          "hit_top4": false,
+          "context": "",
+          "top_titles": [
+            "11 Best Workstation Laptop | 64GB RAM, ISV-Certified Powerhouses",
+            "Hp vs Dell Workstation: Which Reigns Supreme? - VersusCraft",
+            "Ranking: Best workstation laptops tested by Notebookcheck",
+            "Business Laptops for AI Workloads: 2026 Top Picks - TechRepublic"
+          ]
+        },
+        {
+          "index": 1,
+          "query": "director Inside Out 2",
+          "target": "Kelsey Mann",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Inside_Out_2",
+          "fetched": 1,
+          "hit_top4": true,
+          "context": "igh school, while maintaining her friendship with Bree and Grace. Directed by | Kelsey Mann Screenplay by | .mw-parser-output .plainlist ol,.mw-parser-output .plainlist ul{line-height:inherit",
+          "top_titles": [
+            "Inside Out 2 - Wikipedia",
+            "Inside Out 2 (2024) - IMDb",
+            "'Inside Out 2' Director Kelsey Mann on Navigating the ...",
+            "Inside Out 2 (2024) - Full cast & crew - IMDb"
+          ]
+        },
+        {
+          "index": 2,
+          "query": "Kelsey Mann first animation studio Minneapolis company",
+          "target": "UNKNOWN_COMPANY",
+          "skipped": true
+        },
+        {
+          "index": 3,
+          "query": "animation studio Minneapolis founded 1992",
+          "target": "1992",
+          "found_rank": 2,
+          "found_url": "https://en.wikipedia.org/wiki/Nickelodeon_Animation_Studio",
+          "fetched": 2,
+          "hit_top4": true,
+          "context": "Nickelodeon Animation Studios - Wikipedia (1992\u20131998) 231 West Olive Ave, Burbank, California , U.S. It has created original animated television pr",
+          "top_titles": [
+            "2D Animation Company | Rowboat Animation Studio, Minneapolis",
+            "Nickelodeon Animation Studios - Wikipedia",
+            "Renegade Animation - Wikipedia",
+            "Minneapolis animation studio finds nimbleness, integrity ..."
+          ]
+        }
+      ]
+    }
+  ]
+}

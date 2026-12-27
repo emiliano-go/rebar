@@ -10,6 +10,7 @@ import re
 
 BFCL_V3_DEFAULT = "/data/bfcl_v3"
 BFCL_V3_FILES = ("BFCL_v3_simple.json", "BFCL_v3_irrelevance.json")
+BFCL_V4_GLOB = "BFCL_v4_*.json"
 
 
 def _bfcl_dir(data=None):
@@ -46,12 +47,38 @@ def bfcl_eval_function_names(data=None):
     """Raw and sanitized function names declared by BFCL eval instances."""
     root = _bfcl_dir(data)
     names = set()
-    for name in BFCL_V3_FILES:
+    files = list(BFCL_V3_FILES)
+    try:
+        files += sorted(
+            name for name in os.listdir(root)
+            if name.startswith("BFCL_v4_") and name.endswith(".json"))
+    except OSError:
+        pass
+    for name in files:
         path = os.path.join(root, name)
         if not os.path.exists(path):
             continue
-        for inst in _instances(path):
-            for fn in inst.get("function") or []:
+        try:
+            raw = json.loads(open(path, encoding="utf-8").read())
+            instances = raw if isinstance(raw, list) else []
+        except Exception:
+            instances = []
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    instances = [json.loads(line) for line in fh
+                                 if line.strip()]
+            except Exception:
+                continue
+        for inst in instances:
+            declared = (inst.get("function") or inst.get("functions")
+                        or inst.get("tools") or [])
+            if isinstance(declared, dict):
+                declared = list(declared.values())
+            for fn in declared:
+                if isinstance(fn, (list, tuple)) and fn:
+                    fn = fn[0]
+                if isinstance(fn, dict) and "function" in fn:
+                    fn = fn.get("function")
                 raw = (fn or {}).get("name") if isinstance(fn, dict) else None
                 if raw:
                     names.add(str(raw))

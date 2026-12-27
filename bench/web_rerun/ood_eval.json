@@ -1,0 +1,67 @@
+{
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "cases": [
+    {
+      "name": "page_tldr_url",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "page_tldr_context_url",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "page_qa_direct",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "multi_url_summary",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "page_404_abstain",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "page_paywall_abstain",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "page_js_empty_abstain",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "summary_topic_multiquery",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "page_ref_without_url",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "long_page_capped",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "docs_with_code",
+      "ok": true,
+      "errors": []
+    },
+    {
+      "name": "bfcl_qa_routing_unchanged",
+      "ok": true,
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,652 @@
+{
+  "version": 1,
+  "created": "2026-12-26",
+  "purpose": "Frozen generalization split for schema-only tool-use training. BFCL dev is a one-way milestone probe, never a tuning or generation target.",
+  "schema_docs": {
+    "all_domains": [
+      "gorilla_file_system",
+      "math_api",
+      "memory_kv",
+      "memory_rec_sum",
+      "memory_vector",
+      "message_api",
+      "posting_api",
+      "ticket_api",
+      "trading_bot",
+      "travel_booking",
+      "vehicle_control",
+      "web_search"
+    ],
+    "train_domains": [
+      "gorilla_file_system",
+      "math_api",
+      "memory_kv",
+      "memory_rec_sum",
+      "memory_vector",
+      "message_api",
+      "ticket_api",
+      "vehicle_control",
+      "web_search"
+    ],
+    "held_out_domains": [
+      "posting_api",
+      "trading_bot",
+      "travel_booking"
+    ]
+  },
+  "query_templates": {
+    "families": {
+      "polite": [
+        "Please {desc}",
+        "Could you {desc}?",
+        "Can you please {desc} now?",
+        "Would you {desc}?",
+        "Could you handle this: {desc}"
+      ],
+      "first_person": [
+        "I need help: {desc}",
+        "Do this for me: {desc}",
+        "I would like to {desc}",
+        "Help me {desc}",
+        "Let's {desc}"
+      ],
+      "indirect": [
+        "I think we should {desc}",
+        "It would help if you could {desc}",
+        "Maybe you can {desc}"
+      ],
+      "terse": [
+        "{desc}",
+        "Action: {desc}",
+        "Do: {desc}"
+      ]
+    },
+    "train_families": [
+      "polite",
+      "first_person",
+      "indirect"
+    ],
+    "held_out_families": [
+      "terse"
+    ]
+  },
+  "state_patterns": {
+    "train": [
+      "anaphora",
+      "history_lookup",
+      "same_entity"
+    ],
+    "held_out": [
+      "result_chain"
+    ],
+    "control": [
+      "none"
+    ],
+    "value_kinds": [
+      "id",
+      "quantity",
+      "string"
+    ],
+    "definitions": {
+      "anaphora": "A later turn says it/that/them and the value must come from dialogue state without naming the parameter.",
+      "history_lookup": "A later turn asks for something established earlier without repeating the value.",
+      "same_entity": "A later turn changes an attribute of an entity already in state.",
+      "result_chain": "A scalar returned by an earlier tool call is the required argument of the next tool call; the value is available only through state. Sub-label each row with value_kind: id, quantity, or string; report id as a slice.",
+      "id_chain": "Deprecated alias for result_chain when value_kind is id."
+    }
+  },
+  "eval_aliases": [
+    {
+      "prior": "get_tweet",
+      "target": "comment",
+      "response_path": "id",
+      "param": "tweet_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the tweet entity: retrieved tweet ID -> tweet ID to comment on."
+    },
+    {
+      "prior": "get_tweet",
+      "target": "get_tweet_comments",
+      "response_path": "id",
+      "param": "tweet_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the tweet entity: retrieved tweet ID -> tweet ID to retrieve comments for."
+    },
+    {
+      "prior": "get_tweet",
+      "target": "mention",
+      "response_path": "id",
+      "param": "tweet_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the tweet entity: retrieved tweet ID -> tweet ID where users are mentioned."
+    },
+    {
+      "prior": "get_tweet",
+      "target": "retweet",
+      "response_path": "id",
+      "param": "tweet_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the tweet entity: retrieved tweet ID -> tweet ID to retweet."
+    },
+    {
+      "prior": "post_tweet",
+      "target": "comment",
+      "response_path": "id",
+      "param": "tweet_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the tweet entity: posted tweet ID -> tweet ID to comment on."
+    },
+    {
+      "prior": "post_tweet",
+      "target": "get_tweet",
+      "response_path": "id",
+      "param": "tweet_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the tweet entity: posted tweet ID -> tweet ID to retrieve."
+    },
+    {
+      "prior": "post_tweet",
+      "target": "get_tweet_comments",
+      "response_path": "id",
+      "param": "tweet_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the tweet entity: posted tweet ID -> tweet ID to retrieve comments for."
+    },
+    {
+      "prior": "post_tweet",
+      "target": "mention",
+      "response_path": "id",
+      "param": "tweet_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the tweet entity: posted tweet ID -> tweet ID where users are mentioned."
+    },
+    {
+      "prior": "post_tweet",
+      "target": "retweet",
+      "response_path": "id",
+      "param": "tweet_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the tweet entity: posted tweet ID -> tweet ID to retweet."
+    },
+    {
+      "prior": "get_order_details",
+      "target": "cancel_order",
+      "response_path": "id",
+      "param": "order_id",
+      "alias_rule": "id_to_entity_id",
+      "value_kind": "id",
+      "rationale": "Both descriptions name the order entity: order details ID -> order ID to cancel."
+    }
+  ],
+  "generator_requirements": {
+    "row_metadata": [
+      "domain",
+      "template_family",
+      "state_pattern",
+      "kind"
+    ],
+    "train_rows_must_use": {
+      "domains": "train_domains",
+      "template_family": "train_families",
+      "state_pattern": "train"
+    },
+    "eval_rows_use": {
+      "domains": "held_out_domains",
+      "template_family": "held_out_families",
+      "state_pattern": "held_out"
+    },
+    "eval_controls": {
+      "eval_terse_single": {
+        "domains": "held_out_domains",
+        "template_family": "held_out_families",
+        "state_pattern": "none"
+      }
+    },
+    "no_benchmark_episode_fields": true,
+    "no_benchmark_gold_calls": true
+  },
+  "leakage_checks": {
+    "tool_name_overlap_allowed": 0,
+    "domain_overlap_allowed": 0,
+    "query_ngram_size": 5,
+    "max_train_eval_query_ngram_overlap": 0.02,
+    "bfcl_question_overlap_allowed": 0
+  },
+  "benchmark_probe": {
+    "name": "bfcl_v4_mt_dev100",
+    "split_rule": "every 8th dev row offset 3",
+    "role": "frozen_probe",
+    "tuning_allowed": false,
+    "generation_allowed": false,
+    "last_measured": {
+      "dev100": "40/100",
+      "full800_nonlive": "185/800"
+    },
+    "note": "Do not generate training rows from BFCL, and do not choose features/checkpoints by repeatedly scoring this split. Run once per milestone."
+  },
+  "evidence": {
+    "existing_schema_synth_v1": "512 rows, 100% BFCL dev tool-name coverage by construction; freeze as a contaminated probe artifact, not a training split.",
+    "independent_open_mt_scan": "102 files, no external open dataset contains the 30 missing tool names in functions/calls; pre-existing ceiling 54.9%.",
+    "existing_baseline": {
+      "dev100": "40/100",
+      "full800_nonlive": "185/800",
+      "live": "not run"
+    }
+  },
+  "deprecated_v1": {
+    "eval_suite": {
+      "frozen": true,
+      "path": "/data/agent-work/open_mt/generalization_eval_suite.jsonl",
+      "report": "/data/agent-work/open_mt/generalization_eval_suite.report.json",
+      "sha256": "aac4ceddb01b6cb02b712513cb642efcbdd27ed6842c441777d58f13095d99a6",
+      "rows": 342,
+      "pairs": 77,
+      "by_kind": {
+        "eval_result_chain": 264,
+        "eval_terse_single": 78
+      },
+      "by_value_kind": {
+        "id": 127,
+        "quantity": 20,
+        "string": 117
+      },
+      "by_domain": {
+        "posting_api": 67,
+        "trading_bot": 84,
+        "travel_booking": 191
+      },
+      "pairs_by_domain": {
+        "posting_api": 16,
+        "trading_bot": 18,
+        "travel_booking": 43
+      },
+      "alias_pairs": 10,
+      "note": "Frozen before any model baseline; do not regenerate or edit rows after baseline."
+    },
+    "baseline": {
+      "suite_sha256": "aac4ceddb01b6cb02b712513cb642efcbdd27ed6842c441777d58f13095d99a6",
+      "harness_version": "mt_generalization_eval.v1",
+      "date": "2026-12-26",
+      "results_path": "/data/agent-work/open_mt/generalization_eval_baseline.json",
+      "rows": 342,
+      "exact_call": 0.2164,
+      "exact_state": 0.2632,
+      "note": "Recorded after the suite was frozen; the suite JSONL itself was not changed."
+    },
+    "resolver_checkpoint": {
+      "suite_sha256": "aac4ceddb01b6cb02b712513cb642efcbdd27ed6842c441777d58f13095d99a6",
+      "harness_version": "mt_generalization_eval.v1",
+      "date": "2026-12-26",
+      "flag": "REBAR_MT_SCHEMA_RESOLVER=1",
+      "results_path": "/data/agent-work/open_mt/generalization_eval_resolver.json",
+      "rows": 342,
+      "exact_call": 0.5936,
+      "exact_state": 0.6053,
+      "by_kind": {
+        "eval_result_chain": {
+          "exact_call": 0.553,
+          "exact_state": 0.5682,
+          "n": 264
+        },
+        "eval_terse_single": {
+          "exact_call": 0.7308,
+          "exact_state": 0.7308,
+          "n": 78
+        }
+      },
+      "by_value_kind": {
+        "id": {
+          "exact_call": 0.5512,
+          "n": 127
+        },
+        "quantity": {
+          "exact_call": 0.8,
+          "n": 20
+        },
+        "string": {
+          "exact_call": 0.5128,
+          "n": 117
+        }
+      },
+      "accepted": true,
+      "note": "All predeclared acceptance criteria met; suite JSONL unchanged."
+    },
+    "note": "Suite v1 is deprecated: gold targets contained schema-invalid types (e.g., string alpha for float insurance_cost); v2 fixes the shared generator and adds strict schema audit. Archived at /data/agent-work/open_mt/archive/suite_v1/"
+  },
+  "suite_version": 2,
+  "eval_suite": {
+    "version": 2,
+    "frozen": true,
+    "path": "/data/agent-work/open_mt/generalization_eval_suite_v2.jsonl",
+    "report": "/data/agent-work/open_mt/generalization_eval_suite_v2.report.json",
+    "sha256": "098fd31ba33289c5519939c3746dc6668474ad82793f80c90ac051fa38d9866a",
+    "rows": 352,
+    "pairs": 77,
+    "by_kind": {
+      "eval_result_chain": 274,
+      "eval_terse_single": 78
+    },
+    "by_value_kind": {
+      "id": 128,
+      "quantity": 28,
+      "string": 118
+    },
+    "by_domain": {
+      "posting_api": 67,
+      "trading_bot": 93,
+      "travel_booking": 192
+    },
+    "pairs_by_domain": {
+      "posting_api": 16,
+      "trading_bot": 18,
+      "travel_booking": 43
+    },
+    "alias_pairs": 10,
+    "generator_version": "suite-v2",
+    "generator_hashes": {
+      "training/build_schema_synth_rows.py": "a08010c1f350de1cf39fdb8323788f2bc766bbaf5f76c728aa8ff848f12e70b2",
+      "training/build_generalization_eval.py": "3038c0087647d31d9f7e41a1590bc2ff58cf8ca566fe5c97593d49ea6b7eb28f",
+      "training/audit_generalization_suite.py": "c7012f501a11e1afe4cedf75c5a56a811482598d92a0e34f499f39014ff51386",
+      "training/generalization_split.py": "f1d48a42faa87bdb63e224b737c1888bf028213cea29a55e21d648750374402b"
+    },
+    "schema_docs_dir": "/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/multi_turn_func_doc",
+    "schema_docs_sha256": "9961400a6773852e62edf48ea0809af680aab6e1dd7f7649bef98651cbce665a",
+    "schema_audit": {
+      "rows": 352,
+      "calls": 352,
+      "errors": 0,
+      "ok": true
+    },
+    "note": "Frozen before v2 baseline; all gold calls type-checked by training/audit_generalization_suite.py."
+  },
+  "baseline": {
+    "suite_version": 2,
+    "suite_sha256": "098fd31ba33289c5519939c3746dc6668474ad82793f80c90ac051fa38d9866a",
+    "harness_version": "mt_generalization_eval.v1",
+    "date": "2026-12-26",
+    "flag": "resolver off (legacy/default path)",
+    "results_path": "/data/agent-work/open_mt/generalization_eval_v2_baseline.json",
+    "rows": 352,
+    "exact_call": 0.2358,
+    "exact_state": 0.3636,
+    "by_kind": {
+      "eval_result_chain": {
+        "exact_call": 0.1277,
+        "exact_state": 0.292,
+        "n": 274
+      },
+      "eval_terse_single": {
+        "exact_call": 0.6154,
+        "exact_state": 0.6154,
+        "n": 78
+      }
+    },
+    "by_value_kind": {
+      "id": {
+        "exact_call": 0.2422,
+        "exact_state": 0.4062,
+        "n": 128
+      },
+      "quantity": {
+        "exact_call": 0.0,
+        "exact_state": 0.75,
+        "n": 28
+      },
+      "string": {
+        "exact_call": 0.0339,
+        "exact_state": 0.0593,
+        "n": 118
+      }
+    },
+    "note": "v2 baseline on schema-valid gold; v1 numbers are in deprecated_v1 only."
+  },
+  "resolver_checkpoint": {
+    "suite_version": 2,
+    "suite_sha256": "098fd31ba33289c5519939c3746dc6668474ad82793f80c90ac051fa38d9866a",
+    "harness_version": "mt_generalization_eval.v1",
+    "date": "2026-12-26",
+    "flag": "REBAR_MT_SCHEMA_RESOLVER=1",
+    "results_path": "/data/agent-work/open_mt/generalization_eval_v2_resolver.json",
+    "rows": 352,
+    "exact_call": 0.6562,
+    "exact_state": 0.6818,
+    "by_kind": {
+      "eval_result_chain": {
+        "exact_call": 0.5912,
+        "exact_state": 0.6241,
+        "n": 274
+      },
+      "eval_terse_single": {
+        "exact_call": 0.8846,
+        "exact_state": 0.8846,
+        "n": 78
+      }
+    },
+    "by_value_kind": {
+      "id": {
+        "exact_call": 0.6797,
+        "exact_state": 0.6875,
+        "n": 128
+      },
+      "quantity": {
+        "exact_call": 0.5357,
+        "exact_state": 0.7143,
+        "n": 28
+      },
+      "string": {
+        "exact_call": 0.5085,
+        "exact_state": 0.5339,
+        "n": 118
+      }
+    },
+    "accepted": true,
+    "acceptance": {
+      "overall_exact_call_gte_0.50": true,
+      "result_chain_exact_call_gte_0.35": true,
+      "quantity_exact_call_gte_0.40": true,
+      "string_exact_call_gte_0.25": true,
+      "controls_no_regression": true
+    },
+    "note": "All predeclared criteria met on frozen suite v2; suite JSONL unchanged.",
+    "default_on": true
+  },
+  "default_path_checkpoint": {
+    "suite_version": 2,
+    "suite_sha256": "098fd31ba33289c5519939c3746dc6668474ad82793f80c90ac051fa38d9866a",
+    "date": "2026-12-26",
+    "flag": "default (resolver on; REBAR_MT_SCHEMA_RESOLVER=0 is opt-out)",
+    "results_path": "/data/agent-work/open_mt/generalization_eval_v2_default.json",
+    "rows": 352,
+    "exact_call": 0.6562,
+    "exact_state": 0.6818,
+    "tests_green": 120,
+    "note": "Reproduces resolver checkpoint exactly; suite SHA unchanged."
+  },
+  "controls_target_note": "Controls are 88.46% on v2; the earlier 90% figure was a suggestion, not a frozen gate. The predeclared no-regression criterion (>=50%) passed.",
+  "routing_snapshot_note": "The referenced 58/58 routing snapshot artifact does not exist in this repo; do not cite it. All 120 tests pass with resolver default-on.",
+  "a_checkpoint_criteria": {
+    "suite_version": 2,
+    "suite_sha256": "098fd31ba33289c5519939c3746dc6668474ad82793f80c90ac051fa38d9866a",
+    "date": "2026-12-26",
+    "must": {
+      "overall_exact_call_gte": 0.7,
+      "result_chain_exact_call_gte": 0.64,
+      "wrong_args_lte": 40,
+      "depth2_exact_call_gte": 0.6,
+      "controls_ge": 0.8846,
+      "tests_green": 120,
+      "legacy_flag_0_matches": 0.2358
+    },
+    "soft": {
+      "quantity_exact_call_gte": 0.55,
+      "string_exact_call_gte": 0.55
+    },
+    "stop": "No error bucket regresses by >2 points; reject any change that reads gold from rows or changes suite SHA."
+  },
+  "a_checkpoint": {
+    "suite_version": 2,
+    "suite_sha256": "098fd31ba33289c5519939c3746dc6668474ad82793f80c90ac051fa38d9866a",
+    "date": "2026-12-26",
+    "flag": "default (resolver on)",
+    "results_path": "/data/agent-work/open_mt/generalization_eval_v2_a1.json",
+    "rows": 352,
+    "exact_call": 0.8864,
+    "exact_state": 0.8892,
+    "exact_call_count": 312,
+    "exact_state_count": 313,
+    "by_kind": {
+      "eval_result_chain": {
+        "exact_call": 0.8613,
+        "exact_state": 0.865,
+        "n": 274
+      },
+      "eval_terse_single": {
+        "exact_call": 0.9744,
+        "exact_state": 0.9744,
+        "n": 78
+      }
+    },
+    "by_value_kind": {
+      "id": {
+        "exact_call": 0.8828,
+        "n": 128
+      },
+      "quantity": {
+        "exact_call": 0.9286,
+        "n": 28
+      },
+      "string": {
+        "exact_call": 0.822,
+        "n": 118
+      }
+    },
+    "by_depth": {
+      "1": {
+        "exact_call": 0.9496,
+        "n": 139
+      },
+      "2": {
+        "exact_call": 0.7704,
+        "n": 135
+      }
+    },
+    "errors": {
+      "empty": 1,
+      "wrong_args": 29,
+      "wrong_tool": 10
+    },
+    "criteria_met": true,
+    "change": "selector now gates on query content coverage rather than whole-schema tool coverage; parser audit showed 0/732 non-chained literal mismatches.",
+    "legacy_check": {
+      "flag": "REBAR_MT_SCHEMA_RESOLVER=0",
+      "exact_call": 0.2358,
+      "exact_state": 0.3636,
+      "tests_green": 120,
+      "matches_baseline": true
+    }
+  },
+  "dev100_milestone": {
+    "date": "2026-12-26",
+    "suite_sha256": "098fd31ba33289c5519939c3746dc6668474ad82793f80c90ac051fa38d9866a",
+    "git_head": "6efeb579",
+    "flag": "default (schema resolver on)",
+    "command": "BFCL_OFFICIAL_DATA=/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data PYTHONPATH=/data/gorilla/berkeley-function-call-leaderboard:tool_system:bench:. .venv/bin/python bench/mt_dev_baseline_per_episode.py",
+    "results_path": "/data/agent-work/open_mt/dev100_resolver_default.json",
+    "valid": 40,
+    "episodes": 100,
+    "accuracy": 0.4,
+    "by_category": {
+      "multi_turn_base": 12,
+      "multi_turn_long_context": 9,
+      "multi_turn_miss_func": 10,
+      "multi_turn_miss_param": 9
+    },
+    "error_types": {
+      "": 40,
+      "multi_turn:empty_turn_model_response": 8,
+      "multi_turn:execution_response_mismatch": 12,
+      "multi_turn:instance_state_mismatch": 40
+    },
+    "per_turn": {
+      "exact_calls": 125,
+      "exact_calls_rate": 0.32051282051282054,
+      "exact_state": 234,
+      "exact_state_rate": 0.6,
+      "total": 390
+    },
+    "legacy_baseline_valid": 40,
+    "note": "One frozen-config run; no tuning before or during. Same as legacy baseline (0 gain, 0 regression) on BFCL dev-100."
+  },
+  "t_checkpoint_criteria": {
+    "date": "2026-12-26",
+    "suite_sha256": "098fd31ba33289c5519939c3746dc6668474ad82793f80c90ac051fa38d9866a",
+    "diagnosis_only": true,
+    "after_fix_must": {
+      "dev100_valid_gte": 45,
+      "per_turn_exact_calls_gte": 125,
+      "synthetic_v2_exact_call_gte": 0.85,
+      "tests_green": 120
+    },
+    "budget": "at most two fix-and-measure cycles on dev-100, then freeze and run untouched held-out BFCL dev/test.",
+    "note": "Use dev-100 only for diagnosis and at most two fix cycles; never tune on the remaining 700 dev episodes or test split."
+  },
+  "t_diagnosis": {
+    "date": "2026-12-26",
+    "dev100_valid": 40,
+    "dev100_legacy_valid": 40,
+    "trace": {
+      "turns": 365,
+      "resolver_path": 1,
+      "selector_true": 5,
+      "plan_true": 1,
+      "selector_true_plan_false": 4,
+      "missing": {
+        "ignitionMode": 4
+      }
+    },
+    "ranking": {
+      "n": 300,
+      "top1": 0.5733,
+      "top3": 0.8133,
+      "coverage_p50": 0.1407,
+      "coverage_p90": 0.3237,
+      "gate_fires": 5,
+      "gate_precision": 0.8
+    },
+    "gate_precheck": {
+      "gate": "coverage>=0.1, margin>=0.3, no score veto",
+      "fired_turns": 58,
+      "full_call_correct": 29,
+      "full_call_precision": 0.5,
+      "dev100_valid": 33,
+      "gained": 0,
+      "lost": 7,
+      "by_category": {
+        "multi_turn_base": 9,
+        "multi_turn_long_context": 7,
+        "multi_turn_miss_func": 8,
+        "multi_turn_miss_param": 9
+      },
+      "per_turn_exact_calls": 113,
+      "per_turn_exact_state": 226,
+      "shipped": false
+    },
+    "decision": "Stop gate tuning; full-call argument synthesis is the blocker. Production high gate unchanged; E5 swap deferred; held-out 700/test untouched.",
+    "production_gate": {
+      "min_coverage": 0.5,
+      "min_margin": 0.2,
+      "min_score": 0.55
+    },
+    "report": "/data/agent-work/open_mt/mt_resolver_transfer_report.md",
+    "heldout_bfcl_run": false
+  }
+}

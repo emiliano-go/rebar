@@ -166,6 +166,10 @@ class OracleCollector:
             "ranked_top8": ranked_hits[2],
             "candidate_hit": cand_hit,
         }
+        if ev.get("hygiene"):
+            rec["hygiene"] = ev.get("hygiene")
+        if ev.get("template"):
+            rec["template"] = ev.get("template")
         self.events.append(rec)
         if ev.get("final"):
             self.final_event = rec

@@ -5,7 +5,9 @@ checkout: ``models/`` is git-ignored, so a checkout that has not received the
 shipped head artifacts must still run.  The task heads are therefore enabled
 by presence of their shipped checkpoint, not by an unconditional default:
 
-* shipped checkpoint present -> the head is on;
+* shipped checkpoint present -> the head is on, unless its entry opts into
+  ``"default": "off"`` (the remaining local decision heads are opt-in because
+  the full MT ablation showed them net-negative);
 * no shipped checkpoint -> the head stays off (the deterministic default);
 * explicit ``0``/``off``/``false``/``no`` always disables it;
 * explicit ``1``/``on``/``true``/``yes`` forces it on (the organ's own
@@ -75,6 +77,40 @@ HEADS: Dict[str, Dict[str, str]] = {
         "ckpt_env": "REBAR_MT_PLANNER_CKPT",
         "organ": "organ/mt_plan.py",
     },
+    "conversation_head": {
+        "default": "off",
+        "env": "REBAR_CONVERSATION_HEAD",
+        "path": "models/conversation_head/conversation_head.pt",
+        "ckpt_env": "REBAR_CONVERSATION_HEAD_CKPT",
+        "organ": "organ/conversation_head.py",
+    },
+    "method_choice_head": {
+        "env": "REBAR_METHOD_CHOICE_HEAD",
+        "path": "models/method_choice_head/method_choice_head.npz",
+        "ckpt_env": "REBAR_METHOD_CHOICE_HEAD_CKPT",
+        "organ": "organ/method_choice_head.py",
+    },
+    "clause_scope_head": {
+        "default": "off",
+        "env": "REBAR_CLAUSE_SCOPE_HEAD",
+        "path": "models/clause_scope_head/clause_scope_head.pt",
+        "ckpt_env": "REBAR_CLAUSE_SCOPE_HEAD_CKPT",
+        "organ": "organ/clause_scope_head.py",
+    },
+    "reference_source_head": {
+        "default": "off",
+        "env": "REBAR_REFERENCE_SOURCE_HEAD",
+        "path": "models/reference_source_head/reference_source_head.pt",
+        "ckpt_env": "REBAR_REFERENCE_SOURCE_HEAD_CKPT",
+        "organ": "organ/reference_source_head.py",
+    },
+    "actionability_head": {
+        "default": "off",
+        "env": "REBAR_ACTIONABILITY_HEAD",
+        "path": "models/actionability_head/actionability_head.pt",
+        "ckpt_env": "REBAR_ACTIONABILITY_HEAD_CKPT",
+        "organ": "organ/actionability_head.py",
+    },
 }
 
 
@@ -107,6 +143,8 @@ def head_enabled(name: str, root: Optional[Path] = None) -> bool:
         return False
     if raw in ON:
         return True
+    if HEADS[name].get("default") == "off":
+        return False
     return shipped_available(name, root)
 
 
@@ -126,6 +164,8 @@ def apply_defaults(
     changed: Dict[str, str] = {}
     for name, entry in HEADS.items():
         if entry["env"] in env:
+            continue
+        if entry.get("default") == "off":
             continue
         if shipped_available(name, root):
             env[entry["env"]] = "1"
@@ -148,6 +188,7 @@ def status(root: Optional[Path] = None) -> Dict[str, Dict[str, object]]:
             "env": entry["env"],
             "path": entry["path"],
             "shipped": shipped_available(name, root),
+            "default": entry.get("default", "on"),
             "enabled": head_enabled(name, root),
         }
     return out

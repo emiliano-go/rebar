@@ -1,0 +1,1115 @@
+{
+  "summary": {
+    "topics": 12,
+    "initial_search_empty": 0,
+    "fetch_ok_rate": 0.667,
+    "title_present_rate_given_fetch": 1.0,
+    "meta_keywords_present_rate": 0.0,
+    "meta_desc_present_rate": 0.625,
+    "h1_present_rate": 1.0,
+    "seo_sources": {
+      "meta_description": 5,
+      "headings": 3
+    },
+    "followup_empty_total": 0,
+    "followup_title": {
+      "n": 8,
+      "same_domain_top1_rate": 0.875,
+      "anchor_in_top5_rate": 1.0,
+      "query_domain_token_rate": 0.0,
+      "avg_new_urls_top5": 2.75
+    },
+    "followup_seo": {
+      "n": 8,
+      "same_domain_top1_rate": 0.75,
+      "anchor_in_top5_rate": 0.875,
+      "query_domain_token_rate": 0.0,
+      "avg_new_urls_top5": 2.75
+    },
+    "followup_combined": {
+      "n": 8,
+      "same_domain_top1_rate": 0.875,
+      "anchor_in_top5_rate": 1.0,
+      "query_domain_token_rate": 0.0,
+      "avg_new_urls_top5": 2.25
+    }
+  },
+  "rows": [
+    {
+      "topic": "remote work best practices",
+      "anchor_url": "https://www.indeed.com/career-advice/career-development/remote-worker-best-practices",
+      "anchor_title": "13 Best Practices for Working Remotely | Indeed.com",
+      "anchor_snippet": "Learn what remote working practices are and discover 13 of the best practices for remote workers that keep them motivated and productive.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": false,
+      "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+      "page": {},
+      "initial_n": 10,
+      "initial_domains": [
+        "en.wikipedia.org",
+        "forbes.com",
+        "indeed.com",
+        "microsoft.com",
+        "online.hbs.edu",
+        "pcmag.com",
+        "quantumworkplace.com",
+        "zoom.com"
+      ],
+      "initial_topic_overlap_top5": 0.467,
+      "initial_top_titles": [
+        "13 Best Practices for Working Remotely | Indeed.com",
+        "12 Tips for Managing Remote Teams - HBS Online",
+        "18 remote work tips to help teams stay productive in 2025 - Zoom"
+      ],
+      "variants": {},
+      "elapsed_s": 0.29
+    },
+    {
+      "topic": "lithium iron phosphate battery recycling",
+      "anchor_url": "https://www.sciencedirect.com/science/article/pii/S2589004225027336",
+      "anchor_title": "Recycling and reuse of lithium iron phosphate battery multi ...",
+      "anchor_snippet": "The objective was to provide actionable insights for optimizing the complete and synergistic recycling of SLFP batteries, thereby facilitating their efficient reuse and fostering a truly green and sustainable trajectory for the lithium-ion battery industry.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": false,
+      "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+      "page": {},
+      "initial_n": 10,
+      "initial_domains": [
+        "batteryrecyclingandsolutions.com",
+        "en.wikipedia.org",
+        "mdpi.com",
+        "nature.com",
+        "pmc.ncbi.nlm.nih.gov",
+        "sciencedirect.com"
+      ],
+      "initial_topic_overlap_top5": 0.96,
+      "initial_top_titles": [
+        "Recycling and reuse of lithium iron phosphate battery multi ...",
+        "A review on the recycling of spent lithium iron phosphate ...",
+        "Lithium Iron Phosphate Battery Recycling"
+      ],
+      "variants": {},
+      "elapsed_s": 0.9
+    },
+    {
+      "topic": "urban heat island mitigation",
+      "anchor_url": "https://www.sciencedirect.com/science/article/pii/S2590252026000589",
+      "anchor_title": "Urban Heat Island mitigation strategies: a comprehensive ...",
+      "anchor_snippet": "This comprehensive review synthesizes recent advancements in UHI mitigation, critically evaluating a spectrum of strategies, including green infrastructure, high-albedo and reflective materials, urban design modifications, and emerging technological interventions.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": false,
+      "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+      "page": {},
+      "initial_n": 10,
+      "initial_domains": [
+        "en.wikipedia.org",
+        "epa.gov",
+        "green.org",
+        "mdpi.com",
+        "sciencedirect.com"
+      ],
+      "initial_topic_overlap_top5": 0.9,
+      "initial_top_titles": [
+        "Urban Heat Island mitigation strategies: a comprehensive ...",
+        "Heat Island Effect | US EPA",
+        "Guide to Reducing Heat Islands - US EPA"
+      ],
+      "variants": {},
+      "elapsed_s": 0.72
+    },
+    {
+      "topic": "sourdough starter hydration",
+      "anchor_url": "https://pantrymama.com/understanding-hydration-in-sourdough-bread-baking/",
+      "anchor_title": "Sourdough Hydration for Beginners - The Pantry Mama",
+      "anchor_snippet": "In this guide, I\u2019ll explain what sourdough hydration is, how to calculate your dough\u2019s hydration percentage, and how different hydration levels affect your sourdough bread.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": true,
+      "fetch_error": "",
+      "page": {
+        "raw_title": "Sourdough Hydration for Beginners",
+        "headline": "Sourdough Hydration for Beginners",
+        "title_terms": [
+          "sourdough",
+          "hydration",
+          "beginners"
+        ],
+        "meta_keywords_raw": "",
+        "meta_keywords_count": 0,
+        "meta_description": "Sourdough hydration - an easy explanation of hydration in sourdough bread as well as the benefits to increasing or decreasing the hydration in your loaves.",
+        "seo_source": "meta_description",
+        "seo_terms": [
+          "sourdough",
+          "hydration",
+          "easy",
+          "explanation",
+          "bread",
+          "well"
+        ],
+        "combined_terms": [
+          "sourdough",
+          "hydration",
+          "beginners",
+          "easy"
+        ],
+        "h1": "Sourdough Hydration for Beginners",
+        "h2": [
+          "Table of Contents",
+          "How Is Sourdough Hydration Calculated?",
+          "How Does Hydration Change The Texture of Sourdough Bread",
+          "Don\u2019t Get Caught Up Chasing Higher Hydration",
+          "What Are The Benefits of Higher Hydration Sourdough?"
+        ]
+      },
+      "initial_n": 10,
+      "initial_domains": [
+        "en.wikipedia.org",
+        "pantrymama.com",
+        "sourdoughsavvy.com",
+        "sourdoughscaler.com",
+        "sourdoughtalk.com",
+        "sourdoughy.com"
+      ],
+      "initial_topic_overlap_top5": 0.867,
+      "initial_top_titles": [
+        "Sourdough Hydration for Beginners - The Pantry Mama",
+        "Starter Hydration Explained \u2014 What It Means and How to ...",
+        "100% Hydration Sourdough Starter: Beginner's Guide"
+      ],
+      "variants": {
+        "title": {
+          "query": "sourdough hydration beginners",
+          "n": 8,
+          "top_title": "Sourdough Hydration for Beginners - The Pantry Mama",
+          "top_url": "https://pantrymama.com/understanding-hydration-in-sourdough-bread-baking/",
+          "top_domain": "pantrymama.com",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 0,
+          "distinct_domains_top5": 4,
+          "topic_overlap_top5": 0.8,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Sourdough Hydration for Beginners - The Pantry Mama",
+            "Sourdough Hydration Chart and Guide (60\u2013100%)",
+            "Sourdough Hydration: A Beginner\u2019s Guide to Perfect Loaves"
+          ]
+        },
+        "seo": {
+          "query": "sourdough hydration easy explanation bread well",
+          "n": 8,
+          "top_title": "Sourdough Hydration for Beginners - The Pantry Mama",
+          "top_url": "https://pantrymama.com/understanding-hydration-in-sourdough-bread-baking/",
+          "top_domain": "pantrymama.com",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 1,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.667,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Sourdough Hydration for Beginners - The Pantry Mama",
+            "Sourdough Hydration \u2014 How to Get It Right",
+            "Sourdough Hydration Chart and Guide (60\u2013100%)"
+          ]
+        },
+        "combined": {
+          "query": "sourdough hydration beginners easy",
+          "n": 7,
+          "top_title": "Sourdough Hydration for Beginners - The Pantry Mama",
+          "top_url": "https://pantrymama.com/understanding-hydration-in-sourdough-bread-baking/",
+          "top_domain": "pantrymama.com",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 2,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.733,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Sourdough Hydration for Beginners - The Pantry Mama",
+            "Sourdough Hydration Chart and Guide (60\u2013100%)",
+            "Beginner Sourdough Bread (60\u201365% Hydration) \u2013 Easy Step-by ..."
+          ]
+        }
+      },
+      "elapsed_s": 3.8
+    },
+    {
+      "topic": "Mediterranean diet evidence",
+      "anchor_url": "https://nutritionsource.hsph.harvard.edu/healthy-weight/diet-reviews/mediterranean-diet/",
+      "anchor_title": "Diet Review: Mediterranean Diet - The Nutrition Source",
+      "anchor_snippet": "Research supports the use of the Mediterranean diet as a healthy eating pattern for the prevention of cardiovascular diseases, increasing lifespan, and healthy aging.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": true,
+      "fetch_error": "",
+      "page": {
+        "raw_title": "Diet Review: Mediterranean Diet \u2022 The Nutrition SourceHealthy OilsWaterVegetablesFruitsHealthy ProteinWhole GrainsStay Active",
+        "headline": "Diet Review: Mediterranean Diet \u2022 The Nutrition SourceHealthy OilsWaterVegetablesFruitsHealthy ProteinWhole GrainsStay Active",
+        "title_terms": [
+          "diet",
+          "review",
+          "mediterranean",
+          "nutrition",
+          "sourcehealthy",
+          "oilswatervegetablesfruitshealthy"
+        ],
+        "meta_keywords_raw": "",
+        "meta_keywords_count": 0,
+        "meta_description": "Research supports the use of the Mediterranean diet as a healthy eating pattern for the prevention of cardiovascular diseases, increasing lifespan, and healthy aging.",
+        "seo_source": "meta_description",
+        "seo_terms": [
+          "research",
+          "supports",
+          "use",
+          "mediterranean",
+          "diet",
+          "healthy"
+        ],
+        "combined_terms": [
+          "diet",
+          "review",
+          "mediterranean",
+          "research",
+          "supports",
+          "use"
+        ],
+        "h1": "Diet Review: Mediterranean Diet",
+        "h2": [
+          "What Is It?",
+          "How It Works",
+          "The Research So Far",
+          "Potential Pitfalls",
+          "Bottom Line"
+        ]
+      },
+      "initial_n": 10,
+      "initial_domains": [
+        "academic.oup.com",
+        "en.wikipedia.org",
+        "healthline.com",
+        "nutritionsource.hsph.harvard.edu",
+        "pmc.ncbi.nlm.nih.gov",
+        "sciencedirect.com"
+      ],
+      "initial_topic_overlap_top5": 0.8,
+      "initial_top_titles": [
+        "Diet Review: Mediterranean Diet - The Nutrition Source",
+        "The Mediterranean Diet: An Update of the Clinical Trials - PMC",
+        "Mediterranean diet: definitions, health effects and metabolic ..."
+      ],
+      "variants": {
+        "title": {
+          "query": "diet review mediterranean nutrition sourcehealthy oilswatervegetablesfruitshealthy",
+          "n": 7,
+          "top_title": "Diet Review: Mediterranean Diet - The Nutrition Source",
+          "top_url": "https://nutritionsource.hsph.harvard.edu/healthy-weight/diet-reviews/mediterranean-diet/",
+          "top_domain": "nutritionsource.hsph.harvard.edu",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 4,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.667,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Diet Review: Mediterranean Diet - The Nutrition Source",
+            "Mediterranean Diet: Food List & Meal Plan - Cleveland Clinic",
+            "Guide to the Mediterranean diet - Harvard Health"
+          ]
+        },
+        "seo": {
+          "query": "research supports use mediterranean diet healthy",
+          "n": 10,
+          "top_title": "Mediterranean Diet and Quality of Life in Adults: A ...",
+          "top_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11819740/",
+          "top_domain": "pmc.ncbi.nlm.nih.gov",
+          "same_domain_as_anchor": false,
+          "anchor_in_top5": true,
+          "new_urls_top5": 2,
+          "distinct_domains_top5": 3,
+          "topic_overlap_top5": 0.733,
+          "top_matches_initial_top": false,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Mediterranean Diet and Quality of Life in Adults: A ...",
+            "Health Benefits of the Mediterranean Diet: Metabolic and ...",
+            "Diet Review: Mediterranean Diet - The Nutrition Source"
+          ]
+        },
+        "combined": {
+          "query": "diet review mediterranean research supports use",
+          "n": 10,
+          "top_title": "Diet Review: Mediterranean Diet - The Nutrition Source",
+          "top_url": "https://nutritionsource.hsph.harvard.edu/healthy-weight/diet-reviews/mediterranean-diet/",
+          "top_domain": "nutritionsource.hsph.harvard.edu",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 1,
+          "distinct_domains_top5": 3,
+          "topic_overlap_top5": 0.8,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Diet Review: Mediterranean Diet - The Nutrition Source",
+            "Mediterranean Diet and Quality of Life in Adults: A ...",
+            "The Mediterranean Diet: An Update of the Clinical Trials - PMC"
+          ]
+        }
+      },
+      "elapsed_s": 4.77
+    },
+    {
+      "topic": "Rust ownership and borrowing",
+      "anchor_url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+      "anchor_title": "Understanding Ownership - The Rust Programming Language",
+      "anchor_snippet": "It enables Rust to make memory safety guarantees without needing a garbage collector, so it\u2019s important to understand how ownership works. In this chapter, we\u2019ll talk about ownership as well as several related features: borrowing, slices, and how Rust lays data out in memory.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": true,
+      "fetch_error": "",
+      "page": {
+        "raw_title": "Understanding Ownership - The Rust Programming Language",
+        "headline": "Understanding Ownership",
+        "title_terms": [
+          "understanding",
+          "ownership"
+        ],
+        "meta_keywords_raw": "",
+        "meta_keywords_count": 0,
+        "meta_description": "",
+        "seo_source": "headings",
+        "seo_terms": [
+          "keyboard",
+          "shortcuts",
+          "rust",
+          "programming",
+          "language",
+          "understanding"
+        ],
+        "combined_terms": [
+          "understanding",
+          "ownership",
+          "keyboard",
+          "shortcuts",
+          "rust"
+        ],
+        "h1": "The Rust Programming Language",
+        "h2": [
+          "Keyboard shortcuts"
+        ]
+      },
+      "initial_n": 10,
+      "initial_domains": [
+        "codesignal.com",
+        "doc.rust-lang.org",
+        "en.wikipedia.org",
+        "learningrust.org",
+        "microsoft.github.io",
+        "zetcode.com"
+      ],
+      "initial_topic_overlap_top5": 0.933,
+      "initial_top_titles": [
+        "Understanding Ownership - The Rust Programming Language",
+        "What is Ownership? - The Rust Programming Language",
+        "7. Ownership and Borrowing - Rust for C# Programmers"
+      ],
+      "variants": {
+        "title": {
+          "query": "understanding ownership",
+          "n": 10,
+          "top_title": "Ownership - Wikipedia",
+          "top_url": "https://en.wikipedia.org/wiki/Ownership",
+          "top_domain": "en.wikipedia.org",
+          "same_domain_as_anchor": false,
+          "anchor_in_top5": true,
+          "new_urls_top5": 4,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.467,
+          "top_matches_initial_top": false,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Ownership - Wikipedia",
+            "Understanding Ownership - The Rust Programming Language",
+            "5 Types Of Business Ownership: Definitions, Pros And Cons"
+          ]
+        },
+        "seo": {
+          "query": "keyboard shortcuts rust programming language understanding",
+          "n": 10,
+          "top_title": "Keyboard Shortcuts - Comprehensive Rust - GitHub",
+          "top_url": "https://google.github.io/comprehensive-rust/running-the-course/keyboard-shortcuts.html",
+          "top_domain": "google.github.io",
+          "same_domain_as_anchor": false,
+          "anchor_in_top5": false,
+          "new_urls_top5": 5,
+          "distinct_domains_top5": 4,
+          "topic_overlap_top5": 0.267,
+          "top_matches_initial_top": false,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Keyboard Shortcuts - Comprehensive Rust - GitHub",
+            "shortcuts - Rust - Docs.rs",
+            "global_hotkey::hotkey - Rust - Docs.rs"
+          ]
+        },
+        "combined": {
+          "query": "understanding ownership keyboard shortcuts rust",
+          "n": 7,
+          "top_title": "Understanding Ownership - The Rust Programming Language",
+          "top_url": "https://doc.rust-lang.org/beta/book/ch04-00-understanding-ownership.html",
+          "top_domain": "doc.rust-lang.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 5,
+          "distinct_domains_top5": 4,
+          "topic_overlap_top5": 0.6,
+          "top_matches_initial_top": false,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Understanding Ownership - The Rust Programming Language",
+            "Understanding Ownership - The Rust Programming Language",
+            "18 Rust Keyboard Shortcuts & Controls + PDF"
+          ]
+        }
+      },
+      "elapsed_s": 3.65
+    },
+    {
+      "topic": "sleep hygiene recommendations",
+      "anchor_url": "https://health.clevelandclinic.org/sleep-hygiene",
+      "anchor_title": "Sleep Hygiene: 8 Tips To Improve Sleep",
+      "anchor_snippet": "Learn how to improve your sleep hygiene with healthy habits, behaviors and environmental factors that encourage good sleep. Find out why sleep matters for your health and well-being, and get expert advice on how to wind down, wake up and make your room comfy.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": true,
+      "fetch_error": "",
+      "page": {
+        "raw_title": "Sleep Hygiene: 8 Tips To Improve Sleep",
+        "headline": "Sleep Hygiene: 8 Tips To Improve Sleep",
+        "title_terms": [
+          "sleep",
+          "hygiene",
+          "improve"
+        ],
+        "meta_keywords_raw": "",
+        "meta_keywords_count": 0,
+        "meta_description": "Sleep hygiene refers to habits, behaviors and other factors that help promote good sleep. Think of it as prep work for better rest.",
+        "seo_source": "meta_description",
+        "seo_terms": [
+          "sleep",
+          "hygiene",
+          "refers",
+          "habits",
+          "behaviors",
+          "factors"
+        ],
+        "combined_terms": [
+          "sleep",
+          "hygiene",
+          "improve",
+          "refers"
+        ],
+        "h1": "Rest Easy: 8 Ways To Improve Your Sleep Hygiene",
+        "h2": [
+          "What is sleep hygiene?",
+          "Better health starts here",
+          "Related Articles",
+          "Trending Topics",
+          "Health Categories To Explore"
+        ]
+      },
+      "initial_n": 10,
+      "initial_domains": [
+        "aasm.org",
+        "cdc.gov",
+        "en.wikipedia.org",
+        "harvardhealth.org",
+        "health.clevelandclinic.org",
+        "med.stanford.edu",
+        "sleepfoundation.org",
+        "uptodate.com"
+      ],
+      "initial_topic_overlap_top5": 0.6,
+      "initial_top_titles": [
+        "Sleep Hygiene: 8 Tips To Improve Sleep",
+        "Sleep hygiene: Simple practices for better rest - Harvard Health",
+        "About Sleep | Sleep | CDC"
+      ],
+      "variants": {
+        "title": {
+          "query": "sleep hygiene improve",
+          "n": 10,
+          "top_title": "Sleep Hygiene: 8 Tips To Improve Sleep",
+          "top_url": "https://health.clevelandclinic.org/sleep-hygiene",
+          "top_domain": "health.clevelandclinic.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 2,
+          "distinct_domains_top5": 4,
+          "topic_overlap_top5": 0.6,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Sleep Hygiene: 8 Tips To Improve Sleep",
+            "Sleep hygiene: Simple practices for better rest - Harvard Health",
+            "12 Tips for Better Sleep Hygiene - Healthline"
+          ]
+        },
+        "seo": {
+          "query": "sleep hygiene refers habits behaviors factors",
+          "n": 10,
+          "top_title": "Sleep Hygiene: 8 Tips To Improve Sleep",
+          "top_url": "https://health.clevelandclinic.org/sleep-hygiene",
+          "top_domain": "health.clevelandclinic.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 3,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.667,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Sleep Hygiene: 8 Tips To Improve Sleep",
+            "Mastering Sleep Hygiene: Your Path to Quality Sleep",
+            "What Is Sleep Hygiene? - Verywell Mind"
+          ]
+        },
+        "combined": {
+          "query": "sleep hygiene improve refers",
+          "n": 10,
+          "top_title": "Sleep Hygiene: 8 Tips To Improve Sleep",
+          "top_url": "https://health.clevelandclinic.org/sleep-hygiene",
+          "top_domain": "health.clevelandclinic.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 2,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.733,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Sleep Hygiene: 8 Tips To Improve Sleep",
+            "Sleep hygiene: Simple practices for better rest - Harvard Health",
+            "Mastering Sleep Hygiene: Your Path to Quality Sleep"
+          ]
+        }
+      },
+      "elapsed_s": 4.76
+    },
+    {
+      "topic": "direct air carbon capture",
+      "anchor_url": "https://en.wikipedia.org/wiki/Direct_air_capture",
+      "anchor_title": "Direct air capture - Wikipedia",
+      "anchor_snippet": "If the extracted CO2 is then sequestered in safe long-term storage, the overall process is called direct air carbon capture and sequestration (DACCS), achieving carbon dioxide removal.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": true,
+      "fetch_error": "",
+      "page": {
+        "raw_title": "Direct air capture - Wikipedia",
+        "headline": "Direct air capture",
+        "title_terms": [
+          "direct",
+          "air",
+          "capture"
+        ],
+        "meta_keywords_raw": "",
+        "meta_keywords_count": 0,
+        "meta_description": "",
+        "seo_source": "headings",
+        "seo_terms": [
+          "contents",
+          "direct",
+          "air",
+          "capture",
+          "methods",
+          "environmental"
+        ],
+        "combined_terms": [
+          "direct",
+          "air",
+          "capture",
+          "contents"
+        ],
+        "h1": "Direct air capture",
+        "h2": [
+          "Contents",
+          "Methods of capture",
+          "Environmental impact",
+          "Applications",
+          "Operational/developing DAC facilities"
+        ]
+      },
+      "initial_n": 9,
+      "initial_domains": [
+        "en.wikipedia.org",
+        "energy.gov",
+        "gevernova.com",
+        "pubs.rsc.org",
+        "sciencedirect.com",
+        "wri.org"
+      ],
+      "initial_topic_overlap_top5": 0.95,
+      "initial_top_titles": [
+        "Direct air capture - Wikipedia",
+        "DOE Explains...Direct Air Capture | Department of Energy",
+        "Direct Air Capture: 6 Things To Know | World Resources Institute"
+      ],
+      "variants": {
+        "title": {
+          "query": "direct air capture",
+          "n": 9,
+          "top_title": "Direct air capture - Wikipedia",
+          "top_url": "https://en.wikipedia.org/wiki/Direct_air_capture",
+          "top_domain": "en.wikipedia.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 2,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.8,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Direct air capture - Wikipedia",
+            "DOE Explains...Direct Air Capture | Department of Energy",
+            "Direct Air Capture: 6 Things To Know | World Resources Institute"
+          ]
+        },
+        "seo": {
+          "query": "contents direct air capture methods environmental",
+          "n": 10,
+          "top_title": "Direct air capture - Wikipedia",
+          "top_url": "https://en.wikipedia.org/wiki/Direct_air_capture",
+          "top_domain": "en.wikipedia.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 2,
+          "distinct_domains_top5": 4,
+          "topic_overlap_top5": 0.9,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Direct air capture - Wikipedia",
+            "Direct air capture of carbon dioxide: A comprehensive review",
+            "DOE Explains...Direct Air Capture | Department of Energy"
+          ]
+        },
+        "combined": {
+          "query": "direct air capture contents",
+          "n": 10,
+          "top_title": "Direct air capture - Wikipedia",
+          "top_url": "https://en.wikipedia.org/wiki/Direct_air_capture",
+          "top_domain": "en.wikipedia.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 2,
+          "distinct_domains_top5": 4,
+          "topic_overlap_top5": 0.85,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Direct air capture - Wikipedia",
+            "Direct air capture: Advances in materials, processes, and ...",
+            "DOE Explains...Direct Air Capture | Department of Energy"
+          ]
+        }
+      },
+      "elapsed_s": 4.65
+    },
+    {
+      "topic": "Roman concrete durability",
+      "anchor_url": "https://en.wikipedia.org/wiki/Roman_concrete",
+      "anchor_title": "Roman concrete - Wikipedia",
+      "anchor_snippet": "Like its modern equivalent, Roman concrete was based on a hydraulic-setting cement added to an aggregate. Many buildings and structures still standing today, such as bridges, reservoirs and aqueducts, were built with this material, which attests to both its versatility and its durability.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": true,
+      "fetch_error": "",
+      "page": {
+        "raw_title": "Roman concrete - Wikipedia",
+        "headline": "Roman concrete",
+        "title_terms": [
+          "roman",
+          "concrete"
+        ],
+        "meta_keywords_raw": "",
+        "meta_keywords_count": 0,
+        "meta_description": "",
+        "seo_source": "headings",
+        "seo_terms": [
+          "contents",
+          "roman",
+          "concrete",
+          "history",
+          "material",
+          "properties"
+        ],
+        "combined_terms": [
+          "roman",
+          "concrete",
+          "contents"
+        ],
+        "h1": "Roman concrete",
+        "h2": [
+          "Contents",
+          "History",
+          "Material properties",
+          "Seismic technology",
+          "Modern use"
+        ]
+      },
+      "initial_n": 9,
+      "initial_domains": [
+        "britannica.com",
+        "en.wikipedia.org",
+        "news.mit.edu",
+        "science.org",
+        "sciencealert.com",
+        "sciencedaily.com"
+      ],
+      "initial_topic_overlap_top5": 0.8,
+      "initial_top_titles": [
+        "Roman concrete - Wikipedia",
+        "Riddle solved: Why was Roman concrete so durable? - MIT News",
+        "Mineralized carbonates contribute to the millennial ... - AAAS"
+      ],
+      "variants": {
+        "title": {
+          "query": "roman concrete",
+          "n": 16,
+          "top_title": "Roman concrete - Wikipedia",
+          "top_url": "https://en.wikipedia.org/wiki/Roman_concrete",
+          "top_domain": "en.wikipedia.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 4,
+          "distinct_domains_top5": 4,
+          "topic_overlap_top5": 0.133,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Roman concrete - Wikipedia",
+            "Claude by Anthropic | The AI for problem solvers",
+            "Sign in or create an account | Claude.ai"
+          ]
+        },
+        "seo": {
+          "query": "contents roman concrete history material properties",
+          "n": 10,
+          "top_title": "Roman concrete - Wikipedia",
+          "top_url": "https://en.wikipedia.org/wiki/Roman_concrete",
+          "top_domain": "en.wikipedia.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 4,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.733,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Roman concrete - Wikipedia",
+            "Roman Concrete \u2013 Ancient Engineering Technologies \u2013 UW\u2013Madison",
+            "Roman Concrete (Opus Caementicium) | UNRV Roman History"
+          ]
+        },
+        "combined": {
+          "query": "roman concrete contents",
+          "n": 10,
+          "top_title": "Roman concrete - Wikipedia",
+          "top_url": "https://en.wikipedia.org/wiki/Roman_concrete",
+          "top_domain": "en.wikipedia.org",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 3,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.667,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "Roman concrete - Wikipedia",
+            "Roman Concrete \u2013 Ancient Engineering Technologies \u2013 UW\u2013Madison",
+            "Roman Concrete Lasts Longer Than Many Modern Materials ..."
+          ]
+        }
+      },
+      "elapsed_s": 3.67
+    },
+    {
+      "topic": "small team software engineering",
+      "anchor_url": "https://www.gartner.com/en/articles/software-engineering-tiny-teams",
+      "anchor_title": "Tiny Teams Will Define the Future of Software Engineering",
+      "anchor_snippet": "What are tiny teams in software engineering? Tiny teams are AI-enhanced, autonomous teams that are fully accountable for the success of a product or feature set.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": false,
+      "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+      "page": {},
+      "initial_n": 7,
+      "initial_domains": [
+        "cs.purdue.edu",
+        "forbes.com",
+        "gartner.com",
+        "geeksforgeeks.org",
+        "leanware.co",
+        "yusmpgroup.com"
+      ],
+      "initial_topic_overlap_top5": 0.65,
+      "initial_top_titles": [
+        "Tiny Teams Will Define the Future of Software Engineering",
+        "Gartner Predicts 60% of Organizations Will Adopt Smaller ...",
+        "Software Development Team Structure - GeeksforGeeks"
+      ],
+      "variants": {},
+      "elapsed_s": 1.27
+    },
+    {
+      "topic": "how to start a bicycle repair shop",
+      "anchor_url": "https://www.shopify.com/blog/how-to-start-a-bike-shop",
+      "anchor_title": "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+      "anchor_snippet": "Learn the step-by-step guide to opening a bike shop, from choosing the right location to securing funding for your new store.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": true,
+      "fetch_error": "",
+      "page": {
+        "raw_title": "How to Start a Bike Shop: Tutorial & Average Costs (2026) - Shopify",
+        "headline": "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+        "title_terms": [
+          "start",
+          "bike",
+          "shop",
+          "tutorial",
+          "average",
+          "costs"
+        ],
+        "meta_keywords_raw": "",
+        "meta_keywords_count": 0,
+        "meta_description": "Learn the step-by-step guide to opening a bike shop, from choosing the right location to securing funding for your new store.",
+        "seo_source": "meta_description",
+        "seo_terms": [
+          "learn",
+          "step-by-step",
+          "opening",
+          "bike",
+          "shop",
+          "choosing"
+        ],
+        "combined_terms": [
+          "start",
+          "bike",
+          "shop",
+          "learn",
+          "step-by-step",
+          "opening"
+        ],
+        "h1": "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+        "h2": [
+          "How to start a bike shop",
+          "Considerations for starting a bike shop",
+          "Start your bike shop with Shopify",
+          "How to open a bike shop FAQ",
+          "popular posts"
+        ]
+      },
+      "initial_n": 10,
+      "initial_domains": [
+        "atouchofbusiness.com",
+        "bikestreak.com",
+        "blog.repairdesk.co",
+        "en.wikipedia.org",
+        "hubtiger.com",
+        "nbda.com",
+        "shopify.com",
+        "truicbusinessideas.com"
+      ],
+      "initial_topic_overlap_top5": 0.8,
+      "initial_top_titles": [
+        "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+        "Bicycle Repair Business: How to Get Started Properly",
+        "How To Start A Bike Shop: Costs, Setup, And First Sales"
+      ],
+      "variants": {
+        "title": {
+          "query": "start bike shop tutorial average costs",
+          "n": 10,
+          "top_title": "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+          "top_url": "https://www.shopify.com/blog/how-to-start-a-bike-shop",
+          "top_domain": "shopify.com",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 3,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.45,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+            "How Much Does It Cost To Start A Bike Shop Business? (In 2026)",
+            "How To Start A Bike Shop: Costs, Setup, And First Sales"
+          ]
+        },
+        "seo": {
+          "query": "learn step-by-step opening bike shop choosing",
+          "n": 10,
+          "top_title": "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+          "top_url": "https://www.shopify.com/blog/how-to-start-a-bike-shop",
+          "top_domain": "shopify.com",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 3,
+          "distinct_domains_top5": 4,
+          "topic_overlap_top5": 0.35,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+            "How To Start A Bike Shop: Costs, Setup, And First Sales",
+            "How to Open a Bike Shop in 2026 (Complete Guide)"
+          ]
+        },
+        "combined": {
+          "query": "start bike shop learn step-by-step opening",
+          "n": 10,
+          "top_title": "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+          "top_url": "https://www.shopify.com/blog/how-to-start-a-bike-shop",
+          "top_domain": "shopify.com",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 1,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 0.55,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "How to Start a Bike Shop: Tutorial & Average Costs (2026)",
+            "How To Start A Bike Shop: Costs, Setup, And First Sales",
+            "Bicycle Repair Business: How to Get Started Properly"
+          ]
+        }
+      },
+      "elapsed_s": 3.94
+    },
+    {
+      "topic": "best smart home hubs 2026",
+      "anchor_url": "https://www.nbcnews.com/select/shopping/smart-home-hubs-ncna1291866",
+      "anchor_title": "The Best Smart Home Hubs of 2026, Tested by Editors - NBC News",
+      "anchor_snippet": "We\u2019ve tried the most popular smart home hubs from Google, Amazon and Apple. Find out our favorite, and learn more about how smart home hubs work from an expert.",
+      "anchor_backend": "freesearch",
+      "fetch_ok": true,
+      "fetch_error": "",
+      "page": {
+        "raw_title": "The Best Smart Home Hubs of 2026, Tested by Editors",
+        "headline": "The Best Smart Home Hubs of 2026, Tested by Editors",
+        "title_terms": [
+          "smart",
+          "home",
+          "hubs",
+          "tested",
+          "editors"
+        ],
+        "meta_keywords_raw": "",
+        "meta_keywords_count": 0,
+        "meta_description": "We\u2019ve tried the most popular smart home hubs from Google, Amazon and Apple. Find out our favorite, and learn more about how smart home hubs work from an expert.",
+        "seo_source": "meta_description",
+        "seo_terms": [
+          "ve",
+          "tried",
+          "popular",
+          "smart",
+          "home",
+          "hubs"
+        ],
+        "combined_terms": [
+          "smart",
+          "home",
+          "hubs",
+          "ve",
+          "tried",
+          "popular"
+        ],
+        "h1": "The best smart home hubs of 2026, tested by our editors",
+        "h2": [
+          "What is a smart home hub?",
+          "How I picked the best smart home hubs",
+          "The best smart home hubs of 2026",
+          "Google Nest Hub (2nd Gen)",
+          "Amazon Echo Show 8"
+        ]
+      },
+      "initial_n": 10,
+      "initial_domains": [
+        "bestproducts.com",
+        "en.wikipedia.org",
+        "nbcnews.com",
+        "smarthomeexplorer.com",
+        "smashingrobotics.com",
+        "sprucebath.com",
+        "technobezz.com",
+        "the-gadgeteer.com"
+      ],
+      "initial_topic_overlap_top5": 1.0,
+      "initial_top_titles": [
+        "The Best Smart Home Hubs of 2026, Tested by Editors - NBC News",
+        "5 Best Smart Home Hubs in 2026: Matter and Thread Compared",
+        "Best Smart Home Hubs 2026: 7 Compared, Local Control"
+      ],
+      "variants": {
+        "title": {
+          "query": "smart home hubs tested editors",
+          "n": 10,
+          "top_title": "The Best Smart Home Hubs of 2026, Tested by Editors - NBC News",
+          "top_url": "https://www.nbcnews.com/select/shopping/smart-home-hubs-ncna1291866",
+          "top_domain": "nbcnews.com",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 3,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 1.0,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "The Best Smart Home Hubs of 2026, Tested by Editors - NBC News",
+            "10 Best Smart Home Hubs (December 2026) Tested and Compared",
+            "5 Best Smart Home Hubs of 2027 - Consumer Reports"
+          ]
+        },
+        "seo": {
+          "query": "ve tried popular smart home hubs",
+          "n": 10,
+          "top_title": "The Best Smart Home Hubs of 2026, Tested by Editors - NBC News",
+          "top_url": "https://www.nbcnews.com/select/shopping/smart-home-hubs-ncna1291866",
+          "top_domain": "nbcnews.com",
+          "same_domain_as_anchor": true,
+          "anchor_in_top5": true,
+          "new_urls_top5": 2,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 1.0,
+          "top_matches_initial_top": true,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "The Best Smart Home Hubs of 2026, Tested by Editors - NBC News",
+            "5 Best Smart Home Hubs of 2027 - Consumer Reports",
+            "10 Best Smart Home Hubs (December 2026) Tested and Compared"
+          ]
+        },
+        "combined": {
+          "query": "smart home hubs ve tried popular",
+          "n": 10,
+          "top_title": "5 Best Smart Home Hubs of 2027 - Consumer Reports",
+          "top_url": "https://www.consumerreports.org/home-garden/smart-home/best-smart-home-hubs-a3178868470/",
+          "top_domain": "consumerreports.org",
+          "same_domain_as_anchor": false,
+          "anchor_in_top5": true,
+          "new_urls_top5": 2,
+          "distinct_domains_top5": 5,
+          "topic_overlap_top5": 1.0,
+          "top_matches_initial_top": false,
+          "query_includes_domain_token": false,
+          "titles_top3": [
+            "5 Best Smart Home Hubs of 2027 - Consumer Reports",
+            "The Best Smart Home Hubs of 2026, Tested by Editors - NBC News",
+            "We've tested the best smart home hubs, and the 5 I recommend ..."
+          ]
+        }
+      },
+      "elapsed_s": 7.87
+    }
+  ],
+  "elapsed_total_s": 1798321552.66
+}

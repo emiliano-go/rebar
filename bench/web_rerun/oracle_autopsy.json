@@ -1,0 +1,3287 @@
+{
+  "summary": {
+    "verified_a_query": 1,
+    "verified_a_query_semantic": 1,
+    "verified_b_serp": 16,
+    "verified_c_fetch": 0,
+    "verified_d_extract": 0,
+    "auto_a_query": 3,
+    "auto_a_serp": 0,
+    "auto_a_serp_fetch_fail": 0,
+    "auto_c_fetch": 9,
+    "auto_b_serp": 4,
+    "auto_d_extract": 2,
+    "n": 18,
+    "verified_a_total": 2,
+    "needs_wk": 16,
+    "serp_gold_total": 2,
+    "any_gold_signal": 5,
+    "query_uses_gold": 0
+  },
+  "rows": [
+    {
+      "id": "web_search_11",
+      "auto_cause": "d_extract",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "a_or_d_loose",
+      "question": "Airports play a crucial role in global connectivity, often reflecting a city's significance through their infrastructure. How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have? Format your answer as a single number.",
+      "gold": [
+        "51"
+      ],
+      "oracle_query": "main airport birthplace most searched actor Google 2024 gates",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": true,
+      "raw_loose_any": true,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://www.imdb.com/list/ls590687031/",
+        "https://www.moneycontrol.com/entertainment/googles-most-searched-actors-globally-visual-story-2679674.html"
+      ],
+      "cause": "d_extract",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "Most Searched Actors 2024 - IMDb",
+          "url": "https://www.imdb.com/list/ls590687031/",
+          "snippet": "Multi-talented actor/comedian Katt Williams was born in Cincinnati and raised in Dayton, Ohio. He played Money Mike in the 2002 film Friday After Next, was a mainstay on The Boondocks, and stole scenes in films like Norbit, The Perfect Holiday and First Sunday.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "Henry Louis Gates Jr. - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Henry_Louis_Gates_Jr.",
+          "snippet": "Gates was born on September 16, 1950, in Keyser, West Virginia, [1] to Pauline Augusta (n\u00e9e Coleman) Gates (1916\u20131987) and Henry Louis Gates Sr. (c. 1913 \u20132010).",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "12 Airports Where You\u2019re Most Likely to Spot a Celebrity",
+          "url": "https://backroadplanet.com/12-airports-where-youre-most-likely-to-spot-a-celebrity/",
+          "snippet": "From glitzy hubs in Hollywood to major international gateways near fashion capitals, these airports draw actors, musicians, athletes, and influencers more often than most. These twelve airports are hotspots where fans are most likely to spot someone famous. 1. Los Angeles International Airport (LAX)",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "Google Trends",
+          "url": "https://trends.google.com/trends/",
+          "snippet": "Searching for Birds What happens when you add data and birds into the equation? The latest Webby Awards-winning visual by Nadieh Bremer is her most ambitious yet, an exploration of Google...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "The 100 Most Searched People on Google (November 2026) - Ahrefs",
+          "url": "https://ahrefs.com/blog/most-searched-people/",
+          "snippet": "We analyzed our database of 28.7 billion keywords to identify the people most often searched for on Google. These are the 100 most searched people, along with their monthly search volumes.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Google\u2019s most searched actors globally in 2024 - Moneycontrol",
+          "url": "https://www.moneycontrol.com/entertainment/googles-most-searched-actors-globally-visual-story-2679674.html",
+          "snippet": "Take a look at the top 10 most searched actors worldwide.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://www.imdb.com/list/ls590687031/",
+          "title": "Most Searched Actors 2024 - IMDb",
+          "snippet": "Multi-talented actor/comedian Katt Williams was born in Cincinnati and raised in Dayton, Ohio. He played Money Mike in the 2002 film Friday After Next, was a mainstay on The Boondocks, and stole scenes in films like Norbit, The Perfect Holiday and First Sunday.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 1,
+          "url": "https://en.wikipedia.org/wiki/Henry_Louis_Gates_Jr.",
+          "title": "Henry Louis Gates Jr. - Wikipedia",
+          "snippet": "Gates was born on September 16, 1950, in Keyser, West Virginia, [1] to Pauline Augusta (n\u00e9e Coleman) Gates (1916\u20131987) and Henry Louis Gates Sr. (c. 1913 \u20132010).",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "51",
+              "form": "51",
+              "context": "ophical Society in 1995. [ 50 ] Gates was listed in Time among its \"25 Most Influential Americans\" in 1997. [ 51 ] Ebony magazine listed Gates among its \"100 Most Influential Black Americans\" in 2005, and in 2009, included"
+            }
+          ],
+          "clean_chars": 34582
+        },
+        {
+          "rank": 2,
+          "url": "https://backroadplanet.com/12-airports-where-youre-most-likely-to-spot-a-celebrity/",
+          "title": "12 Airports Where You\u2019re Most Likely to Spot a Celebrity",
+          "snippet": "From glitzy hubs in Hollywood to major international gateways near fashion capitals, these airports draw actors, musicians, athletes, and influencers more often than most. These twelve airports are hotspots where fans are most likely to spot someone famous. 1. Los Angeles International Airport (LAX)",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 10525
+        },
+        {
+          "rank": 3,
+          "url": "https://trends.google.com/trends/",
+          "title": "Google Trends",
+          "snippet": "Searching for Birds What happens when you add data and birds into the equation? The latest Webby Awards-winning visual by Nadieh Bremer is her most ambitious yet, an exploration of Google...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "51",
+              "form": "51",
+              "context": "inset:0;pointer-events:none;position:absolute}.IbPbEd.IjoG1d{background:var(--cee3-sys-color-extended-red,#b3251e);color:var(--cee3-sys-color-extended-on-red,#fff)}.x11Dfc.IjoG1d{background:var(--cee3-sys-color-extended-ye"
+            }
+          ],
+          "clean_chars": 256407
+        },
+        {
+          "rank": 4,
+          "url": "https://ahrefs.com/blog/most-searched-people/",
+          "title": "The 100 Most Searched People on Google (November 2026) - Ahrefs",
+          "snippet": "We analyzed our database of 28.7 billion keywords to identify the people most often searched for on Google. These are the 100 most searched people, along with their monthly search volumes.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 1154
+        },
+        {
+          "rank": 5,
+          "url": "https://www.moneycontrol.com/entertainment/googles-most-searched-actors-globally-visual-story-2679674.html",
+          "title": "Google\u2019s most searched actors globally in 2024 - Moneycontrol",
+          "snippet": "Take a look at the top 10 most searched actors worldwide.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 6,
+          "url": "https://en.wikipedia.org/wiki/Bill_Gates",
+          "title": "Bill Gates - Wikipedia",
+          "snippet": "William Henry Gates III (born October 28, 1955) is an American businessman and philanthropist. A pioneer of the microcomputer revolution of the 1970s and 1980s, he co-founded the software company Microsoft in 1975 with his childhood friend Paul Allen.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "51",
+              "form": "51",
+              "context": "s of the videotaped deposition were played back in court, the judge was seen laughing and shaking his head. [ 51 ] BusinessWeek reported: Early rounds of his deposition show him offering obfuscatory answers and saying \"I d"
+            }
+          ],
+          "clean_chars": 23626
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/James_Stewart",
+          "title": "James Stewart",
+          "snippet": "20, 1908 \u2013 July 2, 1997), often known as Jimmy Stewart, was an American actor and military aviator. Known for his distinctive drawl and everyman screen",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "51",
+              "form": "51",
+              "context": "ful romantic comedies, Wife vs. Secretary (1936) with Clark Gable and Myrna Loy and Small Town Girl (1936). [ 51 ] In both, he played the betrayed boyfriend of the leading lady, portrayed by Jean Harlow and Janet Gaynor ,"
+            }
+          ],
+          "clean_chars": 25699
+        }
+      ],
+      "n_passages": 197
+    },
+    {
+      "id": "web_search_12",
+      "auto_cause": "c_fetch",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "c_fetch",
+      "question": "University leaders often have distinguished academic backgrounds that shape their leadership approach. Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "oracle_query": "president university where TIME 2024 Person of the Year undergraduate studies bachelor degree",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://www.wthr.com/article/news/nation-world/time-2024-person-of-the-year-short-list/507-5609c928-71ae-4b96-a85e-ad02bed65add"
+      ],
+      "cause": "c_fetch",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "President University - Home",
+          "url": "https://president.ac.id/",
+          "snippet": "He holds a B.Sc. in Information Technology from President University, an M.Sc. in Computer Systems Engineering from Politecnico di Milano, and a Ph.D. in Computer Science from Texas Tech University.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "President University - Undergraduate",
+          "url": "https://president.ac.id/academic/undergraduate",
+          "snippet": "Faculty of Artificial Intelligence and Smart Manufacturing at President University equips students with practical, global skills in software and data. Engineering at President University trains students in innovative, hands-on solutions for real-world impact.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "Person of the Year 2024: Donald Trump - TIME",
+          "url": "https://time.com/7200212/person-of-the-year-2024-donald-trump/",
+          "snippet": "Little more than a year later, Trump cleared the Republican field, clinching one of the fastest contested presidential primaries in history.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "Who Are Time Magazine's Person of the Year 2024 Nominees?",
+          "url": "https://www.comingsoon.net/guides/news/1892027-time-magazine-person-of-the-year-2024-nominees-shortlist-donald-trump",
+          "snippet": "Are you curious to know about the nominees for Time Magazine's Person of the Year 2024? Here is a complete list.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "TIME Person of the Year 2024: How We Chose",
+          "url": "https://time.com/7201547/person-of-the-year-2024-donald-trump-choice/",
+          "snippet": "For 97 years, the editors of TIME have been picking the Person of the Year: the individual who, for better or for worse, did the most to shape the world and the headlines over the past 12...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Time Person of the Year shortlist 2024 revealed: Who will be ...",
+          "url": "https://www.wthr.com/article/news/nation-world/time-2024-person-of-the-year-short-list/507-5609c928-71ae-4b96-a85e-ad02bed65add",
+          "snippet": "WASHINGTON \u2014 Time magazine has unveiled its shortlist for the 2024 Person of the Year, showcasing several global leaders, innovators and controversial figures who have shaped the past 12 months.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://president.ac.id/",
+          "title": "President University - Home",
+          "snippet": "He holds a B.Sc. in Information Technology from President University, an M.Sc. in Computer Systems Engineering from Politecnico di Milano, and a Ph.D. in Computer Science from Texas Tech University.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 1905
+        },
+        {
+          "rank": 1,
+          "url": "https://president.ac.id/academic/undergraduate",
+          "title": "President University - Undergraduate",
+          "snippet": "Faculty of Artificial Intelligence and Smart Manufacturing at President University equips students with practical, global skills in software and data. Engineering at President University trains students in innovative, hands-on solutions for real-world impact.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 1422
+        },
+        {
+          "rank": 2,
+          "url": "https://time.com/7200212/person-of-the-year-2024-donald-trump/",
+          "title": "Person of the Year 2024: Donald Trump - TIME",
+          "snippet": "Little more than a year later, Trump cleared the Republican field, clinching one of the fastest contested presidential primaries in history.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 35989
+        },
+        {
+          "rank": 3,
+          "url": "https://www.comingsoon.net/guides/news/1892027-time-magazine-person-of-the-year-2024-nominees-shortlist-donald-trump",
+          "title": "Who Are Time Magazine's Person of the Year 2024 Nominees?",
+          "snippet": "Are you curious to know about the nominees for Time Magazine's Person of the Year 2024? Here is a complete list.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 5072
+        },
+        {
+          "rank": 4,
+          "url": "https://time.com/7201547/person-of-the-year-2024-donald-trump-choice/",
+          "title": "TIME Person of the Year 2024: How We Chose",
+          "snippet": "For 97 years, the editors of TIME have been picking the Person of the Year: the individual who, for better or for worse, did the most to shape the world and the headlines over the past 12...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 162657
+        },
+        {
+          "rank": 5,
+          "url": "https://www.wthr.com/article/news/nation-world/time-2024-person-of-the-year-short-list/507-5609c928-71ae-4b96-a85e-ad02bed65add",
+          "title": "Time Person of the Year shortlist 2024 revealed: Who will be ...",
+          "snippet": "WASHINGTON \u2014 Time magazine has unveiled its shortlist for the 2024 Person of the Year, showcasing several global leaders, innovators and controversial figures who have shaped the past 12 months.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 6,
+          "url": "https://www.entrepreneur.com/business-news/why-donald-trump-was-awarded-times-2024-person-of-the-year/484215",
+          "title": "Why Donald Trump Was Awarded Time's 2024 Person of the Year",
+          "snippet": "Time Magazine announced that President-elect Donald Trump is the magazine\u2019s 2024 Person of the Year on Thursday.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 4248
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Academic_degree",
+          "title": "Academic degree",
+          "snippet": "often categorized as undergraduate and postgraduate degrees . The most common undergraduate qualification is the bachelor's degree , although some educational",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 49456
+        }
+      ],
+      "n_passages": 212
+    },
+    {
+      "id": "web_search_15",
+      "auto_cause": "c_fetch",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "c_fetch",
+      "question": "Many of the world's largest waterfalls are surrounded by vast jungles that contribute to their ecological richness. Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "oracle_query": "jungle national park largest waterfall country highest GDP growth 2024",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG",
+        "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD"
+      ],
+      "cause": "c_fetch",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "List of countries by real GDP growth rate - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_countries_by_real_GDP_growth_rate",
+          "snippet": "This list is not to be confused with the list of countries by real GDP per capita growth, which is the percentage change of GDP per person taking into account the changing population of the country.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "List of countries by GDP (nominal) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_countries_by_GDP_%28nominal%29",
+          "snippet": "Countries are sorted by nominal GDP estimates from financial and statistical institutions, which are calculated at market or government official exchange rates.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "GDP growth (annual %) | Data",
+          "url": "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG",
+          "snippet": "GDP growth (annual %) Country official statistics, National Statistical Organizations and/or Central Banks; National Accounts data files, Organisation for Economic Co-operation and Development ( OECD ); Staff estimates, World Bank ( WB )",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "GDP by Country (2024) - IMF - Worldometer",
+          "url": "https://www.worldometers.info/gdp/gdp-by-country/?source=imf&year=2024&metric=nominal&region=worldwide",
+          "snippet": "List and ranking of GDP growth, GDP per capita and country share of World's GDP.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "Countries with the highest economic growth 2024 | Statista",
+          "url": "https://www.statista.com/statistics/1866980/ranking-of-the-20-countries-with-the-highest-gdp-growth/",
+          "snippet": "The South American country records gross domestic product (GDP) growth of around 43.6 percent in 2024 compared with the previous year. The statistic shows the 20 countries with the...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Countries with Highest GDP Growth 2024 - Global Finance Magazine",
+          "url": "https://gfmag.com/data/countries-highest-gdp-growth/",
+          "snippet": "This year, excluding one-off rebounds from previous double-digit downturns (Macao or Maldives welcoming back tourists after Covid, for example), Guyana is set to maintain its status as the world\u2019s fastest-expanding economy for the fifth year in a row, with a GDP growth rate of almost 34%.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://en.wikipedia.org/wiki/List_of_countries_by_real_GDP_growth_rate",
+          "title": "List of countries by real GDP growth rate - Wikipedia",
+          "snippet": "This list is not to be confused with the list of countries by real GDP per capita growth, which is the percentage change of GDP per person taking into account the changing population of the country.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 1697
+        },
+        {
+          "rank": 1,
+          "url": "https://en.wikipedia.org/wiki/List_of_countries_by_GDP_%28nominal%29",
+          "title": "List of countries by GDP (nominal) - Wikipedia",
+          "snippet": "Countries are sorted by nominal GDP estimates from financial and statistical institutions, which are calculated at market or government official exchange rates.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 5555
+        },
+        {
+          "rank": 2,
+          "url": "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG",
+          "title": "GDP growth (annual %) | Data",
+          "snippet": "GDP growth (annual %) Country official statistics, National Statistical Organizations and/or Central Banks; National Accounts data files, Organisation for Economic Co-operation and Development ( OECD ); Staff estimates, World Bank ( WB )",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 3,
+          "url": "https://www.worldometers.info/gdp/gdp-by-country/?source=imf&year=2024&metric=nominal&region=worldwide",
+          "title": "GDP by Country (2024) - IMF - Worldometer",
+          "snippet": "List and ranking of GDP growth, GDP per capita and country share of World's GDP.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 12578
+        },
+        {
+          "rank": 4,
+          "url": "https://www.statista.com/statistics/1866980/ranking-of-the-20-countries-with-the-highest-gdp-growth/",
+          "title": "Countries with the highest economic growth 2024 | Statista",
+          "snippet": "The South American country records gross domestic product (GDP) growth of around 43.6 percent in 2024 compared with the previous year. The statistic shows the 20 countries with the...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 1270
+        },
+        {
+          "rank": 5,
+          "url": "https://gfmag.com/data/countries-highest-gdp-growth/",
+          "title": "Countries with Highest GDP Growth 2024 - Global Finance Magazine",
+          "snippet": "This year, excluding one-off rebounds from previous double-digit downturns (Macao or Maldives welcoming back tourists after Covid, for example), Guyana is set to maintain its status as the world\u2019s fastest-expanding economy for the fifth year in a row, with a GDP growth rate of almost 34%.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 12199
+        },
+        {
+          "rank": 6,
+          "url": "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD",
+          "title": "GDP (current US$) | Data",
+          "snippet": "GDP (current US$) Country official statistics, National Statistical Organizations and/or Central Banks; National Accounts data files, Organisation for Economic Co-operation and Development ( OECD ); Staff estimates, World Bank ( WB )",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Economy_of_Colombia",
+          "title": "Economy of Colombia",
+          "snippet": "largest economy when measured by nominal GDP , real GDP , GDP (PPP), and real GDP at chained PPPs. Between 2012 and 2014, it became the third largest in",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 29981
+        }
+      ],
+      "n_passages": 152
+    },
+    {
+      "id": "web_search_17",
+      "auto_cause": "b_serp",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "a_or_d_loose",
+      "question": "Actors and directors often transition between different roles in the entertainment industry, leaving a lasting impact on various productions. What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 (according to Forbes) played?",
+      "gold": [
+        "Samuel",
+        "Sam"
+      ],
+      "oracle_query": "ABC drama 2014 2020 character director Netflix most-watched fictional period drama 2024 Forbes",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 19,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": true,
+      "passage_gold": false,
+      "fetch_fail_urls": [],
+      "cause": "b_serp",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "Shonda Rhimes",
+          "url": "https://en.wikipedia.org/wiki/Shonda_Rhimes",
+          "snippet": "Rhimes has served as the executive producer of the ABC thriller series How to Get Away with Murder (2014\u20132020), the Netflix period series Bridgerton (2020\u2013present) and Queen Charlotte: A Bridgerton Story (2023) and crime drama Inventing Anna (2022).",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "ABC Network - ABC.com",
+          "url": "https://abc.com/",
+          "snippet": "Watch the ABC Shows online at abc.com. Get exclusive videos and free episodes.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "ABC Live Stream - ABC.com",
+          "url": "https://abc.com/watch-live",
+          "snippet": "In supported markets, watch your favorite shows on the ABC live stream.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "ABC News - Breaking News, Latest News and Videos",
+          "url": "https://abcnews.com/",
+          "snippet": "Your trusted source for breaking news, analysis, exclusive interviews, headlines, and videos at ABCNews.com",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "ABC SONG | ABC Songs for Children - 13 Alphabet Songs & 26 Videos",
+          "url": "https://www.youtube.com/watch?v=_UR-l3QI2nE",
+          "snippet": "Let's sing all the abc songs one more time. Hi everyone! Please enjoy our new video which is a 50 minute collection of \u2026",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Alphabet Song | ABC Song | Phonics Song - YouTube",
+          "url": "https://www.youtube.com/watch?v=36IBDpTRVNE",
+          "snippet": "Alphabet song for kids! This original ABC song by Have Fun Teaching teaches the alphabet, letter sounds, and \u2026",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://en.wikipedia.org/wiki/Shonda_Rhimes",
+          "title": "Shonda Rhimes",
+          "snippet": "Rhimes has served as the executive producer of the ABC thriller series How to Get Away with Murder (2014\u20132020), the Netflix period series Bridgerton (2020\u2013present) and Queen Charlotte: A Bridgerton Story (2023) and crime drama Inventing Anna (2022).",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "Sam",
+              "form": "Sam",
+              "context": "ting. [ 58 ] [ 59 ] In April 2017, Rhimes joined the national board of Planned Parenthood . [ 60 ] Later that same year, Rhimes and Katie McGrath co-founded Time's Up , and both of them donated the funds to hire its first s"
+            }
+          ],
+          "clean_chars": 19794
+        },
+        {
+          "rank": 1,
+          "url": "https://abc.com/",
+          "title": "ABC Network - ABC.com",
+          "snippet": "Watch the ABC Shows online at abc.com. Get exclusive videos and free episodes.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 3361
+        },
+        {
+          "rank": 2,
+          "url": "https://abc.com/watch-live",
+          "title": "ABC Live Stream - ABC.com",
+          "snippet": "In supported markets, watch your favorite shows on the ABC live stream.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "Sam",
+              "form": "Sam",
+              "context": "o my profile\",\"ERROR_TITLE\":\"Can\u2019t link provider\",\"ALREADY_BIND\":\"Another Profile was previously bound to the same subscriber, please use another subscriber\",\"BAD_TOKEN\":\"Invalid Token. Please try again\",\"UNKNOWN_ERROR\":\"An"
+            }
+          ],
+          "clean_chars": 118188
+        },
+        {
+          "rank": 3,
+          "url": "https://abcnews.com/",
+          "title": "ABC News - Breaking News, Latest News and Videos",
+          "snippet": "Your trusted source for breaking news, analysis, exclusive interviews, headlines, and videos at ABCNews.com",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 5221
+        },
+        {
+          "rank": 4,
+          "url": "https://www.youtube.com/watch?v=_UR-l3QI2nE",
+          "title": "ABC SONG | ABC Songs for Children - 13 Alphabet Songs & 26 Videos",
+          "snippet": "Let's sing all the abc songs one more time. Hi everyone! Please enjoy our new video which is a 50 minute collection of \u2026",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "Sam",
+              "form": "Sam",
+              "context": "true,\"desktop_enable_visual_suggest\":true,\"desktop_keyboard_capture_keydown_killswitch\":true,\"desktop_mix_use_sampled_color_for_bottom_bar\":true,\"desktop_mix_use_sampled_color_for_bottom_bar_search\":true,\"desktop_mix_use_sa"
+            }
+          ],
+          "clean_chars": 251854
+        },
+        {
+          "rank": 5,
+          "url": "https://www.youtube.com/watch?v=36IBDpTRVNE",
+          "title": "Alphabet Song | ABC Song | Phonics Song - YouTube",
+          "snippet": "Alphabet song for kids! This original ABC song by Have Fun Teaching teaches the alphabet, letter sounds, and \u2026",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "Sam",
+              "form": "Sam",
+              "context": "true,\"desktop_enable_visual_suggest\":true,\"desktop_keyboard_capture_keydown_killswitch\":true,\"desktop_mix_use_sampled_color_for_bottom_bar\":true,\"desktop_mix_use_sampled_color_for_bottom_bar_search\":true,\"desktop_mix_use_sa"
+            }
+          ],
+          "clean_chars": 251854
+        },
+        {
+          "rank": 6,
+          "url": "https://www.abc.net.au/",
+          "title": "ABC News & Headlines \u2013 Australian Broadcasting Corporation",
+          "snippet": "Follow the latest headlines from ABC News, Australia's most trusted media source, with live events, audio and on-demand video \u2026",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "Sam",
+              "form": "Sam",
+              "context": "I listened to 500 albums this year Article is a 23 minute read. 23 min read For too long I had leaned on the same playlists of the same songs by the same bands. This is what happened when I stuck to my New Year's resolutio"
+            }
+          ],
+          "clean_chars": 2939
+        },
+        {
+          "rank": 7,
+          "url": "https://www.abc.net.au/news/world",
+          "title": "World News - ABC News",
+          "snippet": "The latest World News headlines, photos, video and audio content from the ABC's trusted network of overseas-based journalists.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 3449
+        }
+      ],
+      "n_passages": 135
+    },
+    {
+      "id": "web_search_18",
+      "auto_cause": "b_serp",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "b_serp",
+      "question": "Major research universities serve as innovation hubs in cities that host leading global corporations. What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "oracle_query": "mascot largest research university headquarters city S&P 500 company highest revenue growth 2024",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [],
+      "cause": "b_serp",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "List of largest companies in the United States by revenue",
+          "url": "https://en.wikipedia.org/wiki/List_of_largest_companies_in_the_United_States_by_revenue",
+          "snippet": "The first list includes the largest companies in the United States by revenue as of 2024, according to the Fortune 500 and Forbes rankings. The Fortune 500 list of companies includes only publicly traded companies, also including tax inversion companies.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "List of largest companies by revenue - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_largest_companies_by_revenue",
+          "snippet": "This list comprises the world's largest companies by consolidated revenue, according to the 2026 Fortune Global 500 ranking, which covers fiscal years ending on or before 31 March 2026. [2]",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "Companies ranked by revenue - CompaniesMarketCap.com",
+          "url": "https://companiesmarketcap.com/largest-companies-by-revenue/",
+          "snippet": "This is the list of the world's largest public companies by revenue (TTM).",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "Fortune 500 \u2013 The largest companies in the U.S. by revenue ...",
+          "url": "https://fortune.com/ranking/fortune500/2024/",
+          "snippet": "The Fortune 500, in its 70th year in 2024, ranks the biggest U.S. companies by revenue.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "Visualize the Fortune 500",
+          "url": "https://fortune.com/franchise-list-page/visualize-the-fortune-500-2025/",
+          "snippet": "With the map, you can find the U.S. headquarters for each company on the list. On the line chart, you can see how each company has moved through the ranks over the last two decades.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Visualizing the Global Fortune 500 (2024)",
+          "url": "https://interactives.fortune.com/global_500_2024/dashboard/",
+          "snippet": "Each line in this chart represents the ranking history of a company listed in 2024. Hover over lines to see the ranks, or filter by sector to see how each company fares compared to their...",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://en.wikipedia.org/wiki/List_of_largest_companies_in_the_United_States_by_revenue",
+          "title": "List of largest companies in the United States by revenue",
+          "snippet": "The first list includes the largest companies in the United States by revenue as of 2024, according to the Fortune 500 and Forbes rankings. The Fortune 500 list of companies includes only publicly traded companies, also including tax inversion companies.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 6772
+        },
+        {
+          "rank": 1,
+          "url": "https://en.wikipedia.org/wiki/List_of_largest_companies_by_revenue",
+          "title": "List of largest companies by revenue - Wikipedia",
+          "snippet": "This list comprises the world's largest companies by consolidated revenue, according to the 2026 Fortune Global 500 ranking, which covers fiscal years ending on or before 31 March 2026. [2]",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 4757
+        },
+        {
+          "rank": 2,
+          "url": "https://companiesmarketcap.com/largest-companies-by-revenue/",
+          "title": "Companies ranked by revenue - CompaniesMarketCap.com",
+          "snippet": "This is the list of the world's largest public companies by revenue (TTM).",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 5618
+        },
+        {
+          "rank": 3,
+          "url": "https://fortune.com/ranking/fortune500/2024/",
+          "title": "Fortune 500 \u2013 The largest companies in the U.S. by revenue ...",
+          "snippet": "The Fortune 500, in its 70th year in 2024, ranks the biggest U.S. companies by revenue.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 139698
+        },
+        {
+          "rank": 4,
+          "url": "https://fortune.com/franchise-list-page/visualize-the-fortune-500-2025/",
+          "title": "Visualize the Fortune 500",
+          "snippet": "With the map, you can find the U.S. headquarters for each company on the list. On the line chart, you can see how each company has moved through the ranks over the last two decades.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 751
+        },
+        {
+          "rank": 5,
+          "url": "https://interactives.fortune.com/global_500_2024/dashboard/",
+          "title": "Visualizing the Global Fortune 500 (2024)",
+          "snippet": "Each line in this chart represents the ranking history of a company listed in 2024. Hover over lines to see the ranks, or filter by sector to see how each company fares compared to their...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 761
+        },
+        {
+          "rank": 6,
+          "url": "https://www.linkedin.com/jobs/mascot-of-the-largest-research-university-in-the-headquarters-city-of-the-s%26p-500-company-that-achieved-the-highest-revenue-growth-in-2024-jobs",
+          "title": "Mascot Of The Largest Research University In The Headquarters ...",
+          "snippet": "Today\u2019s top 6,000+ Mascot Of The Largest Research University In The Headquarters City Of The S&p 500 Company That Achieved The Highest Revenue Growth In 2024 jobs in...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 5110
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Target_Corporation",
+          "title": "Target Corporation",
+          "snippet": "retail stores and hypermarkets. It is the eighth- largest retailer in the U. S . and is a component of the S & P 500 Index. The first Target retail store was co-founded",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 34058
+        }
+      ],
+      "n_passages": 177
+    },
+    {
+      "id": "web_search_21",
+      "auto_cause": "c_fetch",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "c_fetch",
+      "question": "Corporate ownership structures play a crucial role in determining the leadership of major brands. As of April 2025, who is the CEO of the company that owns the largest equity stake in the brand producing Crystal Light lemonade powder mix?",
+      "gold": [
+        "Warren Buffett",
+        "Warren Edward Buffett"
+      ],
+      "oracle_query": "CEO company largest equity stake Crystal Light lemonade brand April 2025",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 7,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://www.lemonade.com/investor-relations-bo/wp-content/uploads/docs/LMND-2025-Form-10-K_FINAL.pdf",
+        "https://www.lemonade.com/investor/governance",
+        "https://www.investing.com/equities/lemonade-inc-ownership",
+        "https://seekingalpha.com/article/4838566-lemonade-inc-lmnd-q3-2025-earnings-call-transcript"
+      ],
+      "cause": "c_fetch",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "Lemonade Inc. 2025 Form 10-K",
+          "url": "https://www.lemonade.com/investor-relations-bo/wp-content/uploads/docs/LMND-2025-Form-10-K_FINAL.pdf",
+          "snippet": "As we continue to strengthen brand recognition and execute our marketing strategy, we will look to increase the number of customers migrating to the Lemonade platform.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "Daniel Schreiber: Positions, Relations and Network ...",
+          "url": "https://www.marketscreener.com/insider/DANIEL-SCHREIBER-A1NT4L/",
+          "snippet": "Founder of Lemonade, Inc. and Alchemedia, Inc., Daniel Asher Schreiber currently is Chairman & Chief Executive Officer for Lemonade, Inc. Mr. Schreiber is also on the board of PowerKiss Oy.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "Lemonade, Inc. (LMND) Company Profile & Facts - Yahoo Finance",
+          "url": "https://finance.yahoo.com/quote/LMND/profile/?fr=sycsrp_catchall",
+          "snippet": "See the company profile for Lemonade, Inc. (LMND) including business summary, industry/sector information, number of employees, business summary, corporate governance, key executives and their...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "Lemonade Inc. - Governance",
+          "url": "https://www.lemonade.com/investor/governance",
+          "snippet": "Review Lemonade\u2019s corporate governance practices, board of directors, and committee charters to understand our leadership and ethical oversight.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "Who Owns Lemonade? LMND Shareholders - Investing.com",
+          "url": "https://www.investing.com/equities/lemonade-inc-ownership",
+          "snippet": "Understand the key stakeholders and the distribution of LMND shares among major financial entities. Discover who owns Lemonade, including major LMND shareholders and institutional investors.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Lemonade, Inc. (LMND) Q3 2025 Earnings Call Transcript",
+          "url": "https://seekingalpha.com/article/4838566-lemonade-inc-lmnd-q3-2025-earnings-call-transcript",
+          "snippet": "Good morning, and welcome to Lemonade's Third Quarter 2025 Earnings Call. Joining us on our call today, we have Daniel Schreiber, CEO and Co-Founder; Shai Wininger, President and Co-Founder;...",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://www.lemonade.com/investor-relations-bo/wp-content/uploads/docs/LMND-2025-Form-10-K_FINAL.pdf",
+          "title": "Lemonade Inc. 2025 Form 10-K",
+          "snippet": "As we continue to strengthen brand recognition and execute our marketing strategy, we will look to increase the number of customers migrating to the Lemonade platform.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 1,
+          "url": "https://www.marketscreener.com/insider/DANIEL-SCHREIBER-A1NT4L/",
+          "title": "Daniel Schreiber: Positions, Relations and Network ...",
+          "snippet": "Founder of Lemonade, Inc. and Alchemedia, Inc., Daniel Asher Schreiber currently is Chairman & Chief Executive Officer for Lemonade, Inc. Mr. Schreiber is also on the board of PowerKiss Oy.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 2,
+          "url": "https://finance.yahoo.com/quote/LMND/profile/?fr=sycsrp_catchall",
+          "title": "Lemonade, Inc. (LMND) Company Profile & Facts - Yahoo Finance",
+          "snippet": "See the company profile for Lemonade, Inc. (LMND) including business summary, industry/sector information, number of employees, business summary, corporate governance, key executives and their...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 706
+        },
+        {
+          "rank": 3,
+          "url": "https://www.lemonade.com/investor/governance",
+          "title": "Lemonade Inc. - Governance",
+          "snippet": "Review Lemonade\u2019s corporate governance practices, board of directors, and committee charters to understand our leadership and ethical oversight.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 4,
+          "url": "https://www.investing.com/equities/lemonade-inc-ownership",
+          "title": "Who Owns Lemonade? LMND Shareholders - Investing.com",
+          "snippet": "Understand the key stakeholders and the distribution of LMND shares among major financial entities. Discover who owns Lemonade, including major LMND shareholders and institutional investors.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 5,
+          "url": "https://seekingalpha.com/article/4838566-lemonade-inc-lmnd-q3-2025-earnings-call-transcript",
+          "title": "Lemonade, Inc. (LMND) Q3 2025 Earnings Call Transcript",
+          "snippet": "Good morning, and welcome to Lemonade's Third Quarter 2025 Earnings Call. Joining us on our call today, we have Daniel Schreiber, CEO and Co-Founder; Shai Wininger, President and Co-Founder;...",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 6,
+          "url": "https://www.fool.com/earnings/call-transcripts/2026/02/19/lemonade-lmnd-q4-2025-earnings-call-transcript/",
+          "title": "Lemonade (LMND) Q4 2025 Earnings Call Transcript",
+          "snippet": "Lemonade (LMND +0.05%) reported accelerating top- and bottom-line growth with record revenue and improved profitability metrics, highlighting the compounding effects of its technology-driven...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 41166
+        }
+      ],
+      "n_passages": 42
+    },
+    {
+      "id": "web_search_22",
+      "auto_cause": "a_query",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "a_query",
+      "question": "National parks preserve the natural beauty and biodiversity of a country, often holding deep historical significance. In which year was the first national park established in the birth country of the driver who won the 2024 Formula 1 World Championship?",
+      "gold": [
+        "2006"
+      ],
+      "oracle_query": "first national park birth country 2024 Formula 1 World Champion driver",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": true,
+      "serp_loose": true,
+      "raw_gold_any": true,
+      "raw_loose_any": true,
+      "passage_gold": true,
+      "fetch_fail_urls": [],
+      "cause": "a_query",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "Driver World Map \u2014 Where Every F1 Driver Was Born",
+          "url": "https://poletopaddock.com/driver-world-map",
+          "snippet": "Explore where every Formula 1 driver was born: from the current 2026 grid back to the 1950s. Filter by era, click any pin for career stats.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "2024 Formula One World Championship - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship",
+          "snippet": "The 2024 FIA Formula One World Championship was a motor racing championship for Formula One cars and was the 75th running of the Formula One World Championship.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "Kimi Antonelli at 19: Formula 1 Fans Witnessing the Birth of ...",
+          "url": "https://www.grandprix247.com/f1-driver-news/kimi-antonelli-at-19-formula-1-fans-witnessing-the-birth-of-a-future-great-champion",
+          "snippet": "His championship campaign included five victories and numerous podium finishes, confirming his status as the leading junior driver in world motorsport. By the end of 2023, many observers believed Antonelli was already ready for Formula 2, despite being younger than most of his rivals.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "Kimi Antonelli: 5 things to know about Formula 1\u2019s first 21st ...",
+          "url": "https://indianexpress.com/article/sports/motor-sport/kimi-antonelli-formula-1-world-champion-youngest-21st-century-five-things-to-know-10946697/",
+          "snippet": "Italian Kimi Antonelli has become the youngest ever Formula 1 world champion, clinching the title at the age of 20 years and 68 days with a third-place finish at the Mexican GP on Sunday.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "Kimi Antonelli - the boy 'born in a garage' and made on the ...",
+          "url": "https://www.bbc.com/sport/formula1/articles/c0rdvxdwwwwo",
+          "snippet": "And now Kimi, who turned 20 only in August, has dominated F1 in only his second season, and become the youngest world champion in the sport's history. This is the story of a boy his dad says...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Kimi Antonelli - Driver - Mercedes-AMG PETRONAS F1",
+          "url": "https://www.mercedesamgf1.com/drivers/driver/andrea-kimi-antonelli",
+          "snippet": "Following a P2 in the Melbourne opener, he won his first Grand Prix in China, his second in Japan (becoming the youngest championship leader ever) and reeled off a further three for an unprecedented five-win streak. No other driver has ever won their first five Grands Prix consecutively.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://poletopaddock.com/driver-world-map",
+          "title": "Driver World Map \u2014 Where Every F1 Driver Was Born",
+          "snippet": "Explore where every Formula 1 driver was born: from the current 2026 grid back to the 1950s. Filter by era, click any pin for career stats.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": "m\\\",\\\"country\\\":\\\"Netherlands\\\",\\\"championships\\\":0,\\\"wins\\\":0,\\\"podiums\\\":0,\\\"starts\\\":11,\\\"seasons\\\":\\\"2005\u20132006\\\",\\\"decades\\\":[2000],\\\"isCurrent\\\":false},{\\\"id\\\":\\\"ken-downing\\\",\\\"name\\\":\\\"Ken Downing\\\",\\\"nationality\\\":\\\""
+            }
+          ],
+          "clean_chars": 87271
+        },
+        {
+          "rank": 1,
+          "url": "https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship",
+          "title": "2024 Formula One World Championship - Wikipedia",
+          "snippet": "The 2024 FIA Formula One World Championship was a motor racing championship for Formula One cars and was the 75th running of the Formula One World Championship.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 15745
+        },
+        {
+          "rank": 2,
+          "url": "https://www.grandprix247.com/f1-driver-news/kimi-antonelli-at-19-formula-1-fans-witnessing-the-birth-of-a-future-great-champion",
+          "title": "Kimi Antonelli at 19: Formula 1 Fans Witnessing the Birth of ...",
+          "snippet": "His championship campaign included five victories and numerous podium finishes, confirming his status as the leading junior driver in world motorsport. By the end of 2023, many observers believed Antonelli was already ready for Formula 2, despite being younger than most of his rivals.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": "pions are breathing down his neck. Kimi Antonelli\u2019s Career So Far Andrea Kimi Antonelli was born on 25 August 2006 in Bologna. His parents named him after former Formula One World Champion Kimi R\u00e4ikk\u00f6nen, reflecting the fami"
+            }
+          ],
+          "clean_chars": 17424
+        },
+        {
+          "rank": 3,
+          "url": "https://indianexpress.com/article/sports/motor-sport/kimi-antonelli-formula-1-world-champion-youngest-21st-century-five-things-to-know-10946697/",
+          "title": "Kimi Antonelli: 5 things to know about Formula 1\u2019s first 21st ...",
+          "snippet": "Italian Kimi Antonelli has become the youngest ever Formula 1 world champion, clinching the title at the age of 20 years and 68 days with a third-place finish at the Mexican GP on Sunday.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 228125
+        },
+        {
+          "rank": 4,
+          "url": "https://www.bbc.com/sport/formula1/articles/c0rdvxdwwwwo",
+          "title": "Kimi Antonelli - the boy 'born in a garage' and made on the ...",
+          "snippet": "And now Kimi, who turned 20 only in August, has dominated F1 in only his second season, and become the youngest world champion in the sport's history. This is the story of a boy his dad says...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 52047
+        },
+        {
+          "rank": 5,
+          "url": "https://www.mercedesamgf1.com/drivers/driver/andrea-kimi-antonelli",
+          "title": "Kimi Antonelli - Driver - Mercedes-AMG PETRONAS F1",
+          "snippet": "Following a P2 in the Melbourne opener, he won his first Grand Prix in China, his second in Japan (becoming the youngest championship leader ever) and reeled off a further three for an unprecedented five-win streak. No other driver has ever won their first five Grands Prix consecutively.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": "7 F1 Poles 12 F1 Fastest Laps More commonly known by his middle name, Kimi, he was born in Bologna, Italy, in 2006 and joined the Junior Programme in April 2019. After a promising rookie season, his outstanding performances"
+            }
+          ],
+          "clean_chars": 80396
+        },
+        {
+          "rank": 6,
+          "url": "https://www.jagranjosh.com/general-knowledge/kimi-antonelli-the-youngest-formula-1-world-champion-in-history-1820013527-1",
+          "title": "Who Is Kimi Antonelli? Meet the Youngest Formula 1 World ...",
+          "snippet": "Kimi Antonelli was born on August 25, 2006, in Bologna, Italy. He is an Italian Formula 1 driver who represents Mercedes. Even at an early age, he made his mark in international motorsports...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": "ys 2005 24 years, 58 days 2021 24 years, 73 days Who is Kimi Antonelli? Kimi Antonelli was born on August 25, 2006, in Bologna, Italy. He is an Italian Formula 1 driver who represents Mercedes. Even at an early age, he made"
+            }
+          ],
+          "clean_chars": 66719
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Kimi_Antonelli",
+          "title": "Kimi Antonelli",
+          "snippet": "August 2006) is an Italian racing driver who competes in Formula One for Mercedes. Antonelli won the Formula One World Drivers ' Championship in 2026 with Mercedes",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": "Kimi Antonelli - Wikipedia From Wikipedia, the free encyclopedia Italian racing driver (born 2006) For the motorcycle racer also named \"Andrea\", see Andrea Antonelli . \\n| current_team = [[Mercedes-Benz in F"
+            }
+          ],
+          "clean_chars": 23596
+        }
+      ],
+      "n_passages": 226
+    },
+    {
+      "id": "web_search_25",
+      "auto_cause": "c_fetch",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "c_fetch",
+      "question": "Winning Album of the Year at the Grammy Awards is a major milestone for any artist. What was the release date (in MM/DD/YYYY) of the album that won Album of the Year at the 67th annual Grammy Awards ceremony?",
+      "gold": [
+        "03/29/2024"
+      ],
+      "oracle_query": "release date album won Album of the Year 67th Grammy Awards 2024",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 9,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://www.npr.org/2025/02/02/nx-s1-5280335/2025-grammy-awards-full-list-nominees-and-winners",
+        "https://www.npr.org/2025/02/03/nx-s1-5285281/beyonce-grammys-2025-album-year-cowboy-carter",
+        "https://www.abs-cbn.com/entertainment/showbiz/music/2025/2/3/list-key-winners-for-the-67th-grammy-awards-1335"
+      ],
+      "cause": "c_fetch",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "67th Annual Grammy Awards",
+          "url": "https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards",
+          "snippet": "In its 22nd year at Crypto.com Arena in Los Angeles, the main ceremony was broadcast on CBS and available to stream on Paramount+. It was preceded by the premiere ceremony at the Peacock Theater, starting at 12:30 p.m. PT. Nominations were announced through a YouTube livestream on November 8, 2024. ",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "2025 Grammys: 67th Grammy Awards Winners and Nominees",
+          "url": "https://www.grammy.com/awards/67th-annual-grammy-awards-2024/",
+          "snippet": "The 67th Grammy Awards honored recordings released between September 16, 2023, and August 30, 2024, across 94 Categories in 12 Fields. Kendrick Lamar won the most awards at the 2025 Grammys, with five.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "Here's the full list of the 2025 Grammy winners and nominees ...",
+          "url": "https://www.npr.org/2025/02/02/nx-s1-5280335/2025-grammy-awards-full-list-nominees-and-winners",
+          "snippet": "Beyonc\u00e9 accepts the award for best country album during the 67th Grammy Awards in Los Angeles on Sunday, Feb. 2, 2025. She won two other awards, including album of the year, for...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "2025 GRAMMYs: See The Full Winners & Nominees List | Grammy",
+          "url": "https://www.grammy.com/news/2025-grammys-nominations-full-winners-nominees-list/",
+          "snippet": "The 2025 GRAMMYs marked a historic year for Music's Biggest Night, filled with monumental moments. Check out the complete list of winners and nominees from the 2025 GRAMMYs.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "CDJapan : Summary of the 67th Grammy Awards Winners",
+          "url": "https://www.cdjapan.co.jp/feature/67th_grammy",
+          "snippet": "Summary of the 67th Grammy Awards Winners Beyonc\u00e9 received an impressive 11 nominations, setting a record for the most nominations in Grammy history. Rising stars like Sabrina Carpenter and Charli XCX are also making their mark.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "In Beyonc\u00e9's 2025 Grammy wins, two cultural arcs collide : NPR",
+          "url": "https://www.npr.org/2025/02/03/nx-s1-5285281/beyonce-grammys-2025-album-year-cowboy-carter",
+          "snippet": "Beyonc\u00e9 onstage Sunday night at the 67th Grammy Awards in Los Angeles, where her album Cowboy Carter received historic wins for best country album and album of the year.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards",
+          "title": "67th Annual Grammy Awards",
+          "snippet": "In its 22nd year at Crypto.com Arena in Los Angeles, the main ceremony was broadcast on CBS and available to stream on Paramount+. It was preceded by the premiere ceremony at the Peacock Theater, starting at 12:30 p.m. PT. Nominations were announced through a YouTube livestream on November 8, 2024. [3] .",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 27292
+        },
+        {
+          "rank": 1,
+          "url": "https://www.grammy.com/awards/67th-annual-grammy-awards-2024/",
+          "title": "2025 Grammys: 67th Grammy Awards Winners and Nominees",
+          "snippet": "The 67th Grammy Awards honored recordings released between September 16, 2023, and August 30, 2024, across 94 Categories in 12 Fields. Kendrick Lamar won the most awards at the 2025 Grammys, with five.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 1994
+        },
+        {
+          "rank": 2,
+          "url": "https://www.npr.org/2025/02/02/nx-s1-5280335/2025-grammy-awards-full-list-nominees-and-winners",
+          "title": "Here's the full list of the 2025 Grammy winners and nominees ...",
+          "snippet": "Beyonc\u00e9 accepts the award for best country album during the 67th Grammy Awards in Los Angeles on Sunday, Feb. 2, 2025. She won two other awards, including album of the year, for...",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "TimeoutError: The read operation timed out",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 3,
+          "url": "https://www.grammy.com/news/2025-grammys-nominations-full-winners-nominees-list/",
+          "title": "2025 GRAMMYs: See The Full Winners & Nominees List | Grammy",
+          "snippet": "The 2025 GRAMMYs marked a historic year for Music's Biggest Night, filled with monumental moments. Check out the complete list of winners and nominees from the 2025 GRAMMYs.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 59922
+        },
+        {
+          "rank": 4,
+          "url": "https://www.cdjapan.co.jp/feature/67th_grammy",
+          "title": "CDJapan : Summary of the 67th Grammy Awards Winners",
+          "snippet": "Summary of the 67th Grammy Awards Winners Beyonc\u00e9 received an impressive 11 nominations, setting a record for the most nominations in Grammy history. Rising stars like Sabrina Carpenter and Charli XCX are also making their mark.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 2938
+        },
+        {
+          "rank": 5,
+          "url": "https://www.npr.org/2025/02/03/nx-s1-5285281/beyonce-grammys-2025-album-year-cowboy-carter",
+          "title": "In Beyonc\u00e9's 2025 Grammy wins, two cultural arcs collide : NPR",
+          "snippet": "Beyonc\u00e9 onstage Sunday night at the 67th Grammy Awards in Los Angeles, where her album Cowboy Carter received historic wins for best country album and album of the year.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "TimeoutError: The read operation timed out",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 6,
+          "url": "https://www.abs-cbn.com/entertainment/showbiz/music/2025/2/3/list-key-winners-for-the-67th-grammy-awards-1335",
+          "title": "LIST: Key winners for the 67th Grammy Awards - ABS-CBN",
+          "snippet": "Here is a list of winners in the major categories for the 67th annual Grammy Awards, which were handed out on Sunday in Los Angeles.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/11%3A11_%28Chris_Brown_album%29",
+          "title": "11:11 (Chris Brown album)",
+          "snippet": "Performance. 11:11 also won Top R&B Album at the 2024 Billboard Music Awards and was nominated for Album of the Year at the 2024 BET Awards . Commercially, 11:11",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 37335
+        }
+      ],
+      "n_passages": 161
+    },
+    {
+      "id": "web_search_27",
+      "auto_cause": "a_query",
+      "verified_cause": "a_query",
+      "needs_wk": false,
+      "loose_cause": "a_query",
+      "question": "AI benchmarks provide insights into the most advanced models shaping the future of artificial intelligence. What is the release date (in YYYY-MM-DD) of the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025?",
+      "gold": [
+        "2025-01-31"
+      ],
+      "oracle_query": "release date AI model highest ARC-AGI benchmark January 2025",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 8,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": true,
+      "raw_loose_any": true,
+      "passage_gold": true,
+      "fetch_fail_urls": [
+        "https://arxiv.org/pdf/2601.10904v1",
+        "https://aireleasetracker.com/analytics"
+      ],
+      "cause": "a_query",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "[2601.10904] ARC Prize 2025: Technical Report - arXiv.org",
+          "url": "https://arxiv.org/abs/2601.10904",
+          "snippet": "The ARC Prize 2025 global competition targeted the newly released ARC-AGI-2 dataset, which features greater task complexity compared to its predecessor. The Kaggle competition attracted 1,455 teams and 15,154 entries, with the top score reaching 24% on the ARC-AGI-2 private evaluation set.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "ARC Prize 2025: Technical Report - arXiv.org",
+          "url": "https://arxiv.org/pdf/2601.10904v1",
+          "snippet": "Following ARC Prize 2024, we released ARC-AGI-2 in early 2025. ARC-AGI-2 maintains the same task format and core principles as ARC-AGI-1 while incorporating more complex tasks with greater generalization difficulty, and normalizing the distribution of task difficulty.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "ARC-AGI-2",
+          "url": "https://arcprize.org/arc-agi/2",
+          "snippet": "This first-party data provides a solid benchmark for human performance and will be published alongside the ARC-AGI-2 paper. 100% of tasks have been solved by at least 2 humans (many by more) in under 2 attempts.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "ARC Prize - Leaderboard",
+          "url": "https://arcprize.org/leaderboard",
+          "snippet": "Choose Cost on the horizontal axis to compare the cost per task on ARC-AGI-1 and ARC-AGI-2, or the total evaluation cost on either ARC-AGI-3 harness. Choose Release Date to compare the scores of older and newer models.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "OpenAI o3 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/OpenAI_o3",
+          "snippet": "On the Abstraction and Reasoning Corpus for Artificial General Intelligence (ARC-AGI) benchmark, which evaluates an AI's ability to handle new logical and skill acquisition problems, o3 attained three times the accuracy of o1. [1][17]",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "ARC-AGI Leaderboard",
+          "url": "https://llm-stats.com/benchmarks/arc-agi",
+          "snippet": "Compare leaders on the best AI for reasoning, best AI for spatial reasoning and best AI for vision leaderboards. GPT-6 Astra from OpenAI currently leads the ARC-AGI leaderboard with a score of 0.985 across 14 evaluated AI models.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://arxiv.org/abs/2601.10904",
+          "title": "[2601.10904] ARC Prize 2025: Technical Report - arXiv.org",
+          "snippet": "The ARC Prize 2025 global competition targeted the newly released ARC-AGI-2 dataset, which features greater task complexity compared to its predecessor. The Kaggle competition attracted 1,455 teams and 15,154 entries, with the top score reaching 24% on the ARC-AGI-2 private evaluation set.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 4031
+        },
+        {
+          "rank": 1,
+          "url": "https://arxiv.org/pdf/2601.10904v1",
+          "title": "ARC Prize 2025: Technical Report - arXiv.org",
+          "snippet": "Following ARC Prize 2024, we released ARC-AGI-2 in early 2025. ARC-AGI-2 maintains the same task format and core principles as ARC-AGI-1 while incorporating more complex tasks with greater generalization difficulty, and normalizing the distribution of task difficulty.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 2,
+          "url": "https://arcprize.org/arc-agi/2",
+          "title": "ARC-AGI-2",
+          "snippet": "This first-party data provides a solid benchmark for human performance and will be published alongside the ARC-AGI-2 paper. 100% of tasks have been solved by at least 2 humans (many by more) in under 2 attempts.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 4734
+        },
+        {
+          "rank": 3,
+          "url": "https://arcprize.org/leaderboard",
+          "title": "ARC Prize - Leaderboard",
+          "snippet": "Choose Cost on the horizontal axis to compare the cost per task on ARC-AGI-1 and ARC-AGI-2, or the total evaluation cost on either ARC-AGI-3 harness. Choose Release Date to compare the scores of older and newer models.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 1376
+        },
+        {
+          "rank": 4,
+          "url": "https://en.wikipedia.org/wiki/OpenAI_o3",
+          "title": "OpenAI o3 - Wikipedia",
+          "snippet": "On the Abstraction and Reasoning Corpus for Artificial General Intelligence (ARC-AGI) benchmark, which evaluates an AI's ability to handle new logical and skill acquisition problems, o3 attained three times the accuracy of o1. [1][17]",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "2025-01-31",
+              "form": "2025-01-31",
+              "context": "enAI o3 - Wikipedia From Wikipedia, the free encyclopedia Large language model o3 o3-mini: January 31, 2025 ( 2025-01-31 ) o3: April 16, 2025 ( 2025-04-16 ) o3-pro: June 10, 2025 ( 2025-06-10 ) OpenAI o1 OpenAI o4-mini GPT-5 Gener"
+            },
+            {
+              "gold": "2025-01-31",
+              "form": "January 31, 2025",
+              "context": "OpenAI o3 - Wikipedia From Wikipedia, the free encyclopedia Large language model o3 o3-mini: January 31, 2025 ( 2025-01-31 ) o3: April 16, 2025 ( 2025-04-16 ) o3-pro: June 10, 2025 ( 2025-06-10 ) OpenAI o1 OpenAI o4-min"
+            }
+          ],
+          "clean_chars": 7204
+        },
+        {
+          "rank": 5,
+          "url": "https://llm-stats.com/benchmarks/arc-agi",
+          "title": "ARC-AGI Leaderboard",
+          "snippet": "Compare leaders on the best AI for reasoning, best AI for spatial reasoning and best AI for vision leaderboards. GPT-6 Astra from OpenAI currently leads the ARC-AGI leaderboard with a score of 0.985 across 14 evaluated AI models.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 5838
+        },
+        {
+          "rank": 6,
+          "url": "https://aireleasetracker.com/analytics",
+          "title": "AI Release Analytics \u2014 Cadence, Trends & Benchmarks",
+          "snippet": "Analytics on AI model release pace \u2014 releases per month, lab cadence, and benchmark trajectories across OpenAI, Anthropic, Google, Meta, SpaceXSI, and more.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 429: Too Many Requests",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Glossary_of_artificial_intelligence",
+          "title": "Glossary of artificial intelligence",
+          "snippet": "com/how-much-longer-before-our-first- ai -catastrophe-464043243 AI researcher Ben Goertzel explains why he became interested in AGI instead of narrow AI . Published 18 October",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 50994
+        }
+      ],
+      "n_passages": 210
+    },
+    {
+      "id": "web_search_28",
+      "auto_cause": "b_serp",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "b_serp",
+      "question": "Some of the world's most influential leaders have reshaped their nations through visionary infrastructure projects. Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024?",
+      "gold": [
+        "Charlie Campbell"
+      ],
+      "oracle_query": "writer 2024 Most Influential People article premier country second-highest satellites launched 2024",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [],
+      "cause": "b_serp",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "The 100 Most Influential People of 2024 - TIME",
+          "url": "https://time.com/collections/100-most-influential-people-2024/",
+          "snippet": "From pioneers, leaders, and titans to artists, innovators, and icons, these are the most influential people of 2024.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "TIME reveals 2024 list of the 100 most influential people in ...",
+          "url": "https://abc7ny.com/post/time-reveals-2024-list-of-the-100-most-influential-people-in-world/14683019/",
+          "snippet": "TIME has revealed the 2024 TIME100, a list of the 100 most influential people in the world.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "Time\u2019s 100 Most Influential People: Five icons you should ...",
+          "url": "https://www.cnn.com/2024/04/18/world/time-100-most-influential-people-five-icons-cec",
+          "snippet": "TIME released its list of the 100 Most Influential People for 2024 on Wednesday. The annual list, which asks cultural and political icons to highlight the changemakers of the past year,...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "2024 in spaceflight - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_in_spaceflight",
+          "snippet": "With SLIM, Japan became the fifth country to accomplish a soft landing on the Moon. A record for the most people simultaneously in orbit was set on 11 September, with 19 individuals.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "2024 Winners | Top 100 Influential People",
+          "url": "https://top100influentialpeople.com/award_category/2024-winners/",
+          "snippet": "Meet the 2024 Top 100 Most Influential People - visionaries shaping business, culture, tech, & more. Explore their inspiring achievements.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Alia Bhatt, Sakshi Malik, Satya Nadella on TIME's '100 Most ...",
+          "url": "https://indianexpress.com/article/india/dev-patel-sakshi-malik-satya-nadella-alia-bhatt-time-100-influential-people-list-9276293/",
+          "snippet": "Olympian Sakshi Malik, Indian-origin actor Dev Patel, actor Alia Bhatt, Microsoft CEO Satya Nadella and World Bank President Ajay Banga were among the eight Indians named in the prestigious TIME\u2019s list of 100 most influential people in the world, which was released on Wednesday.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://time.com/collections/100-most-influential-people-2024/",
+          "title": "The 100 Most Influential People of 2024 - TIME",
+          "snippet": "From pioneers, leaders, and titans to artists, innovators, and icons, these are the most influential people of 2024.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 868
+        },
+        {
+          "rank": 1,
+          "url": "https://abc7ny.com/post/time-reveals-2024-list-of-the-100-most-influential-people-in-world/14683019/",
+          "title": "TIME reveals 2024 list of the 100 most influential people in ...",
+          "snippet": "TIME has revealed the 2024 TIME100, a list of the 100 most influential people in the world.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 2470
+        },
+        {
+          "rank": 2,
+          "url": "https://www.cnn.com/2024/04/18/world/time-100-most-influential-people-five-icons-cec",
+          "title": "Time\u2019s 100 Most Influential People: Five icons you should ...",
+          "snippet": "TIME released its list of the 100 Most Influential People for 2024 on Wednesday. The annual list, which asks cultural and political icons to highlight the changemakers of the past year,...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 16699
+        },
+        {
+          "rank": 3,
+          "url": "https://en.wikipedia.org/wiki/2024_in_spaceflight",
+          "title": "2024 in spaceflight - Wikipedia",
+          "snippet": "With SLIM, Japan became the fifth country to accomplish a soft landing on the Moon. A record for the most people simultaneously in orbit was set on 11 September, with 19 individuals.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 28368
+        },
+        {
+          "rank": 4,
+          "url": "https://top100influentialpeople.com/award_category/2024-winners/",
+          "title": "2024 Winners | Top 100 Influential People",
+          "snippet": "Meet the 2024 Top 100 Most Influential People - visionaries shaping business, culture, tech, & more. Explore their inspiring achievements.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 334
+        },
+        {
+          "rank": 5,
+          "url": "https://indianexpress.com/article/india/dev-patel-sakshi-malik-satya-nadella-alia-bhatt-time-100-influential-people-list-9276293/",
+          "title": "Alia Bhatt, Sakshi Malik, Satya Nadella on TIME's '100 Most ...",
+          "snippet": "Olympian Sakshi Malik, Indian-origin actor Dev Patel, actor Alia Bhatt, Microsoft CEO Satya Nadella and World Bank President Ajay Banga were among the eight Indians named in the prestigious TIME\u2019s list of 100 most influential people in the world, which was released on Wednesday.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 226129
+        },
+        {
+          "rank": 6,
+          "url": "https://www.financialexpress.com/india-news/sakshi-malik-alia-bhatt-feature-on-times-100-most-influential-people-of-2024/3460324/",
+          "title": "Sakshi Malik, Alia Bhatt feature on TIME\u2019s \u2018100 Most ...",
+          "snippet": "TIME\u2019s \u2018100 Most Influential People of 2024\u2019 featured notable figures such as Jigar Shah, Director of the US Department of Energy\u2019s Loan Programs Office, Priyamvada Natarajan, Professor of...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 20523
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Iran",
+          "title": "Iran",
+          "snippet": "January 2024 , Iran launched the Soraya satellite into its highest orbit yet (750 km), a space launch milestone for the country . It was launched by Qaem",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 16081
+        }
+      ],
+      "n_passages": 118
+    },
+    {
+      "id": "web_search_29",
+      "auto_cause": "c_fetch",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "c_fetch",
+      "question": "Mayors play a critical role in shaping city policies and governance. Who is the party leader of the political party that the current mayor (as of April 2025) belongs to in the capital city of the country that hosted the 2024 Summer Olympics?",
+      "gold": [
+        "Olivier Faure"
+      ],
+      "oracle_query": "party leader current mayor April 2025 capital city country hosted 2024 Summer Olympics",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://www.olympics.com/en/olympic-games/paris-2024",
+        "https://www.olympics.com/ioc/2024-2028-host-city-election"
+      ],
+      "cause": "c_fetch",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "Mayoralty of Zohran Mamdani - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani",
+          "snippet": "Zohran Mamdani is the 112th and current mayor of New York City, having served since January 1, 2026. A member of the Democratic Party and the Democratic Socialists of America, Mamdani was elected mayor in the 2025 election, succeeding Eric Adams.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "Zohran Mamdani - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Zohran_Mamdani",
+          "snippet": "Mamdani is New York City's first Muslim mayor and first Asian American mayor. Mamdani was born in Kampala, Uganda, to filmmaker Mira Nair and academic Mahmood Mamdani, both of Indian descent.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "Lee Jae Myung - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Lee_Jae_Myung",
+          "snippet": "A member of the Democratic Party of Korea (DPK), he was the party's leader while serving as member of the National Assembly for Incheon Gyeyang B constituency from 2022 to 2025. Lee previously served as Governor of Gyeonggi from 2018 to 2021 and as Mayor of Seongnam from 2010 to 2018.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "List of Olympic Games host cities - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Olympic_Games_host_cities",
+          "snippet": "In 2022, Beijing became the first city to have hosted both the Summer and Winter Olympics.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "Democratic socialist Janeese Lewis George wins mayor election ...",
+          "url": "https://www.nbcnews.com/politics/2026-election/janeese-lewis-george-democratic-socialist-washington-dc-mayor-race-rcna603385",
+          "snippet": "Democratic socialist Janeese Lewis George has been elected mayor of Washington, D.C., NBC News projects, continuing Democratic control over the capital city \u2014 but with a twist, as self ...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Paris 2024 Summer Olympics - Athletes, Medals & Results",
+          "url": "https://www.olympics.com/en/olympic-games/paris-2024",
+          "snippet": "Relive the moments that went down in history at the 2024 summer Olympics in Paris. Access official videos, results, galleries, sport and athletes.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://en.wikipedia.org/wiki/Mayoralty_of_Zohran_Mamdani",
+          "title": "Mayoralty of Zohran Mamdani - Wikipedia",
+          "snippet": "Zohran Mamdani is the 112th and current mayor of New York City, having served since January 1, 2026. A member of the Democratic Party and the Democratic Socialists of America, Mamdani was elected mayor in the 2025 election, succeeding Eric Adams.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 38910
+        },
+        {
+          "rank": 1,
+          "url": "https://en.wikipedia.org/wiki/Zohran_Mamdani",
+          "title": "Zohran Mamdani - Wikipedia",
+          "snippet": "Mamdani is New York City's first Muslim mayor and first Asian American mayor. Mamdani was born in Kampala, Uganda, to filmmaker Mira Nair and academic Mahmood Mamdani, both of Indian descent.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 34614
+        },
+        {
+          "rank": 2,
+          "url": "https://en.wikipedia.org/wiki/Lee_Jae_Myung",
+          "title": "Lee Jae Myung - Wikipedia",
+          "snippet": "A member of the Democratic Party of Korea (DPK), he was the party's leader while serving as member of the National Assembly for Incheon Gyeyang B constituency from 2022 to 2025. Lee previously served as Governor of Gyeonggi from 2018 to 2021 and as Mayor of Seongnam from 2010 to 2018.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 31504
+        },
+        {
+          "rank": 3,
+          "url": "https://en.wikipedia.org/wiki/List_of_Olympic_Games_host_cities",
+          "title": "List of Olympic Games host cities - Wikipedia",
+          "snippet": "In 2022, Beijing became the first city to have hosted both the Summer and Winter Olympics.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 11610
+        },
+        {
+          "rank": 4,
+          "url": "https://www.nbcnews.com/politics/2026-election/janeese-lewis-george-democratic-socialist-washington-dc-mayor-race-rcna603385",
+          "title": "Democratic socialist Janeese Lewis George wins mayor election ...",
+          "snippet": "Democratic socialist Janeese Lewis George has been elected mayor of Washington, D.C., NBC News projects, continuing Democratic control over the capital city \u2014 but with a twist, as self ...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 69506
+        },
+        {
+          "rank": 5,
+          "url": "https://www.olympics.com/en/olympic-games/paris-2024",
+          "title": "Paris 2024 Summer Olympics - Athletes, Medals & Results",
+          "snippet": "Relive the moments that went down in history at the 2024 summer Olympics in Paris. Access official videos, results, galleries, sport and athletes.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "TimeoutError: The read operation timed out",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 6,
+          "url": "https://www.olympics.com/ioc/2024-2028-host-city-election",
+          "title": "2024/2028 Host City Election - Olympics.com",
+          "snippet": "On 13 September at the IOC Session in Lima, it was confirmed that Paris and Los Angeles will host the Olympic Games 2024 and 2028 respectively, following the International Olympic Committee\u2019s (IOC) historic decision to award both Games simultaneously.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "TimeoutError: The read operation timed out",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Bids_for_the_2036_Summer_Olympics",
+          "title": "Bids for the 2036 Summer Olympics",
+          "snippet": "2024 . Retrieved 4 October 2024 . Special Olympics (24 April 2024 ). \"Santiago, Chile Will Host the 2027 Special Olympics World Games\". Special Olympics",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 41144
+        }
+      ],
+      "n_passages": 240
+    },
+    {
+      "id": "web_search_30",
+      "auto_cause": "c_fetch",
+      "verified_cause": "a_query_semantic",
+      "needs_wk": false,
+      "loose_cause": "c_fetch",
+      "question": "Art auctions set records for the most valuable works sold, often highlighting renowned artists. Which country does the artist who created the artwork that sold for the highest price at auction in 2024 come from?",
+      "gold": [
+        "Belgium"
+      ],
+      "oracle_query": "artist created artwork highest price auction 2024 country",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://www.artsy.net/article/artsy-editorial-10-expensive-works-sold-auction-2024",
+        "https://news.artnet.com/market/most-expensive-lots-sold-at-auction-in-2024-2592965",
+        "https://www.artsy.net/article/expensive-artworks-sold-auction"
+      ],
+      "cause": "c_fetch",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "The 10 Most Expensive Works Sold at Auction in 2024 - Artsy",
+          "url": "https://www.artsy.net/article/artsy-editorial-10-expensive-works-sold-auction-2024",
+          "snippet": "Some of the biggest sales at auction in 2024 included works by Ren\u00e9 Magritte, Claude Monet, and Vincent van Gogh.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "Here Are the Most Expensive Lots Sold at Auction in 2024",
+          "url": "https://news.artnet.com/market/most-expensive-lots-sold-at-auction-in-2024-2592965",
+          "snippet": "Before the April sale, the small auction house\u2019s highest-ever price was $6.1 million, for an Egon Schiele artwork. The price is the highest ever recorded at an Austrian auction house.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "2024 Auction Wrapped | The top 10 most expensive paintings ...",
+          "url": "https://en.thevalue.com/articles/2024-auction-wrap-up-top-10-most-expesive-paintings-sold",
+          "snippet": "His masterpiece L\u2019empire des lumi\u00e8res (Empire of Light), celebrated for its dramatic contrast between day and night, achieved US$121 million, setting a new auction record for the artist and standing as the year's only nine-figure sale.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "Art Auction Records: Highest Prices by Year & Category",
+          "url": "https://findartinfo.com/learn/art-auction-records",
+          "snippet": "Search the artist's name in the artist database, open the artist page and read the Record figure beside the Sold and Avg figures. Then open the Auction Results tab and sort by Price High to Low to see the lot behind it.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "The Most Expensive Artworks Sold at Auction | Artsy",
+          "url": "https://www.artsy.net/article/expensive-artworks-sold-auction",
+          "snippet": "Here, we\u2019ve gathered lists of the most valuable works sold at auction each year. Taken together, they offer snapshots of the dominant market narratives playing out annually, and a sense of shifting tastes among blue-chip collectors.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "List of most expensive paintings - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_most_expensive_paintings",
+          "snippet": "This is a list of the highest known prices paid for paintings. The record payment for a work is approximately US$ 450.3 million (which includes commission) for the work Salvator Mundi (c. 1500) generally considered to be by Leonardo da Vinci, though this is disputed.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://www.artsy.net/article/artsy-editorial-10-expensive-works-sold-auction-2024",
+          "title": "The 10 Most Expensive Works Sold at Auction in 2024 - Artsy",
+          "snippet": "Some of the biggest sales at auction in 2024 included works by Ren\u00e9 Magritte, Claude Monet, and Vincent van Gogh.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 1,
+          "url": "https://news.artnet.com/market/most-expensive-lots-sold-at-auction-in-2024-2592965",
+          "title": "Here Are the Most Expensive Lots Sold at Auction in 2024",
+          "snippet": "Before the April sale, the small auction house\u2019s highest-ever price was $6.1 million, for an Egon Schiele artwork. The price is the highest ever recorded at an Austrian auction house.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 2,
+          "url": "https://en.thevalue.com/articles/2024-auction-wrap-up-top-10-most-expesive-paintings-sold",
+          "title": "2024 Auction Wrapped | The top 10 most expensive paintings ...",
+          "snippet": "His masterpiece L\u2019empire des lumi\u00e8res (Empire of Light), celebrated for its dramatic contrast between day and night, achieved US$121 million, setting a new auction record for the artist and standing as the year's only nine-figure sale.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 16995
+        },
+        {
+          "rank": 3,
+          "url": "https://findartinfo.com/learn/art-auction-records",
+          "title": "Art Auction Records: Highest Prices by Year & Category",
+          "snippet": "Search the artist's name in the artist database, open the artist page and read the Record figure beside the Sold and Avg figures. Then open the Auction Results tab and sort by Price High to Low to see the lot behind it.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 7273
+        },
+        {
+          "rank": 4,
+          "url": "https://www.artsy.net/article/expensive-artworks-sold-auction",
+          "title": "The Most Expensive Artworks Sold at Auction | Artsy",
+          "snippet": "Here, we\u2019ve gathered lists of the most valuable works sold at auction each year. Taken together, they offer snapshots of the dominant market narratives playing out annually, and a sense of shifting tastes among blue-chip collectors.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 5,
+          "url": "https://en.wikipedia.org/wiki/List_of_most_expensive_paintings",
+          "title": "List of most expensive paintings - Wikipedia",
+          "snippet": "This is a list of the highest known prices paid for paintings. The record payment for a work is approximately US$ 450.3 million (which includes commission) for the work Salvator Mundi (c. 1500) generally considered to be by Leonardo da Vinci, though this is disputed.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 15159
+        },
+        {
+          "rank": 6,
+          "url": "https://werderart.com/blogs/creator-stories/the-most-expensive-art-amp-artifacts-of-2024-2025",
+          "title": "The Most Expensive Art & Artifacts of 2024\u20132025 - werderart.com",
+          "snippet": "In November 2024, Tide \u2014 a delicate, flowing sculpture by Australian artist Bronwyn Oliver \u2014 sold for $1 million at auction in Sydney. The sale set a new record for Australian sculpture and marked a major moment of recognition for Oliver\u2019s ethereal, nature-inspired work.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 4494
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Auction",
+          "title": "Auction",
+          "snippet": "theory dealing with auction types and participants' behavior in auctions is called auction theory. The open ascending price auction is arguably the most",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 33508
+        }
+      ],
+      "n_passages": 205
+    },
+    {
+      "id": "web_search_31",
+      "auto_cause": "c_fetch",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "c_fetch",
+      "question": "Political landscapes are often influenced by prominent business figures, including young billionaires. As of April 2025, who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from?",
+      "gold": [
+        "Valdemar Costa Neto"
+      ],
+      "oracle_query": "president political party most votes 2024 municipal election country Forbes youngest billionaire 2024",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://ballotpedia.org/Partisanship_in_United_States_municipal_elections_(2024)",
+        "https://ballotpedia.org/United_States_municipal_elections,_2024",
+        "https://www.fec.gov/resources/cms-content/documents/2024presgeresults.pdf"
+      ],
+      "cause": "c_fetch",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "2024 United States presidential election - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_United_States_presidential_election",
+          "snippet": "Presidential election results map. Red denotes states won by Trump/Vance and blue denotes those won by Harris/Walz. Numbers indicate electoral votes cast by each state and the District of Columbia.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "Partisanship in United States municipal elections (2024)",
+          "url": "https://ballotpedia.org/Partisanship_in_United_States_municipal_elections_(2024)",
+          "snippet": "Once mayors elected in 2024 were sworn in, there were 65 Democratic mayors, 25 Republican mayors, one Libertarian mayor, two independent mayors, four nonpartisan mayors, and three mayors with unknown party affiliation.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "2024 United States elections - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_United_States_elections",
+          "snippet": "Elections were held in the United States on November 5, 2024. In the presidential election, Republican former president Donald Trump, seeking a non-consecutive second term, defeated incumbent Democratic vice president Kamala Harris.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "United States municipal elections, 2024 - Ballotpedia",
+          "url": "https://ballotpedia.org/United_States_municipal_elections,_2024",
+          "snippet": "Incumbent Brandon Scott (D) won the Democratic primary for mayor of Baltimore, Maryland, on May 14, 2024. Scott received 51.1% of the vote. Sheila Dixon (D) finished in second place with 41.1%.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "Presidential election results 2024 | CNN Politics",
+          "url": "https://www.cnn.com/election/2024/results/president",
+          "snippet": "View maps and real-time results for the 2024 US presidential election matchup between former President Donald Trump and Vice President Kamala Harris. For more information, visit...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "US Presidential Election Results 2024 - BBC News",
+          "url": "https://www.bbc.com/news/election/2024/us/results",
+          "snippet": "Follow the 2024 US presidential election results as they come in with BBC News. Find out if Trump or Harris is ahead as well as detailed state-by-state results.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://en.wikipedia.org/wiki/2024_United_States_presidential_election",
+          "title": "2024 United States presidential election - Wikipedia",
+          "snippet": "Presidential election results map. Red denotes states won by Trump/Vance and blue denotes those won by Harris/Walz. Numbers indicate electoral votes cast by each state and the District of Columbia.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 9169
+        },
+        {
+          "rank": 1,
+          "url": "https://ballotpedia.org/Partisanship_in_United_States_municipal_elections_(2024)",
+          "title": "Partisanship in United States municipal elections (2024)",
+          "snippet": "Once mayors elected in 2024 were sworn in, there were 65 Democratic mayors, 25 Republican mayors, one Libertarian mayor, two independent mayors, four nonpartisan mayors, and three mayors with unknown party affiliation.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 2,
+          "url": "https://en.wikipedia.org/wiki/2024_United_States_elections",
+          "title": "2024 United States elections - Wikipedia",
+          "snippet": "Elections were held in the United States on November 5, 2024. In the presidential election, Republican former president Donald Trump, seeking a non-consecutive second term, defeated incumbent Democratic vice president Kamala Harris.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 15883
+        },
+        {
+          "rank": 3,
+          "url": "https://ballotpedia.org/United_States_municipal_elections,_2024",
+          "title": "United States municipal elections, 2024 - Ballotpedia",
+          "snippet": "Incumbent Brandon Scott (D) won the Democratic primary for mayor of Baltimore, Maryland, on May 14, 2024. Scott received 51.1% of the vote. Sheila Dixon (D) finished in second place with 41.1%.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 4,
+          "url": "https://www.cnn.com/election/2024/results/president",
+          "title": "Presidential election results 2024 | CNN Politics",
+          "snippet": "View maps and real-time results for the 2024 US presidential election matchup between former President Donald Trump and Vice President Kamala Harris. For more information, visit...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 24118
+        },
+        {
+          "rank": 5,
+          "url": "https://www.bbc.com/news/election/2024/us/results",
+          "title": "US Presidential Election Results 2024 - BBC News",
+          "snippet": "Follow the 2024 US presidential election results as they come in with BBC News. Find out if Trump or Harris is ahead as well as detailed state-by-state results.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 1620
+        },
+        {
+          "rank": 6,
+          "url": "https://www.fec.gov/resources/cms-content/documents/2024presgeresults.pdf",
+          "title": "Official 2024 Presidential General Election Results - FEC.gov",
+          "snippet": "The following is a list of the abbreviations used to identify the party labels appearing on the various state ballots for the U.S. Presidential candidates in the 2024 general election.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Indian_National_Congress",
+          "title": "Indian National Congress",
+          "snippet": "won the election in a landslide, securing 7,897 out of the 9,385 votes cast. His rival, Shashi Tharoor, secured 1,072 votes . Kharge led the party into the",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 40520
+        }
+      ],
+      "n_passages": 132
+    },
+    {
+      "id": "web_search_32",
+      "auto_cause": "c_fetch",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "c_fetch",
+      "question": "Game development studios create some of the most culturally significant entertainment products worldwide. Who is the current mayor of the city where the studio is located that created the game that won Game of the Year at the 2024 Game Awards?",
+      "gold": [
+        "Yuriko Koike",
+        "Koike Yuriko"
+      ],
+      "oracle_query": "current mayor city studio created game won Game of the Year 2024 Game Awards",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://thegameawards.fandom.com/wiki/The_Game_Awards_2024",
+        "https://www.gamespot.com/gallery/all-the-game-awards-2024-winners-revealed/2900-5956/"
+      ],
+      "cause": "c_fetch",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "The Game Awards 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/The_Game_Awards_2024",
+          "snippet": "To promote its own game without the budget necessary for the Game Awards, Pengonauts Studio created its own humorous show with Joystick Ventures: the Game Awards for Games Who Can't Afford the Game Awards (TGAGWCAGA).",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "The Game Awards 2024 Winners: The Full List - IGN",
+          "url": "https://www.ign.com/articles/the-game-awards-2024-winners-the-full-list",
+          "snippet": "Here's all the nominees and a running list of winners from one of the biggest nights in gaming. The Game Awards 2024 is in the books, and it brought a heap of exciting news, including...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "TGA 2024 | The Game Awards",
+          "url": "https://thegameawards.com/rewind/year-2024",
+          "snippet": "Astro Bot wins Game of the Year, Capcom reveals a new Okami sequel, and performances by Snoop Dogg, Twenty One Pilots and more.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "The Game Awards 2024 | The Game Awards Wiki | Fandom",
+          "url": "https://thegameawards.fandom.com/wiki/The_Game_Awards_2024",
+          "snippet": "The ceremony featured numerous game announcements and awarded winners across 29 categories. Astro Bot won the most awards, receiving the Game of the Year award and tying with Final Fantasy VII Rebirth with the most nominations.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "All The Game Awards 2024 Winners Revealed - GameSpot",
+          "url": "https://www.gamespot.com/gallery/all-the-game-awards-2024-winners-revealed/2900-5956/",
+          "snippet": "Sony\u2019s Astro Bot won the overall Game of the Year award. The other nominees included Balatro, Black Myth: Wukong, Elden Ring: Shadow of the Erdtree, Final Fantasy VII: Rebirth, and...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "The Game Awards 2024: Full winners list - Polygon",
+          "url": "https://www.polygon.com/awards/495868/2024-award-winners-game-year/",
+          "snippet": "Astro Bot took home the top award at The Game Awards Thursday night, winning the Game of the Year trophy, along with three other awards.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://en.wikipedia.org/wiki/The_Game_Awards_2024",
+          "title": "The Game Awards 2024 - Wikipedia",
+          "snippet": "To promote its own game without the budget necessary for the Game Awards, Pengonauts Studio created its own humorous show with Joystick Ventures: the Game Awards for Games Who Can't Afford the Game Awards (TGAGWCAGA).",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 17991
+        },
+        {
+          "rank": 1,
+          "url": "https://www.ign.com/articles/the-game-awards-2024-winners-the-full-list",
+          "title": "The Game Awards 2024 Winners: The Full List - IGN",
+          "snippet": "Here's all the nominees and a running list of winners from one of the biggest nights in gaming. The Game Awards 2024 is in the books, and it brought a heap of exciting news, including...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 3170
+        },
+        {
+          "rank": 2,
+          "url": "https://thegameawards.com/rewind/year-2024",
+          "title": "TGA 2024 | The Game Awards",
+          "snippet": "Astro Bot wins Game of the Year, Capcom reveals a new Okami sequel, and performances by Snoop Dogg, Twenty One Pilots and more.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 1126
+        },
+        {
+          "rank": 3,
+          "url": "https://thegameawards.fandom.com/wiki/The_Game_Awards_2024",
+          "title": "The Game Awards 2024 | The Game Awards Wiki | Fandom",
+          "snippet": "The ceremony featured numerous game announcements and awarded winners across 29 categories. Astro Bot won the most awards, receiving the Game of the Year award and tying with Final Fantasy VII Rebirth with the most nominations.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 4,
+          "url": "https://www.gamespot.com/gallery/all-the-game-awards-2024-winners-revealed/2900-5956/",
+          "title": "All The Game Awards 2024 Winners Revealed - GameSpot",
+          "snippet": "Sony\u2019s Astro Bot won the overall Game of the Year award. The other nominees included Balatro, Black Myth: Wukong, Elden Ring: Shadow of the Erdtree, Final Fantasy VII: Rebirth, and...",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 5,
+          "url": "https://www.polygon.com/awards/495868/2024-award-winners-game-year/",
+          "title": "The Game Awards 2024: Full winners list - Polygon",
+          "snippet": "Astro Bot took home the top award at The Game Awards Thursday night, winning the Game of the Year trophy, along with three other awards.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 3463
+        },
+        {
+          "rank": 6,
+          "url": "https://sea.ign.com/news/223221/the-game-awards-2024-winners-all-nominees-and-winners",
+          "title": "The Game Awards 2024 Winners: The Full List - IGN Southeast Asia",
+          "snippet": "Six games were nominated for the top prize of Game of the Year: Astro Bot, Balatro, Black Myth: Wukong, Final Fantasy VII Rebirth, Metaphor: ReFantazio, and Elden Ring: Shadow of the...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 3498
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Will_Wright_%28game_designer%29",
+          "title": "Will Wright (game designer)",
+          "snippet": "the game's central theme of simulation with numerous other titles including SimEarth and SimAnt. Wright has earned many awards for his work in game design",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 27155
+        }
+      ],
+      "n_passages": 107
+    },
+    {
+      "id": "web_search_33",
+      "auto_cause": "b_serp",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "b_serp",
+      "question": "Museums serve as cultural landmarks, preserving history and art for future generations. Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located?",
+      "gold": [
+        "Alice Walton",
+        "Alice Louise Walton"
+      ],
+      "oracle_query": "founder largest museum city headquarters world's largest non-government employer 2024",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [],
+      "cause": "b_serp",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "world's largest non government employer 2024 headquarters ...",
+          "url": "https://www.wordplays.com/crossword-solver/world%27s-largest-non-government-employer-2024-headquarters-city-largest-museum-in-that-city",
+          "snippet": "The Crossword Solver found 30 answers to \"world's largest non government employer 2024 headquarters city largest museum in that city\", 3 letters crossword clue.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "\"founder of the largest museum in the city where the ...",
+          "url": "https://www.wordplays.com/crossword-solver/%22founder-of-the-largest-museum-in-the-city-where-the-headquarters-of-the-world%27s-largest-non-government-employer%22",
+          "snippet": "The Crossword Solver found 30 answers to \"founder of the largest museum in the city where the headquarters of the world's largest non government employer\", 3 letters crossword clue.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "National Geographic Society - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/National_Geographic_Society",
+          "snippet": "National Geographic maintains a museum for the public in its Washington, D.C., headquarters. It has helped to sponsor popular traveling exhibits, such as the early 2010s King Tut exhibit featuring artifacts from the tomb of the young Egyptian Pharaoh.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "Founder Of The Largest Museum In The City Where ... - LinkedIn",
+          "url": "https://www.linkedin.com/jobs/founder-of-the-largest-museum-in-the-city-where-the-headquarters-of-the-world%27s-largest-non-government-employer-in-2024-are-located-jobs",
+          "snippet": "Today\u2019s top 2,000+ Founder Of The Largest Museum In The City Where The Headquarters Of The World's Largest Non Government Employer In 2024 Are Located jobs in United...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "List of largest employers - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_largest_employers",
+          "snippet": "Below is the list of largest employers including government-owned companies and institutions in 2022 (various sources). Following is the list of Fortune Global 500 companies providing the most jobs worldwide, according to a list published in 2023 by Fortune magazine. [4]",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "The Smithsonian Institution: The History of the World\u2019s ...",
+          "url": "https://blogs.loc.gov/law/2023/08/the-smithsonian-institution-the-history-of-the-worlds-largest-museum-and-research-complex/",
+          "snippet": "As the world\u2019s largest museum and research complex, the Smithsonian Institution is comprised of 21 museums, multiple research centers, and the National Zoo.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://www.wordplays.com/crossword-solver/world%27s-largest-non-government-employer-2024-headquarters-city-largest-museum-in-that-city",
+          "title": "world's largest non government employer 2024 headquarters ...",
+          "snippet": "The Crossword Solver found 30 answers to \"world's largest non government employer 2024 headquarters city largest museum in that city\", 3 letters crossword clue.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 1,
+          "url": "https://www.wordplays.com/crossword-solver/%22founder-of-the-largest-museum-in-the-city-where-the-headquarters-of-the-world%27s-largest-non-government-employer%22",
+          "title": "\"founder of the largest museum in the city where the ...",
+          "snippet": "The Crossword Solver found 30 answers to \"founder of the largest museum in the city where the headquarters of the world's largest non government employer\", 3 letters crossword clue.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 2,
+          "url": "https://en.wikipedia.org/wiki/National_Geographic_Society",
+          "title": "National Geographic Society - Wikipedia",
+          "snippet": "National Geographic maintains a museum for the public in its Washington, D.C., headquarters. It has helped to sponsor popular traveling exhibits, such as the early 2010s King Tut exhibit featuring artifacts from the tomb of the young Egyptian Pharaoh.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 28724
+        },
+        {
+          "rank": 3,
+          "url": "https://www.linkedin.com/jobs/founder-of-the-largest-museum-in-the-city-where-the-headquarters-of-the-world%27s-largest-non-government-employer-in-2024-are-located-jobs",
+          "title": "Founder Of The Largest Museum In The City Where ... - LinkedIn",
+          "snippet": "Today\u2019s top 2,000+ Founder Of The Largest Museum In The City Where The Headquarters Of The World's Largest Non Government Employer In 2024 Are Located jobs in United...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 4299
+        },
+        {
+          "rank": 4,
+          "url": "https://en.wikipedia.org/wiki/List_of_largest_employers",
+          "title": "List of largest employers - Wikipedia",
+          "snippet": "Below is the list of largest employers including government-owned companies and institutions in 2022 (various sources). Following is the list of Fortune Global 500 companies providing the most jobs worldwide, according to a list published in 2023 by Fortune magazine. [4]",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 2152
+        },
+        {
+          "rank": 5,
+          "url": "https://blogs.loc.gov/law/2023/08/the-smithsonian-institution-the-history-of-the-worlds-largest-museum-and-research-complex/",
+          "title": "The Smithsonian Institution: The History of the World\u2019s ...",
+          "snippet": "As the world\u2019s largest museum and research complex, the Smithsonian Institution is comprised of 21 museums, multiple research centers, and the National Zoo.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 6655
+        },
+        {
+          "rank": 6,
+          "url": "https://www.wordplays.com/crossword-solver/largest-museum-in-the-city-where-headquarters-of-world%27s-largest-non-government-employer-in-2024-is-located",
+          "title": "largest museum in the city where headquarters of world's ...",
+          "snippet": "The Crossword Solver found 30 answers to \"largest museum in the city where headquarters of world's largest non government employer in 2024 is located\", 3 letters crossword clue. Enter the length or pattern for better results. Click answers to find similar crossword clues.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/New_York_City",
+          "title": "New York City",
+          "snippet": "tip of New York State on New York Harbor, one of the world's largest natural harbors. The city comprises five boroughs\u2014Manhattan, Brooklyn, Queens, the",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 15814
+        }
+      ],
+      "n_passages": 130
+    },
+    {
+      "id": "web_search_34",
+      "auto_cause": "c_fetch",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "c_fetch",
+      "question": "Hollywood's highest-paid actors often headline major animated films with global releases. Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere?",
+      "gold": [
+        "Hawaii"
+      ],
+      "oracle_query": "animated movie starring Hollywood highest-paid actor 2024 first premiere",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": false,
+      "raw_loose_any": false,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://www.forbes.com/sites/mattcraig/2025/02/28/the-highest-paid-actors-of-2024/"
+      ],
+      "cause": "c_fetch",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "2024 in animation - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_in_animation",
+          "snippet": "2024 in animation is an overview of notable events, including notable awards, list of films released, television show debuts and endings, and notable deaths. The first Mickey Mouse short film, Steamboat Willie, entered the public domain in the United States.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "List of animated feature films of 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024",
+          "snippet": "The following is a list of the 10 highest-grossing animated feature films first released in 2024. The Moana film series grossed over $1 billion with the release of Moana 2. Inside Out 2 became the 54th film to gross $1 billion worldwide, and the 12th animated film to do so.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "'Inside Out 2' Is the No. 1 Film Premiere on Disney+ in 2024 ...",
+          "url": "https://thewaltdisneycompany.com/news/inside-out-2-is-the-no-1-film-premiere-on-disney-in-2024-driving-30-5-million-views-globally-in-5-days/",
+          "snippet": "Following a record-breaking theatrical run, Disney and Pixar\u2019s Inside Out 2 \u2014the highest-grossing animated movie of all time \u2014set even more records with its Disney+ debut.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "The Highest-Paid Actors Of 2024 - Forbes",
+          "url": "https://www.forbes.com/sites/mattcraig/2025/02/28/the-highest-paid-actors-of-2024/",
+          "snippet": "Even Timoth\u00e9e Chalamet, 29, considered by the industry to be best positioned for mega-stardom, fell well short of this year\u2019s list because his Oscar-nominated role as Bob Dylan in A Complete...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "Breaking the bank: are Hollywood stars getting paid too much?",
+          "url": "https://www.theguardian.com/film/article/2024/aug/01/hollywood-stars-paid-comic-con",
+          "snippet": "Zendaya got $10m to produce and star in Challengers, a smaller-scale film and really her first-ever wide-release leading role as an adult. Is that too much for stars whose biggest successes were...",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Highest paid actor of 2024 made $50 million from one movie as ...",
+          "url": "https://www.ladbible.com/entertainment/film/highest-paid-actor-2024-hollywood-dwayne-johnson-red-one-amazon-film-222841-20250304",
+          "snippet": "Forbes list of the highest earners in Hollywood for 2024 has dropped and the person who topped it earned $50 million for their work on one single film.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://en.wikipedia.org/wiki/2024_in_animation",
+          "title": "2024 in animation - Wikipedia",
+          "snippet": "2024 in animation is an overview of notable events, including notable awards, list of films released, television show debuts and endings, and notable deaths. The first Mickey Mouse short film, Steamboat Willie, entered the public domain in the United States.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 29778
+        },
+        {
+          "rank": 1,
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024",
+          "title": "List of animated feature films of 2024 - Wikipedia",
+          "snippet": "The following is a list of the 10 highest-grossing animated feature films first released in 2024. The Moana film series grossed over $1 billion with the release of Moana 2. Inside Out 2 became the 54th film to gross $1 billion worldwide, and the 12th animated film to do so.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 12425
+        },
+        {
+          "rank": 2,
+          "url": "https://thewaltdisneycompany.com/news/inside-out-2-is-the-no-1-film-premiere-on-disney-in-2024-driving-30-5-million-views-globally-in-5-days/",
+          "title": "'Inside Out 2' Is the No. 1 Film Premiere on Disney+ in 2024 ...",
+          "snippet": "Following a record-breaking theatrical run, Disney and Pixar\u2019s Inside Out 2 \u2014the highest-grossing animated movie of all time \u2014set even more records with its Disney+ debut.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 2796
+        },
+        {
+          "rank": 3,
+          "url": "https://www.forbes.com/sites/mattcraig/2025/02/28/the-highest-paid-actors-of-2024/",
+          "title": "The Highest-Paid Actors Of 2024 - Forbes",
+          "snippet": "Even Timoth\u00e9e Chalamet, 29, considered by the industry to be best positioned for mega-stardom, fell well short of this year\u2019s list because his Oscar-nominated role as Bob Dylan in A Complete...",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 4,
+          "url": "https://www.theguardian.com/film/article/2024/aug/01/hollywood-stars-paid-comic-con",
+          "title": "Breaking the bank: are Hollywood stars getting paid too much?",
+          "snippet": "Zendaya got $10m to produce and star in Challengers, a smaller-scale film and really her first-ever wide-release leading role as an adult. Is that too much for stars whose biggest successes were...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 255
+        },
+        {
+          "rank": 5,
+          "url": "https://www.ladbible.com/entertainment/film/highest-paid-actor-2024-hollywood-dwayne-johnson-red-one-amazon-film-222841-20250304",
+          "title": "Highest paid actor of 2024 made $50 million from one movie as ...",
+          "snippet": "Forbes list of the highest earners in Hollywood for 2024 has dropped and the person who topped it earned $50 million for their work on one single film.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 53566
+        },
+        {
+          "rank": 6,
+          "url": "https://deadline.com/gallery/highest-grossing-animated-movies-all-time/",
+          "title": "30 Highest-Grossing Animated Movies Of All Time - Deadline",
+          "snippet": "Inside Out 2 amassed the highest global box office gross of 2024. Joined by Moana 2, it marked that year\u2019s third release to surpass this milestone. Inside Out 2 has ascended to the top of the...",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 60346
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2026",
+          "title": "List of animated feature films of 2026",
+          "snippet": "This is a list of animated feature films in 2026. The following is a list of the 10 highest -grossing animated feature films first released in 2026. \u2020 Background",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 10067
+        }
+      ],
+      "n_passages": 126
+    },
+    {
+      "id": "web_search_37",
+      "auto_cause": "a_query",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "a_query",
+      "question": "The electric vehicle market has grown rapidly, with competition driving innovation. Where did the chief financial officer of the company that produced the best-selling electric vehicle in 2024 recieve his/her bachelor's degree?",
+      "gold": [
+        "2003"
+      ],
+      "oracle_query": "chief financial officer company produced best-selling electric vehicle 2024 bachelor degree",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": true,
+      "serp_loose": true,
+      "raw_gold_any": true,
+      "raw_loose_any": true,
+      "passage_gold": true,
+      "fetch_fail_urls": [
+        "https://www.britannica.com/money/Tesla-Motors",
+        "https://www.stellantis.com/en/company/governance/stellantis-leadership-team"
+      ],
+      "cause": "a_query",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "Vaibhav Taneja \u2014 Grokipedia",
+          "url": "https://grokipedia.com/page/Vaibhav_Taneja",
+          "snippet": "Under his leadership, Tesla's financial operations have supported the company's expansion in electric vehicles and energy products, with Taneja's 2024 compensation exceeding that of several prominent tech CEOs, positioning him among the highest-paid CFOs worldwide.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "Ivan Drusc - Chief Financial Officer at Life Electric ...",
+          "url": "https://www.linkedin.com/in/ivan-drusc-0b688881",
+          "snippet": "Chief Financial Officer at Life Electric Vehicles Holdings Inc (OTCM: LFEV) \u00b7 Ivan is a seasoned accounting and finance professional with proven track record from various industries.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "Tesla, Inc. | History, Cars, Elon Musk, & Headquarters ...",
+          "url": "https://www.britannica.com/money/Tesla-Motors",
+          "snippet": "Tesla is an American company that makes electric vehicles, solar panels, and batteries. Founded in 2003, it\u2019s led by CEO Elon Musk and named after inventor Nikola Tesla.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "Tesla, Inc. - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Tesla,_Inc.",
+          "snippet": "\"The top 3 global best selling plug-in electric cars in 2021 were the Tesla Model 3 (500,713), the Wuling Hongguang Mini EV (424,138), and the Tesla Model Y (410,517)\"",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "Ford Motor Company C-Suite Executive Team - DigitalDefynd",
+          "url": "https://digitaldefynd.com/IQ/meet-the-c-suite-executive-team-of-ford-motor-company/",
+          "snippet": "Sherry House \u2013 Chief Financial Officer Sherry House serves as Chief Financial Officer of Ford Motor Company, a role she assumed after joining Ford with deep experience in mobility, investment banking, electric vehicles, and growth-stage finance.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "Stellantis Leadership Team - Company",
+          "url": "https://www.stellantis.com/en/company/governance/stellantis-leadership-team",
+          "snippet": "The Stellantis Leadership Team brings together leaders from within who bring a people-first mindset, a profound understanding of our brands, our products and our customers, best-in-class expertise and an entrepreneurial spirit.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://grokipedia.com/page/Vaibhav_Taneja",
+          "title": "Vaibhav Taneja \u2014 Grokipedia",
+          "snippet": "Under his leadership, Tesla's financial operations have supported the company's expansion in electric vehicles and energy products, with Taneja's 2024 compensation exceeding that of several prominent tech CEOs, positioning him among the highest-paid CFOs worldwide.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 27774
+        },
+        {
+          "rank": 1,
+          "url": "https://www.linkedin.com/in/ivan-drusc-0b688881",
+          "title": "Ivan Drusc - Chief Financial Officer at Life Electric ...",
+          "snippet": "Chief Financial Officer at Life Electric Vehicles Holdings Inc (OTCM: LFEV) \u00b7 Ivan is a seasoned accounting and finance professional with proven track record from various industries.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 6137
+        },
+        {
+          "rank": 2,
+          "url": "https://www.britannica.com/money/Tesla-Motors",
+          "title": "Tesla, Inc. | History, Cars, Elon Musk, & Headquarters ...",
+          "snippet": "Tesla is an American company that makes electric vehicles, solar panels, and batteries. Founded in 2003, it\u2019s led by CEO Elon Musk and named after inventor Nikola Tesla.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 3,
+          "url": "https://en.wikipedia.org/wiki/Tesla,_Inc.",
+          "title": "Tesla, Inc. - Wikipedia",
+          "snippet": "\"The top 3 global best selling plug-in electric cars in 2021 were the Tesla Model 3 (500,713), the Wuling Hongguang Mini EV (424,138), and the Tesla Model Y (410,517)\"",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "2003",
+              "form": "2003",
+              "context": "]}'> Tesla, Inc. Gigafactory Texas , Tesla's headquarters , just outside of Austin, Texas Tesla Motors, Inc. (2003\u20132017) Nasdaq-100 component S&P 100 component S&P 500 component US88160R1014 July 1, 2003 ; 23 years ago ( 200"
+            }
+          ],
+          "clean_chars": 18880
+        },
+        {
+          "rank": 4,
+          "url": "https://digitaldefynd.com/IQ/meet-the-c-suite-executive-team-of-ford-motor-company/",
+          "title": "Ford Motor Company C-Suite Executive Team - DigitalDefynd",
+          "snippet": "Sherry House \u2013 Chief Financial Officer Sherry House serves as Chief Financial Officer of Ford Motor Company, a role she assumed after joining Ford with deep experience in mobility, investment banking, electric vehicles, and growth-stage finance.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 41634
+        },
+        {
+          "rank": 5,
+          "url": "https://www.stellantis.com/en/company/governance/stellantis-leadership-team",
+          "title": "Stellantis Leadership Team - Company",
+          "snippet": "The Stellantis Leadership Team brings together leaders from within who bring a people-first mindset, a profound understanding of our brands, our products and our customers, best-in-class expertise and an entrepreneurial spirit.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 6,
+          "url": "https://www.caranddriver.com/news/g63396028/bestselling-evs-2024/",
+          "title": "The 10 Bestselling EVs of 2024 - Car and Driver",
+          "snippet": "We've combed through all of the data and drawn up a list of the 10 bestselling EVs of 2024. Before we dive into the numbers, however, we must mention a few caveats.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 7201
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Elon_Musk",
+          "title": "Elon Musk",
+          "snippet": "2024 ). \"Tesla Model Y Is The World's Best - Selling Vehicle For 2023\". Motor1.com. Archived from the original on June 18, 2024 . Retrieved July 9, 2024 .",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 17377
+        }
+      ],
+      "n_passages": 242
+    },
+    {
+      "id": "web_search_39",
+      "auto_cause": "d_extract",
+      "verified_cause": "b_serp",
+      "needs_wk": true,
+      "loose_cause": "a_or_d_loose",
+      "question": "Filmmakers often have early career experiences that shape their directorial approach. What year was the company where the director of the highest-grossing movie of 2024 first started working launched?",
+      "gold": [
+        "1992"
+      ],
+      "oracle_query": "year company launched director highest-grossing movie 2024 first started working",
+      "query_uses_gold": false,
+      "search_error": "",
+      "n_hits": 10,
+      "serp_gold": false,
+      "serp_loose": false,
+      "raw_gold_any": true,
+      "raw_loose_any": true,
+      "passage_gold": false,
+      "fetch_fail_urls": [
+        "https://letterboxd.com/search/tags/What+year+was+the+company+where+the+director+of+the+highest-grossing+movie+of+2024+first+started+working+launched+Ranked+By+Box+Office+Earnings+Published+Jul+Highest-Grossing+Movie+Directors+PM+EDT/",
+        "https://www.imdb.com/list/ls524084055/",
+        "https://www.imdb.com/news/ni64617882/"
+      ],
+      "cause": "d_extract",
+      "top_hits": [
+        {
+          "rank": 0,
+          "title": "List of American films of 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_American_films_of_2024",
+          "snippet": "Following the box office section, this list is organized chronologically, providing information on release dates, production companies, directors, and principal cast members.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 1,
+          "title": "2024 in film - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_in_film",
+          "snippet": "Inside Out 2 surpassed The Lion King to become the highest-grossing animated film of all time and became the 8th highest grossing film of all time upon its release.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 2,
+          "title": "2024 Worldwide Box Office",
+          "url": "https://www.boxofficemojo.com/year/world/2024/",
+          "snippet": "Cells at Work! Am I Racist? Ruki vverkh!",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 3,
+          "title": "Box Office Chart 2024 \u2013 Top Grossing Movies \u2022 AuteurGraph",
+          "url": "https://auteurgraph.com/box-office-chart/year-2024",
+          "snippet": "Explore the highest-grossing movies of 2024. Discover blockbusters, their box office earnings, directors, and more in this comprehensive yearly chart.",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 4,
+          "title": "\u200eSearch results for What year was the company where the ...",
+          "url": "https://letterboxd.com/search/tags/What+year+was+the+company+where+the+director+of+the+highest-grossing+movie+of+2024+first+started+working+launched+Ranked+By+Box+Office+Earnings+Published+Jul+Highest-Grossing+Movie+Directors+PM+EDT/",
+          "snippet": "Showing matches for \u201cWhat year was the company where the director of the highest-grossing movie of 2024 first started working launched Ranked By Box Office Earnings Published Jul Highest-Grossing Movie Directors PM EDT\u201d",
+          "backend": "freesearch"
+        },
+        {
+          "rank": 5,
+          "title": "2024 Highest Grossing Movies Worldwide - IMDb",
+          "url": "https://www.imdb.com/list/ls524084055/",
+          "snippet": "In 1961, an unknown 19-year-old Bob Dylan arrives in New York City with his guitar and forges relationships with musical icons on his meteoric rise, culminating in a groundbreaking performance that reverberates around the world.",
+          "backend": "freesearch"
+        }
+      ],
+      "fetch_rows": [
+        {
+          "rank": 0,
+          "url": "https://en.wikipedia.org/wiki/List_of_American_films_of_2024",
+          "title": "List of American films of 2024 - Wikipedia",
+          "snippet": "Following the box office section, this list is organized chronologically, providing information on release dates, production companies, directors, and principal cast members.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "1992",
+              "form": "1992",
+              "context": "72 1973 1974 1975 1976 1977 1978 1979 1980s 1980 1981 1982 1983 1984 1985 1986 1987 1988 1989 1990s 1990 1991 1992 1993 1994 1995 1996 1997 1998 1999 2000s 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 2010s 2010 2011 20"
+            }
+          ],
+          "clean_chars": 22494
+        },
+        {
+          "rank": 1,
+          "url": "https://en.wikipedia.org/wiki/2024_in_film",
+          "title": "2024 in film - Wikipedia",
+          "snippet": "Inside Out 2 surpassed The Lion King to become the highest-grossing animated film of all time and became the 8th highest grossing film of all time upon its release.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": true,
+          "gold_loose_in_clean_page": true,
+          "gold_contexts": [
+            {
+              "gold": "1992",
+              "form": "1992",
+              "context": "72 1973 1974 1975 1976 1977 1978 1979 1980s 1980 1981 1982 1983 1984 1985 1986 1987 1988 1989 1990s 1990 1991 1992 1993 1994 1995 1996 1997 1998 1999 2000s 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 2010s 2010 2011 20"
+            }
+          ],
+          "clean_chars": 15016
+        },
+        {
+          "rank": 2,
+          "url": "https://www.boxofficemojo.com/year/world/2024/",
+          "title": "2024 Worldwide Box Office",
+          "snippet": "Cells at Work! Am I Racist? Ruki vverkh!",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 10387
+        },
+        {
+          "rank": 3,
+          "url": "https://auteurgraph.com/box-office-chart/year-2024",
+          "title": "Box Office Chart 2024 \u2013 Top Grossing Movies \u2022 AuteurGraph",
+          "snippet": "Explore the highest-grossing movies of 2024. Discover blockbusters, their box office earnings, directors, and more in this comprehensive yearly chart.",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 664
+        },
+        {
+          "rank": 4,
+          "url": "https://letterboxd.com/search/tags/What+year+was+the+company+where+the+director+of+the+highest-grossing+movie+of+2024+first+started+working+launched+Ranked+By+Box+Office+Earnings+Published+Jul+Highest-Grossing+Movie+Directors+PM+EDT/",
+          "title": "\u200eSearch results for What year was the company where the ...",
+          "snippet": "Showing matches for \u201cWhat year was the company where the director of the highest-grossing movie of 2024 first started working launched Ranked By Box Office Earnings Published Jul Highest-Grossing Movie Directors PM EDT\u201d",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "HTTPError: HTTP Error 403: Forbidden",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 5,
+          "url": "https://www.imdb.com/list/ls524084055/",
+          "title": "2024 Highest Grossing Movies Worldwide - IMDb",
+          "snippet": "In 1961, an unknown 19-year-old Bob Dylan arrives in New York City with his guitar and forges relationships with musical icons on his meteoric rise, culminating in a groundbreaking performance that reverberates around the world.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 6,
+          "url": "https://www.imdb.com/news/ni64617882/",
+          "title": "14 Highest Grossing Movies Of 2024 - IMDb",
+          "snippet": "Although some highly anticipated productions were delayed due to strikes, 2024 still saw strong box office performers with varying levels of success. Not every movie met box office expectations, with some falling short of profitability despite generating substantial revenue.",
+          "hit_backend": "freesearch",
+          "fetch_ok": false,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 0
+        },
+        {
+          "rank": 7,
+          "url": "https://en.wikipedia.org/wiki/Illumination_%28company%29",
+          "title": "Illumination (company)",
+          "snippet": "The Super Mario Bros. Movie (2023)\u2014are among the 50 highest - grossing films of all time, with the latter having the highest - grossing opening for an animated",
+          "hit_backend": "freesearch",
+          "fetch_ok": true,
+          "fetch_error": "",
+          "gold_in_clean_page": false,
+          "gold_loose_in_clean_page": false,
+          "gold_contexts": [],
+          "clean_chars": 24354
+        }
+      ],
+      "n_passages": 136
+    }
+  ]
+}

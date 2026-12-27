@@ -20,11 +20,33 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
-from organ.mt_operator import _materialize_refs
 from organ.mt_plan_score import PlanWindow, PlanWindowScorer
 
 _NAME_SPLIT = re.compile(r"([a-z])([A-Z])")
 _WORD = re.compile(r"[A-Za-z0-9_]+")
+
+
+def _materialize_refs(agent: Any, calls: Iterable[Any]) -> list[Any] | None:
+    """Resolve Ref placeholders against a replay of their own prefix."""
+    out = []
+    results = []
+    for call in calls:
+        args = dict(getattr(call, "args", {}) or {})
+        if any(type(value).__name__ == "Ref" for value in args.values()):
+            try:
+                for key, value in list(args.items()):
+                    if type(value).__name__ == "Ref":
+                        args[key] = value.resolve(results)
+            except Exception:
+                return None
+            call = type(call)(call.name, args)
+        out.append(call)
+        try:
+            got, _digest = agent.replay(out)
+        except Exception:
+            return None
+        results = got
+    return out
 
 
 def _call_text(call: Any) -> str:
@@ -151,6 +173,10 @@ def protected_indices(agent: Any, clause: str, calls: list[Any]) -> list[int]:
         tokens = _name_tokens(name)
         if ((intent and name == intent) or (tokens & words)
                 or name in family or (tokens & family)):
+            keep.add(index)
+        # Authentication is a required side effect even when the mock API
+        # would still accept the follow-up call without it.
+        if name in ("authenticate_twitter", "message_login", "ticket_login"):
             keep.add(index)
         # A navigation call is a request when the clause names its folder.
         if name == "cd":
@@ -330,6 +356,15 @@ def synthesize_goals(agent: Any, clause: str, calls: list[Any]) -> list[Any]:
                 or (tokens & family and _primary_token(name) in tokens
                     and _primary_token(name) in family)):
             continue
+        # Only synthesize a candidate that the scope head sees as a
+        # requested action.  A condition/mode/quoted/already-done mention
+        # must not grow into extra calls.
+        try:
+            from organ.clause_scope_head import is_requested as _scope_requested
+            if not _scope_requested(clause, name):
+                continue
+        except Exception:
+            pass
         cls = str(getattr(method, "class_name", "") or "")
         expert = "Filesystem" if "filesystem" in cls.lower() else cls
         planner = getattr(agent, "_plan_" + expert, None)
@@ -385,6 +420,11 @@ def plan_clause(agent: Any, clause: str, calls: list[Any],
     protected = [original[i] for i in protected_idx]
     pruned, dropped = prune_helpers(agent, clause, original)
     repaired = add_helpers(agent, clause, pruned)
+    try:
+        from organ.mt_precondition_organ import filter_plan
+        repaired = filter_plan(agent, clause, repaired)
+    except Exception:
+        pass
     extra_goals = synthesize_goals(agent, clause, repaired)
     synthesized = repaired + extra_goals if extra_goals else repaired
     variants = [

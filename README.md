@@ -1,58 +1,63 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/rebar-logo-dark.svg">
-    <img src="docs/rebar-logo.svg" alt="REBAR" width="380" height="152">
-  </picture>
-</p>
+# REBAR
 
-<h1 align="center">REBAR</h1>
+**A small model that finds evidence and copies the answer.**
 
-<p align="center">
-  <em>A small model that finds evidence and copies the answer.</em>
-</p>
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
+[![License](https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge)](https://github.com/emiliano-go/rebar/blob/master/LICENSE)
 
-<p align="center">
-  <a href="https://rebar.emiliano-go.com/">
-    <img src="https://img.shields.io/badge/Docs-rebar.emiliano-go.com-2C7BE5?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Documentation">
-  </a>
-  <a href="https://www.python.org/downloads/">
-    <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge" alt="Python">
-  </a>
-  <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-10AC84?style=for-the-badge" alt="License">
-  </a>
-</p>
+REBAR is a local-first answer engine. It does not try to know everything in its
+weights. It learns at runtime: it searches your files, your records, the web, or
+a tool, and when it finds the evidence it copies the answer from it. If it
+cannot find the evidence, it abstains and says why.
 
----
+It is not a chatbot and not a general-purpose language model. It is an answer
+engine built around retrieval, selection, verification, and copy-first output.
+The model is not trying to sound smart. It is trying to be correct.
 
-REBAR is deliberately small and limited. It does not try to know everything in its weights. It learns at runtime: it searches your files, your records, the web, or a tool, and when it finds the evidence it copies the answer from it. If it cannot find the evidence, it abstains and says why.
+## What it produces
 
-It is not a chatbot and not a general-purpose language model. It is an answer engine built around retrieval, selection, verification, and copy-first output. The model is not trying to sound smart. It is trying to be correct.
+- Answers with the evidence they came from.
+- Tool calls with arguments bound from the request and the tool schema.
+- Verification results for claims against supplied evidence.
+- Named abstentions when the evidence or required argument is missing.
 
 ## How it answers
 
-1. **Route the request.** Decide whether this is a document question, a web question, an image, a claim, a memory lookup, or a tool call.
-2. **Gather evidence.** Search files, read documents and images, query the web, or call a tool. Keep the passages and values that can support an answer.
-3. **Decide.** Heads rank the evidence, point to a span, check the answer type, and verify support.
-4. **Copy the answer.** The answer is copied from the evidence, not composed from memory. If the evidence is missing or unsupported, REBAR says it cannot answer.
+1. **Route the request.** Decide whether this is a document question, a web
+   question, an image, a claim, a memory lookup, or a tool call.
+2. **Gather evidence.** Search files, read documents and images, query the web,
+   or call a tool. Keep the passages and values that can support an answer.
+3. **Decide.** Heads rank the evidence, point to a span, check the answer type,
+   and verify support.
+4. **Copy or abstain.** The answer is copied from the evidence, not composed
+   from memory. Missing or unsupported evidence becomes an abstention.
+
+REBAR's contract is simple: **small model + good evidence + correct selection =
+copied answer; no evidence = no answer.**
 
 ## Architecture
 
-There are only three words to know: **heads**, **organs**, and **organelles**.
+There are three kinds of parts to know: **heads**, **organs**, and
+**organelles**.
 
-### Heads
+- **Heads** are the learned parts. Each makes one narrow judgment: which
+  evidence matters, which span answers the question, which tool to call, which
+  argument fills a slot, or whether the evidence supports the answer. A head
+  proposes; an organ decides.
+- **Organs** own a job end to end. They gather and shape the evidence the heads
+  work on: web research, document and visual reading, structured data,
+  verification, and execution and memory.
+- **Organelles** are the smaller machinery inside an organ: the query composer,
+  the evidence extractor, the answer selector, the grid/KV reader, the
+  OCR-quality gate, and the verification gate.
 
-Heads are the learned parts. Each head makes one narrow judgment: which evidence matters, which span answers the question, which tool to call, which argument fills a slot, or whether the evidence supports the answer. REBAR's heads include the discriminative core (ranking, span selection, verification, abstention), the pointer-copy head, vision and OCR heads, and tool-use heads. A head proposes; an organ decides.
-
-### Organs
-
-Organs own a job end to end. They gather and shape the evidence the heads work on. The main organs are web research, document and visual reading, structured data, verification, and execution and memory. An organ can answer without a head, but a head never replaces an organ's gates.
-
-### Organelles
-
-Organelles are the smaller machines inside an organ: the query composer, the hypothesis graph, the evidence extractor, the answer selector, the grid/KV reader, the OCR-quality gate, the verification gate. They are where most of the work happens.
+The model is not one network and not one weight file. It is the active heads
+and organs working through the production path.
 
 ## Quickstart
+
+REBAR requires Python 3.10 or newer. The bootstrap script creates the local
+environment and installs dependencies.
 
 ```bash
 git clone https://github.com/emiliano-go/rebar.git
@@ -72,7 +77,8 @@ curl -s -H "Authorization: Bearer $REBAR_API_KEY" \
   http://127.0.0.1:8791/v1/rebar/ask
 ```
 
-The [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) covers the HTTP API, `rebar-code` MCP, the `dsh-rebar` UI, and the vision endpoint.
+The [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) covers
+the HTTP API, `rebar-code` MCP, the `dsh-rebar` UI, and the vision endpoint.
 
 ## Documentation
 
@@ -82,6 +88,12 @@ The [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) covers th
 - [Architecture](https://rebar.emiliano-go.com/architecture/): the model and the pipeline
 - [Reference](https://rebar.emiliano-go.com/reference/): API, CLI, settings, environment, and reasons
 - [Contributing](https://rebar.emiliano-go.com/contributing/): development, tests, and releases
+
+## Contributing
+
+Contributions are welcome. Start with the
+[Contributing](https://rebar.emiliano-go.com/contributing/) guide for the
+development setup, test commands, and release process.
 
 ## License
 

@@ -1,0 +1,2879 @@
+{
+  "summary": {
+    "n": 18,
+    "gold_top4": 2,
+    "gold_top10": 6,
+    "ids_top4": [
+      "web_search_18",
+      "web_search_22"
+    ],
+    "ids_top10": [
+      "web_search_11",
+      "web_search_15",
+      "web_search_18",
+      "web_search_22",
+      "web_search_30",
+      "web_search_39"
+    ],
+    "first_rank_dist": {
+      "web_search_11": 8,
+      "web_search_12": null,
+      "web_search_15": 10,
+      "web_search_17": null,
+      "web_search_18": 2,
+      "web_search_21": null,
+      "web_search_22": 1,
+      "web_search_25": null,
+      "web_search_27": null,
+      "web_search_28": null,
+      "web_search_29": null,
+      "web_search_30": 7,
+      "web_search_31": null,
+      "web_search_32": null,
+      "web_search_33": null,
+      "web_search_34": null,
+      "web_search_37": null,
+      "web_search_39": 9
+    },
+    "manual_verified_gold_top4": 0,
+    "manual_verified_gold_top10": 0,
+    "manual_false_positive_ranks": {
+      "web_search_11": "rank8 Gothenburg climate/citation \"51\"",
+      "web_search_15": "rank10 Manaus mentions Amazon rainforest in city description, not the asked park/jungle relation",
+      "web_search_18": "rank2 \"Milo the Bearcat\" at Northwest Missouri State, not gold Milo the Lynx",
+      "web_search_22": "rank1/8 Dalai Lama 2006 citation / unrelated 2006, not park establishment",
+      "web_search_30": "rank7 Cambridge Dictionary example \"living in Belgium\", not Ed Ruscha",
+      "web_search_39": "rank9 Coyote vs Acme mentions 1992, not 42West launch"
+    },
+    "fetched_total": 139,
+    "hits_total": 173,
+    "verdict": "KILL fetch-depth/adaptive-loop path: 0/18 manually verified gold at top10 or top4; blocker is query/hop-target, not fetch depth."
+  },
+  "rows": [
+    {
+      "id": "web_search_11",
+      "gold": [
+        "51"
+      ],
+      "final_query": "How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have",
+      "n_hits": 10,
+      "fetched": 9,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": 8,
+      "first_gold_rank": 8,
+      "gold_top4": false,
+      "gold_top10": true,
+      "loose_only_ranks": [
+        1,
+        4
+      ],
+      "passage_hits": {},
+      "clean_hits": {
+        "8": [
+          {
+            "gold": "51",
+            "form": "51",
+            "context": "bsite=Weather Atlas }}</ref>\"}},\"i\":0}}]}'> Climate data for Gothenburg (1991\u20132020) 10.8 (51.4) 12.6 (54.7) 18.9 (66.0) 28.5 (83.3) 31.1 (88.0) 31.9 (89.4) 34.1 (93.4) 32.0 (89.6) 29.8 (85.6) 21.3 (70.3"
+          }
+        ],
+        "9": [
+          {
+            "gold": "51",
+            "form": "51",
+            "context": "s, Wife vs. Secretary (1936) with Clark Gable and Myrna Loy and Small Town Girl (1936). [ 51 ] In both, he played the betrayed boyfriend of the leading lady, portrayed by Jean Harlow and Janet Gaynor ,"
+          }
+        ]
+      },
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Google Trends",
+          "url": "https://trends.google.com/trends/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Explore - Google Trends",
+          "url": "https://trends.google.com/trends/explore",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 429: unknown",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "5 Largest Airports In The World By Number Of Gates",
+          "url": "https://simpleflying.com/largest-airports-world-number-of-gates/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "List of busiest airports by passenger traffic - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_busiest_airports_by_passenger_traffic",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 23,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Google's Year in Search",
+          "url": "https://trends.withgoogle.com/year-in-search/2024/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 9,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "List of Year in Search top searches - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_Year_in_Search_top_searches",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 51,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "The 100 Most Searched People on Google (November 2026)",
+          "url": "https://ahrefs.com/blog/most-searched-people/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 3,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "Gothenburg",
+          "url": "https://en.wikipedia.org/wiki/Gothenburg",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 51,
+          "gold_in_passage": false,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": [
+            {
+              "gold": "51",
+              "form": "51",
+              "context": "bsite=Weather Atlas }}</ref>\"}},\"i\":0}}]}'> Climate data for Gothenburg (1991\u20132020) 10.8 (51.4) 12.6 (54.7) 18.9 (66.0) 28.5 (83.3) 31.1 (88.0) 31.9 (89.4) 34.1 (93.4) 32.0 (89.6) 29.8 (85.6) 21.3 (70.3"
+            }
+          ]
+        },
+        {
+          "rank": 9,
+          "title": "James Stewart",
+          "url": "https://en.wikipedia.org/wiki/James_Stewart",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 52,
+          "gold_in_passage": false,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": [
+            {
+              "gold": "51",
+              "form": "51",
+              "context": "s, Wife vs. Secretary (1936) with Clark Gable and Myrna Loy and Small Town Girl (1936). [ 51 ] In both, he played the betrayed boyfriend of the leading lady, portrayed by Jean Harlow and Janet Gaynor ,"
+            }
+          ]
+        },
+        {
+          "rank": 10,
+          "title": "Venice",
+          "url": "https://en.wikipedia.org/wiki/Venice",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 16,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_12",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "final_query": "Where did donald trump earn their bachelor's degree",
+      "n_hits": 10,
+      "fetched": 9,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Early life and education of Donald Trump",
+          "url": "https://en.wikipedia.org/wiki/Early_life_and_education_of_Donald_Trump",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 40,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Where did Donald Trump go to school and college? | Britannica",
+          "url": "https://www.britannica.com/biography/Where-did-Donald-Trump-go-to-school-and-college",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 9,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "What subject did Donald Trump study at the Wharton School?",
+          "url": "https://www.britannica.com/biography/What-subject-did-Donald-Trump-study-at-the-Wharton-School",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "What degrees has Donald Trump publicly claimed to hold...",
+          "url": "https://factually.co/fact-checks/politics/donald-trump-claimed-degrees-timeline-bfd247",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 32,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "This Is How Far Donald Trump Actually Got In School",
+          "url": "https://www.nickiswift.com/484078/this-is-how-far-donald-trump-actually-got-in-school/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 22,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "What degree did Donald Trump earn from the Wharton Sch...",
+          "url": "https://factually.co/fact-checks/education/donald-trump-wharton-degree-year-dfeab7",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 27,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Donald Trump - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Donald_Trump",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 21,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "Donald Trump\u2019s Educational Background - World History Edu",
+          "url": "https://worldhistoryedu.com/donald-trumps-educational-background/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Ivanka Trump",
+          "url": "https://en.wikipedia.org/wiki/Ivanka_Trump",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 29,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Anna Kelly (spokesperson)",
+          "url": "https://en.wikipedia.org/wiki/Anna_Kelly_%28spokesperson%29",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 31,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_15",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "final_query": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024",
+      "n_hits": 10,
+      "fetched": 7,
+      "first_gold_passage_rank": 10,
+      "first_gold_clean_rank": 10,
+      "first_gold_rank": 10,
+      "gold_top4": false,
+      "gold_top10": true,
+      "loose_only_ranks": [
+        2,
+        5
+      ],
+      "passage_hits": {
+        "10": [
+          {
+            "gold": "Amazon Rainforest",
+            "form": "Amazon Rainforest",
+            "context": "ed near the confluence of the Negro and Amazon rivers. It is one of the two cities in the Amazon rainforest with a population of over 1 million people, alongside Bel\u00e9m . The city was founded in 1669 as the Fort of S\u00e3o"
+          },
+          {
+            "gold": "Amazon",
+            "form": "Amazon",
+            "context": "h Region of Brazil by urban landmass. It is situated near the confluence of the Negro and Amazon rivers. It is one of the two cities in the Amazon rainforest with a population of over 1 million people, alon"
+          }
+        ]
+      },
+      "clean_hits": {
+        "10": [
+          {
+            "gold": "Amazon Rainforest",
+            "form": "Amazon Rainforest",
+            "context": "ed near the confluence of the Negro and Amazon rivers. It is one of the two cities in the Amazon rainforest with a population of over 1 million people, alongside Bel\u00e9m . The city was founded in 1669 as the Fort of S\u00e3o"
+          },
+          {
+            "gold": "Amazon",
+            "form": "Amazon",
+            "context": "W \ufeff / -3.1189; -60.0217 From Wikipedia, the free encyclopedia Capital and largest city of Amazonas, Brazil \"Manaos\" redirects here. For other uses, see Manaos (disambiguation) . Municipality of Manaus\"},\"ni"
+          }
+        ]
+      },
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Angel Falls | Description, Location, Height, Map, & Facts ...",
+          "url": "https://www.britannica.com/place/Angel-Falls",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 17,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Canaima National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Canaima_National_Park",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "All you need to know about Iguazu Falls Argentina & Brazil",
+          "url": "https://www.uncoversouthamerica.travel/blog/all-you-need-to-know-about-iguazu-falls/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "Amazon Rainforest | Plants, Animals, Climate, & Deforestation ...",
+          "url": "https://www.britannica.com/place/Amazon-Rainforest",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Everything You Need to Know About Victoria Falls National Park",
+          "url": "https://www.nationalgeographic.com/travel/article/everything-you-need-to-know-victoria-falls-national-park-zimbabwe",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Kaieteur Falls: World's Largest Single-Drop Waterfall - NDTV.com",
+          "url": "https://www.ndtv.com/webstories/feature/kaieteur-falls-worlds-largest-single-drop-waterfall-14942",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "This Is the Largest System of Waterfalls in the World - Travel",
+          "url": "https://www.travelandleisure.com/iguazu-falls-brazil-11732160",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "Pakistan",
+          "url": "https://en.wikipedia.org/wiki/Pakistan",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 29,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Chhattisgarh",
+          "url": "https://en.wikipedia.org/wiki/Chhattisgarh",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Manaus",
+          "url": "https://en.wikipedia.org/wiki/Manaus",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": true,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [
+            {
+              "gold": "Amazon Rainforest",
+              "form": "Amazon Rainforest",
+              "context": "ed near the confluence of the Negro and Amazon rivers. It is one of the two cities in the Amazon rainforest with a population of over 1 million people, alongside Bel\u00e9m . The city was founded in 1669 as the Fort of S\u00e3o"
+            },
+            {
+              "gold": "Amazon",
+              "form": "Amazon",
+              "context": "h Region of Brazil by urban landmass. It is situated near the confluence of the Negro and Amazon rivers. It is one of the two cities in the Amazon rainforest with a population of over 1 million people, alon"
+            }
+          ],
+          "clean_contexts": [
+            {
+              "gold": "Amazon Rainforest",
+              "form": "Amazon Rainforest",
+              "context": "ed near the confluence of the Negro and Amazon rivers. It is one of the two cities in the Amazon rainforest with a population of over 1 million people, alongside Bel\u00e9m . The city was founded in 1669 as the Fort of S\u00e3o"
+            },
+            {
+              "gold": "Amazon",
+              "form": "Amazon",
+              "context": "W \ufeff / -3.1189; -60.0217 From Wikipedia, the free encyclopedia Capital and largest city of Amazonas, Brazil \"Manaos\" redirects here. For other uses, see Manaos (disambiguation) . Municipality of Manaus\"},\"ni"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_17",
+      "gold": [
+        "Samuel",
+        "Sam"
+      ],
+      "final_query": "What is the first name of innocent and naive (according to Forbes)",
+      "n_hits": 10,
+      "fetched": 7,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [
+        1,
+        2,
+        5,
+        8,
+        9,
+        10
+      ],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Ing\u00e9nue - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Ing%C3%A9nue",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 28,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Forbes - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Forbes",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "Forbes",
+          "url": "https://www.forbes.com/",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "108 Names That Mean Innocent - MomJunction",
+          "url": "https://www.momjunction.com/baby-names/meaning-innocent/",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Forbes - Who We Are",
+          "url": "https://www.forbes.com/connect/who-we-are/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Names That Mean Pure - Nameberry",
+          "url": "https://nameberry.com/list/660/names-that-mean-pure",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 12,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "NAIVE Synonyms: 173 Similar and Opposite Words | Merriam ...",
+          "url": "https://www.merriam-webster.com/thesaurus/naive",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "Amy Adams",
+          "url": "https://en.wikipedia.org/wiki/Amy_Adams",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 42,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "A Christmas Carol",
+          "url": "https://en.wikipedia.org/wiki/A_Christmas_Carol",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 49,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "The White Stripes",
+          "url": "https://en.wikipedia.org/wiki/The_White_Stripes",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 48,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_18",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "final_query": "What was the mascot of the largest research university of s & p 500",
+      "n_hits": 10,
+      "fetched": 8,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": 2,
+      "first_gold_rank": 2,
+      "gold_top4": true,
+      "gold_top10": true,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {
+        "2": [
+          {
+            "gold": "Milo",
+            "form": "Milo",
+            "context": "kes Valley Conference ) [68] Northwest Missouri State University ( Missouri ; costumed as Milo the Bearcat, adopted 1933, Mid-America Intercollegiate Athletics Association ) [68] Rust College ( Mississipp"
+          }
+        ]
+      },
+      "hits": [
+        {
+          "rank": 1,
+          "title": "List of college mascots in the United States - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_college_mascots_in_the_United_States",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 27,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "List of college mascots in the United States",
+          "url": "https://grokipedia.com/page/List_of_college_mascots_in_the_United_States",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": [
+            {
+              "gold": "Milo",
+              "form": "Milo",
+              "context": "kes Valley Conference ) [68] Northwest Missouri State University ( Missouri ; costumed as Milo the Bearcat, adopted 1933, Mid-America Intercollegiate Athletics Association ) [68] Rust College ( Mississipp"
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "US College Mascots | TopUniversities",
+          "url": "https://www.topuniversities.com/blog/us-college-mascots",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "Massachusetts Institute of Technology - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Massachusetts_Institute_of_Technology",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 46,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "College Mascots List | Complete A-Z Guide to University ...",
+          "url": "https://digitalrecordboard.com/blog/college-mascots-list-complete-a-z-guide-university-mascots/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Johns Hopkins University - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Johns_Hopkins_University",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "S&P 500 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/S%26P_500",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "University of Southern California - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/University_of_Southern_California",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "What is the Stanford University university mascot? - clrn.org",
+          "url": "https://www.clrn.org/what-is-the-stanford-university-university-mascot/",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Arizona State University - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Arizona_State_University",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_21",
+      "gold": [
+        "Warren Buffett",
+        "Warren Edward Buffett"
+      ],
+      "final_query": "In April 2025, who is the CEO of kraft foods heinz",
+      "n_hits": 10,
+      "fetched": 8,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Kraft Heinz Executive Team - The Kraft Heinz Company",
+          "url": "https://ir.kraftheinzcompany.com/company-overview/khx-team",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Kraft Heinz taps Steve Cahillane as CEO ahead of breakup - CNBC",
+          "url": "https://www.cnbc.com/2025/12/16/kraft-heinz-steve-cahillane-ceo-breakup.html",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "Who is Kraft Heinz's new top boss? | Reuters",
+          "url": "https://www.reuters.com/sustainability/boards-policy-regulation/who-is-kraft-heinzs-new-top-boss-2025-12-16/",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 401: HTTP Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "Kraft Heinz taps former Kellogg chief as CEO to steer split",
+          "url": "https://www.reuters.com/sustainability/boards-policy-regulation/kraft-heinz-picks-steve-cahillane-new-ceo-2025-12-16/",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 401: HTTP Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "The Kraft Heinz Company - The Kraft Heinz Company Names Steve ...",
+          "url": "https://news.kraftheinzcompany.com/press-releases-details/2025/The-Kraft-Heinz-Company-Names-Steve-Cahillane-Chief-Executive-Officer/default.aspx",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 2,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Kraft Heinz gets new CEO with longtime Chicago ties",
+          "url": "https://chicago.suntimes.com/work/2025/12/16/kraft-heinz-ceo-cahillane-kellanova-chicago",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 24,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Kraft Heinz names Steve Cahillane CEO ahead of planned split",
+          "url": "https://www.foodnavigator.com/Article/2025/12/16/kraft-heinz-names-steve-cahillane-ceo-ahead-of-planned-split/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "Kraft Heinz",
+          "url": "https://en.wikipedia.org/wiki/Kraft_Heinz",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 52,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Kraft Foods Inc.",
+          "url": "https://en.wikipedia.org/wiki/Kraft_Foods_Inc.",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Heinz",
+          "url": "https://en.wikipedia.org/wiki/Heinz",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_22",
+      "gold": [
+        "2006"
+      ],
+      "final_query": "In which year was the first national park established in argentina",
+      "n_hits": 10,
+      "fetched": 10,
+      "first_gold_passage_rank": 8,
+      "first_gold_clean_rank": 1,
+      "first_gold_rank": 1,
+      "gold_top4": true,
+      "gold_top10": true,
+      "loose_only_ranks": [],
+      "passage_hits": {
+        "8": [
+          {
+            "gold": "2006",
+            "form": "2006",
+            "context": "og Chen , Lam Rim ). The XIV Dalai Lama visited Buenos Aires twice. The first time was in 2006, the second in 2011. This section does not cite any sources . Please help improve this section by adding cita"
+          }
+        ]
+      },
+      "clean_hits": {
+        "1": [
+          {
+            "gold": "2006",
+            "form": "2006",
+            "context": "s . IUCN. pp. 9\u2013 10. ISBN 978-0-907567-62-2 . Retrieved 19 February 2011 . \u2191 Adrian Room (2006). Placenames of the world: origins and meanings of the names for 6,600 countries, cities, territories, natura"
+          }
+        ],
+        "8": [
+          {
+            "gold": "2006",
+            "form": "2006",
+            "context": ", Lam Rim ). [ 30 ] The XIV Dalai Lama visited Buenos Aires twice. The first time was in 2006, [ 31 ] the second in 2011. [ 32 ] This section does not cite any sources . Please help improve this section"
+          }
+        ],
+        "9": [
+          {
+            "gold": "2006",
+            "form": "2006",
+            "context": "N Commission on National Parks and Protected Areas 1 2 3 4 5 Erin McCloskey; Tim Burford (2006). Argentina: The Bradt Travel Guide . Bradt Travel Guides. p. 371. ISBN 978-1-84162-138-8 . Retrieved 30 Marc"
+          }
+        ],
+        "10": [
+          {
+            "gold": "2006",
+            "form": "2006",
+            "context": "N 9780792335412 . \u2191 Historia Integral Argentina , vol. 7, pp. 88-89 \u2191 Mallorqu\u00edn, Carlos (2006). \"Textos para el estudio del pensamiento de Ra\u00fal Prebisch\" (PDF) . Cinta de Moebio . Universidad de Chile. A"
+          }
+        ]
+      },
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Nahuel Huapi National Park - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Nahuel_Huapi_National_Park",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": "s . IUCN. pp. 9\u2013 10. ISBN 978-0-907567-62-2 . Retrieved 19 February 2011 . \u2191 Adrian Room (2006). Placenames of the world: origins and meanings of the names for 6,600 countries, cities, territories, natura"
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "List of national parks of Argentina - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_national_parks_of_Argentina",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 28,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "Nahuel Huap\u00ed National Park | History & Facts | Britannica",
+          "url": "https://www.britannica.com/place/Nahuel-Huapi-National-Park",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 17,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "National Parks in Argentina",
+          "url": "https://www.globalnationalparks.com/argentina/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 26,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Nahuel Huapi Was Latin America's First National Park",
+          "url": "https://worldcurio.com/destinations/argentina/places/ar-nahuel-huapi-national-park",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 42,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Nahuel Huapi | Parks | Patagonian & Amazonian South America",
+          "url": "http://howsouthamericagotitsparks.org/park/nahuel-huapi/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Nahuel Huapi National Park \u2013 Patagonia Argentina",
+          "url": "https://patagonia.gob.ar/en/parques-nacionales/nahuel-huapi-national-park/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 7,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "Religion in Argentina",
+          "url": "https://en.wikipedia.org/wiki/Religion_in_Argentina",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 52,
+          "gold_in_passage": true,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": "og Chen , Lam Rim ). The XIV Dalai Lama visited Buenos Aires twice. The first time was in 2006, the second in 2011. This section does not cite any sources . Please help improve this section by adding cita"
+            }
+          ],
+          "clean_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": ", Lam Rim ). [ 30 ] The XIV Dalai Lama visited Buenos Aires twice. The first time was in 2006, [ 31 ] the second in 2011. [ 32 ] This section does not cite any sources . Please help improve this section"
+            }
+          ]
+        },
+        {
+          "rank": 9,
+          "title": "Tierra del Fuego National Park",
+          "url": "https://en.wikipedia.org/wiki/Tierra_del_Fuego_National_Park",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 46,
+          "gold_in_passage": false,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": "N Commission on National Parks and Protected Areas 1 2 3 4 5 Erin McCloskey; Tim Burford (2006). Argentina: The Bradt Travel Guide . Bradt Travel Guides. p. 371. ISBN 978-1-84162-138-8 . Retrieved 30 Marc"
+            }
+          ]
+        },
+        {
+          "rank": 10,
+          "title": "Military coups in Argentina",
+          "url": "https://en.wikipedia.org/wiki/Military_coups_in_Argentina",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": [
+            {
+              "gold": "2006",
+              "form": "2006",
+              "context": "N 9780792335412 . \u2191 Historia Integral Argentina , vol. 7, pp. 88-89 \u2191 Mallorqu\u00edn, Carlos (2006). \"Textos para el estudio del pensamiento de Ra\u00fal Prebisch\" (PDF) . Cinta de Moebio . Universidad de Chile. A"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_25",
+      "gold": [
+        "03/29/2024"
+      ],
+      "final_query": "What was the release date of beyonce (in MM/DD/YYYY)",
+      "n_hits": 9,
+      "fetched": 9,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [
+        1
+      ],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Beyonc\u00e9 albums discography - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Beyonc%C3%A9_albums_discography",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 52,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": true,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Beyonc\u00e9 (album) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Beyonc%C3%A9_(album)",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 50,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "Beyonc\u00e9 Albums in Order: Complete Discography List - Gigwise",
+          "url": "https://www.gigwise.com/beyonce-albums/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "When did Beyonc\u00e9 release - Genius",
+          "url": "https://genius.com/albums/Beyonce/Beyonce/q/release-date",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 11,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Beyonc\u00e9 Albums in Order \u2014 All 8 Studio Albums by Year",
+          "url": "https://thealbumorder.com/beyonce",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 49,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Beyonc\u00e9 albums in order: Full list of albums and singles",
+          "url": "https://www.radiotimes.com/audio/beyonce-albums-in-order-singles/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Full History Of Beyonc\u00e9 In Timeline From 1981 - Popular Timelines",
+          "url": "https://populartimelines.com/timeline/Beyonc%C3%A9/full",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "United States",
+          "url": "https://en.wikipedia.org/wiki/United_States",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 4,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Roc Nation singles discography",
+          "url": "https://en.wikipedia.org/wiki/Roc_Nation_singles_discography",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 42,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_27",
+      "gold": [
+        "2025-01-31"
+      ],
+      "final_query": "What is the release date of google gemini (in YYYY-MM-DD) in 2025",
+      "n_hits": 7,
+      "fetched": 6,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Google Gemini - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Google_Gemini",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 31,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Gemini Models List and Release Dates (2023\u20132026) - FrontierDot",
+          "url": "https://frontierdot.com/blog/gemini-model-release-timeline/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "Gemini (language model) - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Gemini_(language_model)",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "Google Announces Gemini 3 - InfoQ",
+          "url": "https://www.infoq.com/news/2025/11/google-gemini-3/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 24,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Google launches Gemini 3 with new coding app and record ...",
+          "url": "https://techcrunch.com/2025/11/18/google-launches-gemini-3-with-new-coding-app-and-record-benchmark-scores/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 18,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Google Gemini 3 Flash: release, technical profile, platform ...",
+          "url": "https://www.datastudios.org/post/google-gemini-3-flash-release-technical-profile-platform-rollout-and-more",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Google launches Gemini 3 as latest move in AI race - UPI",
+          "url": "https://www.upi.com/Top_News/US/2025/11/18/gemini-google/2511763511180/",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_28",
+      "gold": [
+        "Charlie Campbell"
+      ],
+      "final_query": "Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024",
+      "n_hits": 10,
+      "fetched": 9,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "The 100 Most Influential People of 2024 - TIME",
+          "url": "https://time.com/collections/100-most-influential-people-2024/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Steven Pruitt - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Steven_Pruitt",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 49,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "The 100: A Ranking of the Most Influential Persons in History",
+          "url": "https://en.wikipedia.org/wiki/The_100:_A_Ranking_of_the_Most_Influential_Persons_in_History",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 51,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "The Most Influential People Of 2024, Ranked",
+          "url": "https://www.ranker.com/list/most-influential-people-2024/alby-thompson",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 19,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Satya Nadella: The 100 Most Influential People of 2024",
+          "url": "https://time.com/collections/100-most-influential-people-2024/6964908/satya-nadella-2024/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 23,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "The 150 Most Influential Bostonians in 2024 - Boston Magazine",
+          "url": "https://www.bostonmagazine.com/boston-power-list-2024/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Washington DC\u2019s 500 Most Influential People of 2024",
+          "url": "https://www.washingtonian.com/2024/05/02/washington-dcs-500-most-influential-people-of-2024/",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "Iran",
+          "url": "https://en.wikipedia.org/wiki/Iran",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 43,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "The Guardian",
+          "url": "https://en.wikipedia.org/wiki/The_Guardian",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Culture of the United Kingdom",
+          "url": "https://en.wikipedia.org/wiki/Culture_of_the_United_Kingdom",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_29",
+      "gold": [
+        "Olivier Faure"
+      ],
+      "final_query": "Who is the party leader of the political party that the current mayor belongs to in the capital city of the country that hosted the 2024 Summer Olympics",
+      "n_hits": 10,
+      "fetched": 6,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Emmanuel Gregoire becomes Paris' new mayor, succeeds Anne ...",
+          "url": "https://www.business-standard.com/world-news/emmanuel-gregoire-becomes-paris-new-mayor-succeeds-anne-hidalgo-126032300305_1.html",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Zohran Mamdani - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Zohran_Mamdani",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 29,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "Balen Shah - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Balen_Shah",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "Party affiliation of the mayors of the 100 largest cities",
+          "url": "https://ballotpedia.org/Party_affiliation_of_the_mayors_of_the_100_largest_cities",
+          "fetch_ok": false,
+          "error": "",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Zohran Mamdani | New York City Mayor, Democratic Socialism ...",
+          "url": "https://www.britannica.com/biography/Zohran-Mamdani",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Balen Shah: Rapper, mayor, Nepal\u2019s next prime minister?",
+          "url": "https://www.aljazeera.com/features/2026/3/2/balen-shah-rapper-mayor-nepals-next-prime-minister",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Janeese Lewis George wins D.C. mayoral race, marking a major ...",
+          "url": "https://thegrio.com/2026/11/04/janeese-lewis-george-wins-dc-mayor-race/",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "2026 in the United Kingdom",
+          "url": "https://en.wikipedia.org/wiki/2026_in_the_United_Kingdom",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 13,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Impact of the Eras Tour",
+          "url": "https://en.wikipedia.org/wiki/Impact_of_the_Eras_Tour",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 33,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Gabon",
+          "url": "https://en.wikipedia.org/wiki/Gabon",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_30",
+      "gold": [
+        "Belgium"
+      ],
+      "final_query": "Which country does ed ruscha",
+      "n_hits": 10,
+      "fetched": 9,
+      "first_gold_passage_rank": 7,
+      "first_gold_clean_rank": 7,
+      "first_gold_rank": 7,
+      "gold_top4": false,
+      "gold_top10": true,
+      "loose_only_ranks": [],
+      "passage_hits": {
+        "7": [
+          {
+            "gold": "Belgium",
+            "form": "Belgium",
+            "context": "st of the country. native country Sri Lanka is my native country, but I've been living in Belgium for the past five years . C2 all the people who live in a country: The whole country celebrated the signing o"
+          }
+        ]
+      },
+      "clean_hits": {
+        "7": [
+          {
+            "gold": "Belgium",
+            "form": "Belgium",
+            "context": "st of the country. native country Sri Lanka is my native country, but I've been living in Belgium for the past five years . C2 all the people who live in a country: The whole country celebrated the signing o"
+          }
+        ]
+      },
+      "hits": [
+        {
+          "rank": 1,
+          "title": "List of Countries of the world in alphabetical order (A to Z ...",
+          "url": "https://www.worldometers.info/geography/alphabetical-list-of-countries/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 13,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "Country - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Country",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "What is a Country? - WorldAtlas",
+          "url": "https://www.worldatlas.com/articles/what-is-a-country.html",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 30,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "Country Music 2026 - Top Country Songs Playlist - Morgan ...",
+          "url": "https://www.youtube.com/watch?v=HuvGir8xjJU",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Uruguay - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Uruguay",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Globle Game - Guess the Country",
+          "url": "https://globle.org/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 13,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "COUNTRY | English meaning - Cambridge Dictionary",
+          "url": "https://dictionary.cambridge.org/dictionary/english/country",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": true,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [
+            {
+              "gold": "Belgium",
+              "form": "Belgium",
+              "context": "st of the country. native country Sri Lanka is my native country, but I've been living in Belgium for the past five years . C2 all the people who live in a country: The whole country celebrated the signing o"
+            }
+          ],
+          "clean_contexts": [
+            {
+              "gold": "Belgium",
+              "form": "Belgium",
+              "context": "st of the country. native country Sri Lanka is my native country, but I've been living in Belgium for the past five years . C2 all the people who live in a country: The whole country celebrated the signing o"
+            }
+          ]
+        },
+        {
+          "rank": 8,
+          "title": "Edward Ruscha - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Edward_Ruscha",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 47,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Ed Ruscha | Biography, Art, Books, Oof, Every Building on the ...",
+          "url": "https://www.britannica.com/biography/Ed-Ruscha",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Edward Ruscha - Age, Bio, Family | Famous Birthdays",
+          "url": "https://www.famousbirthdays.com/people/edward-ruscha.html",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 6,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_31",
+      "gold": [
+        "Valdemar Costa Neto"
+      ],
+      "final_query": "who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from",
+      "n_hits": 10,
+      "fetched": 6,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "Election results, 2024 - Ballotpedia",
+          "url": "https://ballotpedia.org/Election_results,_2024",
+          "fetch_ok": false,
+          "error": "",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "2024 United States presidential election - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/2024_United_States_presidential_election",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 30,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "List of third-party and independent performances in United ...",
+          "url": "https://en.wikipedia.org/wiki/List_of_third-party_and_independent_performances_in_United_States_presidential_elections",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 20,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "Presidential candidates, 2024 - Ballotpedia",
+          "url": "https://ballotpedia.org/Presidential_candidates,_2024",
+          "fetch_ok": false,
+          "error": "",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "High voter turnout in the 2024 election benefited Republicans ...",
+          "url": "https://apnews.com/article/election-2024-voter-turnout-republicans-trump-harris-7ef18c115c8e1e76210820e0146bc3a5",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "An Extremely Detailed Map of the 2024 Election",
+          "url": "https://www.nytimes.com/interactive/2025/us/elections/2024-election-map-precinct-results.html",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "The Green Papers: 2024 General Election Presidential Popular ...",
+          "url": "https://www.thegreenpapers.com/G24/PresidentVoteByParty.phtml",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 20,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "Bill Clinton",
+          "url": "https://en.wikipedia.org/wiki/Bill_Clinton",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Indian National Congress",
+          "url": "https://en.wikipedia.org/wiki/Indian_National_Congress",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Mexico",
+          "url": "https://en.wikipedia.org/wiki/Mexico",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 30,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_32",
+      "gold": [
+        "Yuriko Koike",
+        "Koike Yuriko"
+      ],
+      "final_query": "Who is the current mayor of vancouver",
+      "n_hits": 10,
+      "fetched": 6,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "List of mayors of Vancouver - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_mayors_of_Vancouver",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 32,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "\u0418\u041f \"\u0421\u0415\u0417\u0406\u041c\", \u0411\u0418\u041d 990222400503",
+          "url": "https://pk.adata.kz/counterparty/main/company/990222400503/basic-info",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 7,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "\u0418\u041f \"\u0421\u0415\u0417\u0406\u041c\", \u0411\u0418\u041d 940113300585",
+          "url": "https://pk.adata.kz/counterparty/main/company/940113300585/basic-info",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 7,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "\u1409 \u0418\u041f \u0421\u0415\u0417\u0406\u041c, \u0413.\u0410\u041b\u041c\u0410\u0422\u042b, \u0411\u0418\u041d 720821402056 - \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c ...",
+          "url": "https://ba.prg.kz/750000000-almaty/720821402056-ip-sezim/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "\u1409 \u0418\u041f \"\u0421\u0415\u0417\u0406\u041c\", \u0413.\u0410\u0421\u0422\u0410\u041d\u0410, \u0411\u0418\u041d 960622401441 - \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c ...",
+          "url": "https://ba.prg.kz/710000000-astana/960622401441-ip-sezim/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "\u0421\u0415\u0417\u0406\u041c, \u0418\u041f, \u0410\u043b\u043c\u0430\u0442\u044b",
+          "url": "https://statsnet.co/companies/kz/150074659",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "\u0421\u0415\u0417\u0406\u041c, \u0418\u041f, \u0410\u043b\u043c\u0430\u0442\u044b",
+          "url": "https://statsnet.co/companies/kz/256705488",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "\u0418\u041f \u0421\u0435\u0437\u0456\u043c | \u0411\u0418\u041d/\u0418\u0418\u041d: 830804300182",
+          "url": "https://tenderplus.kz/organization/ip-sezim-68",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Mayor Ken Sim - City of Vancouver",
+          "url": "https://vancouver.ca/your-government/mayor-ken-sim.aspx",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Mayor Pete Fry - City of Vancouver",
+          "url": "https://vancouver.ca/your-government/mayor-pete-fry.aspx",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_33",
+      "gold": [
+        "Alice Walton",
+        "Alice Louise Walton"
+      ],
+      "final_query": "Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located",
+      "n_hits": 10,
+      "fetched": 9,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "world's largest non government employer 2024 headquarters ...",
+          "url": "https://www.wordplays.com/crossword-solver/world%27s-largest-non-government-employer-2024-headquarters-city-largest-museum-in-that-city",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "\"founder of the largest museum in the city where the ...",
+          "url": "https://www.wordplays.com/crossword-solver/%22founder-of-the-largest-museum-in-the-city-where-the-headquarters-of-the-world%27s-largest-non-government-employer%22",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "The Smithsonian Institution: The History of the World\u2019s ...",
+          "url": "https://blogs.loc.gov/law/2023/08/the-smithsonian-institution-the-history-of-the-worlds-largest-museum-and-research-complex/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 41,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "The world\u2019s biggest city museum opens with a $570M price tag ...",
+          "url": "https://www.cnn.com/2026/11/27/style/london-museum-opens-objects",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "About the Smithsonian | Smithsonian Institution",
+          "url": "https://www.si.edu/about",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Smithsonian Institution - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Smithsonian_Institution",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "List of largest museums - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_largest_museums",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 20,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "New York City",
+          "url": "https://en.wikipedia.org/wiki/New_York_City",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 15,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Ottawa",
+          "url": "https://en.wikipedia.org/wiki/Ottawa",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 23,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Frankfurt",
+          "url": "https://en.wikipedia.org/wiki/Frankfurt",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_34",
+      "gold": [
+        "Hawaii"
+      ],
+      "final_query": "Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere",
+      "n_hits": 10,
+      "fetched": 9,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "List of animated feature films of 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_animated_feature_films_of_2024",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 16,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "List of American films of 2024 - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/List_of_American_films_of_2024",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 34,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "30 Highest-Grossing Animated Movies Of All Time - Deadline",
+          "url": "https://deadline.com/gallery/highest-grossing-animated-movies-all-time/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "Domestic Box Office For 2024 - Box Office Mojo",
+          "url": "https://www.boxofficemojo.com/year/2024/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 13,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "A Minute With: 'Zootopia 2' creators on making Hollywood's ...",
+          "url": "https://www.reuters.com/business/media-telecom/minute-with-zootopia-2-creators-making-hollywoods-highest-grossing-animation-2026-03-09/",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 401: HTTP Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "2024 Top-Grossing Domestic Movies - The Numbers",
+          "url": "https://www.the-numbers.com/box-office-records/domestic/all-movies/cumulative/released-in-2024",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 17,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Disney\u2019s Latest Sequel Is the Biggest US Animated Movie of ...",
+          "url": "https://www.comingsoon.net/movies/news/2085196-zootopia-2-box-office-highest-grossing-animated-movie",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 34,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "'Inside Out 2' Is the No. 1 Film Premiere on Disney+ in 2024 ...",
+          "url": "https://thewaltdisneycompany.com/news/inside-out-2-is-the-no-1-film-premiere-on-disney-in-2024-driving-30-5-million-views-globally-in-5-days/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 16,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Million-dollar Rock! Dwayne Johnson tops 2024 list of highest ...",
+          "url": "https://www.wionews.com/entertainment/million-dollar-bucks-dwayne-johnson-tops-highest-paid-actors-2024-list-ryan-reynolds-takes-second-spot-8771076",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 28,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 10,
+          "title": "Highest-paid actor in Hollywood earnt a staggering ... - Metro",
+          "url": "https://metro.co.uk/2025/03/01/highest-paid-actor-ungodly-earnings-plays-best-ever-role-netflix-22651090/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 23,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_37",
+      "gold": [
+        "2003"
+      ],
+      "final_query": "Where did the chief financial officer of grecale folgore recieve his/her bachelor's degree",
+      "n_hits": 7,
+      "fetched": 4,
+      "first_gold_passage_rank": null,
+      "first_gold_clean_rank": null,
+      "first_gold_rank": null,
+      "gold_top4": false,
+      "gold_top10": false,
+      "loose_only_ranks": [],
+      "passage_hits": {},
+      "clean_hits": {},
+      "hits": [
+        {
+          "rank": 1,
+          "title": "New Maserati Grecale Folgore \u2013 2027 Luxury Electric SUV ...",
+          "url": "https://www.maserati.com/global/en/models/grecale/grecale-folgore",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "All the updates on Maserati Grecale Folgore 2026",
+          "url": "https://www.maserati.com/us/en/brand/stories-of-audacity/grecale-folgore-model-year-2026-updates",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "Maserati Grecale Folgore Review 2026 | Top Gear",
+          "url": "https://www.topgear.com/car-reviews/maserati/grecale-folgore",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "Maserati Grecale Folgore revealed to rival BMW iX, Jaguar i ...",
+          "url": "https://www.financialexpress.com/auto/car-news/maserati-grecale-folgore-revealed-to-rival-bmw-ix-jaguar-i-pace/3057634/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 1,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "Maserati Grecale Folgore | Electrek",
+          "url": "https://electrek.co/guides/maserati-grecale-folgore/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 3,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "2025 Maserati Grecale Folgore Review, Pricing, and Specs",
+          "url": "https://www.caranddriver.com/maserati/grecale-folgore-2025",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 31,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Don't Be So Quick to Overlook the Maserati Grecale Folgore",
+          "url": "https://www.roadandtrack.com/reviews/a60214083/maserati-grecale-folgore-first-drive-best-driving-ev/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 2,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_39",
+      "gold": [
+        "1992"
+      ],
+      "final_query": "What year was 42west launched",
+      "n_hits": 10,
+      "fetched": 8,
+      "first_gold_passage_rank": 9,
+      "first_gold_clean_rank": 9,
+      "first_gold_rank": 9,
+      "gold_top4": false,
+      "gold_top10": true,
+      "loose_only_ranks": [],
+      "passage_hits": {
+        "9": [
+          {
+            "gold": "1992",
+            "form": "1992",
+            "context": "and commercial success, grossing $126 million worldwide on a budget of $70\u201372 million. In 1992, in a world where cartoon characters co-exist with humans, Acme Corporation scientist Dr. Lorre leaks a messa"
+          }
+        ]
+      },
+      "clean_hits": {
+        "9": [
+          {
+            "gold": "1992",
+            "form": "1992",
+            "context": "and commercial success, grossing $126 million worldwide on a budget of $70\u201372 million. In 1992, in a world where cartoon characters co-exist with humans, Acme Corporation scientist Dr. Lorre leaks a messa"
+          }
+        ]
+      },
+      "hits": [
+        {
+          "rank": 1,
+          "title": "42West - The Org",
+          "url": "https://theorg.com/org/42west",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 2,
+          "title": "42West 2026 Company Profile: Valuation, Investors ... - PitchBook",
+          "url": "https://pitchbook.com/profiles/company/179273-44",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 49,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 3,
+          "title": "42WEST | Film & TV, Awards, Festivals, Fandoms, Talent ...",
+          "url": "https://42west.com/",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 2,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 4,
+          "title": "42west, LLC \u2014 New York, NY | BizInfoHub",
+          "url": "https://www.bizinfohub.pssoftlab.com/biz/42west-llc-xEmC12bRboho",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 33,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 5,
+          "title": "42West - Crunchbase Company Profile & Funding",
+          "url": "https://www.crunchbase.com/organization/42west",
+          "fetch_ok": false,
+          "error": "HTTPError: HTTP Error 403: Forbidden",
+          "n_passages": 0,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 6,
+          "title": "Dolphin Digital Media Acquires PR Powerhouse 42West",
+          "url": "https://www.prnewswire.com/news-releases/dolphin-digital-media-acquires-pr-powerhouse-42west-300432074.html",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 33,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 7,
+          "title": "Leslee Dart - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Leslee_Dart",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 48,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 8,
+          "title": "Dolphin Entertainment",
+          "url": "https://en.wikipedia.org/wiki/Dolphin_Entertainment",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        },
+        {
+          "rank": 9,
+          "title": "Coyote vs. Acme",
+          "url": "https://en.wikipedia.org/wiki/Coyote_vs._Acme",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 53,
+          "gold_in_passage": true,
+          "gold_in_clean_page": true,
+          "gold_loose": true,
+          "passage_contexts": [
+            {
+              "gold": "1992",
+              "form": "1992",
+              "context": "and commercial success, grossing $126 million worldwide on a budget of $70\u201372 million. In 1992, in a world where cartoon characters co-exist with humans, Acme Corporation scientist Dr. Lorre leaks a messa"
+            }
+          ],
+          "clean_contexts": [
+            {
+              "gold": "1992",
+              "form": "1992",
+              "context": "and commercial success, grossing $126 million worldwide on a budget of $70\u201372 million. In 1992, in a world where cartoon characters co-exist with humans, Acme Corporation scientist Dr. Lorre leaks a messa"
+            }
+          ]
+        },
+        {
+          "rank": 10,
+          "title": "A24",
+          "url": "https://en.wikipedia.org/wiki/A24",
+          "fetch_ok": true,
+          "error": "",
+          "n_passages": 50,
+          "gold_in_passage": false,
+          "gold_in_clean_page": false,
+          "gold_loose": false,
+          "passage_contexts": [],
+          "clean_contexts": []
+        }
+      ]
+    }
+  ]
+}

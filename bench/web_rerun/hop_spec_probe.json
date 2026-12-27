@@ -1,0 +1,1144 @@
+{
+  "summary": {
+    "n": 18,
+    "count_mismatch": [
+      "web_search_17"
+    ],
+    "hops_total": 59,
+    "hops_found_top4": 48,
+    "intermediate_total": 42,
+    "intermediate_found_top4": 34,
+    "rows_all_hops_hit": 8,
+    "ids_all_hops_hit": [
+      "web_search_12",
+      "web_search_15",
+      "web_search_22",
+      "web_search_28",
+      "web_search_29",
+      "web_search_32",
+      "web_search_33",
+      "web_search_34"
+    ]
+  },
+  "rows": [
+    {
+      "id": "web_search_11",
+      "count_ok": true,
+      "parsed": 4,
+      "annotated": 4,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "actor searched Google 2024",
+          "target": "Katt Williams",
+          "auto_query": "most searched actor Google 2024",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "person",
+            "relation": "actor most searched on Google in 2024",
+            "query": "actor searched Google 2024",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "birthplace Katt Williams",
+          "target": "Cincinnati",
+          "auto_query": "Katt Williams birthplace",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Katt_Williams",
+          "hit_top4": true,
+          "context": "y Galore , and portrayed Lord Have Mercy in Norbit . Micah Williams was born in Cincinnati, Ohio , on September 2, 1971. He was raised in Dayton, Ohio . He stated that he learned to read at",
+          "spec": {
+            "target_type": "place",
+            "relation": "birthplace of {anchor}",
+            "query": "birthplace {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "main airport Cincinnati",
+          "target": "Cincinnati/Northern Kentucky International Airport",
+          "auto_query": "main airport Cincinnati",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Cincinnati/Northern_Kentucky_International_Airport",
+          "hit_top4": true,
+          "context": "Cincinnati/Northern Kentucky International Airport It is the primary commercial airport for Cincinnati, Ohio and the tri-state area . The airport's co",
+          "spec": {
+            "target_type": "airport",
+            "relation": "main airport in {anchor}",
+            "query": "main airport {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 3,
+          "query": "Cincinnati/Northern Kentucky International Airport number gates",
+          "target": "51",
+          "auto_query": "Cincinnati Northern Kentucky International Airport number of gates",
+          "found_rank": 4,
+          "found_url": "https://airportmaphq.com/cincinnati-airport-map-terminal.html",
+          "hit_top4": true,
+          "context": "y, CVG parking, people mover and ground transport. 9.0M Passengers (2025) 60+ 2 51 Cincinnati Airport Map The Cincinnati Airport map below shows the full layout of Cincinnati/Norther",
+          "spec": {
+            "target_type": "number",
+            "relation": "number of gates",
+            "query": "{anchor} number gates",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_12",
+      "count_ok": true,
+      "parsed": 4,
+      "annotated": 4,
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "TIME 2024 Person Year",
+          "target": "Donald Trump",
+          "auto_query": "TIME 2024 Person of the Year",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Time_Person_of_the_Year",
+          "hit_top4": true,
+          "context": "t is not the right thing to do.' So they put Bush on the cover.\" U.S. president Donald Trump claimed on Twitter in November 2017 that Time editors had told him he would \"probably\" be named Per",
+          "spec": {
+            "target_type": "person",
+            "relation": "TIME's 2024 Person of the Year",
+            "query": "TIME 2024 Person Year",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "Donald Trump undergraduate university",
+          "target": "University of Pennsylvania",
+          "auto_query": "Donald Trump undergraduate university Wharton",
+          "found_rank": 1,
+          "found_url": "https://www.nickiswift.com/484078/this-is-how-far-donald-trump-actually-got-in-school/",
+          "hit_top4": true,
+          "context": "ducation, explained Joe Mcnally/Getty Images Donald J. Trump graduated from the University of Pennsylvania with a Bachelor's degree in May 1968, according to The Washington Post . But, as Salon points out,",
+          "spec": {
+            "target_type": "org",
+            "relation": "university where {anchor} completed their undergraduate studies",
+            "query": "{anchor} undergraduate university",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "president University of Pennsylvania",
+          "target": "J. Larry Jameson",
+          "auto_query": "University of Pennsylvania president 2025",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/List_of_presidents_of_the_University_of_Pennsylvania",
+          "hit_top4": true,
+          "context": ", Katie; Seshadri, Nitin (December 12, 2023). \"Perelman School of Medicine Dean J. Larry Jameson named Penn's interim president\" . The Daily Pennsylvanian . \u2191 Abebe, Zion (March 13, 2025). \"Larry",
+          "spec": {
+            "target_type": "person",
+            "relation": "president of {anchor}",
+            "query": "president {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 3,
+          "query": "J. Larry Jameson bachelor degree",
+          "target": "University of North Carolina at Chapel Hill",
+          "auto_query": "J. Larry Jameson bachelor's degree",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/J._Larry_Jameson",
+          "hit_top4": true,
+          "context": "). Regulation of Microtubule Assembly and Steady-State Dynamics (Ph.D. thesis). University of North Carolina at Chapel Hill. 1 2 3 4 5 6 7 8 Jameson, J. Larry (October 2024). \"CV\" (PDF) . University of Pennsylvania . 1 2 3",
+          "spec": {
+            "target_type": "place",
+            "relation": "where president earned bachelor's degree",
+            "query": "{anchor} bachelor degree",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_15",
+      "count_ok": true,
+      "parsed": 4,
+      "annotated": 4,
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "highest GDP growth 2024 country",
+          "target": "Guyana",
+          "auto_query": "country highest GDP growth 2024",
+          "found_rank": 2,
+          "found_url": "https://www.statista.com/statistics/1866980/ranking-of-the-20-countries-with-the-highest-gdp-growth/",
+          "hit_top4": true,
+          "context": "Last update: Oct 28, 2025 Statista Research Department Survey time period: 2024 Guyana is the country with the highest economic growth worldwide in 2024. The South American country recor",
+          "spec": {
+            "target_type": "country",
+            "relation": "country with the highest GDP growth in 2024",
+            "query": "highest GDP growth 2024 country",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "largest waterfall Guyana",
+          "target": "Kaieteur Falls",
+          "auto_query": "largest waterfall Guyana",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Kaieteur_Falls",
+          "hit_top4": true,
+          "context": "Kaieteur Falls - Wikipedia It is located on the Potaro River in Kaieteur National Park , central Essequibo Territo",
+          "spec": {
+            "target_type": "waterfall",
+            "relation": "largest waterfall in {anchor}",
+            "query": "largest waterfall {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "national park containing Kaieteur Falls",
+          "target": "Kaieteur National Park",
+          "auto_query": "national park Kaieteur Falls",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Kaieteur_National_Park",
+          "hit_top4": true,
+          "context": "Kaieteur National Park - Wikipedia Kaieteur National Park is a national park located in the Potaro-Siparuni Region of Guya",
+          "spec": {
+            "target_type": "park",
+            "relation": "national park containing {anchor}",
+            "query": "national park containing {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 3,
+          "query": "jungle surrounds Kaieteur National Park",
+          "target": "Amazon Rainforest",
+          "auto_query": "jungle surrounding Kaieteur National Park",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Kaieteur_National_Park",
+          "hit_top4": true,
+          "context": "tural features (such as the aforementioned Kaieteur Falls), its biodiversity of Amazonian flora and fauna, and for the several Amerindian tribes whom have lived and thrived in this fores",
+          "spec": {
+            "target_type": "place",
+            "relation": "jungle surrounding park",
+            "query": "jungle surrounds {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_17",
+      "count_ok": false,
+      "parsed": 2,
+      "annotated": 3,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "character ABC drama 2014 2020 director Netflix most-watched fictional period drama 2024 played",
+          "target": "Tom Verica",
+          "auto_query": "director Netflix most-watched fictional period drama 2024",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "entity",
+            "relation": "character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 played",
+            "query": "character ABC drama 2014 2020 director Netflix most-watched fictional period drama 2024 played",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "first name Tom Verica",
+          "target": "How to Get Away with Murder",
+          "auto_query": "Tom Verica ABC drama 2014 2020",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Tom_Verica",
+          "hit_top4": true,
+          "context": "cer. As an actor, he is best known for his role as Sam Keating in the ABC drama How to Get Away with Murder (2014\u20132020). He also played Jack Pryor in the NBC critically acclaimed drama American Dreams from 2",
+          "spec": {
+            "target_type": "answer",
+            "relation": "first name of {anchor}",
+            "query": "first name {anchor}",
+            "final": true
+          }
+        },
+        {
+          "index": 2,
+          "target": "Sam Keating",
+          "error": "missing spec",
+          "hit_top4": false
+        }
+      ]
+    },
+    {
+      "id": "web_search_18",
+      "count_ok": true,
+      "parsed": 4,
+      "annotated": 4,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "SP 500 company highest revenue growth 2024",
+          "target": "Palantir",
+          "auto_query": "S&P 500 company highest revenue growth 2024",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "org",
+            "relation": "S&P 500 company that achieved the highest revenue growth in 2024",
+            "query": "SP 500 company highest revenue growth 2024",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "headquarters city Palantir",
+          "target": "Denver",
+          "auto_query": "Palantir headquarters city",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Palantir",
+          "hit_top4": true,
+          "context": "States. [ 70 ] In August 2020, Palantir Technologies moved its headquarters to Denver, Colorado , distancing itself from the \"engineering elite of Silicon Valley ... they do not know mo",
+          "spec": {
+            "target_type": "place",
+            "relation": "headquarters city of {anchor}",
+            "query": "headquarters city {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "largest research university Denver",
+          "target": "University of Colorado Denver",
+          "auto_query": "largest research university Denver",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/University_of_Denver",
+          "hit_top4": true,
+          "context": "encyclopedia Private university in Denver, Colorado, US Not to be confused with University of Colorado Denver . {{cite book |url=https://books.google.com/books?Rid=sw9ILcqw2hsC&pg=PA162 |title=Separated brethr",
+          "spec": {
+            "target_type": "org",
+            "relation": "largest research university in {anchor}",
+            "query": "largest research university {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 3,
+          "query": "mascot University of Colorado Denver",
+          "target": "Milo the Lynx",
+          "auto_query": "University of Colorado Denver mascot",
+          "found_rank": 1,
+          "found_url": "https://www.ucdenver.edu/wellness/milo-mascot",
+          "hit_top4": true,
+          "context": "orado Denver Wellness & Recreation Milo's very First Campus Appearance in 2013: Milo the Lynx Mascot Named for our \"Mile High City\" and \"LoDo\" neighborhood, Milo the Lynx not only cheers on our",
+          "spec": {
+            "target_type": "name",
+            "relation": "mascot of {anchor}",
+            "query": "mascot {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_21",
+      "count_ok": true,
+      "parsed": 3,
+      "annotated": 3,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "company owns brand producing brand producing Crystal Light lemonade powder mix",
+          "target": "Kraft Heinz",
+          "auto_query": "company owns Crystal Light brand",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "org",
+            "relation": "company that owns the brand producing brand producing Crystal Light lemonade powder mix",
+            "query": "company owns brand producing brand producing Crystal Light lemonade powder mix",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "company owns largest equity stake Kraft Heinz",
+          "target": "Berkshire Hathaway",
+          "auto_query": "largest shareholder Kraft Heinz",
+          "found_rank": 4,
+          "found_url": "https://www.companieshistory.com/who-owns-kraft-heinz/",
+          "hit_top4": true,
+          "context": "d, but ownership is highly concentrated among large institutional shareholders. Berkshire Hathaway and 3G Capital together hold a controlling economic stake, while major asset managers hold the rema",
+          "spec": {
+            "target_type": "org",
+            "relation": "company that owns the largest equity stake in {anchor}",
+            "query": "company owns largest equity stake {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "CEO Berkshire Hathaway",
+          "target": "Warren Buffett",
+          "auto_query": "Berkshire Hathaway CEO",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Greg_Abel",
+          "hit_top4": true,
+          "context": "first time as chief executive. He received a Horatio Alger award in 2018. 1 2 \"Warren Buffett shocks shareholders by announcing his intention to retire at the end of the year\" . AP News . Retri",
+          "spec": {
+            "target_type": "person",
+            "relation": "CEO of {anchor}",
+            "query": "CEO {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_22",
+      "count_ok": true,
+      "parsed": 3,
+      "annotated": 3,
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "driver won 2024 Formula 1 World Championship",
+          "target": "Max Verstappen",
+          "auto_query": "2024 Formula 1 World Champion",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/2024_Formula_One_World_Championship",
+          "hit_top4": true,
+          "context": "nd World Constructors' Champion respectively. Defending world drivers\u2019 champion Max Verstappen of Red Bull Racing dominated the opening 10 races with seven wins; however, the season as a whole w",
+          "spec": {
+            "target_type": "person",
+            "relation": "driver who won the 2024 Formula 1 World Championship",
+            "query": "driver won 2024 Formula 1 World Championship",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "birth country Max Verstappen",
+          "target": "Belgium",
+          "auto_query": "Max Verstappen birthplace country",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Max_Verstappen",
+          "hit_top4": true,
+          "context": "ssau in 2022. Max Emilian Verstappen was born on 30 September 1997 in Hasselt , Belgium, to Jos Verstappen and Sophie Kumpen . Verstappen's parents separated when he was young, after whic",
+          "spec": {
+            "target_type": "country",
+            "relation": "birth country of {anchor}",
+            "query": "birth country {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "year first national park established Belgium",
+          "target": "2006",
+          "auto_query": "first national park Belgium established year",
+          "found_rank": 1,
+          "found_url": "https://national-parks.org/belgium/",
+          "hit_top4": true,
+          "context": "of Limburg and covers approximately 22 square miles (57 sq km). Established in 2006, it became Belgium\u2019s first... L\u2019Entre-Sambre-et-Meuse National Park L'Entre-Sambre-et-Meuse Nationa",
+          "spec": {
+            "target_type": "date",
+            "relation": "year first national park established",
+            "query": "year first national park established {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_25",
+      "count_ok": true,
+      "parsed": 2,
+      "annotated": 2,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "album won Album Year 67th annual Grammy Awards ceremony",
+          "target": "Cowboy Carter",
+          "auto_query": "Album of the Year 67th Grammy Awards winner",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/67th_Annual_Grammy_Awards",
+          "hit_top4": true,
+          "context": "en and won three awards, including Album of the Year and Best Country Album for Cowboy Carter . She became the first Black artist to win Best Country Album and the first Black woman to win Albu",
+          "spec": {
+            "target_type": "entity",
+            "relation": "album that won Album of the Year at the 67th annual Grammy Awards ceremony",
+            "query": "album won Album Year 67th annual Grammy Awards ceremony",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "release date Cowboy Carter",
+          "target": "03/29/2024",
+          "auto_query": "Cowboy Carter release date",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "answer",
+            "relation": "release date of {anchor}",
+            "query": "release date {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_27",
+      "count_ok": true,
+      "parsed": 2,
+      "annotated": 2,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "AI model highest performance ARC-AGI benchmark January 2025",
+          "target": "OpenAI o3",
+          "auto_query": "AI model highest ARC-AGI benchmark January 2025",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "entity",
+            "relation": "AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025",
+            "query": "AI model highest performance ARC-AGI benchmark January 2025",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "release date OpenAI o3",
+          "target": "2025-01-31",
+          "auto_query": "OpenAI o3 release date",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/OpenAI_o3",
+          "hit_top4": true,
+          "context": ".mw-parser-output .plainlist ul li{margin-bottom:0} o3-mini: January 31, 2025 ( 2025-01-31 ) o3: April 16, 2025 ( 2025-04-16 ) o3-pro: June 10, 2025 ( 2025-06-10 ) Predecessor | OpenAI o1 Su",
+          "spec": {
+            "target_type": "answer",
+            "relation": "release date of {anchor}",
+            "query": "release date {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_28",
+      "count_ok": true,
+      "parsed": 3,
+      "annotated": 3,
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "country launched second-highest number satellites 2024",
+          "target": "China",
+          "auto_query": "country launched second-highest satellites 2024",
+          "found_rank": 2,
+          "found_url": "https://en.wikipedia.org/wiki/Country",
+          "hit_top4": true,
+          "context": "lag of Cuba is labelled \"Cuban (so called) \". The Chinese dragon on the Flag of China was drawn mistakenly as a western dragon . Originally, flags representing a country would generally",
+          "spec": {
+            "target_type": "country",
+            "relation": "country that launched the second-highest number of satellites in 2024",
+            "query": "country launched second-highest number satellites 2024",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "current premier China",
+          "target": "Li Qiang",
+          "auto_query": "current premier of China",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Premier_of_China",
+          "hit_top4": true,
+          "context": "nding in 1949, except during brief transition periods. The incumbent premier is Li Qiang , who took office on 11 March 2023, succeeding Li Keqiang . Main article: List of premiers of the P",
+          "spec": {
+            "target_type": "person",
+            "relation": "current premier of {anchor}",
+            "query": "current premier {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "wrote 2024 Influential People article profiling Li Qiang",
+          "target": "Charlie Campbell",
+          "auto_query": "TIME 100 2024 Li Qiang article author",
+          "found_rank": 1,
+          "found_url": "https://time.com/collections/100-most-influential-people-2024/6965011/li-qiang/",
+          "hit_top4": true,
+          "context": ":true},\\\"collectionItem\\\":{\\\"__typename\\\":\\\"CollectionItem\\\",\\\"guest_author\\\":\\\"Charlie Campbell\\\",\\\"publication_dates\\\":{\\\"__typename\\\":\\\"PublicationDates\\\",\\\"modified\\\":null,\\\"published\\\":\\\"2024",
+          "spec": {
+            "target_type": "person",
+            "relation": "writer of 2024 Most Influential People article profiling {anchor}",
+            "query": "wrote 2024 Influential People article profiling {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_29",
+      "count_ok": true,
+      "parsed": 5,
+      "annotated": 5,
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "country hosted 2024 Summer Olympics",
+          "target": "France",
+          "auto_query": "2024 Summer Olympics host country",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/List_of_Olympic_Games_host_cities",
+          "hit_top4": true,
+          "context": "thens | Greece | Europe | 6 April 1896 | 15 April 1896 1900 | S005 II | Paris | France | Europe | 14 May 1900 | 28 October 1900 1912 | S005 V | Stockholm | Sweden | Europe | 6 July 1912",
+          "spec": {
+            "target_type": "country",
+            "relation": "country that hosted the 2024 Summer Olympics",
+            "query": "country hosted 2024 Summer Olympics",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "capital city France",
+          "target": "Paris",
+          "auto_query": "capital of France",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/List_of_capitals_of_France",
+          "hit_top4": true,
+          "context": "the royal government. Bourges (1422\u20131444), Charles VII was forced to flee from Paris. Tours (1444\u20131527), Louis XI made the Ch\u00e2teau de Plessis-lez-Tours his residence. Paris (1528\u20131589)",
+          "spec": {
+            "target_type": "city",
+            "relation": "capital city of {anchor}",
+            "query": "capital city {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "current mayor Paris April 2025",
+          "target": "Anne Hidalgo",
+          "auto_query": "current mayor Paris April 2025",
+          "found_rank": 4,
+          "found_url": "https://en.wikipedia.org/wiki/Emmanuel_Gr%C3%A9goire",
+          "hit_top4": true,
+          "context": "e circonscription de Paris\" (in French). BFM TV . 1 July 2024. \u2191 \"L\u00e9gislatives: Anne Hidalgo assure qu'elle ne s'attendait pas \u00e0 la candidature d'Emmanuel Gr\u00e9goire\" (in French). BFM TV . 26 Ju",
+          "spec": {
+            "target_type": "person",
+            "relation": "current mayor of {anchor}",
+            "query": "current mayor {anchor} April 2025",
+            "final": false
+          }
+        },
+        {
+          "index": 3,
+          "query": "political party Anne Hidalgo belongs",
+          "target": "Socialist Party",
+          "auto_query": "Anne Hidalgo political party",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Anne_Hidalgo",
+          "hit_top4": true,
+          "context": "Anne Hidalgo - Wikipedia She is a member of the Socialist Party (PS). While the COVID-19 pandemic led to a record low voter turnout, she was reelected with a plura",
+          "spec": {
+            "target_type": "org",
+            "relation": "political party that {anchor} belongs to",
+            "query": "political party {anchor} belongs",
+            "final": false
+          }
+        },
+        {
+          "index": 4,
+          "query": "Socialist Party France leader April 2025",
+          "target": "Olivier Faure",
+          "auto_query": "Socialist Party France leader 2025",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Socialist_Party_(France)",
+          "hit_top4": true,
+          "context": "r a Popular Movement in the early 2000s. It is currently led by First Secretary Olivier Faure . The PS is a member of the Party of European Socialists , Progressive Alliance and Socialist Inter",
+          "spec": {
+            "target_type": "person",
+            "relation": "party leader of {anchor}",
+            "query": "{a3} {a0} leader April 2025",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_30",
+      "count_ok": true,
+      "parsed": 2,
+      "annotated": 2,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "artist created artwork sold highest price auction 2024",
+          "target": "Ren\u00e9 Magritte",
+          "auto_query": "artwork highest price auction 2024 artist",
+          "found_rank": 2,
+          "found_url": "https://en.thevalue.com/articles/2024-auction-wrap-up-top-10-most-expesive-paintings-sold",
+          "hit_top4": true,
+          "context": "top ten decreased by about US$11 million to US$32.2 million. Belgian surrealist Ren\u00e9 Magritte emerged as a dominant force this year, with two works securing positions in the top ten. His master",
+          "spec": {
+            "target_type": "person",
+            "relation": "artist who created the artwork that sold for the highest price at auction in 2024",
+            "query": "artist created artwork sold highest price auction 2024",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "country Ren\u00e9 Magritte come",
+          "target": "Belgium",
+          "auto_query": "Ren\u00e9 Magritte country",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "place",
+            "relation": "country of {anchor}",
+            "query": "country {anchor} come",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_31",
+      "count_ok": true,
+      "parsed": 4,
+      "annotated": 4,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "Forbes youngest billionaire 2024",
+          "target": "L\u00edvia Voigt",
+          "auto_query": "Forbes youngest billionaire 2024",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "person",
+            "relation": "Forbes' youngest billionaire in 2024",
+            "query": "Forbes youngest billionaire 2024",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "country L\u00edvia Voigt",
+          "target": "Brazil",
+          "auto_query": "L\u00edvia Voigt country",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "place",
+            "relation": "country where {anchor} is from",
+            "query": "country {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "political party votes nationwide 2024 municipal election Brazil",
+          "target": "Liberal Party (PL)",
+          "auto_query": "Brazil 2024 municipal election party most votes",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "org",
+            "relation": "political party that received the most votes nationwide in the 2024 municipal election in {anchor}",
+            "query": "political party votes nationwide 2024 municipal election {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 3,
+          "query": "president Liberal Party (PL)",
+          "target": "Valdemar Costa Neto",
+          "auto_query": "president Liberal Party Brazil Valdemar Costa Neto",
+          "found_rank": 2,
+          "found_url": "https://en.wikipedia.org/wiki/Liberal_Party_(Brazil)",
+          "hit_top4": true,
+          "context": "ral Party leaders are frequently implicated in corruption cases. Its president, Valdemar Costa Neto , was convicted of corruption and money laundering in the Mensal\u00e3o scandal . The party's vice presi",
+          "spec": {
+            "target_type": "person",
+            "relation": "president of {anchor}",
+            "query": "president {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_32",
+      "count_ok": true,
+      "parsed": 4,
+      "annotated": 4,
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "game won Game Year 2024 Game Awards",
+          "target": "Astro Bot",
+          "auto_query": "Game of the Year 2024 Game Awards",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/The_Game_Awards_2024",
+          "hit_top4": true,
+          "context": "from celebrity guests including Harrison Ford , Hideo Kojima , and Aaron Paul . Astro Bot and Final Fantasy VII Rebirth led the nominees with seven each, and the former led the show with fo",
+          "spec": {
+            "target_type": "game",
+            "relation": "game that won Game of the Year at the 2024 Game Awards",
+            "query": "game won Game Year 2024 Game Awards",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "studio created Astro Bot",
+          "target": "Team Asobi",
+          "auto_query": "studio created Astro Bot",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Astro_Bot",
+          "hit_top4": true,
+          "context": "the fifth game in the Astro Bot series , following Astro's Playroom (2020), and Team Asobi's first game since its separation from Japan Studio . As Astro, the player embarks on a quest to sa",
+          "spec": {
+            "target_type": "org",
+            "relation": "studio that created {anchor}",
+            "query": "studio created {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "city Team Asobi located",
+          "target": "Tokyo",
+          "auto_query": "Team Asobi location city",
+          "found_rank": 2,
+          "found_url": "https://en.wikipedia.org/wiki/Team_Asobi",
+          "hit_top4": true,
+          "context": "udio) April 1, 2021 ; 5 years ago ( 2021-04-01 ) (as Team Asobi) Headquarters | Tokyo , Japan Key people | Nicolas Doucet ( Studio Director , Creative Director ) Products | Astro Bot se",
+          "spec": {
+            "target_type": "city",
+            "relation": "city where {anchor} is located",
+            "query": "city {anchor} located",
+            "final": false
+          }
+        },
+        {
+          "index": 3,
+          "query": "current mayor Tokyo",
+          "target": "Yuriko Koike",
+          "auto_query": "current mayor Tokyo",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Governor_of_Tokyo",
+          "hit_top4": true,
+          "context": "nobe Shunichi Suzuki Yukio Aoshima Shintaro Ishihara Naoki Inose Y\u014dichi Masuzoe Yuriko Koike Governor of Tokyo - Wikipedia From Wikipedia, the free encyclopedia Head of government of Tokyo Thi",
+          "spec": {
+            "target_type": "person",
+            "relation": "current mayor of {anchor}",
+            "query": "current mayor {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_33",
+      "count_ok": true,
+      "parsed": 4,
+      "annotated": 4,
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "world largest non-government employer 2024",
+          "target": "Walmart",
+          "auto_query": "world's largest non-government employer 2024",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/List_of_largest_employers",
+          "hit_top4": true,
+          "context": ".91 | Yes | [ 1 ] 3 | People's Liberation Army | China | 2.55 | Yes | [ 1 ] 4 | Walmart | United States | 2.30 | No | [ 1 ] 5 | Amazon | United States | 1.61 | No | [ 1 ] 6 | China Nation",
+          "spec": {
+            "target_type": "org",
+            "relation": "world's largest non-government employer in 2024",
+            "query": "world largest non-government employer 2024",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "headquarters city Walmart",
+          "target": "Bentonville",
+          "auto_query": "Walmart headquarters city",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Walmart",
+          "hit_top4": true,
+          "context": "lleted list|[[Sam Walton]]| [[Bud Walton]]}}\"},\"headquarters_location\":{\"wt\":\"[[Bentonville, Arkansas]], United States<br/>{{Coord|36|21|56|N|94|13|03|W|region:US-AR_type:landmark|display=tit",
+          "spec": {
+            "target_type": "place",
+            "relation": "where headquarters of {anchor} is located",
+            "query": "headquarters city {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "largest museum Bentonville",
+          "target": "Crystal Bridges Museum of American Art",
+          "auto_query": "largest museum Bentonville",
+          "found_rank": 1,
+          "found_url": "https://crystalbridges.org/",
+          "hit_top4": true,
+          "context": "Crystal Bridges Museum of American Art Crystal Bridges Museum of American Art Check out current exhibitions, free drop-in tours, and upcom",
+          "spec": {
+            "target_type": "museum",
+            "relation": "largest museum in {anchor}",
+            "query": "largest museum {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 3,
+          "query": "founded Crystal Bridges Museum of American Art",
+          "target": "Alice Walton",
+          "auto_query": "founder Crystal Bridges museum",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Crystal_Bridges_Museum_of_American_Art",
+          "hit_top4": true,
+          "context": "Bridges Museum of American Art\" . Crystal Bridges . Retrieved 14 July 2026 . \u2191 \"Alice Walton | Crystal Bridges Museum of American Art\" . Crystal Bridges . Retrieved 14 July 2026 . \u2191 Jan Cottin",
+          "spec": {
+            "target_type": "person",
+            "relation": "founder of {anchor}",
+            "query": "founded {anchor}",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_34",
+      "count_ok": true,
+      "parsed": 3,
+      "annotated": 3,
+      "all_hops_hit": true,
+      "hops": [
+        {
+          "index": 0,
+          "query": "Hollywood highest-paid actor 2024",
+          "target": "Dwayne Johnson",
+          "auto_query": "highest paid actor 2024 Forbes",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/List_of_highest-paid_film_actors",
+          "hit_top4": true,
+          "context": "The film ultimately had a global gross of $433 million. Highest annual earnings Dwayne Johnson was the highest-paid actor in 2016, 2019, 2020, 2021, and 2024. Sylvester Stallone was the highest-",
+          "spec": {
+            "target_type": "person",
+            "relation": "Hollywood's highest-paid actor of 2024",
+            "query": "Hollywood highest-paid actor 2024",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "animated movie starring Dwayne Johnson",
+          "target": "Moana 2",
+          "auto_query": "Dwayne Johnson animated movie 2024",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Dwayne_Johnson_filmography",
+          "hit_top4": true,
+          "context": "e also provided the voice of Maui in the Disney animated films Moana (2016) and Moana 2 (2024), as well as portraying Maui in the live-action Moana (2026). Johnson has also ventured into",
+          "spec": {
+            "target_type": "movie",
+            "relation": "animated movie starring {anchor}",
+            "query": "animated movie starring {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "Moana 2 first premiere",
+          "target": "Hawaii",
+          "auto_query": "Moana 2 world premiere Hawaii",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Moana_2",
+          "hit_top4": true,
+          "context": "ongwriters. Moana 2 premiered at the Lanikuhonua Cultural Institute in Kapolei, Hawaii , on November 21, 2024, and was released by Walt Disney Studios Motion Pictures in the United State",
+          "spec": {
+            "target_type": "place",
+            "relation": "first premiere location",
+            "query": "{anchor} first premiere",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_37",
+      "count_ok": true,
+      "parsed": 3,
+      "annotated": 3,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "company produced best-selling electric vehicle 2024",
+          "target": "Tesla",
+          "auto_query": "company produced best-selling electric vehicle 2024",
+          "found_rank": 2,
+          "found_url": "https://www.caranddriver.com/news/g63396028/bestselling-evs-2024/",
+          "hit_top4": true,
+          "context": "nue to flood the market as traditional automakers look to steal sales away from Tesla, although they are still a long way from unseating the Texas-based company as the king of EVs. We'v",
+          "spec": {
+            "target_type": "org",
+            "relation": "company that produced the best-selling electric vehicle in 2024",
+            "query": "company produced best-selling electric vehicle 2024",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "chief financial officer Tesla",
+          "target": "Vaibhav Taneja",
+          "auto_query": "Tesla CFO",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Vaibhav_Taneja",
+          "hit_top4": true,
+          "context": "Vaibhav Taneja He is also the company's chief accounting officer and one of the directors of Tesla India Motors an",
+          "spec": {
+            "target_type": "person",
+            "relation": "chief financial officer of {anchor}",
+            "query": "chief financial officer {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "Vaibhav Taneja bachelor degree",
+          "target": "Delhi University",
+          "auto_query": "Vaibhav Taneja bachelor's degree university",
+          "found_rank": null,
+          "found_url": null,
+          "hit_top4": false,
+          "context": "",
+          "spec": {
+            "target_type": "place",
+            "relation": "where chief financial officer received bachelor's degree",
+            "query": "{anchor} bachelor degree",
+            "final": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_search_39",
+      "count_ok": true,
+      "parsed": 4,
+      "annotated": 4,
+      "all_hops_hit": false,
+      "hops": [
+        {
+          "index": 0,
+          "query": "highest-grossing 2024 2024",
+          "target": "Inside Out 2",
+          "auto_query": "highest-grossing movie 2024",
+          "found_rank": 2,
+          "found_url": "https://www.visualcapitalist.com/ranked-top-grossing-movie-worldwide-in-2024/",
+          "hit_top4": true,
+          "context": "the international box office in 2024 and their gross revenue as of Dec. Pixar\u2019s Inside Out 2 , the highly-anticipated coming-of-age sequel to Inside Out , led the box office this year, grossin",
+          "spec": {
+            "target_type": "movie",
+            "relation": "highest-grossing movie of 2024",
+            "query": "highest-grossing 2024 2024",
+            "final": false
+          }
+        },
+        {
+          "index": 1,
+          "query": "director Inside Out 2",
+          "target": "Kelsey Mann",
+          "auto_query": "director Inside Out 2",
+          "found_rank": 1,
+          "found_url": "https://en.wikipedia.org/wiki/Inside_Out_2",
+          "hit_top4": true,
+          "context": "igh school, while maintaining her friendship with Bree and Grace. Directed by | Kelsey Mann Screenplay by | .mw-parser-output .plainlist ol,.mw-parser-output .plainlist ul{line-height:inherit",
+          "spec": {
+            "target_type": "person",
+            "relation": "director of {anchor}",
+            "query": "director {anchor}",
+            "final": false
+          }
+        },
+        {
+          "index": 2,
+          "query": "company Kelsey Mann first started working",
+          "target": "UNKNOWN_COMPANY",
+          "hit_top4": false,
+          "skipped": true
+        },
+        {
+          "index": 3,
+          "query": "year UNKNOWN_COMPANY launched",
+          "target": "1992",
+          "auto_query": "animation studio Minneapolis founded 1992",
+          "found_rank": 2,
+          "found_url": "https://en.wikipedia.org/wiki/Category:Technology_companies_by_year_of_establishment",
+          "hit_top4": true,
+          "context": "y companies established in 1991 (5 C, 11 P) Technology companies established in 1992 (5 C, 29 P) Technology companies established in 1993 (5 C, 11 P) Technology companies established i",
+          "spec": {
+            "target_type": "date",
+            "relation": "year launched",
+            "query": "year {anchor} launched",
+            "final": true
+          }
+        }
+      ]
+    }
+  ]
+}

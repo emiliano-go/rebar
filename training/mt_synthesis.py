@@ -362,6 +362,271 @@ def contrastive_rows(row: Mapping[str, Any],
     return negatives
 
 
+def verify_controller_row(row: Mapping[str, Any],
+                          functions: Iterable[Mapping[str, Any]] | None = None
+                          ) -> tuple[bool, list[str]]:
+    """Verify a controller row including no-call and state contracts."""
+    from organ.dialogue_state import DialogueState
+    from organ.mt_state_contract import validate_state_dict
+
+    reasons: list[str] = []
+    if not str(row.get("query") or "").strip():
+        reasons.append("empty_query")
+    docs = [dict(f) for f in (functions or row.get("functions") or [])
+            if _func_name(f)]
+    if not docs:
+        reasons.append("no_functions")
+    mode = str(row.get("mode") or "")
+    calls = row.get("calls") or []
+    if mode == "call":
+        if not calls:
+            reasons.append("call_has_no_calls")
+        ok, why = verify_row(row, docs)
+        if not ok:
+            reasons.extend(why)
+    elif mode in ("no_call", "need_slot", "need_method", "repair"):
+        if calls:
+            reasons.append("non_call_mode_has_calls")
+    else:
+        reasons.append("bad_mode")
+    state = row.get("state") or {}
+    reasons.extend("state:" + e for e in validate_state_dict(state))
+    try:
+        state_obj = DialogueState.from_dict(state)
+        if mode == "need_slot" and not (
+                state_obj.pending
+                or (state_obj.goal is not None
+                    and state_obj.goal.missing())):
+            reasons.append("need_slot_without_missing_slot")
+        if mode == "need_method" and not any(
+                v == "missing" for v in state_obj.availability.values()):
+            reasons.append("need_method_without_missing_method")
+    except Exception as exc:
+        reasons.append("state_parse:%s" % type(exc).__name__)
+    return (not reasons), reasons
+
+
+class LongConversationMT:
+    """Synthesize 20-40 turn open-schema conversations with state continuity.
+
+    The generator covers missing slots, missing tools, revisions, goal
+    switches, stale ordering references, no-call statements, and tool errors.
+    Rows carry the pre-turn DialogueState snapshot and controller labels.
+    """
+
+    def __init__(self, functions: Iterable[Mapping[str, Any]],
+                 seed: int = 31, max_turns: int = 40):
+        self.functions = [dict(f) for f in functions if _func_name(f)]
+        self.by_name = {_func_name(f): f for f in self.functions}
+        self.rng = random.Random(seed)
+        self.max_turns = max(1, int(max_turns))
+
+    def _result(self, name: str, args: Mapping[str, Any]) -> dict:
+        fields = _return_fields(self.by_name[name])
+        first = next(iter(_required(self.by_name[name])), "")
+        value = args.get(first, "ok")
+        return {"tool": name, "ok": True,
+                "result": {field: value if i == 0 else "sample"
+                           for i, field in enumerate(fields)}}
+
+    def _row(self, state, text, calls, mode, user_act, flags=None,
+             offered=None, observation=None):
+        from organ.mt_plan import compose_query
+        query = compose_query(
+            str(text or ""), previous=list(state.recent_results[-2:]),
+            pending=[p.text for p in state.pending if p.status == "open"],
+            state_lines=state.summary().splitlines())
+        row = {
+            "query": query,
+            "functions": [dict(f) for f in (offered or self.functions)],
+            "calls": list(calls or []),
+            "state": state.to_dict(),
+            "state_summary": state.summary(),
+            "mode": mode,
+            "user_act": user_act,
+            "observation": observation,
+            "success": True,
+            "source": "synthetic-open",
+            "metadata": {"flags": sorted(set(flags or ()))},
+        }
+        ok, _why = verify_controller_row(row, self.functions)
+        return row if ok else None
+
+    def _call(self, state, name, args, text, flags=None, offered=None):
+        state.observe_user(text)
+        row = self._row(state, text, [{"name": name, "args": dict(args)}],
+                        "call", "request", flags=flags, offered=offered)
+        if row is not None:
+            result = self._result(name, args)
+            state.record_call(name, dict(args), result)
+        return row
+
+    def episode(self, length: int = 24) -> list[dict]:
+        from organ.dialogue_state import DialogueState
+
+        length = max(8, min(int(length), self.max_turns))
+        names = sorted(self.by_name)
+        if not names:
+            return []
+        state = DialogueState()
+        rows: list[dict] = []
+        f1_name = self.rng.choice(names)
+        f1 = self.by_name[f1_name]
+        req = list(_required(f1))
+        args1 = _args_for(f1, self.rng)
+        # Missing-slot -> later answer scenario.
+        if req and len(req) >= 1:
+            missing = req[0]
+            partial = {k: v for k, v in args1.items() if k != missing}
+            text = "Please use %s with %s." % (
+                f1_name, ", ".join("%s=%r" % kv for kv in partial.items())
+                or "the details I will give later")
+            state.observe_user(text)
+            state.set_goal(text, method=f1_name, required=req, slots=partial)
+            state.add_pending(text, missing=(missing,), method=f1_name)
+            row = self._row(state, text, [], "need_slot", "need_info",
+                            flags={"missing_slot"})
+            if row:
+                rows.append(row)
+            value = _literal(f1, missing, self.rng)
+            answer = "Use %s for %s." % (value, missing)
+            state.observe_user(answer)
+            state.update_slot(missing, value, source="user")
+            state.clear_pending()
+            row = self._call(state, f1_name, args1, answer,
+                             flags={"slot_supplied"})
+            if row:
+                rows.append(row)
+        # A real call plus no-call statement.
+        if not args1:
+            args1 = {}
+        row = self._call(state, f1_name, args1,
+                         "Please handle %s." % f1_name,
+                         flags={"first_call"})
+        if row:
+            rows.append(row)
+        state.observe_user("Thanks, that is noted.")
+        row = self._row(state, "Thanks, that is noted.", [], "no_call",
+                        "statement", flags={"no_call"})
+        if row:
+            rows.append(row)
+        # Revision of a required argument.
+        if req:
+            param = req[-1]
+            old = args1.get(param, "old")
+            new = _literal(f1, param, self.rng)
+            if str(new) == str(old):
+                new = str(old) + "_new"
+            revised = dict(args1)
+            revised[param] = new
+            text = "Actually, change %s to %r and do it again." % (param, new)
+            state.observe_user(text)
+            state.update_slot(param, new, source="user")
+            row = self._call(state, f1_name, revised, text,
+                             flags={"revision"})
+            if row:
+                rows.append(row)
+        # Missing-tool interval: h is in the library but not offered yet.
+        h_name = next((n for n in names if n != f1_name), f1_name)
+        h = self.by_name[h_name]
+        h_args = _args_for(h, self.rng)
+        offered = [f for n, f in self.by_name.items() if n != h_name]
+        text = "Please use %s." % h_name
+        state.observe_user(text)
+        state.set_goal(text, method=h_name)
+        state.observe_availability([h_name], offered=False)
+        state.add_pending(text, method=h_name)
+        row = self._row(state, text, [], "need_method", "request",
+                        flags={"missing_method"}, offered=offered)
+        if row:
+            rows.append(row)
+        state.observe_user("The tool is available now; go ahead.")
+        state.observe_availability([h_name], offered=True)
+        state.clear_pending()
+        row = self._call(state, h_name, h_args,
+                         "The tool is available now; go ahead.",
+                         flags={"method_supplied"})
+        if row:
+            rows.append(row)
+        # Goal switch.
+        g_name = next((n for n in names if n not in (f1_name, h_name)),
+                      f1_name)
+        g = self.by_name[g_name]
+        g_args = _args_for(g, self.rng)
+        text = "Forget that; switch to %s." % g_name
+        state.observe_user(text)
+        state.set_goal(text, method=g_name)
+        row = self._call(state, g_name, g_args, text,
+                         flags={"goal_switch"})
+        if row:
+            rows.append(row)
+        # Stale per-kind ordering reference; requires a schema parameter whose
+        # kind is tracked by the ledger.
+        try:
+            from organ.dialogue_state import _entity_kind
+            tracked = None
+            for fn in self.functions:
+                for p in _required(fn):
+                    kind = _entity_kind(p)
+                    if kind:
+                        tracked = (fn, p, kind)
+                        break
+                if tracked:
+                    break
+            if tracked:
+                fn, p, kind = tracked
+                state.record_call("lookup_items", {},
+                                  {p: ["first_value", "second_value"]})
+                text = "Use the first %s from the earlier lookup." % kind
+                state.observe_user(text)
+                state.set_goal(text, method=_func_name(fn),
+                               required=_required(fn))
+                state.update_slot(p, "first_value", source="ledger_ordinal")
+                args = _args_for(fn, self.rng)
+                args[p] = "first_value"
+                row = self._call(state, _func_name(fn), args, text,
+                                 flags={"stale_reference"})
+                if row:
+                    rows.append(row)
+        except Exception:
+            pass
+        # Tool error followed by recovery.
+        e_name = f1_name
+        e_args = dict(args1)
+        text = "Try %s again." % e_name
+        state.observe_user(text)
+        state.record_call(e_name, e_args, "Error: not found")
+        row = self._row(state, text, [], "no_call", "statement",
+                        flags={"tool_error"})
+        if row:
+            rows.append(row)
+        # Fill out long conversations with safe calls and no-call turns.
+        i = 0
+        while len(rows) < length:
+            fn_name = names[i % len(names)]
+            fn = self.by_name[fn_name]
+            args = _args_for(fn, self.rng)
+            if i % 3 == 0:
+                text = "Please also handle %s." % fn_name
+                row = self._call(state, fn_name, args, text,
+                                 flags={"long_filler"})
+            else:
+                text = "Thanks, note that for later."
+                state.observe_user(text)
+                row = self._row(state, text, [], "no_call", "statement",
+                                flags={"long_filler"})
+            if row:
+                rows.append(row)
+            i += 1
+        return rows[:length]
+
+    def synthesize(self, count: int = 4, length: int = 24) -> list[dict]:
+        rows: list[dict] = []
+        for _ in range(max(0, int(count))):
+            rows.extend(self.episode(length=length))
+        return rows
+
+
 def _load_functions(path: str) -> list[dict[str, Any]]:
     data = json.loads(Path(path).read_text())
     if isinstance(data, dict) and "functions" in data:

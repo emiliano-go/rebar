@@ -1,11 +1,8 @@
 # MT organ/head candidates
 
-Source verification: arxiv abstract pages fetched 2026-12-24 (America/Montevideo).
-
-Current REBAR gap: BFCL v4 multi-turn 78/800 = 9.75%; `organ/mt_plan.py` has
-`MTPlanner` + `MTMethodSelector` but real episodes produce empty or rejected
-proposals; the symbolic planner carries most turns and gets state/argument
-mismatches.
+Multi-turn work separates proposal from authority. `organ/mt_plan.py` supplies
+the learned planner and selector, while the deterministic path carries the
+turn when a learned proposal is empty, malformed, or inconsistent with state.
 
 ## Candidate 1: StateAlign (state-aware decision gate)
 
@@ -73,33 +70,24 @@ mismatches.
 3. Rerun BFCL v4 multi-turn four categories and report per-category error
    deltas; do not add benchmark-specific rules.
 
-## Implemented in REBAR (2026-12-24)
+## Current implementation
 
 - **StateAlign / OODA:** `organ/mt_state.py`
   - `compile_state` -> `StateSnapshot`; `classify` and `gate_calls` implement
     the execute / ask / retrieve / decline gate; `OODAController` exposes
     Observe -> Orient -> Decide -> Act; `contrastive_examples` builds the
     four-way state contrast set.
-  - Wired into `tool_system/bfcl_mt_agent.py` for the learned MT fallback; calls must pass the state gate before replay. Head proposals on unmatched symbolic clauses were measured at 8.38% and are disabled.
+  - Wired into `tool_system/bfcl_mt_agent.py` for the learned MT fallback. Calls
+    must pass the state gate before replay.
 - **APIGen-MT:** `training/mt_synthesis.py` `APIGenMT` simulates human/agent
   interplay over a supplied function catalogue and emits verified rows.
 - **FunReason-MT:** `training/mt_synthesis.py` `build_api_graph` /
   `generate_tool_chains` / `FunReasonMT` build output-to-input API chains and
   emit verified multi-turn rows.
+- **Schema resolver:** `organ/mt_schema_resolver.py` selects a method from the
+  offered schemas and resolves typed arguments from the query and prior state.
+- **Argument sanitizer:** `tool_system/bfcl_mt_agent.py` drops leaked
+  query/state values before dispatch and repairs grounded arguments.
 - Verification: `tests/test_mt_state.py`, `tests/test_mt_synthesis.py`.
-- Current MT score after v2 head + pending fallback: 80/800 = 10.00%; the state gate keeps that score (no regression).
-
-## Transactional planner + transition data (2026-12-24)
-
-- `organ/mt_transaction.py`: replay-clean candidate evaluation, redundant
-  zero-argument duplicate trimming, grounding/state-change scoring,
-  `choose_plan` fallback to the original plan.
-- Enabled by `REBAR_MT_TRANSACTIONAL=1`; default off.
-- `training/mt_synthesis.py`: APIGen-MT / FunReason-MT rows now carry
-  `state_before`, `observation`, `state_after`, `success`, `negative_kind`;
-  `contrastive_rows` adds wrong-method, missing-argument and extra-call
-  negatives.
-- Measured MT with transactional mode: 80/800 = 10.00% (0 changed episodes);
-  zero-argument repeat filter: 80/800, 7 changed episodes, 0 wins.
-- Autopsy (720 failures): extra_call 286, wrong_args 116, wrong_method 104,
-  empty_turn 72, missing_call 67.
+- Verification: `tests/test_mt_schema_resolver.py`,
+  `tests/test_mt_arg_sanitizer.py`.

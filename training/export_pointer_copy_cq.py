@@ -277,6 +277,7 @@ def export_pointer_copy_rbcq(
         "bos_token_id": int(cfg.bos_token_id),
         "eos_token_id": int(cfg.eos_token_id),
         "pad_token_id": int(cfg.pad_token_id),
+        "prompt_style": str(getattr(cfg, "prompt_style", "task")),
         "emb_bits": int(emb_bits),
         "body_bits": int(body_bits),
         "shortlist_k": len(shortlist_ids),

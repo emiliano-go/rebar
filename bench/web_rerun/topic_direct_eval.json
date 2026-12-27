@@ -1,0 +1,389 @@
+{
+  "summary": {
+    "topics": 12,
+    "done_rate": 1.0,
+    "avg_search_calls": 2.0,
+    "avg_fetch_attempts": 3.0,
+    "avg_fetch_ok": 2.25,
+    "topics_with_2plus_domains": 12,
+    "avg_sources": 3.0,
+    "avg_chunks": 37.08,
+    "avg_topic_term_coverage_in_chunks": 0.972,
+    "avg_elapsed_s": 4.09,
+    "errors": 0
+  },
+  "rows": [
+    {
+      "topic": "remote work best practices",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "remote work best practices",
+        "remote work practices"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 2,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://www.indeed.com/career-advice/career-development/remote-worker-best-practices",
+        "https://online.hbs.edu/blog/post/managing-remote-employees",
+        "https://www.zoom.com/en/blog/remote-work-tips/"
+      ],
+      "selected_domains": [
+        "indeed.com",
+        "online.hbs.edu",
+        "zoom.com"
+      ],
+      "n_sources": 3,
+      "n_chunks": 34,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 4.97
+    },
+    {
+      "topic": "lithium iron phosphate battery recycling",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "lithium iron phosphate battery recycling",
+        "what is lithium iron phosphate battery recycling"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 2,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://www.sciencedirect.com/science/article/pii/S2589004225027336",
+        "https://samrinc.com/blog/lithium-iron-phosphate-battery-recycling/",
+        "https://batteryrecyclingandsolutions.com/lithium-iron-phosphate-battery-recycling/"
+      ],
+      "selected_domains": [
+        "batteryrecyclingandsolutions.com",
+        "samrinc.com",
+        "sciencedirect.com"
+      ],
+      "n_sources": 3,
+      "n_chunks": 34,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 4.09
+    },
+    {
+      "topic": "urban heat island mitigation",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "urban heat island mitigation",
+        "what is urban heat island mitigation"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 2,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://www.sciencedirect.com/science/article/pii/S2590252026000589",
+        "https://www.epa.gov/heatislands",
+        "https://green.org/lifestyle/urban-heat-island-mitigation/"
+      ],
+      "selected_domains": [
+        "epa.gov",
+        "green.org",
+        "sciencedirect.com"
+      ],
+      "n_sources": 3,
+      "n_chunks": 34,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 4.6
+    },
+    {
+      "topic": "sourdough starter hydration",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "sourdough starter hydration",
+        "what is sourdough starter hydration"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 3,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://pantrymama.com/understanding-hydration-in-sourdough-bread-baking/",
+        "https://es.chezcathy.com/extreme-sex/player/34207/chica-follando-a-perro-xxx-hardcore.html",
+        "https://sourdoughscaler.com/articles/starter-hydration-explained.html"
+      ],
+      "selected_domains": [
+        "es.chezcathy.com",
+        "pantrymama.com",
+        "sourdoughscaler.com"
+      ],
+      "n_sources": 3,
+      "n_chunks": 48,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 2.32
+    },
+    {
+      "topic": "Mediterranean diet evidence",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "Mediterranean diet evidence",
+        "what is Mediterranean diet evidence"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 2,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://nutritionsource.hsph.harvard.edu/healthy-weight/diet-reviews/mediterranean-diet/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9317652/",
+        "https://www.sciencedirect.com/science/article/pii/S0026049526002015"
+      ],
+      "selected_domains": [
+        "nutritionsource.hsph.harvard.edu",
+        "pmc.ncbi.nlm.nih.gov",
+        "sciencedirect.com"
+      ],
+      "n_sources": 3,
+      "n_chunks": 34,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 2.07
+    },
+    {
+      "topic": "Rust ownership and borrowing",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "Rust ownership and borrowing",
+        "rust ownership borrowing"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 2,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+        "https://microsoft.github.io/RustTraining/csharp-book/ch07-ownership-and-borrowing.html",
+        "https://learningrust.org/lessons/06-ownership"
+      ],
+      "selected_domains": [
+        "doc.rust-lang.org",
+        "learningrust.org",
+        "microsoft.github.io"
+      ],
+      "n_sources": 3,
+      "n_chunks": 31,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 9.96
+    },
+    {
+      "topic": "sleep hygiene recommendations",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "sleep hygiene recommendations",
+        "what is sleep hygiene recommendations"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 3,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://health.clevelandclinic.org/sleep-hygiene",
+        "https://aminagroup.com/",
+        "https://www.harvardhealth.org/healthy-aging-and-longevity/sleep-hygiene-simple-practices-for-better-rest"
+      ],
+      "selected_domains": [
+        "aminagroup.com",
+        "harvardhealth.org",
+        "health.clevelandclinic.org"
+      ],
+      "n_sources": 3,
+      "n_chunks": 46,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 0.667,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 3.53
+    },
+    {
+      "topic": "direct air carbon capture",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "direct air carbon capture",
+        "what is direct air carbon capture"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 3,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://en.wikipedia.org/wiki/Direct_air_capture",
+        "https://www.energy.gov/science/doe-explainsdirect-air-capture",
+        "https://www.wri.org/insights/direct-air-capture-resource-considerations-and-costs-carbon-removal"
+      ],
+      "selected_domains": [
+        "en.wikipedia.org",
+        "energy.gov",
+        "wri.org"
+      ],
+      "n_sources": 3,
+      "n_chunks": 48,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 4.24
+    },
+    {
+      "topic": "Roman concrete durability",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "Roman concrete durability",
+        "what is Roman concrete durability"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 2,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://en.wikipedia.org/wiki/Roman_concrete",
+        "https://news.mit.edu/2023/roman-concrete-durability-lime-casts-0106",
+        "https://www.science.org/doi/10.1126/sciadv.aeb0754"
+      ],
+      "selected_domains": [
+        "en.wikipedia.org",
+        "news.mit.edu",
+        "science.org"
+      ],
+      "n_sources": 3,
+      "n_chunks": 34,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 1.54
+    },
+    {
+      "topic": "small team software engineering",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "small team software engineering",
+        "what is small team software engineering"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 1,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://www.gartner.com/en/articles/software-engineering-tiny-teams",
+        "https://www.geeksforgeeks.org/software-engineering/software-development-team-structure/",
+        "https://www.cs.purdue.edu/homes/bxd/307/Teamwork.pdf"
+      ],
+      "selected_domains": [
+        "cs.purdue.edu",
+        "gartner.com",
+        "geeksforgeeks.org"
+      ],
+      "n_sources": 3,
+      "n_chunks": 20,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 4.12
+    },
+    {
+      "topic": "how to start a bicycle repair shop",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "how to start a bicycle repair shop",
+        "start bicycle repair shop"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 2,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://www.shopify.com/blog/how-to-start-a-bike-shop",
+        "https://atouchofbusiness.com/startup-ideas/bicycle-repair-business/",
+        "https://www.hubtiger.com/blog/essential-steps-to-launch-your-bicycle-repair-store"
+      ],
+      "selected_domains": [
+        "atouchofbusiness.com",
+        "hubtiger.com",
+        "shopify.com"
+      ],
+      "n_sources": 3,
+      "n_chunks": 34,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 1.83
+    },
+    {
+      "topic": "best smart home hubs 2026",
+      "status": "done",
+      "mode": "summary",
+      "queries": [
+        "best smart home hubs 2026",
+        "smart home hubs 2026"
+      ],
+      "search_calls": 2,
+      "fetch_attempts": 3,
+      "fetch_ok": 3,
+      "fetch_unique": 3,
+      "selected_urls": [
+        "https://www.nbcnews.com/select/shopping/smart-home-hubs-ncna1291866",
+        "https://the-gadgeteer.com/2026/06/13/best-smart-home-hubs-2026/",
+        "https://www.technobezz.com/best/best-smart-home-hubs-pua"
+      ],
+      "selected_domains": [
+        "nbcnews.com",
+        "technobezz.com",
+        "the-gadgeteer.com"
+      ],
+      "n_sources": 3,
+      "n_chunks": 48,
+      "n_evidence": 12,
+      "topic_term_coverage_in_chunks": 1.0,
+      "has_heading_chunks": false,
+      "abstain_reason": "",
+      "error": "",
+      "elapsed_s": 5.84
+    }
+  ]
+}

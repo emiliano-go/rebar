@@ -38,6 +38,13 @@ class AnswerPacket:
     section_topic: str = ""
     state: str = ""
     word_limit: int = 0
+    # Optional web handoff cargo (composer may use or ignore; additive).
+    chunks: List[Dict[str, Any]] = field(default_factory=list)
+    candidates: List[Dict[str, Any]] = field(default_factory=list)
+    format_hint: str = ""
+    answer_raw: str = ""
+    abstain_recommended: bool = False
+    confidence_signals: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -88,6 +95,14 @@ def from_web_result(result: Dict[str, Any], style: str = "") -> AnswerPacket:
         style=style,
         length="medium",
         format=fmt,
+        chunks=[dict(x) for x in (result.get("chunks") or [])
+                if isinstance(x, dict)],
+        candidates=[dict(x) for x in (result.get("candidates") or [])
+                    if isinstance(x, dict)],
+        format_hint=str(result.get("format_hint") or ""),
+        answer_raw=str(result.get("answer_raw") or ""),
+        abstain_recommended=bool(result.get("abstain_recommended")),
+        confidence_signals=dict(result.get("confidence_signals") or {}),
     )
 
 

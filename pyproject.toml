@@ -13,7 +13,10 @@ authors = [{ name = "Emiliano" }]
 # Offline English lexicon for training/anchor_recover.py's spelling repair.
 # english-words is pure Python (8.2 MB wheel), MIT-licensed, and ships
 # Webster's 2nd (234,450 lowercase entries) without validation-specific terms.
-dependencies = ["english-words==2.0.2", "betterhtmlchunking>=0.14.1"]
+dependencies = [
+    "english-words==2.0.2",
+    "betterhtmlchunking>=0.14.1",
+]
 
 [project.optional-dependencies]
 # Documentation site builder, pinned. It lives in an extra because the docs

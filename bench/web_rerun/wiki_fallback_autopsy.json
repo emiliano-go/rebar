@@ -1,0 +1,4116 @@
+{
+  "summary": {
+    "n": 18,
+    "strict_flips": 3,
+    "strict_ids": [
+      "web_search_17",
+      "web_search_22",
+      "web_search_39"
+    ],
+    "loose_flips": 1,
+    "loose_ids": [
+      "web_search_15"
+    ]
+  },
+  "rows": [
+    {
+      "id": "web_search_11",
+      "gold": [
+        "51"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Which birthplace of the actor most searched on Google in 2024",
+              "",
+              [],
+              {
+                "wiki_query": "birthplace actor most searched Google 2024",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "4 10",
+                  "4th",
+                  "adam brody"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_12",
+      "gold": [
+        "University of North Carolina at Chapel Hill",
+        "UNC-Chapel Hill"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 5,
+      "branches": [
+        {
+          "repl": [
+            [
+              "donald trump",
+              "Tufts University"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is TIME's 2024 Person of the Year completed their undergraduate studies",
+              "",
+              [],
+              {
+                "wiki_query": "TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Bachelor's degree",
+                  "University of Oxford",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "hop",
+              "Which university did TIME's 2024 Person of the Year completed their undergraduate attend",
+              "",
+              [],
+              {
+                "wiki_query": "university TIME's 2024 Person Year completed their undergraduate attend",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Graduation",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "final_subject",
+              "Who is the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies",
+              "Tufts University",
+              [
+                "Tufts University",
+                "Columbia University",
+                "Stanford University",
+                "donald trump",
+                "trump"
+              ],
+              {
+                "wiki_query": "president university TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Columbia University",
+                  "Stanford University"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "donald trump",
+                  "trump",
+                  "dario"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "donald trump",
+              "Columbia University"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is TIME's 2024 Person of the Year completed their undergraduate studies",
+              "",
+              [],
+              {
+                "wiki_query": "TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Bachelor's degree",
+                  "University of Oxford",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "hop",
+              "Which university did TIME's 2024 Person of the Year completed their undergraduate attend",
+              "",
+              [],
+              {
+                "wiki_query": "university TIME's 2024 Person Year completed their undergraduate attend",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Graduation",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "final_subject",
+              "Who is the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies",
+              "Columbia University",
+              [
+                "Tufts University",
+                "Columbia University",
+                "Stanford University",
+                "donald trump",
+                "trump"
+              ],
+              {
+                "wiki_query": "president university TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Columbia University",
+                  "Stanford University"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "donald trump",
+                  "trump",
+                  "dario"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "donald trump",
+              "Stanford University"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is TIME's 2024 Person of the Year completed their undergraduate studies",
+              "",
+              [],
+              {
+                "wiki_query": "TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Bachelor's degree",
+                  "University of Oxford",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "hop",
+              "Which university did TIME's 2024 Person of the Year completed their undergraduate attend",
+              "",
+              [],
+              {
+                "wiki_query": "university TIME's 2024 Person Year completed their undergraduate attend",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Graduation",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "final_subject",
+              "Who is the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies",
+              "Stanford University",
+              [
+                "Tufts University",
+                "Columbia University",
+                "Stanford University",
+                "donald trump",
+                "trump"
+              ],
+              {
+                "wiki_query": "president university TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Columbia University",
+                  "Stanford University"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "donald trump",
+                  "trump",
+                  "dario"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "donald trump",
+              "donald trump"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is TIME's 2024 Person of the Year completed their undergraduate studies",
+              "",
+              [],
+              {
+                "wiki_query": "TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Bachelor's degree",
+                  "University of Oxford",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "hop",
+              "Which university did TIME's 2024 Person of the Year completed their undergraduate attend",
+              "",
+              [],
+              {
+                "wiki_query": "university TIME's 2024 Person Year completed their undergraduate attend",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Graduation",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "final_subject",
+              "Who is the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies",
+              "donald trump",
+              [
+                "Tufts University",
+                "Columbia University",
+                "Stanford University",
+                "donald trump",
+                "trump"
+              ],
+              {
+                "wiki_query": "president university TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Columbia University",
+                  "Stanford University"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "donald trump",
+                  "trump",
+                  "dario"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "donald trump",
+              "trump"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is TIME's 2024 Person of the Year completed their undergraduate studies",
+              "",
+              [],
+              {
+                "wiki_query": "TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Bachelor's degree",
+                  "University of Oxford",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "hop",
+              "Which university did TIME's 2024 Person of the Year completed their undergraduate attend",
+              "",
+              [],
+              {
+                "wiki_query": "university TIME's 2024 Person Year completed their undergraduate attend",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Graduation",
+                  "Bachelor of Laws"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "final_subject",
+              "Who is the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies",
+              "trump",
+              [
+                "Tufts University",
+                "Columbia University",
+                "Stanford University",
+                "donald trump",
+                "trump"
+              ],
+              {
+                "wiki_query": "president university TIME's 2024 Person Year completed their undergraduate studies",
+                "wiki_titles": [
+                  "Tufts University",
+                  "Columbia University",
+                  "Stanford University"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "donald trump",
+                  "trump",
+                  "dario"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_15",
+      "gold": [
+        "Amazon Rainforest",
+        "Amazon"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": true,
+      "hit_branch": {
+        "final_query": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024",
+        "replacements": [],
+        "trace": [],
+        "n_passages": 111,
+        "semantic": true,
+        "gold_contexts": "lished on 12 June 1962. As early as 1990, the countries that participate in the Amazonian Cooperation Treaty had recommended expanding the Canaima National Park southward to connect it with Monte Rora"
+      },
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_17",
+      "gold": [
+        "Samuel",
+        "Sam"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": true,
+      "fanout_loose_hit": true,
+      "hit_branch": {
+        "final_query": "What is the first name of she has an innocent and naive personality (according to Forbes)",
+        "replacements": [
+          [
+            "kim hyung - sik",
+            "Kingdom (South Korean TV series)"
+          ],
+          [
+            "lee ji - yi",
+            "lee ji - yi"
+          ],
+          [
+            "innocent and naive",
+            "she has an innocent and naive personality"
+          ]
+        ],
+        "trace": [
+          [
+            "subject",
+            "Who is the director of Netflix's most-watched fictional period drama",
+            "Kingdom (South Korean TV series)",
+            [
+              "Kingdom (South Korean TV series)",
+              "Bridgerton",
+              "KPop Demon Hunters",
+              "parul sharma gau",
+              "kim hyung - sik"
+            ],
+            {
+              "wiki_query": "director Netflix's most-watched fictional period drama",
+              "wiki_titles": [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters"
+              ],
+              "extract_spans": [],
+              "reader_candidates": [
+                "parul sharma gau",
+                "kim hyung - sik"
+              ]
+            }
+          ],
+          [
+            "hop",
+            "Which ABC drama did Kingdom (South Korean TV series) play",
+            "lee ji - yi",
+            [
+              "lee ji - yi",
+              "kingdom"
+            ],
+            {
+              "wiki_query": "ABC drama Kingdom South Korean TV series play",
+              "wiki_titles": [],
+              "extract_spans": [],
+              "reader_candidates": [
+                "kingdom"
+              ]
+            }
+          ],
+          [
+            "hop",
+            "Who is the character of lee ji - yi",
+            "she has an innocent and naive personality",
+            [
+              "innocent and naive",
+              "lim ji - yeon",
+              "lee ji - yi is initially swayed by material conditions",
+              "she has an innocent and naive personality"
+            ],
+            {
+              "wiki_query": "character lee ji yi",
+              "wiki_titles": [],
+              "extract_spans": [],
+              "reader_candidates": [
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions",
+                "she has an innocent and naive personality"
+              ]
+            }
+          ]
+        ],
+        "n_passages": 53,
+        "gold_contexts": "eather events to Real Housewives plot twists. Title : President & CEO Company : Sam\u2019s Club One of the most powerful figures in retail, Latriece Watkins took the helm of Sam\u2019s Club, the $93 billion (fi"
+      },
+      "n_branches": 15,
+      "branches": [
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Kingdom (South Korean TV series)"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "innocent and naive"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Kingdom (South Korean TV series)",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Kingdom (South Korean TV series) play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "kingdom"
+              ],
+              {
+                "wiki_query": "ABC drama Kingdom South Korean TV series play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "innocent and naive",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions",
+                "she has an innocent and naive personality"
+              ],
+              {
+                "wiki_query": "character lee ji yi",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "lim ji - yeon",
+                  "lee ji - yi is initially swayed by material conditions",
+                  "she has an innocent and naive personality"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Kingdom (South Korean TV series)"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "lim ji - yeon"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Kingdom (South Korean TV series)",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Kingdom (South Korean TV series) play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "kingdom"
+              ],
+              {
+                "wiki_query": "ABC drama Kingdom South Korean TV series play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "lim ji - yeon",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions",
+                "she has an innocent and naive personality"
+              ],
+              {
+                "wiki_query": "character lee ji yi",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "lim ji - yeon",
+                  "lee ji - yi is initially swayed by material conditions",
+                  "she has an innocent and naive personality"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Kingdom (South Korean TV series)"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "lee ji - yi is initially swayed by material conditions"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Kingdom (South Korean TV series)",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Kingdom (South Korean TV series) play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "kingdom"
+              ],
+              {
+                "wiki_query": "ABC drama Kingdom South Korean TV series play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "lee ji - yi is initially swayed by material conditions",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions",
+                "she has an innocent and naive personality"
+              ],
+              {
+                "wiki_query": "character lee ji yi",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "lim ji - yeon",
+                  "lee ji - yi is initially swayed by material conditions",
+                  "she has an innocent and naive personality"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Kingdom (South Korean TV series)"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "she has an innocent and naive personality"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Kingdom (South Korean TV series)",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Kingdom (South Korean TV series) play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "kingdom"
+              ],
+              {
+                "wiki_query": "ABC drama Kingdom South Korean TV series play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "she has an innocent and naive personality",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions",
+                "she has an innocent and naive personality"
+              ],
+              {
+                "wiki_query": "character lee ji yi",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "lim ji - yeon",
+                  "lee ji - yi is initially swayed by material conditions",
+                  "she has an innocent and naive personality"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Kingdom (South Korean TV series)"
+            ],
+            [
+              "lee ji - yi",
+              "kingdom"
+            ],
+            [
+              "innocent and naive",
+              "innocent and naive"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Kingdom (South Korean TV series)",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Kingdom (South Korean TV series) play",
+              "kingdom",
+              [
+                "lee ji - yi",
+                "kingdom"
+              ],
+              {
+                "wiki_query": "ABC drama Kingdom South Korean TV series play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of kingdom",
+              "innocent and naive",
+              [
+                "innocent and naive",
+                "kingdom ( tv 2012 ) - characters & staff",
+                "characters & staff",
+                "characters & staff - myanimelist. net"
+              ],
+              {
+                "wiki_query": "character kingdom",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom ( tv 2012 ) - characters & staff",
+                  "characters & staff",
+                  "characters & staff - myanimelist. net"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Kingdom (South Korean TV series)"
+            ],
+            [
+              "lee ji - yi",
+              "kingdom"
+            ],
+            [
+              "innocent and naive",
+              "kingdom ( tv 2012 ) - characters & staff"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Kingdom (South Korean TV series)",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Kingdom (South Korean TV series) play",
+              "kingdom",
+              [
+                "lee ji - yi",
+                "kingdom"
+              ],
+              {
+                "wiki_query": "ABC drama Kingdom South Korean TV series play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of kingdom",
+              "kingdom ( tv 2012 ) - characters & staff",
+              [
+                "innocent and naive",
+                "kingdom ( tv 2012 ) - characters & staff",
+                "characters & staff",
+                "characters & staff - myanimelist. net"
+              ],
+              {
+                "wiki_query": "character kingdom",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom ( tv 2012 ) - characters & staff",
+                  "characters & staff",
+                  "characters & staff - myanimelist. net"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Kingdom (South Korean TV series)"
+            ],
+            [
+              "lee ji - yi",
+              "kingdom"
+            ],
+            [
+              "innocent and naive",
+              "characters & staff"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Kingdom (South Korean TV series)",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Kingdom (South Korean TV series) play",
+              "kingdom",
+              [
+                "lee ji - yi",
+                "kingdom"
+              ],
+              {
+                "wiki_query": "ABC drama Kingdom South Korean TV series play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of kingdom",
+              "characters & staff",
+              [
+                "innocent and naive",
+                "kingdom ( tv 2012 ) - characters & staff",
+                "characters & staff",
+                "characters & staff - myanimelist. net"
+              ],
+              {
+                "wiki_query": "character kingdom",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom ( tv 2012 ) - characters & staff",
+                  "characters & staff",
+                  "characters & staff - myanimelist. net"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Kingdom (South Korean TV series)"
+            ],
+            [
+              "lee ji - yi",
+              "kingdom"
+            ],
+            [
+              "innocent and naive",
+              "characters & staff - myanimelist. net"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Kingdom (South Korean TV series)",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Kingdom (South Korean TV series) play",
+              "kingdom",
+              [
+                "lee ji - yi",
+                "kingdom"
+              ],
+              {
+                "wiki_query": "ABC drama Kingdom South Korean TV series play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of kingdom",
+              "characters & staff - myanimelist. net",
+              [
+                "innocent and naive",
+                "kingdom ( tv 2012 ) - characters & staff",
+                "characters & staff",
+                "characters & staff - myanimelist. net"
+              ],
+              {
+                "wiki_query": "character kingdom",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kingdom ( tv 2012 ) - characters & staff",
+                  "characters & staff",
+                  "characters & staff - myanimelist. net"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Bridgerton"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "innocent and naive"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Bridgerton",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Bridgerton play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "30"
+              ],
+              {
+                "wiki_query": "ABC drama Bridgerton play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "30"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "innocent and naive",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions",
+                "she has an innocent and naive personality"
+              ],
+              {
+                "wiki_query": "character lee ji yi",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "lim ji - yeon",
+                  "lee ji - yi is initially swayed by material conditions",
+                  "she has an innocent and naive personality"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Bridgerton"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "lim ji - yeon"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Bridgerton",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Bridgerton play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "30"
+              ],
+              {
+                "wiki_query": "ABC drama Bridgerton play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "30"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "lim ji - yeon",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions",
+                "she has an innocent and naive personality"
+              ],
+              {
+                "wiki_query": "character lee ji yi",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "lim ji - yeon",
+                  "lee ji - yi is initially swayed by material conditions",
+                  "she has an innocent and naive personality"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Bridgerton"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "lee ji - yi is initially swayed by material conditions"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Bridgerton",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Bridgerton play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "30"
+              ],
+              {
+                "wiki_query": "ABC drama Bridgerton play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "30"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "lee ji - yi is initially swayed by material conditions",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions",
+                "she has an innocent and naive personality"
+              ],
+              {
+                "wiki_query": "character lee ji yi",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "lim ji - yeon",
+                  "lee ji - yi is initially swayed by material conditions",
+                  "she has an innocent and naive personality"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Bridgerton"
+            ],
+            [
+              "lee ji - yi",
+              "lee ji - yi"
+            ],
+            [
+              "innocent and naive",
+              "she has an innocent and naive personality"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Bridgerton",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Bridgerton play",
+              "lee ji - yi",
+              [
+                "lee ji - yi",
+                "30"
+              ],
+              {
+                "wiki_query": "ABC drama Bridgerton play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "30"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of lee ji - yi",
+              "she has an innocent and naive personality",
+              [
+                "innocent and naive",
+                "lim ji - yeon",
+                "lee ji - yi is initially swayed by material conditions",
+                "she has an innocent and naive personality"
+              ],
+              {
+                "wiki_query": "character lee ji yi",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "lim ji - yeon",
+                  "lee ji - yi is initially swayed by material conditions",
+                  "she has an innocent and naive personality"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Bridgerton"
+            ],
+            [
+              "lee ji - yi",
+              "30"
+            ],
+            [
+              "innocent and naive",
+              "innocent and naive"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Bridgerton",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Bridgerton play",
+              "30",
+              [
+                "lee ji - yi",
+                "30"
+              ],
+              {
+                "wiki_query": "ABC drama Bridgerton play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "30"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of 30",
+              "innocent and naive",
+              [
+                "innocent and naive",
+                "pete reveals that he is afraid of his son kyle",
+                "30",
+                "30 rock"
+              ],
+              {
+                "wiki_query": "character 30",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "pete reveals that he is afraid of his son kyle",
+                  "30",
+                  "30 rock"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Bridgerton"
+            ],
+            [
+              "lee ji - yi",
+              "30"
+            ],
+            [
+              "innocent and naive",
+              "pete reveals that he is afraid of his son kyle"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Bridgerton",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Bridgerton play",
+              "30",
+              [
+                "lee ji - yi",
+                "30"
+              ],
+              {
+                "wiki_query": "ABC drama Bridgerton play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "30"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of 30",
+              "pete reveals that he is afraid of his son kyle",
+              [
+                "innocent and naive",
+                "pete reveals that he is afraid of his son kyle",
+                "30",
+                "30 rock"
+              ],
+              {
+                "wiki_query": "character 30",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "pete reveals that he is afraid of his son kyle",
+                  "30",
+                  "30 rock"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kim hyung - sik",
+              "Bridgerton"
+            ],
+            [
+              "lee ji - yi",
+              "30"
+            ],
+            [
+              "innocent and naive",
+              "30"
+            ]
+          ],
+          "trace": [
+            [
+              "subject",
+              "Who is the director of Netflix's most-watched fictional period drama",
+              "Bridgerton",
+              [
+                "Kingdom (South Korean TV series)",
+                "Bridgerton",
+                "KPop Demon Hunters",
+                "parul sharma gau",
+                "kim hyung - sik"
+              ],
+              {
+                "wiki_query": "director Netflix's most-watched fictional period drama",
+                "wiki_titles": [
+                  "Kingdom (South Korean TV series)",
+                  "Bridgerton",
+                  "KPop Demon Hunters"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "parul sharma gau",
+                  "kim hyung - sik"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Which ABC drama did Bridgerton play",
+              "30",
+              [
+                "lee ji - yi",
+                "30"
+              ],
+              {
+                "wiki_query": "ABC drama Bridgerton play",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "30"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "Who is the character of 30",
+              "30",
+              [
+                "innocent and naive",
+                "pete reveals that he is afraid of his son kyle",
+                "30",
+                "30 rock"
+              ],
+              {
+                "wiki_query": "character 30",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "pete reveals that he is afraid of his son kyle",
+                  "30",
+                  "30 rock"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_18",
+      "gold": [
+        "Milo the Lynx",
+        "Milo"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [
+            [
+              "s & p 500",
+              "s & p 500"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which P 500 company achieved the highest revenue growth in 2024",
+              "s & p 500",
+              [
+                "s & p 500"
+              ],
+              {
+                "wiki_query": "P 500 company achieved highest revenue growth 2024",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ],
+            [
+              "hop",
+              "What is the city of s & p 500",
+              "",
+              [],
+              {
+                "wiki_query": "city s p 500",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_21",
+      "gold": [
+        "Warren Buffett",
+        "Warren Edward Buffett"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 3,
+      "branches": [
+        {
+          "repl": [
+            [
+              "kraft foods heinz",
+              "kraft heinz"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which CEO company owns the largest equity stake in the brand producing Crystal Light lemonade powder mix",
+              "kraft heinz",
+              [
+                "kraft heinz",
+                "general foods kraft foods",
+                "kraft foods heinz"
+              ],
+              {
+                "wiki_query": "CEO company owns largest equity stake brand producing Crystal Light lemonade powder mix",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kraft heinz",
+                  "general foods kraft foods",
+                  "kraft foods heinz"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kraft foods heinz",
+              "general foods kraft foods"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which CEO company owns the largest equity stake in the brand producing Crystal Light lemonade powder mix",
+              "general foods kraft foods",
+              [
+                "kraft heinz",
+                "general foods kraft foods",
+                "kraft foods heinz"
+              ],
+              {
+                "wiki_query": "CEO company owns largest equity stake brand producing Crystal Light lemonade powder mix",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kraft heinz",
+                  "general foods kraft foods",
+                  "kraft foods heinz"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "kraft foods heinz",
+              "kraft foods heinz"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which CEO company owns the largest equity stake in the brand producing Crystal Light lemonade powder mix",
+              "kraft foods heinz",
+              [
+                "kraft heinz",
+                "general foods kraft foods",
+                "kraft foods heinz"
+              ],
+              {
+                "wiki_query": "CEO company owns largest equity stake brand producing Crystal Light lemonade powder mix",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "kraft heinz",
+                  "general foods kraft foods",
+                  "kraft foods heinz"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_22",
+      "gold": [
+        "2006"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": true,
+      "fanout_loose_hit": false,
+      "hit_branch": {
+        "final_query": "In which year was the first national park established in franco",
+        "replacements": [
+          [
+            "franco colapinto",
+            "franco"
+          ],
+          [
+            "argentina",
+            "franco"
+          ]
+        ],
+        "trace": [
+          [
+            "hop",
+            "who won the 2024 Formula 1 World Championship",
+            "franco",
+            [
+              "franco colapinto",
+              "formula one cars",
+              "franco",
+              "ferrari"
+            ],
+            {
+              "wiki_query": "won 2024 Formula 1 World Championship",
+              "wiki_titles": [],
+              "extract_spans": [],
+              "reader_candidates": [
+                "formula one cars",
+                "franco",
+                "ferrari"
+              ]
+            }
+          ],
+          [
+            "hop",
+            "What is the country of franco",
+            "franco",
+            [
+              "argentina",
+              "franco and u. s",
+              "franco",
+              "francisco franco"
+            ],
+            {
+              "wiki_query": "country franco",
+              "wiki_titles": [],
+              "extract_spans": [],
+              "reader_candidates": [
+                "franco and u. s",
+                "franco",
+                "francisco franco"
+              ]
+            }
+          ]
+        ],
+        "n_passages": 109,
+        "gold_contexts": "ife. The government is dedicated to increasing its number of national parks. In 2006, for example, it changed its constitutional definition of national parks. The new definition says that these protec"
+      },
+      "n_branches": 8,
+      "branches": [
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "franco colapinto"
+            ],
+            [
+              "argentina",
+              "argentina"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "franco colapinto",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco",
+                "ferrari"
+              ],
+              {
+                "wiki_query": "won 2024 Formula 1 World Championship",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "formula one cars",
+                  "franco",
+                  "ferrari"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the country of franco colapinto",
+              "argentina",
+              [
+                "argentina"
+              ],
+              {
+                "wiki_query": "country franco colapinto",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "formula one cars"
+            ],
+            [
+              "argentina",
+              "argentina"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "formula one cars",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco",
+                "ferrari"
+              ],
+              {
+                "wiki_query": "won 2024 Formula 1 World Championship",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "formula one cars",
+                  "franco",
+                  "ferrari"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the country of formula one cars",
+              "argentina",
+              [
+                "argentina"
+              ],
+              {
+                "wiki_query": "country formula one cars",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "franco"
+            ],
+            [
+              "argentina",
+              "argentina"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "franco",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco",
+                "ferrari"
+              ],
+              {
+                "wiki_query": "won 2024 Formula 1 World Championship",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "formula one cars",
+                  "franco",
+                  "ferrari"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the country of franco",
+              "argentina",
+              [
+                "argentina",
+                "franco and u. s",
+                "franco",
+                "francisco franco"
+              ],
+              {
+                "wiki_query": "country franco",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "franco and u. s",
+                  "franco",
+                  "francisco franco"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "franco"
+            ],
+            [
+              "argentina",
+              "franco and u. s"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "franco",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco",
+                "ferrari"
+              ],
+              {
+                "wiki_query": "won 2024 Formula 1 World Championship",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "formula one cars",
+                  "franco",
+                  "ferrari"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the country of franco",
+              "franco and u. s",
+              [
+                "argentina",
+                "franco and u. s",
+                "franco",
+                "francisco franco"
+              ],
+              {
+                "wiki_query": "country franco",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "franco and u. s",
+                  "franco",
+                  "francisco franco"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "franco"
+            ],
+            [
+              "argentina",
+              "franco"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "franco",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco",
+                "ferrari"
+              ],
+              {
+                "wiki_query": "won 2024 Formula 1 World Championship",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "formula one cars",
+                  "franco",
+                  "ferrari"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the country of franco",
+              "franco",
+              [
+                "argentina",
+                "franco and u. s",
+                "franco",
+                "francisco franco"
+              ],
+              {
+                "wiki_query": "country franco",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "franco and u. s",
+                  "franco",
+                  "francisco franco"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "franco"
+            ],
+            [
+              "argentina",
+              "francisco franco"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "franco",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco",
+                "ferrari"
+              ],
+              {
+                "wiki_query": "won 2024 Formula 1 World Championship",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "formula one cars",
+                  "franco",
+                  "ferrari"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the country of franco",
+              "francisco franco",
+              [
+                "argentina",
+                "franco and u. s",
+                "franco",
+                "francisco franco"
+              ],
+              {
+                "wiki_query": "country franco",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "franco and u. s",
+                  "franco",
+                  "francisco franco"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "ferrari"
+            ],
+            [
+              "argentina",
+              "argentina"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "ferrari",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco",
+                "ferrari"
+              ],
+              {
+                "wiki_query": "won 2024 Formula 1 World Championship",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "formula one cars",
+                  "franco",
+                  "ferrari"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the country of ferrari",
+              "argentina",
+              [
+                "argentina",
+                "sovereign states with full international recognition"
+              ],
+              {
+                "wiki_query": "country ferrari",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "sovereign states with full international recognition"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "franco colapinto",
+              "ferrari"
+            ],
+            [
+              "argentina",
+              "sovereign states with full international recognition"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who won the 2024 Formula 1 World Championship",
+              "ferrari",
+              [
+                "franco colapinto",
+                "formula one cars",
+                "franco",
+                "ferrari"
+              ],
+              {
+                "wiki_query": "won 2024 Formula 1 World Championship",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "formula one cars",
+                  "franco",
+                  "ferrari"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the country of ferrari",
+              "sovereign states with full international recognition",
+              [
+                "argentina",
+                "sovereign states with full international recognition"
+              ],
+              {
+                "wiki_query": "country ferrari",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "sovereign states with full international recognition"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_25",
+      "gold": [
+        "03/29/2024"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 3,
+      "branches": [
+        {
+          "repl": [
+            [
+              "beyonce",
+              "beyonce"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which album won Album of the Year at the 67th annual Grammy Awards ceremony",
+              "beyonce",
+              [
+                "beyonce",
+                "kendrick lamar",
+                "lauryn hill"
+              ],
+              {
+                "wiki_query": "album won Album Year 67th annual Grammy Awards ceremony",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "beyonce",
+                  "kendrick lamar",
+                  "lauryn hill"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "beyonce",
+              "kendrick lamar"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which album won Album of the Year at the 67th annual Grammy Awards ceremony",
+              "kendrick lamar",
+              [
+                "beyonce",
+                "kendrick lamar",
+                "lauryn hill"
+              ],
+              {
+                "wiki_query": "album won Album Year 67th annual Grammy Awards ceremony",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "beyonce",
+                  "kendrick lamar",
+                  "lauryn hill"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "beyonce",
+              "lauryn hill"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which album won Album of the Year at the 67th annual Grammy Awards ceremony",
+              "lauryn hill",
+              [
+                "beyonce",
+                "kendrick lamar",
+                "lauryn hill"
+              ],
+              {
+                "wiki_query": "album won Album Year 67th annual Grammy Awards ceremony",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "beyonce",
+                  "kendrick lamar",
+                  "lauryn hill"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_27",
+      "gold": [
+        "2025-01-31"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [
+            [
+              "google gemini",
+              "google gemini"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which AI model achieved the highest performance on the ARC-AGI benchmark as of January 2025",
+              "google gemini",
+              [
+                "google gemini"
+              ],
+              {
+                "wiki_query": "AI model achieved highest performance ARC-AGI benchmark January 2025",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_28",
+      "gold": [
+        "Charlie Campbell"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Which country launched the second-highest number of satellites in 2024",
+              "",
+              [],
+              {
+                "wiki_query": "country launched second-highest number satellites 2024",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_29",
+      "gold": [
+        "Olivier Faure"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Which political party did the current mayor belongs to in the capital city of the country that host",
+              "",
+              [],
+              {
+                "wiki_query": "political party current mayor belongs capital city country host",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "new",
+                  "democratic",
+                  "independent"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_30",
+      "gold": [
+        "Belgium"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 2,
+      "branches": [
+        {
+          "repl": [
+            [
+              "ed ruscha",
+              "ed"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who created the artwork that sold for the highest price at auction in 2024 come from",
+              "ed",
+              [
+                "ed",
+                "ed ruscha"
+              ],
+              {
+                "wiki_query": "created artwork sold highest price auction 2024 come",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "ed",
+                  "ed ruscha"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "ed ruscha",
+              "ed ruscha"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "who created the artwork that sold for the highest price at auction in 2024 come from",
+              "ed ruscha",
+              [
+                "ed",
+                "ed ruscha"
+              ],
+              {
+                "wiki_query": "created artwork sold highest price auction 2024 come",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "ed",
+                  "ed ruscha"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_31",
+      "gold": [
+        "Valdemar Costa Neto"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Where did Forbes' youngest billionaire in 2024 is from",
+              "",
+              [],
+              {
+                "wiki_query": "Forbes' youngest billionaire 2024",
+                "wiki_titles": [],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "brazil \u2019 s livia voigt",
+                  "europe",
+                  "2024 forbes billionaires list"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_32",
+      "gold": [
+        "Yuriko Koike",
+        "Koike Yuriko"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 15,
+      "branches": [
+        {
+          "repl": [
+            [
+              "wildcard",
+              "wildcard"
+            ],
+            [
+              "vancouver",
+              "vancouver"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "wildcard",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of wildcard",
+              "vancouver",
+              [
+                "vancouver",
+                "Bigg Boss (Hindi TV series) season 20",
+                "Blazing Angels 2: Secret Missions of WWII",
+                "Bigg Boss (Malayalam TV series) season 8",
+                "the wild - card series is the opening act of the postseason"
+              ],
+              {
+                "wiki_query": "city wildcard",
+                "wiki_titles": [
+                  "Bigg Boss (Hindi TV series) season 20",
+                  "Blazing Angels 2: Secret Missions of WWII",
+                  "Bigg Boss (Malayalam TV series) season 8"
+                ],
+                "extract_spans": [
+                  "the"
+                ],
+                "reader_candidates": [
+                  "the wild - card series is the opening act of the postseason",
+                  "wild cards",
+                  "production locations: vancouver, canada"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "wildcard"
+            ],
+            [
+              "vancouver",
+              "Bigg Boss (Hindi TV series) season 20"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "wildcard",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of wildcard",
+              "Bigg Boss (Hindi TV series) season 20",
+              [
+                "vancouver",
+                "Bigg Boss (Hindi TV series) season 20",
+                "Blazing Angels 2: Secret Missions of WWII",
+                "Bigg Boss (Malayalam TV series) season 8",
+                "the wild - card series is the opening act of the postseason"
+              ],
+              {
+                "wiki_query": "city wildcard",
+                "wiki_titles": [
+                  "Bigg Boss (Hindi TV series) season 20",
+                  "Blazing Angels 2: Secret Missions of WWII",
+                  "Bigg Boss (Malayalam TV series) season 8"
+                ],
+                "extract_spans": [
+                  "the"
+                ],
+                "reader_candidates": [
+                  "the wild - card series is the opening act of the postseason",
+                  "wild cards",
+                  "production locations: vancouver, canada"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "wildcard"
+            ],
+            [
+              "vancouver",
+              "Blazing Angels 2: Secret Missions of WWII"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "wildcard",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of wildcard",
+              "Blazing Angels 2: Secret Missions of WWII",
+              [
+                "vancouver",
+                "Bigg Boss (Hindi TV series) season 20",
+                "Blazing Angels 2: Secret Missions of WWII",
+                "Bigg Boss (Malayalam TV series) season 8",
+                "the wild - card series is the opening act of the postseason"
+              ],
+              {
+                "wiki_query": "city wildcard",
+                "wiki_titles": [
+                  "Bigg Boss (Hindi TV series) season 20",
+                  "Blazing Angels 2: Secret Missions of WWII",
+                  "Bigg Boss (Malayalam TV series) season 8"
+                ],
+                "extract_spans": [
+                  "the"
+                ],
+                "reader_candidates": [
+                  "the wild - card series is the opening act of the postseason",
+                  "wild cards",
+                  "production locations: vancouver, canada"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "wildcard"
+            ],
+            [
+              "vancouver",
+              "Bigg Boss (Malayalam TV series) season 8"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "wildcard",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of wildcard",
+              "Bigg Boss (Malayalam TV series) season 8",
+              [
+                "vancouver",
+                "Bigg Boss (Hindi TV series) season 20",
+                "Blazing Angels 2: Secret Missions of WWII",
+                "Bigg Boss (Malayalam TV series) season 8",
+                "the wild - card series is the opening act of the postseason"
+              ],
+              {
+                "wiki_query": "city wildcard",
+                "wiki_titles": [
+                  "Bigg Boss (Hindi TV series) season 20",
+                  "Blazing Angels 2: Secret Missions of WWII",
+                  "Bigg Boss (Malayalam TV series) season 8"
+                ],
+                "extract_spans": [
+                  "the"
+                ],
+                "reader_candidates": [
+                  "the wild - card series is the opening act of the postseason",
+                  "wild cards",
+                  "production locations: vancouver, canada"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "wildcard"
+            ],
+            [
+              "vancouver",
+              "the wild - card series is the opening act of the postseason"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "wildcard",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of wildcard",
+              "the wild - card series is the opening act of the postseason",
+              [
+                "vancouver",
+                "Bigg Boss (Hindi TV series) season 20",
+                "Blazing Angels 2: Secret Missions of WWII",
+                "Bigg Boss (Malayalam TV series) season 8",
+                "the wild - card series is the opening act of the postseason"
+              ],
+              {
+                "wiki_query": "city wildcard",
+                "wiki_titles": [
+                  "Bigg Boss (Hindi TV series) season 20",
+                  "Blazing Angels 2: Secret Missions of WWII",
+                  "Bigg Boss (Malayalam TV series) season 8"
+                ],
+                "extract_spans": [
+                  "the"
+                ],
+                "reader_candidates": [
+                  "the wild - card series is the opening act of the postseason",
+                  "wild cards",
+                  "production locations: vancouver, canada"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "Studio Ghibli"
+            ],
+            [
+              "vancouver",
+              "vancouver"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "Studio Ghibli",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of Studio Ghibli",
+              "vancouver",
+              [
+                "vancouver",
+                "List of Studio Ghibli works",
+                "Short films by Studio Ghibli",
+                "Ghibli Museum",
+                "studio ghibli"
+              ],
+              {
+                "wiki_query": "city Studio Ghibli",
+                "wiki_titles": [
+                  "List of Studio Ghibli works",
+                  "Short films by Studio Ghibli",
+                  "Ghibli Museum"
+                ],
+                "extract_spans": [
+                  "koganei, tokyo"
+                ],
+                "reader_candidates": [
+                  "studio ghibli",
+                  "tokyo, japan"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "Studio Ghibli"
+            ],
+            [
+              "vancouver",
+              "List of Studio Ghibli works"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "Studio Ghibli",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of Studio Ghibli",
+              "List of Studio Ghibli works",
+              [
+                "vancouver",
+                "List of Studio Ghibli works",
+                "Short films by Studio Ghibli",
+                "Ghibli Museum",
+                "studio ghibli"
+              ],
+              {
+                "wiki_query": "city Studio Ghibli",
+                "wiki_titles": [
+                  "List of Studio Ghibli works",
+                  "Short films by Studio Ghibli",
+                  "Ghibli Museum"
+                ],
+                "extract_spans": [
+                  "koganei, tokyo"
+                ],
+                "reader_candidates": [
+                  "studio ghibli",
+                  "tokyo, japan"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "Studio Ghibli"
+            ],
+            [
+              "vancouver",
+              "Short films by Studio Ghibli"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "Studio Ghibli",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of Studio Ghibli",
+              "Short films by Studio Ghibli",
+              [
+                "vancouver",
+                "List of Studio Ghibli works",
+                "Short films by Studio Ghibli",
+                "Ghibli Museum",
+                "studio ghibli"
+              ],
+              {
+                "wiki_query": "city Studio Ghibli",
+                "wiki_titles": [
+                  "List of Studio Ghibli works",
+                  "Short films by Studio Ghibli",
+                  "Ghibli Museum"
+                ],
+                "extract_spans": [
+                  "koganei, tokyo"
+                ],
+                "reader_candidates": [
+                  "studio ghibli",
+                  "tokyo, japan"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "Studio Ghibli"
+            ],
+            [
+              "vancouver",
+              "Ghibli Museum"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "Studio Ghibli",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of Studio Ghibli",
+              "Ghibli Museum",
+              [
+                "vancouver",
+                "List of Studio Ghibli works",
+                "Short films by Studio Ghibli",
+                "Ghibli Museum",
+                "studio ghibli"
+              ],
+              {
+                "wiki_query": "city Studio Ghibli",
+                "wiki_titles": [
+                  "List of Studio Ghibli works",
+                  "Short films by Studio Ghibli",
+                  "Ghibli Museum"
+                ],
+                "extract_spans": [
+                  "koganei, tokyo"
+                ],
+                "reader_candidates": [
+                  "studio ghibli",
+                  "tokyo, japan"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "Studio Ghibli"
+            ],
+            [
+              "vancouver",
+              "studio ghibli"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "Studio Ghibli",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of Studio Ghibli",
+              "studio ghibli",
+              [
+                "vancouver",
+                "List of Studio Ghibli works",
+                "Short films by Studio Ghibli",
+                "Ghibli Museum",
+                "studio ghibli"
+              ],
+              {
+                "wiki_query": "city Studio Ghibli",
+                "wiki_titles": [
+                  "List of Studio Ghibli works",
+                  "Short films by Studio Ghibli",
+                  "Ghibli Museum"
+                ],
+                "extract_spans": [
+                  "koganei, tokyo"
+                ],
+                "reader_candidates": [
+                  "studio ghibli",
+                  "tokyo, japan"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "TiMi Studio Group"
+            ],
+            [
+              "vancouver",
+              "vancouver"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "TiMi Studio Group",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of TiMi Studio Group",
+              "vancouver",
+              [
+                "vancouver",
+                "Tencent Games",
+                "Call of Duty: Mobile",
+                "T.I.",
+                "timi l1 studio"
+              ],
+              {
+                "wiki_query": "city TiMi Studio Group",
+                "wiki_titles": [
+                  "Tencent Games",
+                  "Call of Duty: Mobile",
+                  "T.I."
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "timi l1 studio",
+                  "shenzhen, china"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "TiMi Studio Group"
+            ],
+            [
+              "vancouver",
+              "Tencent Games"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "TiMi Studio Group",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of TiMi Studio Group",
+              "Tencent Games",
+              [
+                "vancouver",
+                "Tencent Games",
+                "Call of Duty: Mobile",
+                "T.I.",
+                "timi l1 studio"
+              ],
+              {
+                "wiki_query": "city TiMi Studio Group",
+                "wiki_titles": [
+                  "Tencent Games",
+                  "Call of Duty: Mobile",
+                  "T.I."
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "timi l1 studio",
+                  "shenzhen, china"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "TiMi Studio Group"
+            ],
+            [
+              "vancouver",
+              "Call of Duty: Mobile"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "TiMi Studio Group",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of TiMi Studio Group",
+              "Call of Duty: Mobile",
+              [
+                "vancouver",
+                "Tencent Games",
+                "Call of Duty: Mobile",
+                "T.I.",
+                "timi l1 studio"
+              ],
+              {
+                "wiki_query": "city TiMi Studio Group",
+                "wiki_titles": [
+                  "Tencent Games",
+                  "Call of Duty: Mobile",
+                  "T.I."
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "timi l1 studio",
+                  "shenzhen, china"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "TiMi Studio Group"
+            ],
+            [
+              "vancouver",
+              "T.I."
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "TiMi Studio Group",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of TiMi Studio Group",
+              "T.I.",
+              [
+                "vancouver",
+                "Tencent Games",
+                "Call of Duty: Mobile",
+                "T.I.",
+                "timi l1 studio"
+              ],
+              {
+                "wiki_query": "city TiMi Studio Group",
+                "wiki_titles": [
+                  "Tencent Games",
+                  "Call of Duty: Mobile",
+                  "T.I."
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "timi l1 studio",
+                  "shenzhen, china"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "wildcard",
+              "TiMi Studio Group"
+            ],
+            [
+              "vancouver",
+              "timi l1 studio"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which studio located did created the game that win",
+              "TiMi Studio Group",
+              [
+                "wildcard",
+                "Studio Ghibli",
+                "TiMi Studio Group",
+                "Radford Studio Center",
+                "studio wildcard"
+              ],
+              {
+                "wiki_query": "studio located created game win",
+                "wiki_titles": [
+                  "Studio Ghibli",
+                  "TiMi Studio Group",
+                  "Radford Studio Center"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "studio wildcard",
+                  "stockholm"
+                ]
+              }
+            ],
+            [
+              "hop",
+              "What is the city of TiMi Studio Group",
+              "timi l1 studio",
+              [
+                "vancouver",
+                "Tencent Games",
+                "Call of Duty: Mobile",
+                "T.I.",
+                "timi l1 studio"
+              ],
+              {
+                "wiki_query": "city TiMi Studio Group",
+                "wiki_titles": [
+                  "Tencent Games",
+                  "Call of Duty: Mobile",
+                  "T.I."
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "timi l1 studio",
+                  "shenzhen, china"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_33",
+      "gold": [
+        "Alice Walton",
+        "Alice Louise Walton"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": [
+            [
+              "hop",
+              "Where did the headquarters of the world's largest non-government employer in 2024 is located",
+              "",
+              [],
+              {
+                "wiki_query": "headquarters world's largest non-government employer 2024 located",
+                "wiki_titles": [
+                  "United States",
+                  "Israel",
+                  "New York City"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "headquarters"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_34",
+      "gold": [
+        "Hawaii"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 1,
+      "branches": [
+        {
+          "repl": [],
+          "trace": []
+        }
+      ]
+    },
+    {
+      "id": "web_search_37",
+      "gold": [
+        "2003"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": false,
+      "fanout_loose_hit": false,
+      "hit_branch": null,
+      "n_branches": 5,
+      "branches": [
+        {
+          "repl": [
+            [
+              "grecale folgore",
+              "grecale folgore"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which company produced the best-selling electric vehicle in 2024",
+              "grecale folgore",
+              [
+                "grecale folgore",
+                "History of the electric vehicle",
+                "Hybrid electric vehicle",
+                "BYD Company",
+                "byd"
+              ],
+              {
+                "wiki_query": "company produced best-selling electric vehicle 2024",
+                "wiki_titles": [
+                  "History of the electric vehicle",
+                  "Hybrid electric vehicle",
+                  "BYD Company"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "byd",
+                  "tesla",
+                  "rivian"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "grecale folgore",
+              "History of the electric vehicle"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which company produced the best-selling electric vehicle in 2024",
+              "History of the electric vehicle",
+              [
+                "grecale folgore",
+                "History of the electric vehicle",
+                "Hybrid electric vehicle",
+                "BYD Company",
+                "byd"
+              ],
+              {
+                "wiki_query": "company produced best-selling electric vehicle 2024",
+                "wiki_titles": [
+                  "History of the electric vehicle",
+                  "Hybrid electric vehicle",
+                  "BYD Company"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "byd",
+                  "tesla",
+                  "rivian"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "grecale folgore",
+              "Hybrid electric vehicle"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which company produced the best-selling electric vehicle in 2024",
+              "Hybrid electric vehicle",
+              [
+                "grecale folgore",
+                "History of the electric vehicle",
+                "Hybrid electric vehicle",
+                "BYD Company",
+                "byd"
+              ],
+              {
+                "wiki_query": "company produced best-selling electric vehicle 2024",
+                "wiki_titles": [
+                  "History of the electric vehicle",
+                  "Hybrid electric vehicle",
+                  "BYD Company"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "byd",
+                  "tesla",
+                  "rivian"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "grecale folgore",
+              "BYD Company"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which company produced the best-selling electric vehicle in 2024",
+              "BYD Company",
+              [
+                "grecale folgore",
+                "History of the electric vehicle",
+                "Hybrid electric vehicle",
+                "BYD Company",
+                "byd"
+              ],
+              {
+                "wiki_query": "company produced best-selling electric vehicle 2024",
+                "wiki_titles": [
+                  "History of the electric vehicle",
+                  "Hybrid electric vehicle",
+                  "BYD Company"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "byd",
+                  "tesla",
+                  "rivian"
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "grecale folgore",
+              "byd"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Which company produced the best-selling electric vehicle in 2024",
+              "byd",
+              [
+                "grecale folgore",
+                "History of the electric vehicle",
+                "Hybrid electric vehicle",
+                "BYD Company",
+                "byd"
+              ],
+              {
+                "wiki_query": "company produced best-selling electric vehicle 2024",
+                "wiki_titles": [
+                  "History of the electric vehicle",
+                  "Hybrid electric vehicle",
+                  "BYD Company"
+                ],
+                "extract_spans": [],
+                "reader_candidates": [
+                  "byd",
+                  "tesla",
+                  "rivian"
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_search_39",
+      "gold": [
+        "1992"
+      ],
+      "baseline_passage_any": false,
+      "fanout_strict_hit": true,
+      "fanout_loose_hit": false,
+      "hit_branch": {
+        "final_query": "What year was List of highest-grossing films launched",
+        "replacements": [
+          [
+            "42west",
+            "List of highest-grossing films"
+          ]
+        ],
+        "trace": [
+          [
+            "hop",
+            "Where did the director of the highest-grossing movie of 2024 first started working",
+            "List of highest-grossing films",
+            [
+              "42west",
+              "List of highest-grossing Indian films",
+              "List of highest-grossing films",
+              "Amaran (2024 film)"
+            ],
+            {
+              "wiki_query": "director highest-grossing movie 2024 first started working",
+              "wiki_titles": [
+                "List of highest-grossing Indian films",
+                "List of highest-grossing films",
+                "Amaran (2024 film)"
+              ],
+              "extract_spans": [],
+              "reader_candidates": []
+            }
+          ]
+        ],
+        "n_passages": 105,
+        "gold_contexts": "1991\" . Box Office Mojo . Retrieved March 26, 2020 . \u2191 \"Domestic Box Office For 1992\" . Box Office Mojo . Retrieved March 26, 2020 . \u2191 \"Domestic Box Office For 1993\" . Box Office Mojo . Retrieved Marc"
+      },
+      "n_branches": 4,
+      "branches": [
+        {
+          "repl": [
+            [
+              "42west",
+              "42west"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Where did the director of the highest-grossing movie of 2024 first started working",
+              "42west",
+              [
+                "42west",
+                "List of highest-grossing Indian films",
+                "List of highest-grossing films",
+                "Amaran (2024 film)"
+              ],
+              {
+                "wiki_query": "director highest-grossing movie 2024 first started working",
+                "wiki_titles": [
+                  "List of highest-grossing Indian films",
+                  "List of highest-grossing films",
+                  "Amaran (2024 film)"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "42west",
+              "List of highest-grossing Indian films"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Where did the director of the highest-grossing movie of 2024 first started working",
+              "List of highest-grossing Indian films",
+              [
+                "42west",
+                "List of highest-grossing Indian films",
+                "List of highest-grossing films",
+                "Amaran (2024 film)"
+              ],
+              {
+                "wiki_query": "director highest-grossing movie 2024 first started working",
+                "wiki_titles": [
+                  "List of highest-grossing Indian films",
+                  "List of highest-grossing films",
+                  "Amaran (2024 film)"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "42west",
+              "List of highest-grossing films"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Where did the director of the highest-grossing movie of 2024 first started working",
+              "List of highest-grossing films",
+              [
+                "42west",
+                "List of highest-grossing Indian films",
+                "List of highest-grossing films",
+                "Amaran (2024 film)"
+              ],
+              {
+                "wiki_query": "director highest-grossing movie 2024 first started working",
+                "wiki_titles": [
+                  "List of highest-grossing Indian films",
+                  "List of highest-grossing films",
+                  "Amaran (2024 film)"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ]
+          ]
+        },
+        {
+          "repl": [
+            [
+              "42west",
+              "Amaran (2024 film)"
+            ]
+          ],
+          "trace": [
+            [
+              "hop",
+              "Where did the director of the highest-grossing movie of 2024 first started working",
+              "Amaran (2024 film)",
+              [
+                "42west",
+                "List of highest-grossing Indian films",
+                "List of highest-grossing films",
+                "Amaran (2024 film)"
+              ],
+              {
+                "wiki_query": "director highest-grossing movie 2024 first started working",
+                "wiki_titles": [
+                  "List of highest-grossing Indian films",
+                  "List of highest-grossing films",
+                  "Amaran (2024 film)"
+                ],
+                "extract_spans": [],
+                "reader_candidates": []
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

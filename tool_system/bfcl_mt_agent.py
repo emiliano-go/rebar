@@ -1617,7 +1617,8 @@ class MultiTurnAgent:
                     plan = supplied
             if isinstance(plan, Unresolved):
                 rescued = []
-                if os.environ.get("REBAR_MT_CONTROLLER", "1").strip() == "1":
+                if os.environ.get(
+                        "REBAR_MT_CONTROLLER", "1").strip() == "1":
                     try:
                         rescued = self._mt_empty_turn_calls(
                             clause_text or text)
@@ -1655,7 +1656,15 @@ class MultiTurnAgent:
                                 if not covered_mention(call)]
                     calls = filtered
             if not calls:
-                if os.environ.get("REBAR_MT_CONTROLLER", "1").strip() == "1":
+                if os.environ.get(
+                        "REBAR_MT_VERIFY_DECODE", "0").strip() == "1":
+                    try:
+                        calls = self._mt_verified_candidate_calls(
+                            clause_text or text)
+                    except Exception:
+                        calls = []
+                if not calls and os.environ.get(
+                        "REBAR_MT_CONTROLLER", "1").strip() == "1":
                     try:
                         calls = self._mt_empty_turn_calls(
                             clause_text or text)
@@ -1870,6 +1879,179 @@ class MultiTurnAgent:
             except Exception:
                 self.last_message = ""
         return steps
+
+    def _state_scalar_values(self):
+        """Scalar values visible in live state, for grounding checks only."""
+        values = set()
+
+        def walk(obj, depth=0):
+            if depth > 6:
+                return
+            if isinstance(obj, dict):
+                for item in obj.values():
+                    walk(item, depth + 1)
+            elif isinstance(obj, (list, tuple, set)):
+                for item in obj:
+                    walk(item, depth + 1)
+            elif isinstance(obj, (str, int, float, bool)) and obj is not None:
+                text = str(obj)
+                if 0 < len(text) <= 160 and "\n" not in text \
+                        and '{"' not in text and "':" not in text:
+                    values.add(text)
+
+        for attr in ("state", "dialogue_state", "values", "pending"):
+            obj = getattr(self, attr, None)
+            if obj is None:
+                continue
+            try:
+                walk(vars(obj))
+            except Exception:
+                try:
+                    walk(obj)
+                except Exception:
+                    pass
+        return values
+
+    def _looks_leaked_value(self, value, query):
+        """True for serialized state/result/query text spliced into an arg."""
+        if not isinstance(value, str):
+            return False
+        text = value.strip()
+        if not text:
+            return False
+        prefixes = ("open_goals=", "plan_prefix=", "plan_remaining=",
+                    "State:", "User:", "Previous tool result:",
+                    "Pending request:")
+        if any(token in text for token in prefixes):
+            return True
+        if "\n" in text or "\r" in text:
+            return True
+        if re.search(r'["\']\s*:\s*', text):
+            return True
+        if text.startswith(("{", "[")) and (
+                text.endswith(("}", "]")) or len(text) > 120 or ":" in text):
+            return True
+        query_text = " ".join(str(query or "").split())
+        if len(query_text) >= 8 and query_text.lower() in " ".join(
+                text.lower().split()):
+            return True
+        return False
+
+    def _looks_phrase_like(self, param, value):
+        """Identity-like slots should hold literals, not state sentences."""
+        if not isinstance(value, str) or not re.search(r"\s", value):
+            return False
+        low = str(param or "").lower()
+        if low in {"access_token", "password", "username", "user_name",
+                   "symbol", "order_type", "card_id", "booking_id",
+                   "ticket_id"} or low.endswith("_id"):
+            return True
+        words = [word.strip(".,!?") for word in value.split() if word.strip()]
+        if len(words) > 4:
+            return True
+        stop = {"as", "to", "with", "from", "the", "my", "of", "for",
+                "using", "at", "and", "or", "in", "on", "by", "a", "an",
+                "is", "are", "was", "were", "that", "this", "these",
+                "those", "it", "me", "i", "you", "your", "want", "need",
+                "please", "set", "get", "show", "list", "login", "based",
+                "same", "before", "now"}
+        return any(word.lower() in stop for word in words)
+
+    def _value_grounded(self, value, query, scalars):
+        if not isinstance(value, str):
+            return True
+        text = value.strip()
+        if not text:
+            return False
+        if text in query or text.lower() in str(query or "").lower():
+            return True
+        if text in scalars:
+            return True
+        return False
+
+    def _extract_arg_value(self, method, param, query):
+        """Recover a missing or leaked slot from the user's own wording."""
+        low = str(param or "").lower()
+        text = str(query or "")
+        patterns = {
+            "access_token": [
+                r"\baccess(?:\s+token)?\s*(?:is|of|=|:)?\s*"
+                r"(?:the\s+)?['\"]?([A-Za-z0-9_.@-]+)"],
+            "password": [
+                r"\bpassword\s*(?:is|=|:)?\s*['\"]?([A-Za-z0-9_.@#!-]+)"],
+            "username": [
+                r"\b(?:username|user name)\s*(?:is|=|:)?\s*['\"]?([A-Za-z0-9_.@-]+)",
+                r"\bas\s+([A-Za-z0-9_.@-]+)"],
+            "message": [
+                r"\btext\s+(?:is\s+|of\s+)?(?:the\s+)?['\"]?"
+                r"([A-Za-z0-9_.@-]+)",
+                r"\bmessage\s+(?:is\s+|about\s+|saying\s+|of\s+)?"
+                r"(?:the\s+)?['\"]?([A-Za-z0-9_.@-]+(?:\s+[A-Za-z0-9_.@-]+){0,2})"],
+            "symbol": [r"\b([A-Z]{2,5})\b"],
+            "card_id": [
+                r"\bcard(?:\s+id)?\s*[:#]?\s*(ID\d+)\b"],
+            "booking_id": [
+                r"\b(?:booking|reservation)(?:\s+id)?\s*[:#]?\s*(ID\d+)\b"],
+            "insurance_type": [
+                r"\b([A-Za-z][A-Za-z0-9_-]*)\s+insurance\b"],
+        }
+        for pattern in patterns.get(low, []):
+            flags = 0 if low == "symbol" else re.I
+            match = re.search(pattern, text, flags)
+            if match:
+                value = match.group(1).strip(" .,!?\"'")
+                if value and value.lower() not in {
+                        "the", "a", "an", "my", "for", "using", "to",
+                        "with", "on", "in", "of", "and", "or", "is"}:
+                    return value
+        return None
+
+    def _sanitize_planned_call(self, call, clause_text):
+        """Drop leaked arguments and repair or reject an ungrounded call."""
+        if os.environ.get("REBAR_MT_ARG_SANITIZER", "0").strip() != "1":
+            return call
+        method = self.method(getattr(call, "name", ""))
+        if method is None:
+            return None
+        query = str(getattr(self, "turn_text", "") or clause_text or "")
+        scalars = self._state_scalar_values()
+        out = {}
+        allowed = set(method.properties or method.params)
+        for key, value in (getattr(call, "args", {}) or {}).items():
+            if key not in allowed:
+                continue
+            content = _is_content_param(key, method.param_desc(key))
+            if isinstance(value, str):
+                bad = self._looks_leaked_value(value, query)
+                if not bad and not content:
+                    bad = (self._looks_phrase_like(key, value)
+                           or not self._value_grounded(value, query, scalars))
+                fixed = self._extract_arg_value(method, key, query)
+                if fixed is not None and (bad or str(key).lower() in {
+                        "message", "access_token"}):
+                    value = fixed
+                elif bad:
+                    continue
+                out[key] = value
+            elif isinstance(value, (list, tuple)):
+                cleaned = []
+                for item in value:
+                    if isinstance(item, str) and self._looks_leaked_value(
+                            item, query):
+                        continue
+                    cleaned.append(item)
+                out[key] = cleaned
+            else:
+                out[key] = value
+        for param in (method.required or ()):
+            if param in out:
+                continue
+            fixed = self._extract_arg_value(method, param, query)
+            if fixed is not None:
+                out[param] = fixed
+        if any(param not in out for param in (method.required or ())):
+            return None
+        return Call(call.name, out, getattr(call, "why", ""))
 
     def _call_argument_issue(self, method, call, clause):
         """Schema-level check for missing or clearly ungrounded required slots."""
@@ -2228,6 +2410,25 @@ class MultiTurnAgent:
             calls = self._mt_bind_state_refs(calls, bind_text)
         except Exception:
             pass
+        if os.environ.get("REBAR_MT_MISSING_ARG_POLICY", "0").strip() == "1":
+            try:
+                from organ.mt_verified_decode import drop_unbound_required
+                calls, missing_report = drop_unbound_required(self, calls)
+                if missing_report.get("dropped"):
+                    self.missing_arg_drops = getattr(
+                        self, "missing_arg_drops", [])
+                    self.missing_arg_drops.append(missing_report)
+                    if len(self.missing_arg_drops) > 64:
+                        self.missing_arg_drops = self.missing_arg_drops[-64:]
+                    if os.environ.get(
+                            "REBAR_MT_MISSING_ARG_LOG", "0").strip() == "1":
+                        print("[mt-missing-arg] %s"
+                              % missing_report.get("dropped"),
+                              flush=True)
+                if not calls:
+                    return []
+            except Exception:
+                pass
         candidate = [{"name": call.name, "args": dict(call.args or {})}
                      for call in calls]
         debug_ep = os.environ.get("REBAR_MT_DEBUG_EP", "")
@@ -2269,6 +2470,31 @@ class MultiTurnAgent:
                       % (report.get("dropped_names"), clause_text),
                       flush=True)
         return kept
+
+    def _mt_verified_candidate_calls(self, text, limit=12):
+        """Try ranked offered tools through schema + mock-replay verification.
+
+        This is the verifier-in-the-loop decode path: the learned ranker
+        proposes candidates, arguments are bound from the typed state and
+        text, and the first candidate accepted by both the offered schema and
+        a deep-copied mock replay becomes the call for this turn.
+        """
+        from organ.mt_verified_decode import verified_calls
+        chosen, report = verified_calls(self, str(text or ""),
+                                        limit=max(1, int(limit)))
+        self.verified_decode_interventions = getattr(
+            self, "verified_decode_interventions", [])
+        self.verified_decode_interventions.append(report)
+        if len(self.verified_decode_interventions) > 64:
+            self.verified_decode_interventions = \
+                self.verified_decode_interventions[-64:]
+        if os.environ.get("REBAR_MT_VERIFY_DECODE_LOG", "0").strip() == "1":
+            print("[mt-verify-decode] %s -> %s"
+                  % (report.get("candidates"), report.get("chosen")),
+                  flush=True)
+        return [Call(call.name, dict(call.args or {}),
+                     why=getattr(call, "why", "mt_verified_candidate"))
+                for call in chosen]
 
     def _mt_bind_state_refs(self, calls, text):
         """Resolve generic state references before verification/execution."""
@@ -2898,7 +3124,10 @@ class MultiTurnAgent:
                     if key in method.properties}
             if any(param not in args for param in method.required):
                 continue
-            plan.append(Call(name, args))
+            call = self._sanitize_planned_call(Call(name, args), text)
+            if call is None:
+                continue
+            plan.append(call)
         if not plan:
             return None
         results, _digest = self.replay(plan)
@@ -2966,7 +3195,10 @@ class MultiTurnAgent:
                     if key in method.properties}
             if any(param not in args for param in method.required):
                 continue
-            plan.append(Call(name, args))
+            call = self._sanitize_planned_call(Call(name, args), text)
+            if call is None:
+                continue
+            plan.append(call)
         if not plan:
             return None
         results, _digest = self.replay(plan)
@@ -4476,6 +4708,15 @@ class MultiTurnAgent:
                 plan = self._preconditions(method) + plan
             if isinstance(plan, list) and plan:
                 plan = self._oracle_repair(plan)
+            if isinstance(plan, list) and plan:
+                cleaned = []
+                for item in plan:
+                    if isinstance(item, Call):
+                        item = self._sanitize_planned_call(item, clause)
+                        if item is None:
+                            continue
+                    cleaned.append(item)
+                plan = cleaned
         except Exception as exc:
             plan = Unresolved(clause, "plan_error:%s" % type(exc).__name__)
         self.state.method = old_method

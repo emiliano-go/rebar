@@ -73,6 +73,30 @@ class RegistryContractTest(unittest.TestCase):
             # rewritten to off just because no local artifact exists.
             self.assertTrue(H.head_enabled("mt_planner", Path("/nonexistent")))
 
+    def test_local_decision_heads_are_opt_in_even_when_shipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            local_heads = ("conversation_head",
+                           "clause_scope_head", "reference_source_head",
+                           "actionability_head")
+            for name in local_heads:
+                _touch(Path(tmp), H.HEADS[name]["path"])
+            with mock.patch.dict(os.environ, {}, clear=True):
+                for name in local_heads:
+                    self.assertFalse(H.head_enabled(name, Path(tmp)))
+            env = {}
+            H.apply_defaults(env, Path(tmp))
+            for name in local_heads:
+                self.assertNotIn(H.HEADS[name]["env"], env)
+
+    def test_method_choice_head_defaults_on_when_shipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _touch(Path(tmp), H.HEADS["method_choice_head"]["path"])
+            with mock.patch.dict(os.environ, {}, clear=True):
+                self.assertTrue(H.head_enabled("method_choice_head", Path(tmp)))
+            env = {}
+            H.apply_defaults(env, Path(tmp))
+            self.assertEqual(env.get("REBAR_METHOD_CHOICE_HEAD"), "1")
+
     def test_checkpoint_path_prefers_the_env_override(self):
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.dict(os.environ,

@@ -60,6 +60,8 @@ the whole system. See [The model](model.md) and [The Body](../body/index.md).
 ## Deeper pages
 
 - [The model](model.md): heads, pointer-copy, and visual/OCR.
+- [Tool-decision heads](tool-heads.md): conversation type, method choice, clause scope, reference source.
+- [Actionability head](actionability-head.md): schema-conditioned call/no-call/missing-capability gate.
 - [The body](../body/index.md): heads, organs, and organelles.
 - [Organ retrieval](organ-retrieval.md): archive channels and scopes.
 - [Consumer and resolution](consumer.md): document answer paths.

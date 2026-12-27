@@ -136,10 +136,13 @@ def _ensure() -> subprocess.Popen:
     looped = looped_weights_path()
     if looped.is_file():
         cmd += ["--t5-looped-weights", str(looped)]
+    env = dict(os.environ)
+    env.setdefault("RAYON_NUM_THREADS",
+                   str(max(1, min(8, os.cpu_count() or 1))))
     proc = subprocess.Popen(
         cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         stderr=subprocess.PIPE, text=True, bufsize=1, encoding="utf-8",
-        errors="replace",
+        errors="replace", env=env,
     )
     _PROC = proc
     _ERR_THREAD = threading.Thread(target=_drain_stderr, args=(proc,), daemon=True)

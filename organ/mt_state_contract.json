@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "description": "Versioned contract for the planner-facing DialogueState ledger.",
+  "state_fields": [
+    "contract_version",
+    "turn",
+    "entities",
+    "pending",
+    "last_method",
+    "last_args",
+    "tool_errors",
+    "user_facts",
+    "recent_results",
+    "tool_history",
+    "goal",
+    "archived_goals",
+    "availability",
+    "plan_cursor",
+    "user_act",
+    "clarify_count",
+    "clarify_history",
+    "revision_count",
+    "_seq"
+  ],
+  "goal_fields": [
+    "text",
+    "method",
+    "required",
+    "slots",
+    "slot_turns",
+    "slot_sources",
+    "created_turn",
+    "status"
+  ],
+  "entity_fields": [
+    "kind",
+    "value",
+    "producer",
+    "turn",
+    "seq",
+    "source",
+    "field",
+    "valid"
+  ],
+  "pending_fields": [
+    "text",
+    "missing",
+    "method",
+    "created_turn",
+    "status"
+  ],
+  "plan_cursor_semantics": "ordered call dicts for the current goal, max 8; cleared on revision or goal switch; persisted across turns",
+  "summary_semantics": "active goal + active entities + open pending + availability + last K structured results + errors; never raw transcript"
+}

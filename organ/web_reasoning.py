@@ -380,8 +380,14 @@ def _sentence_split_ask(question: str) -> Tuple[str, str]:
     sents = sentences(question)
     if not sents:
         return question.strip(), ""
+    # A real question ends with '?'.  Trailing format instructions can contain
+    # relative wh-words ("Format ... as x-y, where x is ...") and must not be
+    # mistaken for the ask; prefer a '?' sentence before falling back.
     for idx in range(len(sents) - 1, -1, -1):
-        if "?" in sents[idx] or _WH_WORDS & {w.lower() for w in words(sents[idx])}:
+        if "?" in sents[idx]:
+            return sents[idx], " ".join(sents[:idx])
+    for idx in range(len(sents) - 1, -1, -1):
+        if _WH_WORDS & {w.lower() for w in words(sents[idx])}:
             return sents[idx], " ".join(sents[:idx])
     return sents[-1], " ".join(sents[:-1])
 
@@ -442,6 +448,13 @@ def plan_question(question: str) -> HopPlan:
         if match:
             format_hint += " " + match.group(0)
             ask = (ask[:match.start()] + " " + ask[match.end():]).strip()
+    if not format_hint:
+        # Format instructions may be a separate trailing sentence, which the
+        # '?' preference above leaves out of ``ask``.
+        for rx in (_FORMAT_RE, _ANSWER_WITH_RE):
+            match = rx.search(question)
+            if match:
+                format_hint += " " + match.group(0)
     if not format_hint and re.search(r"(?i)\bYYYY[-/]MM[-/]DD\b", question):
         format_hint = "Format YYYY-MM-DD"
     ask = norm_space(ask)
@@ -1241,9 +1254,17 @@ FetchFn = Optional[Callable[[str, float], str]]
 def _no_evidence(question: str, reason: str) -> Dict[str, Any]:
     return {
         "status": "abstain", "tool": "web_reasoning", "query": question,
+        "mode": "qa", "abstain_reason": reason,
         "reason": reason, "answer": "", "kind": "",
         "confidence": "none", "alternatives": [], "evidence": [],
         "hops": [], "sources": [], "value": "",
+        "answer_raw": "", "format_hint": "", "chunks": [],
+        "candidates": [], "abstain_recommended": True,
+        "confidence_signals": {
+            "all_hops_resolved": False, "hops_resolved": 0,
+            "hops_expected": 0, "grounded": False, "reader_score": None,
+            "n_candidates": 0, "n_chunks": 0,
+        },
     }
 
 

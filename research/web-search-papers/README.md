@@ -1,0 +1,20 @@
+# Web-search agent papers (full text)
+
+Fetched 2026-12-25 via the arXiv API: `https://export.arxiv.org/api/query?id_list=2503.09516,2505.22648,2507.02592,2504.03160,2511.11793,2504.21776,2212.10509,2210.03629,2210.03350,2510.24701,2501.09136,2506.18096&max_results=50`.
+
+Files: `<id>_<title>.pdf` and extracted `<id>_<title>.txt`.
+
+| arXiv | Title | PDF | Text |
+|---|---|---:|---|
+| [2503.09516](https://arxiv.org/abs/2503.09516) | Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning | [pdf](2503_09516_Search_R1_Training_LLMs_to_Reason_and_Leverage_Search_Engines_with_Reinforcemen.pdf) | [txt](2503_09516_Search_R1_Training_LLMs_to_Reason_and_Leverage_Search_Engines_with_Reinforcemen.txt) |
+| [2505.22648](https://arxiv.org/abs/2505.22648) | WebDancer: Towards Autonomous Information Seeking Agency | [pdf](2505_22648_WebDancer_Towards_Autonomous_Information_Seeking_Agency.pdf) | [txt](2505_22648_WebDancer_Towards_Autonomous_Information_Seeking_Agency.txt) |
+| [2507.02592](https://arxiv.org/abs/2507.02592) | WebSailor: Navigating Super-human Reasoning for Web Agent | [pdf](2507_02592_WebSailor_Navigating_Super_human_Reasoning_for_Web_Agent.pdf) | [txt](2507_02592_WebSailor_Navigating_Super_human_Reasoning_for_Web_Agent.txt) |
+| [2504.03160](https://arxiv.org/abs/2504.03160) | DeepResearcher: Scaling Deep Research via Reinforcement Learning in Real-world Environments | [pdf](2504_03160_DeepResearcher_Scaling_Deep_Research_via_Reinforcement_Learning_in_Real_world_E.pdf) | [txt](2504_03160_DeepResearcher_Scaling_Deep_Research_via_Reinforcement_Learning_in_Real_world_E.txt) |
+| [2511.11793](https://arxiv.org/abs/2511.11793) | MiroThinker: Pushing the Performance Boundaries of Open-Source Research Agents via Model, Context, and Interactive Scaling | [pdf](2511_11793_MiroThinker_Pushing_the_Performance_Boundaries_of_Open_Source_Research_Agents_v.pdf) | [txt](2511_11793_MiroThinker_Pushing_the_Performance_Boundaries_of_Open_Source_Research_Agents_v.txt) |
+| [2504.21776](https://arxiv.org/abs/2504.21776) | WebThinker: Empowering Large Reasoning Models with Deep Research Capability | [pdf](2504_21776_WebThinker_Empowering_Large_Reasoning_Models_with_Deep_Research_Capability.pdf) | [txt](2504_21776_WebThinker_Empowering_Large_Reasoning_Models_with_Deep_Research_Capability.txt) |
+| [2212.10509](https://arxiv.org/abs/2212.10509) | Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions | [pdf](2212_10509_Interleaving_Retrieval_with_Chain_of_Thought_Reasoning_for_Knowledge_Intensive.pdf) | [txt](2212_10509_Interleaving_Retrieval_with_Chain_of_Thought_Reasoning_for_Knowledge_Intensive.txt) |
+| [2210.03629](https://arxiv.org/abs/2210.03629) | ReAct: Synergizing Reasoning and Acting in Language Models | [pdf](2210_03629_ReAct_Synergizing_Reasoning_and_Acting_in_Language_Models.pdf) | [txt](2210_03629_ReAct_Synergizing_Reasoning_and_Acting_in_Language_Models.txt) |
+| [2210.03350](https://arxiv.org/abs/2210.03350) | Measuring and Narrowing the Compositionality Gap in Language Models | [pdf](2210_03350_Measuring_and_Narrowing_the_Compositionality_Gap_in_Language_Models.pdf) | [txt](2210_03350_Measuring_and_Narrowing_the_Compositionality_Gap_in_Language_Models.txt) |
+| [2510.24701](https://arxiv.org/abs/2510.24701) | Tongyi DeepResearch Technical Report | [pdf](2510_24701_Tongyi_DeepResearch_Technical_Report.pdf) | [txt](2510_24701_Tongyi_DeepResearch_Technical_Report.txt) |
+| [2501.09136](https://arxiv.org/abs/2501.09136) | Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG | [pdf](2501_09136_Agentic_Retrieval_Augmented_Generation_A_Survey_on_Agentic_RAG.pdf) | [txt](2501_09136_Agentic_Retrieval_Augmented_Generation_A_Survey_on_Agentic_RAG.txt) |
+| [2506.18096](https://arxiv.org/abs/2506.18096) | Deep Research Agents: A Systematic Examination And Roadmap | [pdf](2506_18096_Deep_Research_Agents_A_Systematic_Examination_And_Roadmap.pdf) | [txt](2506_18096_Deep_Research_Agents_A_Systematic_Examination_And_Roadmap.txt) |

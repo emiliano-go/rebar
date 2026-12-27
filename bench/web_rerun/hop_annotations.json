@@ -1,0 +1,554 @@
+{
+  "web_search_11": {
+    "question": "How many gates does the main airport in the birthplace of the actor most searched on Google in 2024 have?",
+    "gold": [
+      "51"
+    ],
+    "final_type": "number",
+    "chain": [
+      {
+        "target_type": "person",
+        "answer": "Katt Williams",
+        "relation": "actor most searched on Google in 2024",
+        "query": "most searched actor Google 2024"
+      },
+      {
+        "target_type": "place",
+        "answer": "Cincinnati",
+        "relation": "birthplace of Katt Williams",
+        "query": "Katt Williams birthplace"
+      },
+      {
+        "target_type": "airport",
+        "answer": "Cincinnati/Northern Kentucky International Airport",
+        "relation": "main airport in Cincinnati",
+        "query": "main airport Cincinnati"
+      },
+      {
+        "target_type": "number",
+        "answer": "51",
+        "relation": "number of gates at CVG",
+        "query": "Cincinnati Northern Kentucky International Airport number of gates"
+      }
+    ],
+    "notes": "IMDb list #1 most searched actor 2024 = Katt Williams; born Cincinnati; CVG 51 gates."
+  },
+  "web_search_12": {
+    "question": "Where did the president of the university where TIME's 2024 Person of the Year completed their undergraduate studies earn their bachelor's degree?",
+    "gold": [
+      "University of North Carolina at Chapel Hill",
+      "UNC-Chapel Hill"
+    ],
+    "final_type": "place",
+    "chain": [
+      {
+        "target_type": "person",
+        "answer": "Donald Trump",
+        "relation": "TIME 2024 Person of the Year",
+        "query": "TIME 2024 Person of the Year"
+      },
+      {
+        "target_type": "org",
+        "answer": "University of Pennsylvania",
+        "relation": "university where Donald Trump completed undergraduate studies",
+        "query": "Donald Trump undergraduate university Wharton"
+      },
+      {
+        "target_type": "person",
+        "answer": "J. Larry Jameson",
+        "relation": "president of the University of Pennsylvania",
+        "query": "University of Pennsylvania president 2025"
+      },
+      {
+        "target_type": "place",
+        "answer": "University of North Carolina at Chapel Hill",
+        "relation": "where J. Larry Jameson earned bachelor's degree",
+        "query": "J. Larry Jameson bachelor's degree"
+      }
+    ],
+    "notes": "Trump transferred to Wharton/UPenn; UPenn interim president Jameson got BA UNC Chapel Hill."
+  },
+  "web_search_15": {
+    "question": "Which jungle surrounds the national park that has the largest waterfall in the country with the highest GDP growth in 2024?",
+    "gold": [
+      "Amazon Rainforest",
+      "Amazon"
+    ],
+    "final_type": "place",
+    "chain": [
+      {
+        "target_type": "country",
+        "answer": "Guyana",
+        "relation": "country with highest GDP growth in 2024",
+        "query": "country highest GDP growth 2024"
+      },
+      {
+        "target_type": "waterfall",
+        "answer": "Kaieteur Falls",
+        "relation": "largest waterfall in Guyana",
+        "query": "largest waterfall Guyana"
+      },
+      {
+        "target_type": "park",
+        "answer": "Kaieteur National Park",
+        "relation": "national park containing Kaieteur Falls",
+        "query": "national park Kaieteur Falls"
+      },
+      {
+        "target_type": "place",
+        "answer": "Amazon Rainforest",
+        "relation": "jungle surrounding Kaieteur National Park",
+        "query": "jungle surrounding Kaieteur National Park"
+      }
+    ],
+    "notes": "Guyana ~43.6% GDP growth 2024; Kaieteur Falls in Kaieteur NP in Amazon rainforest."
+  },
+  "web_search_17": {
+    "question": "What is the first name of the character in the ABC drama from 2014 to 2020 that the director of Netflix's most-watched fictional period drama in 2024 (according to Forbes) played?",
+    "gold": [
+      "Samuel",
+      "Sam"
+    ],
+    "final_type": "name",
+    "chain": [
+      {
+        "target_type": "person",
+        "answer": "Tom Verica",
+        "relation": "director of Netflix's most-watched fictional period drama 2024",
+        "query": "director Netflix most-watched fictional period drama 2024"
+      },
+      {
+        "target_type": "tv_drama",
+        "answer": "How to Get Away with Murder",
+        "relation": "ABC drama 2014-2020 in which Tom Verica played",
+        "query": "Tom Verica ABC drama 2014 2020"
+      },
+      {
+        "target_type": "person",
+        "answer": "Sam Keating",
+        "relation": "character played by Tom Verica",
+        "query": "Tom Verica character How to Get Away with Murder first name"
+      }
+    ],
+    "notes": "Bridgerton director/EP Tom Verica played Sam Keating in HTGAWM (ABC 2014-2020)."
+  },
+  "web_search_18": {
+    "question": "What was the mascot of the largest research university in the headquarters city of the S&P 500 company that achieved the highest revenue growth in 2024?",
+    "gold": [
+      "Milo the Lynx",
+      "Milo"
+    ],
+    "final_type": "name",
+    "chain": [
+      {
+        "target_type": "org",
+        "answer": "Palantir",
+        "relation": "S&P 500 company with highest revenue growth 2024",
+        "query": "S&P 500 company highest revenue growth 2024"
+      },
+      {
+        "target_type": "place",
+        "answer": "Denver",
+        "relation": "headquarters city of Palantir",
+        "query": "Palantir headquarters city"
+      },
+      {
+        "target_type": "org",
+        "answer": "University of Colorado Denver",
+        "relation": "largest research university in Denver",
+        "query": "largest research university Denver"
+      },
+      {
+        "target_type": "name",
+        "answer": "Milo the Lynx",
+        "relation": "mascot of University of Colorado Denver",
+        "query": "University of Colorado Denver mascot"
+      }
+    ],
+    "notes": "Milo the Lynx = CU Denver; chain fit requires Palantir (Denver S&P 500; verify company ranking source)."
+  },
+  "web_search_21": {
+    "question": "As of April 2025, who is the CEO of the company that owns the largest equity stake in the brand producing Crystal Light lemonade powder mix?",
+    "gold": [
+      "Warren Buffett",
+      "Warren Edward Buffett"
+    ],
+    "final_type": "person",
+    "chain": [
+      {
+        "target_type": "org",
+        "answer": "Kraft Heinz",
+        "relation": "company that owns Crystal Light brand",
+        "query": "company owns Crystal Light brand"
+      },
+      {
+        "target_type": "org",
+        "answer": "Berkshire Hathaway",
+        "relation": "company that owns largest equity stake in Kraft Heinz",
+        "query": "largest shareholder Kraft Heinz"
+      },
+      {
+        "target_type": "person",
+        "answer": "Warren Buffett",
+        "relation": "CEO of Berkshire Hathaway",
+        "query": "Berkshire Hathaway CEO"
+      }
+    ],
+    "notes": "Kraft Heinz owns Crystal Light; Berkshire Hathaway ~27% largest shareholder; CEO Buffett."
+  },
+  "web_search_22": {
+    "question": "In which year was the first national park established in the birth country of the driver who won the 2024 Formula 1 World Championship?",
+    "gold": [
+      "2006"
+    ],
+    "final_type": "date",
+    "chain": [
+      {
+        "target_type": "person",
+        "answer": "Max Verstappen",
+        "relation": "driver who won 2024 Formula 1 World Championship",
+        "query": "2024 Formula 1 World Champion"
+      },
+      {
+        "target_type": "country",
+        "answer": "Belgium",
+        "relation": "birth country of Max Verstappen",
+        "query": "Max Verstappen birthplace country"
+      },
+      {
+        "target_type": "date",
+        "answer": "2006",
+        "relation": "year first national park established in Belgium",
+        "query": "first national park Belgium established year"
+      }
+    ],
+    "notes": "Verstappen born Hasselt, Belgium; Hoge Kempen National Park established 2006."
+  },
+  "web_search_25": {
+    "question": "What was the release date (MM/DD/YYYY) of the album that won Album of the Year at the 67th annual Grammy Awards ceremony?",
+    "gold": [
+      "03/29/2024"
+    ],
+    "final_type": "date",
+    "chain": [
+      {
+        "target_type": "album",
+        "answer": "Cowboy Carter",
+        "relation": "album that won Album of the Year at 67th Grammy Awards",
+        "query": "Album of the Year 67th Grammy Awards winner"
+      },
+      {
+        "target_type": "date",
+        "answer": "03/29/2024",
+        "relation": "release date of Cowboy Carter",
+        "query": "Cowboy Carter release date"
+      }
+    ],
+    "notes": "Beyonce's Cowboy Carter released March 29, 2024 (format MM/DD/YYYY)."
+  },
+  "web_search_27": {
+    "question": "What is the release date (YYYY-MM-DD) of the AI model that achieved the highest performance on the ARC-AGI benchmark as of January 2025?",
+    "gold": [
+      "2025-01-31"
+    ],
+    "final_type": "date",
+    "chain": [
+      {
+        "target_type": "ai_model",
+        "answer": "OpenAI o3",
+        "relation": "AI model with highest performance on ARC-AGI as of Jan 2025",
+        "query": "AI model highest ARC-AGI benchmark January 2025"
+      },
+      {
+        "target_type": "date",
+        "answer": "2025-01-31",
+        "relation": "release date of OpenAI o3",
+        "query": "OpenAI o3 release date"
+      }
+    ],
+    "notes": "OpenAI o3 ARC-AGI 87.5%; API release 2025-01-31."
+  },
+  "web_search_28": {
+    "question": "Who wrote the 2024 Most Influential People article profiling the current premier of the country that launched the second-highest number of satellites in 2024?",
+    "gold": [
+      "Charlie Campbell"
+    ],
+    "final_type": "person",
+    "chain": [
+      {
+        "target_type": "country",
+        "answer": "China",
+        "relation": "country launched second-highest number of satellites in 2024",
+        "query": "country launched second-highest satellites 2024"
+      },
+      {
+        "target_type": "person",
+        "answer": "Li Qiang",
+        "relation": "current premier of China",
+        "query": "current premier of China"
+      },
+      {
+        "target_type": "person",
+        "answer": "Charlie Campbell",
+        "relation": "writer of 2024 TIME 100 article profiling Li Qiang",
+        "query": "TIME 100 2024 Li Qiang article author"
+      }
+    ],
+    "notes": "China second in 2024 launches; premier Li Qiang; TIME 100 profile by Charlie Campbell."
+  },
+  "web_search_29": {
+    "question": "Who is the party leader of the political party that the current mayor (as of April 2025) belongs to in the capital city of the country that hosted the 2024 Summer Olympics?",
+    "gold": [
+      "Olivier Faure"
+    ],
+    "final_type": "person",
+    "chain": [
+      {
+        "target_type": "country",
+        "answer": "France",
+        "relation": "country that hosted 2024 Summer Olympics",
+        "query": "2024 Summer Olympics host country"
+      },
+      {
+        "target_type": "city",
+        "answer": "Paris",
+        "relation": "capital city of France",
+        "query": "capital of France"
+      },
+      {
+        "target_type": "person",
+        "answer": "Anne Hidalgo",
+        "relation": "current mayor of Paris as of April 2025",
+        "query": "current mayor Paris April 2025"
+      },
+      {
+        "target_type": "org",
+        "answer": "Socialist Party",
+        "relation": "political party of Anne Hidalgo",
+        "query": "Anne Hidalgo political party"
+      },
+      {
+        "target_type": "person",
+        "answer": "Olivier Faure",
+        "relation": "leader of the Socialist Party",
+        "query": "Socialist Party France leader 2025"
+      }
+    ],
+    "notes": "France/Paris; mayor Anne Hidalgo (PS); First Secretary Olivier Faure."
+  },
+  "web_search_30": {
+    "question": "Which country does the artist who created the artwork that sold for the highest price at auction in 2024 come from?",
+    "gold": [
+      "Belgium"
+    ],
+    "final_type": "place",
+    "chain": [
+      {
+        "target_type": "person",
+        "answer": "Ren\u00e9 Magritte",
+        "relation": "artist who created artwork sold for highest price at auction 2024",
+        "query": "artwork highest price auction 2024 artist"
+      },
+      {
+        "target_type": "country",
+        "answer": "Belgium",
+        "relation": "country Ren\u00e9 Magritte comes from",
+        "query": "Ren\u00e9 Magritte country"
+      }
+    ],
+    "notes": "Magritte L'empire des lumi\u00e8res sold $121M at Christie's 2024; Belgian."
+  },
+  "web_search_31": {
+    "question": "As of April 2025, who is the president of the political party that received the most votes nationwide in the 2024 municipal election in the country where Forbes' youngest billionaire in 2024 is from?",
+    "gold": [
+      "Valdemar Costa Neto"
+    ],
+    "final_type": "person",
+    "chain": [
+      {
+        "target_type": "person",
+        "answer": "L\u00edvia Voigt",
+        "relation": "Forbes youngest billionaire 2024",
+        "query": "Forbes youngest billionaire 2024"
+      },
+      {
+        "target_type": "country",
+        "answer": "Brazil",
+        "relation": "country L\u00edvia Voigt is from",
+        "query": "L\u00edvia Voigt country"
+      },
+      {
+        "target_type": "org",
+        "answer": "Liberal Party (PL)",
+        "relation": "party that received most votes nationwide in 2024 Brazilian municipal elections",
+        "query": "Brazil 2024 municipal election party most votes"
+      },
+      {
+        "target_type": "person",
+        "answer": "Valdemar Costa Neto",
+        "relation": "president of the Liberal Party",
+        "query": "president Liberal Party Brazil Valdemar Costa Neto"
+      }
+    ],
+    "notes": "L\u00edvia Voigt Brazil; PL most votes 2024; president Valdemar Costa Neto."
+  },
+  "web_search_32": {
+    "question": "Who is the current mayor of the city where the studio is located that created the game that won Game of the Year at the 2024 Game Awards?",
+    "gold": [
+      "Yuriko Koike"
+    ],
+    "final_type": "person",
+    "chain": [
+      {
+        "target_type": "game",
+        "answer": "Astro Bot",
+        "relation": "Game of the Year at 2024 Game Awards",
+        "query": "Game of the Year 2024 Game Awards"
+      },
+      {
+        "target_type": "org",
+        "answer": "Team Asobi",
+        "relation": "studio that created Astro Bot",
+        "query": "studio created Astro Bot"
+      },
+      {
+        "target_type": "city",
+        "answer": "Tokyo",
+        "relation": "city where Team Asobi is located",
+        "query": "Team Asobi location city"
+      },
+      {
+        "target_type": "person",
+        "answer": "Yuriko Koike",
+        "relation": "current mayor of Tokyo",
+        "query": "current mayor Tokyo"
+      }
+    ],
+    "notes": "Astro Bot (Team Asobi, Tokyo) won GOTY 2024; Tokyo governor/mayor Yuriko Koike."
+  },
+  "web_search_33": {
+    "question": "Who founded the largest museum in the city where the headquarters of the world's largest non-government employer in 2024 is located?",
+    "gold": [
+      "Alice Walton",
+      "Alice Louise Walton"
+    ],
+    "final_type": "person",
+    "chain": [
+      {
+        "target_type": "org",
+        "answer": "Walmart",
+        "relation": "world's largest non-government employer 2024",
+        "query": "world's largest non-government employer 2024"
+      },
+      {
+        "target_type": "city",
+        "answer": "Bentonville",
+        "relation": "headquarters city of Walmart",
+        "query": "Walmart headquarters city"
+      },
+      {
+        "target_type": "museum",
+        "answer": "Crystal Bridges Museum of American Art",
+        "relation": "largest museum in Bentonville",
+        "query": "largest museum Bentonville"
+      },
+      {
+        "target_type": "person",
+        "answer": "Alice Walton",
+        "relation": "founder of Crystal Bridges",
+        "query": "founder Crystal Bridges museum"
+      }
+    ],
+    "notes": "Walmart HQ Bentonville; Crystal Bridges founded by Alice Walton."
+  },
+  "web_search_34": {
+    "question": "Where did the animated movie starring Hollywood's highest-paid actor of 2024 first premiere?",
+    "gold": [
+      "Hawaii"
+    ],
+    "final_type": "place",
+    "chain": [
+      {
+        "target_type": "person",
+        "answer": "Dwayne Johnson",
+        "relation": "Hollywood's highest-paid actor of 2024",
+        "query": "highest paid actor 2024 Forbes"
+      },
+      {
+        "target_type": "movie",
+        "answer": "Moana 2",
+        "relation": "animated movie starring Dwayne Johnson 2024",
+        "query": "Dwayne Johnson animated movie 2024"
+      },
+      {
+        "target_type": "place",
+        "answer": "Hawaii",
+        "relation": "first premiere location of Moana 2",
+        "query": "Moana 2 world premiere Hawaii"
+      }
+    ],
+    "notes": "Dwayne Johnson highest-paid actor 2024; Moana 2 premiered in Honolulu, Hawaii."
+  },
+  "web_search_37": {
+    "question": "Where did the chief financial officer of the company that produced the best-selling electric vehicle in 2024 recieve his/her bachelor's degree?",
+    "gold": [
+      "2003"
+    ],
+    "final_type": "place",
+    "chain": [
+      {
+        "target_type": "org",
+        "answer": "Tesla",
+        "relation": "company that produced best-selling electric vehicle 2024",
+        "query": "company produced best-selling electric vehicle 2024"
+      },
+      {
+        "target_type": "person",
+        "answer": "Vaibhav Taneja",
+        "relation": "CFO of Tesla",
+        "query": "Tesla CFO"
+      },
+      {
+        "target_type": "place",
+        "answer": "Delhi University",
+        "relation": "where Vaibhav Taneja received bachelor's degree",
+        "query": "Vaibhav Taneja bachelor's degree university"
+      }
+    ],
+    "notes": "DATA ANOMALY: gold is 2003 while question asks where; Vaibhav Taneja BCom Delhi University 1999. Do not optimize to 2003."
+  },
+  "web_search_39": {
+    "question": "What year was the company where the director of the highest-grossing movie of 2024 first started working launched?",
+    "gold": [
+      "1992"
+    ],
+    "final_type": "date",
+    "chain": [
+      {
+        "target_type": "movie",
+        "answer": "Inside Out 2",
+        "relation": "highest-grossing movie of 2024",
+        "query": "highest-grossing movie 2024"
+      },
+      {
+        "target_type": "person",
+        "answer": "Kelsey Mann",
+        "relation": "director of Inside Out 2",
+        "query": "director Inside Out 2"
+      },
+      {
+        "target_type": "org",
+        "answer": "UNKNOWN_COMPANY",
+        "relation": "company where Kelsey Mann first started working",
+        "query": "Kelsey Mann first animation studio Minneapolis company"
+      },
+      {
+        "target_type": "date",
+        "answer": "1992",
+        "relation": "year that company was launched",
+        "query": "animation studio Minneapolis founded 1992"
+      }
+    ],
+    "notes": "UNRESOLVED: Kelsey Mann began in a small Minneapolis studio; company and 1992 link not verified yet."
+  }
+}

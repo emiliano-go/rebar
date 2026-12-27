@@ -14,6 +14,8 @@ import os
 import re
 import threading
 import ctypes
+import json
+import struct
 from pathlib import Path
 from typing import Any, Optional
 
@@ -101,6 +103,20 @@ def _numeric_piece_table(tokenizer: Any) -> tuple[list[int], list[int], bytes]:
     return ids, offsets, bytes(blob)
 
 
+def _rbcq_prompt_style(path: Path) -> str:
+    """Read the optional prompt-style tag from an RBCQPCG1 header."""
+    try:
+        with path.open("rb") as fh:
+            magic = fh.read(8)
+            if magic != b"RBCQPCG1":
+                return "task"
+            n = struct.unpack("<I", fh.read(4))[0]
+            header = json.loads(fh.read(n).decode("utf-8"))
+            return str(header.get("prompt_style") or "task")
+    except Exception:
+        return "task"
+
+
 def detect_realization_task(query: str) -> str:
     """Auto-detect grounded realization task from a user query."""
     q = (query or "").strip()
@@ -130,6 +146,7 @@ class _PointerCopyRuntime:
         self._vocab_num_idx: Any = None
         self._rust: Optional[dict[str, Any]] = None
         self._backend: str = "none"
+        self._prompt_style: str = "task"
 
     @property
     def loaded(self) -> bool:
@@ -200,6 +217,7 @@ class _PointerCopyRuntime:
             "num_pieces": _numeric_piece_table(encoder.tok),
         }
         self._backend = "rust_cq"
+        self._prompt_style = _rbcq_prompt_style(_rbcq_path())
         self._device = "rust_cq"
         return True
 
@@ -267,6 +285,7 @@ class _PointerCopyRuntime:
                 ck_head = torch.load(str(ckpt), map_location="cpu", weights_only=False)
                 cfg_dict = ck_head.get("config") or {}
                 cfg = PointerCopyConfig(**cfg_dict)
+                self._prompt_style = getattr(cfg, "prompt_style", "task")
                 head = PointerCopyGenHead(cfg)
                 head.load_state_dict(ck_head["state_dict"], strict=True)
                 head = head.to(device)
@@ -364,6 +383,10 @@ class _PointerCopyRuntime:
                 top_p=0.0,
                 allowed_num_trie=trie,
                 use_cache=True,
+                repetition_penalty=(
+                    1.2 if self._prompt_style == "style" else 1.0),
+                no_repeat_ngram_size=(
+                    3 if self._prompt_style == "style" else 0),
             )
         return self._tokenizer.decode(
             gen["token_ids"][0].tolist(), skip_special_tokens=True).strip()
@@ -376,6 +399,7 @@ class _PointerCopyRuntime:
         evidence: str,
         task: Optional[str] = None,
         max_new_tokens: int = 48,
+        style: Optional[str] = None,
     ) -> Optional[str]:
         span_clean = (verified_span or "").strip()
         if not span_clean:
@@ -389,18 +413,40 @@ class _PointerCopyRuntime:
         if task_upper not in ("ANSWER", "VERIFY", "ELI5", "NOTE"):
             task_upper = "ANSWER"
 
-        ev_clean = " ".join((evidence or span_clean).strip().split())[:420]
+        ev_limit = 700 if self._prompt_style == "style" else 420
+        ev_clean = " ".join((evidence or span_clean).strip().split())[:ev_limit]
         q_clean = " ".join((query or "").strip().split())
-        if task_upper == "VERIFY":
-            src = f"[TASK: VERIFY] Claim: {q_clean} Verified: {span_clean} Evidence: {ev_clean}"
+        if self._prompt_style == "style":
+            style_upper = (
+                style or os.environ.get("REBAR_GEN_HEAD_STYLE", "")
+            ).strip().upper()
+            if not style_upper:
+                if task_upper == "VERIFY":
+                    style_upper = "BRIEF"
+                elif task_upper == "NOTE":
+                    style_upper = "BULLETS"
+                else:
+                    style_upper = "EXPLAIN"
+            if style_upper not in ("BRIEF", "EXPLAIN", "BULLETS"):
+                style_upper = "EXPLAIN"
+            src = (
+                f"[STYLE: {style_upper}] Question: {q_clean} "
+                f"Verified: {span_clean} Evidence: {ev_clean}"
+            )
         else:
-            src = f"[TASK: {task_upper}] Question: {q_clean} Verified: {span_clean} Evidence: {ev_clean}"
+            if task_upper == "VERIFY":
+                src = f"[TASK: VERIFY] Claim: {q_clean} Verified: {span_clean} Evidence: {ev_clean}"
+            else:
+                src = f"[TASK: {task_upper}] Question: {q_clean} Verified: {span_clean} Evidence: {ev_clean}"
 
         try:
+            if self._prompt_style == "style" and max_new_tokens <= 64:
+                max_new_tokens = 160
+            src_tokens = 320 if self._prompt_style == "style" else 158
             if self._backend == "rust_cq":
-                text = self._realize_rust(src, max_new_tokens)
+                text = self._realize_rust(src, max_new_tokens, src_tokens)
             else:
-                text = self._realize_torch(src, max_new_tokens)
+                text = self._realize_torch(src, max_new_tokens, src_tokens)
             if not text:
                 return None
 
@@ -466,9 +512,13 @@ def realize_with_pointer_copy(
     evidence: str,
     task: Optional[str] = None,
     max_new_tokens: int = 48,
+    style: Optional[str] = None,
 ) -> Optional[str]:
-    """Realize a verified span into a grounded sentence via PointerCopyGenHead v2.
+    """Realize a verified span into a grounded answer via PointerCopyGenHead.
 
+    Long-form checkpoints (config/header ``prompt_style=style``) accept a
+    ``style`` of BRIEF, EXPLAIN or BULLETS and emit a multi-sentence answer;
+    v2 checkpoints keep the short ``[TASK: ...]`` prompt.
     Returns the realized string if available and verified, or `None` to signal
     a seamless fallback to deterministic copy-first formatting.
     """
@@ -478,6 +528,7 @@ def realize_with_pointer_copy(
         evidence=evidence,
         task=task,
         max_new_tokens=max_new_tokens,
+        style=style,
     )
 
 

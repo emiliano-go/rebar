@@ -33,6 +33,12 @@ the evidence and copies spans or values rather than writing from parametric
 memory. Numeric and structured output is constrained to values present in the
 evidence or produced by exact calculation.
 
+The long-form variant adds 2–4 sentence grounded realization, an optional
+bullet list, a source line, and `[STYLE: BRIEF|EXPLAIN|BULLETS]` control. It
+is still grounded in the verified span; the runtime rejects output that drops
+the span or invents a number. The deterministic answer card remains the
+default formatting layer.
+
 ## Vision and OCR heads
 
 The vision stack reads images, documents, charts, and handwriting:
@@ -53,7 +59,9 @@ The tool-use layer chooses a function, builds a call, and binds arguments:
 - schema-call decoding and argument-span selection;
 - value completion for arguments that need a typed value;
 - toolset and method selection;
-- multi-turn planning and state.
+- multi-turn planning and state;
+- schema-conditioned actionability: call / no-call / clarify and
+  missing-method / missing-parameter, with offered schemas in the input.
 
 Tool heads run when their checkpoint is present and their switch is enabled.
 The deterministic binder and planner remain the floor.
