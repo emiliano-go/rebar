@@ -13,6 +13,7 @@ from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E4
 from api_views import (_note_turn, _receipt, _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
 from core_py.answer_render import (build_card, card_affordances,  # noqa: E402
                                    render_card)
+from core_py.voice_lines import say  # noqa: E402
 import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
 import json
 import os
@@ -206,8 +207,8 @@ class TurnRoutes:
                     return {
                         "early": self._mcp_reply(
                             cid_holder[0], created_holder[0], model,
-                            {"content": "I can't take that attachment: %s."
-                                        % why,
+                            {"content": say(None, "error.attachment",
+                                            why=why),
                              "tool_calls": None,
                              "trace": "File intake refused: the handle's "
                                       "path and sha256 did not agree."},
@@ -293,8 +294,8 @@ class TurnRoutes:
             # carry another workspace's path or a fragment of stored data.
             rebar_ops.log(rid=getattr(self, "_rid", ""), event="turn_error",
                           error=type(e).__name__, detail=str(e)[:300])
-            out = ("Internal error: the turn could not be completed "
-                   "(request %s)." % (getattr(self, "_rid", "") or "-"))
+            out = say(None, "error.internal",
+                      rid=getattr(self, "_rid", "") or "-")
         try:
             _sc.record_turn(
                 _sc_sid, original, out,
@@ -321,7 +322,8 @@ class TurnRoutes:
         # its own Next chips, and those chips are part of the same turn.
         out = _diagram_envelope(strip_answer_scaffolding(out))
         ui = ui_metadata(r, text) if isinstance(r, dict) else []
-        card = build_card(out, r, text) if isinstance(r, dict) else None
+        card = build_card(out, r, text, arrange=False) \
+            if isinstance(r, dict) else None
         if card is not None:
             out = render_card(card)
             # A chip whose command is already a button would ask the same

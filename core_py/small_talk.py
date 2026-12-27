@@ -10,22 +10,15 @@ claim an action happened.
 """
 from __future__ import annotations
 
+import os
 import re
+
+from core_py.voice_lines import say
 
 #: Longer than this is a request, not small talk.
 MAX_WORDS = 8
 
 _STRIP = re.compile(r"[^\w\s']+")
-_EN_JOKES = (
-    "Why did the spreadsheet cry? It had too many unresolved cells.",
-    "I would tell you a UDP joke, but you might not get it.",
-    "Why do programmers prefer dark mode? Because light attracts bugs.",
-)
-_ES_JOKES = (
-    "¿Qué le dice un jaguar a otro? ¡Jaguar you!",
-    "¿Cuál es el colmo de un programador? Tener una novia que siempre le da la razón.",
-)
-
 _ES_GREET = re.compile(r"^(?:hola|buenos dias|buenas tardes|buenas noches|buenas)$")
 _EN_GREET = re.compile(r"^(?:hi|hello|hey|hiya|howdy|yo|good (?:morning|afternoon|evening))"
                        r"(?: there| rebar)?$")
@@ -56,9 +49,15 @@ def _normalize(text: str) -> str:
     return " ".join(_STRIP.sub(" ", text.casefold().replace("’", "'")).split())
 
 
-def _pick(options: tuple[str, ...], norm: str) -> str:
-    """One reply from the table, chosen by the message itself: the same message, same reply."""
-    return options[sum(map(ord, norm)) % len(options)]
+def _name() -> str:
+    """The assistant's name is deployment configuration (default Rebar)."""
+    return os.environ.get("REBAR_NAME", "Rebar")
+
+
+def _say(key: str, lang: str, norm: str, **slots) -> str:
+    """The reply in the language the message was written in; the same message,
+    the same reply."""
+    return say(None, key, _extra=(norm,), lang=lang, **slots)
 
 
 def reply(text: str) -> str | None:
@@ -67,45 +66,39 @@ def reply(text: str) -> str | None:
     if not norm or len(norm.split()) > MAX_WORDS:
         return None
     if _ES_GREET.match(norm):
-        return "¡Hola! ¿En qué te puedo ayudar?"
+        return _say("talk.greet", "es", norm, name=_name())
     if _EN_GREET.match(norm):
-        return "Hi! What can I help you with?"
+        return _say("talk.greet", "en", norm, name=_name())
     if _ES_WHATS_UP.match(norm):
-        return "¿Qué tal? ¿En qué te ayudo?"
+        return _say("talk.whats_up", "es", norm)
     if _EN_WHATS_UP.match(norm):
-        return "Not much. What can I help you with?"
+        return _say("talk.whats_up", "en", norm)
     if _ES_HOW.match(norm):
-        return "Bien, gracias. ¿En qué te puedo ayudar?"
+        return _say("talk.how", "es", norm)
     if _EN_HOW.match(norm):
-        return "Doing well, thanks for asking. What can I help you with?"
+        return _say("talk.how", "en", norm)
     if _ES_THANKS.match(norm):
-        return "¡De nada!"
+        return _say("talk.thanks", "es", norm)
     if _EN_THANKS.match(norm):
-        return "You're welcome."
+        return _say("talk.thanks", "en", norm)
     if _ES_BYE.match(norm):
-        return "¡Hasta luego!"
+        return _say("talk.bye", "es", norm)
     if _EN_BYE.match(norm):
-        return "Bye for now."
+        return _say("talk.bye", "en", norm)
     if _ES_JOKE.search(norm):
-        return _pick(_ES_JOKES, norm)
+        return _say("talk.joke", "es", norm)
     if _EN_JOKE.search(norm):
-        return _pick(_EN_JOKES, norm)
+        return _say("talk.joke", "en", norm)
     if _EN_WEATHER.search(norm):
-        return ("I can't check live weather, so I don't know what it is like there right now. "
-                "A weather site or app will have the current forecast.")
+        return _say("limit.weather", "en", norm)
     if _ES_WEATHER.search(norm):
-        return ("No puedo consultar el tiempo en vivo, así que no sé cómo está ahora mismo. "
-                "Una app del tiempo tendrá el pronóstico actual.")
+        return _say("limit.weather", "es", norm)
     if _EN_STOCK.search(norm):
-        return ("I don't have live market data, so I can't give the current price. "
-                "A broker or finance site will show it.")
+        return _say("limit.stock", "en", norm)
     if _ES_STOCK.search(norm):
-        return ("No tengo datos de mercado en vivo, así que no puedo dar el precio actual. "
-                "Un broker o una web financiera lo mostrará.")
+        return _say("limit.stock", "es", norm)
     if _EN_EMAIL.search(norm):
-        return ("I can't send email from here, so nothing has been sent. "
-                "You'll need to send it from your mail app.")
+        return _say("limit.email", "en", norm)
     if _ES_EMAIL.search(norm):
-        return ("No puedo enviar correos desde aquí, así que no he enviado nada. "
-                "Tendrás que enviarlo desde tu aplicación de correo.")
+        return _say("limit.email", "es", norm)
     return None

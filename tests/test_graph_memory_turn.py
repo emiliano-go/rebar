@@ -28,8 +28,8 @@ def test_only_statements_about_the_author_are_saved():
 
 def test_save_then_ask_answers_with_a_span_of_the_stored_sentence():
     t = turn({("whats my dogs name", "my dog is called Biscuit"): "Biscuit"})
-    assert t.handle("my dog is called Biscuit, remember that")["text"] == \
-        "Saved: My dog is called Biscuit."
+    saved = t.handle("my dog is called Biscuit, remember that")["text"]
+    assert "My dog is called Biscuit" in saved, saved
     reply = t.handle("whats my dogs name")
     assert reply["text"].startswith("Biscuit.") and reply["sources"] == ["memory:stmt_1"]
 
@@ -47,7 +47,7 @@ def test_correction_changes_nothing_until_yes():
     asked = t.handle("actually make it blue, i changed my mind")
     assert asked["status"] == "pending_confirm" and len(t.memory.list_all()) == 1
     assert t.memory.list_all()[0].text == "my fav color is green"
-    assert t.handle("yes")["text"] == "Updated: My fav color is blue."
+    assert "My fav color is blue" in t.handle("yes")["text"]
     assert [s.text for s in t.memory.list_all()] == ["my fav color is blue"]
 
 

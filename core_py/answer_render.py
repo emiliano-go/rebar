@@ -636,7 +636,7 @@ def _context(result, question, sources):
     return tags
 
 
-def build_card(text, result=None, question=""):
+def build_card(text, result=None, question="", arrange=True):
     """The card for one answer, or None when the answer is already one line.
 
     A card is only built when there is something to arrange: an abstention
@@ -680,7 +680,13 @@ def build_card(text, result=None, question=""):
     else:
         chips = chips[:MAX_CARD_NEXT]
 
-    if status == "abstain":
+    if not arrange:
+        # A composed reply already has its shape (lead, evidence, closing):
+        # it stays whole, and only the sources it does not show are added.
+        card = AnswerCard(lead=raw, sources=tuple(
+            src for src in sources if not src.ref or src.ref not in raw),
+            next=tuple(chips), status=status, reason=reason)
+    elif status == "abstain":
         # The reason is written by the reader that refused: it is kept
         # verbatim, including its recovery advice, and never re-worded.
         card = AnswerCard(lead=raw, sources=sources, next=tuple(chips),

@@ -1,0 +1,1416 @@
+{
+ "language": "es",
+ "plural_rules": [
+  {
+   "form": "one",
+   "in": [
+    1
+   ]
+  }
+ ],
+ "lowercase_common_nouns": true,
+ "forbidden": [],
+ "messages": {
+  "answer.lead": [
+   "Esto es lo que encontré, con los pasajes en que se apoya."
+  ],
+  "bash.lead": [
+   "Esta es la salida."
+  ],
+  "calc.failed": [
+   "No pude calcular eso."
+  ],
+  "calc.lead": [
+   "Así queda el cálculo."
+  ],
+  "card.answer": [
+   "Según lo que encontré, la respuesta es **{answer}**{cite}."
+  ],
+  "card.caveat": [
+   "Algo a tener en cuenta: {caveat}"
+  ],
+  "card.confidence": [
+   "Mi confianza en esto: {confidence}."
+  ],
+  "card.grounded": [
+   "La evidencia de abajo lo respalda."
+  ],
+  "card.next_cited": [
+   "Abre la fuente citada para verificar la evidencia antes de fiarte."
+  ],
+  "card.next_open": [
+   "Abre la primera fuente citada para verificar la evidencia antes de fiarte."
+  ],
+  "card.normalized": [
+   "La respuesta está normalizada a partir de la evidencia citada; su redacción exacta puede variar."
+  ],
+  "card.sources": [
+   "Fuentes:"
+  ],
+  "caveat.confidence": [
+   "La confianza es {confidence}."
+  ],
+  "caveat.no_evidence": [
+   "No se devolvió evidencia de apoyo."
+  ],
+  "caveat.normalized": [
+   "La respuesta elegida está normalizada a partir de la evidencia citada; verifica su redacción exacta."
+  ],
+  "caveat.one_source": [
+   "Solo se cita una fuente."
+  ],
+  "clock.now": [
+   "Son las **{time}** ({weekday}, {day} de {month} de {year} {zone})."
+  ],
+  "confidence.high": [
+   "alta"
+  ],
+  "confidence.low": [
+   "baja"
+  ],
+  "confidence.medium": [
+   "media"
+  ],
+  "confirm.create": [
+   "Estoy listo para guardar {what}. Di yes para continuar, o no para cancelar."
+  ],
+  "confirm.delete": [
+   "Estoy listo para borrar {what}. Di yes para borrarlo, o no para conservarlo."
+  ],
+  "confirm.edit": [
+   "Estoy listo para cambiar {what}. Di yes para continuar, o no para cancelar."
+  ],
+  "confirm.other": [
+   "Estoy listo para seguir con {what}. Di yes o no."
+  ],
+  "conflict.lead": [
+   "Tus fuentes no coinciden en esto, así que no elegí una por ti."
+  ],
+  "count.entries": {
+   "one": [
+    "{n} entrada"
+   ],
+   "other": [
+    "{n} entradas"
+   ]
+  },
+  "count.kind": {
+   "one": [
+    "{n} {name}"
+   ],
+   "other": [
+    "{n} {name}"
+   ]
+  },
+  "currency.failed": [
+   "No pude convertir eso."
+  ],
+  "currency.lead": [
+   "Esta es la conversión."
+  ],
+  "database.lead": [
+   "Esto es lo que devolvió la base de datos."
+  ],
+  "date.long": [
+   "{weekday} {day} de {month}"
+  ],
+  "date.long_today": [
+   "hoy, {date}"
+  ],
+  "date.long_year": [
+   "{weekday} {day} de {month} de {year}"
+  ],
+  "date.medium": [
+   "{day} {month} {year}"
+  ],
+  "date.month.1": [
+   "enero"
+  ],
+  "date.month.10": [
+   "octubre"
+  ],
+  "date.month.11": [
+   "noviembre"
+  ],
+  "date.month.12": [
+   "diciembre"
+  ],
+  "date.month.2": [
+   "febrero"
+  ],
+  "date.month.3": [
+   "marzo"
+  ],
+  "date.month.4": [
+   "abril"
+  ],
+  "date.month.5": [
+   "mayo"
+  ],
+  "date.month.6": [
+   "junio"
+  ],
+  "date.month.7": [
+   "julio"
+  ],
+  "date.month.8": [
+   "agosto"
+  ],
+  "date.month.9": [
+   "septiembre"
+  ],
+  "date.month_short.1": [
+   "ene"
+  ],
+  "date.month_short.10": [
+   "oct"
+  ],
+  "date.month_short.11": [
+   "nov"
+  ],
+  "date.month_short.12": [
+   "dic"
+  ],
+  "date.month_short.2": [
+   "feb"
+  ],
+  "date.month_short.3": [
+   "mar"
+  ],
+  "date.month_short.4": [
+   "abr"
+  ],
+  "date.month_short.5": [
+   "may"
+  ],
+  "date.month_short.6": [
+   "jun"
+  ],
+  "date.month_short.7": [
+   "jul"
+  ],
+  "date.month_short.8": [
+   "ago"
+  ],
+  "date.month_short.9": [
+   "sep"
+  ],
+  "date.month_year": [
+   "{month} {year}"
+  ],
+  "date.short": [
+   "{weekday} {day} {month}"
+  ],
+  "date.today": [
+   "hoy"
+  ],
+  "date.tomorrow": [
+   "mañana"
+  ],
+  "date.weekday.0": [
+   "lunes"
+  ],
+  "date.weekday.1": [
+   "martes"
+  ],
+  "date.weekday.2": [
+   "miércoles"
+  ],
+  "date.weekday.3": [
+   "jueves"
+  ],
+  "date.weekday.4": [
+   "viernes"
+  ],
+  "date.weekday.5": [
+   "sábado"
+  ],
+  "date.weekday.6": [
+   "domingo"
+  ],
+  "date.weekday_short.0": [
+   "lun"
+  ],
+  "date.weekday_short.1": [
+   "mar"
+  ],
+  "date.weekday_short.2": [
+   "mié"
+  ],
+  "date.weekday_short.3": [
+   "jue"
+  ],
+  "date.weekday_short.4": [
+   "vie"
+  ],
+  "date.weekday_short.5": [
+   "sáb"
+  ],
+  "date.weekday_short.6": [
+   "dom"
+  ],
+  "declined": [
+   "Vale, lo dejé como estaba."
+  ],
+  "docs.cleared": [
+   "Vacié el archivo de documentos. No se recordaba nada de él."
+  ],
+  "docs.cleared_off": [
+   "Vacié el archivo de documentos. La memoria está apagada aquí, así que no se quitó nada de ella."
+  ],
+  "docs.cleared_with": [
+   "Vacié el archivo de documentos, y con él {count} {sections} que recordaba."
+  ],
+  "docs.code_left_out": [
+   "(solo documentos: la carpeta tiene más de 100, así que dejé fuera el código)"
+  ],
+  "docs.diagram": [
+   "Este esquema de **{subject}** sale de *{source}*. Cada punto es una frase del texto, sin nada añadido."
+  ],
+  "docs.forgot": [
+   "Olvidé {name}. No se recordaba nada de él."
+  ],
+  "docs.forgot_off": [
+   "Olvidé {name}. La memoria está apagada aquí, así que no se quitó nada de ella."
+  ],
+  "docs.forgot_with": [
+   "Olvidé {name}, y con él {count} {sections} que recordaba."
+  ],
+  "docs.ingest": [
+   "Leí {files} archivos de {source} y ya están indexados para tus preguntas."
+  ],
+  "docs.ingest_only": [
+   "Leí {files} documentos de {source} y ya están listos para tus preguntas."
+  ],
+  "docs.lead": [
+   "Esto es lo que dicen tus documentos."
+  ],
+  "docs.read_from": [
+   "{value} (leído de {place})"
+  ],
+  "docs.receive": [
+   "Puse {files} en tu bandeja con búsqueda."
+  ],
+  "docs.save": [
+   "Guardé {files} en **{folder}** y ya se puede buscar."
+  ],
+  "docs.section": {
+   "one": [
+    "sección"
+   ],
+   "other": [
+    "secciones"
+   ]
+  },
+  "docs.skipped": [
+   "Omití {n} ilegibles: {files}"
+  ],
+  "docs.source": [
+   "Fuente: *{source}*"
+  ],
+  "docs.source_tail": [
+   "{value} (fuente: {source})"
+  ],
+  "docs.sources": [
+   "Fuentes: {sources}"
+  ],
+  "dropped": [
+   "Listo, lo descarté y no cambié nada."
+  ],
+  "elaboration.depth_empty": [
+   "El archivo no tiene nada más sobre eso."
+  ],
+  "elaboration.no_example_answer": [
+   "La respuesta citada no trae un ejemplo."
+  ],
+  "elaboration.no_example_docs": [
+   "El pasaje citado no trae un ejemplo, así que no tengo ninguno que citar."
+  ],
+  "elaboration.no_plainer_docs": [
+   "El archivo no tiene una forma más sencilla de decirlo. Esta ya es la cita más corta."
+  ],
+  "elaboration.no_rows": [
+   "No hay filas citadas que ampliar."
+  ],
+  "elaboration.no_text": [
+   "Mi última respuesta no tiene texto citado que ampliar."
+  ],
+  "elaboration.nothing": [
+   "Todavía no hay nada que ampliar. Pregúntame algo y luego di 'more detail', 'simpler' o 'an example'."
+  ],
+  "elaboration.one_example": {
+   "one": [
+    "Un ejemplo de la {n} fila citada: {row}."
+   ],
+   "other": [
+    "Un ejemplo de las {n} filas citadas: {row}."
+   ]
+  },
+  "elaboration.one_sentence": [
+   "La respuesta citada ya es una sola frase; no hay más que dar."
+  ],
+  "elaboration.plain": [
+   "Eso ya es lo más sencillo posible."
+  ],
+  "elaboration.provenance_none": [
+   "Todavía no he respondido nada, así que no hay fuente que mostrar. Pregúntame algo primero."
+  ],
+  "elaboration.provenance_refused": [
+   "Rechacé la última pregunta, así que no hay fuente que mostrar. Vuelve a preguntar y primero te respondo."
+  ],
+  "elaboration.provenance_uncited": [
+   "Mi última respuesta no citó ningún documento ni página, así que no hay fuente que mostrar."
+  ],
+  "elaboration.refused": [
+   "Rechacé la última pregunta, así que no hay nada citado que ampliar. Vuelve a preguntar y primero te respondo."
+  ],
+  "elaboration.rows_aggregate": [
+   "{head} el resultado ({aggregate}) es {value}."
+  ],
+  "elaboration.rows_head": {
+   "one": [
+    "{n} fila citada, con todos los campos guardados:"
+   ],
+   "other": [
+    "{n} filas citadas, con todos los campos guardados:"
+   ]
+  },
+  "elaboration.web_all": [
+   "La respuesta web citada es todo lo que devolvió la búsqueda, y no volveré a buscar para ampliar."
+  ],
+  "elaboration.web_no_example": [
+   "La respuesta web citada no trae un ejemplo."
+  ],
+  "elaboration.web_plain": [
+   "La respuesta web citada ya es lo más sencilla posible."
+  ],
+  "error.attachment": [
+   "No puedo aceptar ese adjunto: {why}."
+  ],
+  "error.image": [
+   "No pude leer la imagen adjunta: {why}"
+  ],
+  "error.internal": [
+   "Lo siento, algo falló de mi lado y no pude terminar (solicitud {rid})."
+  ],
+  "explain.lead": [
+   "Esta es una explicación armada con lo que dicen las fuentes."
+  ],
+  "field.amount": [
+   "Importe"
+  ],
+  "field.birthday": [
+   "Cumpleaños"
+  ],
+  "field.bought": [
+   "Comprado"
+  ],
+  "field.cadence": [
+   "Frecuencia"
+  ],
+  "field.category": [
+   "Categoría"
+  ],
+  "field.city": [
+   "Ciudad"
+  ],
+  "field.currency": [
+   "Moneda"
+  ],
+  "field.customer": [
+   "Cliente"
+  ],
+  "field.date": [
+   "Fecha"
+  ],
+  "field.done": [
+   "Hecho"
+  ],
+  "field.due": [
+   "Vence"
+  ],
+  "field.email": [
+   "Correo"
+  ],
+  "field.item": [
+   "Artículo"
+  ],
+  "field.location": [
+   "Lugar"
+  ],
+  "field.name": [
+   "Nombre"
+  ],
+  "field.note": [
+   "Nota"
+  ],
+  "field.phone": [
+   "Teléfono"
+  ],
+  "field.priority": [
+   "Prioridad"
+  ],
+  "field.product": [
+   "Producto"
+  ],
+  "field.renewal": [
+   "Próxima renovación"
+  ],
+  "field.source": [
+   "Fuente"
+  ],
+  "field.stated_since": [
+   "Desde"
+  ],
+  "field.status": [
+   "Estado"
+  ],
+  "field.time": [
+   "Hora"
+  ],
+  "field.title": [
+   "Título"
+  ],
+  "field.valid_from": [
+   "Guardado desde"
+  ],
+  "field.value": [
+   "Valor"
+  ],
+  "field.who": [
+   "Quién"
+  ],
+  "followup.lead": [
+   "Claro. Aquí va otra vez, con el mismo material."
+  ],
+  "gate.askback_no": [
+   "No hay problema. Pregunta cuando quieras."
+  ],
+  "gate.ready": [
+   "Cuando quieras."
+  ],
+  "gate.rephrase": [
+   "No hay problema. Dilo con tus palabras y lo intento de nuevo."
+  ],
+  "gate.repick": [
+   "¿A cuál te refieres? Di el primero, o usa sus propias palabras."
+  ],
+  "gate.web_offer_ask": [
+   "Di yes y lo busco, o no para dejarlo."
+  ],
+  "gate.web_offer_no": [
+   "No hay problema. Pregunta cuando quieras."
+  ],
+  "gate.which": [
+   "¿A qué elemento te refieres?"
+  ],
+  "gate.who": [
+   "¿A quién te refieres?"
+  ],
+  "gate.who_which": [
+   "¿A quién te refieres, y a qué elemento?"
+  ],
+  "help.areas": [
+   "Puedo llevar {areas}, agregar, cambiar y sumar cuando ayude."
+  ],
+  "help.calc": [
+   "Puedo hacer cuentas y convertir monedas."
+  ],
+  "help.changes": [
+   "Agregar, cambiar y borrar siempre esperan tu sí, así que nada cambia hasta que lo digas."
+  ],
+  "help.close": [
+   "Di lo que necesitas con tus palabras y te preguntaré si algo no está claro."
+  ],
+  "help.code": [
+   "También puedo revisar código y preparar cambios en un repositorio que me indiques."
+  ],
+  "help.documents": [
+   "Puedo leer una carpeta de documentos y responder a partir de ellos, citando el pasaje."
+  ],
+  "help.facts": [
+   "Puedo recordar datos que me cuentes, como familia o preferencias, y decírtelos cuando preguntes."
+  ],
+  "help.intro": [
+   "Varias cosas. Puedo recordar lo que me cuentas, ordenar tus registros y responder a partir de ellos."
+  ],
+  "help.more": [
+   "{n} más"
+  ],
+  "help.web": [
+   "Cuando tus registros no tienen la respuesta, puedo buscar en la web. No guardo nada de la web y muestro de dónde salió."
+  ],
+  "job.cancelled": [
+   "Listo. Cancelé {ids}."
+  ],
+  "job.created": [
+   "Listo. La tarea programada {id} está activa: {desc}. Puedes decir 'list my jobs' o 'cancel job {id}'."
+  ],
+  "kind.books": {
+   "one": [
+    "libro"
+   ],
+   "other": [
+    "libros"
+   ]
+  },
+  "kind.contacts": {
+   "one": [
+    "contacto"
+   ],
+   "other": [
+    "contactos"
+   ]
+  },
+  "kind.documents": {
+   "one": [
+    "documento"
+   ],
+   "other": [
+    "documentos"
+   ]
+  },
+  "kind.expenses": {
+   "one": [
+    "gasto"
+   ],
+   "other": [
+    "gastos"
+   ]
+  },
+  "kind.facts": {
+   "one": [
+    "dato"
+   ],
+   "other": [
+    "datos"
+   ]
+  },
+  "kind.goals": {
+   "one": [
+    "meta"
+   ],
+   "other": [
+    "metas"
+   ]
+  },
+  "kind.invoices": {
+   "one": [
+    "factura"
+   ],
+   "other": [
+    "facturas"
+   ]
+  },
+  "kind.meds": {
+   "one": [
+    "medicamento"
+   ],
+   "other": [
+    "medicamentos"
+   ]
+  },
+  "kind.meetings": {
+   "one": [
+    "reunión"
+   ],
+   "other": [
+    "reuniones"
+   ]
+  },
+  "kind.notes": {
+   "one": [
+    "nota"
+   ],
+   "other": [
+    "notas"
+   ]
+  },
+  "kind.projects": {
+   "one": [
+    "proyecto"
+   ],
+   "other": [
+    "proyectos"
+   ]
+  },
+  "kind.reminders": {
+   "one": [
+    "recordatorio"
+   ],
+   "other": [
+    "recordatorios"
+   ]
+  },
+  "kind.shopping": {
+   "one": [
+    "lista de compras"
+   ],
+   "other": [
+    "lista de compras"
+   ]
+  },
+  "kind.shopping_many": [
+   "listas de compras"
+  ],
+  "kind.subscriptions": {
+   "one": [
+    "suscripción"
+   ],
+   "other": [
+    "suscripciones"
+   ]
+  },
+  "kind.tasks": {
+   "one": [
+    "tarea"
+   ],
+   "other": [
+    "tareas"
+   ]
+  },
+  "kind.travel": {
+   "one": [
+    "plan de viaje"
+   ],
+   "other": [
+    "planes de viaje"
+   ]
+  },
+  "kind.unnamed": [
+   "registros"
+  ],
+  "kind.your": [
+   "tus {subject}"
+  ],
+  "learn.saved": [
+   "Entendido. Recordaré que {source} significa {target}."
+  ],
+  "limit.email": [
+   "No puedo enviar correos desde aquí, así que no he enviado nada. Tendrás que enviarlo desde tu aplicación de correo."
+  ],
+  "limit.stock": [
+   "No tengo datos de mercado en vivo, así que no puedo darte el precio actual. Un broker o una web financiera lo mostrará."
+  ],
+  "limit.weather": [
+   "No puedo consultar el tiempo en vivo, así que no sé cómo está ahora mismo. Una app del tiempo tendrá el pronóstico actual."
+  ],
+  "list.and.end": [
+   "{a} y {b}"
+  ],
+  "list.and.pair": [
+   "{a} y {b}"
+  ],
+  "list.and.start": [
+   "{a}, {b}"
+  ],
+  "list.or.end": [
+   "{a} o {b}"
+  ],
+  "list.or.pair": [
+   "{a} o {b}"
+  ],
+  "list.or.start": [
+   "{a}, {b}"
+  ],
+  "list.plain": [
+   "{a}, {b}"
+  ],
+  "list.plus": [
+   "{a} + {b}"
+  ],
+  "list.semicolon": [
+   "{a}; {b}"
+  ],
+  "listing.cheapest": [
+   "Más barato"
+  ],
+  "listing.dearest": [
+   "Más caro"
+  ],
+  "listing.difference": [
+   "**Diferencia: {diff}**"
+  ],
+  "listing.fact": [
+   "Tu {title} es {value}{since}."
+  ],
+  "listing.group_average": [
+   "- {key}: promedio {amount} en {entries}"
+  ],
+  "listing.group_count": [
+   "- {key}: {entries}"
+  ],
+  "listing.group_sum": [
+   "- {key}: {amount} en {entries}"
+  ],
+  "listing.not_comparable": [
+   "no comparable entre monedas"
+  ],
+  "listing.paren": [
+   " ({text})"
+  ],
+  "listing.past": [
+   "{lead}: {items}"
+  ],
+  "listing.past_item": [
+   "tu {title} era {was}{since}; ahora es {now}."
+  ],
+  "listing.repeat": [
+   "{line} *(x{n})*"
+  ],
+  "listing.side_none": [
+   "- {key}: nada guardado"
+  ],
+  "memory.conflict": [
+   "Tengo valores en conflicto para {entity} {attribute}, así que no elegí ninguno."
+  ],
+  "memory.kept": [
+   "Vale, lo dejé como estaba."
+  ],
+  "memory.listing": [
+   "Esto es lo que me has contado:"
+  ],
+  "memory.lookup_failed": [
+   "No pude buscarlo."
+  ],
+  "memory.need": [
+   "Necesito {why} de {entity} ({attribute})."
+  ],
+  "memory.no_value": [
+   "No pude saber cuál es el nuevo valor. Repite la frase completa y la guardo."
+  ],
+  "memory.none": [
+   "Todavía no me has contado nada sobre eso."
+  ],
+  "memory.not_saved": [
+   "No pude guardar eso."
+  ],
+  "memory.propose": [
+   "¿Cambio \"{old}\" por \"{new}\"? Responde yes o no."
+  ],
+  "memory.quote": [
+   "{answer}.\n\nMe dijiste: \"{source}\""
+  ],
+  "memory.refused": [
+   "No pude deducirlo: {reason}."
+  ],
+  "memory.saved": [
+   "Entendido, guardé esto: {statement}."
+  ],
+  "memory.secret": [
+   "No guardé eso, porque parece un secreto."
+  ],
+  "memory.underivable": [
+   "No pude deducirlo."
+  ],
+  "memory.updated": [
+   "Listo. Lo actualicé: {statement}."
+  ],
+  "memory.which": [
+   "Tengo más de una respuesta: {choices}. ¿A cuál te refieres?"
+  ],
+  "money.with_currency": [
+   "{amount} {currency}"
+  ],
+  "number.decimal": [
+   ","
+  ],
+  "plan.ask": [
+   "Antes de seguir necesito una cosa. {question}"
+  ],
+  "plan.cancelled": [
+   "Listo, cancelé el plan y no se ejecutarán más pasos."
+  ],
+  "plan.complete": [
+   "Todos los pasos están hechos. Así fue cada uno."
+  ],
+  "plan.current": [
+   "Este es el plan tal como está."
+  ],
+  "plan.paused": [
+   "Pausé el plan porque quedó un paso sin confirmar. Di **continue** cuando quieras que siga."
+  ],
+  "provenance.lead": [
+   "Fuente de la última respuesta:"
+  ],
+  "recap.lead": [
+   "Así va esta conversación."
+  ],
+  "recap.none": [
+   "Todavía no hemos hablado de nada antes en esta sesión."
+  ],
+  "record.a_meeting": [
+   "una reunión"
+  ],
+  "record.a_titled": [
+   "una {title}"
+  ],
+  "record.at_time": [
+   "{sentence} a las {time}"
+  ],
+  "record.book": [
+   "Agregué {title} a tus libros"
+  ],
+  "record.contact": [
+   "Guardé a {name} en tus contactos"
+  ],
+  "record.cost": [
+   "{subject} costó {money}"
+  ],
+  "record.delete": [
+   "Listo. Borré {what}."
+  ],
+  "record.detail": [
+   "{label}: {value}"
+  ],
+  "record.details": [
+   "{base} ({details})."
+  ],
+  "record.duplicate": [
+   "Ya tienes {what}."
+  ],
+  "record.edit": [
+   "Listo. Actualicé {what}."
+  ],
+  "record.end": [
+   "{sentence}."
+  ],
+  "record.expense": [
+   "Registré un gasto: {what}"
+  ],
+  "record.expense_currency": [
+   "{item} por {money}"
+  ],
+  "record.expense_money": [
+   "{item} de {money}"
+  ],
+  "record.expense_plain": [
+   "gasto"
+  ],
+  "record.for_day": [
+   "{sentence} para {day}"
+  ],
+  "record.from": [
+   "{sentence} desde {start}"
+  ],
+  "record.from_to": [
+   "{sentence} del {start} al {end}"
+  ],
+  "record.is_saved": [
+   "{subject} está guardado"
+  ],
+  "record.leave": [
+   "Registré tu licencia"
+  ],
+  "record.mark": [
+   "Listo. Marqué {what}."
+  ],
+  "record.med": [
+   "Agregué {name} a tus medicamentos"
+  ],
+  "record.meeting": [
+   "Puse {title} en tu calendario"
+  ],
+  "record.nothing": [
+   "Todavía no hay nada guardado."
+  ],
+  "record.on_list": [
+   "{subject} está en tu lista de compras"
+  ],
+  "record.other": [
+   "Guardé {name} en tus {kind}"
+  ],
+  "record.renewing": [
+   "{sentence}, con renovación {day}"
+  ],
+  "record.shopping": [
+   "Agregué {item} a tu lista de compras"
+  ],
+  "record.since": [
+   " guardado desde {date}"
+  ],
+  "record.subscription": [
+   "Agregué {name} a tus suscripciones"
+  ],
+  "record.that": [
+   "eso"
+  ],
+  "record.was_on_list": [
+   "{subject} estaba en tu lista de compras"
+  ],
+  "record.was_saved": [
+   "{subject} estaba guardado"
+  ],
+  "record.with_number": [
+   "{sentence} con el número {number}"
+  ],
+  "record.with_who": [
+   "{title} con {who}"
+  ],
+  "records.average": [
+   "El promedio es **{average}** en {count}, con un total de **{total}**"
+  ],
+  "records.average_empty": [
+   "Todavía no hay nada que promediar."
+  ],
+  "records.compare": [
+   "**{a} comparado con {b}**"
+  ],
+  "records.count": [
+   "Cuento {count} en total"
+  ],
+  "records.create_fact": [
+   "Entendido. Tu {title} es {value}{since}."
+  ],
+  "records.create_many": [
+   "Guardé {n} elementos. {records}{note}"
+  ],
+  "records.create_named": [
+   "Entendido. {title} es {value}{since}."
+  ],
+  "records.delete_value": [
+   "Borrado. Tu {title} era {value}."
+  ],
+  "records.edit_value": [
+   "Listo. Tu {title} ahora es {value}."
+  ],
+  "records.empty_count": [
+   "Todavía no hay ninguno."
+  ],
+  "records.empty_sum": [
+   "No hay nada que sumar, así que el total es **0**."
+  ],
+  "records.extreme": [
+   "**{label}: {value}**, de {count}"
+  ],
+  "records.group": [
+   "**Por {key}:**"
+  ],
+  "records.group_empty": [
+   "**Por {key}:**\nTodavía no hay nada que mostrar."
+  ],
+  "records.none": [
+   "Todavía no tengo nada guardado sobre eso."
+  ],
+  "records.past": [
+   "Antes"
+  ],
+  "records.sum": [
+   "Eso suma **{total}** en {count}"
+  ],
+  "records.sum_short": [
+   "Eso suma **{total}**: {items}."
+  ],
+  "refusal.ambiguous": [
+   "Eso puede ser más de una cosa, así que no voy a elegir por ti."
+  ],
+  "refusal.comparison": [
+   "Eso pide dos cifras a la vez, así que no elegí una."
+  ],
+  "refusal.no_field": [
+   "No tengo lo que esa pregunta necesita, así que no adiviné."
+  ],
+  "refusal.no_owned": [
+   "Nada en {subject} está asignado a ti."
+  ],
+  "refusal.no_owned_next": [
+   "Pídeme que muestre todo lo de {subject}."
+  ],
+  "refusal.no_record": [
+   "No tengo eso guardado y nada de lo que me has contado lo cubre. No voy a adivinar ni a buscarlo en la web."
+  ],
+  "refusal.no_record_name": [
+   "No tengo eso guardado con ese nombre."
+  ],
+  "refusal.no_record_next": [
+   "Si tiene otro nombre, dímelo, o agrégalo primero."
+  ],
+  "refusal.no_record_subject": [
+   "Todavía no tengo nada sobre eso en {subject}."
+  ],
+  "refusal.no_record_subject_next": [
+   "Si está guardado con otro nombre, dímelo, o agrégalo primero."
+  ],
+  "refusal.no_stock": [
+   "No llevo la cuenta de lo que tienes, así que no respondí con otra cosa."
+  ],
+  "refusal.no_subject": [
+   "No pude saber de qué se trata, así que no hice nada."
+  ],
+  "refusal.no_tool": [
+   "No puedo hacer eso aquí."
+  ],
+  "refusal.no_value": [
+   "No pude saber qué guardar, así que no guardé nada."
+  ],
+  "refusal.nonexistent": [
+   "Todavía no tengo nada guardado sobre eso."
+  ],
+  "refusal.nothing_pending": [
+   "No hay nada esperando tu confirmación."
+  ],
+  "refusal.off_domain": [
+   "Eso no lo puedo hacer. Trabajo con tus propios registros: reuniones, gastos, libros, listas y documentos."
+  ],
+  "refusal.off_domain_next": [
+   "Si quieres que lo busque en línea, di **web** y lo busco."
+  ],
+  "refusal.secret_refused": [
+   "No guardo secretos, así que no guardé nada."
+  ],
+  "refusal.tool_ambiguous": [
+   "Eso puede significar más de una cosa. ¿Puedes contarme un poco más?"
+  ],
+  "refusal.unknown": [
+   "No entendí, así que no hice nada."
+  ],
+  "refusal.unknown_next": [
+   "Prueba a decirlo de otra forma, o dime qué quieres que guarde, busque o cambie."
+  ],
+  "refusal.unknown_subject": [
+   "No entendí eso, así que no cambié nada."
+  ],
+  "refusal.unsupported": [
+   "No puedo hacer eso con {subject}."
+  ],
+  "refusal.unsupported_can": [
+   "Con {subject} puedo {actions}"
+  ],
+  "refusal.web_failed": [
+   "No pude obtener una respuesta de la web para eso."
+  ],
+  "refusal.web_failed_next": [
+   "Prueba a preguntarlo de otra forma, o nombra la persona, el lugar o el hecho."
+  ],
+  "registry.added": [
+   "Configuré **{name}**. Responde a estas palabras: {keywords}. Sus palabras de registro son: {nouns}. Puedes probar \"add <something> to my {name}\"."
+  ],
+  "registry.removed": [
+   "Quité **{name}**. Sus registros y su historial siguen en disco ({archive})."
+  ],
+  "repo.clone_failed": [
+   "No pude clonar el repositorio, así que me detuve. Esto fue lo que devolvió: {output}"
+  ],
+  "repo.no_files": [
+   "No encontré archivos fuente legibles en el repositorio, así que me detuve. Este es el listado: {output}"
+  ],
+  "repo.no_path": [
+   "No obtuve una ruta utilizable del clon, así que me detuve. Esto fue lo que devolvió: {output}"
+  ],
+  "report.lead": [
+   "Este es el informe."
+  ],
+  "research.lead": [
+   "Investigué esto, y esto es lo que dicen las fuentes."
+  ],
+  "schedule.any_time": [
+   "a cualquier hora"
+  ],
+  "schedule.ask_day": [
+   "¿Qué día?"
+  ],
+  "schedule.ask_note": [
+   "Claro. ¿Qué quieres que te recuerde?"
+  ],
+  "schedule.ask_time": [
+   "¿A qué hora es?"
+  ],
+  "schedule.ask_time_reminder": [
+   "¿A qué hora te lo recuerdo?"
+  ],
+  "schedule.ask_when": [
+   "¿Cuándo es?"
+  ],
+  "schedule.ask_when_reminder": [
+   "¿Cuándo te lo recuerdo?"
+  ],
+  "schedule.bad_answer": [
+   "No pude leer eso. ¿Puedes decirlo de otra forma?"
+  ],
+  "schedule.bad_date": [
+   "No pude leer esa fecha u hora. ¿Puedes decirlo de otra forma?"
+  ],
+  "schedule.booked": [
+   "Listo. Agendé {what} {when}."
+  ],
+  "schedule.daily": [
+   "todos los días"
+  ],
+  "schedule.empty": [
+   "No tienes nada programado para {period}."
+  ],
+  "schedule.end_dropped": [
+   "No guardé la hora de fin, {end}."
+  ],
+  "schedule.line": [
+   "- {clock} {title}"
+  ],
+  "schedule.line_day": [
+   "- {day}, {clock} {title}"
+  ],
+  "schedule.line_reminder": [
+   "{line} (recordatorio)"
+  ],
+  "schedule.line_with": [
+   "{title} con {who}"
+  ],
+  "schedule.listing": [
+   "Esta es tu agenda para {period}:"
+  ],
+  "schedule.meeting_failed": [
+   "No pude guardar esa reunión."
+  ],
+  "schedule.monthly": [
+   "el día {day} de cada mes"
+  ],
+  "schedule.no_date": [
+   "No tengo fecha para {target}. Dime la fecha."
+  ],
+  "schedule.no_repeat_meeting": [
+   "Por ahora solo puedo agendar reuniones sueltas, así que no guardé una repetida."
+  ],
+  "schedule.not_set": [
+   "Vale, no lo programo."
+  ],
+  "schedule.pick": [
+   "¿Te refieres a {options}?"
+  ],
+  "schedule.propose": [
+   "¿Te recuerdo {what}, {when}? Responde yes para programarlo."
+  ],
+  "schedule.reminder_failed": [
+   "No pude programar ese recordatorio."
+  ],
+  "schedule.reminder_set": [
+   "Listo. Te recordaré {what}, {when}."
+  ],
+  "schedule.repeat": [
+   "Los recordatorios pueden repetirse a diario o entre semana. ¿Cuál prefieres, o es una sola vez?"
+  ],
+  "schedule.since": [
+   "{label} fue hace {days} días ({shown})."
+  ],
+  "schedule.today": [
+   "{label} es hoy."
+  ],
+  "schedule.tomorrow": [
+   "{label} es mañana."
+  ],
+  "schedule.unreadable": [
+   "No pude leer tu agenda."
+  ],
+  "schedule.until": [
+   "Faltan {days} días para {label} ({shown})."
+  ],
+  "schedule.weekdays": [
+   "entre semana"
+  ],
+  "schedule.weekly": [
+   "cada {weekday}"
+  ],
+  "schedule.when_at": [
+   "{when} a las {time}"
+  ],
+  "schedule.which_item": [
+   "Coincide más de un elemento: {choices}. ¿A cuál te refieres?"
+  ],
+  "schedule.which_time": [
+   "¿A cuál te refieres?"
+  ],
+  "status.docs": [
+   "Tus documentos vienen de **{source}**: {files} archivos, {size} KB."
+  ],
+  "status.docs_registered": [
+   "Hay documentos registrados desde **{source}**."
+  ],
+  "status.head": [
+   "Estás trabajando en **{user}**."
+  ],
+  "status.no_docs": [
+   "Todavía no hay documentos cargados. Dame una carpeta y la leo."
+  ],
+  "status.none_saved": [
+   "Todavía no has guardado nada."
+  ],
+  "status.saved": [
+   "Hasta ahora tienes guardado: {counts}."
+  ],
+  "status.waiting": [
+   "No hay nada esperando tu respuesta."
+  ],
+  "status.waiting_one": [
+   "Hay un cambio esperando tu respuesta: {what}."
+  ],
+  "summary.lead": [
+   "Estos son los puntos principales, tomados directamente del texto."
+  ],
+  "table.count": [
+   "Cantidad"
+  ],
+  "table.empty_hidden": {
+   "one": [
+    "*{n} registro vacío no se muestra.*"
+   ],
+   "other": [
+    "*{n} registros vacíos no se muestran.*"
+   ]
+  },
+  "table.id": [
+   "Id"
+  ],
+  "table.no": [
+   "No"
+  ],
+  "table.topic": [
+   "Tema"
+  ],
+  "table.untitled": [
+   "(sin título)"
+  ],
+  "table.value": [
+   "Valor"
+  ],
+  "table.yes": [
+   "Sí"
+  ],
+  "talk.bye": [
+   "¡Hasta luego! Aquí estaré cuando me necesites."
+  ],
+  "talk.greet": [
+   "¡Hola! Soy {name}. Qué bueno saber de ti. ¿En qué te puedo ayudar?"
+  ],
+  "talk.how": [
+   "Bien, gracias por preguntar. ¿En qué te puedo ayudar?"
+  ],
+  "talk.joke": [
+   "¿Qué le dice un jaguar a otro? ¡Jaguar you!",
+   "¿Cuál es el colmo de un programador? Tener una novia que siempre le da la razón."
+  ],
+  "talk.thanks": [
+   "¡De nada! Me alegra haber ayudado."
+  ],
+  "talk.whats_up": [
+   "¿Qué tal? Por aquí todo tranquilo. ¿En qué te ayudo?"
+  ],
+  "time.hour_am": [
+   "{hour}:00"
+  ],
+  "time.hour_pm": [
+   "{hour}:00"
+  ],
+  "time.minute_am": [
+   "{hour}:{minute}"
+  ],
+  "time.minute_pm": [
+   "{hour}:{minute}"
+  ],
+  "totals.entry": [
+   "entrada"
+  ],
+  "totals.formula": [
+   "$${terms} = {total}$$"
+  ],
+  "totals.formula_currency": [
+   "$${terms} = {total} \\text{{ {currency}}}$$"
+  ],
+  "totals.formula_unstated": [
+   "$${terms} = {total} \\text{{ (moneda sin indicar)}}$$"
+  ],
+  "totals.item": [
+   "{name} {amount}"
+  ],
+  "totals.skipped": {
+   "one": [
+    "{n} fila sin importe no está en el total."
+   ],
+   "other": [
+    "{n} filas sin importe no están en el total."
+   ]
+  },
+  "totals.unstated": [
+   "{amount} (moneda sin indicar)"
+  ],
+  "ui.confirm": [
+   "Confirmar"
+  ],
+  "ui.decline": [
+   "Rechazar"
+  ],
+  "ui.download": [
+   "Descargar {format}"
+  ],
+  "ui.file": [
+   "archivo"
+  ],
+  "ui.hint_decoder": [
+   "frase reparada por el decodificador de intención"
+  ],
+  "ui.hint_learned": [
+   "frase reparada antes y repetida a partir de lo aprendido"
+  ],
+  "ui.live_fetch": [
+   "consulta en vivo"
+  ],
+  "ui.notes": [
+   "tus notas de Totem"
+  ],
+  "ui.notes_detail": [
+   "datos reflejados desde la capa de memoria"
+  ],
+  "ui.show_help": [
+   "Muéstrame lo que puedes hacer"
+  ],
+  "ui.use": [
+   "Usar {name}"
+  ],
+  "ui.web_cite": [
+   "web: {query}"
+  ],
+  "undo.done": [
+   "Listo. Lo deshice."
+  ],
+  "verbs.all": [
+   "agregar, listar o sumar, editar, borrar"
+  ],
+  "verbs.create": [
+   "agregar"
+  ],
+  "verbs.delete": [
+   "borrar"
+  ],
+  "verbs.edit": [
+   "editar"
+  ],
+  "verbs.query": [
+   "listar o sumar"
+  ],
+  "vision.lead": [
+   "Esto es lo que pude leer en la imagen."
+  ],
+  "web.head": [
+   "Esto es lo que encontré en línea sobre \"{query}\"."
+  ],
+  "web.note": [
+   "Lo busqué en la web ahora mismo y no guardé nada."
+  ],
+  "web.resort_head": [
+   "No tenía nada tuyo sobre esto, así que busqué \"{query}\" en la web. Esto es lo que encontré."
+  ],
+  "web.toggle_off": [
+   "**Búsqueda web si falta: desactivada**\n\nSi mis registros no tienen la respuesta, lo digo y me detengo. No busco en la web salvo que lo pidas."
+  ],
+  "web.toggle_on": [
+   "**Búsqueda web si falta: activada**\n\nCuando mis registros no tienen la respuesta, la busco en la web como último recurso. No guardo nada, cito la página y digo que salió de una búsqueda."
+  ],
+  "which.dated": [
+   "{name} el {day}"
+  ],
+  "which.many": [
+   "¿Cuál querías decir? Tengo {names}."
+  ],
+  "which.one": [
+   "¿Te refieres a {name}?"
+  ]
+ },
+ "hour_cycle": 24
+}

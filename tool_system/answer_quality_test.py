@@ -139,7 +139,7 @@ gate("who are you stays in product voice",
      and "deterministic local engine" in (out.get("reply") or "").lower()
      and "Hi, I'm" not in (out.get("reply") or ""), out)
 out = ctl.handle("thanks")
-gate("thanks is unchanged", (out.get("reply") or "").startswith("Anytime"), out)
+gate("thanks is unchanged", (out.get("reply") or "").startswith("You're welcome."), out)
 
 print("\n%d fail(s)" % fails[0])
 sys.exit(1 if fails[0] else 0)

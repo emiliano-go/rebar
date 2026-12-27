@@ -8,9 +8,9 @@ from core_py import small_talk as S
     ("hey whats up", "Not much"),
     ("how are you doing today?", "Doing well"),
     ("thanks a lot, that helped!", "You're welcome"),
-    ("hi", "Hi!"),
+    ("hi", "Hi, I'm"),
     ("¿cómo estás?", "Bien"),
-    ("hola", "¡Hola!"),
+    ("hola", "¡Hola! Soy"),
     ("gracias", "¡De nada!"),
     ("adiós", "¡Hasta luego!"),
 ])

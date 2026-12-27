@@ -7,6 +7,8 @@ after today, so a future date is never put in the past.
 """
 from __future__ import annotations
 
+from core_py.voice_lines import month_name, say, time_words, weekday_name
+
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
@@ -118,19 +120,15 @@ def say_day(day: date, today: date) -> str:
     """Short words for a day: today, tomorrow, or weekday and date."""
     delta = (day - today).days
     if delta == 0:
-        return "today"
+        return say(None, "date.today")
     if delta == 1:
-        return "tomorrow"
-    weekday = WEEKDAYS[day.weekday()][:3].capitalize()
-    return f"{weekday} {day.day} {MONTHS[day.month - 1][:3].capitalize()}"
+        return say(None, "date.tomorrow")
+    return say(None, "date.short", weekday=weekday_name(day.weekday(), True),
+               day=day.day, month=month_name(day.month, True), year=day.year)
 
 
 def say_time(value: time) -> str:
-    hour = value.hour % 12 or 12
-    suffix = "am" if value.hour < 12 else "pm"
-    if value.minute:
-        return f"{hour}:{value.minute:02d}{suffix}"
-    return f"{hour}{suffix}"
+    return time_words(value)
 
 
 def _clock(hour: int, minute: int, meridiem: Optional[str], colon: bool) -> list[time]:

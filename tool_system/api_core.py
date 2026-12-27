@@ -21,6 +21,7 @@ Env:
 """
 
 import datetime
+from core_py.voice_lines import compose
 import hashlib
 import hmac
 import json
@@ -656,6 +657,12 @@ def render(r):
         return out
 
 
+#: The lead over a value another organ already wrote, per tool. The clock's
+#: value is a full sentence of its own, so it gets none.
+_VALUE_LEADS = {"summarize": "summary.lead", "explain": "explain.lead",
+                "cq_semantic": "answer.lead", "research": "research.lead"}
+
+
 def _render_core(r):
     """handle() dict -> chat text, natively markdown: subjects bold, values
     and code-ish tokens in backticks, record sets as bullet lists. The GUI
@@ -668,12 +675,14 @@ def _render_core(r):
     if _parts_out:
         return _parts_out
     if r.get("tool") == "vision" and r.get("markdown"):
-        return r["markdown"]
+        return compose(r, "vision.lead", r["markdown"]) if st == "done" \
+            else r["markdown"]
     if (st == "done" and r.get("markdown")
             and r.get("tool") not in ("outline", "review", "skeleton")):
         # an external rebar-code answer (explain, status, ...) is already
         # Markdown; the code-specific renderers below keep their own path
-        return r["markdown"] + _code_source_note(r)
+        return compose(r, "report.lead",
+                       r["markdown"] + _code_source_note(r))
     if  st == "smalltalk":
         return _render_b0(r, st)
     if  st == "declined":
@@ -708,27 +717,27 @@ def _render_core(r):
         if _out is not None:
             return _out
     if  st == "done" and r.get("tool") == "outline":
-        return _render_b11(r, st)
+        return compose(r, "report.lead", _render_b11(r, st))
     if  st == "done" and r.get("tool") == "tests":
-        return _render_b12(r, st)
+        return compose(r, "report.lead", _render_b12(r, st))
     if  st == "done" and r.get("tool") == "assemble":
-        return _render_b13(r, st)
+        return compose(r, "report.lead", _render_b13(r, st))
     if  st == "done" and r.get("tool") == "plan":
-        return _render_b14(r, st)
+        return compose(r, "report.lead", _render_b14(r, st))
     if  st == "done" and r.get("tool") == "hunt":
-        return _render_b15(r, st)
+        return compose(r, "report.lead", _render_b15(r, st))
     if  st == "done" and r.get("tool") == "debug":
-        return _render_b16(r, st)
+        return compose(r, "report.lead", _render_b16(r, st))
     if  st == "done" and r.get("tool") == "docstrings":
-        return _render_b17(r, st)
+        return compose(r, "report.lead", _render_b17(r, st))
     if  st == "done" and r.get("tool") == "review":
-        return _render_b18(r, st)
+        return compose(r, "report.lead", _render_b18(r, st))
     if  (st == "done" and r.get("tool") == "skeleton"
             and r.get("action") != "scaffold"):
-        return _render_b19(r, st)
+        return compose(r, "report.lead", _render_b19(r, st))
     if  (st == "done" and r.get("tool") == "skeleton"
             and r.get("action") == "scaffold"):
-        return _render_b20(r, st)
+        return compose(r, "report.lead", _render_b20(r, st))
     if  st == "done" and r.get("tool") == "docs":
         _out = _render_docs(r, st)
         if _out is not None:
@@ -738,15 +747,20 @@ def _render_core(r):
     if  st == "pending_confirm":
         return _render_b22(r, st)
     if  st == "abstain" and r.get("tool") == "currency":
-        return r.get("detail") or r.get("note") or "I can't convert that."
+        return compose(r, "currency.failed",
+                       r.get("detail") or r.get("note") or "")
     if  st == "abstain" and r.get("tool") == "calculator":
-        return r.get("detail") or r.get("note") or "I can't calculate that."
+        return compose(r, "calc.failed",
+                       r.get("detail") or r.get("note") or "")
     if  st == "abstain":
         return _render_b23(r, st)
     if  st == "done" and r.get("tool") == "web":
         return _render_b24(r, st)
     if  st == "done" and r.get("tool") in ("summarize", "clock", "explain", "cq_semantic", "research") and isinstance(r.get("value"), str) and r["value"].strip():
-        return r["value"]
+        # a citation of the last answer already carries its own lead
+        lead = None if isinstance(r.get("provenance"), str) \
+            else _VALUE_LEADS.get(r["tool"])
+        return compose(r, lead, r["value"])
     if  st == "done":
         _out = _render_done(r, st)
         if _out is not None:

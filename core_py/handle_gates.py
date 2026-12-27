@@ -16,7 +16,7 @@ from core_py import memory_gate
 from core_py import small_talk
 from core_py.ar import ar_command
 from core_py.rebar_access import AccessDenied
-from core_py.voice import choose as _voice_choose
+from core_py.voice_lines import say
 
 _REBAR_CODE = None
 _REBAR_PR = None
@@ -81,10 +81,10 @@ def _unresolved_anaphor_question(text, ctl=None):
     if res is not None and getattr(res, "resolved", False):
         return None
     if has_person and has_thing:
-        return "Who do you mean, and which item are you referring to?"
+        return say(None, "gate.who_which")
     if has_person:
-        return "Who are you referring to?"
-    return "Which item are you referring to?"
+        return say(None, "gate.who")
+    return say(None, "gate.which")
 
 
 def _docs_answer_relevant(text, answer):
@@ -231,7 +231,7 @@ class HandleGatesMixin:
                 self._label_settle(lost["label_ask"], "same")
             return {"status": "declined", "tool": lost.get("tool"),
                     "action": lost.get("action"),
-                    "reply": "dropped - nothing was changed."}
+                    "reply": say(None, "dropped", _extra=(text,))}
         return self.undo_last()
 
     def _local_rebar_code(self):
@@ -337,7 +337,7 @@ class HandleGatesMixin:
         if DSH_TITLE_RE.search(low):
             return {"status": "smalltalk", "reply": session_title(text)}
         if DSH_TIME_RE.match(low):
-            return {"status": "smalltalk", "reply": "Ready."}
+            return {"status": "smalltalk", "reply": say(None, "gate.ready")}
         return None
     def _handle_stock(self, text, low):
         statement = stock_statement(text)
@@ -523,8 +523,7 @@ class HandleGatesMixin:
                             "tool": p.get("tool"), "action": "pick",
                             "candidates": p.get("names") or [],
                             "question": p.get("question"),
-                            "reply": "Which one do you mean? Say the first "
-                                     "one, or use its own words."}
+                            "reply": say(None, "gate.repick")}
                 if p["action"] == "reconcile_goal":
                     return self._goal_execute(p["tool"], p["goal"])
                 if p["action"] == "bash_write":
@@ -609,10 +608,8 @@ class HandleGatesMixin:
                     self._jobs_save()
                     return {"status": "done", "tool": "jobs",
                             "action": "create", "record": job,
-                            "reply": "standing job %s active - %s. Say "
-                                     "'list my jobs' or 'cancel job %s'."
-                                     % (job["id"], self._jobs_desc(job),
-                                        job["id"])}
+                            "reply": say(None, "job.created", id=job["id"],
+                                         desc=self._jobs_desc(job))}
                 if p["action"] == "job_delete":
                     self._authorize("jobs", "delete")
                     kept = [j for j in self._jobs_get()
@@ -624,7 +621,7 @@ class HandleGatesMixin:
                     return {"status": "done", "tool": "jobs",
                             "action": "delete",
                             "record": {"removed": gone},
-                            "reply": "cancelled: %s" % ", ".join(gone)}
+                            "reply": say(None, "job.cancelled", ids=", ".join(gone))}
                 if p["action"] == "alias_teach":
                     if p.get("re_teach"):
                         rt = p["re_teach"]
@@ -639,8 +636,8 @@ class HandleGatesMixin:
                                 "action": "edit",
                                 "record": {"from": rt["from"],
                                            "to": rt["to"]},
-                                "reply": "learned: %s = %s"
-                                         % (rt["from"], rt["to"])}
+                                "reply": say(None, "learn.saved", source=rt["from"],
+                                             target=rt["to"])}
                     return self._learn_identity(p)
             # a bare refusal cancels the pending change, and says so. It is
             # read before the alias ask-back branch, whose answer handling
@@ -654,7 +651,7 @@ class HandleGatesMixin:
                     self._label_settle(lost["label_ask"], "same")
                 return {"status": "declined", "tool": lost.get("tool"),
                         "action": lost.get("action"),
-                        "reply": "dropped - nothing was changed."}
+                        "reply": say(None, "dropped", _extra=(text,))}
             if self.pending and self.pending.get("action") == "alias_teach" \
                     and not pure_confirm(text):
                 # the ask's answer arrives as a normal message: learn it
@@ -720,19 +717,9 @@ class HandleGatesMixin:
                     "detail": "no web answer for: %s" % offered}
         if nrm in DOCS_NO:
             self._web_offer = None
-            return {"status": "smalltalk", "reply": _voice_choose(
-                "gate.web_offer_no",
-                ("No problem - ask whenever you want.",
-                 "Happy to leave it - ask again whenever.",
-                 "Dropped it - ask whenever you like."),
-                text, offered)}
+            return {"status": "smalltalk", "reply": say(None, "gate.web_offer_no", _extra=(text, offered))}
         return {"status": "smalltalk",
-                "reply": _voice_choose(
-                    "gate.web_offer_ask",
-                    ("Say yes and I will search, or no to leave it.",
-                     "Yes to search for it, no to drop it.",
-                     "Want me to search? Yes or no."),
-                    text, offered)}
+                "reply": say(None, "gate.web_offer_ask", _extra=(text, offered))}
 
     def _askback_gate(self, text, low):
         if self.docs_cta:
@@ -745,12 +732,7 @@ class HandleGatesMixin:
             if nrm in DOCS_NO:
                 topic = self.docs_cta
                 self.docs_cta = None
-                return {"status": "smalltalk", "reply": _voice_choose(
-                    "gate.askback_no",
-                    ("No problem - ask whenever you want.",
-                     "Okay - I'll leave that topic alone.",
-                     "Fine - ask me anything else."),
-                    text, topic)}
+                return {"status": "smalltalk", "reply": say(None, "gate.askback_no", _extra=(text, topic))}
             # NOTE: an anaphor follow-up ("explain its architecture") must
             # NOT bind here - the pending ask-back is a PROPOSAL the user
             # has not accepted; "its" refers to the subject actually
@@ -1000,6 +982,11 @@ class HandleGatesMixin:
         #    fixed data (registry), never generated; no feelings, no
         #    open-chat pretense - each reply steers to retrieval/tools.
         st = small_talk.reply(text)
+        if st is None:
+            # phrases the engine's registry knows beyond this table (who are
+            # you, ...), where the composed engine class carries them
+            registry_talk = getattr(self, "_smalltalk", None)
+            st = registry_talk(low) if registry_talk else None
         if st:
             return {"status": "smalltalk", "reply": st}
 
