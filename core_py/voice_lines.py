@@ -112,18 +112,9 @@ PHRASES = {
         "Noted. {title} is {value}{since}.",
         "Saved. {title} is {value}{since}.",
     ),
-    "records.create": (
-        "Done. I saved {record}",
-        "Saved: {record}",
-        "Noted: {record}",
-    ),
     "records.create_many": (
         "I saved {n} items. {records}{note}",
         "Done, that is {n} saved. {records}{note}",
-    ),
-    "records.duplicate": (
-        "That one is already saved. {record}",
-        "You already have this one. {record}",
     ),
     "records.edit_value": (
         "Done. Your {title} is now {value}.",
@@ -133,17 +124,59 @@ PHRASES = {
         "Removed. Your {title} was {value}.",
         "Gone. Your {title} was {value}.",
     ),
-    "records.edit": (
-        "Done. I updated {record}",
-        "Updated: {record}",
+    # --- what was saved, per record kind (no period: record_sentence adds it)
+    "record.expense": (
+        "I recorded a {what}",
+        "I logged a {what}",
+        "Done. I recorded a {what}",
     ),
-    "records.delete": (
-        "Done. I removed {record}",
-        "Removed: {record}",
+    "record.shopping": (
+        "I added {item} to your shopping list",
+        "I put {item} on your shopping list",
     ),
-    "records.mark": (
-        "Done. I marked {record}",
-        "Marked: {record}",
+    "record.contact": (
+        "I saved {name} to your contacts",
+        "I added {name} to your contacts",
+    ),
+    "record.meeting": (
+        "I put {title} on your calendar",
+        "I booked {title} on your calendar",
+    ),
+    "record.book": (
+        "I added {title} to your books",
+        "I put {title} on your reading list",
+    ),
+    "record.subscription": (
+        "I added {name} to your subscriptions",
+        "I recorded the {name} subscription",
+    ),
+    "record.med": (
+        "I added {name} to your medications",
+        "I recorded {name} in your medications",
+    ),
+    "record.leave": (
+        "I recorded your leave",
+        "I added your leave",
+    ),
+    "record.other": (
+        "I saved {name} to your {kind}",
+        "I added {name} to your {kind}",
+    ),
+    "record.edit": (
+        "Done. I updated {what}.",
+        "Updated: {what}.",
+    ),
+    "record.delete": (
+        "Done. I removed {what}.",
+        "Removed {what}.",
+    ),
+    "record.mark": (
+        "Done. I marked {what}.",
+        "Marked {what}.",
+    ),
+    "record.duplicate": (
+        "You already have {what}.",
+        "That one is already saved: {what}.",
     ),
     # --- refusals and dead ends (render_answer) ---------------------------
     "refusal.nonexistent": (
@@ -271,20 +304,16 @@ PHRASES = {
         "Tell me the name it's saved under, or add it first.",
     ),
     "refusal.unknown_subject": (
-        "I don't know what '{phrase}' refers to, and nothing I have matches "
-        "it.",
-        "'{phrase}' doesn't match anything I have, so I can't tell what it "
-        "refers to.",
-        "I couldn't place '{phrase}' among what I have.",
+        "I didn't follow that one, so I haven't changed anything.",
+        "I'm not sure what you mean by that, so I haven't done anything.",
     ),
     "refusal.unknown": (
-        "I don't know what that refers to, and nothing I have matches it.",
-        "I couldn't tell what that refers to.",
+        "I didn't follow that, so I haven't done anything.",
+        "I'm not sure what you're asking, so I haven't changed anything.",
     ),
     "refusal.unknown_next": (
-        "Say which one you mean, or what you'd like me to do with it.",
-        "Which one do you mean, and what should I do with it?",
-        "Name it the way you saved it, and tell me what to do.",
+        "Try saying it another way, or tell me what you'd like me to save, look up or change.",
+        "Could you put it another way? Tell me what you'd like me to do.",
     ),
     # --- confirmations (render_answer, handle echoes) ---------------------
     "confirm.create": (
@@ -496,6 +525,166 @@ def say(r, lane, _extra=(), **slots):
     if missing:
         raise KeyError("lane %r needs slots %s" % (lane, ", ".join(missing)))
     return frame.format(**{k: slots[k] for k in needed})
+
+
+# Kinds whose stored names are common nouns: lower-cased inside a sentence.
+# Proper names (contacts, books, subscriptions, medications) keep their case.
+_COMMON_KINDS = ("expenses", "shopping", "meetings", "leave")
+
+
+def lower_first(text):
+    """"Coffee" -> "coffee", unless the first word is an acronym or has a dot."""
+    text = str(text or "")
+    if not text:
+        return text
+    first = text.split(" ", 1)[0]
+    if "." in first or (len(first) > 1 and first[1:2].isupper()):
+        return text
+    return text[:1].lower() + text[1:]
+
+
+def day_text(raw, today=None):
+    """A stored date as a person says it: "today, Sunday 27 December".
+
+    Only a parseable YYYY-MM-DD becomes words; anything else is returned as
+    stored, so nothing is reworded into a date the record did not carry.
+    """
+    text = str(raw or "").strip()
+    if len(text) < 10 or text[4:5] != "-" or text[7:8] != "-":
+        return text
+    import datetime as _dt
+    try:
+        day = _dt.date.fromisoformat(text[:10])
+    except ValueError:
+        return text
+    if today is None:
+        import core_py.shared  # noqa: F401  (import order: shared first)
+        from core_py.shared_words import base_date
+        today = base_date()
+    words = "%s %d %s" % (day.strftime("%A"), day.day, day.strftime("%B"))
+    if day == today:
+        return "today, " + words
+    if day.year != today.year:
+        words += " %d" % day.year
+    return words
+
+
+def _cap_first(text):
+    """Stored names are kept in lower case; a person reads them capitalised."""
+    text = str(text or "")
+    return text[:1].upper() + text[1:]
+
+
+def _money(value):
+    try:
+        return "%.2f" % float(value)
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def record_sentence(r, tool, rec):
+    """The sentence that says what was just saved, in the order a person says it.
+
+    Uses only values the record carries. "I recorded a 4.50 coffee for today,
+    Sunday 27 December." A kind without its own wording falls back to the
+    generic "I saved X to your Y." with the plain kind name.
+    """
+    rec = rec or {}
+    tool = str(tool or "")
+    item = str(rec.get("item") or rec.get("title") or rec.get("name") or "").strip()
+    item = lower_first(item) if tool in _COMMON_KINDS else _cap_first(item)
+    if tool == "expenses":
+        what = item or "expense"
+        if rec.get("amount") not in (None, ""):
+            money = _money(rec.get("amount"))
+            cur = str(rec.get("currency") or "").strip().upper()
+            what = ("%s costing %s %s" % (what, cur, money) if cur
+                    else "%s %s" % (money, what))
+        text = say(r, "record.expense", what=what)
+        # the day the expense carries, else the day it was saved
+        day = day_text(rec.get("date")) or day_text(
+            str(rec.get("valid_from") or "")[:10])
+        if day:
+            text += " for " + day
+        return text + "."
+    if tool == "shopping":
+        return say(r, "record.shopping", item=item or "that") + "."
+    if tool == "contacts":
+        name = item or "that"
+        text = say(r, "record.contact", name=name)
+        phone = str(rec.get("phone") or rec.get("number") or "").strip()
+        if phone:
+            text += " with the number " + phone
+        return text + "."
+    if tool == "meetings":
+        title = item or "a meeting"
+        if title.lower().startswith("meeting ") or title.lower() == "meeting":
+            title = "a " + title
+        who = str(rec.get("who") or "").strip()
+        if who and who.lower() not in title.lower():
+            title = "%s with %s" % (title, who)
+        text = say(r, "record.meeting", title=title)
+        when = day_text(rec.get("date"))
+        if when:
+            text += " for " + when
+        if rec.get("time"):
+            text += " at " + str(rec["time"])
+        return text + "."
+    if tool == "books":
+        return say(r, "record.book", title=item or "that") + "."
+    if tool == "subscriptions":
+        text = say(r, "record.subscription", name=item or "that")
+        renewal = day_text(rec.get("renewal"))
+        if renewal:
+            text += ", renewing " + renewal
+        return text + "."
+    if tool == "meds":
+        return say(r, "record.med", name=item or "that") + "."
+    if tool == "leave":
+        text = say(r, "record.leave")
+        start = day_text(rec.get("start") or rec.get("from"))
+        end = day_text(rec.get("end") or rec.get("to"))
+        if start and end:
+            text += " from %s to %s" % (start, end)
+        elif start:
+            text += " from " + start
+        return text + "."
+    kind = plain_name(tool) if tool else "records"
+    return say(r, "record.other", name=item or "that", kind=kind) + "."
+
+
+def record_change(r, tool, rec, lane):
+    """Edit, delete or mark of one record, named the way it was saved."""
+    rec = rec or {}
+    item = str(rec.get("item") or rec.get("title") or rec.get("name") or "").strip()
+    item = lower_first(item) if str(tool or "") in _COMMON_KINDS else _cap_first(item)
+    return say(r, lane, what=item or "that")
+
+
+def which_question(names):
+    """"Which one did you mean" over the candidates, in plain words.
+
+    An ISO date in a candidate's own parentheses reads as a day:
+    "meeting with Sam (2026-12-07)" -> "meeting with Sam on Monday 7 December 2026".
+    """
+    import re as _re
+    plain = []
+    for name in names:
+        text = str(name)
+        m = _re.search(r"\s*\((\d{4}-\d{2}-\d{2})\)\s*$", text)
+        if m:
+            text = text[:m.start()] + " on " + day_text(m.group(1))
+        plain.append(text)
+    if len(plain) == 1:
+        return "Do you mean %s?" % plain[0]
+    return "Which one did you mean? I have %s." % join_words_or(plain)
+
+
+def join_words_or(items):
+    items = [str(x) for x in items if str(x)]
+    if len(items) <= 1:
+        return "".join(items)
+    return "%s or %s" % (", ".join(items[:-1]), items[-1])
 
 
 def check():

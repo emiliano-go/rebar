@@ -1453,13 +1453,13 @@ class HandleGatesMixin:
                 day = str(old.get("valid_from") or "")[:10]
                 return {"status": "done", "tool": store, "action": "query",
                         "records": [old], "count": 1,
-                        "note": "already on record%s: %s = %s"
-                                % ((" from " + day) if day else "", thing, was)}
+                        "note": "I already have %s as %s%s."
+                                % (thing, was, (" from " + day) if day else "")}
             self.pending = {"action": "edit", "tool": store, "record": old,
                             "changes": {"value": qty}}
             return {"status": "pending_confirm", "tool": store,
                     "action": "edit",
-                    "note": "already on record: %s = %s; confirm to update to %s"
+                    "note": "%s is already %s. Say yes to change it to %s, or no to keep it."
                             % (thing, old.get("value", ""), qty)}
         changes = {"title": thing, "value": qty}
         if "source" in fields:

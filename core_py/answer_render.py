@@ -648,6 +648,10 @@ def build_card(text, result=None, question=""):
     raw = strip_internal_wrappers(text)
     if not isinstance(raw, str) or not raw.strip():
         return None
+    if r.get("tool") == "help" and r.get("action") == "card":
+        # help is a few plain paragraphs; splitting them into Details bullets
+        # is the card's job for lists of facts, not for prose
+        return None
     if _already_card(raw):
         return None
     status = str(r.get("status") or "answer")

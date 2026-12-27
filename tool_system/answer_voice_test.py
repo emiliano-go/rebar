@@ -98,10 +98,10 @@ meeting = render(ctl, "schedule a meeting with Mia on tuesday at 9am")
 shopping = render(ctl, "add 2 tea to my shopping list")
 fact = render(ctl, "remember that my dentist is Dr. House since 2019")
 gate("V4 a meeting confirms its values, with no bookkeeping",
-     "Mia" in meeting and meeting.split()[0] in ("Done.", "Saved.", "Got", "Noted.")
+     "Mia" in meeting and "on your calendar" in meeting
      and "Added" not in meeting and "Owner" not in meeting, meeting)
 gate("V4 a shopping item confirms its values, with no bookkeeping",
-     "Tea" in shopping and shopping.split()[0] in ("Saved:", "Done.", "Noted:")
+     "tea" in shopping.lower() and "shopping list" in shopping
      and "Added" not in shopping, shopping)
 gate("V4 a taught fact keeps its saved-since",
      "saved since 2019" in fact, fact)

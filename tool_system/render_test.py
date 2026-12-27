@@ -78,7 +78,7 @@ _fri = datetime.date.today() + datetime.timedelta(
 # the house date shape is month-day-year, the same one _date_text speaks
 _fri_text = "%s %d, %d" % (_fri.strftime("%b"), _fri.day, _fri.year)
 gate("contacts create sentence",
-     "Pablo" in c1 and c1.split()[0] in ("Done.", "Saved.", "Saved:", "Added", "Got", "Noted.", "Noted:") and _fri_text in c1
+     "Pablo" in c1 and "to your contacts" in c1 and _fri_text in c1
      and "Added" not in c1 and "Owner" not in c1
      and "**" not in c1 and "`" not in c1, c1)
 
