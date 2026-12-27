@@ -83,14 +83,24 @@ class QAModel:
         return results
 
 
-def load_qa(name: str) -> QAModel:
-    """Load a Hugging Face extractive-QA model from the local cache only.
+#: Models served by the Rust encoder, by their folder under models/rust.
+RUST_READERS = {"deepset/roberta-base-squad2": "reader",
+                "deepset/minilm-uncased-squad2": "reader-small"}
 
-    The caller names the model (a "owner/name" id). Nothing is downloaded: a model that is not
-    cached raises QAError("not_cached").
+
+def load_qa(name: str) -> QAModel:
+    """Load an extractive-QA model from the local cache only.
+
+    The caller names the model (a "owner/name" id). The models in RUST_READERS run on the
+    Rust encoder and need `python -m scripts.export_rust_models` once; a missing export is
+    an error. Nothing is downloaded: a model that is not cached raises QAError("not_cached").
     """
     if not isinstance(name, str) or name.count("/") != 1 or not name.strip():
         raise QAError("bad_model_id", "model id must be 'owner/name'")
+    if name in RUST_READERS:
+        from model.rust_encoder import MODELS, Reader
+
+        return Reader(MODELS / RUST_READERS[name])
     import torch
     from transformers import AutoModelForQuestionAnswering, AutoTokenizer
 

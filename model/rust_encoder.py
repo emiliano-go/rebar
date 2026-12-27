@@ -27,6 +27,8 @@ _POOL = ThreadPoolExecutor(int(os.environ.get("REBAR_ENCODER_PARALLEL", "6")))
 
 def _library():
     if not _lib:
+        # more threads than this slows each sentence down; set before the pool starts
+        os.environ.setdefault("RAYON_NUM_THREADS", str(min(8, os.cpu_count() or 1)))
         lib = ctypes.CDLL(str(LIBRARY))  # a missing library is an error, not a fallback
         lib.rb_load.restype = ctypes.c_void_p
         lib.rb_load.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
@@ -111,6 +113,10 @@ class Ranker(Encoder):
 
 class Embedder(Encoder):
     """Mean of the token states, unit length (e5)."""
+
+    def __init__(self, folder: Path, max_length: int = 256) -> None:
+        super().__init__(folder, max_length)
+        self.tokenizer.enable_truncation(max_length)  # one text: there is no second to cut
 
     def __call__(self, texts: list[str]) -> np.ndarray:
         rows = []
