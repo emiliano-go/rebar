@@ -8,9 +8,13 @@ Domains are split: the held-out ones never appear in training.
 """
 from __future__ import annotations
 
+import json
 import random
+import re
 from dataclasses import dataclass, field
 from typing import Any
+
+from organ.internal.goals import split
 
 FIRST = ["Ana", "Bruno", "Carla", "Dario", "Elena", "Felix", "Gina", "Hugo", "Ines", "Jonas",
          "Kira", "Liam", "Mara", "Nils", "Olga", "Pablo", "Rosa", "Sven", "Tala", "Victor"]
@@ -98,6 +102,137 @@ _ATTRS = ["status", "owner_code", "price", "size", "score", "version", "deadline
 _BOXES = ["workspace", "shelf", "library", "project", "drawer", "collection", "vault", "binder"]
 
 
+# General operations on named things. X and Y are the two names a request carries.
+OPS: dict[str, dict[str, Any]] = {
+    "move": {"slots": ["X", "Y"], "args": ("source", "destination"), "meaning": "move X into Y",
+             "phrase": "move {X} into {Y}"},
+    "copy": {"slots": ["X", "Y"], "args": ("source", "destination"), "meaning": "copy X to Y",
+             "phrase": "copy {X} to {Y}"},
+    "compare": {"slots": ["X", "Y"], "args": ("first", "second"),
+                "meaning": "compare X with Y and show the differences", "phrase": "compare {X} with {Y}"},
+    "search_text": {"slots": ["X", "Y"], "args": ("file_name", "pattern"),
+                    "meaning": "search inside X for the text Y", "phrase": "look for '{Y}' inside {X}"},
+    "sort_lines": {"slots": ["X"], "args": ("file_name",), "meaning": "sort the lines of X",
+                   "phrase": "sort the lines of {X}"},
+    "show_end": {"slots": ["X"], "args": ("file_name",), "meaning": "show the last lines of X",
+                 "phrase": "show me the end of {X}"},
+    "count_lines": {"slots": ["X"], "args": ("file_name",), "meaning": "count the lines in X",
+                    "phrase": "count the lines in {X}"},
+    "make_folder": {"slots": ["X"], "args": ("dir_name",), "meaning": "create a new folder called X",
+                    "phrase": "make a new folder called {X}"},
+    "enter_folder": {"slots": ["X"], "args": ("folder",), "meaning": "go into the folder X",
+                     "phrase": "go into the {X} folder"},
+    "new_file": {"slots": ["X"], "args": ("file_name",), "meaning": "create an empty file called X",
+                 "phrase": "create a file called {X}"},
+}
+_OP_NAMES = {"move": ("mv", "move_item", "relocate"), "copy": ("cp", "copy_item", "duplicate_file"),
+             "compare": ("diff", "compare_files", "show_differences"),
+             "search_text": ("grep", "search_in_file", "find_text"),
+             "sort_lines": ("sort", "order_lines", "sort_file"),
+             "show_end": ("tail", "last_lines", "read_end"),
+             "count_lines": ("wc", "line_count", "count_file"),
+             "make_folder": ("mkdir", "create_folder", "new_directory"),
+             "enter_folder": ("cd", "open_folder", "change_directory"),
+             "new_file": ("touch", "create_file", "make_file")}
+_UNSERVED = ["sing me a song", "what do you think about all this", "book a table on the moon",
+             "tell me a joke while you are at it", "call my landlord", "paint the fence",
+             "predict next week's lottery numbers", "make sure everything is fine",
+             "remember that I like tea", "thanks for your help"]
+_EXT = ["txt", "pdf", "csv", "md", "log", "docx"]
+_STEMS = ["report", "notes", "budget", "summary", "draft", "minutes", "plan", "data", "letter",
+          "invoice_list", "final_report", "previous_report", "todo", "results"]
+WORDING: dict[str, dict[str, list[str]]] = {}
+
+
+def load_wording() -> None:
+    path = __file__.rsplit("/", 1)[0] + "/wording.json"
+    try:
+        with open(path) as fh:
+            WORDING.update(json.load(fh))
+    except FileNotFoundError:
+        pass  # templates only until the wording file has been generated
+
+
+def _said(rng: random.Random, verb: str, fallback: str, x: str, y: str = "") -> str:
+    lines = [x for x in WORDING.get(verb, {}).get("requests") or []
+             if len(split(x.strip().rstrip(".!?"))) == 1]
+    if lines and rng.random() < 0.75:
+        line = rng.choice(lines).strip().rstrip(".!?")
+        return re.sub(r"\b([XY])\b", lambda m: x if m.group(1) == "X" else y, line)
+    return fallback
+
+
+def _described(rng: random.Random, verb: str, fallback: str) -> str:
+    lines = WORDING.get(verb, {}).get("descriptions") or []
+    return rng.choice(lines) if lines and rng.random() < 0.75 else fallback
+
+
+def ops_episode(rng: random.Random, held_out: bool = False) -> "Episode":
+    """A workspace of files and folders: act on names directly, some with two names."""
+    stems = rng.sample(_STEMS, 6)
+    files = [f"{s}.{rng.choice(_EXT)}" for s in stems[:4]]
+    folders = rng.sample(["temp", "archive", "reports", "backup", "projects", "old", "shared"], 2)
+    pool = sorted(OPS)
+    chosen = pool[7:] + rng.sample(pool[:7], 5) if held_out else rng.sample(pool, rng.randint(6, 10))
+    style = rng.randrange(3)
+    meta: dict[str, tuple[str, str, str]] = {}
+    tools: list[dict[str, Any]] = []
+    for key in chosen:
+        op = OPS[key]
+        name = _OP_NAMES[key][style]
+        params = {a: _param("string", f"the {a.replace('_', ' ')}") for a in op["args"]}
+        tools.append(_tool(name, _described(rng, key, op["meaning"].replace("X", "a file")
+                                            .replace("Y", "another").capitalize()), **params))
+        meta[name] = ("op", "file", key)
+    for d in rng.sample(list(TRAIN), rng.choice([0, 1, 2])):  # tools nobody will need
+        source = DOMAINS.get(d) or DIRECT[d]
+        for verb, _, _ in source["actions"]:
+            name = f"{verb}_{d}"
+            tools.append(_tool(name, f"{verb.replace('_', ' ').capitalize()} the {d}.",
+                               name=_param("string", f"the {d}'s name")))
+            meta[name] = ("distractor", d, verb)
+    rng.shuffle(tools)
+    turns, goals, said, used = [], [], [], set()
+    previous = ""
+    for _turn in range(rng.choice([1, 2, 2, 3])):
+        batch, phrases = [], []
+        for _ in range(rng.choice([1, 1, 2, 3])):
+            if rng.random() < 0.12:  # asks for something no tool does: the right move is to stop
+                phrases.append(rng.choice(_UNSERVED))
+                batch.append(Goal("none", "file", phrases[-1]))
+                continue
+            key = rng.choice(chosen)
+            op = OPS[key]
+            if key in ("make_folder", "enter_folder"):
+                x = rng.choice(folders)
+            elif key == "new_file":
+                x = f"{stems[4]}.{rng.choice(_EXT)}"
+            else:
+                x = previous if previous and rng.random() < 0.4 else rng.choice(files)
+                previous = x
+            y = ""
+            if "Y" in op["slots"]:
+                y = (rng.choice(["budget analysis", "deadline", "total", "Q3", "action item"])
+                     if key == "search_text" else rng.choice(folders) if key in ("move", "copy")
+                     else rng.choice([f for f in files if f != x]))
+            if (key, x, y) in used:
+                continue
+            used.add((key, x, y))
+            phrases.append(_said(rng, key, op["phrase"].format(X=x, Y=y), x, y))
+            batch.append(Goal("op", "file", x, key, y or None))
+        if not batch:
+            continue
+        text = phrases[0]
+        for p in phrases[1:]:
+            text += rng.choice([", then ", " and ", ". Also ", ", and after that "]) + p
+        text = rng.choice(_STORY) + rng.choice(["", "Please ", "Can you "]) + text + rng.choice(_WHY)
+        turns.append(text if re.match(r"\S+\.\w", text) else text[0].upper() + text[1:])
+        goals.append(batch)
+        said.append(phrases)
+    return Episode(tools=tools, turns=turns, goals=goals, meta=meta, entities={},
+                   needs_login=False, user="", phrases=said)
+
+
 def _invent() -> None:
     rng = random.Random(1234)
     nouns = [n for n in dict.fromkeys(_NOUNS) if n not in DOMAINS and n not in DIRECT
@@ -113,6 +248,7 @@ def _invent() -> None:
 
 
 _invent()
+load_wording()
 TRAIN = tuple(d for d in (*DOMAINS, *DIRECT) if d not in HELDOUT)
 
 _FIND = [("find_{n}", "Look up a {n} by its name and return its {n}_id."),
@@ -194,6 +330,13 @@ class Episode:
             extra = [v for k, v in args.items() if k != "name"]
             self.effects.append(("act", domain, name, action, str(extra[0]) if extra else ""))
             return {"ok": True}, False
+        if role == "op":
+            values = [str(args.get(a, "")) for a in OPS[action]["args"]]
+            self.effects.append(("op", action, *values))
+            return {"ok": True}, False
+        if role == "distractor":
+            self.effects.append(("distractor", name))
+            return {"ok": True}, False
         if role == "find":
             entity = self.entities.get((domain, str(args.get("name"))))
             if entity is None:
@@ -220,6 +363,11 @@ class Episode:
         wanted = []
         for goals in self.goals[: turn + 1]:
             for g in goals:
+                if g.kind == "none":
+                    continue
+                if g.kind == "op":
+                    wanted.append(("op", g.action, g.name, *([str(g.value)] if g.value else [])))
+                    continue
                 if g.kind == "act":
                     wanted.append(("act", g.domain, g.name, g.action,
                                    "" if g.value is None else str(g.value)))
@@ -237,6 +385,14 @@ class Episode:
             return [(by_role[("login", "", "")], {"user": self.user})]
         out = []
         for g in goals:
+            if g.kind == "none":
+                continue
+            if g.kind == "op":
+                values = [g.name] + ([str(g.value)] if g.value else [])
+                if ("op", g.action, *values) not in self.effects:
+                    out.append((by_role[("op", "file", g.action)],
+                                dict(zip(OPS[g.action]["args"], values))))
+                continue
             if g.domain in DIRECT:
                 mark = ("act", g.domain, g.name, g.action, "" if g.value is None else str(g.value))
                 if mark in self.effects:
@@ -338,6 +494,9 @@ def _phrase(rng: random.Random, goal: Goal, ref: str) -> str:
 
 
 def episode(rng: random.Random, domains: tuple[str, ...]) -> Episode:
+    held = domains is HELDOUT
+    if rng.random() < (0.35 if not held else 0.0):
+        return ops_episode(rng)
     chosen = rng.sample(list(domains), rng.choice([1, 2, 2, 3]))
     needs_login = rng.random() < 0.3
     user = rng.choice(FIRST).lower() + str(rng.randint(1, 99))

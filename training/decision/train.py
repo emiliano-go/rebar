@@ -17,7 +17,7 @@ from organ.graph.loop_planner import bind, choose_tool, run_turn
 from organ.internal import goals
 from organ.internal.next_step import (FINISH, MODEL_DIR, Done, Ranker, State, Value, fits, load,
                                       tool_text, value_candidates, value_text)
-from training.decision.world import HELDOUT, TRAIN, episode
+from training.decision.world import HELDOUT, TRAIN, episode, ops_episode
 
 
 def parts_of(ep):
@@ -28,7 +28,7 @@ def parts_of(ep):
         for part in goals.split(request):
             text = part.lower()
             yield turn, part, [g for g, phrase in zip(ep.goals[turn], low)
-                               if phrase.strip(" .,") in text or text in phrase]
+                               if phrase.strip(" .,").lower() in text or text in phrase]
 
 
 def samples(seed: int, count: int, policy: Ranker | None = None
@@ -169,7 +169,7 @@ def evaluate(model: Ranker, domains: tuple[str, ...], count: int, seed: int,
     solved = turns_ok = turns = 0
     multi = multi_ok = 0
     for _ in range(count):
-        ep = episode(rng, domains)
+        ep = ops_episode(rng) if domains == "ops" else episode(rng, domains)
         state = State()
         ok = True
         for turn, request in enumerate(ep.turns):
@@ -198,7 +198,7 @@ def main() -> None:
         train(args.steps, seed=2 if args.resume else 1, resume=args.resume)
     model = load("cuda" if torch.cuda.is_available() else "cpu")
     report = {}
-    for split, domains in (("seen_domains", TRAIN), ("unseen_domains", HELDOUT)):
+    for split, domains in (("seen_domains", TRAIN), ("unseen_domains", HELDOUT), ("file_ops", "ops")):
         for name, kwargs in (("loop_with_context", {"use_context": True}),
                              ("loop_without_context", {"use_context": False}),
                              ("single_step", {"use_context": True, "max_steps": 1})):
