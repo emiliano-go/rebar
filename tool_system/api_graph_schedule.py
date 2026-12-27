@@ -1,0 +1,134 @@
+"""Serve meetings, reminders and schedule questions over the graph when REBAR_GRAPH_SCHEDULE=1.
+
+Off by default. Writes go through the owner's existing paths, never a raw archive save:
+a meeting is one `do_create` on the meetings record tool (its policy, journal and undo), and
+a reminder is the engine's own standing-job request followed by its own confirm. Reads use
+the controller's visible-rows load. Times use REBAR_TZ (an IANA name) or the host's zone.
+"""
+from __future__ import annotations
+
+import json
+import os
+import threading
+import uuid
+from datetime import datetime, tzinfo
+from typing import Any, Optional
+from zoneinfo import ZoneInfo
+
+from organ.graph.schedule_turn import ScheduleTurn
+from organ.internal import schedule as sched
+
+_LOCK = threading.Lock()
+_USERS: dict[str, ScheduleTurn] = {}
+QUESTION_TOOL = "ask_user_question"
+
+
+def enabled() -> bool:
+    return os.environ.get("REBAR_GRAPH_SCHEDULE", "0").strip() == "1"
+
+
+def _zone() -> tzinfo:
+    name = os.environ.get("REBAR_TZ", "").strip()
+    if name:
+        return ZoneInfo(name)
+    local = datetime.now().astimezone().tzinfo
+    if local is None:
+        raise RuntimeError("the host has no local timezone; set REBAR_TZ")
+    return local
+
+
+_MEETING_FIELDS = ("title", "date", "time", "who", "location")
+
+
+def reminder_sentence(record: dict[str, Any], tz: tzinfo) -> str:
+    """The engine's own sentence for a reminder schedule, in its canonical forms."""
+    schedule = record["schedule"]
+    note = str(record["note"])
+    if schedule["kind"] == "once":
+        moment = datetime.fromtimestamp(float(schedule["ts"]), tz)
+        return f"remind me to {note} on {moment:%Y-%m-%d} at {moment:%H:%M}"
+    clock = f"{int(schedule['hh']):02d}:{int(schedule['mm']):02d}"
+    if schedule["kind"] == "daily":
+        return f"remind me to {note} daily at {clock}"
+    if schedule["kind"] == "weekdays":
+        return f"remind me to {note} weekdays at {clock}"
+    raise sched.ScheduleError("unsupported_recurrence")
+
+
+class ControllerStore:
+    """The archives of one user, read through the controller and written through its paths."""
+
+    def __init__(self, ctl: Any, tz: tzinfo) -> None:
+        self._ctl = ctl
+        self._tz = tz
+
+    def load(self, archive: str) -> list[dict[str, Any]]:
+        return list(self._ctl._load(archive) or [])
+
+    def create(self, archive: str, record: dict[str, Any]) -> dict[str, Any]:
+        if archive == sched.MEETINGS:
+            fields = {k: record[k] for k in _MEETING_FIELDS if record.get(k)}
+            stored = self._ctl.do_create(archive, fields)
+            if not isinstance(stored, dict) or not stored.get("id"):
+                raise sched.ScheduleError("engine_refused")
+            return stored
+        if archive == sched.JOBS:
+            # the engine asks for the standing job and holds it until its own confirm
+            asked = self._ctl.handle(reminder_sentence(record, self._tz))
+            if (asked or {}).get("status") != "pending_confirm":
+                raise sched.ScheduleError("engine_refused")
+            done = self._ctl.handle("confirm")
+            if (done or {}).get("status") != "done":
+                raise sched.ScheduleError("engine_refused")
+            return dict(record, id=str(done.get("id") or ""))
+        raise sched.ScheduleError("unknown_archive")
+
+
+def offers_question(req: dict[str, Any]) -> bool:
+    """Whether the request declares the user-question tool, so a card can be shown."""
+    for tool in req.get("tools") or []:
+        if isinstance(tool, dict) and (tool.get("function") or {}).get("name") == QUESTION_TOOL:
+            return True
+    return False
+
+
+def _question_call(question: dict[str, Any]) -> dict[str, Any]:
+    option = [{"label": label, "description": ""} for label in question["options"]]
+    entry: dict[str, Any] = {"id": "answer", "question": question["question"],
+                             "header": "Schedule"}
+    if option:
+        entry["options"] = option
+    arguments = json.dumps({"questions": [entry]}, ensure_ascii=False)
+    return {"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
+            "function": {"name": QUESTION_TOOL, "arguments": arguments}}
+
+
+def _turn_for(user: str, tz: tzinfo) -> ScheduleTurn:
+    if user not in _USERS:
+        _USERS[user] = ScheduleTurn(store=None, clock=lambda: datetime.now(tz), tz=tz)
+    return _USERS[user]
+
+
+def handle(text: str, ctl: Any, user: str, offers: bool) -> Optional[dict[str, Any]]:
+    """The reply for a schedule turn, or None when the message is not a schedule turn.
+
+    The reply has `content`, `status` and `tool_calls` (a question card when the request
+    declares the question tool and the reply asks something), in the chat wire shape.
+    """
+    if not enabled() or not text.strip():
+        return None
+    with _LOCK:
+        tz = _zone()
+        turn = _turn_for(user, tz)
+        turn.store = ControllerStore(ctl, tz)
+        reply = turn.handle(text)
+    if reply is None:
+        return None
+    calls = None
+    content = reply["text"]
+    question = reply.get("question")
+    if question is not None and offers:
+        calls = [_question_call(question)]
+        content = ""
+    return {"content": content, "status": reply["status"], "sources": reply["sources"],
+            "tool_calls": calls}

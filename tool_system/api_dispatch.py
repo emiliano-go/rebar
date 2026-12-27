@@ -903,6 +903,21 @@ class DispatchRoutes:
                     {"content": reply["text"], "tool_calls": None,
                      "trace": "Memory (graph): %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
+        # Meetings, reminders and schedule questions over the graph (REBAR_GRAPH_SCHEDULE=1,
+        # off by default). Like memory, it owns only a plain user message without images.
+        import api_graph_schedule
+        if (api_graph_schedule.enabled() and messages[-1].get("role") == "user"
+                and not extract_user_images(messages)):
+            asked = extract_user_text(messages)
+            reply = api_graph_schedule.handle(asked, self._turn_ctl(), self._auth_user(),
+                                              api_graph_schedule.offers_question(req))
+            if reply is not None:
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["content"], "tool_calls": reply["tool_calls"],
+                     "trace": "Schedule (graph): %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
         _repo_path = bool(req.get("tools")) or bool(FILE_HANDLE_RE.search(
             extract_user_text(req.get("messages")) or "")) or bool(
             COMPACTION_MARK in (extract_user_text(req.get("messages")) or ""))

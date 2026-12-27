@@ -1,0 +1,484 @@
+"""One schedule turn over the graph: read -> plan -> executor -> checked reply.
+
+Owns meetings, reminders, "what do I have" over a period, and "how many days until". Anything
+else returns None and the caller's normal path handles it. A reminder is a standing job that
+runs by itself, so it is saved only after the user says yes. A meeting is saved once the
+sentence states its day and time. A missing value gets one question; an ambiguous one gets a
+pick between the readings, and the chosen reading re-runs the original request.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, tzinfo
+from typing import Any, Callable, Optional
+
+from organ.graph.contracts import PlanDelta, TaskNode
+from organ.graph.executor import Catalogue, Executor, Operation, OrganResult
+from organ.graph.store import EvidenceStore
+from organ.internal import schedule as sched
+from organ.internal.timex import (Ambiguous, Period, WEEKDAYS, answer_json, days_until,
+                                  read_period, read_when, say_day, say_time)
+
+_YES = frozenset({"yes", "yes please", "confirm", "yep", "yeah", "ok", "okay", "sure",
+                  "do it", "ok do it"})
+_NO = frozenset({"no", "cancel", "decline", "nope", "no thanks"})
+_EVENT = re.compile(r"\b(meeting|meetings|call|appointment|lunch|dinner|coffee|breakfast|"
+                    r"standup|stand-up|sync|session|interview|catch-up|catchup)\b")
+_ADD_VERB = re.compile(r"\b(schedule|book|set up|setup|create|add|put|plan|arrange|set)\b")
+_REMIND = re.compile(r"\b(remind (?:me|us)|reminder)\b")
+_BOOK_VERB = re.compile(r"\b(?:schedule|book)\s+(.+)$")
+_TITLE_STOP = re.compile(r"\s+(?:with|at|on|by|for|from|tomorrow|today|tonight|every|next|this|"
+                         r"in|until|till)\b")
+_ARTICLE = re.compile(r"^(?:a|an|the|my|our|some)\s+")
+_QUERY = re.compile(
+    r"\bwhat (?:do|did|have|am|are) (?:i|we)\b|\bwhat'?s (?:on|up|coming)\b|\bwhat is on\b|"
+    r"\banything (?:on|planned|scheduled|today|tomorrow)\b|\bdo i have\b|\bam i (?:busy|free)\b|"
+    r"\bmy (?:schedule|agenda|calendar)\b|\bagenda\b|\bcoming up\b|\bupcoming\b")
+_DAYS = re.compile(r"\bhow many days?\s+(?:until|till|to|before|are there until|is it until)\s+"
+                   r"(.+?)\s*\??$")
+_WITH = re.compile(r"\bwith ([a-z][a-z'\-]*(?: [a-z][a-z'\-]*)?)")
+_NOT_NAMES = frozenset({"at", "on", "by", "the", "a", "an", "tomorrow", "today", "tonight",
+                        "every", "next", "this", "in", "for", "to", "me", "us"})
+_NOTE_LEAD = re.compile(r"^.*?\bremind (?:me|us)(?:\s+to|\s+about)?\s+", re.I)
+_NOTE_TAIL = re.compile(r"\s+(?:at|on|by|in|every|for|next|this|to)\s*$", re.I)
+_NOTE_HEAD = re.compile(r"^\s*(?:(?:on|at|by|for|in|to|about)\s+)+", re.I)
+_NOT_OURS = re.compile(r"\b(jobs?|digests?|standing orders?|applications?)\b")
+_TITLE = {"stand-up": "Standup", "catchup": "Catch-up", "catch-up": "Catch-up"}
+
+
+@dataclass
+class Draft:
+    """A request waiting for one value.
+
+    `asked` is "note", "time", "day", "when" or "pick". A pick keeps the original sentence in
+    `original`, the ambiguous text in `token`, the choices in `labels` and `values`, and what
+    to do with the chosen reading in `then` ("route" re-reads the sentence, "fill" uses the
+    value for the draft).
+    """
+
+    intent: str  # "meeting" | "reminder" | "query" | "days"
+    fields: dict[str, Any] = field(default_factory=dict)
+    asked: str = ""
+    original: str = ""
+    token: str = ""
+    labels: tuple[str, ...] = ()
+    values: tuple[str, ...] = ()
+    then: str = ""
+
+
+def _low(text: str) -> str:
+    return re.sub(r"\s+", " ", text.casefold()).strip().rstrip(" .!")
+
+
+def _iso(value: Optional[date]) -> str:
+    return "" if value is None else value.isoformat()
+
+
+def _clock(value: str) -> Optional[time]:
+    return time.fromisoformat(value) if value else None
+
+
+def _heading(label: str) -> str:
+    return label[:1].upper() + label[1:]
+
+
+def _event_title(text: str) -> str:
+    """The event named by a meeting or booking sentence: a known noun, or the phrase after
+    the schedule verb up to the first word that starts the when or the people."""
+    low = _low(text)
+    noun = _EVENT.search(low)
+    if noun:
+        return _TITLE.get(noun.group(1), noun.group(1).capitalize())
+    phrase = _BOOK_VERB.search(low).group(1)
+    phrase = _TITLE_STOP.split(" " + phrase, maxsplit=1)[0].strip()
+    phrase = _ARTICLE.sub("", phrase).strip()
+    return phrase[:1].upper() + phrase[1:] if phrase else "Event"
+
+
+def _listing(entries: list[sched.Entry], period: Period, today: date) -> str:
+    multi = period.start != period.end
+    lines = []
+    for entry in entries:
+        clock = say_time(entry.start) if entry.start else "any time"
+        who = f" with {entry.who}" if entry.who else ""
+        kind = " (reminder)" if entry.kind == "reminder" else ""
+        day = f"{say_day(entry.day, today)}, " if multi else ""
+        lines.append(f"- {day}{clock} {entry.title}{who}{kind}")
+    return f"{_heading(period.label)}:\n" + "\n".join(lines)
+
+
+class ScheduleTurn:
+    """Schedule state for one user. `pending` holds a reminder waiting for yes or no."""
+
+    def __init__(self, store: sched.Store, clock: Callable[[], datetime], tz: tzinfo) -> None:
+        self.store = store
+        self.clock = clock
+        self.tz = tz
+        self.pending: Optional[dict[str, Any]] = None
+        self.draft: Optional[Draft] = None
+        self._turn = 0
+
+    # -- organ operations ----------------------------------------------------
+    def _add(self, args: dict[str, Any]) -> OrganResult:
+        day = date.fromisoformat(args["day"])
+        start = _clock(args["start"])
+        repeat = args["repeat"] or None
+        try:
+            if args["kind"] == "meeting":
+                record = sched.add_meeting(self.store, title=args["title"], day=day,
+                                           start=start, who=args["who"])
+            else:
+                schedule = sched.reminder_schedule(day, start, repeat, self.tz)
+                record = sched.add_reminder(self.store, note=args["title"], schedule=schedule)
+        except sched.ScheduleError as error:
+            return OrganResult("failed", reason=error.reason)
+        ref = str(record.get("id", ""))
+        return OrganResult("done", value={"ref": ref},
+                           evidence=(("text", args["title"], {"uri": f"schedule:{ref}"}),))
+
+    def _query(self, args: dict[str, Any]) -> OrganResult:
+        start, end = date.fromisoformat(args["start"]), date.fromisoformat(args["end"])
+        try:
+            entries = sched.query(self.store, start, end, self.tz, floor=self._today())
+        except sched.ScheduleError as error:
+            return OrganResult("failed", reason=error.reason)
+        if not entries:
+            return OrganResult("missing", reason="nothing_scheduled")
+        evidence = tuple(("text", e.title, {"uri": f"schedule:{e.ref}"}) for e in entries)
+        return OrganResult("done", value={"count": len(entries)}, evidence=evidence)
+
+    def _days(self, args: dict[str, Any]) -> OrganResult:
+        today = self._today()
+        if args.get("target"):
+            target = date.fromisoformat(args["target"])
+            return OrganResult("done", value={"days": days_until(target, today),
+                                              "date": target.isoformat(),
+                                              "label": args["label"]},
+                               evidence=(("text", args["label"], {"uri": "schedule:date"}),))
+        found = sched.find(self.store, args["words"], today, self.tz)
+        if not found:
+            return OrganResult("missing", reason="no_such_item")
+        titles = sorted({e.title for e in found})
+        if len({(e.kind, e.ref) for e in found}) > 1:
+            return OrganResult("ambiguous", reason="several_items", value={"candidates": titles})
+        entry = found[0]
+        return OrganResult("done", value={"days": days_until(entry.day, today),
+                                          "date": entry.day.isoformat(), "label": entry.title},
+                           evidence=(("text", entry.title, {"uri": f"schedule:{entry.ref}"}),))
+
+    def _catalogue(self) -> Catalogue:
+        text = {"type": "string"}
+        return Catalogue([
+            Operation("schedule_add", {"type": "object", "properties": {
+                "kind": text, "title": text, "day": text, "start": text, "end": text,
+                "who": text,
+                "repeat": text}, "required": ["kind", "title", "day", "start"]},
+                "write", self._add, "schedule"),
+            Operation("schedule_query", {"type": "object", "properties": {
+                "start": text, "end": text}, "required": ["start", "end"]},
+                "read", self._query, "schedule"),
+            Operation("schedule_days", {"type": "object", "properties": {
+                "target": text, "label": text, "words": text}},
+                "read", self._days, "schedule"),
+        ])
+
+    def _run(self, operation: str, arguments: dict[str, Any], confirmed: bool = False):
+        """One plan, one node. A write needs the user's confirmation key to run."""
+        self._turn += 1
+        write = operation == "schedule_add"
+        key = f"add-{self._turn}" if write else None
+        evidence = EvidenceStore()
+        executor = Executor(self._catalogue(), evidence,
+                            confirmed={key} if (key and confirmed) else set())
+        node = TaskNode("n1", operation, arguments, access="write" if write else "read",
+                        idempotency_key=key)
+        observation = executor.execute(PlanDelta(f"s{self._turn}", 0, (node,)))[0]
+        return observation
+
+    # -- turn ----------------------------------------------------------------
+    def handle(self, text: str) -> Optional[dict[str, Any]]:
+        """Reply to a schedule turn, or None when this message is not ours."""
+        answered = answer_json(text)
+        if answered is not None:
+            text = answered
+        low = _low(text)
+        if self.pending is not None:
+            if low in _YES:
+                return self._confirm_reminder()
+            if low in _NO:
+                self.pending = None
+                return self._say("Okay, I will not set it.", "done")
+            self.pending = None
+        if self.draft is not None:
+            if not self._is_new_request(low):
+                reply = self._fill(text)
+                if reply is not None:
+                    return reply
+            self.draft = None
+        return self._route(text)
+
+    def _is_new_request(self, low: str) -> bool:
+        return bool(_DAYS.search(low) or _QUERY.search(low) or _REMIND.search(low))
+
+    def _route(self, text: str) -> Optional[dict[str, Any]]:
+        low = _low(text)
+        if _NOT_OURS.search(low):
+            return None  # standing jobs, digests and applications are the jobs tools' own
+        days = _DAYS.search(low)
+        if days:
+            return self._days_reply(days.group(1))
+        if _QUERY.search(low):
+            return self._query_reply(text)
+        if _REMIND.search(low) or (_EVENT.search(low) and _ADD_VERB.search(low)):
+            return self._new_item(text)
+        if _BOOK_VERB.search(low) and (read_when(text, self._now()).day is not None
+                                       or read_when(text, self._now()).start is not None):
+            return self._new_item(text)
+        return None
+
+    # -- replies -------------------------------------------------------------
+    def _say(self, text: str, status: str, sources: tuple[str, ...] = (),
+             question: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+        return {"text": text, "status": status, "sources": list(sources), "question": question}
+
+    def _today(self) -> date:
+        return self.clock().astimezone(self.tz).date()
+
+    def _now(self) -> datetime:
+        return self.clock().astimezone(self.tz)
+
+    def _days_reply(self, target_text: str) -> dict[str, Any]:
+        reading = read_when(target_text, self._now())
+        if reading.day is not None and reading.problem is None:
+            observation = self._run("schedule_days", {
+                "target": reading.day.isoformat(), "label": " ".join(target_text.split())})
+        else:
+            observation = self._run("schedule_days", {"words": target_text.strip()})
+        if observation.status == "ambiguous":
+            return self._say(f"More than one item matches: "
+                             f"{' or '.join(observation.value['candidates'])}. Which one?",
+                             "ambiguous")
+        if observation.status != "done":
+            return self._say(f"I have no date for {target_text.strip()}. Give me the date.",
+                             "missing")
+        value = observation.value
+        when = date.fromisoformat(value["date"])
+        shown = say_day(when, self._today())
+        days, label = value["days"], value["label"]
+        if days == 0:
+            text = f"{label} is today."
+        elif days == 1:
+            text = f"{label} is tomorrow."
+        elif days > 0:
+            text = f"{days} days until {label} ({shown})."
+        else:
+            text = f"{label} was {-days} days ago ({shown})."
+        return self._say(text, "done", (f"schedule:{value['date']}",))
+
+    def _query_reply(self, text: str) -> dict[str, Any]:
+        today = self._today()
+        period = read_period(text, self._now())
+        if isinstance(period, Ambiguous):
+            return self._pick(period, text, "query", "route")
+        if period is None:
+            period = Period(today, today, "today")
+        observation = self._run("schedule_query", {
+            "start": period.start.isoformat(), "end": period.end.isoformat()})
+        if observation.status == "missing":
+            return self._say(f"Nothing scheduled for {period.label}.", "done")
+        if observation.status != "done":
+            return self._say("I could not read your schedule.", observation.status)
+        entries = sched.query(self.store, period.start, period.end, self.tz, floor=today)
+        return self._say(_listing(entries, period, today), "done",
+                         tuple(f"schedule:{e.ref}" for e in entries))
+
+    def _new_item(self, text: str) -> dict[str, Any]:
+        reading = read_when(text, self._now())
+        if reading.problem is not None:
+            if reading.problem.reason == "unsupported_recurrence":
+                return self._say("Reminders can repeat daily or on weekdays. Which should it "
+                                 "be, or a single time?", "abstain")
+            return self._pick_or_abstain(reading.problem, text, "add")
+        if reading.repeat and reading.repeat.startswith(("weekly", "monthly")) and \
+                _REMIND.search(_low(text)):
+            return self._say("Reminders can repeat daily or on weekdays. Which should it be, "
+                             "or a single time?", "abstain")
+        if _REMIND.search(_low(text)):
+            note = _NOTE_HEAD.sub("", _NOTE_TAIL.sub("", _NOTE_LEAD.sub("", " " + reading.rest
+                                                                    + " "))).strip(" ,.")
+            draft = Draft("reminder", {"title": note})
+        else:
+            draft = Draft("meeting", {"title": _event_title(text)})
+            with_match = _WITH.search(reading.rest.casefold())
+            if with_match:
+                names = [w for w in with_match.group(1).split() if w not in _NOT_NAMES]
+                if names:
+                    draft.fields["who"] = " ".join(names[:2]).title()
+        draft.fields.update({"day": _iso(reading.day),
+                             "start": reading.start.isoformat() if reading.start else "",
+                             "end": reading.end.isoformat() if reading.end else "",
+                             "repeat": reading.repeat or ""})
+        self.draft = draft
+        return self._continue(draft)
+
+    def _continue(self, draft: Draft) -> dict[str, Any]:
+        """Ask for the one missing value, or finish when nothing is missing."""
+        fields = draft.fields
+        if draft.intent == "reminder" and not fields["title"]:
+            draft.asked = "note"
+            return self._ask("What should I remind you about?")
+        if not fields["start"] and not fields["day"]:
+            draft.asked = "when"
+            return self._ask("When should I remind you?" if draft.intent == "reminder"
+                             else "When is it?")
+        if not fields["start"]:
+            draft.asked = "time"
+            return self._ask("What time should I remind you?" if draft.intent == "reminder"
+                             else "What time is it?")
+        if not fields["day"]:
+            draft.asked = "day"
+            return self._ask("Which day?")
+        draft.asked = ""
+        return self._finish(draft)
+
+    def _ask(self, question: str) -> dict[str, Any]:
+        return self._say(question, "missing", question={"question": question, "options": []})
+
+    def _pick_or_abstain(self, problem: Ambiguous, original: str, kind: str):
+        if problem.values and problem.token:
+            return self._pick(problem, original, kind, "route")
+        return self._say("I could not read that date or time. Say it another way?", "abstain")
+
+    def _pick(self, problem: Ambiguous, original: str, kind: str, then: str) -> dict[str, Any]:
+        self.draft = Draft(intent=kind, original=original, token=problem.token,
+                           labels=problem.candidates, values=problem.values, asked="pick",
+                           then=then)
+        return self._pick_question()
+
+    def _pick_question(self) -> dict[str, Any]:
+        draft = self.draft
+        options = " or ".join(draft.labels)
+        question = {"question": "Which one do you mean?", "options": list(draft.labels)}
+        return self._say(f"Do you mean {options}?", "ambiguous", question=question)
+
+    def _fill(self, text: str) -> Optional[dict[str, Any]]:
+        """Use the answer to the draft's question. None when the text is not an answer."""
+        draft = self.draft
+        if draft.asked == "pick":
+            return self._fill_pick(text)
+        if draft.asked == "note":
+            draft.fields["title"] = text.strip(" .!")
+            return self._continue(draft)
+        reading = read_when(text, self._now())
+        if reading.problem is not None:
+            if reading.problem.values and reading.problem.token:
+                # the answer names a time that is still ambiguous: pick again, then fill
+                self.draft = Draft(intent=draft.intent, fields=draft.fields, original=text,
+                                   token=reading.problem.token, labels=reading.problem.candidates,
+                                   values=reading.problem.values, asked="pick", then="fill")
+                return self._pick_question()
+            return self._say("I could not read that. Say it another way?", "abstain")
+        if reading.day is None and reading.start is None:
+            return None
+        self._apply(draft, reading)
+        return self._continue(draft)
+
+    def _apply(self, draft: Draft, reading) -> None:
+        """Copy what a reading states into the draft. A time-only day default is not stated."""
+        if reading.start is not None:
+            draft.fields["start"] = reading.start.isoformat()
+        if reading.day is not None and (reading.day_stated or draft.intent == "reminder"):
+            if reading.day_stated or not draft.fields.get("day"):
+                draft.fields["day"] = reading.day.isoformat()
+        if reading.repeat and not draft.fields.get("repeat"):
+            draft.fields["repeat"] = reading.repeat
+
+    def _fill_pick(self, text: str) -> Optional[dict[str, Any]]:
+        draft = self.draft
+        chosen = self._choice(text, draft, self._now())
+        if chosen is None:
+            # not an answer to the pick: the user moved on, so the question is dropped
+            self.draft = None
+            return self._route(text)
+        if draft.then == "route":
+            original = draft.original
+            pattern = re.compile(re.escape(draft.token), re.I)
+            rewritten = pattern.sub(chosen, original, count=1) if pattern.search(original) \
+                else f"{original} {chosen}"
+            self.draft = None
+            return self._route(rewritten)
+        # "fill": the chosen time or day is the value the draft was waiting for
+        self.draft = None
+        self._apply(draft, read_when(chosen, self._now()))
+        self.draft = draft
+        return self._continue(draft)
+
+    @staticmethod
+    def _choice(text: str, draft: Draft, now: datetime) -> Optional[str]:
+        """The offered value that the answer names: its label, its value, or the same time/day."""
+        low = _low(text)
+        for label, value in zip(draft.labels, draft.values):
+            if low in (label.casefold(), value.casefold()):
+                return value
+        reading = read_when(text, now)
+        if reading.problem is None:
+            for value in draft.values:
+                if reading.day is not None and reading.day.isoformat() == value:
+                    return value
+                if reading.start is not None and say_time(reading.start) == value:
+                    return value
+        return None
+
+    def _finish(self, draft: Draft) -> dict[str, Any]:
+        fields = draft.fields
+        day = date.fromisoformat(fields["day"])
+        start = _clock(fields["start"])
+        self.draft = None
+        if draft.intent == "meeting":
+            if fields.get("repeat"):
+                return self._say("I can book single meetings for now; a repeating meeting "
+                                 "is not stored yet.", "abstain")
+            observation = self._run("schedule_add", {
+                "kind": "meeting", "title": fields["title"], "day": day.isoformat(),
+                "start": fields["start"], "end": "", "who": fields.get("who", ""),
+                "repeat": ""}, confirmed=True)
+            if observation.status != "done":
+                return self._say("I could not save that meeting.", observation.status)
+            who = f" with {fields['who']}" if fields.get("who") else ""
+            kept = ""
+            if fields.get("end"):
+                kept = f" The end time, {say_time(_clock(fields['end']))}, is not saved."
+            return self._say(f"Booked: {fields['title']}{who} "
+                             f"{self._when_text(fields, day, start)}.{kept}", "done",
+                             (f"schedule:{observation.value['ref']}",))
+        self.pending = dict(fields, day=day.isoformat())
+        return self._say(f"Remind you to {fields['title']}, "
+                         f"{self._when_text(fields, day, start)}? Reply yes to set it.",
+                         "pending_confirm")
+
+    def _when_text(self, fields: dict[str, Any], day: date, start: Optional[time]) -> str:
+        repeat = fields.get("repeat") or ""
+        clock = f" at {say_time(start)}" if start else ""
+        if repeat == "daily":
+            return f"every day{clock}"
+        if repeat == "weekdays":
+            return f"on weekdays{clock}"
+        if repeat.startswith("weekly:"):
+            return f"every {WEEKDAYS[int(repeat.split(':')[1])].capitalize()}{clock}"
+        if repeat.startswith("monthly:"):
+            return f"on the {int(repeat.split(':')[1])} of every month{clock}"
+        return say_day(day, self._today()) + clock
+
+    def _confirm_reminder(self) -> dict[str, Any]:
+        spec, self.pending = self.pending, None
+        observation = self._run("schedule_add", {
+            "kind": "reminder", "title": spec["title"], "day": spec["day"],
+            "start": spec["start"], "end": "", "who": "", "repeat": spec.get("repeat", "")},
+            confirmed=True)
+        if observation.status != "done":
+            return self._say("I could not set that reminder.", observation.status)
+        day = date.fromisoformat(spec["day"])
+        return self._say(f"Reminder set: {spec['title']}, "
+                         f"{self._when_text(spec, day, _clock(spec['start']))}.", "done",
+                         (f"schedule:{observation.value['ref']}",))
