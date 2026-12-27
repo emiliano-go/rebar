@@ -896,6 +896,18 @@ class DispatchRoutes:
         gtrace = TraceLog.from_env().turn(cid_holder[0], path=path, model=model, stream=stream)
         messages = req.get("messages") or [{}]
         plain_user = messages[-1].get("role") == "user" and not extract_user_images(messages)
+        import api_graph_assistant
+        if api_graph_assistant.enabled() and plain_user:
+            reply = api_graph_assistant.handle(messages, trace=gtrace)
+            if reply is not None:
+                gtrace.close("assistant", reply["text"])
+                asked = extract_user_text(messages)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Assistant: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
         if not api_graph_memory.enabled():
             gtrace.decision("api_dispatch", "memory_gate", "pass", candidates=["answer", "pass"],
                             reason="REBAR_GRAPH_MEMORY is off")

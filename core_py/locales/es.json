@@ -1065,10 +1065,20 @@
    "No entendí, así que no hice nada."
   ],
   "refusal.unknown_next": [
-   "Prueba a decirlo de otra forma, o dime qué quieres que guarde, busque o cambie."
+   "Prueba a decirlo de otra forma, o dime qué quieres que guarde, busque o cambie.",
+   "¿Puedes decirlo de otra manera? Dime qué quieres que haga.",
+   "Me ayudaría algo más de detalle: ¿qué guardo, busco o cambio?",
+   "Dime qué quieres que haga y sigo desde ahí.",
+   "¿Lo reformulas? Una instrucción corta funciona bien.",
+   "¿Qué esperabas que hiciera?"
   ],
   "refusal.unknown_subject": [
-   "No entendí eso, así que no cambié nada."
+   "No he entendido eso, así que no he cambiado nada.",
+   "No estoy seguro de lo que quieres decir, así que no he hecho nada.",
+   "Eso se me ha escapado y no se ha cambiado nada.",
+   "No he sabido qué buscas con eso, así que lo he dejado todo igual.",
+   "Perdona, no he captado qué quieres. No he tocado nada.",
+   "Todavía no sé qué hacer con eso, así que no he hecho nada."
   ],
   "refusal.unsupported": [
    "No puedo hacer eso con {subject}."
@@ -1410,6 +1420,68 @@
   ],
   "which.one": [
    "¿Te refieres a {name}?"
+  ],
+  "assistant.name": [
+   "Soy {name}, un asistente que funciona en tu propio ordenador.",
+   "Me llamo {name}. Soy el asistente que corre aquí, en tu equipo."
+  ],
+  "assistant.can_open": [
+   "Con gusto.",
+   "Claro, te lo resumo.",
+   "Buena pregunta."
+  ],
+  "assistant.can_records": [
+   "Llevo tus gastos, la lista de la compra, reuniones, recordatorios y contactos, y recuerdo lo que me cuentas de tu vida.",
+   "Puedes contarme cosas de tu vida y las recordaré, y me encargo de tus listas, gastos, reuniones y recordatorios.",
+   "En el día a día guardo lo que me dices y gestiono tus listas, dinero, reuniones y recordatorios."
+  ],
+  "assistant.can_more": [
+   "También respondo a partir de tus documentos, leo imágenes y busco en la web, y digo de dónde sale la respuesta.",
+   "Dame documentos o una imagen y responderé con ellos, o puedo buscar algo en internet y citarlo.",
+   "También trabajo con tus archivos e imágenes, o consulto la web y te digo la fuente."
+  ],
+  "assistant.can_close": [
+   "Dímelo con tus palabras.",
+   "Pídemelo como se lo pedirías a una persona.",
+   "¿Por dónde quieres empezar?"
+  ],
+  "assistant.start": [
+   "Escribe lo que quieras, por ejemplo \"add coffee 4.50 today\", \"my sister's name is Priya\" o \"what did I spend this week?\" (por ahora entiendo las órdenes en inglés).",
+   "Una forma fácil de empezar es contarme o pedirme algo, como \"add milk to my shopping list\" o \"remind me to call Sam at 5\" (por ahora las órdenes en inglés)."
+  ],
+  "assistant.time": [
+   "Son las {time}.",
+   "Ahora mismo son las {time}."
+  ],
+  "assistant.date": [
+   "Es {date}.",
+   "Estamos a {date}."
+  ],
+  "assistant.day": [
+   "Eso es {date}.",
+   "Sería {date}."
+  ],
+  "assistant.privacy": [
+   "Tus datos se guardan en una base de datos en este ordenador y no los sincronizo con ningún sitio. La excepción es la búsqueda web: las palabras que busques salen hacia los buscadores.",
+   "Se quedan en una base de datos local, sin copia en la nube. Si me pides buscar en la web, las palabras de búsqueda sí salen del equipo."
+  ],
+  "assistant.how_know": [
+   "Solo por lo que me has contado o guardado aquí, y por lo que hay en este chat. No tengo más historial sobre ti.",
+   "Sé lo que has guardado conmigo y lo que hemos dicho en este chat, nada más."
+  ],
+  "assistant.spanish": [
+   "Sí. A partir de ahora te respondo en español."
+  ],
+  "assistant.english": [
+   "Claro, volvemos al inglés.",
+   "Sin problema, en inglés."
+  ],
+  "assistant.recap": [
+   "En este chat me has dicho {items}.",
+   "Hasta ahora me has escrito {items}."
+  ],
+  "assistant.recap_empty": [
+   "Todavía nada. Esto es lo primero que dices en este chat."
   ]
  },
  "hour_cycle": 24

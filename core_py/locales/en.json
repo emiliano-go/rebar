@@ -1227,11 +1227,19 @@
   ],
   "refusal.unknown_next": [
    "Try saying it another way, or tell me what you'd like me to save, look up or change.",
-   "Could you put it another way? Tell me what you'd like me to do."
+   "Could you put it another way? Tell me what you'd like me to do.",
+   "A bit more detail would help: what should I save, find or change?",
+   "If you tell me what you want done, I'll take it from there.",
+   "Mind rephrasing? A short instruction works well.",
+   "What were you hoping I'd do?"
   ],
   "refusal.unknown_subject": [
    "I didn't follow that one, so I haven't changed anything.",
-   "I'm not sure what you mean by that, so I haven't done anything."
+   "I'm not sure what you mean by that, so I haven't done anything.",
+   "That one went past me, and nothing has been changed.",
+   "I couldn't work out what you're after there, so I've left things as they were.",
+   "Sorry, I didn't catch what you want from that. Nothing was touched.",
+   "I can't tell what to do with that yet, so I've done nothing."
   ],
   "refusal.unsupported": [
    "I can't do that with {subject}.",
@@ -1604,6 +1612,68 @@
   ],
   "which.one": [
    "Do you mean {name}?"
+  ],
+  "assistant.name": [
+   "I'm {name}, an assistant that runs on your own machine.",
+   "My name is {name}. I'm the assistant running here on your computer."
+  ],
+  "assistant.can_open": [
+   "Happy to help.",
+   "Sure, here's the short version.",
+   "Glad you asked."
+  ],
+  "assistant.can_records": [
+   "I keep track of your expenses, shopping list, meetings, reminders and contacts, and I remember things you tell me about your life.",
+   "You can tell me facts about your life and I'll remember them, and I look after your lists, expenses, meetings and reminders.",
+   "Day to day, I hold on to what you tell me and manage your lists, money, meetings and reminders."
+  ],
+  "assistant.can_more": [
+   "I can also answer from your documents, read pictures and search the web, and I show where an answer came from.",
+   "Give me documents or a picture and I'll answer from them, or I can look something up online and cite it.",
+   "I'm also able to work from your files and pictures, or check the web and tell you the source."
+  ],
+  "assistant.can_close": [
+   "Just say it in your own words.",
+   "Tell me what you need, as you would tell a person.",
+   "What would you like to do first?"
+  ],
+  "assistant.start": [
+   "Just type what you want, for example \"add coffee 4.50 today\", \"my sister's name is Priya\", \"book a haircut Friday at 4pm\" or \"what did I spend this week?\"",
+   "An easy way in is to tell me something or ask for something: \"add milk to my shopping list\", \"remind me to call Sam at 5\", \"I live in Leeds\" or \"what's on tomorrow?\""
+  ],
+  "assistant.time": [
+   "It's {time}.",
+   "Right now it's {time}."
+  ],
+  "assistant.date": [
+   "It's {date}.",
+   "Right, that's {date}."
+  ],
+  "assistant.day": [
+   "That's {date}.",
+   "That would be {date}."
+  ],
+  "assistant.privacy": [
+   "Your records are kept in a database on this computer and I don't sync them anywhere. A web search is the one exception: the words you search for go out to search engines.",
+   "They stay in a local database on this machine, with no cloud sync. If you ask me to search the web, the search words do leave the computer."
+  ],
+  "assistant.how_know": [
+   "Only from what you've told me or saved here, plus what's in this chat. I don't have any other history about you.",
+   "I know what you've saved with me and what we've said in this chat, nothing beyond that."
+  ],
+  "assistant.spanish": [
+   "Yes, I can. From now on I'll reply in Spanish."
+  ],
+  "assistant.english": [
+   "Sure, back to English.",
+   "No problem, English it is."
+  ],
+  "assistant.recap": [
+   "In this chat you've asked me {items}.",
+   "So far you've said {items}."
+  ],
+  "assistant.recap_empty": [
+   "Nothing yet. This is the first thing you've said in this chat."
   ]
  },
  "hour_cycle": 12
