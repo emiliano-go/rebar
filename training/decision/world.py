@@ -1,0 +1,469 @@
+"""Synthetic multi-step tasks with real chaining, executed and checked in code.
+
+Each episode has a world (entities with ids and attributes), a tool catalogue, one or more
+user turns, and goals. A goal needs values that only exist in earlier results (an id from a
+search, an amount from a lookup), some worlds need a login first, and later turns may say
+"that <noun>". Success is judged on what actually happened, not on matching a script.
+Domains are split: the held-out ones never appear in training.
+"""
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass, field
+from typing import Any
+
+FIRST = ["Ana", "Bruno", "Carla", "Dario", "Elena", "Felix", "Gina", "Hugo", "Ines", "Jonas",
+         "Kira", "Liam", "Mara", "Nils", "Olga", "Pablo", "Rosa", "Sven", "Tala", "Victor"]
+TITLE = ["Falcon", "Harbor", "Juniper", "Meridian", "Cobalt", "Lantern", "Orchid", "Summit",
+         "Walnut", "Zephyr", "Granite", "Saffron", "Delta", "Ember", "Quartz", "Willow"]
+
+# noun, attribute, actions: (verb, request phrase, extra argument or None, argument kind)
+DOMAINS: dict[str, dict[str, Any]] = {
+    "invoice": {"attr": "amount", "actions": [("pay", "pay", None), ("void", "void", None),
+                ("add_note", "add the note '{v}' to", "note")]},
+    "order": {"attr": "total", "actions": [("cancel", "cancel", None), ("ship", "ship", None),
+              ("add_note", "add the note '{v}' to", "note")]},
+    "document": {"attr": "size", "actions": [("delete", "delete", None),
+                 ("archive", "archive", None), ("move", "move to folder '{v}'", "folder")]},
+    "event": {"attr": "date", "actions": [("cancel", "cancel", None),
+              ("confirm", "confirm", None), ("reschedule", "move to {v}", "date")]},
+    "account": {"attr": "balance", "actions": [("freeze", "freeze", None),
+                ("close", "close", None), ("set_limit", "set a limit of {v} on", "limit")]},
+    "product": {"attr": "price", "actions": [("discontinue", "discontinue", None),
+                ("restock", "restock {v} units of", "quantity")]},
+    "contact": {"attr": "email", "actions": [("block", "block", None),
+                ("add_tag", "tag with '{v}'", "tag")]},
+    "playlist": {"attr": "length", "actions": [("shuffle", "shuffle", None),
+                 ("rename", "rename to '{v}'", "title")]},
+    "ticket": {"attr": "priority", "actions": [("close", "close", None),
+               ("escalate", "escalate", None), ("assign", "assign to {v}", "assignee")]},
+    "flight": {"attr": "fare", "actions": [("book", "book", None), ("check_in", "check in for", None),
+               ("set_seat", "take seat {v} on", "seat")]},
+    "vehicle": {"attr": "mileage", "actions": [("start", "start", None), ("lock", "lock", None),
+                ("refuel", "put {v} liters into", "liters")]},
+}
+# Name-addressed domains: the tool takes the name itself, no id lookup. `boxed` ones live in
+# a container that has to be opened before anything inside can be touched.
+DIRECT: dict[str, dict[str, Any]] = {
+    "recipe": {"boxed": "cookbook", "actions": [("print", "print", None), ("remove", "remove", None),
+               ("rate", "give {v} stars to", "stars"), ("copy_to", "copy to '{v}'", "target")]},
+    "photo": {"boxed": "album", "actions": [("remove", "remove", None), ("share", "share with {v}", "person"),
+              ("rename", "rename to '{v}'", "title")]},
+    "note": {"boxed": "notebook", "actions": [("read", "read me", None), ("pin", "pin", None),
+             ("append", "append the line '{v}' to", "line"), ("remove", "remove", None)]},
+    "song": {"boxed": "", "actions": [("play", "play", None), ("like", "like", None),
+             ("queue", "queue", None)]},
+    "device": {"boxed": "", "actions": [("restart", "restart", None), ("unpair", "unpair", None),
+               ("set_volume", "set the volume to {v} on", "level")]},
+    "course": {"boxed": "", "actions": [("enroll", "enroll me in", None), ("drop", "drop", None),
+               ("rate", "give {v} stars to", "stars")]},
+    "plant": {"boxed": "greenhouse", "actions": [("water", "water", None), ("repot", "repot", None),
+              ("feed", "give {v} grams of food to", "grams")]},
+}
+_OPEN = [("open_{c}", "Open a {c} and make it the current one. Its contents can only be used while it is open."),
+         ("enter_{c}", "Go into a {c}; needed before working with what is inside."),
+         ("select_{c}", "Choose the current {c}.")]
+_LIST = [("list_{n}s", "Show the {n}s in the current place."), ("show_all_{n}s", "List every {n}.")]
+_STORY = ["", "", "", "I have been tidying up all morning. ", "Quick one before my meeting. ",
+          "My colleague asked about this yesterday, so: ", "We are short on time today. ",
+          "I keep forgetting to do this. ", "Nothing urgent, but "]
+_WHY = ["", "", "", "", " so the team stays in the loop", " before the end of the day",
+        ", it has been on my list for a while", ". Thanks a lot"]
+
+HELDOUT = ("ticket", "flight", "vehicle", "plant")
+
+# Many invented domains from plain word lists, so the ranker cannot memorise tool names.
+_NOUNS = """report survey budget voucher parcel shipment warranty lease permit badge locker desk room
+printer server router sensor camera drone scooter bicycle boat cabin hotel table menu dish wine coffee
+garden tree pet horse clinic patient prescription lesson exam grade student teacher book chapter poem
+movie episode podcast channel stream gallery painting sculpture exhibit museum club member team match
+tournament player coach league workout route trail map landmark station train bus ferry taxi ride
+package plan subscription license certificate contract clause policy claim refund receipt coupon
+gift wishlist cart basket shelf bin crate pallet warehouse supplier vendor client lead deal campaign
+ad banner newsletter draft template form poll vote comment review thread board card sprint task bug
+release build branch commit pipeline dataset model query dashboard chart widget alert rule webhook
+token certificate backup snapshot volume image container cluster node job queue topic schema record
+folder page slide deck sheet cell column row filter view layout theme font icon sticker emoji avatar
+profile badge reward streak goal habit reminder alarm timer meeting agenda minute decision risk issue""".split()
+_VERBS = """archive duplicate publish unpublish approve reject flag unflag merge split sync export import
+download upload refresh reset renew revoke suspend resume enable disable hide reveal lock unlock mute
+unmute follow unfollow subscribe unsubscribe bookmark report verify validate submit withdraw reserve
+release dispatch collect return inspect calibrate deploy retire restore purge tag untag star unstar
+claim escalate close reopen schedule postpone activate deactivate link unlink clone preview""".split()
+_EXTRA = [("assign", "assign to {v}", "person"), ("rename", "rename to '{v}'", "title"),
+          ("move", "move to '{v}'", "target"), ("annotate", "add the note '{v}' to", "note"),
+          ("rate", "give {v} stars to", "stars"), ("set_level", "set the level to {v} on", "level"),
+          ("set_date", "set the date {v} on", "date"), ("order", "order {v} units of", "quantity")]
+_ATTRS = ["status", "owner_code", "price", "size", "score", "version", "deadline", "rating", "count"]
+_BOXES = ["workspace", "shelf", "library", "project", "drawer", "collection", "vault", "binder"]
+
+
+def _invent() -> None:
+    rng = random.Random(1234)
+    nouns = [n for n in dict.fromkeys(_NOUNS) if n not in DOMAINS and n not in DIRECT
+             and n not in HELDOUT]
+    for noun in nouns:
+        actions = [(v, v.replace("_", " "), None) for v in rng.sample(_VERBS, rng.randint(2, 4))]
+        actions += rng.sample(_EXTRA, rng.choice([0, 1, 1, 2]))
+        if rng.random() < 0.5:
+            DOMAINS[noun] = {"attr": rng.choice(_ATTRS), "actions": actions}
+        else:
+            box = rng.choice(["", "", *_BOXES])
+            DIRECT[noun] = {"boxed": box and f"{noun}_{box}", "actions": actions}
+
+
+_invent()
+TRAIN = tuple(d for d in (*DOMAINS, *DIRECT) if d not in HELDOUT)
+
+_FIND = [("find_{n}", "Look up a {n} by its name and return its {n}_id."),
+         ("search_{n}s", "Search {n}s by name; gives back the {n}_id."),
+         ("{n}_lookup", "Get the identifier of the {n} with a given name."),
+         ("resolve_{n}", "Turn a {n} name into its {n}_id.")]
+_GET = [("get_{n}", "Read the details of a {n}, including its {a}."),
+        ("{n}_details", "Show information such as the {a} of a {n}."),
+        ("fetch_{n}_info", "Return the {a} and other fields of the {n}.")]
+_ACT = ["{v}_{n}", "{n}_{v}", "do_{v}_{n}"]
+_SEND = [("send_message", "Send a text message to a person.", "recipient", "body"),
+         ("notify", "Tell someone something.", "to", "text"),
+         ("post_dm", "Deliver a direct message.", "user", "message")]
+_LOGIN = [("login", "Sign in. Needed before other operations work."),
+          ("authenticate", "Authenticate the user; required before using the system."),
+          ("open_session", "Start a session, which every other operation needs.")]
+
+
+def _param(kind: str, desc: str) -> dict[str, Any]:
+    return {"type": kind, "description": desc}
+
+
+def _tool(tool_name: str, desc: str, /, **params: dict[str, Any]) -> dict[str, Any]:
+    return {"name": tool_name, "description": desc,
+            "parameters": {"type": "object", "properties": params, "required": list(params)}}
+
+
+@dataclass(frozen=True)
+class Goal:
+    kind: str  # act | read | tell
+    domain: str
+    name: str  # entity name
+    action: str = ""
+    value: Any = None
+    person: str = ""
+    box: str = ""
+
+
+@dataclass
+class Episode:
+    tools: list[dict[str, Any]]
+    turns: list[str]
+    goals: list[list[Goal]]  # per turn
+    meta: dict[str, tuple[str, str, str]]  # tool name -> (role, domain, action)
+    entities: dict[tuple[str, str], dict[str, Any]]
+    needs_login: bool
+    user: str
+    boxes: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    homes: dict[tuple[str, str], str] = field(default_factory=dict)
+    logged_in: bool = False
+    effects: list[tuple] = field(default_factory=list)
+    reads: set[tuple[str, str]] = field(default_factory=set)
+    opened: str = ""
+
+    def execute(self, name: str, args: dict[str, Any]) -> tuple[Any, bool]:
+        role, domain, action = self.meta[name]
+        if role == "login":
+            self.logged_in = str(args.get("user")) == self.user
+            return ({"ok": True}, False) if self.logged_in else ({"error": "unknown user"}, True)
+        if self.needs_login and not self.logged_in:
+            return {"error": "not logged in"}, True
+        if role == "open":
+            box = str(args.get("name"))
+            if box not in self.boxes.get(domain, ()):
+                return {"error": "nothing with that name"}, True
+            self.opened = box
+            return {"current": box}, False
+        if role == "list":
+            return {"items": sorted(n for (d, n), b in self.homes.items()
+                                    if d == domain and b in ("", self.opened))}, False
+        if role == "direct":
+            name = str(args.get("name"))
+            home = self.homes.get((domain, name))
+            if home is None:
+                return {"error": f"no {domain} with that name"}, True
+            if home and home != self.opened:
+                return {"error": f"{name} is not in the current place"}, True
+            extra = [v for k, v in args.items() if k != "name"]
+            self.effects.append(("act", domain, name, action, str(extra[0]) if extra else ""))
+            return {"ok": True}, False
+        if role == "find":
+            entity = self.entities.get((domain, str(args.get("name"))))
+            if entity is None:
+                return {"error": f"no {domain} with that name"}, True
+            return {f"{domain}_id": entity["id"]}, False
+        if role == "send":
+            values = list(args.values())
+            self.effects.append(("tell", str(values[0]), str(values[1])))
+            return {"sent": True}, False
+        ident = str(args.get(f"{domain}_id"))
+        match = [(k, e) for k, e in self.entities.items() if k[0] == domain and e["id"] == ident]
+        if not match:
+            return {"error": f"unknown {domain}_id"}, True
+        (_, ename), entity = match[0]
+        if role == "get":
+            self.reads.add((domain, ename))
+            return {f"{domain}_id": ident, "name": ename, DOMAINS[domain]["attr"]: entity["attr"]}, False
+        extra = [v for k, v in args.items() if k != f"{domain}_id"]
+        self.effects.append(("act", domain, ename, action, str(extra[0]) if extra else ""))
+        return {"ok": True}, False
+
+    def solved(self, turn: int) -> bool:
+        """Goals of this turn and all before happened, and nothing else was changed."""
+        wanted = []
+        for goals in self.goals[: turn + 1]:
+            for g in goals:
+                if g.kind == "act":
+                    wanted.append(("act", g.domain, g.name, g.action,
+                                   "" if g.value is None else str(g.value)))
+                elif g.kind == "tell":
+                    wanted.append(("tell", g.person,
+                                   str(self.entities[(g.domain, g.name)]["attr"])))
+                elif (g.domain, g.name) not in self.reads:
+                    return False
+        return sorted(wanted) == sorted(self.effects)
+
+    def next_calls(self, goals: list[Goal], turn: int) -> list[tuple[str, dict[str, Any]]]:
+        """Every call that is a correct next step for this turn now; empty means finish."""
+        by_role = {meta: name for name, meta in self.meta.items()}
+        if self.needs_login and not self.logged_in:
+            return [(by_role[("login", "", "")], {"user": self.user})]
+        out = []
+        for g in goals:
+            if g.domain in DIRECT:
+                mark = ("act", g.domain, g.name, g.action, "" if g.value is None else str(g.value))
+                if mark in self.effects:
+                    continue
+                if g.box and self.opened != g.box:
+                    out.append((by_role[("open", g.domain, "")], {"name": g.box}))
+                    continue
+                name = by_role[("direct", g.domain, g.action)]
+                props = next(t for t in self.tools if t["name"] == name)["parameters"]["properties"]
+                out.append((name, {p: (g.name if p == "name" else g.value) for p in props}))
+                continue
+            entity = self.entities[(g.domain, g.name)]
+            if g.kind == "act" and ("act", g.domain, g.name, g.action,
+                                    "" if g.value is None else str(g.value)) in self.effects:
+                continue
+            if g.kind == "read" and (g.domain, g.name) in self.reads:
+                continue
+            if g.kind == "tell" and ("tell", g.person, str(entity["attr"])) in self.effects:
+                continue
+            if not entity["known"]:
+                out.append((by_role[("find", g.domain, "")], {"name": g.name}))
+                continue
+            key = {f"{g.domain}_id": entity["id"]}
+            if g.kind == "read":
+                out.append((by_role[("get", g.domain, "")], key))
+            elif g.kind == "tell":
+                if (g.domain, g.name) not in self.reads:
+                    out.append((by_role[("get", g.domain, "")], key))
+                else:
+                    send = by_role[("send", "", "")]
+                    who, body = list(next(t for t in self.tools if t["name"] == send)
+                                     ["parameters"]["properties"])
+                    out.append((send, {who: g.person, body: entity["attr"]}))
+            else:
+                name = by_role[("act", g.domain, g.action)]
+                args = dict(key)
+                props = next(t for t in self.tools if t["name"] == name)["parameters"]["properties"]
+                for p in props:
+                    if p not in args:
+                        args[p] = g.value
+                out.append((name, args))
+        unique = []
+        for call in out:
+            if call not in unique:
+                unique.append(call)
+        return unique
+
+    def note(self, name: str, args: dict[str, Any], failed: bool) -> None:
+        """Record what the solver learned (an entity id), for gold step computation."""
+        role, domain, _ = self.meta[name]
+        if role == "find" and not failed:
+            self.entities[(domain, str(args["name"]))]["known"] = True
+
+
+def _value(rng: random.Random, kind: str) -> Any:
+    if kind == "note":
+        return rng.choice(["urgent", "call back monday", "paid in cash", "needs review"])
+    if kind == "folder":
+        return rng.choice(["archive", "reports", "old stuff", "taxes"])
+    if kind == "date":
+        return f"2027-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}"
+    if kind in ("limit", "quantity", "liters"):
+        return rng.randint(2, 900)
+    if kind == "tag":
+        return rng.choice(["vip", "supplier", "family"])
+    if kind == "title":
+        return rng.choice(["Road Trip", "Focus", "Sunday"])
+    if kind in ("assignee", "person"):
+        return rng.choice(FIRST)
+    if kind == "stars":
+        return rng.randint(1, 5)
+    if kind in ("level", "grams"):
+        return rng.randint(2, 90)
+    if kind == "target":
+        return rng.choice(["favourites", "shared", "drafts"])
+    if kind == "line":
+        return rng.choice(["buy milk", "call the bank", "due friday"])
+    return f"{rng.randint(1, 30)}{rng.choice('ABCDEF')}"
+
+
+def _phrase(rng: random.Random, goal: Goal, ref: str) -> str:
+    attr = DOMAINS.get(goal.domain, {}).get("attr", "")
+    if goal.kind == "read":
+        return rng.choice([f"tell me the {attr} of {ref}", f"what is the {attr} of {ref}",
+                           f"look up the {attr} for {ref}", f"check {ref}'s {attr}"])
+    if goal.kind == "tell":
+        return rng.choice([f"send {goal.person} the {attr} of {ref}",
+                           f"message {goal.person} with the {attr} of {ref}",
+                           f"let {goal.person} know the {attr} of {ref}"])
+    verb = next(a for a in (DOMAINS.get(goal.domain) or DIRECT[goal.domain])["actions"]
+                if a[0] == goal.action)[1]
+    if "{v}" in verb:
+        verb = verb.format(v=goal.value)
+        head, _, tail = verb.partition(" ")
+        if verb.endswith((" to", " on", " of", " into", " for")):
+            return f"{verb} {ref}"
+        return f"{head} {ref} {tail}"
+    return f"{verb} {ref}"
+
+
+def episode(rng: random.Random, domains: tuple[str, ...]) -> Episode:
+    chosen = rng.sample(list(domains), rng.choice([1, 2, 2, 3]))
+    needs_login = rng.random() < 0.3
+    user = rng.choice(FIRST).lower() + str(rng.randint(1, 99))
+    meta: dict[str, tuple[str, str, str]] = {}
+    tools: list[dict[str, Any]] = []
+    entities: dict[tuple[str, str], dict[str, Any]] = {}
+
+    def add(tool: dict[str, Any], role: str, domain: str = "", action: str = "") -> None:
+        meta[tool["name"]] = (role, domain, action)
+        tools.append(tool)
+
+    boxes: dict[str, tuple[str, ...]] = {}
+    homes: dict[tuple[str, str], str] = {}
+    for d in chosen:
+        if d in DIRECT:
+            spec = DIRECT[d]
+            box = spec["boxed"]
+            if box:
+                boxes[d] = tuple(rng.sample(FIRST, 2)) if rng.random() < 0.2 else tuple(
+                    f"{t} {box}" if rng.random() < 0.3 else t.lower() for t in rng.sample(TITLE, 2))
+                oname, odesc = rng.choice(_OPEN)
+                add(_tool(oname.format(c=box), odesc.format(c=box),
+                          name=_param("string", f"which {box}")), "open", d)
+            lname, ldesc = rng.choice(_LIST)
+            add({"name": lname.format(n=d), "description": ldesc.format(n=d),
+                 "parameters": {"type": "object", "properties": {}, "required": []}}, "list", d)
+            pattern = rng.choice(_ACT)
+            for verb, _, extra in spec["actions"]:
+                params = {"name": _param("string", f"the {d}'s name")}
+                if extra:
+                    kind = "integer" if extra in ("stars", "level", "grams") else "string"
+                    params[extra] = _param(kind, f"the {extra}")
+                add(_tool(pattern.format(v=verb, n=d),
+                          f"{verb.replace('_', ' ').capitalize()} the {d}.", **params), "direct", d, verb)
+            for name in rng.sample(TITLE, 4):
+                homes[(d, name)] = rng.choice(boxes[d]) if box else ""
+            continue
+        spec = DOMAINS[d]
+        fname, fdesc = rng.choice(_FIND)
+        add(_tool(fname.format(n=d), fdesc.format(n=d), name=_param("string", f"the {d}'s name")),
+            "find", d)
+        gname, gdesc = rng.choice(_GET)
+        key = _param("string", f"identifier of the {d}")
+        add(_tool(gname.format(n=d), gdesc.format(n=d, a=spec["attr"]), **{f"{d}_id": key}), "get", d)
+        pattern = rng.choice(_ACT)
+        for verb, _, extra in spec["actions"]:
+            params = {f"{d}_id": key}
+            if extra:
+                kind = "integer" if extra in ("limit", "quantity", "liters") else "string"
+                params[extra] = _param(kind, f"the {extra}")
+            add(_tool(pattern.format(v=verb, n=d),
+                      f"{verb.replace('_', ' ').capitalize()} the {d}.", **params), "act", d, verb)
+        for name in rng.sample(TITLE, 3):
+            attr = (f"{rng.choice(FIRST).lower()}@mail.com" if spec["attr"] == "email"
+                    else f"2027-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}"
+                    if spec["attr"] == "date" else rng.randint(10, 9999))
+            prefix = d[:3].upper()
+            entities[(d, name)] = {"id": f"{prefix}-{rng.randint(1000, 9999)}", "attr": attr,
+                                   "known": False}
+    sname, sdesc, who, body = rng.choice(_SEND)
+    add(_tool(sname, sdesc, **{who: _param("string", "who receives it"),
+                               body: _param("string", "what to say")}), "send")
+    if needs_login:
+        lname, ldesc = rng.choice(_LOGIN)
+        add(_tool(lname, ldesc, user=_param("string", "the user's login name")), "login")
+    # distractors: tools that are offered and never needed
+    for d in rng.sample([x for x in domains if x not in chosen],
+                        min(rng.choice([0, 1, 2, 3, 4]), len(domains) - len(chosen))):
+        source = DOMAINS.get(d) or DIRECT[d]
+        pattern = rng.choice(_ACT)
+        for verb, _, _ in source["actions"]:
+            name = pattern.format(v=verb, n=d)
+            if name not in meta:
+                add(_tool(name, f"{verb.replace('_', ' ').capitalize()} the {d}.",
+                          name=_param("string", f"the {d}'s name")), "distractor", d, verb)
+    rng.shuffle(tools)
+
+    turns, goals, previous = [], [], None
+    for t in range(rng.choice([1, 1, 2, 3])):
+        batch, phrases = [], []
+        for _ in range(rng.choice([1, 1, 2, 3] if t == 0 else [1, 1, 2])):
+            follow = previous is not None and rng.random() < 0.6
+            if follow:
+                d, name = previous
+            else:
+                d = rng.choice(chosen)
+                name = rng.choice([n for k, n in (homes if d in DIRECT else entities) if k == d])
+            if d in DIRECT:
+                verb, _, extra = rng.choice(DIRECT[d]["actions"])
+                box = homes[(d, name)]
+                goal = Goal("act", d, name, verb, _value(rng, extra) if extra else None, box=box)
+                if goal in [g for gs in goals for g in gs] + batch:
+                    continue
+                ref = (rng.choice(["it", f"that {d}", f"the same {d}"]) if follow
+                       else rng.choice([f"the {d} {name}", f"{d} {name}", f"the {name} {d}"]))
+                phrase = _phrase(rng, goal, ref)
+                if box and not follow:
+                    phrase += rng.choice([f" in {box}", f" (it is in {box})", f" from my {box}"])
+                batch.append(goal)
+                phrases.append(phrase)
+                previous = (d, name)
+                continue
+            kind = rng.choice(["act", "act", "act", "read", "tell"])
+            goal = Goal(kind, d, name)
+            if kind == "act":
+                verb, _, extra = rng.choice(DOMAINS[d]["actions"])
+                goal = Goal(kind, d, name, verb, _value(rng, extra) if extra else None)
+            elif kind == "tell":
+                goal = Goal(kind, d, name, person=rng.choice(FIRST))
+            done = [g for gs in goals for g in gs] + batch
+            if goal in done:
+                continue
+            ref = (rng.choice(["it", f"that {d}", f"the same {d}"]) if follow
+                   else rng.choice([f"the {d} {name}", f"{d} {name}", f"the {name} {d}"]))
+            batch.append(goal)
+            phrases.append(_phrase(rng, goal, ref))
+            previous = (d, name)
+        if not batch:
+            continue
+        text = phrases[0]
+        for p in phrases[1:]:
+            text += rng.choice([", then ", " and ", ". Also ", ", and after that "]) + p
+        story = rng.choice(_STORY)
+        text = story + rng.choice(["", "Please ", "Can you ", "I need you to "]) + text + rng.choice(_WHY)
+        if t == 0 and needs_login:
+            text += rng.choice([f". My login is {user}.", f" (user {user})", f". Sign in as {user}."])
+        turns.append(text[0].upper() + text[1:])
+        goals.append(batch)
+    return Episode(tools=tools, turns=turns, goals=goals, meta=meta, entities=entities,
+                   needs_login=needs_login, user=user, boxes=boxes, homes=homes)

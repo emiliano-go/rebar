@@ -337,7 +337,7 @@ _REF = {"type": "object", "properties": {
 }, "required": ["node"]}
 
 
-def _call_variants(tool: dict[str, Any]) -> list[dict[str, Any]]:
+def _call_variants(tool: dict[str, Any], allow_refs: bool = True) -> list[dict[str, Any]]:
     """Call schemas for one tool: one variant per subset S of required parameters that are
     supplied by refs instead of arguments. Each variant keeps every required key, either in
     `arguments` or in `refs`, so the grammar enforces the schema's required keys."""
@@ -350,7 +350,7 @@ def _call_variants(tool: dict[str, Any]) -> list[dict[str, Any]]:
         raise GrammarError("too_many_required",
                            f"tool {tool['name']!r} has more than {MAX_REF_REQUIRED} required")
     variants = []
-    for mask in range(1 << len(required)):
+    for mask in range(1 << len(required) if allow_refs else 1):
         by_ref = [r for i, r in enumerate(required) if mask >> i & 1]
         args = {"type": "object",
                 "properties": {k: v for k, v in props.items() if k not in by_ref},
@@ -358,16 +358,15 @@ def _call_variants(tool: dict[str, Any]) -> list[dict[str, Any]]:
         refs = {"type": "object", "properties": {p: _REF for p in props},
                 "required": by_ref}
         call_required = ["operation", "arguments"] + (["refs"] if by_ref else [])
-        variants.append({"type": "object", "properties": {
-            "operation": {"enum": [tool["name"]]},
-            "arguments": args,
-            "after": {"type": "array", "items": {"type": "string"}},
-            "refs": refs,
-        }, "required": call_required})
+        properties = {"operation": {"enum": [tool["name"]]}, "arguments": args}
+        if allow_refs:
+            properties["after"] = {"type": "array", "items": {"type": "string"}}
+            properties["refs"] = refs
+        variants.append({"type": "object", "properties": properties, "required": call_required})
     return variants
 
 
-def planner_schema(tools: Sequence[dict[str, Any]]) -> dict[str, Any]:
+def planner_schema(tools: Sequence[dict[str, Any]], allow_refs: bool = True) -> dict[str, Any]:
     """The top-level planner output schema for the offered tools (see module docstring)."""
     names = [t.get("name") for t in tools]
     if not names or any(not isinstance(n, str) or not n for n in names):
@@ -377,7 +376,7 @@ def planner_schema(tools: Sequence[dict[str, Any]]) -> dict[str, Any]:
     for tool in tools:
         check_schema(tool["parameters"])
     calls = {"type": "array", "items": {"choice": [v for t in tools
-                                                  for v in _call_variants(t)]}}
+                                                  for v in _call_variants(t, allow_refs)]}}
     return {"type": "object", "properties": {
         "calls": calls,
         "outcome": {"enum": list(OUTCOMES)},
@@ -385,9 +384,9 @@ def planner_schema(tools: Sequence[dict[str, Any]]) -> dict[str, Any]:
     }, "required": ["calls", "outcome"]}
 
 
-def compile_calls(tools: Sequence[dict[str, Any]]) -> Grammar:
-    """Grammar for a planner output over the offered tools."""
-    schema = planner_schema(tools)
+def compile_calls(tools: Sequence[dict[str, Any]], allow_refs: bool = True) -> Grammar:
+    """allow_refs=False when nothing has run yet: there is no earlier result to point at."""
+    schema = planner_schema(tools, allow_refs)
     b = _Builder()
     start = b.state()
     end = _value(b, start, schema)

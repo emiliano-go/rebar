@@ -38,11 +38,11 @@ from training.graph.train import build_model, select_device
 _GRAMMARS: dict[str, Grammar] = {}
 
 
-def grammar_for(tools: Sequence[dict[str, Any]]) -> Grammar:
+def grammar_for(tools: Sequence[dict[str, Any]], allow_refs: bool = True) -> Grammar:
     key = json.dumps([{"name": t["name"], "parameters": t["parameters"]} for t in tools],
-                     ensure_ascii=True)
+                     ensure_ascii=True) + str(allow_refs)
     if key not in _GRAMMARS:
-        _GRAMMARS[key] = compile_calls(tools)
+        _GRAMMARS[key] = compile_calls(tools, allow_refs)
     return _GRAMMARS[key]
 
 
@@ -84,7 +84,9 @@ def decode(model: torch.nn.Module, ex: Example, tools: Sequence[dict[str, Any]],
         return logits[0, -1]
 
     try:
-        decoded = constrained_greedy(next_logits, grammar_for(tools), max_bytes=max_bytes,
+        raw = bytes(ex.prompt).decode("utf-8", "replace")
+        ran = '"observations":[]' not in raw
+        decoded = constrained_greedy(next_logits, grammar_for(tools, ran), max_bytes=max_bytes,
                                      prefix=prefix)
     except GraphError as exc:
         return None, exc.reason

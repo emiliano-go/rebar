@@ -198,7 +198,7 @@ def main(argv=None) -> int:
     ap.add_argument("--run", required=True)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--categories", default="")
-    ap.add_argument("--mt-mode", default="repair", choices=("route", "repair", "continue"))
+    ap.add_argument("--mt-mode", default="repair", choices=("route", "repair", "continue", "planner"))
     args = ap.parse_args(argv)
 
     run_dir = common.run_dir_for(args.run)

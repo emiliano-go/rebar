@@ -5,14 +5,28 @@ the decision organ may send a step back into the graph. Modes:
   route     graph nodes and traces only (control: must score like the baseline)
   repair    plus retry/fix of failed calls
   continue  plus verified calls for requested actions that have none
+  planner   the neural next-step loop plans every call itself (organ/graph/loop_planner.py)
 """
 from __future__ import annotations
 
-from organ.graph.multi_turn import DecisionOrgan, TurnLoop
+import json
+
+from organ.graph.loop_planner import run_turn
+from organ.graph.multi_turn import DecisionOrgan, TurnLoop, failure_of
 from organ.graph.store import EvidenceStore
 from organ.graph.trace import TraceLog
+from organ.internal.next_step import State, load
 
-MODES = ("route", "repair", "continue")
+_RANKER = []
+
+
+def ranker():
+    import torch
+    if not _RANKER:
+        _RANKER.append(load("cuda" if torch.cuda.is_available() else "cpu"))
+    return _RANKER[0]
+
+MODES = ("route", "repair", "continue", "planner")
 
 
 def install(mode: str, trace: TraceLog, category_of) -> None:
@@ -44,6 +58,10 @@ def install(mode: str, trace: TraceLog, category_of) -> None:
             self.graph_loop = TurnLoop(lambda text: self._raw_execute([text])[0], key,
                                        trace=span, store=self.graph_store)
             try:
+                if mode == "planner":
+                    steps = self._planner_turn(str(user_text or ""), span)
+                    span.close(outcome="done" if steps else "no_call", answer=str(steps)[:2000])
+                    return steps
                 steps = super().turn(user_text, injected)
                 span.decision("planner", "plan_calls", [c for s in steps for c in s])
                 request = str(getattr(self, "turn_text", "") or user_text or "")
@@ -60,6 +78,35 @@ def install(mode: str, trace: TraceLog, category_of) -> None:
                 raise
             finally:
                 self.graph_loop = None
+
+        def _planner_turn(self, text, span):
+            """One call per step, each result fed into the next decision."""
+            if not hasattr(self, "nn_state"):
+                self.nn_state, self.turn_no = State(), 0
+            self.turn_no += 1
+            self.trace = []  # the runner reads agent.trace after every turn
+            if not text.strip():  # new functions arrived: finish the previous request
+                text = self.nn_state.requests[-1] if self.nn_state.requests else ""
+            if not text:
+                return []
+            tools = [{"name": m.name, "description": m.description,
+                      "parameters": {"type": "object", "properties": m.properties,
+                                     "required": m.required}}
+                     for m in self.catalogue.values()]
+            steps = []
+
+            def execute(name, args):
+                rendered = "%s(%s)" % (name, ", ".join("%s=%r" % kv for kv in args.items()))
+                result = self.graph_loop.call(rendered)
+                steps.append([rendered])
+                try:
+                    value = json.loads(result)
+                except (TypeError, ValueError):
+                    value = str(result)
+                return value, bool(failure_of(result))
+
+            run_turn(ranker(), self.nn_state, text, tools, execute, trace=span)
+            return steps
 
         def _organ(self, A, mode):
             def repair(text, result):
