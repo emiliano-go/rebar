@@ -1674,6 +1674,56 @@
   ],
   "assistant.recap_empty": [
    "Nothing yet. This is the first thing you've said in this chat."
+  ],
+  "act.unsure": [
+   "I think this is about {kind}, but I'm not sure what you want done. Could you say it another way?"
+  ],
+  "act.unreadable": [
+   "I couldn't read \"{said}\" as the {what}. Could you give it again?"
+  ],
+  "act.what": [
+   "Which one in {kind} do you mean?",
+   "What should I use in {kind}?"
+  ],
+  "act.what_change": [
+   "What should change in {what}?"
+  ],
+  "act.which": [
+   "There's more than one match: {items}. Which do you mean?"
+  ],
+  "act.none": [
+   "I found nothing like that in {kind}.",
+   "Nothing in {kind} matches that."
+  ],
+  "act.list": [
+   "In {kind} I have {items}.",
+   "Here's what {kind} holds: {items}."
+  ],
+  "act.total": [
+   "That comes to {total} across {count} in {kind}."
+  ],
+  "act.confirm_add": [
+   "Add {what} to {kind}? Say yes or no.",
+   "Shall I add {what} to {kind}?"
+  ],
+  "act.confirm_delete": [
+   "Remove {what} from {kind}? Say yes or no.",
+   "Do you want {what} gone from {kind}?"
+  ],
+  "act.confirm_edit": [
+   "Change {what} so that {changes}? Say yes or no."
+  ],
+  "act.done": [
+   "Done.",
+   "All set.",
+   "That's done."
+  ],
+  "act.dropped": [
+   "Okay, I've left it alone.",
+   "No problem, nothing changed."
+  ],
+  "act.gone": [
+   "That one isn't there any more, so nothing changed."
   ]
  },
  "hour_cycle": 12

@@ -26,14 +26,19 @@ def missing() -> str:
     return ""
 
 
-def observe(text: str, trace: Any) -> None:
+def loaded() -> tuple[Any, list]:
+    """The model and the registry's tools, read once."""
     if not _LOADED:
         data = json.loads(Path(REGISTRY).read_text())
         rows = data["tools"] if isinstance(data, dict) and "tools" in data else data
         if isinstance(rows, dict):
             rows = [dict(v, name=k) for k, v in rows.items()]
         _LOADED.extend((understand.load(), understand.from_registry(rows)))
-    for got in understand.understand_all(_LOADED[0], text, _LOADED[1]):
+    return _LOADED[0], _LOADED[1]
+
+
+def observe(text: str, trace: Any) -> None:
+    for got in understand.understand_all(loaded()[0], text, loaded()[1]):
         trace.decision("input_head", "shadow", f"{got.tool}.{got.action}".rstrip("."),
                        reason="would ask" if got.ask else "sure" if got.tool != "none" else "",
                        scores={"sure": round(got.sure, 2)},

@@ -899,6 +899,19 @@ class DispatchRoutes:
         import api_input_shadow
         if api_input_shadow.enabled() and plain_user:
             api_input_shadow.observe(extract_user_text(messages), gtrace)
+        import api_input_act
+        if api_input_act.enabled() and plain_user:
+            reply = api_input_act.handle(messages, self._turn_ctl(), self._auth_user(),
+                                         str(extract_user_text(messages[:2]))[:80], gtrace)
+            if reply is not None:
+                asked = extract_user_text(messages)
+                gtrace.close("input_head", reply["text"])
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Input head: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
         import api_graph_assistant
         if api_graph_assistant.enabled() and plain_user:
             reply = api_graph_assistant.handle(messages, trace=gtrace)

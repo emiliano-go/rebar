@@ -499,7 +499,8 @@ def main():
                          "or set REBAR_GRAPH_ASSISTANT=0)\n" % intent_model)
         raise SystemExit(2)
     import api_input_shadow
-    if api_input_shadow.enabled() and api_input_shadow.missing():
+    import api_input_act
+    if (api_input_shadow.enabled() or api_input_act.enabled()) and api_input_shadow.missing():
         sys.stderr.write("rebar-api: %s\n" % api_input_shadow.missing())
         raise SystemExit(2)
     stop = threading.Event()

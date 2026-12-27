@@ -11,21 +11,29 @@ Entries under each day are the commit subjects, oldest first, with
 the short hash in parentheses. Curated sections first; the day-by-day list
 that follows is the record it was built from.
 
+## Unreleased (branch `feat/graph-arch`)
+
+- Graph gates for assistant questions, memory and schedule are on by default.
+- Reply wording moved to per-language catalogs (English and Spanish) in one explanatory voice.
+- Input head prototype: typed requests, confirm before changes, shadow mode.
+- Many-looks reading and carried state for long text.
+- Graph loop with a next-step ranker (not used by the product).
+
 ## Storyline
 
-1. **Name it, trace it, measure it** (Dec 7–8): decision trace, web organ,
+1. **Name it, trace it, measure it** (Dec 7 to 8): decision trace, web organ,
    Songe capture journal; memory becomes four gated systems; a generated
    reference and an evidence runner keep every claim honest.
-2. **Read long documents** (Dec 9–10): Rust decoder, configurable reach,
+2. **Read long documents** (Dec 9 to 10): Rust decoder, configurable reach,
    document-reading training, copy/span-selection dissection, batched tiles,
    learned summary of the evicted middle, 32k steps measured at ~2 GB.
 3. **Harden and decompose** (Dec 10): file/function size budgets, layered
    architecture (`model/` · `organ/` · `system/` · `tools/`), six audit
    batches (security → deployment).
-4. **Answer from the page, route in Rust** (Dec 11–12): hybrid slot filling
+4. **Answer from the page, route in Rust** (Dec 11 to 12): hybrid slot filling
    re-picks invented values verbatim; consumer anchors/DATE/sum/count; the
    route core converges to one FFI call.
-5. **Productize tool use; retire Python retrieval** (Dec 13–14): catalogue,
+5. **Productize tool use; retire Python retrieval** (Dec 13 to 14): catalogue,
    schema binder, orchestration, MCP host, proactive system; the Rust organ
    archive becomes the only retrieval path and the Python indexes are deleted.
 
@@ -46,7 +54,7 @@ that follows is the record it was built from.
 
 ## Security & containment
 
-- Audit batches 1–6 (`c54eb75`…`4991703`): archive/name validation and path
+- Audit batches 1 to 6 (`c54eb75` to `4991703`): archive/name validation and path
   containment, MCP user handling, lexical ceiling, fallback pre-check,
   read-only lookups, corrupt-archive handling, symlink+size guards, db
   quoting, API auth coverage, SSRF guard, codegate containment, trace store.

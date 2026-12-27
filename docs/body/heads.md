@@ -33,7 +33,7 @@ the evidence and copies spans or values rather than writing from parametric
 memory. Numeric and structured output is constrained to values present in the
 evidence or produced by exact calculation.
 
-The long-form variant adds 2–4 sentence grounded realization, an optional
+The long-form variant adds 2 to 4 sentence grounded realization, an optional
 bullet list, a source line, and `[STYLE: BRIEF|EXPLAIN|BULLETS]` control. It
 is still grounded in the verified span; the runtime rejects output that drops
 the span or invents a number. The deterministic answer card remains the

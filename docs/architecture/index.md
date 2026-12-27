@@ -6,6 +6,10 @@ REBAR answers by working through explicit stages: route the request, gather
 evidence, let the learned parts judge it, apply the gates, and return a grounded
 answer or a named abstention.
 
+## Current state
+
+![What is on, off and planned](overview.svg)
+
 ## The pipeline
 
 ```mermaid
@@ -60,6 +64,11 @@ the whole system. See [The model](model.md) and [The Body](../body/index.md).
 ## Deeper pages
 
 - [The model](model.md): heads, pointer-copy, and visual/OCR.
+- [Input head](input-head.md): free phrasing to a typed request.
+- [Graph gates](graph-gates.md): assistant questions, memory and schedule.
+- [The graph loop](loop.md): steps, exit gate and checks.
+- [Reading long text](reading-long-text.md): many looks and carried state.
+- [Replies and languages](replies.md): catalogs and the reply voice.
 - [Tool-decision heads](tool-heads.md): conversation type, method choice, clause scope, reference source.
 - [Actionability head](actionability-head.md): schema-conditioned call/no-call/missing-capability gate.
 - [The body](../body/index.md): heads, organs, and organelles.

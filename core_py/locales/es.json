@@ -1482,6 +1482,56 @@
   ],
   "assistant.recap_empty": [
    "Todavía nada. Esto es lo primero que dices en este chat."
+  ],
+  "act.unsure": [
+   "Creo que va de {kind}, pero no sé qué quieres que haga. ¿Puedes decirlo de otra forma?"
+  ],
+  "act.unreadable": [
+   "No he podido leer \"{said}\" como {what}. ¿Me lo repites?"
+  ],
+  "act.what": [
+   "¿A cuál de {kind} te refieres?",
+   "¿Qué pongo en {kind}?"
+  ],
+  "act.what_change": [
+   "¿Qué hay que cambiar en {what}?"
+  ],
+  "act.which": [
+   "Hay más de una coincidencia: {items}. ¿Cuál?"
+  ],
+  "act.none": [
+   "No he encontrado nada así en {kind}.",
+   "Nada de {kind} coincide."
+  ],
+  "act.list": [
+   "En {kind} tengo {items}.",
+   "Esto hay en {kind}: {items}."
+  ],
+  "act.total": [
+   "Suma {total} en {count} de {kind}."
+  ],
+  "act.confirm_add": [
+   "¿Añado {what} a {kind}? Di sí o no.",
+   "¿Apunto {what} en {kind}?"
+  ],
+  "act.confirm_delete": [
+   "¿Quito {what} de {kind}? Di sí o no.",
+   "¿Seguro que quito {what} de {kind}?"
+  ],
+  "act.confirm_edit": [
+   "¿Cambio {what} para que {changes}? Di sí o no."
+  ],
+  "act.done": [
+   "Hecho.",
+   "Listo.",
+   "Ya está."
+  ],
+  "act.dropped": [
+   "Vale, lo dejo como estaba.",
+   "Sin problema, no he cambiado nada."
+  ],
+  "act.gone": [
+   "Eso ya no está, así que no he cambiado nada."
   ]
  },
  "hour_cycle": 24

@@ -6,6 +6,7 @@ with look-alike facts around them and questions that use different words.
 from __future__ import annotations
 
 import random
+import sys
 import time
 
 from organ.internal.looks import cross_encoder, look, sentences
@@ -56,10 +57,10 @@ def main() -> None:
               if t["from"] == "user" for _, s in sentences(t["value"]) if 20 < len(s) < 160]
     cross_encoder("warm", ["up"])
     print(f"{'text size':>10} {'one look':>9} {'many looks':>11} {'top 3':>6} {'sec/question':>13}")
-    for size in (2_000, 8_000, 32_000, 128_000, 512_000):
+    for size in [int(x) for x in sys.argv[1:]] or (2_000, 8_000, 32_000, 128_000, 512_000):
         first = right = near = 0
         spent = 0.0
-        count = 40
+        count = 15 if size > 8_000 else 40
         for _ in range(count):
             text, asked, gold = make(rng, filler, size)
             first += gold in text[:1600]  # what one 384-token look holds

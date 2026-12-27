@@ -9,10 +9,8 @@ which ones are on by default and why, with the numbers that decided it.
   `trace`. Mandatory core: `verify,render,trace`. Optional arm: `compose`
   (`organ/answer_plan.py`).
 
-As of 19/12/2026 the cores are always on and no setting can remove them
-(owner directive: fusion is the default with no way to turn it off). The
-variables can only add modes, and an `off`/`0` value or a `-name` that names a
-core mode is a no-op. The `off` rows below are the measurements that
+The cores are always on and no setting removes them. The variables only add modes, so an
+`off` or `0` value, or a `-name` that names a core mode, does nothing. The `off` rows below are the measurements that
 justified the core before it became mandatory; they are kept as the evidence,
 not as an arm that still exists.
 
