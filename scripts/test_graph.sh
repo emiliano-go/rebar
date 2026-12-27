@@ -13,4 +13,4 @@ if [[ "${1:-}" == "--gpu" ]]; then
 else
     export CUDA_VISIBLE_DEVICES=
 fi
-exec "$python" -m pytest -q -p no:cacheprovider tests/test_graph_*.py tests/test_heads_*.py
+exec "$python" -m pytest -q -p no:cacheprovider tests/test_graph_*.py tests/test_heads_*.py tests/test_internal_*.py
