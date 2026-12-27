@@ -18,7 +18,8 @@ _MODEL: list = []
 class _Chosen(Exception):
     def __init__(self, name: str, args: dict[str, Any]) -> None:
         super().__init__(name)
-        self.name, self.args = name, args
+        # not `args`: Exception turns that into a tuple, which kept only the argument names
+        self.name, self.arguments = name, args
 
 
 def enabled() -> bool:
@@ -80,7 +81,7 @@ def handle(req: dict[str, Any], trace: Any) -> dict[str, Any] | None:
     except _Chosen as chosen:
         call = {"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
                 "function": {"name": chosen.name,
-                             "arguments": json.dumps(chosen.args, ensure_ascii=False)}}
+                             "arguments": json.dumps(chosen.arguments, ensure_ascii=False)}}
         return {"content": "", "tool_calls": [call], "status": "call"}
     if messages[-1].get("role") == "tool":  # finished: the last result is the report
         return {"content": str(messages[-1].get("content") or ""), "tool_calls": None,
