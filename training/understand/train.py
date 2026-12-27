@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import random
 import re
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -110,6 +111,9 @@ def main(loops: int) -> None:
     print(f"== data phrased={len(train)} human={len(real)} none={len(none)}", flush=True)
     spans = span_rows(train, tools, rng) + human_spans
     pool = [n for n in tools if n not in HELD_TOOLS] + [None]
+    if "--reuse" in sys.argv and u.path_for(loops).is_file():  # trained already: only measure
+        evaluate(tools, exam, loops)
+        return
     model = u.InputModel(loops).to("cuda").train()
     optim = torch.optim.AdamW([
         {"params": model.encoder.parameters(), "lr": 4e-5},

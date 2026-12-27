@@ -114,7 +114,7 @@ class InputModel(nn.Module):
         return hidden
 
     def batch(self, first: list[str], second: list[str], offsets: bool = False):
-        device = self.match.weight.device
+        device = next(self.encoder.parameters()).device  # quantized layers have none
         enc = self.tokenizer(first, second, truncation=True, max_length=MAX_LEN, padding=True,
                              return_tensors="pt", return_offsets_mapping=offsets)
         spans = enc.pop("offset_mapping") if offsets else None

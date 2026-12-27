@@ -102,7 +102,7 @@ def phrase(job: tuple[Tool, dict, str]) -> list[dict]:
     return out
 
 
-def main(count: int = 6600) -> None:
+def main(count: int = 1000) -> None:
     rng = random.Random(1)
     registry = json.loads(Path(REGISTRY).read_text())
     rows = registry["tools"] if isinstance(registry, dict) and "tools" in registry else registry
@@ -120,7 +120,7 @@ def main(count: int = 6600) -> None:
             for row in got:
                 fh.write(json.dumps(row) + "\n")
                 kept += 1
-            if n % 200 == 0:
+            if n % 50 == 0:
                 print(f"== phrased {n}/{count} kept {kept}", flush=True)
     print(f"== PHRASED {kept}", flush=True)
 
