@@ -10,6 +10,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from organ.visual_detect import answer_from_boxes
 from organ.non_generative_pipeline import NonGenerativePipeline
 from organ.visual_concepts import describe_spatial_regions, lookup_visual_concepts
 from organ.visual_core import (
@@ -20,6 +21,7 @@ from organ.visual_core import (
     OcrResult,
     VisualAnswer,
 )
+from organ.visual_relations import answer_relation_question
 from organ.visual_reader import (
     _answer_from_ocr_units,
     _content_tokens,
@@ -539,6 +541,15 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         matched_records=matched_records,
     )
 
+def _answer_detected_objects(image, ocr, classification, q, header, matched_records):
+    # Presence, count and where questions about objects: detector boxes.
+    hit = answer_from_boxes(image, ocr, classification, q)
+    if hit is None:
+        return None
+    return VisualAnswer(
+        markdown=f"{header}\n\n{hit['answer']}", matched_records=matched_records, **hit)
+
+
 def answer_visual_question(
     image: ImagePayload,
     ocr: OcrResult,
@@ -556,6 +567,11 @@ def answer_visual_question(
     # The order of these readers is the contract: an explicit metadata or
     # classification question outranks OCR, a transcription request outranks
     # the general summary, and the specific-question reader comes last.
+    # A relation between named things comes first: "what text is above X"
+    # would otherwise read as a transcription request.
+    answer = answer_relation_question(image, ocr, q, matched_records)
+    if answer is not None:
+        return answer
     answer = _answer_metadata_question(image, q_low, header, matched_records)
     if answer is not None:
         return answer
@@ -564,6 +580,10 @@ def answer_visual_question(
     if answer is not None:
         return answer
     answer = _answer_transcription(ocr, q_low, header, matched_records)
+    if answer is not None:
+        return answer
+    answer = _answer_detected_objects(
+        image, ocr, classification, q, header, matched_records)
     if answer is not None:
         return answer
     answer = _answer_general_description(

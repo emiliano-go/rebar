@@ -1532,7 +1532,582 @@
   ],
   "act.gone": [
    "Eso ya no está, así que no he cambiado nada."
+  ],
+  "spatial.yes.left_of": [
+   "Sí: {a} está a la izquierda de {b}."
+  ],
+  "spatial.no.left_of": [
+   "No: {a} no está a la izquierda de {b}."
+  ],
+  "spatial.mixed.left_of": [
+   "Depende de cuál: {a} está a la izquierda de {b} en algunos casos y en otros no."
+  ],
+  "spatial.none.left_of": [
+   "No localicé nada a la izquierda de {b}."
+  ],
+  "spatial.list.left_of": [
+   "A la izquierda de {b}: {items}."
+  ],
+  "spatial.yes.right_of": [
+   "Sí: {a} está a la derecha de {b}."
+  ],
+  "spatial.no.right_of": [
+   "No: {a} no está a la derecha de {b}."
+  ],
+  "spatial.mixed.right_of": [
+   "Depende de cuál: {a} está a la derecha de {b} en algunos casos y en otros no."
+  ],
+  "spatial.none.right_of": [
+   "No localicé nada a la derecha de {b}."
+  ],
+  "spatial.list.right_of": [
+   "A la derecha de {b}: {items}."
+  ],
+  "spatial.yes.above": [
+   "Sí: {a} está encima de {b}."
+  ],
+  "spatial.no.above": [
+   "No: {a} no está encima de {b}."
+  ],
+  "spatial.mixed.above": [
+   "Depende de cuál: {a} está encima de {b} en algunos casos y en otros no."
+  ],
+  "spatial.none.above": [
+   "No localicé nada encima de {b}."
+  ],
+  "spatial.list.above": [
+   "Encima de {b}: {items}."
+  ],
+  "spatial.yes.below": [
+   "Sí: {a} está debajo de {b}."
+  ],
+  "spatial.no.below": [
+   "No: {a} no está debajo de {b}."
+  ],
+  "spatial.mixed.below": [
+   "Depende de cuál: {a} está debajo de {b} en algunos casos y en otros no."
+  ],
+  "spatial.none.below": [
+   "No localicé nada debajo de {b}."
+  ],
+  "spatial.list.below": [
+   "Debajo de {b}: {items}."
+  ],
+  "spatial.yes.inside": [
+   "Sí: {a} está dentro de {b}."
+  ],
+  "spatial.no.inside": [
+   "No: {a} no está dentro de {b}."
+  ],
+  "spatial.mixed.inside": [
+   "Depende de cuál: {a} está dentro de {b} en algunos casos y en otros no."
+  ],
+  "spatial.none.inside": [
+   "No localicé nada dentro de {b}."
+  ],
+  "spatial.list.inside": [
+   "Dentro de {b}: {items}."
+  ],
+  "spatial.name.object": [
+   "«{name}»"
+  ],
+  "spatial.name.text": [
+   "«{name}»"
+  ],
+  "spatial.name.asked": [
+   "«{name}»"
+  ],
+  "spatial.not_detected": [
+   "No detecté {names} en esta imagen, así que no puedo responder. Que no lo detecte no significa que no esté."
+  ],
+  "spatial.no_detector": [
+   "No hay un detector de objetos disponible, así que no puedo ubicar {names} en esta imagen."
+  ],
+  "spatial.detector_failed": [
+   "El detector de objetos falló con esta imagen, así que no puedo decir dónde está cada cosa."
+  ],
+  "spatial.text_only": [
+   "Solo se tuvo en cuenta el texto: no hay un detector de objetos disponible."
+  ],
+  "spatial.title_note": [
+   "Tomé «{text}» como el título."
+  ],
+  "spatial.same_thing": [
+   "Solo ubiqué una cosa que coincide con ambos nombres, así que no hay con qué compararla."
+  ],
+  "spatial.several": [
+   "Encontré {n} coincidencias de {name}; algo cuenta si cumple con al menos una."
+  ],
+  "spatial.more": {
+   "one": [
+    "Queda {n} más sin mencionar."
+   ],
+   "other": [
+    "Quedan {n} más sin mencionar."
+   ]
+  },
+  "spatial.modifier": [
+   "No comprobé «{word}»."
+  ],
+  "spatial.no_title": [
+   "No pude saber qué línea es el título, así que no puedo responder en relación con él."
+  ],
+  "spatial.same_label": [
+   "El detector etiqueta tanto {a} como {b} como {label}, así que no puede distinguirlos."
+  ],
+  "spatial.overlap.left_of": [
+   "{a} y {b} se superponen en la imagen, así que los recuadros no permiten saber si uno está a la izquierda del otro."
+  ],
+  "spatial.overlap.right_of": [
+   "{a} y {b} se superponen en la imagen, así que los recuadros no permiten saber si uno está a la derecha del otro."
+  ],
+  "spatial.overlap.above": [
+   "{a} y {b} se superponen en la imagen, así que los recuadros no permiten saber si uno está encima del otro."
+  ],
+  "spatial.overlap.below": [
+   "{a} y {b} se superponen en la imagen, así que los recuadros no permiten saber si uno está debajo del otro."
   ]
  },
- "hour_cycle": 24
+ "hour_cycle": 24,
+ "spatial": {
+  "cue": {
+   "left_of": [
+    "al lado izquierdo del",
+    "al lado izquierdo de",
+    "a la izquierda del",
+    "a la izquierda de"
+   ],
+   "right_of": [
+    "al lado derecho del",
+    "al lado derecho de",
+    "a la derecha del",
+    "a la derecha de"
+   ],
+   "above": [
+    "por encima del",
+    "por encima de",
+    "encima del",
+    "encima de",
+    "arriba del",
+    "arriba de"
+   ],
+   "below": [
+    "por debajo del",
+    "por debajo de",
+    "debajo del",
+    "debajo de",
+    "abajo del",
+    "abajo de"
+   ],
+   "inside": [
+    "en el interior del",
+    "en el interior de",
+    "dentro del",
+    "dentro de"
+   ]
+  },
+  "words": {
+   "head": [
+    "first"
+   ],
+   "wh": [
+    "qué",
+    "cuál",
+    "cuáles",
+    "quién"
+   ],
+   "whether": [
+    "está",
+    "están",
+    "hay",
+    "es",
+    "queda"
+   ],
+   "filler": [
+    "está",
+    "están",
+    "hay",
+    "es",
+    "se",
+    "ve",
+    "encuentra",
+    "ubicado",
+    "situado",
+    "escrito",
+    "dice",
+    "justo",
+    "exactamente",
+    "me",
+    "dime",
+    "muestra",
+    "lista",
+    "puedes",
+    "ver",
+    "queda"
+   ],
+   "article": [
+    "el",
+    "la",
+    "los",
+    "las",
+    "un",
+    "una",
+    "unos",
+    "unas",
+    "este",
+    "esta",
+    "ese",
+    "esa",
+    "mi",
+    "su"
+   ],
+   "contracted": [
+    "del"
+   ],
+   "generic": [
+    "cosa",
+    "cosas",
+    "objeto",
+    "objetos",
+    "algo",
+    "elemento",
+    "elementos",
+    "más"
+   ],
+   "text": [
+    "texto",
+    "palabra",
+    "palabras",
+    "línea",
+    "columna",
+    "fila",
+    "etiqueta",
+    "dice"
+   ],
+   "title": [
+    "título",
+    "encabezado",
+    "cabecera"
+   ],
+   "quantity": [
+    "cuánto",
+    "cuánta",
+    "cuántos",
+    "cuántas",
+    "cómo"
+   ],
+   "picture": [
+    "imagen",
+    "foto",
+    "fotografía",
+    "captura",
+    "página"
+   ],
+   "suffix": [
+    "en la imagen",
+    "en la foto",
+    "en la fotografía",
+    "en la captura",
+    "en la página",
+    "en esta imagen",
+    "en esta foto",
+    "dice"
+   ]
+  },
+  "labels": {
+   "person": [
+    "persona",
+    "personas",
+    "hombre",
+    "mujer"
+   ],
+   "bicycle": [
+    "bicicleta",
+    "bici"
+   ],
+   "car": [
+    "auto",
+    "coche",
+    "carro"
+   ],
+   "motorcycle": [
+    "moto",
+    "motocicleta"
+   ],
+   "airplane": [
+    "avión"
+   ],
+   "bus": [
+    "autobús",
+    "colectivo",
+    "ómnibus"
+   ],
+   "train": [
+    "tren"
+   ],
+   "truck": [
+    "camión",
+    "camioneta"
+   ],
+   "boat": [
+    "barco",
+    "bote"
+   ],
+   "traffic light": [
+    "semáforo"
+   ],
+   "fire hydrant": [
+    "hidrante"
+   ],
+   "stop sign": [
+    "señal de alto",
+    "señal de pare"
+   ],
+   "parking meter": [
+    "parquímetro"
+   ],
+   "bench": [
+    "banco",
+    "banca"
+   ],
+   "bird": [
+    "pájaro",
+    "ave"
+   ],
+   "cat": [
+    "gato",
+    "gata",
+    "gatito"
+   ],
+   "dog": [
+    "perro",
+    "perra",
+    "perrito"
+   ],
+   "horse": [
+    "caballo"
+   ],
+   "sheep": [
+    "oveja"
+   ],
+   "cow": [
+    "vaca"
+   ],
+   "elephant": [
+    "elefante"
+   ],
+   "bear": [
+    "oso"
+   ],
+   "zebra": [
+    "cebra"
+   ],
+   "giraffe": [
+    "jirafa"
+   ],
+   "backpack": [
+    "mochila"
+   ],
+   "umbrella": [
+    "paraguas",
+    "sombrilla"
+   ],
+   "handbag": [
+    "bolso",
+    "cartera"
+   ],
+   "tie": [
+    "corbata"
+   ],
+   "suitcase": [
+    "maleta",
+    "valija"
+   ],
+   "frisbee": [
+    "frisbee"
+   ],
+   "skis": [
+    "esquís",
+    "esquí"
+   ],
+   "snowboard": [
+    "tabla de snowboard"
+   ],
+   "sports ball": [
+    "pelota",
+    "balón"
+   ],
+   "kite": [
+    "cometa",
+    "barrilete"
+   ],
+   "baseball bat": [
+    "bate de béisbol",
+    "bate"
+   ],
+   "baseball glove": [
+    "guante de béisbol"
+   ],
+   "skateboard": [
+    "patineta",
+    "monopatín"
+   ],
+   "surfboard": [
+    "tabla de surf"
+   ],
+   "tennis racket": [
+    "raqueta"
+   ],
+   "bottle": [
+    "botella"
+   ],
+   "wine glass": [
+    "copa",
+    "copa de vino"
+   ],
+   "cup": [
+    "taza",
+    "vaso"
+   ],
+   "fork": [
+    "tenedor"
+   ],
+   "knife": [
+    "cuchillo"
+   ],
+   "spoon": [
+    "cuchara"
+   ],
+   "bowl": [
+    "cuenco",
+    "bol",
+    "tazón"
+   ],
+   "banana": [
+    "banana",
+    "plátano",
+    "banano"
+   ],
+   "apple": [
+    "manzana"
+   ],
+   "sandwich": [
+    "sándwich",
+    "emparedado"
+   ],
+   "orange": [
+    "naranja"
+   ],
+   "broccoli": [
+    "brócoli"
+   ],
+   "carrot": [
+    "zanahoria"
+   ],
+   "hot dog": [
+    "pancho",
+    "perro caliente"
+   ],
+   "pizza": [
+    "pizza"
+   ],
+   "donut": [
+    "dona",
+    "rosquilla"
+   ],
+   "cake": [
+    "torta",
+    "pastel"
+   ],
+   "chair": [
+    "silla"
+   ],
+   "couch": [
+    "sofá",
+    "sillón"
+   ],
+   "potted plant": [
+    "maceta",
+    "planta"
+   ],
+   "bed": [
+    "cama"
+   ],
+   "dining table": [
+    "mesa"
+   ],
+   "toilet": [
+    "inodoro"
+   ],
+   "tv": [
+    "televisor",
+    "tele",
+    "monitor"
+   ],
+   "laptop": [
+    "portátil",
+    "notebook",
+    "laptop"
+   ],
+   "mouse": [
+    "ratón",
+    "mouse"
+   ],
+   "remote": [
+    "control remoto"
+   ],
+   "keyboard": [
+    "teclado"
+   ],
+   "cell phone": [
+    "celular",
+    "teléfono",
+    "móvil"
+   ],
+   "microwave": [
+    "microondas"
+   ],
+   "oven": [
+    "horno"
+   ],
+   "toaster": [
+    "tostadora"
+   ],
+   "sink": [
+    "fregadero",
+    "lavabo",
+    "pileta"
+   ],
+   "refrigerator": [
+    "heladera",
+    "refrigerador",
+    "nevera"
+   ],
+   "book": [
+    "libro"
+   ],
+   "clock": [
+    "reloj"
+   ],
+   "vase": [
+    "florero",
+    "jarrón"
+   ],
+   "scissors": [
+    "tijeras",
+    "tijera"
+   ],
+   "teddy bear": [
+    "oso de peluche",
+    "peluche"
+   ],
+   "hair drier": [
+    "secador de pelo",
+    "secador"
+   ],
+   "toothbrush": [
+    "cepillo de dientes"
+   ]
+  }
+ }
 }

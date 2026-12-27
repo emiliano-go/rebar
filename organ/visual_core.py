@@ -233,6 +233,8 @@ class OcrResult:
     low_confidence_warning: bool = False
     latency_ms: float = 0.0
     error: Optional[str] = None
+    #: OCR pixels per image pixel: boxes are those of the image OCR read.
+    scale: float = 1.0
 
     def to_dict(self, max_lines: int = 80) -> Dict[str, Any]:
         return {
