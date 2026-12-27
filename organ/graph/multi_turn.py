@@ -26,6 +26,7 @@ from organ.graph.executor import (Budgets, Catalogue, Executor, Operation,
 from organ.graph.heads import MAX_LOOPS, Decision
 from organ.graph.store import EvidenceStore
 from organ.graph.trace import NULL_TURN, TurnTrace
+from organ.internal.goals import asked_for
 
 OP_CALL = "tool.call"
 _PARAMS = {"type": "object",
@@ -207,6 +208,11 @@ class TurnLoop:
             self._origin = proposal.decision.action
             step = []
             for text in proposal.calls:
+                # calls the organ adds itself must be ones the request allows
+                if not asked_for(parse_call(text)[0], request):
+                    self._trace.decision("decision", "blocked", text, reason="not asked for")
+                    handled.add(text)
+                    break
                 result = self.call(text)
                 step.append(text)
                 if failure_of(result):

@@ -26,6 +26,7 @@ _PROPER = re.compile(r"\b[A-Z][\w&-]*(?:\s+[A-Z][\w&-]*)*")
 _WORD = re.compile(r"[A-Za-z_][\w.-]*[\w]|[A-Za-z_]")
 _STOP = frozenset("a an the and or to of in on for from my me i it is that this same please can you "
                   "with then also need after before at be so".split())
+_GROUPED = re.compile(r"^-?\d{1,3}(,\d{3})+(\.\d+)?$")
 _FILE = re.compile(r"\b[\w-]+\.[A-Za-z0-9]{1,5}\b")
 
 
@@ -176,13 +177,18 @@ def fits(value: Any, spec: dict[str, Any]) -> tuple[bool, Any]:
     """Code check of a ranked value against the parameter's declared type and enum."""
     kind = spec.get("type", "string")
     if spec.get("enum"):
+        if value in spec["enum"]:
+            return True, value
         for option in spec["enum"]:
             if str(option).lower() == str(value).lower():
                 return True, option
         return False, None
     if kind in ("integer", "number", "float"):
+        text = str(value)
+        if "," in text and not _GROUPED.match(text):
+            return False, None  # "1,5" is not fifteen
         try:
-            number = float(str(value).replace(",", ""))
+            number = float(text.replace(",", ""))
         except ValueError:
             return False, None
         if kind == "integer":

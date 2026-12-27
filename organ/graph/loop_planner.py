@@ -13,6 +13,21 @@ from organ.internal.next_step import (FINISH, Done, Ranker, State, fits, tool_te
 
 MAX_STEPS = 10
 SHORTLIST = 14
+ATTEMPTS = 2  # identical failing calls before giving up: one retry covers a passing fault
+
+
+def _spent(state: State, name: str, args: dict[str, Any]) -> bool:
+    """This exact call already worked this turn, or keeps failing with nothing changed."""
+    failures = 0
+    for done in state.done[state.turn_start:]:
+        same = done.name == name and done.args == args
+        if same and not done.failed:
+            return True
+        if same:
+            failures += 1
+        elif not done.failed:
+            failures = 0
+    return failures >= ATTEMPTS
 
 
 @torch.inference_mode()
@@ -85,7 +100,6 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
     state.requests.append(request)
     state.turn_start = len(state.done)
     made: list[tuple[str, dict[str, Any]]] = []
-    tried: set[str] = set()
     steps = 0
     for part in (goals.split(request) if ledger else [""]):
         state.focus = part
@@ -105,13 +119,9 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
                     trace.decision("decision", "blocked", name, reason="not asked for")
                     continue
                 args, missing = bind(model, state, by_name[name], use_context)
-                mark = f"{name}{sorted(args.items())}@{len(state.done)}"
-                repeat = any(d.name == name and d.args == args and not d.failed
-                             for d in state.done[state.turn_start:])
-                if missing or repeat or mark in tried:
+                if missing or _spent(state, name, args):
                     trace.decision("decision", "skip", name, reason=missing or "repeated call")
                     continue
-                tried.add(mark)
                 chosen = (name, args)
                 break
             trace.decision("decision", "next_step", chosen[0] if chosen else FINISH,

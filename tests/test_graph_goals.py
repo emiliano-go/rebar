@@ -17,3 +17,31 @@ def test_changing_actions_need_to_be_asked_for():
     assert goals.asked_for("send_message", "let Ana know the total")
     assert goals.asked_for("cancel_order", "cancel order 12")
     assert not goals.asked_for("cancelOrder", "what is in order 12")
+
+
+def test_negated_request_grants_nothing():
+    assert not goals.asked_for("rm", "do not delete anything, just list it")
+    assert not goals.asked_for("send_message", "don't send it yet")
+
+
+def test_loop_never_runs_unasked_destructive_call(monkeypatch):
+    from organ.graph import loop_planner as lp
+
+    ran = []
+    monkeypatch.setattr(lp, "choose_tool", lambda *a, **k: [(9.0, "rm"), (1.0, "ls"), (0.0, "finish")])
+    monkeypatch.setattr(lp, "bind", lambda *a, **k: ({}, ""))
+    tools = [{"name": "rm", "parameters": {}}, {"name": "ls", "parameters": {}}]
+    lp.run_turn(None, lp.State(), "list the files", tools,
+                lambda name, args: (ran.append(name) or {}, False))
+    assert ran == ["ls"]
+
+
+def test_failing_call_is_retried_once(monkeypatch):
+    from organ.graph import loop_planner as lp
+
+    ran = []
+    monkeypatch.setattr(lp, "choose_tool", lambda *a, **k: [(1.0, "ls"), (0.0, "finish")])
+    monkeypatch.setattr(lp, "bind", lambda *a, **k: ({}, ""))
+    lp.run_turn(None, lp.State(), "list the files", [{"name": "ls", "parameters": {}}],
+                lambda name, args: (ran.append(name) or {"error": "x"}, True))
+    assert ran == ["ls", "ls"]

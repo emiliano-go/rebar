@@ -14,6 +14,9 @@ def split(request: str) -> list[str]:
     return [p for p in parts if len(p.split()) >= 2] or [request.strip()]
 
 
+# "do not delete anything" grants nothing
+_FORBIDDEN = re.compile(r"\b(?:do not|don't|dont|never|without)\s+\w+(?:\s+\w+)?")
+
 # Actions that change or send something: verb in a tool name -> words that ask for it.
 _ASKED = {
     "delete": "delete remove erase trash discard drop wipe clear",
@@ -53,7 +56,8 @@ def asked_for(tool_name: str, request: str) -> bool:
     risky = [t.lower() for t in tokens if t.lower() in _ASKED]
     if not risky:
         return True
-    said = set(re.findall(r"[a-z]+", request.lower()))
+    allowed = _FORBIDDEN.sub(" ", request.lower().replace("\u2019", "'"))
+    said = set(re.findall(r"[a-z]+", allowed))
     said |= {w[:-1] for w in said if w.endswith("s")}
     # "order" or "message" next to a real verb is the object, not the action
     verbs = [v for v in risky if v not in ("order", "message", "post")] or risky
