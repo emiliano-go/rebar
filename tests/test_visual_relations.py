@@ -177,3 +177,58 @@ def test_chat_completions(fake, stream, tmp_path, monkeypatch):
     finally:
         server.shutdown()
         server.server_close()
+
+
+DOC = [((20, 10), "Service agreement", 24), ((20, 80), "Interest rate 4 percent", 20),
+       ((20, 140), "Total 900  Budget 1000", 20), ((20, 200), "Fee first year 30", 20)]
+
+
+@pytest.mark.skipif(not shutil.which("tesseract"), reason="needs tesseract")
+@pytest.mark.parametrize("question", [
+    "What is the interest rate under the agreement?",
+    "What is the interest rate under the contract?",
+    "Is the total above the budget?",
+    "What is the fee within the first year?",
+    "¿Cuál es el total debajo del budget?",
+    "¿Está el total dentro del budget?",
+])
+def test_document_questions_stay_with_the_text_readers(question):
+    res = ask(question, _png((640, 480), DOC))
+    assert not res["reason"].startswith("spatial_"), res["answer"]
+
+
+@pytest.mark.parametrize("boxes,question,reason,text", [
+    ([Box("cat", 0.9, 50, 90, 150, 160), Box("couch", 0.9, 0, 100, 300, 220)],
+     "Is the cat above the couch?", "spatial_relation_grounded", "overlap"),
+    ([Box("person", 0.9, 0, 0, 50, 100), Box("person", 0.9, 100, 0, 150, 100)],
+     "Is the man left of the woman?", "spatial_same_label", "cannot tell them apart"),
+    (BOXES, "Is the cat left of the red mug?", "spatial_relation_grounded", "did not check “red”"),
+    (BOXES, "¿Está el gato a la izquierda de la taza roja?", "spatial_relation_grounded",
+     "No comprobé «roja»"),
+    (BOXES, "What is on the left side of the mug?", "spatial_relation_grounded", "cat"),
+    (BOXES, "Is the cup on top of the cat?", "spatial_relation_grounded", "No:"),
+])
+def test_hard_cases(boxes, question, reason, text):
+    register_detector(lambda image, names=(): boxes)
+    try:
+        res = ask(question)
+        assert res["reason"] == reason and text in res["answer"], res["answer"]
+    finally:
+        register_detector(None)
+
+
+def test_attribute_question_is_left_alone(fake):
+    assert parse_question("What color is the cup left of the plate?") is None
+
+
+@pytest.mark.skipif(not shutil.which("tesseract"), reason="needs tesseract")
+@pytest.mark.parametrize("y,title", [(8, "SALES BY REGION"), (48, "Sales by region")])
+def test_title_positions(y, title):
+    image = _png((640, 480), [((200, y), title, 24), ((60, 200), "North 12", 20)])
+    res = ask("what is below the title", image)
+    assert title in res["answer"] and "North 12" in res["answer"], res["answer"]
+
+
+def test_missing_title_is_said():
+    res = ask("what is below the title")
+    assert "which line is the title" in res["answer"], res["answer"]

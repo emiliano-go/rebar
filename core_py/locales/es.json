@@ -1518,18 +1518,26 @@
   "spatial.title_note": ["Tomé «{text}» como el título."],
   "spatial.same_thing": ["Solo ubiqué una cosa que coincide con ambos nombres, así que no hay con qué compararla."],
   "spatial.several": ["Encontré {n} coincidencias de {name}; algo cuenta si cumple con al menos una."],
-  "spatial.more": {"one": ["Queda {n} más sin mencionar."], "other": ["Quedan {n} más sin mencionar."]}
+  "spatial.more": {"one": ["Queda {n} más sin mencionar."], "other": ["Quedan {n} más sin mencionar."]},
+  "spatial.modifier": ["No comprobé «{word}»."],
+  "spatial.no_title": ["No pude saber qué línea es el título, así que no puedo responder en relación con él."],
+  "spatial.same_label": ["El detector etiqueta tanto {a} como {b} como {label}, así que no puede distinguirlos."],
+  "spatial.overlap.left_of": ["{a} y {b} se superponen en la imagen, así que los recuadros no permiten saber si uno está a la izquierda del otro."],
+  "spatial.overlap.right_of": ["{a} y {b} se superponen en la imagen, así que los recuadros no permiten saber si uno está a la derecha del otro."],
+  "spatial.overlap.above": ["{a} y {b} se superponen en la imagen, así que los recuadros no permiten saber si uno está encima del otro."],
+  "spatial.overlap.below": ["{a} y {b} se superponen en la imagen, así que los recuadros no permiten saber si uno está debajo del otro."]
  },
  "hour_cycle": 24,
  "spatial": {
   "cue": {
-    "left_of": ["a la izquierda del", "a la izquierda de"],
-    "right_of": ["a la derecha del", "a la derecha de"],
+    "left_of": ["al lado izquierdo del", "al lado izquierdo de", "a la izquierda del", "a la izquierda de"],
+    "right_of": ["al lado derecho del", "al lado derecho de", "a la derecha del", "a la derecha de"],
     "above": ["por encima del", "por encima de", "encima del", "encima de", "arriba del", "arriba de"],
     "below": ["por debajo del", "por debajo de", "debajo del", "debajo de", "abajo del", "abajo de"],
     "inside": ["en el interior del", "en el interior de", "dentro del", "dentro de"]
   },
   "words": {
+    "head": ["first"],
     "wh": ["qué", "cuál", "cuáles", "quién"],
     "whether": ["está", "están", "hay", "es", "queda"],
     "filler": ["está", "están", "hay", "es", "se", "ve", "encuentra", "ubicado", "situado", "escrito", "dice", "justo", "exactamente", "me", "dime", "muestra", "lista", "puedes", "ver", "queda"],

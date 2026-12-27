@@ -1710,18 +1710,26 @@
   "spatial.title_note": ["I took “{text}” to be the title."],
   "spatial.same_thing": ["I located only one thing that matches both names, so there is nothing to compare it with."],
   "spatial.several": ["I found {n} matches for {name}; something counts if it fits at least one of them."],
-  "spatial.more": {"one": ["{n} more is not listed."], "other": ["{n} more are not listed."]}
+  "spatial.more": {"one": ["{n} more is not listed."], "other": ["{n} more are not listed."]},
+  "spatial.modifier": ["I did not check “{word}”."],
+  "spatial.no_title": ["I could not tell which line is the title, so I cannot answer relative to it."],
+  "spatial.same_label": ["The detector labels both {a} and {b} as {label}, so it cannot tell them apart."],
+  "spatial.overlap.left_of": ["{a} and {b} overlap in the picture, so their boxes do not settle whether one is left of the other."],
+  "spatial.overlap.right_of": ["{a} and {b} overlap in the picture, so their boxes do not settle whether one is right of the other."],
+  "spatial.overlap.above": ["{a} and {b} overlap in the picture, so their boxes do not settle whether one is above the other."],
+  "spatial.overlap.below": ["{a} and {b} overlap in the picture, so their boxes do not settle whether one is below the other."]
  },
  "hour_cycle": 12,
  "spatial": {
   "cue": {
-    "left_of": ["to the left of", "on the left of", "left of"],
-    "right_of": ["to the right of", "on the right of", "right of"],
-    "above": ["above"],
+    "left_of": ["to the left side of", "on the left side of", "to the left of", "on the left of", "left of"],
+    "right_of": ["to the right side of", "on the right side of", "to the right of", "on the right of", "right of"],
+    "above": ["on top of", "above"],
     "below": ["underneath", "beneath", "below", "under"],
     "inside": ["inside of", "inside", "within"]
   },
   "words": {
+    "head": ["last"],
     "wh": ["what", "what's", "which", "who", "whats"],
     "whether": ["is", "are", "does", "do", "can"],
     "filler": ["is", "are", "there", "located", "placed", "sitting", "standing", "written", "shown", "exactly", "just", "does", "do", "can", "you", "see", "me", "tell", "list", "show", "name", "directly", "immediately"],

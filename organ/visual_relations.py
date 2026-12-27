@@ -15,8 +15,6 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from PIL import Image
-
 from core_py import voice_lines
 from organ.graph.spatial import holds
 from organ.visual_boxes import Box, registered_detector
@@ -30,6 +28,8 @@ RELATIONS = ("left_of", "right_of", "above", "below", "inside")
 MAX_NAME_WORDS = 5
 #: Most things named in one list reply.
 MAX_LISTED = 5
+#: A title starts within this fraction of the picture height.
+TITLE_BAND = 0.15
 
 
 @dataclass(frozen=True)
@@ -138,6 +138,8 @@ def _parse(question: str, lang: str) -> Optional[Query]:
     subject = _strip_edges(head, wh | whether | filler | article)
     subject_is_text = any(t in textish for t in subject)
     subject = _strip_edges(subject, generic | textish | article | filler)
+    if any(t in whether for t in subject):
+        return None  # "what colour is the cup left of X" asks about the cup
 
     if not reference or reference[0] in _words(lang, "picture"):
         return None
@@ -178,10 +180,27 @@ def _matches_label(label: str, name: str, lang: str, aliases: Dict[str, str]) ->
     return label in _forms(name) or label in _known_labels(name, lang, aliases)
 
 
+def _shortened(name: str, lang: str) -> List[Tuple[str, str]]:
+    """(head noun phrase, dropped words): "red mug" -> "mug", "taza roja" -> "taza"."""
+    words = name.split()
+    head_last = _words(lang, "head") == ["last"]
+    return [(" ".join(words[n:] if head_last else words[:-n]),
+             " ".join(words[:n] if head_last else words[-n:]))
+            for n in range(1, len(words))]
+
+
+def _means_class(name: str, lang: str, aliases: Dict[str, str]) -> bool:
+    """Whether the name, or its head noun, is a thing the detector has a class for."""
+    return any(_known_labels(n, lang, aliases)
+               for n in [name] + [head for head, _ in _shortened(name, lang)])
+
+
 # --- boxes ------------------------------------------------------------------------
 
 def _orientation(data: bytes) -> Tuple[int, int, int]:
     """(EXIF orientation, stored width, stored height)."""
+    from PIL import Image
+
     with Image.open(io.BytesIO(data)) as im:
         return int(im.getexif().get(274, 1)), im.width, im.height
 
@@ -243,12 +262,21 @@ class _Page:
         return out
 
     def title(self, image: ImagePayload) -> Optional[Item]:
-        """The first block the layout reader calls a title."""
-        layout = analyze_layout(self.ocr, page_height=int(image.height * self.ocr.scale))
-        for block in sorted(layout.of_kind("title"), key=lambda b: b.y0):
-            return self.ocr_item(block.text, [ln.bbox for ln in block.lines],
-                                 block.lines[0].line_index)
+        """The topmost block, if it is short, not tabular and near the top."""
+        height = image.height * self.ocr.scale
+        layout = analyze_layout(self.ocr, page_height=int(height))
+        for block in sorted(layout.blocks, key=lambda b: b.y0)[:1]:
+            if (block.kind in ("title", "section", "text") and len(block.lines) <= 2
+                    and block.y0 <= TITLE_BAND * height):
+                return self.ocr_item(block.text, [ln.bbox for ln in block.lines],
+                                     block.lines[0].line_index)
         return None
+
+    def writes_any(self, names: Sequence[str], skip: set) -> bool:
+        """Whether any content word of the names is written in the picture."""
+        written = set(re.split(r"\W+", _fold(self.ocr.full_text)))
+        return any(w in written for name in names for w in name.split()
+                   if len(w) > 2 and w not in skip)
 
     def text_items(self, without: Sequence[Item]) -> List[Item]:
         """OCR lines, cut around the words that are the reference itself."""
@@ -324,6 +352,12 @@ def answer_relation_question(image: ImagePayload, ocr: OcrResult, question: str,
     aliases = dict(detector.aliases) if detector else {}
     reply = _Reply(q, matched_records)
     page = _Page(image, ocr)
+    title_words = set(_words(q.lang, "title"))
+    known = _means_class(q.reference, q.lang, aliases)
+    is_title = q.reference.split()[-1] in title_words
+    if not (q.determined or known or is_title or q.reference_is_text
+            or page.find_text(q.reference)):
+        return None  # "below freezing": not about a thing in the picture
 
     objects: List[Item] = []
     if detector is not None:
@@ -339,34 +373,51 @@ def answer_relation_question(image: ImagePayload, ocr: OcrResult, question: str,
             return reply.done(reply.say("spatial.detector_failed"),
                               "spatial_detector_failed", answered=False)
 
-    title_words = set(_words(q.lang, "title"))
+    def labelled(name: str) -> List[Item]:
+        return [o for o in objects if _matches_label(o.name, name, q.lang, aliases)]
 
     def locate(name: str, as_text: bool) -> List[Item]:
-        """Objects with that label, else the words as written, else a title."""
+        """Objects with that label, else the words as written, else the head noun."""
         if not as_text:
-            hits = [o for o in objects if _matches_label(o.name, name, q.lang, aliases)]
-            if hits:
-                return hits
+            hits = labelled(name)
             # a thing the detector has a class for is not looked up as a word
-            if _known_labels(name, q.lang, aliases):
-                return []
+            if hits or _known_labels(name, q.lang, aliases):
+                return hits
         hits = page.find_text(name)
-        if not hits and name.split()[-1] in title_words:
+        if hits:
+            return hits
+        if name.split()[-1] in title_words:
             title = page.title(image)
-            if title is not None:
-                reply.notes.append(reply.say("spatial.title_note", text=title.name))
-                return [title]
-        return hits
+            if title is None:
+                return []
+            reply.notes.append(reply.say("spatial.title_note", text=title.name))
+            return [title]
+        for head, dropped in [] if as_text else _shortened(name, q.lang):
+            hits = labelled(head)
+            if hits:
+                reply.notes.append(reply.say("spatial.modifier", word=dropped))
+                return hits
+            if _known_labels(head, q.lang, aliases):
+                break
+        return []
 
     refs = locate(q.reference, q.reference_is_text)
     subjects = locate(q.subject, q.subject_is_text) if q.subject else []
-    known = bool(_known_labels(q.reference, q.lang, aliases))
-    if not refs and not q.determined and not known and not q.reference_is_text:
-        return None  # "below freezing": not about a thing in the picture
-    unknown_subject = (q.subject and not subjects and not q.yes_no
-                       and not _known_labels(q.subject, q.lang, aliases))
-    if unknown_subject and refs and refs[0].is_text:
-        return None  # a described value in a document: the text readers answer it
+
+    # A named value in a document ("is the total above the budget", "the rate
+    # under the agreement") is a question for the text readers, not geometry.
+    names_a_thing = (known or _means_class(q.subject, q.lang, aliases) if q.subject
+                     else True) or any(not i.is_text for i in refs + subjects)
+    marked = q.reference_is_text or q.subject_is_text
+    sideways = q.relation in ("left_of", "right_of")
+    if (not names_a_thing and not (q.yes_no and (sideways or marked))
+            and page.writes_any((q.subject, q.reference),
+                                set(_words(q.lang, "article") + _words(q.lang, "filler")))):
+        return None
+
+    if not refs and is_title:
+        return reply.done(reply.say("spatial.no_title"), "spatial_not_detected",
+                          answered=False)
 
     missing = [name for name, hits in ((q.subject, subjects), (q.reference, refs))
                if name and not hits]
@@ -378,6 +429,12 @@ def answer_relation_question(image: ImagePayload, ocr: OcrResult, question: str,
         return reply.done(reply.say("spatial.not_detected", names=listed),
                           "spatial_not_detected", answered=False)
 
+    if (q.subject and q.subject != q.reference and not refs[0].is_text
+            and {i.box for i in subjects} == {i.box for i in refs}):
+        return reply.done(reply.say("spatial.same_label", a=reply.say("spatial.name.asked", name=q.subject),
+                                    b=reply.say("spatial.name.asked", name=q.reference),
+                                    label=reply.name(refs[0])),
+                          "spatial_same_label", refs, answered=False)
     if detector is None:
         reply.notes.append(reply.say("spatial.text_only"))
 
@@ -389,6 +446,10 @@ def answer_relation_question(image: ImagePayload, ocr: OcrResult, question: str,
         true = [(a, b) for a, b in pairs if holds(q.relation, a.box, b.box)]
         verdict = "no" if not true else "yes" if len(true) == len(pairs) else "mixed"
         a, b = (true or pairs)[0]
+        # overlapping boxes (a cat on a couch) do not settle left, right, above, below
+        over = [p for p in pairs if holds("overlaps", p[0].box, p[1].box)]
+        if not true and over and q.relation != "inside":
+            verdict, (a, b) = "overlap", over[0]
         used = list(dict.fromkeys([x for pair in pairs for x in pair]))
         return reply.done(reply.say("spatial.%s.%s" % (verdict, q.relation),
                                     a=reply.name(a), b=reply.name(b)),
