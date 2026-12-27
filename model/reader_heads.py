@@ -138,7 +138,7 @@ def load(models_dir: Path | None = None, device: str = "cpu") -> ReaderHeads:
     encoder, or the fine-tuned one when the directory holds encoder.pt. Each head file names
     the encoder it was trained on, and a mismatch is refused.
     """
-    base = Path(models_dir) if models_dir else MODELS
+    base = Path(models_dir) if models_dir else MODELS / "joint"
     dev = torch.device(device)
     layers = None
     for name in ("extractor", "planner"):
