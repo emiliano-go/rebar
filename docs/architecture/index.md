@@ -6,26 +6,72 @@ REBAR answers by working through explicit stages: route the request, gather
 evidence, let the learned parts judge it, apply the gates, and return a grounded
 answer or a named abstention.
 
-## Current state
-
-![What is on, off and planned](overview.svg)
-
-## The pipeline
+## How a request flows
 
 ```mermaid
-flowchart TD
-    REQ[Request] --> ROUTE[Router and policy]
-    ROUTE --> ORG[Owning organ: archive, visual, web, tools, or memory]
-    ORG --> HEADS[Heads: score, select, verify, copy]
-    HEADS --> GATE[Deterministic gates and contracts]
-    GATE --> OUT[Grounded answer + citations, or named abstention]
+flowchart TB
+    USER([You: text, files, pictures])
+
+    SRV["Server: HTTP API and MCP<br/>identity, limits, reply language"]
+
+    subgraph GATES["Gates, tried in order"]
+        direction LR
+        ABOUT["Assistant questions<br/>who, what, time, recap"]
+        MEM["Memory<br/>save, recall, correct"]
+        SCHED["Schedule<br/>meetings, reminders"]
+        ABOUT --> MEM --> SCHED
+    end
+
+    subgraph DECIDE["Deciding what the request is"]
+        direction LR
+        ROUTE["Router and policy<br/>which tool, is it allowed"]
+        PLAN["Plan layer<br/>several steps, one at a time"]
+        ROUTE <--> PLAN
+    end
+
+    subgraph ORGANS["Organs: they gather and compute"]
+        direction LR
+        REC["Records<br/>lists, money, contacts"]
+        DOC["Documents<br/>Rust archive search"]
+        WEB["Web<br/>search and read"]
+        SEE["Vision<br/>OCR, tables, charts"]
+        FILES["Files and shell<br/>sandboxed"]
+        CALC["Compute<br/>exact maths and dates"]
+    end
+
+    subgraph CHECK["Judging and checking"]
+        direction LR
+        HEADS["Heads<br/>relevance, span, verify, copy"]
+        GATE["Deterministic checks<br/>grounding, types, confirmation"]
+        HEADS --> GATE
+    end
+
+    subgraph REPLY["Reply"]
+        direction LR
+        COMPOSE["Composer<br/>catalog wording around the evidence"]
+        OUT(["Answer with sources,<br/>a question, or a named abstention"])
+        COMPOSE --> OUT
+    end
+
+    USER --> SRV --> GATES
+    GATES -- "not theirs" --> DECIDE
+    DECIDE --> ORGANS --> CHECK --> REPLY
+    GATES -- "answered" --> REPLY
+    CHECK -. "needs another step" .-> DECIDE
 ```
 
-- **Router and policy** decide what the request is and whether it may run.
-- **Organs** gather the evidence: retrieve documents, read images, search the
-  web, query records, or call a tool.
-- **Heads** judge the evidence and propose a span, value, or call.
-- **Gates** check that the proposal is grounded, typed correctly, and allowed.
+| Stage | What happens |
+|---|---|
+| Server | Accepts the request, identifies the user and sets the reply language. |
+| Gates | A question about the assistant, a fact to save or recall, or a schedule request is answered here. Memory and schedule run their calls through the executor, which checks the schema and permission of each. |
+| Router and policy | Picks the owning tool and whether it may run. A request with several steps is planned and run one step at a time. |
+| Organs | Gather the evidence or compute the value. |
+| Heads and checks | Propose a span, value or call, then check that it is grounded, well typed and allowed. Changes wait for a yes. |
+| Composer | Places the evidence unchanged inside wording from the language catalog. |
+
+Every decision and call along the way is written to the trace and the journal.
+
+See [Graph gates](graph-gates.md) and [Replies and languages](replies.md).
 
 ## The model
 
