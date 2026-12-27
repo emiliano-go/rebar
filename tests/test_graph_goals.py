@@ -33,7 +33,7 @@ def test_loop_never_runs_unasked_destructive_call(monkeypatch):
     tools = [{"name": "rm", "parameters": {}}, {"name": "ls", "parameters": {}}]
     lp.run_turn(None, lp.State(), "list the files", tools,
                 lambda name, args: (ran.append(name) or {}, False))
-    assert ran == ["ls"]
+    assert ran == []  # blocked top choice: stop, never fall back to a weaker one
 
 
 def test_failing_call_is_retried_once(monkeypatch):

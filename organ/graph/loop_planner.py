@@ -30,6 +30,17 @@ def _spent(state: State, name: str, args: dict[str, Any]) -> bool:
     return failures >= ATTEMPTS
 
 
+def _guessing(state: State, part_start: int, name: str, args: dict[str, Any]) -> bool:
+    """The tool already failed on this part and nothing has worked since: trying other
+    values would be guessing. (The identical call may still be retried once.)"""
+    for done in reversed(state.done[part_start:]):
+        if not done.failed:
+            return False
+        if done.name == name:
+            return done.args != args
+    return False
+
+
 @torch.inference_mode()
 def choose_tool(model: Ranker, state: State, tools: Sequence[dict[str, Any]],
                 use_context: bool = True) -> list[tuple[float, str]]:
@@ -81,19 +92,20 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
     steps = 0
     for part in (goals.split(request) if ledger else [""]):
         state.focus = part
+        part_start = len(state.done)
         for _ in range(min(PER_PART, max_steps)):
             if steps >= max_steps:
                 break
             ranked = choose_tool(model, state, tools, use_context)
             chosen = None
-            for _score, name in ranked[:4]:
+            for _score, name in ranked[:1]:  # no fallback to a weaker choice
                 if name == FINISH:
                     break
                 if not goals.asked_for(name, request):
                     trace.decision("decision", "blocked", name, reason="not asked for")
                     continue
                 args, missing = bind(model, state, by_name[name], use_context)
-                if missing or _spent(state, name, args):
+                if missing or _spent(state, name, args) or _guessing(state, part_start, name, args):
                     trace.decision("decision", "skip", name, reason=missing or "repeated call")
                     continue
                 chosen = (name, args)
