@@ -896,6 +896,11 @@ class DispatchRoutes:
         gtrace = TraceLog.from_env().turn(cid_holder[0], path=path, model=model, stream=stream)
         messages = req.get("messages") or [{}]
         plain_user = messages[-1].get("role") == "user" and not extract_user_images(messages)
+        import api_pending
+        chat_session = self._engine_session_id(
+            session_id_of(messages) or _sc.session_id_for(self.headers, messages))
+        if messages[-1].get("role") == "user":  # any new message, pictures included
+            api_pending.new_turn(self._auth_user(), extract_user_text(messages) if plain_user else "")
         import api_input_shadow
         if api_input_shadow.enabled() and plain_user:
             api_input_shadow.later(extract_user_text(messages), lambda: TraceLog.from_env().turn(
@@ -907,6 +912,7 @@ class DispatchRoutes:
             if reply is not None:
                 asked = extract_user_text(messages)
                 gtrace.close("input_head", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
                 _say("in", asked)
                 return self._mcp_reply(
                     cid_holder[0], created_holder[0], model,
@@ -924,6 +930,7 @@ class DispatchRoutes:
                 gtrace.decision("business", "records", reply["status"],
                                 candidates=["done", "pending_confirm"], reason="business request")
                 gtrace.close("business", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
                 _say("in", asked)
                 return self._mcp_reply(
                     cid_holder[0], created_holder[0], model,
@@ -939,6 +946,7 @@ class DispatchRoutes:
                                 candidates=["done", "missing"],
                                 reason=f"{len(reply['steps'])} calculator calls")
                 gtrace.close("math", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
                 _say("in", asked)
                 return self._mcp_reply(
                     cid_holder[0], created_holder[0], model,
@@ -951,6 +959,7 @@ class DispatchRoutes:
             if reply is not None:
                 gtrace.close("assistant", reply["text"])
                 asked = extract_user_text(messages)
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
                 _say("in", asked)
                 return self._mcp_reply(
                     cid_holder[0], created_holder[0], model,
@@ -975,6 +984,7 @@ class DispatchRoutes:
                 gtrace.decision("api_dispatch", "memory_gate", "answer",
                                 candidates=["answer", "pass"], reason="memory turn answered")
                 gtrace.close("memory", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
                 _say("in", asked)
                 return self._mcp_reply(
                     cid_holder[0], created_holder[0], model,
@@ -1007,6 +1017,7 @@ class DispatchRoutes:
                 gtrace.decision("api_dispatch", "schedule_gate", "answer",
                                 candidates=["answer", "pass"], reason="schedule turn answered")
                 gtrace.close("schedule", reply["content"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
                 _say("in", asked)
                 return self._mcp_reply(
                     cid_holder[0], created_holder[0], model,

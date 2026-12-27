@@ -1221,6 +1221,10 @@ DEPTH_FOLLOWUP_WORDS = {
     "a"}
 
 
+# sent by the server, never typed: forget the change that is waiting for a yes
+DROP_PENDING = "\x1fdrop-pending"
+
+
 PURE_CONFIRM = {"confirm", "yes", "yep", "yeah", "sure", "do it",
                 "go ahead", "ok", "okay", "yes please", "ok do it",
                 "okay do it", "confirm please", "please confirm"}

@@ -100,3 +100,9 @@ def handle(text: str, root: str, user: str, trace: TurnTrace | None = None
             staged.write_text(json.dumps(after, ensure_ascii=False, indent=1))
             os.replace(staged, path)
     return reply
+
+
+def drop(user: str) -> None:
+    for key, turn in list(_USERS.items()):
+        if Path(key).parent.name == user:
+            turn.pending = None

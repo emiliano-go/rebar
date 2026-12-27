@@ -11,6 +11,7 @@ from core_py.voice_lines import month_name, say, weekday_name
 from core_py.shared_words import (_name_forms, _slip, _vocabulary,
                                   corrected_statement)
 
+from core_py.shared import DROP_PENDING
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
                            DESTRUCTIVE_ALL_RE, EDIT_VERBS, HOSTILE_RE,
                            QUERY_VERBS, pure_confirm, pure_decline)
@@ -543,6 +544,9 @@ class HandleCoreMixin:
         # users, and one user's recent sentences must not shape another's
         from core_py import voice as _voice
         _voice.set_user(getattr(self, "user", ""))
+        if text == DROP_PENDING:
+            self.pending = None
+            return {"status": "done", "action": "drop_pending"}
         if isinstance(text, str) and _RECORD_WRITE.match(text):
             # "1,200" in a new record is one amount, not two entries of a list
             text = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), text)

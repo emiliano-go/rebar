@@ -53,3 +53,8 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
             _PENDING[key] = reply.pending
             break
     return {"text": "\n\n".join(replies), "status": "act"}
+
+
+def drop(user: str) -> None:
+    for key in [k for k in _PENDING if k[0] == user]:
+        del _PENDING[key]

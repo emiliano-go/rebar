@@ -141,3 +141,8 @@ def handle(text: str, ctl: Any, user: str, offers: bool,
         content = ""
     return {"content": content, "status": reply["status"], "sources": reply["sources"],
             "tool_calls": calls}
+
+
+def drop(user: str) -> None:
+    if user in _USERS:
+        _USERS[user].pending = None
