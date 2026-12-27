@@ -14,7 +14,7 @@ import time
 
 sys.path.insert(0, "tool_system")
 from longmemeval_run import (  # noqa: E402
-    contains_gold, em_f1, heldout, is_abstention, is_refusal, question_date)
+    contains_gold, em_f1, gold_refs, heldout, is_abstention, is_refusal, question_date)
 
 DATA = "/data/longmemeval/data/longmemeval_oracle.json"
 
@@ -54,7 +54,7 @@ def run(cases: list[dict], out: str) -> None:
     from datetime import date
     from organ.consumer import memory_concise as mc
     from organ.internal import when
-    from organ.internal.carry import names, newest
+    from organ.internal.carry import current, names, newest
     from organ.internal.looks import look
 
     reader = mc.load_reader()
@@ -73,8 +73,16 @@ def run(cases: list[dict], out: str) -> None:
         computed = when.answer(case["question"], doc,
                                today=date.fromisoformat(today) if today else None)
         preds["span from 6 + dates"] = computed.text if computed else preds["span from 6"]
+        wide = widen(doc, found) if found else []
+        spans = [(g.margin, f.start, g.text)
+                 for g, f in zip(reader(question, wide), found) if g] if wide else []
+        preds["neighbours + newest"] = current(case["question"], spans)
+        preds["neighbours + newest + dates"] = (computed.text if computed
+                                                else preds["neighbours + newest"])
         rows.append({"qid": case["question_id"], "type": case["question_type"],
                      "gold": str(case["answer"]), "preds": preds, "sentences": said})
+        rows_dated = computed.text if computed else None
+        rows[-1]["computed"] = rows_dated
         if n % 10 == 0:
             print(f".. {n}/{len(cases)} {time.time() - began:.0f}s", flush=True)
     json.dump(rows, open(out, "w"))
@@ -85,7 +93,7 @@ def grade(pred: str, gold: str, qid: str) -> tuple[float, float, bool]:
     if is_abstention(qid):
         right = not pred.strip() or is_refusal(pred)
         return float(right), float(right), right
-    em, f1 = em_f1(pred, [gold])
+    em, f1 = em_f1(pred, gold_refs(gold))
     return em, f1, contains_gold(pred, gold)
 
 

@@ -40,6 +40,22 @@ def newest(candidates: list[Found], about: set[str]) -> tuple[Found, tuple[Found
     return latest, tuple(f for f in same if f is not latest)
 
 
+_EARLIER = re.compile(r"\b(previous(?:ly)?|initially|originally|at first|used to|before)\b",
+                      re.IGNORECASE)
+CLOSE = 3.0  # reader margins this near the best are the same kind of answer
+
+
+def current(question: str, spans: list[tuple[float, int, str]]) -> str:
+    """The value to give from (margin, place in the text, value): the latest of the sure ones,
+    or the earliest when the question asks how it was before."""
+    if not spans:
+        return ""
+    best = max(spans)[0]
+    sure = [s for s in spans if s[0] >= best - CLOSE]
+    pick = min if _EARLIER.search(question) else max
+    return pick(sure, key=lambda s: s[1])[2]
+
+
 def carry(question: str, text: str, hops: int = 2,
           reader: Callable[..., list[Found]] = look) -> Answer | None:
     """The best current statement for `question`, following names it does not yet know."""
