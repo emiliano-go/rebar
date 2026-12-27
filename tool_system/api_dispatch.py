@@ -928,6 +928,20 @@ class DispatchRoutes:
                     {"content": reply["text"], "tool_calls": None,
                      "trace": "Math: %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
+        import api_graph_business
+        if api_graph_business.enabled() and plain_user:
+            asked = extract_user_text(messages)
+            reply = api_graph_business.handle(asked, self._auth_user(), self._turn_ctl())
+            if reply is not None:
+                gtrace.decision("business", "records", reply["status"],
+                                candidates=["done", "pending_confirm"], reason="business request")
+                gtrace.close("business", reply["text"])
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Business: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
         import api_graph_assistant
         if api_graph_assistant.enabled() and plain_user:
             reply = api_graph_assistant.handle(messages, trace=gtrace)

@@ -932,6 +932,54 @@
   "math.cannot": [
    "No puedo calcular eso con exactitud."
   ],
+  "biz.none": [
+   "No hay {what} registrados."
+  ],
+  "biz.average": [
+   "{value} de promedio en {count} {what}, {total} en total."
+  ],
+  "biz.owes_most": [
+   "{who} es quien más debe: {value}."
+  ],
+  "biz.profit": [
+   "Facturado {billed} menos gastos {spent} da {profit}. Contando solo facturas pagadas ({paid}), da {cash}."
+  ],
+  "biz.by_category": [
+   "{total} gastados, por categoría:"
+  ],
+  "biz.mixed": [
+   "Esos registros están en monedas distintas, así que no los sumé."
+  ],
+  "biz.ask_pay": [
+   "Son {count} facturas vencidas, {total} en total. ¿Las marco todas como pagadas? Di sí o no."
+  ],
+  "biz.ask_remind": [
+   "Puedo poner un recordatorio para mañana para reclamar cada una de estas {count} facturas vencidas. No se envía nada a nadie. ¿Los pongo? Di sí o no."
+  ],
+  "biz.no_quote": [
+   "No tengo un presupuesto de {who}."
+  ],
+  "biz.many_quotes": [
+   "Hay {count} presupuestos de {who}, así que no elegí ninguno."
+  ],
+  "biz.already": [
+   "{who} ya tiene una factura de {value}, así que no hice otra."
+  ],
+  "biz.ask_invoice": [
+   "¿Creo una factura para {who}, {value}, con vencimiento {due}, a partir del presupuesto? Di sí o no."
+  ],
+  "biz.row_done": [
+   "- {label}: hecho"
+  ],
+  "biz.row_failed": [
+   "- {label}: sin hacer"
+  ],
+  "biz.summary": [
+   "Hechas {done} de {total}."
+  ],
+  "biz.cancelled": [
+   "Quedó como estaba."
+  ],
   "memory.conflict": [
    "Tengo valores en conflicto para {entity} {attribute}, así que no elegí ninguno."
   ],

@@ -1003,6 +1003,54 @@
   "math.cannot": [
    "I can't calculate that one exactly."
   ],
+  "biz.none": [
+   "I found no {what}."
+  ],
+  "biz.average": [
+   "{value} on average over {count} {what}, {total} in total."
+  ],
+  "biz.owes_most": [
+   "{who} owes the most: {value}."
+  ],
+  "biz.profit": [
+   "Billed {billed} minus expenses {spent} is {profit}. Counting only paid invoices ({paid}), it is {cash}."
+  ],
+  "biz.by_category": [
+   "{total} spent, by category:"
+  ],
+  "biz.mixed": [
+   "Those records are in different currencies, so I didn't add them together."
+  ],
+  "biz.ask_pay": [
+   "That is {count} overdue invoices, {total} in total. Mark them all paid? Say yes or no."
+  ],
+  "biz.ask_remind": [
+   "I can set a reminder for tomorrow to chase each of these {count} overdue invoices. Nothing is sent to anyone. Set them? Say yes or no."
+  ],
+  "biz.no_quote": [
+   "I don't have a quote for {who}."
+  ],
+  "biz.many_quotes": [
+   "There are {count} quotes for {who}, so I didn't pick one."
+  ],
+  "biz.already": [
+   "{who} already has an invoice for {value}, so I didn't make another."
+  ],
+  "biz.ask_invoice": [
+   "Create an invoice for {who}, {value}, due {due}, from the quote? Say yes or no."
+  ],
+  "biz.row_done": [
+   "- {label}: done"
+  ],
+  "biz.row_failed": [
+   "- {label}: not done"
+  ],
+  "biz.summary": [
+   "Done {done} of {total}."
+  ],
+  "biz.cancelled": [
+   "Left as it was."
+  ],
   "memory.conflict": [
    "I have conflicting values for {entity} {attribute}, so I did not choose one."
   ],
