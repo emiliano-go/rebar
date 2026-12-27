@@ -25,7 +25,7 @@ QUESTION_TOOL = "ask_user_question"
 
 
 def enabled() -> bool:
-    return os.environ.get("REBAR_GRAPH_SCHEDULE", "0").strip() == "1"
+    return os.environ.get("REBAR_GRAPH_SCHEDULE", "1").strip() != "0"
 
 
 def _zone() -> tzinfo:

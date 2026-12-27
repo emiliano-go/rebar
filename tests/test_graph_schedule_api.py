@@ -47,7 +47,7 @@ def _env(monkeypatch):
 
 
 def test_off_by_default(monkeypatch):
-    monkeypatch.delenv("REBAR_GRAPH_SCHEDULE")
+    monkeypatch.setenv("REBAR_GRAPH_SCHEDULE", "0")
     assert api.handle("schedule a meeting tomorrow at 3pm", FakeCtl(), "u1", False) is None
 
 

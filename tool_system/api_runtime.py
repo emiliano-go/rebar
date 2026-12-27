@@ -492,6 +492,12 @@ def main():
     if problem:
         sys.stderr.write("rebar-api: %s\n" % problem)
         raise SystemExit(2)
+    import api_graph_assistant
+    from organ.graph.assistant_turn import MODEL as intent_model
+    if api_graph_assistant.enabled() and not intent_model.is_file():
+        sys.stderr.write("rebar-api: missing %s (train it: python -m training.assistant.train, "
+                         "or set REBAR_GRAPH_ASSISTANT=0)\n" % intent_model)
+        raise SystemExit(2)
     stop = threading.Event()
     ticker = None
     if os.environ.get("REBAR_TICK", "1") == "1":

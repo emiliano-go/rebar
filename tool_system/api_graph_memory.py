@@ -25,7 +25,7 @@ _USERS: dict[str, MemoryTurn] = {}
 
 
 def enabled() -> bool:
-    return os.environ.get("REBAR_GRAPH_MEMORY", "0").strip() == "1"
+    return os.environ.get("REBAR_GRAPH_MEMORY", "1").strip() != "0"
 
 
 def third_person(text: str) -> str:

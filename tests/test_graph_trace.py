@@ -272,8 +272,8 @@ def test_trace_view_reports_unknown_turn(tmp_path, capsys):
 def test_serving_gates_record_skips_when_off(tmp_path, monkeypatch):
     from tool_system import api_graph_memory, api_graph_schedule
 
-    monkeypatch.delenv("REBAR_GRAPH_MEMORY", raising=False)
-    monkeypatch.delenv("REBAR_GRAPH_SCHEDULE", raising=False)
+    monkeypatch.setenv("REBAR_GRAPH_MEMORY", "0")
+    monkeypatch.setenv("REBAR_GRAPH_SCHEDULE", "0")
     turn = TraceLog(tmp_path).turn("gates")
     assert api_graph_memory.handle("my dog is Biscuit", str(tmp_path), "u", trace=turn) is None
     assert api_graph_schedule.handle("remind me at 5", None, "u", False, trace=turn) is None
