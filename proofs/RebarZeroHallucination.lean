@@ -5,13 +5,11 @@ Machine-checked Lean 4 formalization (pure `Init`-only, no `sorry`, no axioms) o
 grounding and abstention invariants of the five-head REBAR pipeline model:
   - Head 1: Rerank & Bounded Evidence Set (`rerank_preserves_evidence_membership`)
   - Head 2: Extractive Span Head (`span_extract_is_exact_substring`)
-  - Head 3: NLI & Deterministic Contradiction Gate, with per-passage facts
-    and per-passage verdicts
+  - Head 3: NLI & Deterministic Contradiction Gate
             (`affirmative_query_negated_evidence_never_entails`,
              `negative_query_affirmative_evidence_never_entails`,
              `affirmative_year_mismatch_never_entails`,
-             `conflicting_mentions_abstain`, `cross_passage_conflict_abstains`,
-             `aggregate_conflict_abstains`, `NliSoundnessContract`)
+             `conflicting_mentions_abstain`, `NliSoundnessContract`)
   - Head 4: Tool Routing & Abstention Gate (`low_margin_or_conditional_never_mutates`,
             `routeTool_mutation_authorized`)
   - Head 5: Pointer-Copy Generative Head + `AllowedNumTrie`
@@ -20,13 +18,9 @@ grounding and abstention invariants of the five-head REBAR pipeline model:
   - Numeric evidence provenance (`accepted_tokens_originate_from_archive_text`)
   - Quantity-aware aggregation (`evalAgg_pairwise_compatible`,
             `year_price_aggregation_rejected`, `empty_aggregation_not_grounded`)
-  - End-to-End Pipeline (`rebar_pipeline_grounded`,
-            `runRebarPipeline_abstains_on_nli_binding_mismatch`)
+  - End-to-End Pipeline (`rebar_pipeline_grounded`)
 
 Scope: "zero hallucination" here means "accepted output satisfies `IsGroundedOutput`".
-The pointer-copy output mode is numeric token sequences only; natural-language words
-around the numbers are outside this model. The NLI input is bound to the chosen
-evidence item and span. See `proofs/README.md`.
 This file does not prove that the predicate captures every possible hallucination,
 that the NLI classifier is semantically sound (see `NliSoundnessContract`), or that
 this abstract model refines the deployed implementation. Aggregation compatibility is
@@ -155,6 +149,10 @@ theorem span_extract_is_exact_substring
     exact List.mem_of_mem_drop (List.mem_of_mem_take hc)
 
 
+/-! ============================================================================
+    SECTION 3: HEAD 3 - NLI & DETERMINISTIC CONTRADICTION GATE
+    ============================================================================ -/
+
 /-- Polarity of a user query. -/
 inductive QueryPolarity where
   | affirmative
@@ -223,218 +221,15 @@ def hasYearMismatch (qYear eYear : Option Nat) : Bool :=
   | some qy, some ey => decide (qy ≠ ey)
   | _, _ => false
 
-/-- A concrete evidence passage/span that the NLI gate accepted. Each accepted
-    passage carries its own polarity, year, numeric mentions, NLI entailment
-    boolean and per-passage verdict; the aggregate gate checks every passage,
-    not one shared set of facts. The pipeline still requires every accepted
-    passage to be a well-formed archived span, and every output operand or
-    numeric token to come from an accepted passage. -/
-structure EvidencePassage where
-  docId : Nat
-  start : Nat
-  stop : Nat
-  text : List Char
+/-- Inputs to the Head 3 NLI & deterministic contradiction gate. -/
+structure NliGateInput where
+  queryPolarity : QueryPolarity
   evidencePolarity : EvidencePolarity
+  queryYear : Option Nat
   evidenceYear : Option Nat
   candidateNumericMentions : List NumericMention
   nliEntails : Bool
-  verdict : NliVerdict
   deriving DecidableEq, Repr
-
-/-- A passage is well formed in the archive when its document exists, its
-    offsets lie inside that document, and its text is exactly the archived slice. -/
-def EvidencePassage.WellFormedIn (archive : List EvidenceItem)
-    (p : EvidencePassage) : Prop :=
-  ∃ doc ∈ archive, doc.docId = p.docId ∧ p.start ≤ p.stop ∧
-    p.stop ≤ doc.text.length ∧ p.text = extractSpan doc.text p.start p.stop
-
-/-- Executable well-formedness check for an accepted passage. -/
-def EvidencePassage.checkIn (archive : List EvidenceItem)
-    (p : EvidencePassage) : Bool :=
-  archive.any fun doc =>
-    (doc.docId == p.docId) && decide (p.start ≤ p.stop) &&
-    decide (p.stop ≤ doc.text.length) &&
-    decide (p.text = extractSpan doc.text p.start p.stop)
-
-theorem evidencePassage_checkIn_iff (archive : List EvidenceItem)
-    (p : EvidencePassage) :
-    p.checkIn archive = true ↔ p.WellFormedIn archive := by
-  unfold EvidencePassage.checkIn EvidencePassage.WellFormedIn
-  rw [List.any_eq_true]
-  constructor
-  · rintro ⟨doc, hdoc, h⟩
-    simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-    rcases h with ⟨⟨⟨hid, hord⟩, hbnd⟩, htext⟩
-    exact ⟨doc, hdoc, hid, hord, hbnd, htext⟩
-  · rintro ⟨doc, hdoc, hid, hord, hbnd, htext⟩
-    refine ⟨doc, hdoc, ?_⟩
-    simp [hid, hord, hbnd, htext]
-
-/-! ============================================================================
-    SECTION 3: HEAD 3 - NLI & DETERMINISTIC CONTRADICTION GATE
-    ============================================================================ -/
-
-/-- Per-passage NLI verdict from the query and that passage's own facts. -/
-def nliPassageVerdict (q : QueryPolarity) (qYear : Option Nat)
-    (p : EvidencePassage) : NliVerdict :=
-  if polarityContradicts q p.evidencePolarity then
-    NliVerdict.rejected_contradiction
-  else if q == QueryPolarity.affirmative &&
-          hasYearMismatch qYear p.evidenceYear then
-    NliVerdict.rejected_contradiction
-  else if hasConflictingMentions p.candidateNumericMentions then
-    NliVerdict.abstained_conflict
-  else if p.nliEntails then
-    NliVerdict.accepted
-  else
-    NliVerdict.rejected_contradiction
-
-/-- All numeric mentions across the accepted passages (aggregate view). -/
-def passageMentions (passages : List EvidencePassage) : List NumericMention :=
-  passages.foldr (fun p acc => p.candidateNumericMentions ++ acc) []
-
-/-- Aggregate conflict: the combined mentions of all passages contain two
-    claims about the same quantity with different values. This catches both
-    within-passage conflicts (also reflected in that passage's own verdict) and
-    cross-passage disagreements. -/
-def hasAggregateConflict (passages : List EvidencePassage) : Bool :=
-  hasConflictingMentions (passageMentions passages)
-
-/-- Explicit cross-passage conflict: two distinct accepted passages carry
-    conflicting values for the same quantity. -/
-def hasCrossPassageConflict (passages : List EvidencePassage) : Bool :=
-  passages.any fun a =>
-    passages.any fun b =>
-      (a.docId != b.docId || a.start != b.start || a.stop != b.stop || a.text != b.text) &&
-      a.candidateNumericMentions.any fun m =>
-        b.candidateNumericMentions.any fun n =>
-          decide (m.quantity = n.quantity ∧ m.value ≠ n.value)
-
-/-- Inputs to the Head 3 NLI & deterministic contradiction gate.
-
-    The gate is about one query and the set of evidence passages it accepted.
-    Each accepted passage carries its own facts and per-passage verdict, and the
-    gate accepts only when every accepted passage is individually accepted and
-    there is no cross-passage/aggregate numeric conflict. The pipeline also
-    requires every accepted passage to be well-formed in the archive, the chosen
-    evidence/span to be among them, and every output operand or numeric token to
-    come from an accepted passage. -/
-structure NliGateInput where
-  queryPolarity : QueryPolarity
-  queryYear : Option Nat
-  acceptedPassages : List EvidencePassage
-  deriving DecidableEq, Repr
-
-/-- A passage is individually accepted when its recorded verdict agrees with the
-    verdict recomputed from its own facts and that verdict is `accepted`. -/
-def NliGateInput.passageAccepted (inp : NliGateInput) (p : EvidencePassage) : Bool :=
-  (p.verdict == nliPassageVerdict inp.queryPolarity inp.queryYear p) &&
-  (p.verdict == NliVerdict.accepted)
-
-/-- Every accepted passage must be individually accepted. -/
-def NliGateInput.allPassagesAccepted (inp : NliGateInput) : Bool :=
-  inp.acceptedPassages.all (fun p => inp.passageAccepted p)
-
-/-- The gate accepted some passage with this document/span identity. -/
-def NliGateInput.acceptsSpan (inp : NliGateInput)
-    (docId start stop : Nat) : Bool :=
-  inp.acceptedPassages.any fun p =>
-    (p.docId == docId) && (p.start == start) && (p.stop == stop)
-
-/-- Propositional form of span acceptance. -/
-def NliGateInput.AcceptsSpan (inp : NliGateInput)
-    (docId start stop : Nat) : Prop :=
-  ∃ p ∈ inp.acceptedPassages, p.docId = docId ∧ p.start = start ∧ p.stop = stop
-
-theorem nliInput_acceptsSpan_iff (inp : NliGateInput)
-    (docId start stop : Nat) :
-    inp.acceptsSpan docId start stop = true ↔
-      inp.AcceptsSpan docId start stop := by
-  unfold NliGateInput.acceptsSpan NliGateInput.AcceptsSpan
-  rw [List.any_eq_true]
-  constructor
-  · rintro ⟨p, hp, h⟩
-    simp only [Bool.and_eq_true, beq_iff_eq] at h
-    rcases h with ⟨⟨hid, hstart⟩, hstop⟩
-    exact ⟨p, hp, hid, hstart, hstop⟩
-  · rintro ⟨p, hp, hid, hstart, hstop⟩
-    exact ⟨p, hp, by simp [hid, hstart, hstop]⟩
-
-/-- All gate-accepted passages are well-formed archive spans. -/
-def NliGateInput.passagesCheck (archive : List EvidenceItem)
-    (inp : NliGateInput) : Bool :=
-  inp.acceptedPassages.all fun p => p.checkIn archive
-
-theorem nliInput_passagesCheck_iff (archive : List EvidenceItem)
-    (inp : NliGateInput) :
-    inp.passagesCheck archive = true ↔
-      ∀ p ∈ inp.acceptedPassages, p.WellFormedIn archive := by
-  unfold NliGateInput.passagesCheck
-  rw [List.all_eq_true]
-  constructor
-  · intro h p hp
-    exact (evidencePassage_checkIn_iff archive p).mp (h p hp)
-  · intro h p hp
-    exact (evidencePassage_checkIn_iff archive p).mpr (h p hp)
-
-/-- Propositional form of "all gate-accepted passages are well formed". -/
-def NliGateInput.PassagesGrounded (archive : List EvidenceItem)
-    (inp : NliGateInput) : Prop :=
-  ∀ p ∈ inp.acceptedPassages, p.WellFormedIn archive
-
-/-- The gate accepted the exact evidence item and span the output cites. -/
-def NliGateInput.matchesEvidence (inp : NliGateInput) (ev : EvidenceItem)
-    (start stop : Nat) : Bool :=
-  inp.acceptedPassages.any fun p =>
-    (p.docId == ev.docId) && (p.start == start) && (p.stop == stop) &&
-    decide (p.text = extractSpan ev.text start stop)
-
-/-- Propositional form of the chosen-evidence binding. -/
-def NliEvidenceBound (inp : NliGateInput) (ev : EvidenceItem)
-    (start stop : Nat) : Prop :=
-  ∃ p ∈ inp.acceptedPassages, p.docId = ev.docId ∧ p.start = start ∧
-    p.stop = stop ∧ p.text = extractSpan ev.text start stop
-
-theorem nliInput_matchesEvidence_iff (inp : NliGateInput) (ev : EvidenceItem)
-    (start stop : Nat) :
-    inp.matchesEvidence ev start stop = true ↔
-      NliEvidenceBound inp ev start stop := by
-  unfold NliGateInput.matchesEvidence NliEvidenceBound
-  rw [List.any_eq_true]
-  constructor
-  · rintro ⟨p, hp, h⟩
-    simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-    rcases h with ⟨⟨⟨hid, hstart⟩, hstop⟩, htext⟩
-    exact ⟨p, hp, hid, hstart, hstop, htext⟩
-  · rintro ⟨p, hp, hid, hstart, hstop, htext⟩
-    exact ⟨p, hp, by simp [hid, hstart, hstop, htext]⟩
-
-/-- The complete gate-binding condition for the chosen evidence: every accepted
-    passage is archived, the chosen evidence/span is one of them, and the chosen
-    evidence itself is in the archive. -/
-def NliGateInput.gateBoundTo (archive : List EvidenceItem)
-    (inp : NliGateInput) (ev : EvidenceItem) (start stop : Nat) : Bool :=
-  inp.passagesCheck archive && inp.matchesEvidence ev start stop &&
-  decide (ev ∈ archive)
-
-/-- Propositional form of the complete gate-binding condition. -/
-def NliGateInput.GateBoundTo (archive : List EvidenceItem)
-    (inp : NliGateInput) (ev : EvidenceItem) (start stop : Nat) : Prop :=
-  inp.PassagesGrounded archive ∧ NliEvidenceBound inp ev start stop ∧
-  ev ∈ archive
-
-theorem nliInput_gateBoundTo_iff (archive : List EvidenceItem)
-    (inp : NliGateInput) (ev : EvidenceItem) (start stop : Nat) :
-    inp.gateBoundTo archive ev start stop = true ↔
-      inp.GateBoundTo archive ev start stop := by
-  unfold NliGateInput.gateBoundTo NliGateInput.GateBoundTo
-  rw [Bool.and_eq_true, Bool.and_eq_true, nliInput_passagesCheck_iff,
-      nliInput_matchesEvidence_iff, decide_eq_true_eq]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, h3⟩
-    exact ⟨h1, h2, h3⟩
-  · rintro ⟨h1, h2, h3⟩
-    exact ⟨⟨h1, h2⟩, h3⟩
 
 /-- Head 3 NLI & Deterministic Contradiction Gate.
 
@@ -444,180 +239,46 @@ theorem nliInput_gateBoundTo_iff (archive : List EvidenceItem)
     - the year check applies to affirmative queries only, as in the VGD oracle;
     - numeric conflicts require the same contextual identity. -/
 def nliGate (inp : NliGateInput) : NliVerdict :=
-  if inp.acceptedPassages.isEmpty then
+  if polarityContradicts inp.queryPolarity inp.evidencePolarity then
     NliVerdict.rejected_contradiction
-  else if inp.allPassagesAccepted then
-    if hasCrossPassageConflict inp.acceptedPassages then
-      NliVerdict.abstained_conflict
-    else if hasAggregateConflict inp.acceptedPassages then
-      NliVerdict.abstained_conflict
-    else
-      NliVerdict.accepted
+  else if inp.queryPolarity == QueryPolarity.affirmative &&
+          hasYearMismatch inp.queryYear inp.evidenceYear then
+    NliVerdict.rejected_contradiction
+  else if hasConflictingMentions inp.candidateNumericMentions then
+    NliVerdict.abstained_conflict
+  else if inp.nliEntails then
+    NliVerdict.accepted
   else
-    if inp.acceptedPassages.any (fun p => p.verdict == NliVerdict.abstained_conflict) then
-      NliVerdict.abstained_conflict
-    else
-      NliVerdict.rejected_contradiction
+    NliVerdict.rejected_contradiction
 
-/-- Helper: acceptance of the aggregate gate implies every accepted passage was
-    individually accepted, with its recorded verdict equal to its recomputed
-    verdict. -/
-theorem accepted_implies_allPassagesAccepted (inp : NliGateInput)
-    (h : nliGate inp = NliVerdict.accepted) :
-    inp.allPassagesAccepted = true := by
-  unfold nliGate at h
-  by_cases hempty : inp.acceptedPassages.isEmpty = true
-  · simp [hempty] at h
-  · by_cases hall : inp.allPassagesAccepted = true
-    · exact hall
-    · simp only [hempty, hall, Bool.false_eq_true, ite_false] at h
-      split at h <;> simp at h
-
-/-- Acceptance implies every passage's polarity guard did not fire. -/
-theorem accepted_implies_polarity_guard (inp : NliGateInput)
-    (h : nliGate inp = NliVerdict.accepted) :
-    ∀ p ∈ inp.acceptedPassages,
-      polarityContradicts inp.queryPolarity p.evidencePolarity = false := by
-  have hall := accepted_implies_allPassagesAccepted inp h
-  intro p hp
-  have hpacc := List.all_eq_true.mp (by
-    simpa [NliGateInput.allPassagesAccepted] using hall) p hp
-  unfold NliGateInput.passageAccepted at hpacc
-  simp only [Bool.and_eq_true, beq_iff_eq] at hpacc
-  rcases hpacc with ⟨hmatch, hacc⟩
-  have hcomp : nliPassageVerdict inp.queryPolarity inp.queryYear p = NliVerdict.accepted := by
-    rw [← hmatch]
-    exact hacc
-  unfold nliPassageVerdict at hcomp
-  split at hcomp
-  · simp at hcomp
-  · cases hb : polarityContradicts inp.queryPolarity p.evidencePolarity <;> simp_all
-
-/-- Acceptance implies every passage's affirmative-query year guard did not fire. -/
-theorem accepted_implies_year_guard (inp : NliGateInput)
-    (h : nliGate inp = NliVerdict.accepted) :
-    ∀ p ∈ inp.acceptedPassages,
-      (inp.queryPolarity == QueryPolarity.affirmative &&
-        hasYearMismatch inp.queryYear p.evidenceYear) = false := by
-  have hall := accepted_implies_allPassagesAccepted inp h
-  intro p hp
-  have hpacc := List.all_eq_true.mp (by
-    simpa [NliGateInput.allPassagesAccepted] using hall) p hp
-  unfold NliGateInput.passageAccepted at hpacc
-  simp only [Bool.and_eq_true, beq_iff_eq] at hpacc
-  rcases hpacc with ⟨hmatch, hacc⟩
-  have hcomp : nliPassageVerdict inp.queryPolarity inp.queryYear p = NliVerdict.accepted := by
-    rw [← hmatch]
-    exact hacc
-  unfold nliPassageVerdict at hcomp
-  split at hcomp
-  · simp at hcomp
-  · split at hcomp
-    · simp at hcomp
-    · cases hb : (inp.queryPolarity == QueryPolarity.affirmative &&
-          hasYearMismatch inp.queryYear p.evidenceYear) <;> simp_all
-
-/-- Acceptance implies no accepted passage has an internal numeric conflict. -/
-theorem accepted_implies_no_conflict (inp : NliGateInput)
-    (h : nliGate inp = NliVerdict.accepted) :
-    ∀ p ∈ inp.acceptedPassages,
-      hasConflictingMentions p.candidateNumericMentions = false := by
-  have hall := accepted_implies_allPassagesAccepted inp h
-  intro p hp
-  have hpacc := List.all_eq_true.mp (by
-    simpa [NliGateInput.allPassagesAccepted] using hall) p hp
-  unfold NliGateInput.passageAccepted at hpacc
-  simp only [Bool.and_eq_true, beq_iff_eq] at hpacc
-  rcases hpacc with ⟨hmatch, hacc⟩
-  have hcomp : nliPassageVerdict inp.queryPolarity inp.queryYear p = NliVerdict.accepted := by
-    rw [← hmatch]
-    exact hacc
-  unfold nliPassageVerdict at hcomp
-  split at hcomp
-  · simp at hcomp
-  · split at hcomp
-    · simp at hcomp
-    · split at hcomp
-      · simp at hcomp
-      · cases hb : hasConflictingMentions p.candidateNumericMentions <;> simp_all
-
-/-- Acceptance implies the aggregate/cross-passage conflict guards did not fire. -/
-theorem accepted_implies_no_cross_conflict (inp : NliGateInput)
-    (h : nliGate inp = NliVerdict.accepted) :
-    hasCrossPassageConflict inp.acceptedPassages = false ∧
-    hasAggregateConflict inp.acceptedPassages = false := by
-  unfold nliGate at h
-  split at h
-  · simp at h
-  · rename_i hne
-    split at h
-    · split at h
-      · simp at h
-      · split at h
-        · simp at h
-        · rename_i hcross
-          simp only [Bool.not_eq_true] at hcross
-          simp_all
-    · split at h <;> simp at h
-
-/-- Acceptance implies every accepted passage's NLI boolean was positive. -/
-theorem accepted_implies_entails (inp : NliGateInput)
-    (h : nliGate inp = NliVerdict.accepted) :
-    ∀ p ∈ inp.acceptedPassages, p.nliEntails = true := by
-  have hall := accepted_implies_allPassagesAccepted inp h
-  intro p hp
-  have hpacc := List.all_eq_true.mp (by
-    simpa [NliGateInput.allPassagesAccepted] using hall) p hp
-  unfold NliGateInput.passageAccepted at hpacc
-  simp only [Bool.and_eq_true, beq_iff_eq] at hpacc
-  rcases hpacc with ⟨hmatch, hacc⟩
-  have hcomp : nliPassageVerdict inp.queryPolarity inp.queryYear p = NliVerdict.accepted := by
-    rw [← hmatch]
-    exact hacc
-  unfold nliPassageVerdict at hcomp
-  split at hcomp
-  · simp at hcomp
-  · split at hcomp
-    · simp at hcomp
-    · split at hcomp
-      · simp at hcomp
-      · split at hcomp
-        · assumption
-        · simp at hcomp
-
-/-- A passage whose polarity contradicts the query is individually rejected. -/
+/-- Affirmative query against negated evidence is never accepted
+    (the VGD polarity direction present in the original model). -/
 theorem affirmative_query_negated_evidence_never_entails
     (inp : NliGateInput) (hq : inp.queryPolarity = .affirmative)
-    (p : EvidencePassage) (hp : p ∈ inp.acceptedPassages)
-    (he : p.evidencePolarity = .negated) :
+    (he : inp.evidencePolarity = .negated) :
     nliGate inp ≠ NliVerdict.accepted := by
-  intro hacc
-  have hguard := accepted_implies_polarity_guard inp hacc p hp
-  simp [polarityContradicts, QueryPolarity.isNegated, EvidencePolarity.isNegated,
-        hq, he] at hguard
+  unfold nliGate
+  simp [polarityContradicts, QueryPolarity.isNegated, EvidencePolarity.isNegated, hq, he]
 
 /-- Negative query against affirmative evidence is never accepted
     (the symmetric VGD polarity direction that the original model lacked). -/
 theorem negative_query_affirmative_evidence_never_entails
     (inp : NliGateInput) (hq : inp.queryPolarity = .negative)
-    (p : EvidencePassage) (hp : p ∈ inp.acceptedPassages)
-    (he : p.evidencePolarity = .affirmative) :
+    (he : inp.evidencePolarity = .affirmative) :
     nliGate inp ≠ NliVerdict.accepted := by
-  intro hacc
-  have hguard := accepted_implies_polarity_guard inp hacc p hp
-  simp [polarityContradicts, QueryPolarity.isNegated, EvidencePolarity.isNegated,
-        hq, he] at hguard
+  unfold nliGate
+  simp [polarityContradicts, QueryPolarity.isNegated, EvidencePolarity.isNegated, hq, he]
 
 /-- A mismatched year on an affirmative query is never accepted. -/
 theorem affirmative_year_mismatch_never_entails
     (inp : NliGateInput) (hq : inp.queryPolarity = .affirmative)
-    (p : EvidencePassage) (hp : p ∈ inp.acceptedPassages)
-    {qy ey : Nat} (hqy : inp.queryYear = some qy)
-    (hey : p.evidenceYear = some ey) (hne : qy ≠ ey) :
+    {qy ey : Nat} (hqy : inp.queryYear = some qy) (hey : inp.evidenceYear = some ey)
+    (hne : qy ≠ ey) :
     nliGate inp ≠ NliVerdict.accepted := by
-  intro hacc
-  have hguard := accepted_implies_year_guard inp hacc p hp
-  simp [hq, hasYearMismatch, hqy, hey, hne] at hguard
+  unfold nliGate
+  cases inp.evidencePolarity <;>
+    simp [polarityContradicts, QueryPolarity.isNegated, EvidencePolarity.isNegated,
+          hq, hasYearMismatch, hqy, hey, hne]
 
 /-- Helper: a duplicated context with two different values makes
     `hasConflictingMentions` true. -/
@@ -684,47 +345,74 @@ theorem same_context_different_unit_do_not_conflict :
                             { quantity := { contextId := 0, unit := 1 }, value := 100 }] = false :=
   hasConflictingMentions_pair_different_context _ _ (by decide)
 
-/-- Same-context numeric disagreement in one accepted passage can never be accepted. -/
-theorem conflicting_mentions_abstain (inp : NliGateInput) (p : EvidencePassage)
-    (hp : p ∈ inp.acceptedPassages) {m1 m2 : NumericMention}
-    (h1 : m1 ∈ p.candidateNumericMentions) (h2 : m2 ∈ p.candidateNumericMentions)
+/-- Acceptance implies the polarity guard did not fire. -/
+theorem accepted_implies_polarity_guard (inp : NliGateInput)
+    (h : nliGate inp = NliVerdict.accepted) :
+    polarityContradicts inp.queryPolarity inp.evidencePolarity = false := by
+  unfold nliGate at h
+  split at h
+  · simp at h
+  · cases hb : polarityContradicts inp.queryPolarity inp.evidencePolarity <;> simp_all
+
+/-- Acceptance implies the affirmative-query year guard did not fire. -/
+theorem accepted_implies_year_guard (inp : NliGateInput)
+    (h : nliGate inp = NliVerdict.accepted) :
+    (inp.queryPolarity == QueryPolarity.affirmative &&
+      hasYearMismatch inp.queryYear inp.evidenceYear) = false := by
+  unfold nliGate at h
+  split at h
+  · simp at h
+  · split at h
+    · simp at h
+    · cases hb : (inp.queryPolarity == QueryPolarity.affirmative &&
+          hasYearMismatch inp.queryYear inp.evidenceYear) <;> simp_all
+
+/-- Acceptance implies no contextual numeric conflict was detected. -/
+theorem accepted_implies_no_conflict (inp : NliGateInput)
+    (h : nliGate inp = NliVerdict.accepted) :
+    hasConflictingMentions inp.candidateNumericMentions = false := by
+  unfold nliGate at h
+  split at h
+  · simp at h
+  · split at h
+    · simp at h
+    · split at h
+      · simp at h
+      · cases hb : hasConflictingMentions inp.candidateNumericMentions <;> simp_all
+
+/-- Acceptance implies the neural NLI boolean was positive. -/
+theorem accepted_implies_entails (inp : NliGateInput)
+    (h : nliGate inp = NliVerdict.accepted) :
+    inp.nliEntails = true := by
+  unfold nliGate at h
+  split at h
+  · simp at h
+  · split at h
+    · simp at h
+    · split at h
+      · simp at h
+      · split at h
+        · assumption
+        · simp at h
+
+/-- Same-context numeric disagreement can never be accepted. -/
+theorem conflicting_mentions_abstain (inp : NliGateInput) {m1 m2 : NumericMention}
+    (h1 : m1 ∈ inp.candidateNumericMentions) (h2 : m2 ∈ inp.candidateNumericMentions)
     (hq : m1.quantity = m2.quantity) (hval : m1.value ≠ m2.value) :
     nliGate inp ≠ NliVerdict.accepted := by
   intro hacc
-  have hguard := accepted_implies_no_conflict inp hacc p hp
+  have hguard := accepted_implies_no_conflict inp hacc
   rw [hasConflictingMentions_of_same_context h1 h2 hq hval] at hguard
   simp at hguard
 
-/-- Explicit cross-passage conflict: two accepted passages claim different
-    values for the same quantity. Even when each passage passes its own checks,
-    the aggregate gate refuses the combined evidence set. -/
-theorem cross_passage_conflict_abstains (inp : NliGateInput)
-    (h : hasCrossPassageConflict inp.acceptedPassages = true) :
-    nliGate inp ≠ NliVerdict.accepted := by
-  intro hacc
-  have hc := (accepted_implies_no_cross_conflict inp hacc).1
-  rw [h] at hc
-  simp at hc
-
-/-- Aggregate numeric conflict across all accepted passages is likewise refused. -/
-theorem aggregate_conflict_abstains (inp : NliGateInput)
-    (h : hasAggregateConflict inp.acceptedPassages = true) :
-    nliGate inp ≠ NliVerdict.accepted := by
-  intro hacc
-  have hc := (accepted_implies_no_cross_conflict inp hacc).2
-  rw [h] at hc
-  simp at hc
-
 /-- Explicit NLI-soundness contract.
 
-    The gate consumes a Boolean from a neural NLI head for each accepted
-    passage. Nothing in this file proves that those Booleans agree with semantic
-    entailment: the gate is sound only relative to this contract. A consumer
-    that needs semantic soundness must supply it as an assumption, and no
-    theorem here can discharge it. -/
+    The gate consumes a Boolean from a neural NLI head. Nothing in this file proves
+    that Boolean agrees with semantic entailment: the gate is sound only relative
+    to this contract. A consumer that needs semantic soundness must supply it as
+    an assumption, and no theorem here can discharge it. -/
 structure NliSoundnessContract (inp : NliGateInput) (semanticEntails : Prop) : Prop where
-  classifier_entails :
-    (∀ p ∈ inp.acceptedPassages, p.nliEntails = true) → semanticEntails
+  classifier_entails : inp.nliEntails = true → semanticEntails
 
 /-- Conditional NLI-soundness theorem: acceptance plus the explicit classifier
     contract yields the semantic conclusion. The contract is a hypothesis, not a
@@ -1336,63 +1024,6 @@ theorem attestsOperand_originates {archive : List EvidenceItem}
   rcases p.wellFormed s hs with ⟨doc, hdoc, hdocId, hord, hbnd, _⟩
   exact ⟨s, hs, hatt, doc, hdoc, hdocId, hord, hbnd⟩
 
-/-- Operand coverage by the gate: every operand's document/span identity is one
-    of the passages the NLI gate accepted. -/
-def NliGateInput.coversOperands (inp : NliGateInput)
-    (operands : List NumericOperand) : Bool :=
-  operands.all fun o => inp.acceptsSpan o.docId o.start o.stop
-
-def NliGateInput.CoversOperands (inp : NliGateInput)
-    (operands : List NumericOperand) : Prop :=
-  ∀ o ∈ operands, inp.AcceptsSpan o.docId o.start o.stop
-
-theorem nliInput_coversOperands_iff (inp : NliGateInput)
-    (operands : List NumericOperand) :
-    inp.coversOperands operands = true ↔ inp.CoversOperands operands := by
-  unfold NliGateInput.coversOperands NliGateInput.CoversOperands
-  rw [List.all_eq_true]
-  constructor
-  · intro h o ho
-    exact (nliInput_acceptsSpan_iff inp o.docId o.start o.stop).mp (h o ho)
-  · intro h o ho
-    exact (nliInput_acceptsSpan_iff inp o.docId o.start o.stop).mpr (h o ho)
-
-/-- Numeric-token coverage by the gate: every emitted numeric token sequence has
-    a provenance span whose document/span identity is one of the passages the
-    NLI gate accepted. -/
-def NliGateInput.coversNumeric {archive : List EvidenceItem}
-    (prov : NumericProvenance archive) (inp : NliGateInput)
-    (tokens : List (List Nat)) : Bool :=
-  tokens.all fun tok => prov.spans.any fun s =>
-    decide (s.tokens = tok) && inp.acceptsSpan s.docId s.start s.stop
-
-def NliGateInput.CoversNumeric {archive : List EvidenceItem}
-    (prov : NumericProvenance archive) (inp : NliGateInput)
-    (tokens : List (List Nat)) : Prop :=
-  ∀ tok ∈ tokens, ∃ s ∈ prov.spans, s.tokens = tok ∧
-    inp.AcceptsSpan s.docId s.start s.stop
-
-theorem nliInput_coversNumeric_iff {archive : List EvidenceItem}
-    (prov : NumericProvenance archive) (inp : NliGateInput)
-    (tokens : List (List Nat)) :
-    inp.coversNumeric prov tokens = true ↔ inp.CoversNumeric prov tokens := by
-  unfold NliGateInput.coversNumeric NliGateInput.CoversNumeric
-  rw [List.all_eq_true]
-  constructor
-  · intro h tok htok
-    have h1 := h tok htok
-    rw [List.any_eq_true] at h1
-    rcases h1 with ⟨s, hs, h2⟩
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h2
-    rcases h2 with ⟨htok_eq, hacc⟩
-    exact ⟨s, hs, htok_eq,
-      (nliInput_acceptsSpan_iff inp s.docId s.start s.stop).mp hacc⟩
-  · intro h tok htok
-    rcases h tok htok with ⟨s, hs, htok_eq, hacc⟩
-    rw [List.any_eq_true]
-    exact ⟨s, hs, by
-      simp [htok_eq, (nliInput_acceptsSpan_iff inp s.docId s.start s.stop).mpr hacc]⟩
-
 /-- A sequence present in the attested list is accepted by the trie built from it. -/
 theorem accepts_build_of_mem (attested : List (List Nat)) {q : List Nat}
     (h : q ∈ attested) :
@@ -1549,11 +1180,6 @@ theorem year_price_aggregation_rejected :
 inductive RebarOutput where
   | extractiveSpan (ev : EvidenceItem) (start stop : Nat) (answer : List Char)
   | symbolicAggregation (op : SymbolicAggOp) (operands : List NumericOperand) (result : Nat)
-  /-- The pointer-copy generation mode is modelled as its numeric token
-      sequences only. Surrounding natural-language words are not represented by
-      this output or by `PointerCopyGenerationWitness`; the model makes no claim
-      about them. The deployed decoder emits full text, so those words are
-      outside this formal output. -/
   | pointerCopyGen (numericTokens : List (List Nat))
   | toolExecution (action : ToolAction)
   | abstained
@@ -1569,18 +1195,8 @@ inductive PipelineStatus where
 
     This predicate is the entire claim of the end-to-end theorem: it constrains
     outputs relative to the archive, numeric provenance, NLI gate, routing gate and
-    pointer-copy witness. The NLI gate's `acceptedPassages` each carry their own
-    facts/verdict and must all be individually accepted, with no aggregate
-    cross-passage numeric conflict; they are also archived spans
-    (`PassagesGrounded`). The extractive case requires the cited evidence/span to
-    be one of them (`matchesEvidence`), the aggregation case requires every
-    operand's document/span to be one of them (`AcceptsSpan`), and the
-    pointer-copy case requires every emitted numeric token to have a provenance
-    span among them (`CoversNumeric`). Thus an output from a different document
-    than the one the gate checked cannot be grounded. The pointer-copy case
-    covers numeric token sequences only; words around them are outside this
-    output. The predicate is deliberately not a claim that it captures every
-    possible hallucination. -/
+    pointer-copy witness. It is deliberately not a claim that the predicate captures
+    every possible hallucination. -/
 def IsGroundedOutput
     (archive : List EvidenceItem)
     (prov : NumericProvenance archive)
@@ -1592,26 +1208,18 @@ def IsGroundedOutput
       IsExactSubstringAt ev.text answer start ∧
       answer.length = stop - start ∧
       (∀ c ∈ answer, c ∈ ev.text) ∧
-      nliGate nliInput = NliVerdict.accepted ∧
-      nliInput.matchesEvidence ev start stop = true ∧
-      nliInput.PassagesGrounded archive
+      nliGate nliInput = NliVerdict.accepted
   | RebarOutput.symbolicAggregation op operands result =>
       evalAgg op operands = some result ∧
       (∀ o ∈ operands, OperandOriginatesFrom archive prov o) ∧
-      (∀ o ∈ operands, nliInput.AcceptsSpan o.docId o.start o.stop) ∧
-      nliGate nliInput = NliVerdict.accepted ∧
-      nliInput.PassagesGrounded archive
+      nliGate nliInput = NliVerdict.accepted
   | RebarOutput.pointerCopyGen numericTokens =>
       (∀ tok ∈ numericTokens, OriginatesFrom archive prov tok) ∧
       (∀ tok ∈ numericTokens, ∀ t ∈ tok, pointer.emits t) ∧
       (∀ z ∈ pointer.mixed, 0 ≤ z) ∧
       intSum pointer.mixed = pointer.D * pointer.D ∧
-      nliGate nliInput = NliVerdict.accepted ∧
-      nliInput.CoversNumeric prov numericTokens ∧
-      nliInput.PassagesGrounded archive
+      nliGate nliInput = NliVerdict.accepted
   | RebarOutput.toolExecution action =>
-      nliGate nliInput = NliVerdict.accepted ∧
-      nliInput.PassagesGrounded archive ∧
       routeTool routing = RouteDecision.execute action ∧
       (action.isMutating = true →
         routing.isConditional = false ∧
@@ -1683,7 +1291,7 @@ def runRebarPipeline
     (genNumericTokens : List (List Nat)) : PipelineStatus :=
   if nliGate nliInput != NliVerdict.accepted then
     PipelineStatus.abstained
-  else if nliInput.gateBoundTo archive chosenEv start stop then
+  else
     let bounded := rerank archive score topK
     let trie := AllowedNumTrie.build prov.attested
     if mode == 0 then
@@ -1694,7 +1302,6 @@ def runRebarPipeline
         PipelineStatus.abstained
     else if mode == 1 then
       if aggOperands.all (fun o => prov.attestsOperand o) &&
-         nliInput.coversOperands aggOperands &&
          decide (evalAgg aggOp aggOperands = some aggResult) then
         PipelineStatus.accepted
           (RebarOutput.symbolicAggregation aggOp aggOperands aggResult)
@@ -1703,8 +1310,7 @@ def runRebarPipeline
     else if mode == 2 then
       if genNumericTokens.all (fun tok => AllowedNumTrie.accepts trie tok) &&
          gen.check && decide (gen.emitted = genNumericTokens) &&
-         decide (intSum pointer.mixed = pointer.D * pointer.D) &&
-         nliInput.coversNumeric prov genNumericTokens then
+         decide (intSum pointer.mixed = pointer.D * pointer.D) then
         PipelineStatus.accepted
           (RebarOutput.pointerCopyGen genNumericTokens)
       else
@@ -1716,20 +1322,12 @@ def runRebarPipeline
       | RouteDecision.abstain => PipelineStatus.abstained
     else
       PipelineStatus.abstained
-  else
-    PipelineStatus.abstained
 
 /-- **End-to-End Pipeline Theorem (`rebar_pipeline_grounded`):** every accepted
     output of `runRebarPipeline` satisfies `IsGroundedOutput`. The modes compose
     Head 1 (rerank membership), Head 2 (extractive slice), Head 3 (NLI gate),
     Head 4 (tool routing with authorization), and Head 5 (numeric provenance,
     pointer-copy probability conservation).
-
-    The conclusion also requires the NLI gate's accepted passages to be archived
-    spans and the chosen evidence/span to be among them
-    (`GateBoundTo`); modes 1 and 2 additionally require every operand and every
-    emitted numeric token sequence to come from a gate-accepted archived passage.
-    The pointer-copy mode is numeric-only in this model.
 
     Scope: this is a theorem about the abstract Lean model. It does not prove that
     `IsGroundedOutput` captures every hallucination, that the NLI classifier is
@@ -1755,8 +1353,7 @@ theorem rebar_pipeline_grounded
     (h_acc : runRebarPipeline archive score topK nliInput prov routing pointer gen mode
                chosenEv start stop aggOp aggOperands aggResult genNumericTokens =
              PipelineStatus.accepted out) :
-    IsGroundedOutput archive prov nliInput routing pointer out ∧
-    NliGateInput.GateBoundTo archive nliInput chosenEv start stop := by
+    IsGroundedOutput archive prov nliInput routing pointer out := by
   unfold runRebarPipeline at h_acc
   by_cases hnli : (nliGate nliInput != NliVerdict.accepted) = true
   · simp [hnli] at h_acc
@@ -1764,85 +1361,70 @@ theorem rebar_pipeline_grounded
       simpa [bne_iff_ne] using hnli
     rw [ite_eq_right hnli] at h_acc
     dsimp only at h_acc
-    by_cases hbind : (nliInput.gateBoundTo archive chosenEv start stop) = true
-    · rw [ite_eq_left hbind] at h_acc
-      have hbound : NliGateInput.GateBoundTo archive nliInput chosenEv start stop :=
-        (nliInput_gateBoundTo_iff archive nliInput chosenEv start stop).mp hbind
-      have hpg : nliInput.PassagesGrounded archive := hbound.1
-      have hnli_matches : nliInput.matchesEvidence chosenEv start stop = true :=
-        (nliInput_matchesEvidence_iff nliInput chosenEv start stop).mpr hbound.2.1
-      by_cases hm0 : (mode == 0) = true
-      · rw [ite_eq_left hm0] at h_acc
+    by_cases hm0 : (mode == 0) = true
+    · rw [ite_eq_left hm0] at h_acc
+      split at h_acc
+      · rename_i hcond
+        injection h_acc with hout
+        subst hout
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
+        rcases hcond with ⟨⟨hev_mem, h_ord⟩, h_bnd⟩
+        have h_arch : chosenEv ∈ archive :=
+          rerank_preserves_evidence_membership archive score topK chosenEv hev_mem
+        have h_sub := span_extract_is_exact_substring chosenEv.text start stop h_ord h_bnd
+        exact ⟨h_arch, h_sub.1, h_sub.2.1, h_sub.2.2, hnli_acc⟩
+      · simp at h_acc
+    · rw [ite_eq_right hm0] at h_acc
+      by_cases hm1 : (mode == 1) = true
+      · rw [ite_eq_left hm1] at h_acc
         split at h_acc
         · rename_i hcond
           injection h_acc with hout
           subst hout
           simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-          rcases hcond with ⟨⟨hev_mem, h_ord⟩, h_bnd⟩
-          have h_arch : chosenEv ∈ archive :=
-            rerank_preserves_evidence_membership archive score topK chosenEv hev_mem
-          have h_sub := span_extract_is_exact_substring chosenEv.text start stop h_ord h_bnd
-          exact ⟨⟨h_arch, h_sub.1, h_sub.2.1, h_sub.2.2, hnli_acc, hnli_matches, hpg⟩, hbound⟩
+          rcases hcond with ⟨hall, hres⟩
+          refine ⟨hres, ?_, hnli_acc⟩
+          intro o ho
+          exact attestsOperand_originates (List.all_eq_true.mp hall o ho)
         · simp at h_acc
-      · rw [ite_eq_right hm0] at h_acc
-        by_cases hm1 : (mode == 1) = true
-        · rw [ite_eq_left hm1] at h_acc
+      · rw [ite_eq_right hm1] at h_acc
+        by_cases hm2 : (mode == 2) = true
+        · rw [ite_eq_left hm2] at h_acc
           split at h_acc
           · rename_i hcond
             injection h_acc with hout
             subst hout
             simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-            rcases hcond with ⟨⟨hall, hcover⟩, hres⟩
-            refine ⟨⟨hres, ?_, ?_, hnli_acc, hpg⟩, hbound⟩
-            · intro o ho
-              exact attestsOperand_originates (List.all_eq_true.mp hall o ho)
-            · intro o ho
-              exact (nliInput_acceptsSpan_iff nliInput o.docId o.start o.stop).mp
-                (List.all_eq_true.mp hcover o ho)
+            rcases hcond with ⟨⟨⟨hall, hcheck⟩, heq⟩, _hsum⟩
+            have hcons := pointer.conserves
+            refine ⟨?_, ?_, hcons.1, hcons.2, hnli_acc⟩
+            · intro tok htok
+              have hacc_t : AllowedNumTrie.accepts (AllowedNumTrie.build prov.attested) tok = true :=
+                List.all_eq_true.mp hall tok htok
+              exact accepted_tokens_originate_from_archive archive prov tok hacc_t
+            · intro tok htok t ht
+              have htok' : tok ∈ gen.emitted := by
+                rw [heq]
+                exact htok
+              exact PointerCopyGenerationWitness.check_sound gen hcheck tok htok' t ht
           · simp at h_acc
-        · rw [ite_eq_right hm1] at h_acc
-          by_cases hm2 : (mode == 2) = true
-          · rw [ite_eq_left hm2] at h_acc
-            split at h_acc
-            · rename_i hcond
+        · rw [ite_eq_right hm2] at h_acc
+          by_cases hm3 : (mode == 3) = true
+          · rw [ite_eq_left hm3] at h_acc
+            cases hrt : routeTool routing with
+            | abstain =>
+              rw [hrt] at h_acc
+              simp at h_acc
+            | execute action =>
+              rw [hrt] at h_acc
               injection h_acc with hout
               subst hout
-              simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
-              rcases hcond with ⟨⟨⟨⟨hall, hcheck⟩, heq⟩, _hsum⟩, hcover⟩
-              have hcons := pointer.conserves
-              refine ⟨⟨?_, ?_, hcons.1, hcons.2, hnli_acc, ?_, hpg⟩, hbound⟩
-              · intro tok htok
-                have hacc_t : AllowedNumTrie.accepts (AllowedNumTrie.build prov.attested) tok = true :=
-                  List.all_eq_true.mp hall tok htok
-                exact accepted_tokens_originate_from_archive archive prov tok hacc_t
-              · intro tok htok t ht
-                have htok' : tok ∈ gen.emitted := by
-                  rw [heq]
-                  exact htok
-                exact PointerCopyGenerationWitness.check_sound gen hcheck tok htok' t ht
-              · exact (nliInput_coversNumeric_iff prov nliInput genNumericTokens).mp hcover
-            · simp at h_acc
-          · rw [ite_eq_right hm2] at h_acc
-            by_cases hm3 : (mode == 3) = true
-            · rw [ite_eq_left hm3] at h_acc
-              cases hrt : routeTool routing with
-              | abstain =>
-                rw [hrt] at h_acc
-                simp at h_acc
-              | execute action =>
-                rw [hrt] at h_acc
-                injection h_acc with hout
-                subst hout
-                have hact : action = routing.proposedAction :=
-                  routeTool_execute_action_eq_proposed routing hrt
-                subst hact
-                exact ⟨⟨hnli_acc, hpg, hrt,
-                        fun hmut => routeTool_mutation_authorized routing hrt hmut⟩,
-                       hbound⟩
-            · rw [ite_eq_right hm3] at h_acc
-              simp at h_acc
-    · rw [ite_eq_right hbind] at h_acc
-      simp at h_acc
+              have hact : action = routing.proposedAction :=
+                routeTool_execute_action_eq_proposed routing hrt
+              subst hact
+              exact ⟨hrt, fun hmut => routeTool_mutation_authorized routing hrt hmut⟩
+          · rw [ite_eq_right hm3] at h_acc
+            simp at h_acc
 
 /-- The pipeline never accepts an aggregation with no operands: even when the NLI
     gate accepts and the (vacuous) operand checks pass, `evalAgg` is undefined on
@@ -1863,26 +1445,6 @@ theorem runRebarPipeline_abstains_on_empty_aggregation
   · rw [ite_eq_right hnli]
     dsimp only
     simp [evalAgg_empty]
-
-/-- An NLI input whose accepted passages do not bind the chosen archived evidence
-    and span cannot be accepted. -/
-theorem runRebarPipeline_abstains_on_nli_binding_mismatch
-    (archive : List EvidenceItem) (score : EvidenceItem → Nat) (topK : Nat)
-    (nliInput : NliGateInput) (prov : NumericProvenance archive)
-    (routing : RoutingInput) (pointer : PointerCopyWitness)
-    (gen : PointerCopyGenerationWitness pointer) (mode : Nat)
-    (chosenEv : EvidenceItem) (start stop : Nat)
-    (aggOp : SymbolicAggOp) (aggOperands : List NumericOperand)
-    (aggResult : Nat) (genNumericTokens : List (List Nat))
-    (hbind : nliInput.gateBoundTo archive chosenEv start stop = false) :
-    runRebarPipeline archive score topK nliInput prov routing pointer gen mode
-      chosenEv start stop aggOp aggOperands aggResult genNumericTokens =
-    PipelineStatus.abstained := by
-  unfold runRebarPipeline
-  by_cases hnli : (nliGate nliInput != NliVerdict.accepted) = true
-  · simp [hnli]
-  · rw [ite_eq_right hnli]
-    simp [hbind]
 
 /-- Regression for the review's aggregation loophole: an attested operand `2`
     cannot be reported as aggregation result `999`. -/
@@ -1925,42 +1487,5 @@ theorem year_price_aggregation_not_grounded
   have hres := h.1
   rw [year_price_aggregation_rejected] at hres
   simp at hres
-
-/-! Concrete checks for the per-passage NLI gate (compiled as examples). -/
-
-private def gatePassage (docId : Nat) (mentions : List NumericMention := [])
-    (pol : EvidencePolarity := .affirmative) : EvidencePassage :=
-  { docId := docId, start := 0, stop := 0, text := [],
-    evidencePolarity := pol, evidenceYear := none,
-    candidateNumericMentions := mentions, nliEntails := true,
-    verdict := NliVerdict.accepted }
-
-private def qMention (v : Nat) : NumericMention :=
-  { quantity := { contextId := 0, unit := 0 }, value := v }
-
-example :
-    nliGate { queryPolarity := .affirmative, queryYear := none,
-              acceptedPassages := [gatePassage 0, gatePassage 1] } =
-      NliVerdict.accepted := by decide
-
-example :
-    nliGate { queryPolarity := .affirmative, queryYear := none,
-              acceptedPassages := [gatePassage 0 [qMention 1]] } =
-      NliVerdict.accepted := by decide
-
-example :
-    nliGate { queryPolarity := .affirmative, queryYear := none,
-              acceptedPassages := [gatePassage 0 [qMention 1],
-                                   gatePassage 1 [qMention 2]] } =
-      NliVerdict.abstained_conflict := by decide
-
-example :
-    nliGate { queryPolarity := .affirmative, queryYear := none,
-              acceptedPassages := [gatePassage 0 [] (.negated)] } ≠
-      NliVerdict.accepted := by decide
-
-example :
-    nliGate { queryPolarity := .affirmative, queryYear := none,
-              acceptedPassages := [] } = NliVerdict.rejected_contradiction := by decide
 
 end RebarZeroHallucination

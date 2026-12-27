@@ -335,17 +335,14 @@ ENV_MEANING = {
                             "`evidence` keeps one span per retrieved session "
                             "in the answer's evidence, `merge` unions this "
                             "turn's context packages, `all` runs every part. "
-                            "Unset is `all` (measured +1.5 EM on LongMemEval "
-                            "oracle 500); `off` reproduces the old line "
-                            "exactly.",
+                            "Unset or `off` reproduces the old line exactly.",
     "REBAR_ANSWER_ARB": "Answer-selection modes after the consumer answer: "
-                        "`off`, `shadow` (record the ledger, aggregate, "
-                        "typed-plan and state candidates in the coverage "
-                        "trace without changing the answer) or `on` (default: "
-                        "apply the conservative selection: a state stated "
-                        "later than the answer's evidence or a typed plan "
-                        "over a weak answer may replace it, and a primary "
-                        "whose shape cannot answer the asked kind is refused).",
+                        "`off` (default), `shadow` (record the ledger, "
+                        "aggregate, typed-plan and state candidates in the "
+                        "coverage trace without changing the answer) or `on` "
+                        "(apply the conservative selection: a state stated "
+                        "later than the answer's evidence, or a typed plan "
+                        "over a weak answer, may replace it).",
     "REBAR_QA_GATE": "No-answer calibration for the extractive QA view: "
                      "`off` keeps every arbitrated span, `shadow` records the "
                      "confidence without acting, `balanced` (P-none ~95), "
@@ -944,7 +941,6 @@ ENV_MEANING = {
     "REBAR_GEN_HEAD_DEVICE": "PyTorch device override for the fallback Pointer-Copy backend, for example cpu or cuda.",
     "REBAR_GEN_HEAD_ENCODER_RBCQ": "Path to the CQ ModernBERT encoder used with the Rust Pointer-Copy generator.",
     "REBAR_GEN_HEAD_RBCQ": "Path to the CQ Pointer-Copy generator file (default models/pointer_copy_gen_head/pointer_copy_head_v2_cq3.rbcq).",
-    "REBAR_GEN_HEAD_STYLE": "Default long-form Pointer-Copy style: BRIEF, EXPLAIN or BULLETS. Only checkpoints whose config/header says prompt_style=style honor it; old v2 checkpoints keep their [TASK: ...] prompt.",
     "REBAR_EXTRACT_TIMEOUT": "Seconds the extraction service may take for one page (default 10).",
     "REBAR_EXTRACT_URL": "Base URL of the FreeSearch extraction service used when a fetched page has no readable text; unset uses the FreeSearch backend in the chain.",
     "REBAR_FREESEARCH_URL": "FreeSearch base URL for the default search chain (default http://127.0.0.1:8899).",
@@ -953,81 +949,19 @@ ENV_MEANING = {
     "REBAR_MODERNBERT_CACHE": "Directory holding the cached ModernBERT tokenizer and config.",
     "REBAR_OCR_TIMEOUT_S": "Seconds allowed for one Tesseract OCR call (default 15).",
     "REBAR_SEARX_LANG": "Language forwarded to the search backend; unset lets the engine decide.",
-    "REBAR_CHART_GEOM": "0 disables the Rust chart-geometry reader (axis/frame/colour/bar-line-pie geometry); on by default, with OCR-text fallback.",
-    "REBAR_VISION_CQ": "1 (default) uses the pure-Rust SigLIP2 CQ image encoder when the exact Python tower is unavailable; force selects CQ even with torch; 0 disables it.",
+    "REBAR_CHART_GEOM": "1 enables the Rust chart-geometry reader (axis/frame/colour/bar-line-pie geometry) for chart images; unset keeps OCR-text pairing.",
+    "REBAR_VISION_CQ": "1 routes image embeddings through the pure-Rust SigLIP2 CQ encoder; unset keeps the existing visual path.",
     "REBAR_VISION_CQ_PATH": "Path to the SigLIP2 vision CQ file used by the Rust vision encoder.",
     "REBAR_VISION_MODEL": "Path to the local CLIP/SigLIP vision model directory.",
-    "REBAR_VISION_VQA": "0 disables the routed visual VQA readers (layout, table, chart, grid, relational, learned VQA head); on by default.",
-    "REBAR_OCR_HTR": "auto (default) runs the HTR head only on pages Tesseract could not read; 1 also replaces low-confidence lines; 0 disables the handwritten head.",
-    "REBAR_IMAGE_ORGAN": "0 disables the CLIP image-to-command organ; on by default and degrades to an explicit abstention when no encoder is available.",
-    "REBAR_VISION_HEAD": "Small vision-head backend: auto (default), rust, python, or off.",
-    "REBAR_VISION_HEAD_PATH": "Override path for the shipped default-label vision probe (models/vision_head/classifier_head.npz).",
-    "REBAR_VQA_HEAD": "Override path for the cross-attention VQA checkpoint (default models/vision_head/vqa_head.pt).",
-    "REBAR_HTR_BIN": "Path to the Rust rebar-htr binary; unset uses htr-rs/target/release/rebar-htr.",
-    "REBAR_HTR_MODEL_DIR": "Directory holding the TrOCR-small handwritten ONNX export and tokenizer.",
-    "REBAR_HTR_PAGE_TIMEOUT_S": "Seconds allowed for one full-page HTR pass; default 30.0.",
-    "REBAR_HTR_MAX_LINES": "Maximum low-confidence lines offered to one HTR line batch; default 16.",
-    "REBAR_HTR_PAGE_MAX_PIXELS": "Largest page area (pixels) that may enter full-page HTR; default 200000.",
     "REBAR_WEB_RESEARCH_DISABLE_CQ3": "1 disables the ModernBERT CQ3 reranker in web research.",
     "REBAR_WEB_RESEARCH_DISABLE_POINTER_COPY": "1 disables the Pointer-Copy lead generator in web research.",
     "REBAR_TYPED_BINDER": "1 enables the typed candidate-span argument binder; unset keeps the legacy extraction path.",
     "REBAR_FC_HEAD_WEIGHTS": "Path to the optional trained projection for the schema-conditioned function-calling head; unset uses identity or the default model path.",
     "REBAR_ARG_HEAD_WEIGHTS": "Path to the optional trained schema-argument candidate head weights; unset uses the shipped default or heuristic fallback.",
     "REBAR_BFCL_WEB_READER": "Which reader answers the BFCL v4 web categories: web_reasoning (default, the multi-hop web-reasoning organ) or legacy (the research-brief path of web_research).",
-    "REBAR_BFCL_SCHEMA_DECODER": "1 enables the schema-conditioned Pointer-Copy call decoder before the BFCL planner; unset uses the head registry (on when its shipped checkpoint exists).",
-    "REBAR_BFCL_SCHEMA_DECODER_MODE": "BFCL decoder mode: fallback (default) only uses it for missing/incomplete planner calls; replace/any other value replaces the planner.",
+    "REBAR_BFCL_SCHEMA_DECODER": "1 enables the schema-conditioned Pointer-Copy call decoder before the BFCL planner; unset keeps the deterministic planner.",
+    "REBAR_BFCL_SCHEMA_DECODER_MODE": "BFCL decoder mode: fallback only uses it for missing/incomplete planner calls; any other value replaces the planner.",
     "REBAR_SCHEMA_CALL_CKPT": "Path to the PyTorch SchemaCallDecoder checkpoint used by the BFCL decoder path.",
     "REBAR_SCHEMA_CALL_BACKEND": "Schema call decoder backend: rust uses the CQ Pointer-Copy runtime, otherwise PyTorch is used.",
     "REBAR_SCHEMA_CALL_REPAIR": "1 maps decoded call names/keys to the offered schema by similarity before validation.",
-    "REBAR_BFCL_FUNCTION_PLANNER": "1/true/yes/on makes the BFCL harness use the schema-conditioned FunctionPlanner; unset uses the head registry (on when its shipped checkpoint exists).",
-    "REBAR_CHAIN": "0 disables the relation-chain override that answers possessive 'X of Y' questions from the facts chain; default 1 keeps it.",
-    "REBAR_CHAIN_DEBUG": "When set, prints each relation-chain gate and answer attempt to stderr; unset is silent.",
-    "REBAR_COMPONENT_TRACE": "Path of a JSONL file receiving one line per optional/neural component activation; unset is a no-op and the trace is diagnostic only.",
-    "REBAR_CONSTRAIN_TAIL": "1 makes the learned intent decoder in the sibling rebar-mcp reason/split path decode under the constrained tail grammar; default 0 decodes free-form.",
-    "REBAR_CQ_RERANK": "1 lets retrieved evidence spans be reordered by the CQ 4-head discriminative core; it is a no-op when the core cannot load and default 0 keeps deterministic order.",
-    "REBAR_DECODER_LIB": "Explicit path to the librebar_decoder shared library for the Rust CallGrammar fast path; unset searches decoder-rs/target release then debug.",
-    "REBAR_FACTSTORE": "0 disables loading the Rust fact-object store library (REBAR_FASTPATH=0 also does); default 1 uses it when the shared library exports the fact symbols, otherwise callers fall back.",
-    "REBAR_FACTSTORE_MODE": "fallback (default) uses fact-ranked evidence only when lexical ranking finds nothing; supplement merges it into the ranked evidence for non count/order/duration/preference questions.",
-    "REBAR_FUNCTION_PLANNER_CKPT": "Checkpoint file for the schema-conditioned FunctionPlanner; unset uses models/function_planner/function_planner.pt.",
-    "REBAR_FUNCTION_PLANNER_DEVICE": "Torch device for the FunctionPlanner; unset picks cuda when available, else cpu.",
-    "REBAR_FUNCTION_PLANNER_MAX_LEN": "Maximum token length the FunctionPlanner encodes; default 512.",
-    "REBAR_GRAMMAR_BACKEND": "CallGrammar backend: auto (default) uses Rust when librebar_decoder loads and falls back to Python; python forces the Python reference, rust/rust_cq requires Rust.",
-    "REBAR_MAB_CHUNK": "Character budget for splitting a MemoryAgentBench haystack into line-aligned archive documents; default 12000, <=0 or a shorter haystack is one document.",
-    "REBAR_METHOD_SELECT": "1 enables the supervised method-selector hook in the multi-turn agent; unset uses the head registry (on when shipped weights exist). In current runs it is a candidate generator, not the final method choice.",
-    "REBAR_METHOD_SELECT_WEIGHTS": "Path to the method-selector .npz weights; unset prefers models/method_select/method_select.npz, then organ/method_select.npz beside the module (missing weights fall back to defaults).",
-    "REBAR_MODERNBERT_CKPT": "Encoder checkpoint for the FunctionPlanner's ModernBERT encoder; unset uses models/modernbert_4head/modernbert_4head.pt.",
-    "REBAR_MT_PLANNER": "1 enables the multi-turn MTPlanner organ; unset uses the head registry (on when its shipped checkpoint exists).",
-    "REBAR_MT_PLANNER_CKPT": "Checkpoint file for the MTPlanner; unset uses models/mt_planner/mt_planner.pt, and the organ reports unavailable when the file is missing.",
-    "REBAR_MT_SELECTOR_WEIGHTS": "Path to the MTPlanner method-selector weights; unset prefers models/mt_planner/method_select.npz, then organ/method_select.npz.",
-    "REBAR_NEURAL_GATE": "Gate for answer-changing neural arms: agree (default; keep only agreement or grounded abstention fill), grounded (also keep differing values fully grounded in cited text), off (accept stack output unchanged).",
-    "REBAR_OCR_CACHE": "0/false/off/no disables the on-disk OCR result cache; default 1 caches.",
-    "REBAR_OCR_CACHE_DIR": "Directory for the OCR cache; unset uses ~/.cache/rebar/ocr.",
-    "REBAR_OCR_MULTIPASS_PSM": "Optional second Tesseract page-segmentation mode to merge in besides the primary pass; only 4, 6, 11 or 12 are accepted, unset disables.",
-    "REBAR_OCR_LEXICON": "Path to the OCR confidence-gated post-correction lexicon; unset uses organ/ocr_lexicon.txt.",
-    "REBAR_DIALOGUE_RECALL": "1 enables the dialogue-recall reader (default 1); 0 disables it.",
-    "REBAR_ORGAN_RS_LIB": "Explicit path to the organ Rust shared library used by the chart-geometry reader; unset searches organ-rs/target release then debug.",
-    "REBAR_PAIRS": "1 enables the trained pair scorer stage in the sibling rebar-mcp docs answer path; unset or anything else leaves lexical pairing only. The optional scorer module/checkpoint is not shipped here, so the stage is inert when unavailable.",
-    "REBAR_PCG_APPLY": "1 lets the pointer-copy generative head replace the answer with its realized slot when REBAR_PCG_SHADOW=1 and the head returns one; default 0 keeps the deterministic answer.",
-    "REBAR_PCG_SHADOW": "1 runs the pointer-copy head beside verified answers and records its output on the component trace; default 0 does not run it.",
-    "REBAR_SCHEMA_CALL_TOOL_INDICES": "0/false/no/off disables indexed @N tool-call syntax in the schema-call decoder grammar; default 1 keeps it.",
-    "REBAR_SLOT": "1 enables the trained slot extractor in the sibling rebar-mcp slot-fill path for missing number/value fields; unset leaves deterministic parsing only. The optional scorer module/checkpoint is not shipped here, so the stage is inert when unavailable.",
-    "REBAR_SUBAGENT_RESEARCH_KEY": "Test-only env var name holding the fake API key for the research subagent worker in tool_system/rebar_subagents_test.py; production workers default to REBAR_API_KEY.",
-    "REBAR_SUBAGENT_TEST_KEY": "Test-only env var name holding the fake API key for the HTTP subagent worker in tool_system/rebar_subagents_test.py; production workers default to REBAR_API_KEY.",
-    "REBAR_TOOLSET_LIB": "Explicit path to the Rust organ library used by the set-level toolset selector; unset searches organ-rs/target/release/librebar_organ.so.",
-    "REBAR_TOOLSET_MODEL": "Trained toolset-selector model file; unset prefers models/toolset/toolset.bin when present, then tool_system/fixtures/toolset_model.bin.",
-    "REBAR_TOOLSET_SELECT": "1/on/true/yes enables the set-level toolset shortlist; unset uses the head registry (on when its shipped model exists).",
-    "REBAR_VALUE_COMPLETION": "1/true/yes/on/assist/strict enables the value-completion organ in the BFCL harness to fill or replace weakly bound arguments; unset is off.",
-    "REBAR_VALUE_COMPLETION_ADD": "Float override for the value gate's add_threshold (default 0.5) when the organ runs.",
-    "REBAR_VALUE_COMPLETION_MARGIN": "Float override for the value gate's margin (default 0.1).",
-    "REBAR_VALUE_COMPLETION_REPLACE": "Float override for the value gate's replace_threshold (default 0.65).",
-    "REBAR_VISION_CHART": "0/false/off disables the chart reader for chart-worded visual questions; default keeps it on.",
-    "REBAR_VISION_GRID": "0/false/off disables the table/grid rescue reader after line reading fails; default keeps it on.",
-    "REBAR_CLIP_MODEL": "OpenCLIP model name used by the CLIP image organ (default ViT-B-32).",
-    "REBAR_CLIP_PRETRAINED": "OpenCLIP pretrained weights tag for the image organ (default laion2b_s34b_b79k).",
-    "REBAR_IMAGE_LABELS": "Label registry JSON the image organ maps predictions to (default organ/image_labels.json).",
-    "REBAR_IMAGE_MIN_CONF": "Top-1 probability floor for an image-organ candidate (default 0.15).",
-    "REBAR_IMAGE_MIN_MARGIN": "Top-1 minus top-2 probability floor for an image-organ candidate (default 0.03).",
-    "REBAR_IMAGE_TOPK": "Shortlist size handed from the image organ to the verifier (default 5).",
-    "REBAR_ORGAN_LIB": "Path to the Rust organ shared library the vision head uses; unset searches the release/debug build paths.",
-    "REBAR_CLAIM_NLI_MODEL": "Cross-encoder model used as the optional NLI judge in claim verification (default MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli); when unavailable the organ keeps its lexical fallback.",
 }

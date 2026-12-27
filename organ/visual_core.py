@@ -63,8 +63,7 @@ _AMOUNT_LINE_RE = re.compile(
 _DATE_RE = re.compile(
     r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{2,4}\b"
     r"|\b\d{4}-\d{2}-\d{2}\b"
-    r"|\b\d{1,2}/\d{1,2}/\d{2,4}\b"
-    r"|\b\d{1,2}[-.]\d{1,2}[-.]\d{2,4}\b",
+    r"|\b\d{1,2}/\d{1,2}/\d{2,4}\b",
     re.I,
 )
 

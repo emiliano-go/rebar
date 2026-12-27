@@ -26,8 +26,8 @@ a simple answer never gets one forced onto it.
 
 `structure()` prefers the shape the question names ("timeline", "state
 machine", "flowchart"), then state, sequence, timeline, flowchart when several
-are attested. `build()` writes the diagram from those items only. Every label
-is sanitized (one line, no fence or delimiter characters, word-boundary
+are attested. `build()` writes the diagram from those items only. Every label is
+sanitized (one line, no fence or delimiter characters, word-boundary
 truncation), and node ids are generated (`n1`, `s1`, `p1`), so a quoted label
 can never break the fence.
 
@@ -74,6 +74,42 @@ The mechanism emits a plain ```` ```mermaid ```` fence. The HTTP surface's
 (`dsh-rebar`, `MermaidFence.tsx`) renders both the plain fence and the JSON
 envelope with the Mermaid engine, falling back to the source if rendering
 fails. No dashboard change is needed for a new diagram family.
+
+## Measured
+
+`tool_system/mermaid_eval.py` on 18/12/2026 (host A, venv python, Rust organ
+binary from `organ-rs/target/release`):
+
+| Layer | Measure | Result |
+|---|---|---|
+| unit (5 structured topics) | syntax valid | 5/5 |
+| unit | semantic accuracy (expected nodes/edges/labels) | 0.97 mean |
+| unit | clarity (bounded, unique, non-empty labels) | 0.96 mean |
+| unit | usefulness (right family, enough structure, no forced picture) | 1.00 mean |
+| unit | latency | under 1 ms mean |
+| controls (3 simple prompts) | diagrams produced | 0/3 |
+| model-assisted (5 cases, broken first candidate) | first-pass valid / repaired / failed | 0.00 / 1.00 / 0.00 |
+| model-assisted | hopeless generator falls back to a valid diagram | 5/5 |
+| engine (5 synthetic + 1 real workflow) | diagram attached / syntax valid | 6/6 / 6/6 |
+| engine | semantic accuracy | 0.98 mean |
+| engine | definition-only baseline produced diagrams | 0/6 |
+| engine | simple controls produced diagrams | 0/3 |
+| unit + engine | official Mermaid parser cross-check | 11/11 |
+| engine | latency, process vs baseline | ~4 ms vs ~7 ms mean |
+
+The official cross-check runs the real Mermaid package (`mermaid.parse` under
+jsdom) over every emitted diagram when a Node install is pointed at with
+`--mermaid-node`; it is optional so the evaluation still runs in a checkout
+with no Node dependencies. The latency columns are descriptive, not a gate:
+both paths were warmed and their order alternated per case, but a single run
+on one machine is a rough figure. The model-assisted row measures the repair
+loop through a scripted generator, not a checkpoint: no torch job was run for
+this measurement.
+
+The engine row's real workflow is this repository's
+[consumer](consumer.md) page: "walk me through how the consumer dispatcher
+answers a question" produces a five-step flowchart with the source cited. The
+definition-only baseline is the same archive with `REBAR_PROCESS_EXPLAIN=0`.
 
 ## Running it
 

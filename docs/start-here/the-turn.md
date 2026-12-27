@@ -1,31 +1,14 @@
-<!-- description: What happens in one REBAR turn: routing, evidence, learned judgments, gates, and the shape of the answer. -->
+# What a turn is
 
-# A turn, end to end
+A turn is one sentence in and one answer out. Nothing is queued. Nothing is retried in the background. Nothing is written that the answer does not already report. This page follows four real turns, pasted from a fresh workspace, and says what happened between them.
 
-A turn is one request and one answer. REBAR routes the request, gathers
-evidence, lets the learned parts judge it, and returns either a grounded answer
-or a named abstention. Nothing is queued and nothing is written unless the turn
-says it was written.
+[ARCHITECTURE.md](../architecture/index.md) describes the parts a turn crosses. This page owns the trace: the shapes you can expect, and what each one means.
 
-## The path
+## A record is created
 
-1. **Route.** The request is classified as a question, a claim, an image, a
-   memory lookup, or a tool action. Time, referents, and workspace context are
-   resolved first.
-2. **Gather.** The owning organ retrieves passages, opens an image, calls a
-   tool, or searches the web when local evidence is not enough.
-3. **Judge.** Heads rank the evidence, select a span, check the answer type,
-   verify support, and decide whether to answer.
-4. **Gate.** The organ checks its contracts and safety rules. A neural proposal
-   is adopted only when it is grounded and verified.
-5. **Answer.** REBAR returns the copied value with its evidence, or the reason
-   it abstained.
+The excerpts below keep only the fields each point is about. Every record also carries a `valid_from` date (the stated start date when the user gave one). A query answer carries derived `count`, `aggregate` and `evidence` fields beside `records`.
 
-## Four answer shapes
-
-### A record is created
-
-```text
+```
 > add 2 milk to my shopping list
 
 { "status": "done",
@@ -34,13 +17,13 @@ says it was written.
   "record": { "id": "s1", "qty": 2, "item": "milk" } }
 ```
 
-The words named a tool and an action, supplied the required fields, and produced
-a record with an id. A required field that is absent is not guessed; the turn
-abstains and names the missing part.
+Four things happened. The words named a tool (`shopping`) and an action (`add`). They supplied the field the tool needs (`item`, `milk`) and a quantity (`qty`, `2`). The record came back with an id, because every later turn addresses it by that id.
 
-### A record is read back
+A field that is required and absent is not guessed. The turn abstains and names what it wanted. A missing subject abstains `no_subject`; a missing required field abstains `no_value` at the required-field gate.
 
-```text
+## A record is read back
+
+```
 > how many milk do i have
 
 { "status": "done",
@@ -49,13 +32,11 @@ abstains and names the missing part.
   "records": [ { "id": "s1", "qty": 2, "item": "milk" } ] }
 ```
 
-The answer is the record list. An empty list is a real answer: the tool exists
-and holds nothing matching. That is different from not understanding the
-question.
+The answer is the records themselves, not a sentence about them. `query` is the only action that returns `records`. An empty list is a real answer: it means the tool exists and holds nothing matching. That is different from not understanding the question.
 
-### A tool exists but holds nothing
+## A question names a tool that holds nothing
 
-```text
+```
 > how much did i spend on coffee
 
 { "status": "abstain",
@@ -63,47 +44,37 @@ question.
   "reason": "nonexistent" }
 ```
 
-The request was understood and the tool was found, but no matching record
-exists. The abstention says that instead of returning a plausible number.
+This is the distinction the design spends the most effort on. The words were understood (`expenses`) and the question was answerable in principle, but no expense is recorded. The honest answer is that nothing exists. Compare it with the next shape.
 
-### Nothing was understood
+## A question names nothing at all
 
-```text
+```
 > olive coil
 
 { "status": "abstain",
   "reason": "no_tool" }
 ```
 
-No tool and no action were recognized. `no_tool` describes the vocabulary; it
-does not make a claim about your data.
+No tool was named and no action was recognised. `no_tool` says the vocabulary did not cover the request. That is a fact about the words, not about your data. The two abstains are not interchangeable, and the reason field is what tells them apart.
 
 ## The five shapes
 
 | Shape | Carries | Means |
 |---|---|---|
-| `done` + `create` / `edit` / `delete` | the record | The change is made; the answer is the row after the change. |
+| `done` + `create`/`edit`/`delete` | the record | The change is made. The answer is the row after the change. |
 | `done` + `query` | `records` | The answer is that list, empty or not. |
-| `abstain` + `reason` | the reason | Nothing was written; the reason says what stopped it. |
-| `pending_confirm` | the record and an echo | A write is waiting for your yes. |
-| `plan_repair` | the plan and a reason | A multi-step request had a step that does not hold, so it was repaired rather than run. |
+| `abstain` + `reason` | the reason | Nothing was written. The reason says what stopped it. |
+| `pending_confirm` | the record and an `echo` naming the pending action | An edit or a delete is waiting on your yes. Nothing is written until you answer `confirm`. |
+| `plan_repair` | the plan and a `reason` | A multi step request had a step that does not hold, so it was repaired rather than run. |
 
-A denial is its own reason, `access_denied`. A policy refusal must not read as a
-module that forgot how.
+A denial is its own reason, `access_denied`, and never appears as a refusal. A policy that forbids a tool must not read to you as a module that forgot how.
 
 ## Why abstaining is an answer
 
-Treating an unknown request as a best guess moves the error from the answer to
-the record. Once a wrong row is written, every later query about that row
-inherits the mistake. The archive cannot tell which rows were guessed. An
-abstention costs one sentence and leaves the archive true.
+Treating an unknown request as a best guess moves the error from the answer to the record. Once a wrong row is written, every later query about that row inherits the mistake. Nothing in the system can tell which rows were guessed. An abstain costs you one sentence and leaves the archive true.
 
-[Reasons](../reference/reasons.md) lists the machine-readable reasons.
+[reasons.md](../reference/reasons.md) lists every reason with the line of code that raises it.
 
-## Where the learned parts enter
+## Where the neural stack enters
 
-The deterministic path answers first. The heads are used where a judgment needs
-to be learned: ranking evidence, selecting a span, proposing a tool call, and
-copying a value. A proposal reaches a record only through the contract and the
-copy gate, and only when a replay through the same path answers. The heads
-change the probability of an answer; the rules for an answer stay deterministic.
+The engine answers first. When it abstains, the 150M stack may run: the ModernBERT core scores and selects spans, the FunctionPlanner proposes a tool and action, and the pointer-copy head fills values from the evidence. Nothing it proposes reaches a record without the contract and the [copy gate](../reference/glossary.md), and a proposal is adopted only if a replay through the same routing and write path answers. It changes the probability of an answer, never the rules for one.

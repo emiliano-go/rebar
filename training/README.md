@@ -7,7 +7,6 @@ serving.
 |---|---|
 | `train_modernbert_4head.py`, `train_discriminative_core.py` | Trains the frozen-base 4-head discriminative core (relevance, span, verification, abstention) |
 | `train_pointer_copy_head.py` | Trains the pointer-copy 5th head on grounded realization data |
-| `train_pointer_copy_longform.py` | Trains the style-conditioned long-form pointer-copy head (v2 warm-start or ~25M variant) on 2–4 sentence grounded answers with a source line |
 | `train_function_planner.py`, `train_mt_planner.py` | Trains the single-turn and multi-turn FunctionPlanner heads |
 | `train_value_completion.py` | Trains the value-completion gate |
 | `train_schema_call_decoder.py`, `train_schema_call_decoder_cq.py` | Schema-conditioned call decoding, then its CQ adaptation |

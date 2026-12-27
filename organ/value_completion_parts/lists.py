@@ -1,7 +1,6 @@
 """List and object candidates, and the item coercion they share."""
 import json
 import re
-from typing import Any, List
 
 from organ.call_binder import literal_spans, number_value
 from organ.value_completion_parts.booleans import _bool_mentions

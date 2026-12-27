@@ -141,7 +141,6 @@ def calls_from_result(result, specs):
     by_tool = {_spec_entry(v)[0].get("name"): k for k, v in specs.items()}
     parts = result.get("parts") or [result]
     calls = []
-    seen = set()
     for part in parts:
         tool, action = part.get("tool"), part.get("action")
         if not tool or action != "create":
@@ -159,10 +158,6 @@ def calls_from_result(result, specs):
             for arg, field in arg_map.items():
                 if field in record and record[field] is not None:
                     args[arg] = record[field]
-            key = (original, json.dumps(args, sort_keys=True, default=str))
-            if key in seen:
-                continue
-            seen.add(key)
             calls.append({original: args})
     return calls
 

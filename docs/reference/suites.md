@@ -42,15 +42,12 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bash_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP bash fixtures absent (/tmp/bash) - clone the bash tree there to run | Strategy comparison on the real bash corpus (examples + manual): |
 | `tool_system/bench_cost_test.py` | FAILS: 0 | What the benchmark costs, per family, is measured rather than asserted. |
 | `tool_system/bench_metrics_test.py` | BENCH-METRICS-OK | Shared benchmark arithmetic: intervals, conditional rungs, provenance. |
-| `tool_system/bfcl_call_surface_test.py` | not recorded | Unit checks for the call-only schema surface flag and routing gate. |
 | `tool_system/bfcl_mt_agent_test.py` | not recorded | Gates for the multi-turn agent's text and ledger primitives. |
 | `tool_system/bfcl_mt_state_test.py` | not recorded | Gates for the multi-turn agent's carried state and empty-turn recovery. |
 | `tool_system/bfcl_official_test.py` | not recorded | Official BFCL v3 adapter gates: calls map back, literals match the |
 | `tool_system/bfcl_organs_test.py` | not recorded | Gates for the distributive call planner and the adapter's record fan-out. |
 | `tool_system/bfcl_run_test.py` | changed since it was recorded: BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
-| `tool_system/bfcl_toolset_test.py` | not recorded | Tests for the opt-in set-level shortlist lever (no BFCL runner needed). |
 | `tool_system/bfcl_v4_official_test.py` | not recorded | BFCL v4 adapter gates: the v4 inventory, language mapping, official |
-| `tool_system/bible_structured_qa_test.py` | not recorded | Offline checks for the deterministic structured QA layer. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
 | `tool_system/business_docs_test.py` | not recorded | Business documents workload: the questions a real business asks of files. |
 | `tool_system/business_workflows_test.py` | not recorded | Business workflows, end to end: the record tools as an assistant uses them. |
@@ -62,7 +59,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/check_journal_test.py` | not recorded | `rebar check` resolves its journal before it clears the capture env. |
 | `tool_system/check_test.py` | changed since it was recorded: 0 FAIL | The moment check: did a candidate win where you reacted. |
 | `tool_system/cited_material_test.py` | not recorded | Cited-material memory suite. |
-| `tool_system/claim_verify_test.py` | not recorded | Offline deterministic gates for the yes/no claim-verification organ. |
 | `tool_system/claims_test.py` | not recorded | Claim extraction and claim-evidence gates. |
 | `tool_system/code_docs_test.py` | not recorded | Pinning suite: code-intent questions over the ingested docs archive. |
 | `tool_system/code_grounding_mcp_test.py` | not recorded | code_grounding_mcp_test: grounded code commands through the real MCP path. |
@@ -101,7 +97,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/declared_dimension_test.py` | changed since it was recorded: DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
 | `tool_system/decline_vocab_test.py` | changed since it was recorded (core_py/paths.py, core_py/shared.py): DECLINE-VOCAB-OK | Bare decline vocabulary accepts explicit refusal words. |
 | `tool_system/diagram_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
-| `tool_system/dialogue_recall_test.py` | not recorded | Unit battery for the dialogue-recall organelle (organ/consumer/dialogue_recall). |
 | `tool_system/doc_context_test.py` | not recorded | Document-context pipeline: formats, exact reach, budget, provenance, fallback. |
 | `tool_system/docplumb_test.py` | not recorded | Source-span plumbing: retrieved hits keep their exact provenance. |
 | `tool_system/docs_layer_test.py` | not recorded | Pinning suite: explain-own-code defect (16/12/2026). |
@@ -119,7 +114,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/eval_audit_test.py` | not recorded | eval_audit gates: the audit must fail on the failures it claims to catch. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
-| `tool_system/fact_store_test.py` | not recorded | Contract and parity gate for the Rust fact-object memory store. |
 | `tool_system/fact_window_test.py` | changed since it was recorded (tool_system/totem_client.py): FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
 | `tool_system/facts_compound_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FACTS-COMPOUND-DONE | facts compound-topic gates: consecutive nouns form one topic so a bare |
 | `tool_system/facts_prio_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FACTS-PRIO-DONE | facts-vs-archive precedence gates: a taught personal fact outranks the |
@@ -170,7 +164,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/lme_equivalence_tiers_test.py` | not recorded | The tiered answer equivalence: exact, canonical, residual. |
 | `tool_system/lme_evidence_probe_test.py` | not recorded | Tests for the LongMemEval evidence probe (no pipeline, no archive). |
 | `tool_system/lme_judge_test.py` | not recorded | lme_judge gates: official prompt port, label contract, backends, report. |
-| `tool_system/lme_mechanisms_test.py` | not recorded | Unit checks for the general LongMemEval mechanisms (no benchmark rows). |
 | `tool_system/lme_report_test.py` | not recorded | Gates for lme_report: determinism flips, comparison gate, buckets, ceilings. |
 | `tool_system/lme_utilization_test.py` | not recorded | Gates for lme_utilization: the coverage x correctness 2x2 and its buckets. |
 | `tool_system/locale_scope_test.py` | not recorded | Per-session language scope: isolation, no leakage, shared retrieval. |
@@ -197,9 +190,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_imprint_test.py` | changed since it was recorded: MEMORY-IMPRINT-DONE | Memory imprint: what a conversation or document leaves behind, and what it must not. |
 | `tool_system/memory_ownership_test.py` | not recorded | Ownership policy for mirrored memories, and the legacy rows it decides. |
 | `tool_system/memory_paraphrase_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
-| `tool_system/memory_reader_fallback_test.py` | not recorded | Memory reader: grounded paraphrases survive, and type words do not block. |
 | `tool_system/memory_recall_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
-| `tool_system/memory_stem_rs_test.py` | not recorded | Equivalence gate for the batched memory stems (organ-rs `rb_mem_stem_sets_many`). |
 | `tool_system/memory_surface_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
 | `tool_system/memory_systems_test.py` | changed since it was recorded (tool_system/totem_client.py): MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/mermaid_test.py` | not recorded | Mermaid explanation mechanism: validator, structure, assist, process route. |
@@ -216,7 +207,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/multiuser_org_api_test.py` | not recorded | Multi-user and organisation security of the HTTP/API surface. |
 | `tool_system/multiuser_test.py` | changed since it was recorded: MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
 | `tool_system/net_guard_test.py` | not recorded | The outbound URL guard: user-supplied addresses cannot reach the host. |
-| `tool_system/neural_gate_test.py` | not recorded | Neural calibration gate: template parsing, agreement and fallback. |
 | `tool_system/openapi_client_test.py` | not recorded | Contract and smoke test for the Rebar OpenAPI document and stdlib client. |
 | `tool_system/ops_test.py` | changed since it was recorded: 58 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_edge_test.py` | not recorded | Organisation edge cases over the real HTTP surface. |
@@ -254,7 +244,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/provenance_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROVENANCE-OK | Opt-in Provenance tags on ToolCtl results. |
 | `tool_system/ptr_memory_test.py` | not recorded | Unit tests for the external pointer-copy memory (no model, no data). |
 | `tool_system/qa_aggregate_test.py` | QA-AGGREGATE-OK (0 failed) | Cross-session aggregation: each case names the general mechanism it pins. |
-| `tool_system/qa_bench_test.py` | changed since it was recorded: QA-BENCH-TEST-DONE 55 pass, 0 fail | qa_bench gates: scoring math, protocol rules, isolation, determinism. |
+| `tool_system/qa_bench_test.py` | changed since it was recorded (tool_system/longmemeval_run.py, tool_system/qa_bench.py): QA-BENCH-TEST-DONE 55 pass, 0 fail | qa_bench gates: scoring math, protocol rules, isolation, determinism. |
 | `tool_system/qa_memory_test.py` | changed since it was recorded: QA-MEMORY-OK | Personal-memory reader: grounded spans, dated reasoning, abstention. |
 | `tool_system/qa_route_test.py` | changed since it was recorded (organ/consumer/consumer_text.py): QA-ROUTE-OK | Grounded-QA routing and the prose reader's coverage support gate. |
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
@@ -263,7 +253,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/reason_chain_test.py` | not recorded | reason_chain: generated fact graphs, both phrasings, held-out by seed. |
 | `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
 | `tool_system/rebar_mcp_test.py` | changed since it was recorded: REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
-| `tool_system/rebar_subagents_test.py` | not recorded | Regression suite for the Rebar-native subagent orchestration layer. |
 | `tool_system/rebarcode_mcp_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_gates.py): 0 gate(s) failed | rebar-code MCP contract: the external server is the executor. |
 | `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/code_commands.py, core_py/shared.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | changed since it was recorded: REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
@@ -283,7 +272,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/report_test.py` | changed since it was recorded: REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
 | `tool_system/research_db_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
 | `tool_system/research_loop_test.py` | changed since it was recorded (tool_system/research_loop.py): RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
-| `tool_system/research_route_bench_test.py` | not recorded | Regression suite for the research routing benchmark. |
 | `tool_system/retrieval_battery.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 0 | Retrieval: does the store rank better than it merely matches? |
 | `tool_system/routines_test.py` | changed since it was recorded: routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
 | `tool_system/routing_names_test.py` | changed since it was recorded: ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
@@ -422,7 +410,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_workflow_parity.py` | recorded by the sibling package's own runner | Parity gate: the workflow layer must not change a turn it does not own. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-407 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 172 never recorded, 60 recorded by the sibling package.
+395 files: 16 clean, 0 not clean, 0 skipped, 159 changed since recorded, 160 never recorded, 60 recorded by the sibling package.
 
 3 of the 16 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

@@ -376,23 +376,8 @@ def build_example(
     action_target = torch.full((T, S, P, L), -100, dtype=torch.long)
     enum_target = torch.full((T, S, P), -100, dtype=torch.long)
     bool_target = torch.full((T, S, P), -100, dtype=torch.long)
-    source_target = torch.full((T, S, P), -100, dtype=torch.long)
-    ledger_range = row.get("ledger_range")
-    if isinstance(ledger_range, (list, tuple)) and len(ledger_range) == 2:
-        ledger_range = (
-            int(ledger_range[0]) + len(QUERY_PREFIX),
-            int(ledger_range[1]) + len(QUERY_PREFIX),
-        )
-    else:
-        ledger_range = None
-
-    def _in_ledger(span: tuple[int, int]) -> bool:
-        return bool(ledger_range is not None
-                    and span[0] >= ledger_range[0]
-                    and span[1] <= ledger_range[1])
     enum_choices = [
-        [list((e[1].get("enum") or []))[:max_enum]
-         if isinstance(e[1], dict) else [] for e in entries]
+        [list((e[1].get("enum") or []))[:max_enum] for e in entries]
         for entries in entries_by_tool]
     meta["param_decls"] = [[e[1] for e in entries]
                            for entries in entries_by_tool]
@@ -417,22 +402,18 @@ def build_example(
                     presence_mask[ti, slot, pi] = 1
                     choices = enum_choices[ti][pi]
                     has_arg = pname in args and args[pname] is not None
-                    source_kind = None
                     if choices:
                         enum_target[ti, slot, pi] = len(choices)
                         if has_arg:
                             for ci, choice in enumerate(choices):
                                 if values_equal(args[pname], choice, decl):
                                     enum_target[ti, slot, pi] = ci
-                                    source_kind = 2
                                     break
                     if has_arg and type_family(decl) == _TYPE_INDEX["boolean"]:
                         bt = _as_bool(args[pname])
                         if bt is not None:
                             bool_target[ti, slot, pi] = int(bt)
-                            source_kind = 3
                     if not has_arg:
-                        source_target[ti, slot, pi] = 4
                         continue
                     presence[ti, slot, pi] = 1
                     gold = args[pname]
@@ -467,10 +448,6 @@ def build_example(
                         if spans_ok:
                             placed = True
                             bound_args += 1
-                            if source_kind is None:
-                                source_kind = (1 if all(_in_ledger(pos)
-                                                        for pos in positions)
-                                               else 0)
                             # Every decomposable value supervises the action
                             # sequence, including a plain single copy: the
                             # decoder must also learn to stop, and the copy
@@ -500,17 +477,8 @@ def build_example(
                                 span_end[ti, slot, pi, 0] = query_start + tok[1]
                                 span_gate[ti, slot, pi, 0] = 1
                                 bound_args += 1
-                                if source_kind is None:
-                                    source_kind = (1 if _in_ledger(char_span)
-                                                   else 0)
-                                source_target[ti, slot, pi] = source_kind
                                 continue
                         unbound_args += 1
-                    if source_kind is None:
-                        text = canonical_value_text(gold)
-                        source_kind = (3 if all(ch in VALUE_LITERALS
-                                               for ch in text) else 4)
-                    source_target[ti, slot, pi] = source_kind
             elif slot == len(calls_i):
                 # One explicit negative slot teaches the stop decision.
                 active_mask[ti, slot] = 1
@@ -528,7 +496,6 @@ def build_example(
         "action_target": action_target,
         "enum_target": enum_target,
         "bool_target": bool_target,
-        "source_target": source_target,
         "gold_calls": row.get("calls") or [],
         "stats": {"unmapped_calls": unmapped, "bound_args": bound_args,
                   "normalized_args": normalized_args,
@@ -537,7 +504,6 @@ def build_example(
                   "dropped_calls": sum(max(0, len(c) - S)
                                        for c in by_tool.values()),
                   "truncated": ex.pop("truncated")},
-        "mode_target": int(row.get("mode_target", -1)),
     })
     return ex
 
@@ -586,12 +552,8 @@ def collate_examples(batch: Sequence[dict[str, Any]]) -> dict[str, Any]:
                                   dtype=torch.long),
         "bool_target": torch.full((B, max_t, S, max_p), -100,
                                   dtype=torch.long),
-        "source_target": torch.full((B, max_t, S, max_p), -100,
-                                    dtype=torch.long),
         "meta": [x["meta"] for x in batch],
         "gold_calls": [x["gold_calls"] for x in batch],
-        "mode_target": torch.tensor(
-            [int(x.get("mode_target", -1)) for x in batch], dtype=torch.long),
     }
     for i, x in enumerate(batch):
         s = x["input_ids"].numel()
@@ -616,5 +578,4 @@ def collate_examples(batch: Sequence[dict[str, Any]]) -> dict[str, Any]:
         out["action_target"][i, :t, :, :p, :l] = x["action_target"]
         out["enum_target"][i, :t, :, :p] = x["enum_target"]
         out["bool_target"][i, :t, :, :p] = x["bool_target"]
-        out["source_target"][i, :t, :, :p] = x["source_target"]
     return out

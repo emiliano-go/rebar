@@ -111,25 +111,15 @@ class Grid:
     page_width: int
     data_rows: List[int] = field(default_factory=list)
     header_rows: List[int] = field(default_factory=list)
-    prose_sections: List[Tuple[int, str]] = field(default_factory=list)
 
     @property
     def n_cols(self) -> int:
         return len(self.columns)
 
     def header_path(self, row: int, col: int) -> str:
-        """Header text above (row, col), nearest first, within its section.
-
-        A prose section (a paragraph or caption) ends the header search but
-        contributes no text of its own: a sentence above a table is a
-        boundary, not a column label.
-        """
+        """Header text above (row, col), nearest first, within its section."""
         parts: List[str] = []
-        prose_rows = {r for r, _s in self.prose_sections}
         for r in range(row - 1, -1, -1):
-            if r in prose_rows:
-                # A prose boundary stops traversal without leaking its words.
-                break
             section = [s for rr, s in self.sections if rr == r]
             for h in sorted((h for h in self.headers if h.row == r),
                             key=lambda h: h.col if h.col is not None else -1,
@@ -210,56 +200,6 @@ def _numeric_columns(num_words: Sequence[Tuple[int, OcrWord, float]]) -> List[Tu
         else:
             merged.append([x0, x1])
     return [(a, b) for a, b in merged]
-
-
-_SENTENCE_END = re.compile(r"[.!?;:,]['\"”’)]?\s*$")
-_SECTION_WORD = re.compile(
-    r"\b(?:table|figure|fig\.?|section|appendix|chart|diagram|source|reference|"
-    r"references|note|notes|caption|chapter|exhibit)\b", re.I)
-
-
-def _looks_like_prose_row(row: "GridRow") -> bool:
-    """Whether a non-data row is prose, not a table header.
-
-    A table header is a short label ("Age", "No. of meetings", "Initial Wt.")
-    that may run over two lines. A paragraph, caption or page note is a
-    sentence: it ends with sentence punctuation, starts lowercase (mid-
-    sentence continuation), or carries many words that no column can
-    reasonably label. Prose must not become a column header, because the
-    header path walks upward and would then attach a whole paragraph to the
-    cell beneath it.
-    """
-    text = row.text.strip()
-    if not text:
-        return True
-    # Count space-separated tokens, not OcrWords: a caption may be one word
-    # box holding a whole sentence, and a real header is a few short tokens.
-    toks = text.split()
-    n_words = len([t for t in toks if re.search(r"[A-Za-z0-9]", t)])
-    if n_words == 0:
-        return True
-    # A caption or source note names itself as prose.
-    if _SECTION_WORD.search(text) and n_words >= 3:
-        return True
-    # Mid-sentence continuation ("within two weeks ...", "... previously
-    # described ...") is prose; a header almost always starts title-case.
-    if re.match(r"^[a-z0-9]", text):
-        return True
-    # A long run of words is prose, not a label. Headers are short; even a
-    # two-line header rarely exceeds ~14 words.
-    if n_words > 14:
-        return True
-    # Sentence punctuation at the end marks a sentence; header labels do not
-    # end with periods or commas ("Age." is not a header). A multi-cell header
-    # row like "Subject  Age  Final Wt." ends in an abbreviation period, so the
-    # sentence test also needs a mid-sentence lowercase word: prose ("... for
-    # the seven children.") has one, a title-case header does not.
-    if n_words >= 5 and _SENTENCE_END.search(text):
-        mid_lower = any(t != toks[0] and t[0:1].islower() and re.search(r"[A-Za-z]", t)
-                        for t in toks)
-        if mid_lower:
-            return True
-    return False
 
 
 def _best_column(word: OcrWord, columns: Sequence[Tuple[int, int]]) -> Optional[int]:
@@ -345,7 +285,6 @@ def build_grid(ocr: OcrResult) -> Optional[Grid]:
     page_width = max((w.bbox[0] + w.bbox[2] for w in words), default=0)
     headers: List[HeaderCell] = []
     sections: List[Tuple[int, str]] = []
-    prose_sections: List[Tuple[int, str]] = []
     data_rows = sorted({r for r, _w, _v in num_words})
     for r in rows:
         if r.index in data_rows:
@@ -358,16 +297,6 @@ def build_grid(ocr: OcrResult) -> Optional[Grid]:
                 loose.append(w.text)
             else:
                 assigned.setdefault(c, []).append(w.text)
-        # A prose sentence that happens to overlap a numeric column is not a
-        # header for that column: a caption, paragraph or page note ends with
-        # sentence punctuation and carries more than a label's worth of words,
-        # and it must reset header accumulation instead of leaking its words
-        # into the header path of every data row below it.
-        is_prose = _looks_like_prose_row(r)
-        if is_prose:
-            sections.append((r.index, r.text))
-            prose_sections.append((r.index, r.text))
-            continue
         # A row that spreads over many columns is a section title, not a
         # header for each of them.
         if len(assigned) >= 3 or (loose and len(assigned) >= 1 and
@@ -426,8 +355,7 @@ def build_grid(ocr: OcrResult) -> Optional[Grid]:
     return Grid(rows=rows, columns=columns, values=values, headers=headers,
                 sections=sections, page_width=page_width,
                 data_rows=data_rows,
-                header_rows=sorted({h.row for h in headers} | {s for s, _ in sections}),
-                prose_sections=prose_sections)
+                header_rows=sorted({h.row for h in headers} | {s for s, _ in sections}))
 
 
 @dataclass
@@ -471,116 +399,11 @@ def _terms(text: str) -> List[str]:
 
 
 def _want(question: str) -> str:
-    ql = (question or "").lower()
-    if re.search(r"\bbrands?\b|\bbrand\s+name\b", ql):
-        return "brand"
-    if re.search(r"\bto\s+whom\b|\brecipient\b|\baddressed\s+to\b|"
-                 r"\bsent\s+to\b", ql):
-        return "person"
     try:
         from organ.consumer import episodic_scoring as ES
-        want = ES._want(question)
-        if want == "what":
-            if "%" in ql or re.search(r"\bpercent(?:age)?\b", ql):
-                return "percent"
-            if re.search(r"\byear\b", ql):
-                return "year"
-        return want
+        return ES._want(question)
     except Exception:
         return "what"
-
-_GENERIC_GRID_VALUES = frozenset((
-    "description", "name", "date", "address", "total", "title", "company",
-    "brand", "page", "phone", "email", "signature", "reference", "subject",
-    "report", "invoice", "client", "to", "from", "general", "session",
-    "meeting", "workshop", "conference", "agenda", "opening", "closing",
-    "remarks", "breakfast", "lunch", "break", "registration", "panel",
-    "keynote", "none", "n/a", "na",
-))
-_MONTH_WORDS = re.compile(
-    r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
-    r"january|february|march|april|may|june|july|august|september|"
-    r"october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|"
-    r"nov|dec)\b", re.I)
-_COUNT_WORDS = re.compile(
-    r"\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
-    r"twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|"
-    r"nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|"
-    r"hundred|thousand|million)\b", re.I)
-
-def _valid_grid_date(value: str) -> bool:
-    v = (value or "").strip()
-    if not v:
-        return False
-    if _MONTH_WORDS.search(v):
-        return True
-    if re.fullmatch(r"(?:19|20)\d{2}\.?", v):
-        return True
-    return bool(re.search(
-        r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|"
-        r"\d{1,2}[-.]\d{1,2}[-.]\d{2,4})\b", v))
-
-def _valid_grid_percent(value: str) -> bool:
-    v = (value or "").strip()
-    if not re.fullmatch(r"\(?\d+(?:[.,]\d+)?%?\)?", v):
-        return False
-    return "%" in v or "." in v or "," in v
-
-def _valid_grid_value(value: str, want: str, question: str, fits) -> bool:
-    v = (value or "").strip()
-    if not v:
-        return False
-    low = v.lower().strip(" .,:;")
-    if want == "percent":
-        return _valid_grid_percent(v)
-    if want == "date":
-        return _valid_grid_date(v)
-    if want == "year":
-        return bool(re.fullmatch(r"(?:19|20)\d{2}\.?", v))
-    if want == "count":
-        return bool(re.search(r"\d", v) or _COUNT_WORDS.search(v))
-    if want in ("money", "amount"):
-        if re.fullmatch(r"\(?\d+[.)]?\)?", v):
-            digits = re.sub(r"\D", "", v)
-            if digits and int(digits) <= 10:
-                return False
-        return bool(re.search(r"[$€£₹]|\d", v))
-    if want in ("name", "org", "person", "brand", "place", "role",
-                "address", "phone", "email", "color"):
-        if not fits(v, want):
-            return False
-        if low in _GENERIC_GRID_VALUES:
-            return False
-        if v[0].islower():
-            return False
-        if re.search(r"\b(?:and|or|of|the|with|for|to|in|on|at|by)$", v, re.I):
-            return False
-        if want in ("person", "name") and re.search(
-                r"\b(?:session|workshop|conference|meeting|agenda|breakfast|"
-                r"lunch|break|registration|opening|closing|remarks|panel|"
-                r"keynote|general)\b", v, re.I):
-            return False
-        if want == "person" and re.search(
-                r"\b(?:limited|ltd|inc|corp|corporation|company|co\.?)\b",
-                v, re.I):
-            return False
-        if len(v.split()) > 8:
-            return False
-        return True
-    if want == "what":
-        if low in _GENERIC_GRID_VALUES:
-            return False
-        if (re.fullmatch(r"\(?\d+(?:[.)])?\)?", v)
-                and not re.search(
-                    r"\b(?:number|no\.?|#|year|date|percent|%|amount|total|"
-                    r"count|how many|how much|priority|rank|page|action|"
-                    r"age|old|highest|lowest|maximum|minimum|max|min|average|"
-                    r"mean|sum|value|score|height|weight|population|revenue|"
-                    r"price|cost|salary)\b",
-                    question, re.I)):
-            return False
-        return True
-    return True
 
 
 def _overlap(terms: Sequence[str], text: str) -> Tuple[float, List[str]]:
@@ -619,7 +442,7 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
             return bool(value)
 
     scored: List[Tuple[float, float, float, Record]] = []
-    text_wants = {"name", "person", "org", "brand", "place", "role", "color",
+    text_wants = {"name", "person", "org", "place", "role", "color",
                   "address", "phone", "email"}
     _DATE_WORDS = re.compile(
         r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
@@ -631,8 +454,6 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
         # happens to share the question's words is prose, not a row.
         if (len(rec.row_label.split()) > 10 or len(rec.value.split()) > 6
                 or len(rec.header.split()) > 14):
-            continue
-        if not _valid_grid_value(rec.value, want, question, fits):
             continue
         h_frac, h_hits = _overlap(terms, rec.header)
         r_frac, r_hits = _overlap(terms, rec.row_label)
@@ -651,15 +472,6 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
 
     agg = (_AGG_MAX.search(question) or _AGG_MIN.search(question) or
            _AGG_SUM.search(question) or _AGG_AVG.search(question))
-    sum_across_rows = bool(re.search(
-        r"\b(?:all|combined|altogether|aggregate|sum\s+of)\b",
-        question, re.I))
-    if (agg and _AGG_SUM.search(question) and not sum_across_rows
-            and not (_AGG_MAX.search(question) or _AGG_MIN.search(question)
-                     or _AGG_AVG.search(question))):
-        # "total amount of other expenses" names a cell; only "all/combined"
-        # asks for a sum across rows.
-        agg = False
     if agg:
         col_scores: Dict[int, float] = {}
         for _score, h_frac, _r, rec in scored:
@@ -719,8 +531,7 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
         label = grid.row_label(best.row)
         if want == "place" and _DATE_WORDS.search(label or ""):
             label = ""
-        if (label and _valid_grid_value(label, want, question, fits)
-                and 1 <= len(label.split()) <= 8):
+        if label and fits(label, want) and 1 <= len(label.split()) <= 8:
             return label, "grid_row_label", [best.to_citation()]
     return best.value, "grid_cell", [best.to_citation()]
 

@@ -11,7 +11,6 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from organ.non_generative_pipeline import NonGenerativePipeline
-from organ.visual_classify import route_visual_intent
 from organ.visual_concepts import describe_spatial_regions, lookup_visual_concepts
 from organ.visual_core import (
     _AMOUNT_LINE_RE,
@@ -42,10 +41,7 @@ def _format_image_header(image: ImagePayload, classification: ClassificationResu
 def _answer_metadata_question(image, q_low, header, matched_records):
     # 1. Explicit metadata / resolution / format / color question
     if re.search(
-        r"\b(?:dimensions?|resolution|width|height|how big|file size|aspect ratio|"
-        r"orientation|dark mode|light mode|theme)\b"
-        r"|\b(?:image|file|picture|photo|screenshot)\s+(?:format)\b"
-        r"|\bwhat\s+(?:is\s+the\s+)?format\b",
+        r"\b(?:dimensions?|resolution|width|height|how big|file size|format|aspect ratio|orientation|dark mode|light mode|theme)\b",
         q_low,
     ):
         ans = (
@@ -70,69 +66,9 @@ def _answer_metadata_question(image, q_low, header, matched_records):
         )
     return None
 
-def _ocr_document_title(ocr):
-    """A document's own title/heading, when the OCR shows one near the top."""
-    if ocr is None:
-        return ""
-    lines = [ln.text.strip() for ln in ocr.lines[:12] if ln.text.strip()]
-    best = None
-    for idx, text in enumerate(lines):
-        words = text.split()
-        if len(words) < 2 or len(words) > 12:
-            continue
-        if re.match(r"^(?:what|which|who|when|where|how|is|are|was|were)\b",
-                    text, re.I):
-            continue
-        if (re.match(r"^\s*source\s*:", text, re.I)
-                or re.search(r"https?://|www\.", text, re.I)):
-            continue
-        score = 0
-        if text.isupper():
-            score += 2
-        if re.search(
-                r"\b(?:report|accounts?|form|correspondence|letter|invoice|"
-                r"statement|application|assignment|agreement|memorandum|memo|"
-                r"summary|budget|financial|annual|project|inter-office|policy|"
-                r"record|document)\b", text, re.I):
-            score += 3
-        if idx < 6:
-            score += 1
-        if len(words) <= 8:
-            score += 1
-        if re.search(r"\d{4}", text):
-            score += 1
-        if text.endswith((".", ",", ";")):
-            score -= 1
-        if best is None or score > best[0]:
-            best = (score, idx, text)
-    return best[2] if best is not None and best[0] >= 3 else ""
-
-def _answer_classification_question(classification, q_low, header, matched_records,
-                                    ocr=None):
+def _answer_classification_question(classification, q_low, header, matched_records):
     # 2. Explicit classification / category question
-    q = (q_low or "").strip()
-    asks_document_type = bool(
-        re.match(
-            r"^(?:what|which)\s+(?:type|kind)\s+(?:of\s+)?(?:a\s+|an\s+|the\s+)?"
-            r"(?:document|image|picture|photo|file|form|financial\s+information|"
-            r"communication|letter|report|page|chart|diagram|statement|invoice|"
-            r"receipt|correspondence)\b", q)
-        or re.match(r"^is\s+this\s+a\b", q)
-        or re.search(r"\bclassify\s+(?:this|the)\s+(?:document|image|photo|file)\b", q)
-    )
-    if asks_document_type:
-        title = _ocr_document_title(ocr)
-        if title:
-            md = f"{header}\n\n{title}"
-            return VisualAnswer(
-                answered=True,
-                abstained=False,
-                answer=title,
-                markdown=md,
-                reason="ocr_title",
-                citations=[{"source": "image:ocr:title", "text": title}],
-                matched_records=matched_records,
-            )
+    if re.search(r"\b(?:what kind|what type|classify|category|is this a)\b", q_low):
         top3 = ", ".join(f"`{s['label']}` ({s['score']:.0%})" for s in classification.scores[:3])
         cues_str = ", ".join(classification.cues) if classification.cues else "image metadata"
         ans = f"Classified as `{classification.top_label}` ({classification.confidence:.0%}). Top scores: {top3}. Grounded cues: {cues_str}."
@@ -477,6 +413,30 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
             )
 
     # 5b. Run verify-first span retrieval over row-grouped OCR lines (CQ core when loaded, else lexical)
+    # 5a-bis. The VQA organ routes the question to its specialised reader
+    # (layout fields, relational table joins, chart numbers) and only answers
+    # when its confidence beats an honest abstention.
+    if os.environ.get("REBAR_VISION_VQA", "0") in ("1", "true", "on"):
+        try:
+            from organ.visual_vqa import answer_vqa
+
+            vqa = answer_vqa(image, ocr, classification, q, min_confidence=0.6)
+            if vqa is not None:
+                md = f"{header}\n\n**Grounded answer:** {vqa.answer}"
+                if vqa.citations:
+                    md += "\n\n**Citations:**\n" + "\n".join(
+                        f"- `{c['source']}` {c['text']}" for c in vqa.citations[:5])
+                return VisualAnswer(
+                    answered=True,
+                    abstained=False,
+                    answer=vqa.answer,
+                    markdown=md,
+                    reason=vqa.reason,
+                    citations=vqa.citations,
+                    matched_records=matched_records,
+                )
+        except Exception:
+            pass
 
     spans = _ocr_spans(ocr, max_spans=60, rows=grouped_rows)
 
@@ -515,17 +475,11 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         except Exception:
             pass
 
-    # Route on the page kind (chart/document/photo) plus the question, not on
-    # question keywords alone: a plot page sends value questions to the chart
-    # reader even when the wording never says "chart"/"line"/"bar".
-    route = route_visual_intent(image, ocr, classification, q)
     # Deterministic reader: rank OCR row windows by IDF-weighted question
     # overlap and return the minimal typed span. It abstains only when no
     # content word of the question occurs in the OCR at all; otherwise the
     # best grounded span is the answer (an empty one scores as nothing).
-    ans, did_abstain, why, cites = _answer_from_ocr_units(
-        ocr, q, image=image, page_kind=route["page_kind"],
-        classification=classification)
+    ans, did_abstain, why, cites = _answer_from_ocr_units(ocr, q)
     if not did_abstain and ans:
         cite_md = "\n".join(f"- `{c['source']}` {c['text']}" for c in cites)
         md = f"{header}\n\n**Grounded answer:** {ans}"
@@ -541,36 +495,10 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
             matched_records=matched_records,
         )
 
-    # The specialised VQA readers are the fallback when the generic OCR reader
-    # found no grounded span. They route form fields, table joins, chart
-    # numbers and grids; running them after the generic reader keeps a correct
-    # text answer from being replaced by a lower-precision layout guess.
-    if os.environ.get("REBAR_VISION_VQA", "1") in ("1", "true", "on"):
-        try:
-            from organ.visual_vqa import answer_vqa
-
-            vqa = answer_vqa(image, ocr, classification, q, min_confidence=0.6)
-            if vqa is not None:
-                md = f"{header}\n\n**Grounded answer:** {vqa.answer}"
-                if vqa.citations:
-                    md += "\n\n**Citations:**\n" + "\n".join(
-                        f"- `{c['source']}` {c['text']}" for c in vqa.citations[:5])
-                return VisualAnswer(
-                    answered=True,
-                    abstained=False,
-                    answer=vqa.answer,
-                    markdown=md,
-                    reason=vqa.reason,
-                    citations=vqa.citations,
-                    matched_records=matched_records,
-                )
-        except Exception:
-            pass
-
     # Last resort before abstaining: chart geometry. It only speaks when the
     # OCR readers found nothing, so a correct text answer can never be
     # replaced by a geometric guess; a grounded geometry answer can only add.
-    if os.environ.get("REBAR_CHART_GEOM", "1").strip().lower() not in ("0", "false", "off", "no", ""):
+    if os.environ.get("REBAR_CHART_GEOM", "0").strip().lower() not in ("0", "false", "off", "no", ""):
         try:
             from organ.visual_chart_geom import answer_chart_geometry, looks_like_chart
 
@@ -595,23 +523,6 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         except Exception:
             pass
 
-    scene = _answer_scene_text_fallback(ocr, q)
-    if scene is not None:
-        span, _abstained, why, cites = scene
-        md = f"{header}\n\n**Grounded answer:** {span}"
-        if cites:
-            md += "\n\n**Citations:**\n" + "\n".join(
-                f"- `{c['source']}` {c['text']}" for c in cites[:5])
-        return VisualAnswer(
-            answered=True,
-            abstained=False,
-            answer=span,
-            markdown=md,
-            reason=why,
-            citations=cites,
-            matched_records=matched_records,
-        )
-
     # Abstain honestly when nothing in OCR supports the question
     ans = (
         f"I cannot verify an answer to \"{q}\" from the extracted image text "
@@ -627,99 +538,6 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         citations=[],
         matched_records=matched_records,
     )
-
-def _answer_scene_text_fallback(ocr, q):
-    """Return the most prominent OCR line on a short scene-text page.
-
-    A photograph of a sign or a product asks "what store is this?" while the
-    OCR contains only the store name, so no question word occurs on the page.
-    Only used after every typed/grounded reader abstained, and only when the
-    page is short enough that its text is the scene itself.
-    """
-    if not ocr.lines or ocr.word_count > 20:
-        return None
-    if not re.match(r"^\s*(?:what|who|which|where|when)\b", q or "", re.I):
-        return None
-    # A short receipt or form also answers "what/who/where" questions; do not
-    # turn an unsupported field lookup (passport number, total, date, ...)
-    # into a scene-text answer just because the page has few OCR words.
-    if re.search(
-            r"\b(?:customer|passport|invoice|receipt|total|amount|price|cost|"
-            r"date|address|phone|email|number|account|id|tax|subtotal|"
-            r"quantity|item)\b", q or "", re.I):
-        return None
-    candidates = [
-        ln for ln in ocr.lines
-        if re.search(r"[A-Za-z0-9]", ln.text) and 1 <= len(ln.text.split()) <= 12
-    ]
-    if not candidates:
-        return None
-    best = max(candidates, key=lambda ln: (
-        max(1, ln.bbox[2]) * max(1, ln.bbox[3]) * (ln.confidence + 10.0)))
-    span = " ".join(best.text.split())
-    if not span:
-        return None
-    return span, False, "ocr_scene_text", [
-        {"source": f"image:ocr:L{best.line_index}", "text": best.text}]
-
-def _answer_new_organs(
-    image: ImagePayload,
-    ocr: OcrResult,
-    classification: ClassificationResult,
-    question: str,
-    header: str,
-    matched_records: List[Dict[str, Any]],
-) -> Optional[VisualAnswer]:
-    """Fallback through the structure/chart/time organs when the reader abstains."""
-    q_low = (question or "").lower()
-    page_top = getattr(classification, "top_label", "") or ""
-    if page_top == "diagram_chart" or re.search(
-            r"\b(?:chart|graph|plot|axis|bar|pie|series|legend)\b", q_low):
-        try:
-            from organ.chart_to_table import answer_chart_table
-
-            hit = answer_chart_table(ocr, question, image=image)
-            if hit is not None:
-                ans, reason, cites = hit
-                return VisualAnswer(
-                    answered=True, abstained=False, answer=ans,
-                    markdown=f"{header}\n\n{ans}", reason=f"chart_table:{reason}",
-                    citations=cites, matched_records=matched_records)
-        except Exception:
-            pass
-    if re.search(
-            r"\b(?:when|date|time|day|month|year|schedule|open|close|"
-            r"start|end|today|tomorrow|yesterday)\b", q_low):
-        try:
-            from organ.time_schedule import answer_time_question
-
-            hit = answer_time_question(question, ocr)
-            if isinstance(hit, dict) and hit.get("answer"):
-                ans = str(hit["answer"])
-                cites = hit.get("cites") or [
-                    {"source": "image:ocr", "text": ans}]
-                return VisualAnswer(
-                    answered=True, abstained=False, answer=ans,
-                    markdown=f"{header}\n\n{ans}",
-                    reason=f"time_schedule:{hit.get('kind', 'time')}",
-                    citations=cites, matched_records=matched_records)
-        except Exception:
-            pass
-    try:
-        from organ.document_structure import answer_document_structure
-
-        hit = answer_document_structure(ocr, question, image=image)
-        if hit is not None:
-            ans, reason, cites = hit
-            return VisualAnswer(
-                answered=True, abstained=False, answer=ans,
-                markdown=f"{header}\n\n{ans}",
-                reason=f"document_structure:{reason}",
-                citations=cites, matched_records=matched_records)
-    except Exception:
-        pass
-    return None
-
 
 def answer_visual_question(
     image: ImagePayload,
@@ -742,7 +560,7 @@ def answer_visual_question(
     if answer is not None:
         return answer
     answer = _answer_classification_question(
-        classification, q_low, header, matched_records, ocr=ocr)
+        classification, q_low, header, matched_records)
     if answer is not None:
         return answer
     answer = _answer_transcription(ocr, q_low, header, matched_records)
@@ -756,12 +574,6 @@ def answer_visual_question(
         image, ocr, classification, q_low, header, matched_records)
     if answer is not None:
         return answer
-    answer = _answer_specific_question(
+    return _answer_specific_question(
         image, ocr, classification, q, q_low, header, matched_records,
         cq_backend)
-    if answer.abstained:
-        fallback = _answer_new_organs(
-            image, ocr, classification, q, header, matched_records)
-        if fallback is not None:
-            return fallback
-    return answer

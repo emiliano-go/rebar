@@ -1,10 +1,11 @@
 # Value completion
 
-The call binder copies values out of a request. Many arguments have no literal
-alternative in the turn, and a copy-only path cannot produce them: dates written
-as prose, numbers written as words or with a unit, booleans stated as polarity,
-enum spellings, lists and nested objects assembled from several mentions, and
-defaults the request leaves implicit.
+The call binder copies values out of a request. On BFCL a large share of gold
+arguments has no literal alternative in the turn - about half of `simple`,
+46% of `multiple` and 62% of `live_multiple` - and a copy-only path cannot
+produce them: dates written as prose, numbers written as words or with a
+unit, booleans stated as polarity, enum spellings, lists and nested objects
+assembled from several mentions, and defaults the request leaves implicit.
 
 `organ/value_completion.py` is the completion half of that decision. It is a
 deterministic candidate generator plus a small learned gate, not a generative
@@ -20,8 +21,8 @@ argument's own JSON Schema, so a completed value is always checkable.
 | `complete_call(query, call, specs, gate)` | one call completed; returns `(call, report)` |
 | `complete_calls(query, calls, specs, gate)` | the harness entry point for a list of calls |
 
-The tool-use harness calls it after the planner/binder and before its checker
-when `REBAR_VALUE_COMPLETION=1`.
+The BFCL harness calls it after the planner/binder and before the official
+checker when `REBAR_VALUE_COMPLETION=1`.
 
 ## Candidate families
 
@@ -46,8 +47,9 @@ words, ambiguity and margin, description cues, temporal/money/fraction hints,
 list shape, and comparison with the value already bound. The weights are
 trained by `training/train_value_completion.py` on Savant/open schema pairs
 with a **pairwise ranking loss** (the correct candidate should outrank the
-wrong ones for the same argument), not plain classification. Evaluation function
-names and answers are never training data.
+wrong ones for the same argument), not plain classification. `eval_guard`
+removes BFCL eval function names before any row is built; BFCL answers are
+never training data.
 
 The shipped weights are `organ/value_completion_weights.json`; without that
 file the organ falls back to a conservative hand prior and still runs.
@@ -70,11 +72,29 @@ never removes an argument. It can:
 Every repair is recorded in the per-row report (`added`, `replaced`,
 `normalized`) so a run can be audited argument by argument.
 
+## Measured BFCL AST (full categories, same harness and data)
+
+| category | before | after | rows |
+|---|---|---|---|
+| simple (python) | 248/400 = 62.00% | 255/400 = 63.75% | +7 |
+| multiple | 99/200 = 49.50% | 103/200 = 51.50% | +4 |
+| live_multiple | 212/1053 = 20.13% | 221/1053 = 20.99% | +9 |
+
+Every changed row was a win: no row that passed before failed after. At
+argument granularity the official `possible_answer` alternatives show the
+same direction (see `training/eval_value_completion_bfcl.py`).
+
 ## Limitations
 
-- Exact-match evaluation couples arguments: fixing one argument only changes a
-  result when every other argument in the call was already right.
-- Candidate generation covers deterministic normalisation, but not world
-  knowledge (`Apple` -> `AAPL`), paraphrases, or multi-hop arithmetic over a
-  whole clause.
-- The repair rules are kept only where they never regress a correct row.
+- The exact-match metric couples arguments: fixing one argument only flips a
+  row when every other argument in the call was already right. Most value
+  errors live in rows with several other errors.
+- Candidate generation covers deterministic normalisation well, but not
+  world knowledge (`Apple` -> `AAPL`), paraphrases, or multi-hop arithmetic
+  over a whole clause. Those remain unaddressable by this organ.
+- The gate's ranking is trained on Savant phrasing; live BFCL requests are
+  out of distribution, so its precision there is well below the held-out
+  Savant number. The repair rules above were kept only where they measured
+  zero row loss.
+- Reaching 75/70 on non-live/live needs the binder's span assignment and the
+  call-level errors (wrong function, wrong count) fixed too, not only values.

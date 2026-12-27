@@ -1,5 +1,3 @@
-<!-- description: Rebar configuration: the environment variables you set, grouped by state, the HTTP service, identity and sessions, tiers, Rust paths, and harness-facing switches. -->
-
 # Configuration at install time
 
 Rebar configures through environment variables, not files. There is no config file to drift out of sync with the code, and every switch below is read at process start (or controller construction) from the environment of the shape you launched. This page lists the variables you actually set while installing. The complete generated catalogue, including bench-only knobs, is the [environment reference](../reference/env.md).
@@ -9,7 +7,7 @@ Rebar configures through environment variables, not files. There is no config fi
 | Variable | Default | Set it when |
 |---|---|---|
 | `REBAR_DATA_ROOT` | the rebar-mcp install's `tool_data/` (or `$REBAR_TOOL_DATA`) | Running as a service, or keeping per-user workspaces somewhere durable. Holds `users/<user>/` and `orgs/`. The servers pass it as the controller `data=` root and it overrides `REBAR_TOOL_DATA`. |
-| `REBAR_TOOL_DATA` | unset | Fallback data root used when `REBAR_DATA_ROOT` is unset (the engine's `DATA` default). |
+| `REBAR_TOOL_DATA` | unset | Fallback data root used when `REBAR_DATA_ROOT` is unset (the engine's `DATA` default; the maintainer's production unit uses it). |
 | `REBAR_SESSION_STORE` | `<rebar checkout>/.rebar/session_context.json` | Two instances, a test run or a service share one machine: it holds the per-conversation turn log that "what did i just say" and referent resolution read. Point each one at its own file instead of the checkout's. |
 | `REBAR_CHAT_USER` | `default` | The HTTP service should serve a specific workspace user. |
 | `REBAR_ORGAN_RS_ARCHIVE` | `~/.local/share/rebar/organ` | The organ archive lives elsewhere; setting it also enables the Rust organ. |
@@ -84,6 +82,6 @@ Rebar configures through environment variables, not files. There is no config fi
 ## Precedence rules worth knowing
 
 - Servers set defaults with `setdefault` for their own process (`REBAR_TOTEM=1` in both the HTTP and MCP servers). An explicit value in your environment always wins over the server's default, and embedding code gets no implicit Totem.
-- Serving weights are the exported `RBCQ1` / `RBCQPCG1` files read by `decoder-rs`; `REBAR_DECODER_SO` pins the shared library and the organ runtimes resolve their own weight paths. A missing weight file is an error, never a smaller model.
+- Serving weights are the exported `RBCQ1` / `RBCQPCG1` files read by `decoder-rs`; `REBAR_DECODER_SO` pins the shared library and the organ runtimes resolve their own weight paths. There is no promotion pointer or legacy checkpoint fallback: a missing weight file is an error, never a smaller model.
 - `REBAR_MCP_ALLOW` (environment) wins over the per-user `mcp_allow` setting, which wins over the shipped default list in code; `REBAR_MCP_HARMLESS` likewise wins over the `mcp_harmless` setting.
 - Toolchain variables for the docs site (`zensical` pin) live in the `docs` extra in `pyproject.toml`, not in this catalogue: they configure the documentation build, not rebar.

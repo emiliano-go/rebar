@@ -52,8 +52,7 @@ try:
                                  _answer_count, _answer_name, _answer_sum,
                                  _answer_verify,
                                  _answer_whatis, preference_answer, q_list,
-                                 resolve_bare_number, _creation_day_answer,
-                                 _who_early_answer)
+                                 resolve_bare_number)
     from .consumer_arch import *  # noqa: F401,F403,F405
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from .consumer_text import *  # noqa: F401,F403,F405
@@ -69,8 +68,7 @@ except ImportError:  # loaded flat (script/test path inserts)
                                  _answer_count, _answer_name, _answer_sum,
                                  _answer_verify,
                                  _answer_whatis, preference_answer,
-                                 resolve_bare_number, _creation_day_answer,
-                                 _who_early_answer)
+                                 resolve_bare_number)
     from consumer_arch import *  # noqa: F401,F403,F405
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from consumer_text import *  # noqa: F401,F403,F405
@@ -106,13 +104,6 @@ _HM_RE = re.compile(r"(\d{1,2}):(\d{2})")
 _FIRST_RE = re.compile(r"\b(first|earliest|earlier|oldest)\b")
 _ROLE_HEAD_RE = re.compile(r"(?m)^(?:User|Assistant|Human|System)\s*:\s")
 _IDENT_FOLD_RE = re.compile(r"\b([A-Z])[\s\-\.]{1,2}(\d{1,4})\b")
-# A "sealed record for sector X" question names a sealed needle by its exact
-# sector identifier (an uppercase word + a hyphenated number, e.g. "KESTREL-1500").
-# The answer is the one record whose sector matches byte for byte; a sector the
-# archive does not hold is an abstention, never the nearest other sector's code.
-_SEALED_RECORD_RE = re.compile(
-    r"\bsealed\s+record\b[^.?!]{0,80}?\bsector\s+([A-Z][A-Z0-9]{0,24}-[0-9]{2,})\b",
-    re.IGNORECASE)
 
 
 def _choice_candidates(q):
@@ -401,17 +392,10 @@ def answer(q, L, ctx, depth=False):
     abstention is kept otherwise, so a refusal still says why.
     """
     base = canonical_result(_answer(q, L, ctx, depth))
-    if isinstance(ctx, dict) and ctx.pop("_structured_qa_result", None) is not None:
-        return base
     base = _chain_override(q, ctx, base)
     # the rules answer, before any optional neural arm may change it: the
-    # calibration gate below decides whether a change is kept. The
-    # deterministic surface realization belongs to the rules answer - it is
-    # not a neural arm - so it is applied before the snapshot; otherwise the
-    # gate compares the realized output with the unrealized rules and
-    # reverts a surface repair ("four" -> "4", "Paris with my family" ->
-    # "Paris") as if a model had changed the value.
-    _rules = _realized(q, base)
+    # calibration gate below decides whether a change is kept
+    _rules = base
     # Multi-view generation (opt-in, REBAR_MULTIVIEW=1): the same evidence
     # package is read by several independent views, their values are pooled
     # and verified, and one is selected under a demand-typed gate.  It is a
@@ -449,14 +433,6 @@ def _chain_override(q, ctx, result):
     except ImportError:
         import relation_chain as _rc
     if not _rc.enabled():
-        return result
-    # The chain walk is O(document): it decodes the whole archive and scans
-    # every statement for each hop. A sealed-record lookup is an exact needle
-    # read, never a relation chain, so skip the whole-document decode for it.
-    # Do not skip other shapes on a single segmenter predicate: possessive
-    # multi-hop questions ("Vega's launch window") are resolved by the chain
-    # even though they have no explicit "of" segment.
-    if _SEALED_RECORD_RE.search(q or ""):
         return result
     doc = ctx.get("doc")
     if doc is not None:
@@ -708,40 +684,12 @@ def _select(q, ctx, result):
     span = result[2] if len(result) > 2 else None
     cands = _as.collect(q, ctx, turns, primary=primary,
                         primary_detail={"date": _span_date(ctx, span)})
-    # choose() arbitrates candidates against a primary answer; with no
-    # primary (the reader abstained) there is nothing to arbitrate against,
-    # and treating the first mechanism candidate as if it were the primary
-    # lets a weaker arm (rust count, etc.) win an abstention.  Only the
-    # explicit state fill below may answer an empty turn.
-    chosen = (_as.choose(q, cands)
-              if _as.mode() == "on" and primary is not None else None)
-    if (chosen is None and primary is None and _as.mode() == "on"):
-        # The reader abstained: a typed state candidate is the archive's own
-        # statement of the asked value and may answer in its place.  Only
-        # the state arm fills an empty turn; the other mechanisms keep
-        # their existing conservative role.
-        strong = [c for c in cands if c.source == "state"
-                  and c.detail.get("kind") == "state"
-                  and c.detail.get("cued")
-                  and not re.search(r"\bhow often\b", q or "", re.I)
-                  and float(c.detail.get("score") or 0) >= 2.0]
-        if strong:
-            chosen = strong[0] if len(strong) == 1 else _as.arbitrate(
-                q, strong)
+    chosen = _as.choose(q, cands) if _as.mode() == "on" else None
     _as.record(q, cands, chosen)
     _note("selector", mode=_as.mode(), candidates=len(cands),
           chosen=bool(chosen))
-    # A primary whose surface kind cannot answer the asked kind is not an
-    # answer.  Under ``on`` the selection refuses it (the conservative
-    # no-answer behaviour of the QA gate) instead of emitting a wrong-shaped
-    # fragment such as "$5" for a "where" question.
-    if (chosen is None and _as.mode() == "on" and primary
-            and not _as.shape_ok(q, primary)):
-        return ("abstain", "answer shape does not match the asked kind", span)
     if chosen is None:
         return result
-    if primary is None:
-        return ("answer", chosen.value, span)
     return (result[0], chosen.value, span)
 
 
@@ -826,8 +774,6 @@ def _answer_impl(q, L, ctx, depth=False):
     _ct.trace("prose", q=q, status=r[0], value=r[1],
               span_doc=_ct.span_doc(r[2] if len(r) > 2 else None))
     if r[0] != "abstain":
-        return r
-    if str(r[1]).startswith("not_answerable_from_archive"):
         return r
     # PEV is a fill-in for an abstention, never a preemption of a rule answer:
     # the specialist (or the episodic reader on a conversation) has already
@@ -944,71 +890,11 @@ def _answer_planned(q, L, ctx):
     return r
 
 
-def _sealed_record_answer(q, ctx, spans):
-    """Answer a "sealed record for sector X" question from exact needle evidence.
-
-    A sealed record is a lookup keyed by an exact sector identifier. The only
-    admissible evidence is a statement whose sector matches the question byte
-    for byte: "The sealed record for sector KESTREL-1500 reads: VAULT-...".
-    When the archive holds no record for the asked sector, this abstains by
-    name. It never returns another sector's code, which the ordinary
-    word-anchor reader would do - "sealed", "record" and "sector" are shared
-    by every needle, so a missing sector would otherwise be answered with the
-    nearest sector's sentence.
-
-    Returns ``(status, value, span)`` or None when the question is not this
-    shape (so every other question keeps its existing path).
-    """
-    m = _SEALED_RECORD_RE.search(q or "")
-    if m is None:
-        return None
-    sector = m.group(1)
-    # The sector is the needle: require it verbatim (case-insensitive) in the
-    # retrieved material, followed by the record's own "reads:" statement.
-    line_re = re.compile(
-        r"(?i)\bthe\s+sealed\s+record\s+for\s+sector\s+"
-        + re.escape(sector) + r"\s+reads:\s*([A-Z][A-Z0-9-]{2,})\b")
-    for tx, hdr in spans:
-        text = tx
-        if isinstance(text, (bytes, bytearray)) or hasattr(text, "decode"):
-            try:
-                text = text.decode("latin-1")
-            except Exception:
-                text = str(tx)
-        else:
-            text = str(tx)
-        lm = line_re.search(text)
-        if lm is not None:
-            code = lm.group(1)
-            sentence = lm.group(0).strip()
-            return ("answer",
-                    "The sealed record for sector %s reads: %s."
-                    % (sector, code),
-                    (sentence, hdr))
-    # The sector is nowhere in the retrieved evidence: an explicit abstention,
-    # not a fall-through to the nearest matching record.
-    return ("abstain",
-            "not_answerable_from_archive: no sealed record for sector %s"
-            " in the archive" % sector, None)
-
-
 def _answer_prose(q, L, ctx, depth=False):
     q = " ".join(q.split())
     q = _fold(q)
     q = _IDENT_FOLD_RE.sub(r"\1\2", q)
     q = " ".join(TYPO_Q.get(w, w) for w in q.split())
-    # Structured QA over markdown scripture-style archives: a typed answer
-    # with a verified verse citation, or an explicit unanswerable abstention.
-    # Only fires when the archive really has book/chapter/verse structure.
-    try:
-        from . import structured_qa as _sqa
-    except ImportError:
-        import structured_qa as _sqa
-    _sq = _sqa.answer(q, ctx)
-    if _sq is not None:
-        if isinstance(ctx, dict):
-            ctx["_structured_qa_result"] = _sq
-        return _sq
     if _arith_only(q):
         return ("abstain",
                 "arithmetic is not something the archive can do; it needs a calculator tool",
@@ -1036,9 +922,6 @@ def _answer_prose(q, L, ctx, depth=False):
         if rerr:
             return ("abstain", rerr, None)
         q = rq
-        _who = _who_early_answer(q, ctx)
-        if _who is not None:
-            return _who
     stems = anchor_stems(q)
     # a named ident (H064, R116) IS the subject for a retrieval question:
     # the span whose heading defines it outranks any topical retrieval -
@@ -1052,10 +935,6 @@ def _answer_prose(q, L, ctx, depth=False):
             return r
     if t == "doc":
         return _answer_doc(q, L, ctx)
-    if t in ("unknown", "choice", "date", "count"):
-        _cd = _creation_day_answer(q, ctx)
-        if _cd is not None:
-            return _version_honest(_cd, ctx, stems)
     r = _answer_list(q, ctx, depth)
     if r is not None:
         return r
@@ -1068,13 +947,6 @@ def _answer_prose(q, L, ctx, depth=False):
         # the extractive view (answer_span) arbitrates over the same evidence
         # this reader saw; a second retrieval would be a different decision.
         ctx["_prose_spans"] = spans
-    # A sealed-record question is an exact needle lookup: answer it here, from
-    # exact sector evidence, before the typed readers below can fall back to a
-    # nearest-sector sentence. This is the only path where an absent sector
-    # abstains instead of answering with another sector's code.
-    _sealed = _sealed_record_answer(q, ctx, spans)
-    if _sealed is not None:
-        return _sealed
     if t == "verify":
         return _answer_verify(q, ctx, depth, stems, spans)
     if t == "choice":
@@ -1301,83 +1173,12 @@ def _value_support(question, value):
 
 def answer_memory(q, doc):
     """Personal-history fallback over the ingested archive text."""
-    # Whole-archive computation first: a sum/count/difference over every
-    # session is more complete than one memory sentence, and this fallback
-    # has the full document even when retrieval only saw a few chunks.
-    agg = None
-    op = ""
-    try:
-        try:
-            from . import event_organ as _eo
-            from . import consumer_calendar as _cal
-            from .consumer_aggregate import (aggregate_intent as _ai,
-                                             demand as _demand)
-        except ImportError:
-            import event_organ as _eo
-            import consumer_calendar as _cal
-            from consumer_aggregate import (aggregate_intent as _ai,
-                                            demand as _demand)
-        if _ai(q):
-            _unit, op, _head = _demand(q)
-            agg = _eo.aggregate_for_doc(q, doc, today=_cal.today())
-    except Exception:
-        agg = None
     hit = memory_span(q, doc)
-    if agg:
-        take = hit is None
-        if not take and op in ("sum", "diff", "avg", "min", "max", "pct",
-                               "each"):
-            take = True
-        if not take:
-            try:
-                from . import episodic_scoring as _es
-                take = not _es._fits(str(hit[0]), _es._want(q))
-            except Exception:
-                take = False
-        if take:
-            try:
-                _sentence = _eo.evidence_sentence(q, doc, str(agg))
-            except Exception:
-                _sentence = ""
-            res = canonical_result(("answer", str(agg),
-                                    (_sentence, "memory")))
-            res = _realized(q, res)
-            return _abstain_checked(q, {}, res)
     if hit is None:
         return ("abstain", "no personal-memory span", None)
     value, sentence = hit
-    # The memory reader's own value is often a bare number ("2") where the
-    # sentence states the full quantity ("about two hours each day"), or the
-    # name of a field ("100") without the asked attribute ("level 100").
-    # Re-read the evidence sentence with the episodic extractor, which knows
-    # the asked surface shape, and prefer its value only when it is a
-    # grounded phrase of that shape and it extends the reader's value (or
-    # the reader's value does not have the asked shape at all).
-    try:
-        try:
-            from . import episodic_extract as _ee
-            from . import episodic_scoring as _es
-        except ImportError:
-            import episodic_extract as _ee
-            import episodic_scoring as _es
-        terms = _es._qterms(q)
-        qtype = _es._qtype(q)
-        want = _es._want(q)
-        alt = _ee._extract(sentence, q, qtype, terms)
-        if alt and _ee._plausible(alt, qtype, q, terms):
-            av = str(alt).strip().lower()
-            mv = str(value).strip().lower()
-            grounded = bool(av) and av in str(sentence).lower()
-            extends = bool(mv) and mv in av and \
-                len(av.split()) <= len(mv.split()) + 3
-            if grounded and _es._fits(alt, want) and (
-                    not _es._fits(str(value), want) or extends):
-                value = alt
-    except Exception:
-        pass
-    res = canonical_result(("answer", value, (sentence, "memory")))
-    res = _realized(q, res)
-    return _abstain_checked(q, {}, res)
+    return _abstain_checked(q, {}, canonical_result(
+        ("answer", value, (sentence, "memory"))))
 
 if __name__ == "__main__":
     import tempfile

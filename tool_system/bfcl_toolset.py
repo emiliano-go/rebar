@@ -95,25 +95,20 @@ def _toolset_shortlist(query, specs, category, keep):
         k = max(1, min(_shortlist_k(category), len(menu)))
         ranked = sel.rank(q, menu, k=k, beam=8)
         keep_set = set(keep)
-        by_name = {name_of[tid]: float(score) for tid, score in ranked}
-        # Reorder only by a real score difference; equal scores keep the
-        # neural shortlist's order, which carries lexical evidence this
-        # set-level organ does not see.
-        ordered = [name for name in keep
-                   if name in by_name or name in keep_set]
-        ordered.sort(key=lambda name: (-by_name.get(name, float("-inf")),
-                                       list(keep).index(name)))
+        ordered = [name_of[tid] for tid, _s in ranked if name_of[tid] in keep_set]
+        for name in keep:
+            if name not in ordered:
+                ordered.append(name)
         if ordered != list(keep):
             _STATS["reordered"] += 1
-        # Extension gate: only a name the organ scores above every kept
-        # tool, only for multi-call categories, and at most one.
+        # Extension gate: only a name the organ scores above every kept tool,
+        # only for multi-call categories, and at most one.
         if ("multiple" in category or "parallel" in category) and len(menu) > k:
-            kept_scores = [by_name[name] for name in keep
-                           if name in by_name]
-            ceiling = max(kept_scores) if kept_scores else float("inf")
+            kept_scores = [s for tid, s in ranked if name_of[tid] in keep_set]
+            floor = min(kept_scores) if kept_scores else float("inf")
             for tid, score in ranked:
                 name = name_of[tid]
-                if name not in keep_set and score > ceiling:
+                if name not in keep_set and score > floor:
                     ordered.append(name)
                     _STATS["expanded"] += 1
                     break

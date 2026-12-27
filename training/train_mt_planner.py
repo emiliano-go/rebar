@@ -101,7 +101,7 @@ def build_examples(rows, tokenizer, args):
         ex = build_example(
             row, tokenizer, max_length=args.max_len,
             max_tools=args.max_tools, max_params=args.max_params,
-            max_calls=args.max_calls, max_spans=args.max_spans)
+            max_calls=args.max_calls)
         if ex is not None:
             examples.append(ex)
     return examples
@@ -131,8 +131,7 @@ def evaluate(head, encoder, examples, device, args):
 def train_head(examples, val_examples, encoder, args, device, init=""):
     cfg = FunctionPlannerConfig(
         enc_dim=int(encoder.config.hidden_size), max_tools=args.max_tools,
-        max_params=args.max_params, max_calls=args.max_calls,
-        max_spans=args.max_spans)
+        max_params=args.max_params, max_calls=args.max_calls)
     head = FunctionPlannerHead(cfg).to(device)
     if init:
         ck = torch.load(init, map_location="cpu", weights_only=False)
@@ -149,8 +148,8 @@ def train_head(examples, val_examples, encoder, args, device, init=""):
     for epoch in range(1, args.epochs + 1):
         t0 = time.time()
         head.train()
-        sums = {"loss": 0.0, "mode": 0.0, "source": 0.0, "active": 0.0,
-                "tool": 0.0, "presence": 0.0, "start": 0.0, "end": 0.0}
+        sums = {"loss": 0.0, "active": 0.0, "tool": 0.0, "presence": 0.0,
+                "start": 0.0, "end": 0.0}
         for batch in loader:
             moved = batch_to_device(batch, device)
             hidden = encode_hidden(encoder, moved, device, args.use_amp)
@@ -160,9 +159,7 @@ def train_head(examples, val_examples, encoder, args, device, init=""):
                 moved["presence"], moved["presence_mask"],
                 moved["span_start"], moved["span_end"], moved["query_mask"],
                 enum_target=moved["enum_target"],
-                bool_target=moved["bool_target"],
-                mode_target=moved["mode_target"],
-                source_target=moved["source_target"])
+                bool_target=moved["bool_target"])
             opt.zero_grad(set_to_none=True)
             losses["loss"].backward()
             torch.nn.utils.clip_grad_norm_(head.parameters(), 1.0)
@@ -195,7 +192,6 @@ def main():
     ap.add_argument("--max-tools", type=int, default=8)
     ap.add_argument("--max-params", type=int, default=10)
     ap.add_argument("--max-calls", type=int, default=3)
-    ap.add_argument("--max-spans", type=int, default=4)
     ap.add_argument("--call-threshold", type=float, default=0.5)
     ap.add_argument("--presence-threshold", type=float, default=0.5)
     ap.add_argument("--force-gold", action="store_true",

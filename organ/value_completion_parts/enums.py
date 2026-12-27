@@ -1,7 +1,6 @@
 """Enum candidates: declared members, described choices, ordinal picks."""
 import difflib
 import re
-from typing import Any, Sequence
 
 from organ.value_completion_parts.common import Candidate, _words
 

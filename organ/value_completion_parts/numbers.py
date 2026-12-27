@@ -1,7 +1,6 @@
 """Number candidates: digit/word numerals, units, arithmetic, ranges."""
 import math
 import re
-from typing import Any, Sequence
 
 from organ.call_binder import unit_family
 from organ.value_completion_parts.common import (Candidate, _decl_text,

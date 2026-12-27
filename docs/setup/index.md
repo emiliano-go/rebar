@@ -1,5 +1,3 @@
-<!-- description: Install rebar from one checkout: prerequisites, the bootstrap walkthrough, the first verification, how to choose a run shape, where state lives, and upgrades. -->
-
 # Setup: install rebar yourself
 
 Most people run rebar by installing it themselves: one checkout, one bootstrap command, one local process. This section is the install path end to end: prerequisites, the bootstrap walkthrough, the first verification, the configuration switches that matter at install time, and production operation. Architecture comes later. If it builds and answers, the [Architecture](../architecture/index.md) section explains why.
@@ -12,7 +10,7 @@ Most people run rebar by installing it themselves: one checkout, one bootstrap c
 | `git` | Clone, plus the `rebartools` install | The `rebartools` install fails with git's own error; install it up front. |
 | Network access (first install only) | `rebartools` installs from `github.com/emiliano-go/rebar-mcp`, and torch installs from `download.pytorch.org` (fallback PyPI) | Bootstrap stops at the affected step; both are one-time, and re-running skips completed steps. |
 | Rust toolchain (`cargo`) | Builds `organ-rs` and `decoder-rs`. Document ingest, document questions and the neural stack need Rust; records and rules do not | Install Rust from https://rustup.rs, then re-run bootstrap. Without cargo, bootstrap warns and finishes, and document and neural turns fail with a named error until the crates are built. The `core-rs` fastpath library is not built by bootstrap: build it yourself (`cargo build --release --manifest-path core-rs/Cargo.toml`) when you want Rust routing. |
-| Disk for the torch reference (torch is about 200 MB installed) | Bootstrap installs torch for offline parity and training; the serving stack itself is Rust | Tier 0 (rules only) works without the download completing. |
+| Disk for the torch reference (torch is 812 MB installed) | Bootstrap installs torch for offline parity and training; the serving stack itself is Rust | Tier 0 (rules only) works without the download completing. |
 
 Document turns also need `scikit-learn` in the venv. The docs layer lazy-imports it and raises a named error without it; bootstrap installs it alongside numpy. Nothing installs system-wide. Everything lands inside the checkout: `.venv/` and build outputs under each crate's `target/`.
 
@@ -52,7 +50,7 @@ This runs every fast suite against a fresh data root per suite. A suite that nee
 | Production service | The systemd user unit in [Operations](operations.md) | [Operations](operations.md) |
 | Organisation server | `REBAR_SERVER_MODE=server python tool_system/rebar_api.py` | [Server mode](server-mode.md) |
 
-The default harness is **dsh-rebar**, a DSH fork whose model selector registers rebar as an `openai-completions` provider and whose UI talks to the API directly. The worked example, including the desktop launcher and the provider registration values, is the first section of [Integrating a harness](harness-integration.md).
+The default harness for the maintainer's own install is **dsh-rebar**, a DSH fork whose model selector registers rebar as an `openai-completions` provider and whose UI talks to the API directly. The worked example, including the desktop launcher and the provider registration values, is the first section of [Integrating a harness](harness-integration.md).
 
 ## Where state lives after install
 

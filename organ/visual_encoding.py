@@ -289,18 +289,7 @@ def _extract_pooler(out: Any) -> Any:
 
 def _encode_image_features(image: ImagePayload) -> Tuple[Optional[str], Any, Optional[List[float]]]:
     """Encode an image into an L2-normalized vision embedding tensor + rounded float list."""
-    cq_mode = os.environ.get("REBAR_VISION_CQ", "1").strip().lower()
-    # Default "1" enables the CQ tower whenever the exact Python tower is not
-    # available (the zero-PyTorch serving path). When torch/transformers are
-    # present, prefer the exact F32 tower: the shipped CQ3 QAT export measured
-    # 0.8355 mean cosine / 40% answer agreement and changed real zero-shot
-    # decisions. "force" selects CQ even with the Python runtime present.
-    use_cq = cq_mode not in ("0", "false", "off", "no")
-    if use_cq and cq_mode != "force":
-        from organ.visual_core import _has_vision_runtime
-
-        use_cq = not _has_vision_runtime()
-    if use_cq:
+    if os.environ.get("REBAR_VISION_CQ", "0").strip().lower() not in ("0", "false", "off", "no"):
         try:
             import numpy as np
 

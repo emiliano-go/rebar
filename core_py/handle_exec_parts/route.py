@@ -137,14 +137,17 @@ class RouteMixin:
                 or os.path.exists(self._docs_manifest_path())
                 or self._docs_failure_pending()):
             return None
-        got = self._archive_memory_answer(text)
-        if got is None:
+        try:
+            got = self._docs_answer(text)
+        except Exception:
             return None
         if isinstance(got, dict) and got.get("reason") == "archive_unavailable":
             # The archive was expected and could not be read: that failure is
             # the answer, not something to paper over with the record store's
             # refusal it happened to follow.
             return got
+        if not memory_gate.acceptable_answer(got):
+            return None
         got = dict(got)
         got["handoff"] = {
             "from": tool or "none",
@@ -154,59 +157,6 @@ class RouteMixin:
             "route_dominant": dominant,
         }
         return got
-
-    def _archive_memory_only_answer(self, text):
-        """A grounded answer from the archive's own memory reader, if any.
-
-        The memory reader reads the whole archive, so an archive-memory
-        question is asked of it first, with any change clause removed from
-        the retrieval query ("... before I changed it" asks about the
-        attribute, not the change event). The original wording is tried when
-        the shortened one does not answer.
-        """
-        queries = [memory_gate.archive_query(text), text]
-        kinds = []
-        for query in dict.fromkeys(queries):
-            try:
-                kinds.append(self._docs_answer(query, memory_only=True))
-            except TypeError:
-                break
-            except Exception:
-                pass
-        for got in kinds:
-            if memory_gate.acceptable_answer(got):
-                return got
-        return None
-
-    def _archive_memory_answer(self, text):
-        """A grounded personal-history answer from the archive, if any.
-
-        The memory reader over the whole archive is asked first: an archive
-        memory question is about what the person said, not about whichever
-        document chunk ranks first. When that reader has no answer, the
-        ordinary docs lane is still tried, and a grounded answer from either
-        is accepted. An archive that was expected and could not be read keeps
-        its failure, so it can speak instead of the record store's refusal.
-        """
-        history = memory_gate.history_question(text)
-        if history:
-            got = self._archive_memory_only_answer(text)
-            if got is not None:
-                return got
-        try:
-            normal = self._docs_answer(memory_gate.archive_query(text))
-        except Exception:
-            normal = None
-        if memory_gate.acceptable_answer(normal):
-            return normal
-        if not history:
-            got = self._archive_memory_only_answer(text)
-            if got is not None:
-                return got
-        if isinstance(normal, dict) \
-                and normal.get("reason") == "archive_unavailable":
-            return normal
-        return None
 
     def _chain_gate(self, text):
         """Hand a relation-chain question to the docs lane.
@@ -471,11 +421,8 @@ class RouteMixin:
         if follow is not None:
             return follow
 
-        # 3.5 unsupported phrasings (parts that do not exist own these).
-        # A call-only schema registry has no assistant parts to protect: the
-        # offered function's own contract decides whether it can run.
-        if _has_word(low, UNSUPPORTED) \
-                and not self._declared_call_only():
+        # 3.5 unsupported phrasings (parts that do not exist own these)
+        if _has_word(low, UNSUPPORTED):
             return {"status": "abstain", "reason": "unsupported"}
 
         # 3. route to a tool. A correction the owner already made about this
@@ -554,9 +501,6 @@ class RouteMixin:
                 failed = answer("query") if callable(answer) else None
                 if failed is not None:
                     return failed
-            if self._docs_note and str(self._docs_note).startswith("not_answerable_from_archive"):
-                return {"status": "abstain", "reason": "not_answerable_from_archive",
-                        "detail": "documents say: %s" % self._docs_note}
             r = {"status": "abstain", "reason": "no_tool"}
             if self._docs_note:
                 r["detail"] = "documents say: %s" % self._docs_note
@@ -565,14 +509,6 @@ class RouteMixin:
             return {"status": "abstain", "reason": "tool_ambiguous",
                     "candidates": tool["ambiguous_tools"]}
         t = self.tools[tool]
-
-        # A call-only schema tool with one declared action is a function:
-        # the request already routed to it, and its schema arguments are the
-        # operation.  CRUD verb classification is for record stores and must
-        # not refuse a legitimate call ("play the movie", "book a hotel").
-        if t.get("call_only") and len(t.get("actions") or []) == 1:
-            self._route_state = (tool, t, t["actions"][0], text, low, _stmt)
-            return None
 
         # 3.9 "take X off (of) my Y" is a delete in plain English: rewrite
         #     to the canonical phrasing so the classifier and the resolver

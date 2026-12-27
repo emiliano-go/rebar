@@ -53,8 +53,8 @@ store.
   to choose between them. Keys are canonicalised before comparison (case,
   plurality and a trailing qualifier such as `wifi network` vs `wifi`), while a
   head that names an entity on its own keeps its qualifier (`home network` is
-  not `home`); an existing key keeps its old spelling as an alias when the
-  canonical form changes.
+  not `home`); a legacy key is migrated on first touch with the old spelling
+  kept as an alias.
 - **Salience.** Importance is a kind prior plus evidence; every read applies a
   half-life (<!--m:memory.imprint.episode_half_life_days-->30<!--/m--> days for an episode, <!--m:memory.imprint.fact_half_life_days-->180<!--/m--> for a fact). An entry that decays
   below the floor is tombstoned with the reason, then pruned after the
@@ -128,4 +128,4 @@ A cross-tool refusal additionally carries `replay: {"status": "refused_pre_execu
 Beyond files and records, a workspace can hold connected databases: `databases.json` in the workspace maps each name to its path plus, per table, the column roles guessed at connect time (dimension, measure, date). Connecting is a setup-time action by the harness or the user: SQLite paths are introspected, CSV paths are imported into generated SQLite files under `dbimports/` with sanitized column names, and roles are inferred from values (ISO dates are dates, all-numeric columns are measures). The manifest is the contract everything later reads: questions map only onto declared roles, connections open read-only (`mode=ro`, percent-quoted URIs), values bind as parameters, and write verbs are refused before parsing. The same manifest descriptors feed cross-source resolution (see [Consumer and resolution](consumer.md)), so a database connected for asking also participates, cited by label, in multihop walks. Removing the manifest entry disconnects by hand (there is no disconnect API, and the in-memory manifest loads once at controller construction, so external edits need a restart to be seen); the underlying database file is never mutated by rebar in the first place.
 ## Capture coverage and forget precisions
 
-The capture journal is opt-in (`REBAR_CAPTURE` names the file) and is written only by paths that explicitly record an encounter. Absence of a row therefore never proves a turn did not happen. Forget precision splits: single-document forget names the document taken, whole-archive forget returns no document name.
+The capture journal is opt-in (`REBAR_CAPTURE` names the file) and is written only by paths that explicitly record an encounter. The fallback no longer records decoder proposals: the byte-level repair arm is retired, so there is no proposal acceptance, copy-gate rejection or confidence-floor row to write. Absence of a row therefore never proves a turn did not happen. Forget precision splits: single-document forget names the document taken, whole-archive forget returns no document name.
