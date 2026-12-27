@@ -95,6 +95,20 @@ r = ctl.handle("What contacts do I have?")
 check(r, {"status": "done", "action": "query", "records": n_records(3)},
       "query all (3 records)")
 
+# 5b. rename of a saved contact is a record edit, never a file operation
+# (a bare period in "Dr." once sent this to the file lane, and "rename" was
+# not an edit verb, so it was refused with a file-path message)
+r = ctl.handle("Rename the Pablo contact to Pablito")
+check(r, {"status": "pending_confirm", "action": "edit", "tool": "contacts"},
+      "rename Pablo contact -> edit, pending gate")
+r = ctl.handle("never mind")
+check(r, {"status": "declined"}, "  -> rename declined")
+r = ctl.handle("Rename Dr. Ana contact to Ana Lopes")
+check(r, {"status": "pending_confirm", "action": "edit", "tool": "contacts"},
+      "rename with a period in the name -> record edit, not files")
+r = ctl.handle("never mind")
+check(r, {"status": "declined"}, "  -> second rename declined")
+
 # 6. delete is a declared action and stays behind the confirm gate
 r = ctl.handle("Delete the Ana contact")
 check(r, {"status": "pending_confirm", "action": "delete"},

@@ -44,7 +44,7 @@ LEGACY = {
         "organise", "organize", "jot down", "note down", "make a note"),
     "EDIT_VERBS": (
         "move", "reschedule", "edit", "change", "push", "update", "mark",
-        "flag", "tick"),
+        "flag", "tick", "rename"),
     "DELETE_VERBS": ("cancel", "delete", "remove", "drop", "scratch", "forget"),
     "QUERY_VERBS": (
         "what", "which", "show", "list", "when", "how much", "how many", "who"),
@@ -161,7 +161,12 @@ def gate_completeness():
 
 
 def gate_edit_verbs_pinned():
-    """EDIT_VERBS is a closed bank: exactly the nine historical verbs.
+    """EDIT_VERBS is a closed bank: the nine historical verbs plus "rename".
+
+    "rename" was added with its evidence: "Rename the Pablo contact to Pablito"
+    had no edit verb, so it fell through to the file lane and was refused
+    with a file-path message. Any further edit verb needs the same kind of
+    documented request that fails without it.
 
     "set" was in this bank with no commit or changelog entry explaining it.
     Probed against a throwaway ToolCtl it duplicated verbs that already work

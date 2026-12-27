@@ -1287,9 +1287,12 @@ class HandleCoreMixin:
         # safe file/workspace requests: deterministic template compiler and
         # confined plan path; read-only runs here, writes arm a confirmation.
         # Never hijack declared record tools ("list my contacts", "show my tasks")
-        # when the turn names no filesystem/shell target.
+        # when the turn names no filesystem/shell target. A period is a path
+        # only inside a dotted filename ("notes.txt"): a bare period is
+        # punctuation, so "Rename Dr. Ana contact" was taken by the file lane
+        # and answered with a file-path refusal.
         _has_fs_cue = bool(re.search(
-            r"[/\\.]|\b(?:file|files|dir|directory|folder|workspace|repo|git|disk|bytes|lines|grep|find|ls|cat|head|tail|wc|pwd|chmod|mkdir|rm|mv|cp|bash|shell)\b",
+            r"[/\\]|\b[\w-]+\.[a-z0-9]{1,6}\b|\b(?:file|files|dir|directory|folder|workspace|repo|git|disk|bytes|lines|grep|find|ls|cat|head|tail|wc|pwd|chmod|mkdir|rm|mv|cp|bash|shell)\b",
             low,
         ))
         # A declared tool that clearly wins the shortlist takes a non-shell
