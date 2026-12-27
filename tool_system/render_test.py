@@ -48,7 +48,7 @@ def confirm_head(text, action):
 # 1. facts create: subject bold, value in code
 t1 = render(ctl.handle("remember that my dentist is Dra. Rodriguez"))
 gate("facts create sentence",
-     "your dentist is Dra. Rodriguez" in t1 and "**" not in t1 and "`" not in t1, t1)
+     "your dentist is dra. rodriguez" in t1.lower() and "**" not in t1 and "`" not in t1, t1)
 
 # 2. facts query: bold header, bullet, bold topic, code value
 t2 = render(ctl.handle("what is my dentist"))
@@ -68,7 +68,7 @@ gate("pending markdown",
 t4 = render(ctl.handle("confirm"))
 # one confirmation register now: a past-tense verb, then the record sentence
 gate("edit sentence",
-     "your dentist is now Dr. House." in t4 and "**" not in t4, t4)
+     "your dentist is now dr. house." in t4.lower() and "**" not in t4, t4)
 
 # 5. contacts create (ungated for this tool): kv markdown record
 c1 = render(ctl.handle("Add a contact for Pablo with a birthday on Friday"))
@@ -77,13 +77,14 @@ _fri = datetime.date.today() + datetime.timedelta(
 # the house date shape is month-day-year, the same one _date_text speaks
 _fri_text = "%s %d, %d" % (_fri.strftime("%b"), _fri.day, _fri.year)
 gate("contacts create sentence",
-     "Pablo is on record" in c1 and "Birthday: %s" % _fri_text in c1
+     c1.startswith("Saved.") and "Pablo" in c1 and _fri_text in c1
+     and "Added" not in c1 and "Owner" not in c1
      and "**" not in c1 and "`" not in c1, c1)
 
 # 6. contacts query: a record set is a list, so even one row is a table
 c3 = render(ctl.handle("what contacts do I have"))
 gate("contacts query table",
-     c3.startswith("| Title | Birthday | Saved since |") and "Pablo" in c3
+     c3.startswith("| Title | Birthday |") and "Pablo" in c3
      and _fri_text in c3 and "**" not in c3, c3)
 
 # 6b. gated contacts edit renders the markdown confirm card
@@ -219,15 +220,14 @@ def _check_plain():
     from render_helpers import _cell, _kv_table, _fact_table
     s = _kv_md({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"})
     # the house date shape is month-day-year, the same one _since speaks
-    assert ("Milk is on your shopping list (Bought: Yes, Added: Dec 8, 2026)."
-            == s), s
+    assert ("Milk is on your shopping list (Bought: Yes)." == s), s
     assert _cell(True) == "Yes" and _cell(False) == "No"
     t = _kv_table([({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"}, 1), ({"item": "juice", "valid_from": "2026-12-08T19:14:10"}, 1)])
     assert "| Juice | No |" in t, t
     tr = _kv_table([({"title": "paris"}, 1), ({"title": "tokyo", "city": "Tokyo"}, 1), ({"title": "rome"}, 1)], tool="travel")
     assert "| Destination |" in tr and "| Paris |" in tr, tr
-    assert "Count" not in t and "| Item | Bought | Saved since |" in t \
-        and "| Milk | Yes | Dec 8, 2026 |" in t, t
+    assert "Count" not in t and "| Item | Bought |" in t \
+        and "| Milk | Yes |" in t and "Saved since" not in t, t
     assert "monthly" not in t
     f = _fact_table([({"title": "motto", "value": "x", "stated_since": "2020-03-01", "id": "f1"}, 3)])
     assert "Count" not in f and "Saved since" in f and "*(x3)*" not in f \

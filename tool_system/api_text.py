@@ -207,15 +207,88 @@ def _since(rec):
     return " saved since %s" % _date_text(raw, month_only=True)
 
 
+# Store bookkeeping: who may see a record and when it was written. It stays on
+# the record for API metadata and traces; a reply never prints it, because
+# "Owner: default, Space: personal:default" is not something a person asked.
+INTERNAL_FIELDS = frozenset({"id", "owner", "space", "tenant", "acl",
+                             "valid_from"})
+
+
+def _is_internal(key):
+    return key in INTERNAL_FIELDS or str(key).startswith("_")
+
+
+def _money_plain(value, currency=None):
+    """An amount with two decimals, and its currency when the record states it."""
+    try:
+        num = "%.2f" % float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    return ("%s %s" % (str(currency).strip().upper(), num)) if currency \
+        else num
+
+
+def _day_word(raw):
+    """A stored date as a person says it: "today" when it is the current day,
+    otherwise the date. Empty when the value carries no day."""
+    s = str(raw or "")
+    if len(s) >= 10 and s[4:5] == "-" and s[7:8] == "-":
+        try:
+            import datetime as _dt
+            from core_py.shared_words import base_date
+            if _dt.date.fromisoformat(s[:10]) == base_date():
+                return "today"
+        except (ValueError, ImportError):
+            pass
+    return _date_text(s)
+
+
+def _confirm_md(rec):
+    """A saved record as a short confirmation: the name, then its values.
+
+    "Coffee, 4.50, today." No field labels and no bookkeeping; every value is
+    the stored one, and a date reads "today" only when it is today.
+    """
+    rec = rec or {}
+    item = str(rec.get("item") or "").strip()
+    title = str(rec.get("title") or "").strip()
+    name = str(rec.get("name") or "").strip()
+    subject = item or title or name
+    if subject:
+        subject = subject[:1].upper() + subject[1:]
+    parts = [subject] if subject else []
+    currency = rec.get("currency")
+    for k in sorted(rec):
+        if k in ("item", "title", "name", "currency") or _is_internal(k):
+            continue
+        v = rec[k]
+        if isinstance(v, bool):
+            if v:
+                parts.append(k.replace("_", " ").capitalize())
+            continue
+        if isinstance(v, (dict, list)) or not isinstance(v, (str, int, float)) \
+                or str(v).strip() == "":
+            continue
+        if k == "amount":
+            parts.append(_money_plain(v, currency))
+        elif isinstance(v, str) and len(v) >= 10 and v[4:5] == "-" \
+                and v[7:8] == "-":
+            day = _day_word(v)
+            if day:
+                parts.append(day)
+        else:
+            parts.append(str(v))
+    if not parts:
+        return "Nothing on record."
+    return ", ".join(parts) + "."
+
+
 def _kv_md(rec, gone=False):
     """One record as a plain sentence: Milk is on your shopping list
-    (marked bought, added 8 Dec 2026).
+    (marked bought).
 
-    The store keeps the moment a record became true, and a raw timestamp in a
-    list line is noise: "valid_from: 2026-12-08T19:14:10.199874" on a shopping
-    item tells nobody anything. It is shown as a date, under the name a person
-    would use, because the day a thing was recorded is provenance and the
-    microseconds are not.
+    Bookkeeping fields are never printed (see INTERNAL_FIELDS). A stated
+    "since" is the person's own words, so it stays.
     """
     rec = rec or {}
     item = str(rec.get("item") or "").strip()
@@ -225,16 +298,14 @@ def _kv_md(rec, gone=False):
     if subject:
         subject = subject[:1].upper() + subject[1:]
 
-    consumed = {"id", "item", "title", "name"}
+    consumed = {"id", "item", "title", "name"} | set(INTERNAL_FIELDS)
     if rec.get("currency") and "amount" in rec:
         # the amount is already printed as money ("USD 15.00"), so the
         # currency beside it would be the same word twice
         consumed.add("currency")
     if item and "amount" in rec:
         base = "%s cost %s" % (
-            subject,
-            ("%s %.2f" % (str(rec["currency"]).upper(), float(rec["amount"])))
-            if rec.get("currency") else rec["amount"])
+            subject, _money_plain(rec["amount"], rec.get("currency")))
         consumed.add("amount")
     elif item:
         base = "%s %s on your shopping list" % (
@@ -245,14 +316,8 @@ def _kv_md(rec, gone=False):
         base = ""
 
     details = []
-    order = sorted(rec)
-    if "valid_from" in order:
-        # Added reads as the closing provenance note, after the record's own
-        # fields rather than nested alphabetically between them.
-        order.remove("valid_from")
-        order.append("valid_from")
-    for k in order:
-        if k in consumed:
+    for k in sorted(rec):
+        if k in consumed or _is_internal(k):
             continue
         v = rec[k]
         if isinstance(v, (dict, list)) or not isinstance(v, (str, int, float)) \
@@ -260,11 +325,7 @@ def _kv_md(rec, gone=False):
             continue
         label = ("Next renewal" if k == "renewal"
                  else k.replace("_", " ").title())
-        if k == "valid_from":
-            day = _date_text(v)
-            if day:
-                details.append("Added: %s" % day)
-        elif k == "amount" and rec.get("currency"):
+        if k == "amount" and rec.get("currency"):
             details.append("Amount: %s %.2f"
                            % (str(rec["currency"]).upper(), float(v)))
         elif k == "stated_since":

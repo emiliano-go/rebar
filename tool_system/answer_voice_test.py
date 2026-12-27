@@ -97,10 +97,12 @@ ctl = store("labels")
 meeting = render(ctl, "schedule a meeting with Mia on tuesday at 9am")
 shopping = render(ctl, "add 2 tea to my shopping list")
 fact = render(ctl, "remember that my dentist is Dr. House since 2019")
-gate("V4 a meeting keeps Date:/Who:/Added:",
-     all(x in meeting for x in ("Date:", "Who:", "Added:")), meeting)
-gate("V4 a shopping item keeps Qty:/Added:",
-     all(x in shopping for x in ("Qty:", "Added:")), shopping)
+gate("V4 a meeting confirms its values, with no bookkeeping",
+     meeting.startswith("Saved.") and "Mia" in meeting
+     and "Added" not in meeting and "Owner" not in meeting, meeting)
+gate("V4 a shopping item confirms its values, with no bookkeeping",
+     shopping.startswith("Saved.") and "Tea, 2" in shopping
+     and "Added" not in shopping, shopping)
 gate("V4 a taught fact keeps its saved-since",
      "saved since 2019" in fact, fact)
 

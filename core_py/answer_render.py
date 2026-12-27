@@ -686,7 +686,14 @@ def build_card(text, result=None, question=""):
         lead = blocks[0] if blocks else raw
         if "\n" not in lead and "```" not in lead:
             lead = canonical_answer(lead)
-        details = tuple(b for b in blocks[1:] if b and b != lead)
+        # display math (the formula under a total) is the answer's own body,
+        # so it stays with the lead in order rather than becoming a bullet
+        # under Details, where a formula is no longer a display formula
+        math = [b for b in blocks[1:] if b.lstrip().startswith("$$")]
+        if math:
+            lead = "\n\n".join([lead] + math)
+        details = tuple(b for b in blocks[1:] if b and b != lead
+                        and not b.lstrip().startswith("$$"))
         details = details[:MAX_CARD_DETAILS]
         if not details and not sources and not chips:
             return None

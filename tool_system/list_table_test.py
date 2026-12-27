@@ -46,7 +46,7 @@ def rows_of(text):
 render(ctl.handle("add milk to my shopping list"))
 one = render(ctl.handle("what is on my shopping list"))
 check("1-row list is a table",
-      one.startswith("| Item | Saved since |") and "| Milk |" in one
+      one.startswith("| Item |") and "| Milk |" in one
       and "is on your shopping list" not in one, one)
 
 # 2. three rows: a table whose columns are exactly the fields the rows hold
@@ -54,7 +54,7 @@ render(ctl.handle("add 2 tea to my shopping list"))
 render(ctl.handle("add bread to my shopping list"))
 three = render(ctl.handle("what is on my shopping list"))
 check("3-row list is a table",
-      three.splitlines()[0] == "| Item | Qty | Saved since |"
+      three.splitlines()[0] == "| Item | Qty |"
       and len(rows_of(three)) == 5, three)  # header + rule + 3 rows
 check("a column no row has is not invented", "Bought" not in three, three)
 
@@ -68,7 +68,7 @@ check("empty list unchanged", empty == "I have nothing on record for that.",
       empty)
 made = render(ctl2.handle("add 2 tea to my shopping list"))
 check("create stays a sentence",
-      "|" not in made and "Tea" in made and "shopping list" in made, made)
+      "|" not in made and made.startswith("Saved. Tea"), made)
 
 print("%d fail(s)" % FAILS)
 print("LIST-TABLE-TEST-DONE")

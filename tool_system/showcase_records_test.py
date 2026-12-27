@@ -74,7 +74,7 @@ gate("the same contact twice is a duplicate",
      (second.get("duplicate"), len(ctl._load("contacts"))))
 second_txt = render(ctl, "add a contact for Pablo in Montevideo")
 gate("the duplicate answer says it was already saved",
-     "added twice" in second_txt and "Pablo" in second_txt,
+     "Already saved" in second_txt and "Pablo" in second_txt,
      second_txt)
 third = ctl.handle("add a contact for Pablo in Berlin")
 gate("a changed field still creates a distinct record",
