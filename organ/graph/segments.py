@@ -11,13 +11,14 @@ from dataclasses import dataclass
 from typing import Any
 
 from organ.graph.errors import GraphError
+from organ.graph.spatial import SPATIAL, holds
 from organ.graph.store import EvidenceStore
 
 #: Claim-free openings and punctuation. Nothing here asserts a relation.
 CONNECTIVES = {"also": "Also,", "summary": "In short:", "period": ".",
                "comma": ",", "colon": ":"}
 AGGREGATES = ("sum", "count", "difference", "max", "min")
-RELATIONS = ("gt", "lt", "eq", "label")
+RELATIONS = ("gt", "lt", "eq", "label") + SPATIAL
 _SLOT = re.compile(r"\{([a-z_]+)\}")
 
 
@@ -151,12 +152,31 @@ def _frame(segment: Frame, store: EvidenceStore, frames: dict[str, FrameSpec]) -
     if sorted(slots) != sorted(_SLOT.findall(spec.text)):
         raise SegmentError("slot_mismatch", segment.frame_id)
     values = {name: _value(seg, store) for name, seg in slots.items()}
-    if spec.relation != "label":
+    if spec.relation in SPATIAL:
+        _check_spatial(segment.frame_id, spec.relation, slots, store)
+    elif spec.relation != "label":
         (a, unit_a), (b, unit_b) = _number(values["a"]), _number(values["b"])
-        holds = {"gt": a > b, "lt": a < b, "eq": a == b}[spec.relation]
-        if unit_a != unit_b or not holds:
+        true = {"gt": a > b, "lt": a < b, "eq": a == b}[spec.relation]
+        if unit_a != unit_b or not true:
             raise SegmentError("relation_not_proven", segment.frame_id)
     return _SLOT.sub(lambda m: _format(values[m.group(1)]), spec.text)
+
+
+def _check_spatial(frame_id: str, relation: str, slots: dict[str, Any],
+                   store: EvidenceStore) -> None:
+    """Both slots must name located evidence whose boxes satisfy the relation."""
+    boxes = []
+    for name in ("a", "b"):
+        segment = slots[name]
+        if not isinstance(segment, Field):
+            raise SegmentError("unlocated_operand", frame_id)
+        source = _item(store, segment.evidence_id)["source"] or {}
+        if "box" not in source:
+            raise SegmentError("unlocated_operand", frame_id)
+        boxes.append((source.get("uri"), source.get("page"), source["box"]))
+    (uri_a, page_a, a), (uri_b, page_b, b) = boxes
+    if (uri_a, page_a) != (uri_b, page_b) or not holds(relation, a, b):
+        raise SegmentError("relation_not_proven", frame_id)
 
 
 def render(segments: list[Any], store: EvidenceStore,

@@ -20,3 +20,7 @@ class SchemaError(GraphError):
 
 class StoreError(GraphError):
     """An evidence store operation was rejected."""
+
+
+class ReplayMiss(GraphError):
+    """A replay has no recorded answer. The one error an organ call may let escape."""
