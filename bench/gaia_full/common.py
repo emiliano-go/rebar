@@ -41,6 +41,27 @@ def rebar_mcp_home():
     return str(sibling) if sibling.is_dir() else None
 
 
+def preflight():
+    """Fail loudly when the engine's native parts are not built here.
+
+    Both are checkout artefacts: the fastpath router (core-rs) and the Rust
+    document organ (organ-rs). Without them the engine answers every turn
+    as an error or an archive refusal, which would score as wrong answers.
+    Defaults point at this checkout's release builds; nothing is built here.
+    """
+    fast = os.environ.setdefault(
+        "REBAR_FASTPATH_LIB",
+        str(REPO / "core-rs" / "target" / "release" / "librebar_core.so"))
+    organ = os.environ.get("REBAR_ORGAN_RS_BIN") or str(
+        REPO / "organ-rs" / "target" / "release" / "rebar-organ")
+    missing = [p for p in (fast, organ) if not os.path.isfile(p)]
+    if missing:
+        raise SystemExit("missing native build(s): %s - build core-rs and "
+                         "organ-rs in this checkout first" % ", ".join(missing))
+    os.environ.setdefault("REBAR_ORGAN_RS", "1")
+    return {"fastpath": fast, "organ": organ}
+
+
 def bootstrap_engine():
     """Put the checkout on sys.path and return engine_ctl.
 

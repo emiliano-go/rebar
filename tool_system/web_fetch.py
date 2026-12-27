@@ -463,6 +463,32 @@ def _is_benchmark_record(*parts):
     return bool(_RECORD_ID.search(text) or _RECORD_QUESTION.search(text))
 
 
+_RESTATED_DROPS = [0]
+_RESTATE_RUN = 10
+
+
+def _restates_query(row, query):
+    """True when a row repeats a long run of the query's own words.
+
+    A page that restates the question is a copy of the prompt (a mirror
+    of a question list, a template), not evidence for it. A run of
+    ``_RESTATE_RUN`` consecutive normalised words from the query is the
+    signal; shorter overlaps are ordinary topical wording and are kept.
+    """
+    qwords = _norm(query).split()
+    if len(qwords) < _RESTATE_RUN:
+        return False
+    text = _norm(row.get("title")) + " " + _norm(row.get("snippet"))
+    hay = " " + " ".join(text.split()) + " "
+    if not hay.strip():
+        return False
+    for start in range(len(qwords) - _RESTATE_RUN + 1):
+        run = " " + " ".join(qwords[start:start + _RESTATE_RUN]) + " "
+        if run in hay:
+            return True
+    return False
+
+
 def _rows(data):
     """One row shape for everything the proxy returned: result rows and
     infoboxes. An infobox is a definition the search index already
@@ -1576,6 +1602,10 @@ def condense(query, session=None):
             failure = "web unreachable: %s" % (str(e) or e.__class__.__name__)
             continue
         new = _rows(data)
+        kept = [r for r in new if not _restates_query(r, query)]
+        if len(kept) < len(new):
+            _RESTATED_DROPS[0] += len(new) - len(kept)
+        new = kept
         saw_rows = saw_rows or bool(new)
         seen = {_clean_url(r.get("url")) for r in rows}
         for row in new:

@@ -40,3 +40,19 @@ class BenchmarkRecordFilterTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RestatedQueryRowTest(unittest.TestCase):
+    QUERY = ("which contributor to the release notes has the same name as "
+             "a former head of government listed in the table below today")
+
+    def test_row_restating_long_query_run_is_dropped(self):
+        row = {"title": "list", "snippet": "Q: which contributor to the "
+               "release notes has the same name as a former head of "
+               "government listed", "url": "https://example.org"}
+        self.assertTrue(web_fetch._restates_query(row, self.QUERY))
+
+    def test_topical_row_is_kept(self):
+        row = {"title": "Release notes", "snippet": "The contributor list "
+               "for version 4 includes many names.", "url": "x"}
+        self.assertFalse(web_fetch._restates_query(row, self.QUERY))

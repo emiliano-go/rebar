@@ -109,6 +109,8 @@ def attachment_files(row, attachments_root):
 
 def main(argv=None):
     args = parse_args(argv)
+    native = common.preflight()
+    print("native: %s" % native, flush=True)
     data = Path(args.data) if args.data else (
         DEFAULT_DATA_ROOT / ("%s-00000-of-00001.parquet" % args.split))
     if not data.exists():
