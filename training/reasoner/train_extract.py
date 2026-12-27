@@ -23,8 +23,9 @@ import torch
 from transformers import AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (DATA, ENCODER, EXTRACT_TAGS, MODELS, VALUE_TYPES, Tagger, fit,  # noqa: E402
-                    parse_value, predict, read_jsonl)
+from common import (DATA, ENCODER, EXTRACT_TAGS, MODELS, VALUE_TYPES,  # noqa: E402
+                    WordHead, canonical_entity, fit, head_params, parse_value, predict,
+                    read_jsonl, shared_encoder)
 
 TAG_INDEX = {t: i for i, t in enumerate(EXTRACT_TAGS)}
 TYPE_INDEX = {t: i for i, t in enumerate(VALUE_TYPES)}
@@ -115,7 +116,7 @@ def decode(words: list[str], tags_p, types_p) -> list[dict]:
         attr_text = " ".join(words[k] for k in range(a["start"], a["end"]))
         conf = min(e["conf"], a["conf"], v["conf"], float(tprobs[tcls]))
         facts.append({
-            "entity": norm_words(ent_text), "attribute": norm_words(attr_text),
+            "entity": canonical_entity(norm_words(ent_text)), "attribute": norm_words(attr_text),
             "value_text": text, "vtype": vtype,
             "value": parsed[0] if parsed else None, "unit": parsed[1] if parsed else "",
             "parsed": parsed is not None, "conf": conf,
@@ -168,21 +169,29 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--lr-head", type=float, default=3e-3)
+    ap.add_argument("--width", type=int, default=256)
+    ap.add_argument("--context", choices=("mlp", "gru"), default="mlp")
+    ap.add_argument("--layers", default="-1", help="encoder layers, comma separated")
     args = ap.parse_args()
+    layers = tuple(int(x) for x in args.layers.split(","))
     MODELS.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     tok = AutoTokenizer.from_pretrained(ENCODER, local_files_only=True)
-    model = Tagger(len(EXTRACT_TAGS), len(VALUE_TYPES)).to(device)
+    encoder = shared_encoder(str(device), layers=layers)
+    head = WordHead(encoder.feature_dim, len(EXTRACT_TAGS), len(VALUE_TYPES), width=args.width,
+                    context=args.context).to(device)
 
     train = read_jsonl(DATA / "extract_train.jsonl")
     dev = read_jsonl(DATA / "extract_dev.jsonl")
-    print(f"train {len(train)} dev {len(dev)} device {device}")
+    print(f"train {len(train)} dev {len(dev)} device {device} head_params {head_params(head)}")
     t0 = time.time()
-    fit(model, tok, train, label_fn, device, epochs=args.epochs, batch=args.batch)
+    fit(head, encoder, tok, train, label_fn, device, epochs=args.epochs, batch=args.batch,
+        lr_head=args.lr_head)
     print(f"trained in {time.time() - t0:.0f}s")
 
     def run(rows):
-        raw = predict(model, tok, rows, device)
+        raw = predict(head, encoder, tok, rows, device)
         return [decode(r["words"], tp, ty) for r, (tp, ty) in zip(rows, raw)]
 
     # Calibration cannot use the in-distribution dev split (precision there is ~1 at any
@@ -204,23 +213,25 @@ def main() -> None:
     print("dev", results["dev"])
 
     # latency on CPU, one sentence per call, including tokenisation and decode
-    cpu = Tagger(len(EXTRACT_TAGS), len(VALUE_TYPES)).cpu()
-    cpu.load_state_dict({k: v.cpu() for k, v in model.state_dict().items()})
-    cpu.eval()
+    encoder.to("cpu")
+    head.to("cpu")
     sample = [r for r in read_jsonl(DATA / "extract_test_both.jsonl")][:100]
     timings = []
     with torch.no_grad():
         for r in sample:
             t1 = time.perf_counter()
-            predict(cpu, tok, [r], torch.device("cpu"))
+            predict(head, encoder, tok, [r], torch.device("cpu"))
             timings.append((time.perf_counter() - t1) * 1000)
     results["cpu_latency_ms_median"] = round(statistics.median(timings), 1)
     results["cpu_threads"] = torch.get_num_threads()
+    results["head_params"] = head_params(head)
 
-    torch.save({"state_dict": model.state_dict(), "tags": EXTRACT_TAGS,
-                "value_types": VALUE_TYPES, "encoder": ENCODER},
-               MODELS / "extractor.pt")
-    results["size_mb"] = round((MODELS / "extractor.pt").stat().st_size / 1e6, 1)
+    torch.save({"state_dict": head.state_dict(), "tags": EXTRACT_TAGS,
+                "value_types": VALUE_TYPES, "encoder": ENCODER, "hidden": encoder.feature_dim,
+                "width": args.width,
+                "context": args.context, "layers": list(layers)},
+               MODELS / "extractor_head.pt")
+    results["size_bytes"] = (MODELS / "extractor_head.pt").stat().st_size
     (MODELS / "extractor_calibration.json").write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
 

@@ -25,6 +25,16 @@ CUES = ["LOOKUP", "HOME", "AGE", "SINCE", "UNTIL", "COUNT"]
 PLAN_TAGS = ["O"] + [f"{p}-{c}" for c in CUES for p in ("B", "I")] + \
     ["B-ENT", "I-ENT", "B-ATTR", "I-ATTR"]
 
+# first-person words name the speaker, who is the entity "user" in every fact and goal
+FIRST_PERSON_WORDS = frozenset({"i", "me", "my", "mine", "myself"})
+USER_ENTITY = "user"
+
+
+def canonical_entity(norm: str) -> str:
+    """Entity text (lower-cased words) to the entity name the reasoner stores."""
+    return USER_ENTITY if norm in FIRST_PERSON_WORDS else norm
+
+
 MONTH_INDEX = {m: i + 1 for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 
@@ -78,26 +88,93 @@ def parse_value(text: str, cls: str) -> tuple[str, str] | None:
     raise ValueError(cls)
 
 
-class Tagger(nn.Module):
-    """Encoder with a per-word tag head and, optionally, a per-word type head."""
+class SharedEncoder(nn.Module):
+    """Frozen e5 encoder. One instance serves every reader organelle in a process.
 
-    def __init__(self, n_tags: int, n_types: int = 0, encoder: str = ENCODER,
-                 local_only: bool = True):
+    It is never trained: only the per-organelle WordHead parameters are learned, so the
+    encoder weights are identical for every head and are stored once, in the HF cache.
+    """
+
+    def __init__(self, encoder: str = ENCODER, local_only: bool = True, device: str = "cpu",
+                 layers: tuple[int, ...] = (-1,)):
         super().__init__()
         from transformers import AutoModel
+        self.name = encoder
+        self.layers = tuple(layers)
         self.enc = AutoModel.from_pretrained(encoder, local_files_only=local_only)
-        hidden = self.enc.config.hidden_size
-        self.drop = nn.Dropout(0.1)
-        self.tag = nn.Linear(hidden, n_tags)
-        self.typ = nn.Linear(hidden, n_types) if n_types else None
+        self.enc.eval()
+        for p in self.enc.parameters():
+            p.requires_grad_(False)
+        self.hidden = self.enc.config.hidden_size
+        self.feature_dim = self.hidden * len(self.layers)
+        self.to(device)
 
-    def forward(self, input_ids, attention_mask, word_index):
-        h = self.enc(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
+    @torch.no_grad()
+    def word_features(self, input_ids, attention_mask, word_index):
+        """(B, W, F) first-subtoken features per word, the chosen layers concatenated; zeros
+        where word_index < 0."""
+        self.enc.eval()
+        out = self.enc(input_ids=input_ids, attention_mask=attention_mask,
+                       output_hidden_states=True)
+        h = torch.cat([out.hidden_states[layer] for layer in self.layers], dim=-1)
         idx = word_index.clamp(min=0).unsqueeze(-1).expand(-1, -1, h.size(-1))
-        g = self.drop(h.gather(1, idx))
-        tag = self.tag(g)
-        typ = self.typ(g) if self.typ is not None else None
-        return tag, typ
+        g = h.gather(1, idx)
+        return g * (word_index >= 0).unsqueeze(-1)
+
+
+_SHARED: dict[tuple[str, str, tuple[int, ...]], SharedEncoder] = {}
+
+
+def shared_encoder(device: str = "cpu", encoder: str = ENCODER,
+                   layers: tuple[int, ...] = (-1,)) -> SharedEncoder:
+    """The one frozen encoder for this process, device and layer choice. Every organelle asks
+    for it here, so loading two or more heads never loads the 133 MB encoder twice."""
+    key = (encoder, device, tuple(layers))
+    if key not in _SHARED:
+        _SHARED[key] = SharedEncoder(encoder, device=device, layers=layers)
+    return _SHARED[key]
+
+
+class WordHead(nn.Module):
+    """Small per-organelle head over frozen word features: tag logits and, optionally, type
+    logits. Input is the (B, W, H) output of SharedEncoder.word_features and, for context
+    "gru", the number of valid words per row (sentence order matters across words).
+
+    context "mlp": per-word projection only. context "gru": adds a residual bidirectional GRU
+    over the words, so each tag sees its neighbours (packed, so padding never leaks in).
+    """
+
+    def __init__(self, hidden: int, n_tags: int, n_types: int = 0, width: int = 256,
+                 dropout: float = 0.1, context: str = "mlp"):
+        super().__init__()
+        if context not in ("mlp", "gru"):
+            raise ValueError(context)
+        self.context = context
+        # LayerNorm first: frozen e5 features have a few very large dimensions
+        self.body = nn.Sequential(nn.LayerNorm(hidden), nn.Dropout(dropout),
+                                  nn.Linear(hidden, width), nn.GELU(), nn.Dropout(dropout))
+        self.gru = (nn.GRU(width, width // 2, batch_first=True, bidirectional=True)
+                    if context == "gru" else None)
+        self.tag = nn.Linear(width, n_tags)
+        self.typ = nn.Linear(width, n_types) if n_types else None
+
+    def forward(self, feats, lengths=None):
+        z = self.body(feats)
+        if self.gru is not None:
+            if lengths is None:
+                lengths = torch.full((z.size(0),), z.size(1), dtype=torch.long)
+            lengths = lengths.clamp(min=1).cpu()
+            packed = nn.utils.rnn.pack_padded_sequence(z, lengths, batch_first=True,
+                                                       enforce_sorted=False)
+            out, _ = self.gru(packed)
+            out, _ = nn.utils.rnn.pad_packed_sequence(out, batch_first=True,
+                                                      total_length=z.size(1))
+            z = z + out
+        return self.tag(z), (self.typ(z) if self.typ is not None else None)
+
+
+def head_params(head: nn.Module) -> int:
+    return sum(p.numel() for p in head.parameters())
 
 
 def encode(tokenizer, words_list: list[list[str]], max_len: int = 128):
@@ -156,10 +233,10 @@ def batches(rows: list[dict], size: int, shuffle: bool, rng) -> list[list[dict]]
     return [[rows[i] for i in order[k:k + size]] for k in range(0, len(order), size)]
 
 
-def fit(model: Tagger, tokenizer, rows: list[dict], label_fn, device, epochs: int = 3,
-        batch: int = 32, lr_enc: float = 5e-5, lr_head: float = 1e-3, seed: int = 0,
+def fit(head: WordHead, encoder: SharedEncoder, tokenizer, rows: list[dict], label_fn, device,
+        epochs: int = 3, batch: int = 32, lr_head: float = 1e-3, seed: int = 0,
         log=print) -> None:
-    """Trains the tag head (and type head when present). label_fn(row) -> (tags, types)."""
+    """Trains only the head on frozen word features. label_fn(row) -> (tags, types)."""
     import random
 
     import torch.nn.functional as F
@@ -167,18 +244,17 @@ def fit(model: Tagger, tokenizer, rows: list[dict], label_fn, device, epochs: in
 
     rng = random.Random(seed)
     torch.manual_seed(seed)
-    head_params = [p for n, p in model.named_parameters() if not n.startswith("enc.")]
-    opt = torch.optim.AdamW([
-        {"params": model.enc.parameters(), "lr": lr_enc},
-        {"params": head_params, "lr": lr_head}], weight_decay=0.01)
+    opt = torch.optim.AdamW(head.parameters(), lr=lr_head, weight_decay=0.01)
     steps = epochs * ((len(rows) + batch - 1) // batch)
     sched = get_linear_schedule_with_warmup(opt, int(0.06 * steps), steps)
-    model.train()
+    head.train()
     for ep in range(epochs):
         total, count = 0.0, 0
         for chunk in batches(rows, batch, True, rng):
             words = [r["words"] for r in chunk]
             enc, wi = encode(tokenizer, words)
+            feats = encoder.word_features(enc["input_ids"].to(device),
+                                          enc["attention_mask"].to(device), wi.to(device))
             labels = torch.full(wi.shape, -100, dtype=torch.long)
             type_labels = torch.full(wi.shape, -100, dtype=torch.long)
             for b, r in enumerate(chunk):
@@ -190,8 +266,7 @@ def fit(model: Tagger, tokenizer, rows: list[dict], label_fn, device, epochs: in
                     for w, t in enumerate(types):
                         if wi[b, w] >= 0:
                             type_labels[b, w] = t
-            tag_logits, type_logits = model(enc["input_ids"].to(device),
-                                            enc["attention_mask"].to(device), wi.to(device))
+            tag_logits, type_logits = head(feats, (wi >= 0).sum(1))
             loss = F.cross_entropy(tag_logits.reshape(-1, tag_logits.size(-1)),
                                    labels.to(device).reshape(-1), ignore_index=-100)
             if type_logits is not None and (type_labels != -100).any():
@@ -200,26 +275,28 @@ def fit(model: Tagger, tokenizer, rows: list[dict], label_fn, device, epochs: in
                     type_labels.to(device).reshape(-1), ignore_index=-100)
             opt.zero_grad()
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(head.parameters(), 1.0)
             opt.step()
             sched.step()
             total += loss.item()
             count += 1
         log(f"epoch {ep + 1}/{epochs} mean loss {total / max(count, 1):.4f}")
-    model.eval()
+    head.eval()
 
 
 @torch.no_grad()
-def predict(model: Tagger, tokenizer, rows: list[dict], device, batch: int = 64):
+def predict(head: WordHead, encoder: SharedEncoder, tokenizer, rows: list[dict], device,
+            batch: int = 64):
     """Yields per row (word_probs (W, T), type_probs (W, K) or None) as Python lists."""
     out = []
-    model.eval()
+    head.eval()
     for k in range(0, len(rows), batch):
         chunk = rows[k:k + batch]
         words = [r["words"] for r in chunk]
         enc, wi = encode(tokenizer, words)
-        tag_logits, type_logits = model(enc["input_ids"].to(device),
-                                        enc["attention_mask"].to(device), wi.to(device))
+        feats = encoder.word_features(enc["input_ids"].to(device),
+                                      enc["attention_mask"].to(device), wi.to(device))
+        tag_logits, type_logits = head(feats, (wi >= 0).sum(1).to(device))
         tp = torch.softmax(tag_logits, -1).cpu()
         ty = torch.softmax(type_logits, -1).cpu() if type_logits is not None else None
         for b, r in enumerate(chunk):

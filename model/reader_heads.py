@@ -13,7 +13,8 @@ extract(sentence) -> list of dicts with keys entity, attribute, value, unit, vty
     confidence. vtype is one of "number", "date", "text", "bool" (the reasoner's fact types).
     For vtype "date", precision is "day" (value ISO YYYY-MM-DD), "month" (YYYY-MM) or "year"
     (YYYY). The reasoner's fact check accepts only day precision, so callers should store
-    only precision == "day" dates.
+    only precision == "day" dates. A statement about the speaker ("my salary is ...") has
+    entity "user".
 
 plan(question) -> list of organ.internal.reasoner.Want, or None when the question is not a
     derivation. Mapping: lookup -> direct; home -> direct on "home city" (assumed attribute);
@@ -56,8 +57,9 @@ _VTYPE_OF = {"date_day": ("date", "day"), "date_month": ("date", "month"),
 
 @dataclass
 class ReaderHeads:
-    extractor: common.Tagger
-    planner: common.Tagger
+    encoder: common.SharedEncoder  # frozen, shared by both organelles
+    extractor: common.WordHead
+    planner: common.WordHead
     tokenizer: object
     extract_threshold: float
     plan_threshold: float
@@ -67,8 +69,8 @@ class ReaderHeads:
         words = TOKEN_RE.findall(sentence)
         if not words:
             return []
-        tags, types = common.predict(self.extractor, self.tokenizer, [{"words": words}],
-                                     self.device)[0]
+        tags, types = common.predict(self.extractor, self.encoder, self.tokenizer,
+                                     [{"words": words}], self.device)[0]
         facts = _ex.decode(words, tags, types)
         out = []
         for f in facts:
@@ -89,8 +91,8 @@ class ReaderHeads:
         words = TOKEN_RE.findall(question)
         if not words:
             return None
-        tags, _ = common.predict(self.planner, self.tokenizer, [{"words": words}],
-                                 self.device)[0]
+        tags, _ = common.predict(self.planner, self.encoder, self.tokenizer,
+                                 [{"words": words}], self.device)[0]
         goals = _pl.decode(words, tags, self.plan_threshold)
         wants: list[Want] = []
         for i, g in enumerate(goals):
@@ -112,25 +114,37 @@ class ReaderHeads:
             elif kind == "until" and attr:
                 wants.append(Want(goal_id=gid, entity=ent, attribute=attr, rule="date_diff",
                                   params={"start": CLOCK, "end": attr}))
-            # count goals are not emitted: the reasoner's count rule needs a scalar value
-            # and complete/basis, which a question does not state
         return wants or None
 
 
 def load(models_dir: Path | None = None, device: str = "cpu") -> ReaderHeads:
-    """Loads both heads. Raises if a weight file or the encoder is missing."""
+    """Loads both heads over one shared encoder. Raises if a head file or the encoder is missing.
+
+    The encoder is the process-wide instance from common.shared_encoder; each head file names
+    the encoder it was trained on, and a mismatch is refused.
+    """
     base = Path(models_dir) if models_dir else MODELS
     dev = torch.device(device)
+    layers = None
+    for name in ("extractor", "planner"):
+        ck_layers = tuple(torch.load(base / f"{name}_head.pt", map_location="cpu",
+                                     weights_only=False).get("layers", [-1]))
+        if layers is not None and ck_layers != layers:
+            raise ValueError("both heads must read the same encoder layers")
+        layers = ck_layers
+    encoder = common.shared_encoder(device, layers=layers)
     tokenizer = AutoTokenizer.from_pretrained(common.ENCODER, local_files_only=True)
-    ex_ck = torch.load(base / "extractor.pt", map_location=dev, weights_only=False)
-    ex = common.Tagger(len(ex_ck["tags"]), len(ex_ck["value_types"]))
-    ex.load_state_dict(ex_ck["state_dict"])
-    ex.to(dev).eval()
-    pl_ck = torch.load(base / "planner.pt", map_location=dev, weights_only=False)
-    pl = common.Tagger(len(pl_ck["tags"]), 0)
-    pl.load_state_dict(pl_ck["state_dict"])
-    pl.to(dev).eval()
+    heads = {}
+    for name in ("extractor", "planner"):
+        ck = torch.load(base / f"{name}_head.pt", map_location=dev, weights_only=False)
+        if ck["encoder"] != encoder.name:
+            raise ValueError(f"{name} head was trained on {ck['encoder']}, not {encoder.name}")
+        head = common.WordHead(encoder.feature_dim, len(ck["tags"]),
+                               len(ck.get("value_types", [])),
+                               width=ck["width"], context=ck.get("context", "mlp"))
+        head.load_state_dict(ck["state_dict"])
+        heads[name] = head.to(dev).eval()
     ex_cal = json.loads((base / "extractor_calibration.json").read_text())
     pl_cal = json.loads((base / "planner_calibration.json").read_text())
-    return ReaderHeads(ex, pl, tokenizer, float(ex_cal["threshold"]),
-                       float(pl_cal["threshold"]), dev)
+    return ReaderHeads(encoder, heads["extractor"], heads["planner"], tokenizer,
+                       float(ex_cal["threshold"]), float(pl_cal["threshold"]), dev)

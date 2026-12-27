@@ -18,12 +18,19 @@
       "{E} recorded {A} as {V} on the form.",
       "Our records say {E}'s {A} is {V}, please keep that.",
       "{E}'s {A} is {V} and {E2}'s {A2} is {V2}.",
-      "Set {A} to {V} for {E}."
+      "Set {A} to {V} for {E}.",
+      "{P} {A} is {V}.",
+      "I told you {P} {A} is {V}.",
+      "Update: {P} {A} changed to {V}.",
+      "Just so you know, {P} {A} is {V}.",
+      "I think {P} {A} might be {V}."
     ],
     "test": [
       "For {E}, the {A} is {V}, as far as I recall.",
       "{E} -- {A}: {V}",
-      "Heads up, {A} for {E} went to {V} last week."
+      "Heads up, {A} for {E} went to {V} last week.",
+      "For me, {P} {A} is {V}, as far as I recall.",
+      "Heads up, {P} {A} went to {V} last week."
     ]
   },
   "plan_families": {
@@ -46,6 +53,12 @@
       "home_b",
       "home_c",
       "count_b",
+      "lookup_me_a",
+      "lookup_me_b",
+      "since_me_a",
+      "age_me_a",
+      "count_me_a",
+      "home_me_a",
       "none"
     ],
     "test": [
@@ -54,6 +67,10 @@
       "count_t",
       "home_t",
       "since_t",
+      "lookup_me_t",
+      "age_me_t",
+      "count_me_t",
+      "home_me_t",
       "none_test"
     ]
   },

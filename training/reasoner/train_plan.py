@@ -25,8 +25,9 @@ import torch
 from transformers import AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (CUES, DATA, ENCODER, MODELS, PLAN_TAGS, Tagger, fit,  # noqa: E402
-                    predict, read_jsonl)
+from common import (CUES, DATA, ENCODER, MODELS, PLAN_TAGS,  # noqa: E402
+                    WordHead, canonical_entity, fit, head_params, predict, read_jsonl,
+                    shared_encoder)
 
 TAG_INDEX = {t: i for i, t in enumerate(PLAN_TAGS)}
 KIND = {"LOOKUP": "lookup", "HOME": "home", "AGE": "age", "SINCE": "since", "UNTIL": "until",
@@ -96,7 +97,8 @@ def decode(words: list[str], tag_probs: list[list[float] | None], threshold: flo
             continue
         goals.append({
             "kind": kind,
-            "entity": norm_words(" ".join(words[ent[0]:ent[1]])) if ent else None,
+            "entity": canonical_entity(norm_words(" ".join(words[ent[0]:ent[1]])))
+            if ent else None,
             "attribute": (norm_words(" ".join(words[attr[0]:attr[1]])) if attr else None)
             if kind in KEEP_ATTR else None,
             "conf": conf,
@@ -161,28 +163,36 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--lr-head", type=float, default=3e-3)
+    ap.add_argument("--width", type=int, default=256)
+    ap.add_argument("--context", choices=("mlp", "gru"), default="mlp")
+    ap.add_argument("--layers", default="-1", help="encoder layers, comma separated")
     args = ap.parse_args()
+    layers = tuple(int(x) for x in args.layers.split(","))
     MODELS.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     tok = AutoTokenizer.from_pretrained(ENCODER, local_files_only=True)
-    model = Tagger(len(PLAN_TAGS), 0).to(device)
+    encoder = shared_encoder(str(device), layers=layers)
+    head = WordHead(encoder.feature_dim, len(PLAN_TAGS), 0, width=args.width,
+                    context=args.context).to(device)
 
     train = read_jsonl(DATA / "plan_train.jsonl")
     dev = read_jsonl(DATA / "plan_dev.jsonl")
-    print(f"train {len(train)} dev {len(dev)} device {device}")
+    print(f"train {len(train)} dev {len(dev)} device {device} head_params {head_params(head)}")
     t0 = time.time()
-    fit(model, tok, train, label_fn, device, epochs=args.epochs, batch=args.batch)
+    fit(head, encoder, tok, train, label_fn, device, epochs=args.epochs, batch=args.batch,
+        lr_head=args.lr_head)
     print(f"trained in {time.time() - t0:.0f}s")
 
     def run(rows, t):
-        raw = predict(model, tok, rows, device)
+        raw = predict(head, encoder, tok, rows, device)
         return [decode(r["words"], tp, t) for r, (tp, _) in zip(rows, raw)]
 
     # Calibration uses the even-indexed half of the unseen-words test set (see train_extract);
     # the reported `word` numbers use the odd-indexed half.
     word_all = read_jsonl(DATA / "plan_test_word.jsonl")
     cal, word_eval = word_all[0::2], word_all[1::2]
-    cal_raw = [(tp, None) for tp, _ in predict(model, tok, cal, device)]
+    cal_raw = [(tp, None) for tp, _ in predict(head, encoder, tok, cal, device)]
     threshold = calibrate(cal_raw, cal)
     print(f"calibrated threshold {threshold:.3f} (on {len(cal)} unseen-word rows)")
 
@@ -194,23 +204,25 @@ def main() -> None:
         results[f"test_{name}_uncalibrated"] = score(run(rows, 0.0), rows)
         print(name, results[f"test_{name}"])
 
-    cpu = Tagger(len(PLAN_TAGS), 0)
-    cpu.load_state_dict({k: v.cpu() for k, v in model.state_dict().items()})
-    cpu.eval()
+    encoder.to("cpu")
+    head.to("cpu")
     sample = read_jsonl(DATA / "plan_test_both.jsonl")[:100]
     timings = []
     with torch.no_grad():
         for r in sample:
             t1 = time.perf_counter()
-            tp = predict(cpu, tok, [r], torch.device("cpu"))[0][0]
+            tp = predict(head, encoder, tok, [r], torch.device("cpu"))[0][0]
             decode(r["words"], tp, threshold)
             timings.append((time.perf_counter() - t1) * 1000)
     results["cpu_latency_ms_median"] = round(statistics.median(timings), 1)
     results["cpu_threads"] = torch.get_num_threads()
+    results["head_params"] = head_params(head)
 
-    torch.save({"state_dict": model.state_dict(), "tags": PLAN_TAGS, "encoder": ENCODER},
-               MODELS / "planner.pt")
-    results["size_mb"] = round((MODELS / "planner.pt").stat().st_size / 1e6, 1)
+    torch.save({"state_dict": head.state_dict(), "tags": PLAN_TAGS, "encoder": ENCODER,
+                "hidden": encoder.feature_dim, "width": args.width,
+                "context": args.context, "layers": list(layers)},
+               MODELS / "planner_head.pt")
+    results["size_bytes"] = (MODELS / "planner_head.pt").stat().st_size
     (MODELS / "planner_calibration.json").write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
 

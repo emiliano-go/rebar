@@ -183,13 +183,23 @@ EXTRACT_TRAIN = [
     "Our records say {E}'s {A} is {V}, please keep that.",
     "{E}'s {A} is {V} and {E2}'s {A2} is {V2}.",
     "Set {A} to {V} for {E}.",
+    "{P} {A} is {V}.",
+    "I told you {P} {A} is {V}.",
+    "Update: {P} {A} changed to {V}.",
+    "Just so you know, {P} {A} is {V}.",
+    "I think {P} {A} might be {V}.",
 ]
 EXTRACT_TEST = [
     "For {E}, the {A} is {V}, as far as I recall.",
     "{E} -- {A}: {V}",
     "Heads up, {A} for {E} went to {V} last week.",
+    "For me, {P} {A} is {V}, as far as I recall.",
+    "Heads up, {P} {A} went to {V} last week.",
 ]
 MULTI_FAMILIES = {"{E}'s {A} is {V} and {E2}'s {A2} is {V2}."}
+# first person: the speaker is the entity "user"; the surface is the possessive "my", tagged ENT
+FIRST_PERSON_SURFACE = "my"
+FIRST_PERSON_ENTITY = "user"
 
 
 def extract_render(template: str, slots: dict[str, tuple[str, str]], rng,
@@ -264,10 +274,14 @@ def gen_extract(n: int, families: list[str], rng, words_test: bool, family_tag_p
         v2 = gen_value(rng, c2, a2, words_test)
         slots = {"E": (ent, "ENT"), "A": (a1, "ATTR"), "V": (v1[0], "VAL"),
                  "E2": (ent2, "ENT"), "A2": (a2, "ATTR"), "V2": (v2[0], "VAL")}
+        first_person = "{P}" in template
+        if first_person:
+            slots["P"] = (FIRST_PERSON_SURFACE, "ENT")
+        who = FIRST_PERSON_ENTITY if first_person else ent
         if template not in MULTI_FAMILIES:
             # single fact: drop the second-fact slots from the statement
             slots.pop("E2"), slots.pop("A2"), slots.pop("V2")
-            facts = [(ent, a1, v1)]
+            facts = [(who, a1, v1)]
         else:
             facts = [(ent, a1, v1), (ent2, a2, v2)]
         toks = extract_render(template, slots, rng, chat=rng.random() < 0.4)
@@ -303,6 +317,12 @@ PIECES_TRAIN = [
     ("home_b", "where does", "{E} stay", "home", "HOME"),
     ("home_c", "where is", "{E} based", "home", "HOME"),
     ("count_b", "how many", "{A} does {E} own", "count", "COUNT"),
+    ("lookup_me_a", "what is", "{P} {A}", "lookup", "LOOKUP"),
+    ("lookup_me_b", "tell me", "{P} {A}", "lookup", "LOOKUP"),
+    ("since_me_a", "how long since", "{P} {A}", "since", "SINCE"),
+    ("age_me_a", "how old am", "{I}", "age", "AGE"),
+    ("count_me_a", "how many", "{A} do {I} have", "count", "COUNT"),
+    ("home_me_a", "where do", "{I} live", "home", "HOME"),
 ]
 PREFIXES = ["hey", "ok so", "btw", "hi", "question:", "ok", "um", "yo", "random q"]
 PIECES_TEST = [
@@ -311,12 +331,18 @@ PIECES_TEST = [
     ("count_t", "how many", "{A} does {E} have, any idea", "count", "COUNT"),
     ("home_t", "where does", "{E} currently live", "home", "HOME"),
     ("since_t", "how long has it been since", "{E}'s {A}", "since", "SINCE"),
+    ("lookup_me_t", "quick q: what's", "{P} {A}", "lookup", "LOOKUP"),
+    ("age_me_t", "i need to know how old", "{I} am", "age", "AGE"),
+    ("count_me_t", "how many", "{A} do {I} have, any idea", "count", "COUNT"),
+    ("home_me_t", "where do", "{I} currently live", "home", "HOME"),
 ]
 NONE_TRAIN = [
     "tell {E} hi from me",
     "remember that {E}'s {A} is {V}",
     "thanks, that helps a lot",
     "how are you today",
+    "i am hungry, going to get lunch",
+    "my phone died again",
     "say {V} to {E} for me",
     "what's the weather like in {V}",
     "do you know any good jokes",
@@ -328,6 +354,7 @@ NONE_TEST = [
     "{E} and I went to {V} last year, it was fun",
     "can you draft a message to {E}",
     "is it going to rain in {V} tomorrow",
+    "i am so tired today",
 ]
 
 
@@ -354,11 +381,13 @@ def plan_piece(piece, rng, words_test: bool):
     ent = pick(rng, [first, f"{first} {last}"])
     attr_pool = ATTR_TEST if words_test else ATTR_TRAIN
     attr = pick(rng, [a for c in attr_pool.values() for a in c])
-    slots = {"E": (ent, "ENT"), "A": (attr, "ATTR"), "V": (pick(rng, CITY_TRAIN), "VAL")}
+    slots = {"E": (ent, "ENT"), "A": (attr, "ATTR"), "V": (pick(rng, CITY_TRAIN), "VAL"),
+             "P": (FIRST_PERSON_SURFACE, "ENT"), "I": ("I", "ENT")}
     cue_toks = [{"tok": w, "tag": ("B-" if i == 0 else "I-") + cue, "slot": None}
                 for i, w in enumerate(TOKEN_RE.findall(cue_text))]
     toks = cue_toks + render_slots(tail, slots)
-    goal = {"kind": kind, "entity": ent,
+    first_person = "{P}" in tail or "{I}" in tail
+    goal = {"kind": kind, "entity": FIRST_PERSON_ENTITY if first_person else ent,
             "attribute": attr if kind in ("lookup", "since", "until", "count") else None}
     return toks, goal
 
