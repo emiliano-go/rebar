@@ -445,20 +445,69 @@ def _snippet_usable(text, subject, title=""):
 _DANGLING = frozenset("of to in for with by and or the a an".split())
 
 
+# A serialised evaluation record (an id key next to an answer key, or a
+# question next to an answer) that a page happens to carry. Such a row is
+# an answer key in disguise, not evidence, so it never reaches ranking.
+_RECORD_ID = re.compile(r'"?\b(?:task_id|record_id|item_id|qid)\b"?\s*:', re.I)
+_RECORD_ANSWER = re.compile(
+    r'"\s*(?:final[ _]answer|gold[ _]answer|reference[ _]answer)\s*"\s*:', re.I)
+_RECORD_QUESTION = re.compile(
+    r'"?\b(?:question|ques|query|level)\b"?\s*:', re.I)
+
+
+def _is_benchmark_record(*parts):
+    """True when the text is a serialised benchmark record, not prose."""
+    text = " ".join(str(p or "") for p in parts)
+    if not _RECORD_ANSWER.search(text):
+        return False
+    return bool(_RECORD_ID.search(text) or _RECORD_QUESTION.search(text))
+
+
+_RESTATED_DROPS = [0]
+_RESTATE_RUN = 10
+
+
+def _restates_query(row, query):
+    """True when a row repeats a long run of the query's own words.
+
+    A page that restates the question is a copy of the prompt (a mirror
+    of a question list, a template), not evidence for it. A run of
+    ``_RESTATE_RUN`` consecutive normalised words from the query is the
+    signal; shorter overlaps are ordinary topical wording and are kept.
+    """
+    qwords = _norm(query).split()
+    if len(qwords) < _RESTATE_RUN:
+        return False
+    text = _norm(row.get("title")) + " " + _norm(row.get("snippet"))
+    hay = " " + " ".join(text.split()) + " "
+    if not hay.strip():
+        return False
+    for start in range(len(qwords) - _RESTATE_RUN + 1):
+        run = " " + " ".join(qwords[start:start + _RESTATE_RUN]) + " "
+        if run in hay:
+            return True
+    return False
+
+
 def _rows(data):
     """One row shape for everything the proxy returned: result rows and
     infoboxes. An infobox is a definition the search index already
     extracted ("Bash is an interactive command interpreter ..."), so it
-    competes with the snippets instead of being dropped."""
+    competes with the snippets instead of being dropped. Serialised
+    benchmark records are dropped here (see _is_benchmark_record)."""
     rows = []
     for r in (data or {}).get("results") or []:
-        rows.append({"title": r.get("title") or "",
-                     "snippet": r.get("content") or "",
-                     "url": r.get("url") or ""})
+        row = {"title": r.get("title") or "",
+               "snippet": r.get("content") or "",
+               "url": r.get("url") or ""}
+        if not _is_benchmark_record(row["title"], row["snippet"]):
+            rows.append(row)
     for ib in (data or {}).get("infoboxes") or []:
-        rows.append({"title": ib.get("infobox") or "",
-                     "snippet": ib.get("content") or "",
-                     "url": ib.get("id") or ib.get("url") or ""})
+        row = {"title": ib.get("infobox") or "",
+               "snippet": ib.get("content") or "",
+               "url": ib.get("id") or ib.get("url") or ""}
+        if not _is_benchmark_record(row["title"], row["snippet"]):
+            rows.append(row)
     return rows
 
 
@@ -974,6 +1023,14 @@ def _subject_token_sets(query, intent):
         sides = _compare_sides(query)
         if sides:
             return sides
+    if len(query.split()) > LONG_QUERY:
+        # A long question names its subject; the rest of it is the ask, and
+        # a row need not repeat the ask to be about the subject. Requiring
+        # every word of it made a row admissible only when it restated most
+        # of the question.
+        named = set(_query_terms(" ".join(_long_subject_names(query))))
+        if named:
+            return [named]
     return [set(_query_terms(_subject_words(query)))]
 
 
@@ -982,6 +1039,17 @@ def _coverage(tokens, text_tokens):
         return 0.0
     hit = sum(1 for t in tokens if _matches(t, text_tokens))
     return hit / float(len(tokens))
+
+
+def _subject_floor(size):
+    """Subject tokens a row must share for a subject of ``size`` tokens.
+
+    A third of the subject, but never more than two: a long question's named
+    subject has many words, and a row about it shares the name and a couple
+    of its distinctive words, not a third of every term in the question. A
+    single incidental word still never passes a subject of three or more.
+    """
+    return min(-(-size // 3), 2)
 
 
 def _row_ok_v2(row, token_sets, intent):
@@ -1015,7 +1083,7 @@ def _row_ok_v2(row, token_sets, intent):
             overlap = sum(1 for t in required if _matches(t, row_tokens))
             if overlap == 0:
                 continue
-            if len(required) >= 3 and overlap * 3 < len(required):
+            if len(required) >= 3 and overlap < _subject_floor(len(required)):
                 continue
             covered = True
             break
@@ -1504,6 +1572,48 @@ def _simplified_query(query, intent):
     return s or q
 
 
+LONG_QUERY = 20     # words; past this a search engine matches filler, not the subject
+_STOPWORDS = frozenset(
+    "a about after all also an and answer any are as at be been before being between both but by "
+    "can could did do does each for from give had has have how i if in into is it its many me more "
+    "most much my no not of on one only or other our out over please same should so some such "
+    "than that the their them then there these they this those to under up us use used using was "
+    "we were what when where which while who whom whose why will with without would you your "
+    "according first last name number find tell list provide format return".split())
+
+
+def _keywords(text, limit=10):
+    """The words of `text` a search engine can match, in order, names and numbers first."""
+    words = re.findall(r"[\w][\w'.-]*\w|\w", text)
+    kept = [w for w in words if w.lower() not in _STOPWORDS]
+    chosen = set()
+    for wanted in (lambda w: w[0].isupper() or any(c.isdigit() for c in w), lambda w: True):
+        for index, word in enumerate(kept):
+            if len(chosen) < limit and wanted(word):
+                chosen.add(index)
+    return " ".join(kept[i] for i in sorted(chosen))
+
+
+def _long_subject_names(query):
+    """Quoted phrases, capitalised names and years of a long question."""
+    quoted = re.findall(r'["\u201c]([^"\u201d]{4,80})["\u201d]', query)
+    names = re.findall(r"\b[A-Z][\w'-]+(?:\s+(?:of\s+|the\s+)?[A-Z][\w'-]+)*|\b\d{4}\b", query)
+    names = [n for n in dict.fromkeys(names) if n.lower() not in _STOPWORDS]
+    return quoted[:2] + names[:6]
+
+
+def _long_queries(query):
+    """Short queries for a long question: its names, its richest sentence, its actual ask."""
+    if len(query.split()) <= LONG_QUERY:
+        return []
+    sentences = [x for x in re.split(r"(?<=[.?!])\s+", query) if len(x.split()) > 3] or [query]
+    names = _long_subject_names(query)
+    richest = max(sentences, key=lambda x: len(_keywords(x, 40).split()))
+    out = [" ".join(names[:8]), _keywords(richest),
+           _keywords(sentences[-1] + " " + " ".join(names[:3]))]
+    return [q for q in out if len(q.split()) >= 2]
+
+
 def _attempt_queries(query, intent, subject, question_lang):
     """Search attempts in order: the question, one fallback, then the
     keyless-engine ladder for definition-shaped questions."""
@@ -1514,6 +1624,8 @@ def _attempt_queries(query, intent, subject, question_lang):
         if q and q not in out:
             out.append(q)
 
+    for compact in _long_queries(query):
+        add(compact)
     add(query)
     add(_simplified_query(query, intent))
     add(subject)
@@ -1553,6 +1665,10 @@ def condense(query, session=None):
             failure = "web unreachable: %s" % (str(e) or e.__class__.__name__)
             continue
         new = _rows(data)
+        kept = [r for r in new if not _restates_query(r, query)]
+        if len(kept) < len(new):
+            _RESTATED_DROPS[0] += len(new) - len(kept)
+        new = kept
         saw_rows = saw_rows or bool(new)
         seen = {_clean_url(r.get("url")) for r in rows}
         for row in new:
@@ -1561,9 +1677,10 @@ def condense(query, session=None):
                 seen.add(url)
                 rows.append(row)
         ranked = _rank_rows_v2(rows, query, intent, question_lang)
-        if len(ranked) >= 2:
+        # a long question is covered by several short queries: collect them all
+        if len(ranked) >= 2 and i + 1 >= len(_long_queries(query)):
             break
-        if i >= 1 and ranked:
+        if i >= max(1, len(_long_queries(query))) and ranked:
             break                  # the one fallback query already ran
     ranked = _rank_rows_v2(rows, query, intent, question_lang)
     if not ranked:
