@@ -1,7 +1,6 @@
 """External pointer-copy memory for the LME / BFCL evaluation paths.
 
-The mechanism is the one measured on the real intent arm
-(``research/realarm-transfer/external_memory.py``): an exact n-gram recall
+The mechanism is the one measured on the real intent arm: an exact n-gram recall
 index over a byte store, a longest-suffix pointer that copies the most common
 continuation, a guard that must hold before a copy is allowed, and an OOV
 warning computed from the store's own vocabulary.

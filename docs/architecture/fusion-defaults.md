@@ -22,8 +22,8 @@ harnesses, and why an LME score can never justify a decode mode.
 
 The mechanisms that were tried and not promoted - residual memory rows,
 per-hop retrieval, the learned adapter, CrossFusion and per-session weight
-injection - are recorded in [research/FUSION_REJECTED.md](../../research/FUSION_REJECTED.md)
-and in git history. None of them remains a production feature, flag, ABI
+injection - are not part of the product.
+ None of them is a production feature, flag, ABI
 entry point or default.
 
 ## The answer policy on full LongMemEval

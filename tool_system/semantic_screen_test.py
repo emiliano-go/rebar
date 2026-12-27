@@ -113,23 +113,19 @@ for text in NEGATED:
         bad.append((text, r))
 gate("negated action verbs refused as negated requests", not bad, bad)
 
-# all 30 T3 negation negatives, when the fixture is present
-t3 = os.path.join(ROOT, "research", "jepa", "pilot", "exp", "matrix",
-                  "t3_queries.json")
-if os.path.exists(t3):
-    q = json.load(open(t3))
-    negs = [r["text"] for r in q.get("negatives", [])
-            if r.get("subtype") == "negation"]
-    bad = []
-    for text in negs:
-        r = new_ctl().handle(text)
-        if not (r.get("status") == "abstain" and r.get("reason") == "unsupported"
-                and "negated" in note_of(r)):
-            bad.append((text, r))
-    gate("all %d T3 negation negatives refused" % len(negs),
-         len(negs) > 0 and not bad, bad[:5])
-else:
-    print("-SKIP T3 negation fixture not present")
+# all 30 T3 negation negatives
+with open(os.path.join(HERE, "testdata", "t3_negation_queries.json")) as fh:
+    q = json.load(fh)
+negs = [r["text"] for r in q.get("negatives", [])
+        if r.get("subtype") == "negation"]
+bad = []
+for text in negs:
+    r = new_ctl().handle(text)
+    if not (r.get("status") == "abstain" and r.get("reason") == "unsupported"
+            and "negated" in note_of(r)):
+        bad.append((text, r))
+gate("all %d T3 negation negatives refused" % len(negs),
+     len(negs) > 0 and not bad, bad[:5])
 
 # ---- 4. negated non-requests keep their previous behavior -----------------
 bad = []

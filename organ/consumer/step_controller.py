@@ -1,7 +1,6 @@
 """Verified step controller: a typed step ledger, a verifier bus and a bounded planner.
 
-The reasoning-blueprint organ (research/findings/2026-12/reasoning-thinking/14)
-is not a bigger decoder.  It is a controller around one: every step is recorded
+The reasoning-blueprint organ is not a bigger decoder.  It is a controller around one: every step is recorded
 in a typed ledger, every step's result is checked by a bus of deterministic
 checks that can refute it and cannot be argued out of the refutation, and a
 small policy decides whether to accept the step, repair it with a different

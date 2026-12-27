@@ -34,7 +34,6 @@ LEGACY_PATTERNS = (
 
 #: Prefixes that are records of the past, not descriptions of the product.
 ALLOWED_PREFIXES = (
-    "research/",
     "docs/_generated/",
 )
 

@@ -47,10 +47,6 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-# research/jepa holds frozen experiment scripts and reports whose style is not
-# part of the runtime lint contract.
-extend-exclude = ["research/jepa"]
-
 [tool.ruff.lint]
 select = ["E", "F", "W"]
 ignore = ["E501", "E402"]

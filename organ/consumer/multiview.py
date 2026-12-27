@@ -3,8 +3,7 @@
 The measured failure this organ addresses is supply, not ranking.  On the
 saved LongMemEval run the emitted answer equalled a fused candidate in 0.7%
 of rows and the gold answer was in the fused pool in only 17.8%, so a
-selector over that pool is capped near the pool's recall (finding 13,
-``research/findings/2026-12/breakthrough-lme``).  This organ therefore runs
+selector over that pool is capped near the pool's recall.  This organ therefore runs
 several *independent readings* of the same question and evidence package,
 keeps every value they produce with its provenance, verifies the values, and
 only then selects one.

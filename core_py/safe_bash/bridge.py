@@ -1,8 +1,7 @@
 """Product bridge: a day-to-day file/workspace request -> restricted DSL plan.
 
 The verified engine (``engine.py``), compiler (``dsl.py``) and plan layer
-(``plan.py``) are copied unchanged from
-``research/testing/security/bash-engine``; this module is the product glue
+(``plan.py``) are the verified implementation; this module is the product glue
 that resolves the workspace, applies the two-tier policy and turns the
 request into a confined plan.  Workspace access lives in ``workspace.py``,
 host inspection in ``host.py`` and result rendering in ``render.py``.
