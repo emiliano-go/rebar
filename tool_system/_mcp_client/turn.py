@@ -165,6 +165,17 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
         missing = []
     else:
         rebind_note = ""
+    # Final gate, whatever the binder reported: a required argument with no
+    # value is never sent. A stale "no value found" diagnostic for an argument
+    # that was bound later is not a narrowing, so it is not reported as one.
+    _required = (f.get("parameters") or {}).get("required") or []
+    _gaps = [r for r in _required if args.get(r) in (None, "")]
+    if _gaps:
+        return {"content": "", "tool_calls": None,
+                "trace": "%s was the best match but %s has no value in your "
+                         "words; refused rather than sending an empty "
+                         "argument." % (f["name"], ", ".join(_gaps))}
+    refused = [r for r in refused if r.get("argument") not in args]
     call = _make_call(f, args, text)
     # the trace is the only account the person is given, so it may not claim more than
     # the gate enforced. A dropped value used to be covered by "every argument came from

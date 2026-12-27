@@ -47,7 +47,8 @@
     "update",
     "mark",
     "flag",
-    "tick"
+    "tick",
+    "rename"
   ],
   "QUERY_VERBS": [
     "what",

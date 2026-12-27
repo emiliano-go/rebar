@@ -302,7 +302,7 @@ def _shape_evidence(f, text):
             hit += 1
         elif EMAIL.search(text) and re.search(r"mail|address", hint, re.I):
             hit += 1
-        elif SQL_START.search(text) and _is_sql_arg(name, hint):
+        elif SQL_SHAPE.search(text) and _is_sql_arg(name, hint):
             hit += 1
         elif RE_NUM.search(text) and (typ in ("number", "integer")
                                      or NUM_HINT.search(hint)):
@@ -739,6 +739,18 @@ def _apply_reranker(ranked):
 
 SQL_START = re.compile(r"\b(?:select|pragma|explain|insert|update|delete)\b",
                        re.I)
+
+# A SQL statement has structure, not just a leading verb: "delete the record
+# 4417" starts with the English word "delete" and is not SQL. Only these
+# shapes count as a SQL argument's value or as evidence for one.
+SQL_SHAPE = re.compile(
+    r"\b(?:select\s+[\w*,.\s()]+?\s+from\s+\w+"
+    r"|insert\s+into\s+\w+"
+    r"|update\s+\w+\s+set\s+\w+"
+    r"|delete\s+from\s+\w+"
+    r"|pragma\s+\w+"
+    r"|explain\s+(?:query\s+plan\s+)?select\s)",
+    re.I)
 
 def _is_sql_arg(name, hint):
     """True when an argument carries a SQL statement rather than a search."""

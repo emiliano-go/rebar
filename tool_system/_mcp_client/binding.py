@@ -5,7 +5,7 @@ import os
 
 import re
 from .primitives import CUE, DATE_HINT, EMAIL, FIELD_CUES, GLOB, GLOB_HINT, MONEY_HINT, NUM_HINT, PATHISH, QUOTED, REPOISH, RE_MONEY, RE_MONEY_BARE, RE_NUM, TIME_HINT, TRAIL, URL
-from .ranking import SQL_START, _NEVER_URL_ARGS, _core_lib, _is_sql_arg
+from .ranking import SQL_SHAPE, _NEVER_URL_ARGS, _core_lib, _is_sql_arg
 
 def _after(text, cues, limit=70):
     """The span that follows one of these cues, trimmed at the clause edge."""
@@ -25,7 +25,7 @@ def _sql_span(text):
     statement, so it starts at the SQL keyword and runs to the end of what the
     person wrote, minus trailing punctuation and politeness.
     """
-    m = SQL_START.search(text or "")
+    m = SQL_SHAPE.search(text or "")
     if not m:
         return None
     span = (text or "")[m.start():].strip().strip("`'\" ")
