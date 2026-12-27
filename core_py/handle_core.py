@@ -195,6 +195,9 @@ def _control_char_response(text):
                             "request"}
     return None
 
+_RECORD_WRITE = re.compile(r"\s*(?:please\s+)?(?:create|add|log|record|new)\b[^\n]*\Z", re.IGNORECASE)
+_THOUSANDS = re.compile(r"(?<![\d,.])\d{1,3}(?:,\d{3})+(?![\d,])")
+
 class HandleCoreMixin:
     def last_route_info(self):
         """Per-thread (routed, route_ms) captured during the most recent handle()."""
@@ -536,6 +539,9 @@ class HandleCoreMixin:
         # users, and one user's recent sentences must not shape another's
         from core_py import voice as _voice
         _voice.set_user(getattr(self, "user", ""))
+        if isinstance(text, str) and _RECORD_WRITE.match(text):
+            # "1,200" in a new record is one amount, not two entries of a list
+            text = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), text)
         _ask = (text or "").strip() or None
         _prev_call_hooks = getattr(self, "_call_hooks", None)
         _prev_wrapper_stripped = getattr(self, "_wrapper_stripped", None)

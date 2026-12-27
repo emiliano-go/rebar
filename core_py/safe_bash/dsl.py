@@ -116,7 +116,8 @@ _RULES = [
     (r"make a directory called (?P<path>.+)", "mkdir {path}"),
     (r"create (?P<path>.+) containing (?P<content>.+)",
      "write {path} with {content}"),
-    (r"create (?P<path>.+)", "mkdir {path}"),
+    # a path is one word or quoted: "create an invoice for Cord 20.50 ..." made a directory
+    (r"create (?P<path>[^\s'\"]+|'[^']+'|\"[^\"]+\")", "mkdir {path}"),
     (r"add the line (?P<content>.+) to (?P<path>\S+)",
      "append {content} to {path}"),
     (r"append (?P<content>.+) to (?P<path>\S+)",
