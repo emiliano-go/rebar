@@ -15,6 +15,7 @@ import tempfile
 import time
 from typing import Dict, List, Optional, Tuple
 
+from organ.visual_image import _parse_image_header
 from organ.visual_core import (
     OCR_TIMEOUT_S,
     ImagePayload,
@@ -32,7 +33,7 @@ _PRICE_CONTEXT_EXCLUDE_RE = re.compile(
     re.I,
 )
 
-_OCR_CACHE_VERSION = "1"
+_OCR_CACHE_VERSION = "2"
 
 def _contextual_ocr_correct(lines: List[OcrLine]) -> List[OcrLine]:
     """Conservative, high-precision contextual OCR artifact repair (never alters clean text)."""
@@ -346,6 +347,7 @@ def _ocr_payload(result: OcrResult) -> Dict[str, object]:
         "mean_confidence": result.mean_confidence,
         "low_confidence_warning": result.low_confidence_warning,
         "error": result.error,
+        "scale": result.scale,
     }
 
 
@@ -370,7 +372,8 @@ def _ocr_from_payload(payload: Dict[str, object], lang: str) -> Optional[OcrResu
             word_count=int(payload.get("word_count") or 0),
             mean_confidence=float(payload.get("mean_confidence") or 0.0),
             low_confidence_warning=bool(payload.get("low_confidence_warning")),
-            latency_ms=0.0, error=payload.get("error"))
+            latency_ms=0.0, error=payload.get("error"),
+            scale=float(payload["scale"]))
     except (KeyError, TypeError, ValueError):
         return None
 
@@ -460,6 +463,10 @@ def _extract_ocr_uncached(
 
         prep_path = _prepare_ocr_image(image, target)
         ocr_target = prep_path or target
+        scale = 1.0
+        if prep_path:
+            with open(prep_path, "rb") as fh:
+                scale = _parse_image_header(fh.read())[1] / float(image.width)
 
         cmd = [tess, ocr_target, "stdout", "-l", safe_lang, "--psm", "3", "tsv"]
         proc = subprocess.run(
@@ -533,6 +540,7 @@ def _extract_ocr_uncached(
             mean_confidence=mean_conf,
             low_confidence_warning=low_warn,
             latency_ms=latency_ms,
+            scale=scale,
         )
     except subprocess.TimeoutExpired:
         return OcrResult(
