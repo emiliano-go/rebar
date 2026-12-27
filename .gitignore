@@ -46,3 +46,4 @@ models/*/*.rbcq
 # HTR organ: Rust build output and the fetched ONNX weights (250 MB).
 /htr-rs/target/
 /htr-rs/models/
+/encoder-rs/target/
