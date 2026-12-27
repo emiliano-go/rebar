@@ -88,6 +88,22 @@ def test_locator_returns_the_asked_word(monkeypatch):
     assert scene.missing == ("teapot",)
 
 
+@pytest.mark.parametrize("orientation", range(1, 9))
+def test_stored_grid_boxes_invert_the_relation_readers_rotation(orientation):
+    from organ.visual_relations import upright
+
+    stored = (10.0, 20.0, 30.0, 70.0)
+    shown = upright(stored, orientation, 100, 200)
+    assert det._stored(shown, orientation, 100, 200) == stored
+
+
+def test_relation_reader_gets_boxes_with_usual_names(monkeypatch):
+    monkeypatch.setattr(det, "dfine_boxes",
+                        lambda pil, classes=None: [("aeroplane", 0.9, 1, 2, 30, 40)])
+    [box] = det.spatial_detect(_png(), ("plane",))
+    assert (box.label, box.xyxy) == ("airplane", (1, 2, 30, 40))
+
+
 def test_missing_weights_are_an_error_not_a_fallback(monkeypatch, tmp_path):
     from organ import visual_organ
 

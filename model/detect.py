@@ -289,6 +289,48 @@ def detect(image: Any, labels: Optional[Sequence[str]] = None) -> List[Box]:
     return sorted(out, key=lambda r: -r[1])
 
 
+#: Checkpoint class names that differ from the usual COCO spelling.
+_USUAL = {"motorbike": "motorcycle", "aeroplane": "airplane", "sofa": "couch",
+          "pottedplant": "potted plant", "diningtable": "dining table", "tvmonitor": "tv"}
+
+
+def _stored(box: Sequence[float], orientation: int, width: int, height: int) -> Tuple[float, ...]:
+    """An upright box back on the stored pixel grid (width, height as stored)."""
+    def point(x: float, y: float) -> Tuple[float, float]:
+        return {2: (width - x, y), 3: (width - x, height - y), 4: (x, height - y),
+                5: (y, x), 6: (y, height - x), 7: (width - y, height - x),
+                8: (width - y, x)}.get(orientation, (x, y))
+
+    (ax, ay), (bx, by) = point(box[0], box[1]), point(box[2], box[3])
+    return min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)
+
+
+def spatial_detect(image: bytes, names: Sequence[str] = ()) -> List[Any]:
+    """The ``organ.visual_boxes.Detector`` form: boxes on the stored pixel grid.
+
+    Every COCO object D-FINE sees, plus, when OWLv2 is on, the asked names it has no
+    class for.
+    """
+    from PIL import Image
+
+    from organ.visual_boxes import Box as ObjectBox
+
+    found: List[Box] = []
+    other = [n for n in names if not coco_class(n)] if open_enabled() else []
+    if not closed_enabled() and not other:
+        return []
+    with Image.open(io.BytesIO(image)) as raw:
+        orientation, width, height = int(raw.getexif().get(274, 1)), raw.width, raw.height
+    pil = open_image(image)
+    if closed_enabled():
+        found += [(_USUAL.get(label, label), *rest) for label, *rest in dfine_boxes(pil)]
+    if other:
+        found += owl_boxes(pil, other)
+    return [ObjectBox(label, min(1.0, max(0.0, score)),
+                      *_stored((x0, y0, x1, y1), orientation, width, height))
+            for label, score, x0, y0, x1, y1 in found]
+
+
 def locate(image: bytes, labels: Sequence[str]) -> List[Detection]:
     """The ``organ.internal.scene.Locator`` form of :func:`detect`."""
     return [Detection(label, (x0, y0, x1, y1), min(1.0, max(0.0, score)))

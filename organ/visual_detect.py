@@ -10,6 +10,13 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from model.detect import spatial_detect
+from organ.visual_boxes import register_detector
+
+# The relation reader gets its object boxes from the same detectors. Thresholds are
+# applied per detector inside, and no weights load until a question needs boxes.
+register_detector(spatial_detect, min_score=0.0)
+
 _PICTURE = r"(?: (?:in|on) (?:this|the) (?:picture|image|photo|photograph))?"
 _NOUN = r"(?P<noun>[a-z][a-z-]*(?: [a-z][a-z-]*){0,2}?)"
 _PATTERNS: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
