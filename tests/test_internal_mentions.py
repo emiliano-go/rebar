@@ -332,3 +332,14 @@ def test_spans_never_overlap_on_dense_text() -> None:
 def test_ordinals_are_not_ids():
     assert all(m.kind != "id" for m in scan("the 3rd and 21st rows"))
     assert [m.kind for m in scan("ticket AB-12")] == ["id"]
+
+
+def test_european_thousands_and_decimal_comma_is_one_amount() -> None:
+    money = _by_kind("I paid €1.234,56 today", "money")
+    assert [(m.text, m.value) for m in money] == [("€1.234,56", {"value": 1234.56, "unit": "EUR"})]
+    assert [m.value for m in _by_kind("cost 1.234,56 USD", "money")] == [
+        {"value": 1234.56, "unit": "USD"}]
+
+
+def test_plain_dotted_number_keeps_its_english_reading() -> None:
+    assert [m.value for m in _by_kind("version 1.234 ships", "number")] == [1.234]

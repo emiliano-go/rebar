@@ -21,7 +21,8 @@ _RANK = {kind: rank for rank, kind in enumerate((
     "url", "email", "quoted", "money", "date", "time", "percent", "number", "path", "id",
 ))}
 
-_NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
+_EU_NUM = r"\d{1,3}(?:\.\d{3})+,\d+"  # 1.234,56: dot groups thousands, comma is the decimal
+_NUM = _EU_NUM + r"|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
 _CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY"}
 _CURRENCY_CODES = "USD|EUR|GBP|JPY"
 _MONTHS = {
@@ -45,7 +46,13 @@ class Mention:
     value: Any = None
 
 
+_EU_FULL = re.compile(_EU_NUM)
+
+
 def _num(literal: str) -> int | float:
+    sign, body = ("-", literal[1:]) if literal.startswith("-") else ("", literal)
+    if _EU_FULL.fullmatch(body):
+        return float(sign + body.replace(".", "").replace(",", "."))
     plain = literal.replace(",", "")
     return float(plain) if "." in plain else int(plain)
 

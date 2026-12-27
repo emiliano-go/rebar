@@ -34,6 +34,8 @@ _PARAMS = {"type": "object",
                           "arguments": {"type": "object"}},
            "required": ["name", "text"]}
 # Calls that only change what later calls are allowed to do or where they look.
+# A failure line starts with the word error or traceback, not with "errors" or "error_count".
+_ERROR_HEAD = re.compile(r"(error|traceback)(?=[\s:(\[]|$)")
 _ENABLING = re.compile(r"(^|[._])(cd|mkdir)$|login|log_in|authenticate|sign_in")
 
 
@@ -65,7 +67,7 @@ def failure_of(result: Any) -> str:
     value = result
     if isinstance(value, str):
         stripped = value.strip()
-        if stripped.lower().startswith(("error", "traceback")):
+        if _ERROR_HEAD.match(stripped.lower()):
             return stripped
         try:
             value = json.loads(stripped)

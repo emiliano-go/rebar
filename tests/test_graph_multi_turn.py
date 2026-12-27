@@ -66,3 +66,11 @@ def test_environment_exception_propagates():
 
     with pytest.raises(KeyError):
         TurnLoop(boom, "t1").call("a()")
+
+
+def test_error_words_that_start_successful_text_are_not_failures():
+    assert failure_of("Errors: 0 found") == ""
+    assert failure_of("error_count: 0") == ""
+    assert failure_of("Error-free build") == ""
+    assert failure_of("Error: disk full")
+    assert failure_of("Traceback (most recent call last):")
