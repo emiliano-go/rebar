@@ -761,6 +761,9 @@
   "listing.side_none": [
    "- {key}: nada guardado"
   ],
+  "memory.basis": [
+   "\n\nMe dijiste: \"{source}\""
+  ],
   "memory.conflict": [
    "Tengo valores en conflicto para {entity} {attribute}, así que no elegí ninguno."
   ],
@@ -774,7 +777,7 @@
    "No pude buscarlo."
   ],
   "memory.need": [
-   "Necesito {why} de {entity} ({attribute})."
+   "Todavía no puedo calcularlo para {entity}: {why} ({attribute})."
   ],
   "memory.no_value": [
    "No pude saber cuál es el nuevo valor. Repite la frase completa y la guardo."

@@ -35,6 +35,7 @@ def _library():
         lib.rb_hidden.restype = ctypes.c_size_t
         lib.rb_hidden.argtypes = [ctypes.c_void_p]
         lib.rb_forward.argtypes = [ctypes.c_void_p, _U32, _U32, ctypes.c_size_t,
+                                   ctypes.POINTER(ctypes.c_size_t), ctypes.c_size_t,
                                    ctypes.POINTER(ctypes.c_float)]
         _lib.append(lib)
     return _lib[0]
@@ -55,12 +56,15 @@ class Encoder:
         head = folder / "head.safetensors"
         self.head = load_file(str(head)) if head.exists() else {}
 
-    def hidden(self, ids: list[int], types: list[int]) -> np.ndarray:
+    def hidden(self, ids: list[int], types: list[int],
+               layers: tuple[int, ...] = ()) -> np.ndarray:
+        """Last layer, or the named layer outputs (1 to the last) joined."""
         n = len(ids)
-        out = np.empty((n, self.width), dtype=np.float32)
+        keep = (ctypes.c_size_t * len(layers))(*layers)
+        out = np.empty((n, self.width * max(len(layers), 1)), dtype=np.float32)
         a, b = np.asarray(ids, np.uint32), np.asarray(types, np.uint32)
         if self.lib.rb_forward(self.handle, a.ctypes.data_as(_U32), b.ctypes.data_as(_U32), n,
-                               out.ctypes.data_as(ctypes.POINTER(ctypes.c_float))):
+                               keep, len(layers), out.ctypes.data_as(ctypes.POINTER(ctypes.c_float))):
             raise QAError("forward_failed", "the encoder failed")
         return out
 

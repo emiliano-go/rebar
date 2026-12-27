@@ -12,6 +12,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from api_graph_reasoner import reasoning
 from model.qa import load_qa
 from organ.graph.memory_turn import MemoryTurn
 from organ.graph.trace import NULL_TURN, TurnTrace
@@ -74,7 +75,7 @@ def _turn_for(path: Path) -> MemoryTurn:
         store = StatementStore(primary=reader, secondary=reader, primary_min=MIN_MARGIN,
                                secondary_min=MIN_MARGIN,
                                _statements=[Statement(**row) for row in saved])
-        _USERS[key] = MemoryTurn(store)
+        _USERS[key] = MemoryTurn(store, reasoning())
     return _USERS[key]
 
 

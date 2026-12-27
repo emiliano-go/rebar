@@ -197,17 +197,24 @@ class MemoryTurn:
                                   say(None, "memory.not_saved"))
             return self._quote("memory.saved", observation, evidence)
         if asks(text) and self.memory.list_all():
+            # a sum over what was said comes first: the reader would answer "how old" with
+            # the birth date it can see
+            if derived := self._derive(text):
+                return derived
             self._choose("ask_memory", "question and saved statements exist")
             observation, evidence = self._run("memory_ask", {"text": text})
             if observation.status == "missing":
-                # not a plain lookup: try derivation over saved statements, else leave it
-                return self._derive(text)
+                return None
             return self._reply(observation, evidence)
         self._choose("not_ours", "no branch matched")
         return None
 
     def _derive(self, question: str) -> dict[str, Any] | None:
-        """Answer by derivation over saved statements, or None when this is not ours."""
+        """Answer by derivation over saved statements, or None when this is not ours.
+
+        Ours means: something has to be computed (a plain lookup is the reader's), and every
+        entity asked about is the speaker or is named in a saved statement.
+        """
         candidates = ["derivation", "none"]
         if self.reasoning is None:
             self._trace.decision("memory_turn", "derive", "none", candidates=candidates,
@@ -217,6 +224,13 @@ class MemoryTurn:
         if not goals:
             self._trace.decision("memory_turn", "derive", "none", candidates=candidates,
                                  reason="planner found no derivation goals")
+            return None
+        said = " ".join(s.text.casefold() for s in self.memory.list_all())
+        if all(g.rule == "direct" for g in goals) or any(
+                g.entity != "user" and not re.search(r"\b" + re.escape(g.entity) + r"\b", said)
+                for g in goals):
+            self._trace.decision("memory_turn", "derive", "none", candidates=candidates,
+                                 reason="a plain lookup, or about something never mentioned")
             return None
         self._trace.decision("memory_turn", "derive", "derivation", candidates=candidates,
                              reason=f"planner gave {len(goals)} goals")
@@ -253,7 +267,8 @@ class MemoryTurn:
                 sentences.append(say(None, "memory.need", why=need["why"],
                                      entity=need["entity"],
                                      attribute=need["attribute"]))
-        for conflict in report.conflicts:
+        asked = {goal.attribute for goal in goals}
+        for conflict in (c for c in report.conflicts if c["attribute"] in asked):
             sentences.append(say(None, "memory.conflict",
                                  entity=conflict["entity"],
                                  attribute=conflict["attribute"]))
@@ -267,6 +282,11 @@ class MemoryTurn:
                           if evidence.get(i)["source"] is not None})
         status = ("ambiguous" if report.conflicts else "missing" if report.missing
                   else "failed" if report.refused or report.pending else "done")
+        if segments:
+            # what the answer rests on, in the user's own words
+            used_text = [s.text for s in statements if f"memory:{s.id}" in set(sources)]
+            sentences.insert(1, say(None, "memory.basis",
+                                    source="\"; \"".join(used_text[:5])))
         text = " ".join(sentences) or say(None, "memory.underivable")
         return {"text": text, "status": status, "sources": sources, "reasoning_content": lines}
 

@@ -26,13 +26,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (DATA, ENCODER, EXTRACT_TAGS, MODELS, VALUE_TYPES,  # noqa: E402
                     WordHead, canonical_entity, fit, head_params, parse_value, predict,
                     read_jsonl, shared_encoder)
+from model.reasoner_text import decode_facts as decode, norm_words, spans_of  # noqa: E402,F401
 
 TAG_INDEX = {t: i for i, t in enumerate(EXTRACT_TAGS)}
 TYPE_INDEX = {t: i for i, t in enumerate(VALUE_TYPES)}
-
-
-def norm_words(s: str) -> str:
-    return " ".join(re.findall(r"\w+", s.lower()))
 
 
 def label_fn(row: dict):
@@ -49,79 +46,6 @@ def label_fn(row: dict):
             for i in idxs:
                 types[i] = TYPE_INDEX[row["facts"][k]["vtype"]]
     return tags, types
-
-
-def spans_of(tag_ids: list[int], probs: list[list[float]] | None):
-    """BIO spans over tag indices with mean chosen-tag probability as confidence."""
-    out = []
-    i, n = 0, len(tag_ids)
-    while i < n:
-        name = EXTRACT_TAGS[tag_ids[i]]
-        if name == "O":
-            i += 1
-            continue
-        kind = name[2:]
-        j = i + 1
-        while j < n and EXTRACT_TAGS[tag_ids[j]] == f"I-{kind}":
-            j += 1
-        conf = 1.0
-        if probs is not None:
-            conf = float(np.mean([probs[k][tag_ids[k]] for k in range(i, j)]))
-        out.append({"start": i, "end": j, "kind": kind, "conf": conf})
-        i = j
-    return out
-
-
-def decode(words: list[str], tags_p, types_p) -> list[dict]:
-    """Turns per-word probabilities into facts with confidence (no threshold applied)."""
-    n = len(words)
-    tag_ids = [int(np.argmax(p)) if p is not None else 0 for p in tags_p]
-    probs = [p if p is not None else [1.0] + [0.0] * (len(EXTRACT_TAGS) - 1) for p in tags_p]
-    spans = spans_of(tag_ids, probs)
-    # hyphenated words ("left - handed") are one unit: a span that starts right after "-"
-    # takes the word before the hyphen too, when that word is untagged
-    for s in spans:
-        if s["kind"] in ("ATTR", "ENT"):
-            while (s["start"] >= 2 and words[s["start"] - 1] == "-"
-                   and tag_ids[s["start"] - 2] == 0):
-                s["start"] -= 2
-                s["conf"] = min(s["conf"], probs[s["start"]][0])
-    ents = [s for s in spans if s["kind"] == "ENT"]
-    attrs = [s for s in spans if s["kind"] == "ATTR"]
-    vals = [s for s in spans if s["kind"] == "VAL"]
-
-    def dist(a, b):
-        return abs((a["start"] + a["end"]) / 2 - (b["start"] + b["end"]) / 2)
-
-    def pick_owner(cands, v):
-        # prefer the nearest span before the value (statements name the owner first);
-        # fall back to the nearest span after it when none precedes
-        before = [s for s in cands if s["end"] <= v["start"]]
-        pool = before or cands
-        return min(pool, key=lambda s: dist(s, v))
-
-    facts = []
-    for v in vals:
-        idxs = range(v["start"], v["end"])
-        tprobs = np.mean([types_p[k] for k in idxs if types_p[k] is not None], axis=0)
-        tcls = int(np.argmax(tprobs))
-        vtype = VALUE_TYPES[tcls]
-        text = " ".join(words[k] for k in idxs)
-        parsed = parse_value(text, vtype)
-        if not ents or not attrs:
-            continue
-        e = pick_owner(ents, v)
-        a = pick_owner(attrs, v)
-        ent_text = " ".join(words[k] for k in range(e["start"], e["end"]))
-        attr_text = " ".join(words[k] for k in range(a["start"], a["end"]))
-        conf = min(e["conf"], a["conf"], v["conf"], float(tprobs[tcls]))
-        facts.append({
-            "entity": canonical_entity(norm_words(ent_text)), "attribute": norm_words(attr_text),
-            "value_text": text, "vtype": vtype,
-            "value": parsed[0] if parsed else None, "unit": parsed[1] if parsed else "",
-            "parsed": parsed is not None, "conf": conf,
-        })
-    return facts
 
 
 def gold_key(f: dict) -> tuple:

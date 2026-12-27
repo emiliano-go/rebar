@@ -28,82 +28,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (CUES, DATA, ENCODER, MODELS, PLAN_TAGS,  # noqa: E402
                     WordHead, canonical_entity, fit, head_params, predict, read_jsonl,
                     shared_encoder)
+from model.reasoner_text import KEEP_ATTR, KIND, decode_goals as decode, norm_words  # noqa: E402,F401
 
 TAG_INDEX = {t: i for i, t in enumerate(PLAN_TAGS)}
-KIND = {"LOOKUP": "lookup", "HOME": "home", "AGE": "age", "SINCE": "since", "UNTIL": "until",
-        "COUNT": "count"}
-KEEP_ATTR = {"lookup", "since", "until", "count"}
-
-
-def norm_words(s: str) -> str:
-    return " ".join(re.findall(r"\w+", s.lower()))
-
-
 def label_fn(row: dict):
     # VAL spans are not planner labels; they are read as ordinary words here
     tags = [TAG_INDEX.get(t, 0) for t in row["tags"]]
     return tags, None
-
-
-def decode(words: list[str], tag_probs: list[list[float] | None], threshold: float):
-    """Returns goals as dicts {kind, entity, attribute, conf} above the threshold."""
-    n = len(words)
-    tag_ids = [int(np.argmax(p)) if p is not None else 0 for p in tag_probs]
-    probs = [p if p is not None else [1.0] + [0.0] * (len(PLAN_TAGS) - 1) for p in tag_probs]
-    names = [PLAN_TAGS[i] for i in tag_ids]
-
-    # cue spans
-    cues = []
-    i = 0
-    while i < n:
-        name = names[i]
-        if name.startswith("B-") and name[2:] in CUES:
-            kind_tag = name[2:]
-            j = i + 1
-            while j < n and names[j] == f"I-{kind_tag}":
-                j += 1
-            conf = float(np.mean([probs[k][tag_ids[k]] for k in range(i, j)]))
-            cues.append((i, j, kind_tag, conf))
-            i = j
-        else:
-            i += 1
-
-    # ENT and ATTR spans, with the hyphen rule from model A
-    spans = []
-    for kind in ("ENT", "ATTR"):
-        k = 0
-        while k < n:
-            if names[k] == f"B-{kind}" or names[k] == f"I-{kind}" and (k == 0 or names[k - 1] == "O"):
-                s = k
-                e = k + 1
-                while e < n and names[e] == f"I-{kind}":
-                    e += 1
-                while s >= 2 and words[s - 1] == "-" and names[s - 2] == "O":
-                    s -= 2
-                spans.append((s, e, kind))
-                k = e
-            else:
-                k += 1
-
-    goals = []
-    for idx, (cs, ce, kind_tag, conf) in enumerate(cues):
-        end = cues[idx + 1][0] if idx + 1 < len(cues) else n
-        region = [sp for sp in spans if sp[0] >= ce and sp[1] <= end]
-        ent = next((sp for sp in region if sp[2] == "ENT"), None)
-        attr = next((sp for sp in region if sp[2] == "ATTR"), None)
-        kind = KIND[kind_tag]
-        if ent is None:
-            # every goal names an entity; a cue without one is a spurious cue
-            continue
-        goals.append({
-            "kind": kind,
-            "entity": canonical_entity(norm_words(" ".join(words[ent[0]:ent[1]])))
-            if ent else None,
-            "attribute": (norm_words(" ".join(words[attr[0]:attr[1]])) if attr else None)
-            if kind in KEEP_ATTR else None,
-            "conf": conf,
-        })
-    return [g for g in goals if g["conf"] >= threshold]
 
 
 def gold_goals(row: dict) -> list[tuple]:

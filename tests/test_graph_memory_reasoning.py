@@ -60,7 +60,7 @@ def test_derived_answer_is_rendered_through_the_checker_with_a_trace():
     t.handle("my birthday is 1990-06-15")
     reply = t.handle("How old am I?")
     assert reply["status"] == "done"
-    assert reply["text"] == "36."
+    assert reply["text"].startswith("36.") and "my birthday is 1990-06-15" in reply["text"]
     assert reply["sources"] == ["memory:stmt_1"]
     assert any("age" in line for line in reply["reasoning_content"])
 
@@ -81,15 +81,15 @@ def test_derivation_question_without_a_plan_falls_through():
 
 
 def test_conflicting_statements_are_surfaced_not_resolved():
-    def two_cities(statements):
-        return [(s.id, {"entity": "user", "attribute": "city", "value": s.text.split(
-            " lives in ")[1], "vtype": "text", "unit": ""})
-            for s in statements if " lives in " in s.text]
+    def two_birthdays(statements):
+        return [(s.id, {"entity": "user", "attribute": "birth_date", "value": s.text.split(
+            "birthday is ")[1], "vtype": "date", "unit": ""})
+            for s in statements if "birthday is " in s.text]
 
-    t = MemoryTurn(store(), reasoning(facts=two_cities))
-    t.handle("my sister lives in Leeds")
-    t.handle("my friend lives in Bath")
-    reply = t.handle("Where am I?")
+    t = MemoryTurn(store(), reasoning(facts=two_birthdays))
+    t.handle("my birthday is 1990-06-15")
+    t.handle("my birthday is 1991-06-15")
+    reply = t.handle("How old am I?")
     assert reply["status"] == "ambiguous"
     assert "conflicting" in reply["text"]
 
@@ -134,3 +134,12 @@ def test_render_checker_rejects_unproven_field():
         assert exc.reason == "missing_path"
     else:
         raise AssertionError("expected a refusal")
+
+
+def test_a_plain_lookup_or_a_stranger_is_left_to_the_normal_path():
+    plan = lambda q: ([Want("x", "france", "capital", None, "direct", {})] if "capital" in q
+                      else [Want("a", "bo", "birth_date", None, "age", {})])
+    t = MemoryTurn(store(), reasoning(plan=plan))
+    t.handle("my name is Ana")
+    assert t.handle("What is the capital of France?") is None
+    assert t.handle("How old is Bo?") is None

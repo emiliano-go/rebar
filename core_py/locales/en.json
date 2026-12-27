@@ -832,6 +832,9 @@
   "listing.side_none": [
    "- {key}: nothing saved"
   ],
+  "memory.basis": [
+   "\n\nYou told me: \"{source}\""
+  ],
   "memory.conflict": [
    "I have conflicting values for {entity} {attribute}, so I did not choose one."
   ],
@@ -845,7 +848,7 @@
    "I wasn't able to look that up."
   ],
   "memory.need": [
-   "I need {why} for {entity} ({attribute})."
+   "I can't work that out yet for {entity}: {why} ({attribute})."
   ],
   "memory.no_value": [
    "I couldn't tell what the new value is. Say the whole sentence again and I'll save it."

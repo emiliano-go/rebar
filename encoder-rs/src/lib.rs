@@ -145,7 +145,9 @@ impl Encoder {
     }
 
     /// One unpadded sequence in, [tokens, hidden] out.
-    pub fn forward(&self, ids: &[u32], types: &[u32]) -> Result<Tensor> {
+    /// `keep` names layer outputs, 1 to the last, joined along the features in that order.
+    /// Empty means the last layer only.
+    pub fn forward(&self, ids: &[u32], types: &[u32], keep: &[usize]) -> Result<Tensor> {
         let n = ids.len();
         let positions: Vec<u32> = (0..n as u32).map(|p| p + self.first_position).collect();
         let pick = |table: &Tensor, rows: &[u32]| {
@@ -157,7 +159,8 @@ impl Encoder {
         let mut x = self.norm.forward(&sum)?;
         let width = self.hidden / self.heads;
         let scale = 1.0 / (width as f64).sqrt();
-        for layer in &self.layers {
+        let mut kept: Vec<Option<Tensor>> = vec![None; keep.len()];
+        for (number, layer) in self.layers.iter().enumerate() {
             let split = |t: Tensor| t.reshape((n, self.heads, width))?.transpose(0, 1)?.contiguous();
             let q = split(layer.q.forward(&x)?)?;
             let k = split(layer.k.forward(&x)?)?;
@@ -170,8 +173,16 @@ impl Encoder {
             let x1 = layer.after_attention.forward(&(x + layer.o.forward(&mixed)?)?)?;
             let fed = layer.down.forward(&layer.up.forward(&x1)?.gelu_erf()?)?;
             x = layer.after_feed.forward(&(x1 + fed)?)?;
+            for (slot, _) in keep.iter().enumerate().filter(|(_, k)| **k == number + 1) {
+                kept[slot] = Some(x.clone());
+            }
         }
-        Ok(x)
+        if keep.is_empty() {
+            return Ok(x);
+        }
+        let kept: Option<Vec<Tensor>> = kept.into_iter().collect();
+        let kept = kept.ok_or_else(|| candle_core::Error::Msg("no such layer".into()))?;
+        Tensor::cat(&kept, 1)
     }
 }
 
@@ -202,22 +213,25 @@ pub extern "C" fn rb_hidden(model: *const Encoder) -> usize {
     unsafe { &*model }.hidden
 }
 
-/// `out` holds n * hidden floats. Returns 0 on success.
+/// `out` holds n * hidden * max(count, 1) floats. Returns 0 on success.
 ///
 /// # Safety
-/// `model` comes from `rb_load`; `ids` and `types` hold n values.
+/// `model` comes from `rb_load`; `ids` and `types` hold n values, `keep` holds count.
 #[no_mangle]
 pub unsafe extern "C" fn rb_forward(
     model: *const Encoder,
     ids: *const u32,
     types: *const u32,
     n: usize,
+    keep: *const usize,
+    count: usize,
     out: *mut f32,
 ) -> i32 {
     let model = &*model;
     let ids = std::slice::from_raw_parts(ids, n);
     let types = std::slice::from_raw_parts(types, n);
-    match model.forward(ids, types).and_then(|t| t.flatten_all()?.to_vec1::<f32>()) {
+    let keep = std::slice::from_raw_parts(keep, count);
+    match model.forward(ids, types, keep).and_then(|t| t.flatten_all()?.to_vec1::<f32>()) {
         Ok(values) => {
             std::ptr::copy_nonoverlapping(values.as_ptr(), out, values.len());
             0

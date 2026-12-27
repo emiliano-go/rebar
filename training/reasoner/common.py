@@ -11,81 +11,25 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+import sys
+
 import torch
 from torch import nn
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from model.reasoner_text import (CUES, EXTRACT_TAGS, FIRST_PERSON_WORDS, MONTH_INDEX,  # noqa: F401
+                                 PLAN_TAGS, USER_ENTITY, VALUE_TYPES, canonical_entity,
+                                 parse_value)
 
 ENCODER = "intfloat/e5-small-v2"
 ROOT = Path(__file__).resolve().parents[2]
 MODELS = ROOT / "models" / "reasoner_heads"
 DATA = MODELS / "data"
 
-VALUE_TYPES = ["date_day", "date_month", "date_year", "number", "text", "bool"]
-EXTRACT_TAGS = ["O", "B-ENT", "I-ENT", "B-ATTR", "I-ATTR", "B-VAL", "I-VAL"]
-CUES = ["LOOKUP", "HOME", "AGE", "SINCE", "UNTIL", "COUNT"]
-PLAN_TAGS = ["O"] + [f"{p}-{c}" for c in CUES for p in ("B", "I")] + \
-    ["B-ENT", "I-ENT", "B-ATTR", "I-ATTR"]
-
-# first-person words name the speaker, who is the entity "user" in every fact and goal
-FIRST_PERSON_WORDS = frozenset({"i", "me", "my", "mine", "myself"})
-USER_ENTITY = "user"
-
-
-def canonical_entity(norm: str) -> str:
-    """Entity text (lower-cased words) to the entity name the reasoner stores."""
-    return USER_ENTITY if norm in FIRST_PERSON_WORDS else norm
-
-
-MONTH_INDEX = {m: i + 1 for i, m in enumerate(
-    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
-
-
 def read_jsonl(path: Path) -> list[dict]:
     with path.open() as f:
         return [json.loads(line) for line in f]
-
-
-def parse_value(text: str, cls: str) -> tuple[str, str] | None:
-    """Normalise a value span's text for its predicted class. Returns (canonical, unit)."""
-    s = re.sub(r"\s+", " ", text.strip())
-    s = re.sub(r"\s+,", ",", s)
-    if cls == "date_day":
-        s = re.sub(r"\s*-\s*", "-", s)
-        m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
-        if m:
-            return f"{int(m[1]):04d}-{int(m[2]):02d}-{int(m[3]):02d}", ""
-        m = re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?(?: of)? ([A-Za-z]+)\.? (\d{4})", s)
-        if m and m[2][:3].lower() in MONTH_INDEX:
-            return f"{int(m[3]):04d}-{MONTH_INDEX[m[2][:3].lower()]:02d}-{int(m[1]):02d}", ""
-        m = re.fullmatch(r"([A-Za-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})", s)
-        if m and m[1][:3].lower() in MONTH_INDEX:
-            return f"{int(m[3]):04d}-{MONTH_INDEX[m[1][:3].lower()]:02d}-{int(m[2]):02d}", ""
-        return None
-    if cls == "date_month":
-        s = re.sub(r"\s*-\s*", "-", s)
-        m = re.fullmatch(r"(\d{4})-(\d{1,2})", s)
-        if m:
-            return f"{int(m[1]):04d}-{int(m[2]):02d}", ""
-        m = re.fullmatch(r"([A-Za-z]+)\.? (\d{4})", s)
-        if m and m[1][:3].lower() in MONTH_INDEX:
-            return f"{int(m[2]):04d}-{MONTH_INDEX[m[1][:3].lower()]:02d}", ""
-        return None
-    if cls == "date_year":
-        return (s, "") if re.fullmatch(r"\d{4}", s) else None
-    if cls == "number":
-        m = re.fullmatch(r"(\d+(?:\.\d+)?) ?([A-Za-z]*)", s)
-        if not m:
-            return None
-        return m[1], m[2]
-    if cls == "text":
-        return s.lower(), ""
-    if cls == "bool":
-        low = s.lower()
-        if low in ("yes", "true"):
-            return "true", ""
-        if low in ("no", "false"):
-            return "false", ""
-        return None
-    raise ValueError(cls)
 
 
 class SharedEncoder(nn.Module):
