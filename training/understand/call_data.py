@@ -94,19 +94,35 @@ def convert(row: dict, rng: random.Random, pool: list[dict]) -> dict:
     calls = json.loads(row["answers"])
     called = [c["name"] for c in calls]
     offered = {t["name"]: t for t in tools}
-    values = []  # [tool, param, start, end]; start -1 is "not said"
+    values = []  # [tool, param, start, end, k]; start -1 is "not said"; k counts calls of a tool
     for name in set(called):
         mine = [c for c in calls if c["name"] == name]
-        if len(mine) != 1 or name not in offered:
-            continue  # one span cannot label two calls
-        given = mine[0].get("arguments") or {}
-        for param in offered[name]["params"]:
-            if param["name"] in given:
-                span = locate(given[param["name"]], row["query"])
-                if span:
-                    values.append([name, param["name"], *span])
-            elif param["optional"]:
-                values.append([name, param["name"], -1, -1])
+        if name not in offered:
+            continue
+        labelled = []
+        for call in mine:
+            given = call.get("arguments") or {}
+            found = []
+            for param in offered[name]["params"]:
+                if param["name"] in given:
+                    span = locate(given[param["name"]], row["query"])
+                    if span:
+                        found.append([name, param["name"], *span])
+                elif param["optional"]:
+                    found.append([name, param["name"], -1, -1])
+            labelled.append(found)
+        # calls of one tool are numbered in the order their own values appear in the request
+        spans_of = [{(v[2], v[3]) for v in found if v[2] >= 0} for found in labelled]
+        shared = set.intersection(*spans_of) if len(mine) > 1 and all(spans_of) else set()
+        own = [min((a for a, b in s - shared), default=None) for s in spans_of]
+        if len(mine) > 1 and any(o is None for o in own):
+            continue   # two calls that cannot be told apart by their words
+        order = sorted(range(len(mine)), key=lambda i: own[i] or 0)
+        for k, i in enumerate(order, 1):
+            values += [v + [k] for v in labelled[i]]
+        # and one more call than there is: the head has to learn to say there is none
+        if rng.random() < 0.6:
+            values += [[name, p, -1, -1, len(mine) + 1] for p in dict.fromkeys(v[1] for v in labelled[0])]
     # half the offered sets get other rows' tools as well, so that a lone tool is not a giveaway
     extra = [t for t in rng.sample(pool, 4) if t["name"] not in offered] if rng.random() < 0.5 \
         else []

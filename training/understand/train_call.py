@@ -26,8 +26,9 @@ def tool_line(tool: dict) -> str:
     return f"{tool['name']}: {tool['description'][:200]}"
 
 
-def value_line(tool: str, param: dict) -> str:
-    return (f"which words give the {param['name'].replace('_', ' ')} ({param['type']}: "
+def value_line(tool: str, param: dict, k: int = 1) -> str:
+    nth = f"for call {k}, " if k > 1 else ""
+    return nth + (f"which words give the {param['name'].replace('_', ' ')} ({param['type']}: "
             f"{param['description'][:100]}) for {tool}?")
 
 
@@ -40,8 +41,8 @@ def load_rows(data: Path, limit: int) -> tuple[list[dict], list[dict]]:
 
 def span_items(row: dict) -> list[tuple[str, str, int, int]]:
     params = {(t["name"], p["name"]): p for t in row["tools"] for p in t["params"]}
-    return [(value_line(tool, params[tool, name]), row["text"], start, end)
-            for tool, name, start, end in row["values"] if (tool, name) in params]
+    return [(value_line(tool, params[tool, name], *k), row["text"], start, end)
+            for tool, name, start, end, *k in row["values"] if (tool, name) in params]
 
 
 def gap_rows(data: Path, tools: dict) -> list[dict]:
