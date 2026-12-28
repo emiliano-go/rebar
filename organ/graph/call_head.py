@@ -60,30 +60,85 @@ def convert(words: str, spec: dict) -> tuple[bool, Any]:
     return bool(text), text
 
 
+_COORDINATED = re.compile(r"[,;]|\b(?:and|then|also|plus|or|as well as|y|luego)\b", re.I)
+MAX_PER_TOOL = 8
+
+
+def _shape(words: str) -> str:
+    """Roughly what kind of thing a span is, so that a repeat only takes its like."""
+    if _NUMBER.fullmatch(words.strip().split()[0] if words.split() else ""):
+        return "number"
+    return "name" if words[:1].isupper() else "word"
+
+
+def _read(model, text: str, tool: dict, params: list[dict]):
+    """For each parameter, (start, end, value) of the words that give it, or None."""
+    questions = [f"which words give the {p['name'].replace('_', ' ')} ({p['type']}: "
+                 f"{str(p['description'])[:100]}) for {tool['name']}?" for p in params]
+    start, end, offsets, _ = model.spans(questions, [text] * len(params))
+    out = []
+    for k, param in enumerate(params):
+        first = int(start[k].argmax())
+        found = None
+        if first:
+            last = first + int(end[k][first:first + 30].argmax())
+            a, b = offsets[k][first][0], offsets[k][last][1]
+            fits, value = convert(text[a:b], param["spec"])
+            if fits:
+                found = (a, b, value)
+        out.append(found)
+    return out
+
+
+def _complete(params: list[dict], found: list) -> bool:
+    return all(f is not None or p["optional"] for p, f in zip(params, found))
+
+
+def _arguments(params: list[dict], found: list) -> dict:
+    return {p["name"]: f[2] for p, f in zip(params, found) if f is not None}
+
+
+def _repeats(model, text: str, tool: dict, params: list[dict], found: list) -> list[dict]:
+    """More calls of the same tool: blank out the words one argument used and ask again.
+
+    Accepted only when the new words are another of the same kind, listed with the first
+    ("for 4 and for 10 seconds"), and are not already another argument's value.
+    """
+    calls = [_arguments(params, found)]
+    for k, param in enumerate(params):
+        if found[k] is None or param["spec"].get("type") in ("boolean", "array"):   # nothing single said to vary
+            continue
+        masked, current, seen = text, found[k], [found[k]]
+        while len(calls) < MAX_PER_TOOL:
+            a, b = current[0], current[1]
+            masked = masked[:a] + "_" * (b - a) + masked[b:]   # same length, same offsets
+            new = _read(model, masked, tool, [param])[0]
+            if new is None or "_" in masked[new[0]:new[1]] or any(new[2] == s[2] for s in seen):
+                break
+            if any(f is not None and new[0] < f[1] and f[0] < new[1] for f in found):
+                break
+            near = min(seen, key=lambda s: abs(s[0] - new[0]))
+            between = text[min(near[1], new[1]):max(near[0], new[0])]
+            if _shape(text[new[0]:new[1]]) != _shape(text[near[0]:near[1]]) or not _COORDINATED.search(between) or len(between.split()) > 3:
+                break
+            calls.append(_arguments(params, found) | {param["name"]: new[2]})
+            seen.append(new)
+            current = new
+        if len(calls) > 1:
+            break   # one argument varies; the others are shared
+    return calls
+
+
 def _calls_in(model, text: str, tools: list[dict]) -> list[tuple[str, dict]]:
     lines = [f"{t['name']}: {str(t.get('description', ''))[:200]}" for t in tools]
     chosen = [t for t, s in zip(tools, model.scores([text] * len(tools), lines)) if s > 0]
     out = []
     for tool in chosen:
         params = _params(tool)
-        args, complete = {}, True
-        if params:
-            questions = [f"which words give the {p['name'].replace('_', ' ')} ({p['type']}: "
-                         f"{str(p['description'])[:100]}) for {tool['name']}?" for p in params]
-            start, end, offsets, _ = model.spans(questions, [text] * len(params))
-            for k, param in enumerate(params):
-                first = int(start[k].argmax())
-                fits = False
-                if first:
-                    last = first + int(end[k][first:first + 30].argmax())
-                    words = text[offsets[k][first][0]:offsets[k][last][1]]
-                    fits, value = convert(words, param["spec"])
-                    if fits:
-                        args[param["name"]] = value
-                if not fits and not param["optional"]:
-                    complete = False
-        if complete:
-            out.append((tool["name"], args))
+        found = _read(model, text, tool, params) if params else []
+        if not _complete(params, found):
+            continue
+        out += [(tool["name"], args) for args in _repeats(model, text, tool, params, found)]
     return out
 
 
