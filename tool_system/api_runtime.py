@@ -483,6 +483,19 @@ class Server(ThreadingHTTPServer):
         return super().handle_error(request, client_address)
 
 
+def missing_models() -> list:
+    """Every file the document, memory and web readers load, that is not on disk."""
+    from model.rust_encoder import LIBRARY, MODELS, ONNX_ROOT
+    from organ.grounded.choose import VERIFIER
+    from organ.grounded.concept import ENABLED, MODELS as MEANING
+
+    folders = [MODELS / "reader", MODELS / "ranker", VERIFIER, *(MEANING[n]() for n in ENABLED)]
+    wanted = [LIBRARY]
+    for folder in folders:
+        wanted += [folder / "tokenizer.json", ONNX_ROOT / folder.name / "model.onnx"]
+    return [p for p in wanted if not p.is_file()]
+
+
 def main():
     import server_mode
 
@@ -509,6 +522,10 @@ def main():
     import api_input_act
     if (api_input_shadow.enabled() or api_input_act.enabled()) and api_input_shadow.missing():
         sys.stderr.write("rebar-api: %s\n" % api_input_shadow.missing())
+        raise SystemExit(2)
+    absent = missing_models()
+    if absent:      # or every turn that needs one fails after the port is open
+        sys.stderr.write("rebar-api: missing model files:\n  %s\n" % "\n  ".join(map(str, absent)))
         raise SystemExit(2)
     stop = threading.Event()
     ticker = None

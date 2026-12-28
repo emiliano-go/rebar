@@ -9,6 +9,7 @@
     "longmemeval": {"env": "REBAR_LME_DATA", "source": "LongMemEval", "license": "MIT"},
     "squad2_dev": {"env": "REBAR_SQUAD2_DEV", "source": "SQuAD2 dev", "license": "CC-BY-SA-4.0"},
     "mmlu": {"env": "REBAR_MMLU_DATA", "source": "MMLU", "license": "MIT"},
-    "memoryagentbench": {"env": "REBAR_MAB_DATA", "source": "MemoryAgentBench", "license": "see upstream"}
+    "memoryagentbench": {"env": "REBAR_MAB_DATA", "source": "MemoryAgentBench", "license": "see upstream"},
+    "detectors": {"env": "REBAR_DETECTOR_DIR", "source": "local D-FINE/OWLv2 weights", "license": "see upstream"}
   }
 }

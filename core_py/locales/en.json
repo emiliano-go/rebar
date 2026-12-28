@@ -2140,6 +2140,14 @@
    "I read through what's here, and none of it answers that. Point me to another document and I'll check it.",
    "I couldn't find that in these sources, so I'd rather not guess. Do you have a document that covers it?"
   ],
+  "web.none": [
+     "I searched the web and found no page that states the answer, so I won't guess.",
+     "I looked online but couldn't find a source that answers that. I'd rather not guess."
+  ],
+  "web.unreachable": [
+     "I couldn't reach any search engine, so I have nothing to answer from. Please try again in a moment.",
+     "The web search isn't responding right now. Please try again shortly."
+  ],
   "grounded.empty": [
    "I don't have any source to check for that yet. Add a document and ask me again."
   ]

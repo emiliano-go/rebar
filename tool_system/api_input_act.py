@@ -30,7 +30,7 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
             reply = act.apply(ctl, waiting) if agreed else None
             trace.decision("input_head", "confirm", "apply" if agreed else "drop")
             return {"text": reply.text if reply else act.voice.say(None, "act.dropped"),
-                    "status": "confirm"}
+                    "status": "applied" if agreed else "declined"}
     if answer_only:
         if waiting is not None:  # not an answer: it is read as a request further on
             _PENDING[key] = waiting
@@ -46,7 +46,7 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
     requests = understand.understand_all(model, text, tools, recent)
     if requests[0].tool == understand.NONE:
         return None
-    replies = []
+    replies, asks = [], False
     for request in requests:
         if request.tool == understand.NONE:
             continue
@@ -55,9 +55,9 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
                        reason=reply.status, scores={"sure": round(request.sure, 2)})
         replies.append(reply.text)
         if reply.pending is not None:  # one change at a time waits for a yes
-            _PENDING[key] = reply.pending
+            _PENDING[key], asks = reply.pending, True
             break
-    return {"text": "\n\n".join(replies), "status": "act"}
+    return {"text": "\n\n".join(replies), "status": "confirm" if asks else "act"}      # asked, not done
 
 
 def snapshot(user: str):

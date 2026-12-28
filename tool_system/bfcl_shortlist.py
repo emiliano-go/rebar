@@ -101,7 +101,10 @@ def _neural_tool_shortlist(query, specs, category):
     Missing backend/tokenizer falls back to the old path with a counted,
     printed warning (``_neural_shortlist_stats``).
     """
-    if os.environ.get("BFCL_NEURAL_ROUTE", "1").strip() in ("0", "off", "false"):
+    raw = os.environ.get("REBAR_NEURAL_ROUTE")
+    if raw is None:
+        raw = os.environ.get("BFCL_NEURAL_ROUTE", "1")
+    if raw.strip() in ("0", "off", "false"):
         return None
     names = list(specs)
     if len(names) <= 1:

@@ -106,6 +106,45 @@
         "status": "benchmark_derived",
         "fit_split": "measured on LME; organ remains opt-in via REBAR_ABSTAIN_ORGAN"
       }
+    },
+    "head_env": {
+      "function_planner": {
+        "env": "REBAR_FUNCTION_PLANNER",
+        "legacy": ["REBAR_BFCL_FUNCTION_PLANNER"]
+      },
+      "schema_call_decoder": {
+        "env": "REBAR_SCHEMA_DECODER",
+        "legacy": ["REBAR_BFCL_SCHEMA_DECODER"]
+      },
+      "argument_head": {
+        "env": "REBAR_ARG_HEAD",
+        "legacy": ["BFCL_ARG_HEAD"]
+      },
+      "function_call_head": {
+        "env": "REBAR_NEURAL_ROUTE",
+        "legacy": ["BFCL_NEURAL_ROUTE"]
+      },
+      "schema_decoder_mode": {
+        "env": "REBAR_SCHEMA_DECODER_MODE",
+        "legacy": ["REBAR_BFCL_SCHEMA_DECODER_MODE"]
+      }
+    },
+    "model_ids": {
+      "qa_reader": "deepset/roberta-base-squad2",
+      "qa_reader_small": "deepset/minilm-uncased-squad2",
+      "provenance": {
+        "status": "local_cache_names",
+        "fit_split": "pretrained model identifiers; not answer data"
+      }
+    },
+    "concept_index": {
+      "same_concept_min": 0.97,
+      "shortlist_size": 3,
+      "shortlist_floor": 0.0,
+      "provenance": {
+        "status": "held_out_sweep_derived",
+        "fit_split": "tests/data/recall_heldout.tsv tune half"
+      }
     }
   }
 }

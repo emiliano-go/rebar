@@ -9,6 +9,7 @@ paragraph text, and chunks of the winning paragraphs come first.
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 
@@ -21,7 +22,7 @@ _MAX_LEN = 320
 def _ckpt_path() -> str:
     return os.environ.get(
         "REBAR_WEB_PARAGRAPH_RERANK_CKPT",
-        "models/web_paragraph_reranker/reranker.pt")
+        str(Path(__file__).resolve().parents[1] / "models/web_paragraph_reranker/reranker.pt"))
 
 
 def enabled() -> bool:
@@ -111,19 +112,13 @@ def rerank_passages(passages: Sequence[Any], query: str,
             groups[key] = []
             order.append(key)
         groups[key].append(p)
-    try:
-        scores = score(query, [_paragraph_text(k) for k in order])
-    except Exception:
-        return []
+    scores = score(query, [_paragraph_text(k) for k in order])
     by_key = {k: float(s) for k, s in zip(order, scores)}
     ranked_keys = sorted(order, key=lambda k: (-by_key[k], order.index(k)))
     out: List[Any] = []
     for key in ranked_keys:
         for p in groups[key]:
-            try:
-                p.score = by_key[key]
-            except Exception:
-                pass
+            p.score = by_key[key]
             out.append(p)
             if len(out) >= top_k:
                 return out

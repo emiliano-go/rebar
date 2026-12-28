@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import sys
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -13,6 +14,7 @@ from model import input_rust
 from organ.graph import understand
 
 REGISTRY = os.environ.get("REBAR_TOOL_REGISTRY", "")
+_LOADING = threading.Lock()
 _LOADED: list = []
 # one at a time, after the reply has gone its own way: watching must not slow it
 _WATCH = ThreadPoolExecutor(1, thread_name_prefix="input-shadow")
@@ -33,12 +35,13 @@ def missing() -> str:
 
 def loaded() -> tuple[Any, list]:
     """The model and the registry's tools, read once."""
-    if not _LOADED:
-        data = json.loads(Path(REGISTRY).read_text())
-        rows = data["tools"] if isinstance(data, dict) and "tools" in data else data
-        if isinstance(rows, dict):
-            rows = [dict(v, name=k) for k, v in rows.items()]
-        _LOADED.extend((input_rust.RustInput(), understand.from_registry(rows)))
+    with _LOADING:  # turns arriving together would each load a copy of the model
+        if not _LOADED:
+            data = json.loads(Path(REGISTRY).read_text())
+            rows = data["tools"] if isinstance(data, dict) and "tools" in data else data
+            if isinstance(rows, dict):
+                rows = [dict(v, name=k) for k, v in rows.items()]
+            _LOADED.extend((input_rust.RustInput(), understand.from_registry(rows)))
     return _LOADED[0], _LOADED[1]
 
 

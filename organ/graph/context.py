@@ -12,6 +12,8 @@ import re
 
 _PRONOUN = re.compile(r"\b(its|it|she|her|hers|he|him|his|they|them|their|that one|there)\b", re.IGNORECASE)
 _AND = re.compile(r"^\s*(?:and|what about|how about)\s+(?P<rest>[^?]+?)\s*\?\s*$", re.IGNORECASE)
+# someone, not something: with nobody named, nobody outside can know who is meant
+_SOMEONE = re.compile(r"\b(?:she|her|hers|he|him|his)\b", re.IGNORECASE)
 _NAME = re.compile(r"(?:\b(?:the|The) )?(?:[A-ZÀ-Ý][\w'-]*)(?: (?:of |de |del )?[A-ZÀ-Ý][\w'-]*)*")
 _NOT_NAMES = frozenset(
     "who what which when where why how is are was were do does did can could the a an i it its he she they "
@@ -35,6 +37,11 @@ def names(text: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def unnamed(text: str) -> bool:
+    """Does it speak of a he or a she that nothing in it names?"""
+    return bool(_SOMEONE.search(text)) and not names(text)
+
+
 def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:
     """Self-contained readings of a follow-up; [] when it needs none or nothing earlier fits."""
     text = text.strip()
@@ -42,6 +49,8 @@ def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:
         return []
     recent = earlier[-MAX_TURNS:][::-1]
     again = _AND.match(text)
+    if again and _PRONOUN.search(again["rest"]):
+        text, again = again["rest"] + "?", None        # it points back: a question, not a new subject
     if again:               # "and the Blue Heron?": the last question, about this instead
         for question, _ in recent:
             old = names(question)
@@ -51,8 +60,11 @@ def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:
     if names(text) or not _PRONOUN.search(text):
         return []
     found: list[str] = []
+    who = _SOMEONE.search(text) is not None
     for question, answer in recent:
-        found += names(question) + names(answer)
+        asked, said = names(question), names(answer)
+        # "he" or "she": the person the answer gave, before what was asked about. "it": the reverse
+        found += said + asked if who else asked + said
     out = []
     for name in dict.fromkeys(found):
         def put(m, name=name):

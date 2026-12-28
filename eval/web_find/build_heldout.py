@@ -25,7 +25,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENDPOINT = "https://query.wikidata.org/sparql"
 UA = "rebar-eval/0.1 (offline evaluation set)"
-SEED = 20261228
+SEED = int(os.environ.get("WD_SEED", "20261228"))     # another seed: questions nobody has run
 YEAR_MIN, YEAR_MAX = 1500, 2025
 PREFIX = ("PREFIX wikibase: <http://wikiba.se/ontology#>\n"
           "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\n")
@@ -186,7 +186,10 @@ def surname(label):
 
 def existing_text():
     text = []
-    for name in ("web_lane/questions.jsonl", "web_find/measures.jsonl", "web_find/questions.jsonl"):
+    names = ["web_lane/questions.jsonl", "web_find/measures.jsonl", "web_find/questions.jsonl"]
+    if SEED != 20261228:
+        names.append("web_find/heldout.jsonl")
+    for name in names:
         with open(os.path.join(HERE, "..", name)) as fh:
             text += [json.loads(l)["q"].lower() for l in fh]
     return " || ".join(text)

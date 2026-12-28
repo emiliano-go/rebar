@@ -39,10 +39,7 @@ class WebCache:
         path = self._path(kind, key)
         if not path.is_file():
             return None
-        try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            return None
+        return json.loads(path.read_text(encoding="utf-8"))      # a corrupt entry raises
 
     def _write(self, kind: str, key: str, value: Any) -> None:
         path = self._path(kind, key)

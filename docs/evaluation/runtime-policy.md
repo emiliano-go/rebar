@@ -13,6 +13,12 @@ Each entry records `provenance.status` (benchmark-derived or dev-sweep-derived),
 relevance threshold is documented as an operating point, not the symmetric 0.5
 prior.
 
+Additional versioned entries cover:
+
+- `head_env`: canonical generic head switches with legacy aliases;
+- `model_ids`: local QA model identifiers used by the organ/model readers;
+- `concept_index`: held-out-sweep shortlist and concept thresholds.
+
 BFCL schema adaptations, including the measured `CALL_VERBS` list, live in
 [`tool_system/bfcl_harness_adaptations.py`](../../tool_system/bfcl_harness_adaptations.py)
 and are imported only by the BFCL benchmark runner, labelled with

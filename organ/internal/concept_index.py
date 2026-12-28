@@ -21,6 +21,13 @@ from dataclasses import dataclass
 
 from organ.graph.errors import GraphError
 
+try:
+    from ..policy_config import section as _policy_section
+except ImportError:  # flat import path (script/test)
+    from policy_config import section as _policy_section
+
+_CONCEPT_POLICY = dict(_policy_section("concept_index") or {})
+
 EmbedFn = Callable[[list[str]], list[list[float]]]
 SameConceptFn = Callable[[str, str], float]
 
@@ -167,10 +174,17 @@ def _check_vectors(vectors: object, count: int) -> list[list[float]]:
 class ConceptIndex:
     """Shortlist by cosine, then keep only structural matches on subject and attribute."""
 
-    # Defaults are the held-out sweep's choice (tests/data/recall_heldout.tsv, tune half).
+    # Defaults come from configs/runtime_policy.json (held-out sweep provenance).
     def __init__(self, embed: EmbedFn, same_concept: SameConceptFn | None = None,
-                 same_concept_min: float = 0.97, shortlist_size: int = 3,
-                 shortlist_floor: float = 0.0) -> None:
+                 same_concept_min: float | None = None,
+                 shortlist_size: int | None = None,
+                 shortlist_floor: float | None = None) -> None:
+        if same_concept_min is None:
+            same_concept_min = float(_CONCEPT_POLICY.get("same_concept_min", 1.0))
+        if shortlist_size is None:
+            shortlist_size = int(_CONCEPT_POLICY.get("shortlist_size", 3))
+        if shortlist_floor is None:
+            shortlist_floor = float(_CONCEPT_POLICY.get("shortlist_floor", 0.0))
         if not callable(embed):
             raise ConceptError("bad_config", "embed must be callable")
         if shortlist_size < 1:

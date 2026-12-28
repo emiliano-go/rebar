@@ -153,10 +153,17 @@ _FUNCTION_PLANNER = None
 _VALUE_GATE = None
 
 
+def _env_value(primary, legacy, default=""):
+    raw = os.environ.get(primary)
+    if raw is None:
+        raw = os.environ.get(legacy)
+    return default if raw is None else raw
+
+
 def _function_planner_on():
     """The FunctionPlanner head; main() enables it for shipped artifacts."""
-    return os.environ.get(
-        "REBAR_BFCL_FUNCTION_PLANNER", "").strip().lower() in (
+    return _env_value(
+        "REBAR_FUNCTION_PLANNER", "REBAR_BFCL_FUNCTION_PLANNER", "").strip().lower() in (
             "1", "true", "yes", "on")
 
 
@@ -223,13 +230,15 @@ def _apply_value_completion(query, calls, specs):
 def _schema_call_decoder_on():
     if _function_planner_on():
         return True
-    return os.environ.get("REBAR_BFCL_SCHEMA_DECODER", "").strip().lower() in (
+    return _env_value(
+        "REBAR_SCHEMA_DECODER", "REBAR_BFCL_SCHEMA_DECODER", "").strip().lower() in (
         "1", "true", "yes", "on",
     )
 
 
 def _schema_call_decoder_mode():
-    raw = os.environ.get("REBAR_BFCL_SCHEMA_DECODER_MODE")
+    raw = _env_value(
+        "REBAR_SCHEMA_DECODER_MODE", "REBAR_BFCL_SCHEMA_DECODER_MODE", None)
     # Default to fallback even with a planner head on: the learned decoder
     # may only fill a turn or argument the deterministic planner left
     # incomplete, never replace a complete call.  `replace`/other values

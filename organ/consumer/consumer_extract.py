@@ -1,6 +1,6 @@
 # ruff: noqa: F401,F405  # star re-exports consumer names
 """E1c: typed extraction for consumer questions, measured on the shared consumer
-corpus in bench_data.py (formerly consumer_bench.py). v5.
+corpus in tool_system/bench_data.py (formerly consumer_bench.py). v5.
 
 v4 held-out lesson (consumer_fresh.py, second archive, prototype untouched): 2/10 ok, 0 wrong,
 8 safe gaps. The gaps decompose into four measured classes:
@@ -1270,10 +1270,12 @@ def answer_memory(q, doc):
 
 if __name__ == "__main__":
     import tempfile
-    try:
-        from .bench_data import BENCH, doc
-    except ImportError:
-        from bench_data import BENCH, doc
+    import sys
+    from pathlib import Path
+    _root = str(Path(__file__).resolve().parents[2])
+    if _root not in sys.path:
+        sys.path.insert(0, _root)
+    from tool_system.bench_data import BENCH, doc
     try:
         from .ingest import ingest_files as _ingest_files
     except ImportError:

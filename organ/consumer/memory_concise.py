@@ -5,8 +5,8 @@ returns, decoded if it is a fact payload):
 
 1. split the memory into sentences;
 2. retrieve: lexical BM25 over sentences, keep the top ``k``;
-3. extract: the extractive reader (``deepset/roberta-base-squad2``, local
-   cache only) reads the top sentences with first person reworded, and only
+3. extract: the configured extractive reader (local cache only) reads the
+   top sentences with first person reworded, and only
    spans that occur verbatim in the source sentence are accepted;
 4. abstain when no candidate clears the reader margin threshold.
 
@@ -23,8 +23,10 @@ from dataclasses import dataclass, field
 
 try:
     from organ.consumer import answer_shape
-except ImportError:
+    from ..policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
     import answer_shape
+    from policy_config import value as _policy_value
 
 STOP = frozenset("""a an the is are was were be been am do does did of to in on at
 for from by with and or what which who whom whose when where why how is it its
@@ -34,7 +36,7 @@ tell know please about any some much many""".split())
 
 MAX_ANSWER_CHARS = 300
 MAX_QUOTE_CHARS = 180
-READER_MODEL = "deepset/roberta-base-squad2"
+READER_MODEL = str(_policy_value("model_ids", "qa_reader", "reader"))
 ABSTAIN_MARGIN = 0.0
 # below this cross-encoder score the sentence does not answer the question: abstain.
 # Set on eval/memory_dev (dev split), where each question is also asked with its fact withheld.

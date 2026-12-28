@@ -307,8 +307,9 @@ def control_record(result, spec):
     if not bound:
         return result
     try:
-        fixed = mod.control_args(spec.get("name"), params, bound,
-                                 stats=controller_stats())
+        from bfcl_step_adapter import control_args as _control_args
+        fixed = _control_args(spec.get("name"), params, bound,
+                              stats=controller_stats())
     except Exception:
         return result
     if fixed is not None and fixed != bound:

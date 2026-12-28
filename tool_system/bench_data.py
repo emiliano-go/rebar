@@ -1,4 +1,4 @@
-"""Bench corpus fixtures (DOCS/doc/BENCH/SPANS) shared by the consumer
+"""Benchmark corpus fixtures (DOCS/doc/BENCH/SPANS) shared by the consumer
 bench harness and consumer_text's QA fixtures. This is the fixture home
 after the former consumer_bench.py was retired (10/12/26): loading it must
 not exec a slice of a script (which printed corpus stats at import and hid
