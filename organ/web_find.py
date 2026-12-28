@@ -180,9 +180,8 @@ def search_all(queries: Sequence[str], timeout: float, diag: dict) -> List[dict]
     errors: List[str] = []
     ok_jobs = 0
     with ThreadPoolExecutor(max_workers=min(8, len(jobs))) as pool:
-        futs = {pool.submit(_search_one, b, q, timeout): (b, q) for b, q in jobs}
-        for fut in as_completed(futs):
-            b, q = futs[fut]
+        futs = [(pool.submit(_search_one, b, q, timeout), b, q) for b, q in jobs]
+        for fut, b, q in futs:  # job order, not completion order: the same web gives the same rows
             name = search_backend.backend_label(b)
             try:
                 data = fut.result()
@@ -205,7 +204,7 @@ def search_all(queries: Sequence[str], timeout: float, diag: dict) -> List[dict]
     diag["engine_ok"] = ok_jobs
     if ok_jobs == 0:
         raise RuntimeError("no search engine answered: " + "; ".join(errors[:3]))
-    rows = sorted(hits.values(), key=lambda r: -r["score"])
+    rows = sorted(hits.values(), key=lambda r: (-r["score"], canonical_url(r["url"])))
     for r in rows:
         r["engines"] = sorted(r["engines"])
     return rows

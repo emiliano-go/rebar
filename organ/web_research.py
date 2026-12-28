@@ -779,6 +779,32 @@ def run_grounded_research(
     }
 
 
+def web_loop_on() -> bool:
+    """REBAR_WEB_LOOP=1 routes the find path through organ/web_loop.py (default off)."""
+    return os.environ.get("REBAR_WEB_LOOP", "0").strip() == "1"
+
+
+def _loop_found(q: str, timeout_s: Optional[float] = None):
+    """organ.web_loop.run as a FindResult: its facts become the passages, its status the abstain."""
+    from organ import web_loop
+    from organ.web_find import FindResult, Passage
+
+    res = web_loop.run(q)
+    diag = {"web_loop": res.steps, "status": res.status}
+    if res.status == "conflict":
+        return FindResult(passages=[], confidence=0.0, abstain=True,
+                          diagnostics=diag | {"reason": "conflict", "detail": res.reason})
+    if res.status != "facts":
+        return FindResult(passages=[], confidence=0.0, abstain=True,
+                          diagnostics=diag | {"reason": res.reason or "no_answer_in_sources"})
+    passages = [Passage(f["text"], f["url"], f.get("title", ""), None) for f in res.facts]
+    agreed = next((f for f in res.facts if f.get("agreed")), None)
+    if agreed:
+        diag["agreed_text"] = agreed["text"]
+        diag["agreed_value"] = agreed["agreed"]
+    return FindResult(passages=passages, confidence=1.0 if agreed else 0.5, abstain=False, diagnostics=diag)
+
+
 def run_find_research(query: str, user: str = "default",
                       timeout_s: Optional[float] = None, found: Any = None) -> Dict[str, Any]:
     """The web lane: organ.web_find picks verbatim passages, organ.grounded quotes them.
@@ -795,18 +821,29 @@ def run_find_research(query: str, user: str = "default",
         return {"status": "abstain", "tool": "research", "reason": "empty_query",
                 "detail": "Please provide a topic to research."}
     try:
-        if found is None:
+        if found is None and web_loop_on():
+            found = _loop_found(q, timeout_s)
+        elif found is None:
             found = web_find.find(q, timeout=timeout_s)
     except RuntimeError as exc:
         return {"status": "abstain", "tool": "research", "reason": "web_unreachable",
                 "detail": f"Web research unavailable right now ({exc})."}
     if found.abstain or not found.passages:
         return {"status": "abstain", "tool": "research",
-                "reason": "no_answer_in_sources" if found.passages else "no_results",
+                "reason": found.diagnostics.get("reason") or ("no_answer_in_sources" if found.passages else "no_results"),
                 "detail": f"The sources I read do not state an answer to: {q}",
                 "confidence": found.confidence, "diagnostics": found.diagnostics}
     spans = [(p.text, p.title or p.url) for p in found.passages]
-    out = engine.from_spans(q, spans)
+    agreed = found.diagnostics.get("agreed_text")
+    if agreed:
+        # two sites state the same value: the reply quotes the sentence that holds it, no model in between
+        from core_py.voice_lines import say
+        first = found.passages[0]
+        line = say({"ask": q}, "grounded.quote", lang="en", source=first.title or first.url, text=agreed)
+        out = {"tool": "docs", "action": "query", "grounded": "quoted", "status": "done",
+               "value": line[:1].upper() + line[1:], "source": first.url}
+    else:
+        out = engine.from_spans(q, spans)
     if out["status"] != "done":
         return {"status": "abstain", "tool": "research", "reason": "no_answer_in_sources",
                 "detail": f"The sources I read do not state an answer to: {q}",
@@ -829,7 +866,7 @@ def run_find_research(query: str, user: str = "default",
             query=q, pages=pages, markdown=out["value"])
     return {"status": "done", "tool": "research", "query": q, "value": out["value"],
             "sources": sources, "confidence": found.confidence,
-            "diagnostics": found.diagnostics}
+            "diagnostics": found.diagnostics, "kept_texts": [p.text for p in found.passages]}
 
 
 def _find_page(entry: ResearchSessionEntry, index: int) -> Optional[FetchedPage]:
