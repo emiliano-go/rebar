@@ -22,7 +22,8 @@ def main() -> None:
     random.seed(1)
     torch.manual_seed(1)
     tok = AutoTokenizer.from_pretrained(base)
-    model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.bfloat16).to("cuda").train()
+    model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.bfloat16,
+                                                 use_kernels=False).to("cuda").train()
     model.config.use_cache = False
     items = []
     for line in open(data):
