@@ -541,7 +541,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         previous = self.__dict__.get("_turn_stage")
         self._turn_stage = self._parked_stage
         try:
-            return getattr(self, method)(*args, **(kwargs or {}))
+            with staging.using(self._parked_stage):     # for work that asks, such as indexing
+                return getattr(self, method)(*args, **(kwargs or {}))
         finally:
             self._turn_stage = previous
 

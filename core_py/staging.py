@@ -89,6 +89,17 @@ def current() -> Stage | None:
 
 
 @contextlib.contextmanager
+def using(stage: Stage | None):
+    """`stage` is the one `current()` answers with, for the calls made inside."""
+    previous = current()
+    _LOCAL.stage = stage
+    try:
+        yield stage
+    finally:
+        _LOCAL.stage = previous
+
+
+@contextlib.contextmanager
 def staged():
     previous, stage = current(), Stage()
     _LOCAL.stage = stage
