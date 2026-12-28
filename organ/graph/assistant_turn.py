@@ -11,13 +11,16 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from core_py import voice_lines as voice
+import numpy as np
 
-ENCODER = "intfloat/e5-small-v2"
-MODEL = Path(__file__).resolve().parents[2] / "models" / "assistant_intent" / "intent.pt"
+from core_py import voice_lines as voice
+from model.rust_encoder import Encoder
+
+FOLDER = Path(__file__).resolve().parents[2] / "models_rust_new" / "assistant_intent"
 INTENTS = ("name", "capabilities", "getting_started", "time", "date", "relative_day", "privacy",
            "how_know", "recap", "spanish", "english", "other")
 MAX_WORDS = 16       # longer messages carry a real request
+MAX_TOKENS = 48
 CONFIDENT = 0.8
 _DAYS = (("day after tomorrow", 2), ("day before yesterday", -2), ("tomorrow", 1),
          ("tmrw", 1), ("yesterday", -1), ("pasado mañana", 2), ("mañana", 1), ("ayer", -1))
@@ -25,25 +28,18 @@ _CLOCK = {"time", "date", "relative_day"}
 
 
 class IntentModel:
-    def __init__(self) -> None:
-        import torch
-        from transformers import AutoModel, AutoTokenizer
-        self.torch = torch
-        saved = torch.load(MODEL, map_location="cpu", weights_only=True)  # missing file: raise
-        self.tokenizer = AutoTokenizer.from_pretrained(ENCODER, local_files_only=True)
-        self.encoder = AutoModel.from_pretrained(ENCODER, local_files_only=True)
-        self.encoder.load_state_dict(saved["encoder"])
-        self.head = torch.nn.Linear(self.encoder.config.hidden_size, len(INTENTS))
-        self.head.load_state_dict(saved["head"])
-        self.encoder.eval()
-        self.head.eval()
+    """The fine-tuned e5-small encoder with the intent head, on the Rust encoder."""
+
+    def __init__(self, folder: Path = FOLDER) -> None:
+        self.encoder = Encoder(folder, MAX_TOKENS)  # missing model: raise
+        self.encoder.tokenizer.enable_truncation(MAX_TOKENS)
 
     def __call__(self, text: str) -> tuple[str, float]:
-        with self.torch.inference_mode():
-            batch = self.tokenizer([text.lower()], truncation=True, max_length=48,
-                                   return_tensors="pt")
-            hidden = self.encoder(**batch).last_hidden_state.mean(1)
-            probs = self.head(hidden).softmax(-1)[0]
+        enc = self.encoder.tokenizer.encode(text.lower())
+        pooled = self.encoder.hidden(enc.ids, enc.type_ids).mean(axis=0)
+        logits = self.encoder.layer("intent", pooled).astype(np.float64)
+        probs = np.exp(logits - logits.max())
+        probs /= probs.sum()
         best = int(probs.argmax())
         return INTENTS[best], float(probs[best])
 
