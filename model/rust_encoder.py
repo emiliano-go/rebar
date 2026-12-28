@@ -13,6 +13,7 @@ import ctypes
 import glob
 import importlib.util
 import json
+import threading
 import os
 from pathlib import Path
 
@@ -74,6 +75,24 @@ class _Encoding:
         self.type_ids = list(types)
 
 
+#: one ONNX session per exported file, kept for the process. The lazy loaders above this are
+#: not locked, so turns arriving together used to load a copy of the model each. A session is
+#: behind a mutex in encoder-rs, so sharing it is safe.
+_SESSIONS: dict = {}
+_SESSIONS_LOCK = threading.Lock()
+
+
+def _session(lib, model: Path, width: int):
+    key = (str(model), model.stat().st_mtime_ns, width)
+    with _SESSIONS_LOCK:
+        if key not in _SESSIONS:
+            handle = lib.rb_load_onnx(str(model).encode(), width)
+            if not handle:
+                raise QAError("not_cached", f"cannot load the ONNX model {model}")
+            _SESSIONS[key] = handle
+        return _SESSIONS[key]
+
+
 class Encoder:
     def __init__(self, folder: Path, max_length: int = 384, dtype: str = "f32") -> None:
         folder = Path(folder)
@@ -88,19 +107,12 @@ class Encoder:
         self.layers = tuple(meta["layers"])
         self.width = int(meta["width"])
         self.lib = _library()
-        self.handle = self.lib.rb_load_onnx(str(model).encode(), self.width)
-        if not self.handle:
-            raise QAError("not_cached", f"cannot load the ONNX model {model}")
+        self.handle = _session(self.lib, model, self.width)
         self.tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
         self.tokenizer.no_padding()
         self.tokenizer.enable_truncation(max_length, strategy="only_second")
         head = folder / "head.safetensors"
         self.head = load_file(str(head)) if head.exists() else {}
-
-    def __del__(self) -> None:
-        handle, self.handle = getattr(self, "handle", None), None
-        if handle:
-            self.lib.rb_free_onnx(handle)
 
     def _run(self, encs, layers: tuple[int, ...]) -> list[np.ndarray]:
         """Padded batch of encodings; returns [tokens, width] per encoding."""
