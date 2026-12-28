@@ -14,7 +14,10 @@ import re
 _DESCRIPTION = re.compile(
     r"\bthe (?P<noun>(?!one\b|same\b|way\b|time\b|thing\b)[^\W\d][\w-]*(?: [^\W\d][\w-]*)?) "
     r"(?P<rel>that|which|who|whom|where|whose) "
-    r"(?P<clause>[^?,;]+?)"
+    # "that Ana Ruiz is the captain of": after a bare subject, the verb is still the clause's
+    r"(?P<clause>(?:(?-i:(?:[A-Z][\w'-]* )+|(?:I|he|she|we|they|you|(?:my|his|her|their|our) \w+) )"
+    r"(?:is|are|was|were|has|have|had|did|does|do) )?"
+    r"[^?,;]+?)"
     # the main sentence resumes at a verb that is not the clause's own passive ("was born")
     r"(?=[?,;]|$| (?:is|are|was|were|has|have|had|did|does|do|cost|costs)\b(?! (?:born|\w+ed|\w+en)\b))",
     re.IGNORECASE)

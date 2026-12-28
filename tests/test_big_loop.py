@@ -232,3 +232,19 @@ def test_a_save_is_kept_without_asking_the_head():
     txn = Saver()
     res = B.run("save it", [txn.move("a")], Says("repair"), txn)
     assert res.status == "done" and txn.rows == ["a"]
+
+
+def test_a_did_you_mean_does_not_stop_the_split():
+    dropped = []
+
+    def ask(part, state):
+        if part.startswith("How heavy is the ferry that"):
+            return B.Obs("ambiguous", "did you mean?")
+        if part.startswith("Which ferry"):
+            return B.Obs("done", "Ana is the captain of the Blue Heron.")
+        return B.Obs("done", "The Blue Heron weighs 4,200 tonnes.") if "Blue Heron" in part else None
+
+    moves = [B.Move("docs", ask, snapshot=lambda: lambda: dropped.append(1))]
+    got = B.run("How heavy is the ferry that Ana is the captain of?", moves,
+                       value_of=lambda q, text: "the Blue Heron")
+    assert got.status == "done" and "4,200" in got.text and dropped

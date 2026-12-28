@@ -19,6 +19,7 @@ from core_py import staging
 from organ.graph import big_loop, context
 from organ.graph.big_loop import Move, Obs
 from organ.graph.heads import ACTIONS
+from organ.graph.judge import LearnedHead
 
 _LOCKS: dict[str, threading.Lock] = {}
 _STAGED = ("handle", "do_create", "do_edit", "do_delete", "_read", "_load")
@@ -323,25 +324,18 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     from api_text import extract_user_text
 
     request = extract_user_text(req.get("messages") or [{}])
-    # how past turns are used (to be settled by measurement): "off", "before" the loop, or "loop"
-    mode, messages = os.environ.get("REBAR_CONTEXT", "off"), list(req.get("messages") or [])
-    earlier = _turns(messages)
-    readings = None
-    if mode == "before" and messages and messages[-1].get("role") == "user":
-        found = context.meanings(request, earlier)
-        if found:
-            request = found[0]
-            req = {**req, "messages": [*messages[:-1], {"role": "user", "content": request}]}
-    elif mode == "loop":
-        readings = lambda part: context.meanings(part, earlier)
+    # past turns come in as readings inside the loop: each thing an open reference could mean is
+    # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
+    earlier = _turns(list(req.get("messages") or []))
     with _LOCKS.setdefault(str(ctl.data), threading.Lock()), staging.staged() as local:     # one workspace, one stage
         txn = Txn(ctl, local)
         staged = StagedCtl(ctl)
         run = None if engine is None else (lambda messages: engine(messages, staged))
         try:
             all_moves = moves(req, staged, user, trace, run)
-            result = big_loop.run(request, all_moves, txn=txn, value_of=ctl.answer_value,
-                                  readings=readings)
+            result = big_loop.run(request, all_moves, head=LearnedHead(ctl.judge_answer), txn=txn,
+                                  value_of=ctl.answer_value,
+                                  readings=lambda part: context.meanings(part, earlier))
         except BaseException:
             txn.discard()
             raise

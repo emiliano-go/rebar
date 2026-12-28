@@ -528,6 +528,12 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         from core_py.handle_gates import _docs_first_open_answer
         return _docs_first_open_answer(self, question)
 
+    def judge_answer(self, question, reply):
+        """The decision head's score for a quoted reply (None when nothing is quoted): run here,
+        where the models it reads are loaded."""
+        from organ.graph.judge import judge
+        return judge(question, reply)
+
     def answer_value(self, question, text):
         """The words of `text` that answer `question`, verbatim; "" when the reader finds none."""
         from organ.grounded.engine import _models

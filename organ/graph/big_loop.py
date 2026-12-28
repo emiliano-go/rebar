@@ -246,11 +246,12 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
             return got
         state.graph.mark(child, "impossible", "that reading found nothing")
     got = _try(part, request, parents, moves, state, head, several, txn)
-    if got and got[2] == "clarify":
-        return got
     split = None if value_of is None or _answered(got) or depth >= MAX_DEPTH else followup.decompose(part)
     if split is None:
         return got
+    # "did you mean" about a question that has an inner question is answered by solving that one
+    # first; what the asking left pending is dropped only if that works
+    unsend = state.unask if got and got[2] == "clarify" else None
     inner, outer = split
     misses = state.misses
     child = state.graph.request(inner)
@@ -266,6 +267,9 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
     if not _answered(asked):
         state.misses = misses
         return got
+    if unsend:
+        unsend()
+        state.unask = None
     move, obs, action, node = asked             # the reply shows both steps, each with its source
     return move, Obs(obs.status, "%s\n\n%s" % (found[1].text, obs.text), obs.value, obs.data), action, node
 

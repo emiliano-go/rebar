@@ -12,6 +12,8 @@ from organ.graph.followup import decompose
      "Which country is the one where Marie Curie was born?", "What is the population of {value}?"),
     ("Who is the wife of the man who directed Jaws?",
      "Which man is the one who directed Jaws?", "Who is the wife of {value}?"),
+    ("How heavy is the ferry that Ana Ruiz is the captain of?",
+     "Which ferry is the one that Ana Ruiz is the captain of?", "How heavy is {value}?"),
 ])
 def test_a_description_becomes_an_inner_question(question, inner, outer):
     assert decompose(question) == (inner, outer)
