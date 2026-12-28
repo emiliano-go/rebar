@@ -46,6 +46,7 @@ def main() -> None:
     args.add_argument("--steps", type=int, default=4000)
     args.add_argument("--seed", type=int, default=2)
     args.add_argument("--out", type=Path, required=True)
+    args.add_argument("--extra", type=Path, help="more record requests (gaps.jsonl)")
     a = args.parse_args()
     rng = random.Random(a.seed)
     torch.manual_seed(a.seed)
@@ -56,6 +57,10 @@ def main() -> None:
     exam = {"seen tools": seen[: len(seen) // 10],
             "new tools": [r for r in rows if r["tool"] in HELD_TOOLS]}
     train = seen[len(seen) // 10:]
+    if a.extra:  # added after the split: the exam stays the one earlier heads sat
+        more = [json.loads(x) for x in a.extra.read_text().splitlines()]
+        train += [r for r in more if r["tool"] and r["tool"] not in HELD_TOOLS
+                  and r["tool"] in tools and r["action"] in tools[r["tool"]].actions]
     none, human_spans = massive(rng)
     ops, op_train, op_spans = op_rows()
     writes = [r["text"] for r in train if r["action"] in ("create", "edit", "delete")]
