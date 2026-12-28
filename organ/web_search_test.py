@@ -76,23 +76,72 @@ def test_json_backend_bad_shape_raises(monkeypatch):
         web_search.JsonBackend("https://api.example/s?q={query}", "results").search("x", 1.0)
 
 
-def test_web_loop_runs_on_a_fake_backend(monkeypatch):
-    """The loop takes its search from the backend; facts are verbatim sentences of the fetched page."""
-    from organ import web_loop
+def web(monkeypatch, pages, rows):
+    """A fake web behind the plug-in backend."""
     from tool_system import web_fetch
 
-    page = ("<html><body><p>Ada Lovelace wrote the first published algorithm in 1843 for the "
-            "Analytical Engine designed by Charles Babbage.</p></body></html>")
-    fake = FakeBackend([{"url": "https://c.example/ada", "title": "Ada", "snippet": ""},
-                        {"url": "https://d.example/ada", "title": "Ada two", "snippet": ""}])
+    class Fake(web_search.Backend):
+        name = "fake"
+
+        def __init__(self):
+            self.queries = []
+
+        def search(self, query, timeout):
+            self.queries.append(query)
+            return rows
+
+    fake = Fake()
+    monkeypatch.setenv("REBAR_SEARCH_BACKEND", "json")
+    monkeypatch.setenv("REBAR_WEB_FIND_CE", "0")
     monkeypatch.setattr(web_search, "configured", lambda: fake)
-    monkeypatch.setattr(web_fetch, "_fetch_page", lambda url: page)
-    res = web_loop.run("In what year did Ada Lovelace publish the first algorithm?")
-    assert res.status in ("facts", "conflict", "failed")
-    for f in res.facts:
-        assert f["text"] in web_fetch._main_text(page) or f["text"] in page
-    assert fake.queries and fake.queries[0].startswith("In what year")
-    assert res.steps and res.steps[0]["step"] == "search"
+    monkeypatch.setattr(web_fetch, "_fetch_page", lambda url: pages.get(url, ""))
+    return fake
+
+
+def page(sentence):
+    return "<html><body><p>%s</p></body></html>" % sentence
+
+
+def sites(n):
+    return [{"url": "https://s%d.example/x" % i, "title": "Ada %d" % i, "snippet": ""} for i in range(n)]
+
+
+QUESTION = "In what year did Ada Lovelace publish the first algorithm?"
+TRUE = "Ada Lovelace published the first algorithm in 1843, in notes on the Analytical Engine."
+
+
+def test_the_judge_decides_and_sees_verbatim_sentences(monkeypatch):
+    from organ import web_loop
+
+    web(monkeypatch, {r["url"]: page(TRUE) for r in sites(2)}, sites(2))
+    res = web_loop.run(QUESTION, judge=lambda q, top: {"value": top[0].text})
+    assert res.status == "answered" and res.answer["value"] == TRUE
+    assert [s["step"] for s in res.steps] == ["search", "read", "judge"]
+
+
+def test_a_refusal_sends_the_loop_to_read_further(monkeypatch):
+    from organ import web_loop
+    from organ import web_find
+
+    rows = sites(web_find.MAX_PAGES + 1)
+    pages = {r["url"]: page("Ada Lovelace was born in London and studied mathematics there.") for r in rows}
+    pages[rows[-1]["url"]] = page(TRUE)
+    web(monkeypatch, pages, rows)
+
+    def judge(q, top):
+        return {"value": TRUE} if any(p.text == TRUE for p in top) else None
+
+    res = web_loop.run(QUESTION, judge=judge)
+    assert res.status == "answered"
+    assert [s["outcome"] for s in res.steps if s["step"] == "judge"] == ["refused", "accepted"]
+
+
+def test_a_name_no_page_mentions_is_never_answered(monkeypatch):
+    from organ import web_loop
+
+    web(monkeypatch, {r["url"]: page("The first algorithm was published in 1843 by someone.") for r in sites(2)}, sites(2))
+    res = web_loop.run("In what year did Zorblax Quimby publish the first algorithm?", judge=lambda q, t: {"value": "x"})
+    assert res.status == "failed" and res.reason == "entity_missing"
 
 
 def test_web_loop_search_failure_is_a_recorded_failure(monkeypatch):
@@ -102,7 +151,8 @@ def test_web_loop_search_failure_is_a_recorded_failure(monkeypatch):
         def search(self, query, timeout):
             raise RuntimeError("engine down")
 
+    monkeypatch.setenv("REBAR_SEARCH_BACKEND", "json")
     monkeypatch.setattr(web_search, "configured", lambda: Broken())
     res = web_loop.run("Who wrote Hamlet?")
-    assert res.status == "failed"
+    assert res.status == "failed" and res.reason == "web_unreachable"
     assert any(s.get("outcome") == "failed" and "engine down" in s.get("error", "") for s in res.steps)

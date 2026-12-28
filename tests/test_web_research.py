@@ -213,7 +213,7 @@ class TestWebResearch(unittest.TestCase):
         ctl = SimpleNamespace(user="dave", data=None)
 
         # Offline / unreachable SearXNG degrades gracefully
-        with mock.patch("organ.web_find.find",
+        with mock.patch("organ.web_find.search_all",
                         side_effect=RuntimeError("no search engine answered")):
             r_off = web_research.try_route_web_research(ctl, "deep search quantum computing")
             self.assertIsNotNone(r_off)

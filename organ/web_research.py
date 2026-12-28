@@ -779,100 +779,36 @@ def run_grounded_research(
     }
 
 
-def web_loop_on() -> bool:
-    """The find path is a loop (default): one finder pass, and when its passages do not answer,
-    organ/web_loop.py tries again. REBAR_WEB_LOOP=0 stops after the first pass."""
-    return os.environ.get("REBAR_WEB_LOOP", "1").strip() == "1"
-
-
-def _loop_found(q: str, timeout_s: Optional[float] = None):
-    """organ.web_loop.run as a FindResult: its facts become the passages, its status the abstain."""
-    from organ import web_loop
-    from organ.web_find import FindResult, Passage
-
-    res = web_loop.run(q, budget={"seconds": timeout_s} if timeout_s else None)
-    diag = {"web_loop": res.steps, "status": res.status}
-    if res.status == "conflict":
-        return FindResult(passages=[], confidence=0.0, abstain=True,
-                          diagnostics=diag | {"reason": "conflict", "detail": res.reason})
-    if res.status != "facts":
-        return FindResult(passages=[], confidence=0.0, abstain=True,
-                          diagnostics=diag | {"reason": res.reason or "no_answer_in_sources"})
-    passages = [Passage(f["text"], f["url"], f.get("title", ""), None) for f in res.facts]
-    agreed = next((f for f in res.facts if f.get("agreed")), None)
-    if agreed:
-        diag["agreed_text"] = agreed["text"]
-        diag["agreed_value"] = agreed["agreed"]
-    return FindResult(passages=passages, confidence=1.0 if agreed else 0.5, abstain=False, diagnostics=diag)
-
-
 def run_find_research(query: str, user: str = "default",
                       timeout_s: Optional[float] = None, found: Any = None) -> Dict[str, Any]:
-    """The web lane as a loop. The first pass is the finder and the quote check; only a question
-    it leaves unanswered pays for the loop's further searches, and their sentences pass the same
-    check. `found` answers from passages the caller already has, with no loop."""
-    if found is not None or not web_loop_on() or not (query or "").strip():
-        return _find_once(query, user, timeout_s, found)
-    start = time.time()
-    first = _find_once(query, user, timeout_s, None)
-    if first["status"] == "done" or first.get("reason") == "web_unreachable":
-        return first
-    left = None if timeout_s is None else timeout_s - (time.time() - start)
-    if left is not None and left <= 0:
-        return first
-    from organ import web_find
-
-    try:
-        again = _find_once(query, user, left, _loop_found(query.strip(), left))
-    except RuntimeError as exc:
-        _fell_back()
-        first.setdefault("diagnostics", {})["loop_error"] = str(exc)
-        return first
-    if again["status"] == "done":
-        return again
-    first.setdefault("diagnostics", {}).update(again.get("diagnostics") or {})
-    return first
-
-
-def _find_once(query: str, user: str, timeout_s: Optional[float], found: Any) -> Dict[str, Any]:
-    """The web lane: organ.web_find picks verbatim passages, organ.grounded quotes them.
+    """The web lane: organ.web_loop looks until the models accept sentences as the answer, and
+    quotes them. `found` judges passages the caller already has (evaluation).
 
     No generator writes a claim here. Each quoted line is a sentence of a fetched page, and the
-    source is its page title and URL. A finder that cannot reach any engine is an abstention
-    with reason "web_unreachable"; it is never retried through the older searx path.
+    source is its page title and URL. A search that reaches no engine is an abstention with
+    reason "web_unreachable".
     """
-    from organ import web_find
+    from organ import web_find, web_loop
     from organ.grounded import engine
 
     q = (query or "").strip()
     if not q:
         return {"status": "abstain", "tool": "research", "reason": "empty_query",
                 "detail": "Please provide a topic to research."}
-    try:
-        if found is None:
-            found = web_find.find(q, timeout=timeout_s)
-    except RuntimeError as exc:
-        return {"status": "abstain", "tool": "research", "reason": "web_unreachable",
-                "detail": f"Web research unavailable right now ({exc})."}
-    if found.abstain or not found.passages:
-        return {"status": "abstain", "tool": "research",
-                "reason": found.diagnostics.get("reason") or ("no_answer_in_sources" if found.passages else "no_results"),
-                "detail": f"The sources I read do not state an answer to: {q}",
-                "confidence": found.confidence, "diagnostics": found.diagnostics}
-    spans = [(p.text, p.title or p.url) for p in found.passages]
-    agreed = found.diagnostics.get("agreed_text")
-    if agreed:
-        # two sites state the same value: the reply quotes the sentence that holds it, no model in between
-        from core_py.voice_lines import say
-        first = found.passages[0]
-        line = say({"ask": q}, "grounded.quote", lang="en", source=first.title or first.url, text=agreed)
-        out = {"tool": "docs", "action": "query", "grounded": "quoted", "status": "done",
-               "value": line[:1].upper() + line[1:], "source": first.url}
+    reason = "no_answer_in_sources"
+    if found is None:
+        got = web_loop.run(q, budget={"seconds": timeout_s} if timeout_s else None)
+        out, reason = got.answer or {"status": "abstain"}, got.reason or reason
+        found = web_find.FindResult(passages=got.passages, confidence=1.0 if got.answer else 0.0,
+                                    abstain=not got.answer, diagnostics={"web_loop": got.steps})
+    elif found.abstain or not found.passages:
+        out = {"status": "abstain"}
     else:
-        out = engine.from_spans(q, spans)
+        out = engine.from_spans(q, [(p.text, p.title or p.url) for p in found.passages])
     if out["status"] != "done":
-        return {"status": "abstain", "tool": "research", "reason": "no_answer_in_sources",
-                "detail": f"The sources I read do not state an answer to: {q}",
+        return {"status": "abstain", "tool": "research", "reason": reason,
+                "detail": f"Web research unavailable right now ({reason})." if reason == "web_unreachable"
+                          else f"The sources I read do not state an answer to: {q}",
                 "confidence": found.confidence, "diagnostics": found.diagnostics}
 
     by_url: Dict[str, FetchedPage] = {}

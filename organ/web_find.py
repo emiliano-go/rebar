@@ -35,6 +35,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
+from html import unescape
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from core_py.loud import fell_back as _fell_back
@@ -241,10 +242,30 @@ def _page_date(html: str) -> Optional[str]:
     return None
 
 
+TABLE_ROW_RE = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.I | re.S)
+TH_RE = re.compile(r"<th\b[^>]*>(.*?)</th>", re.I | re.S)
+TD_RE = re.compile(r"<td\b[^>]*>(.*?)</td>", re.I | re.S)
+TAG_RE = re.compile(r"<[^>]+>")
+
+
+def table_rows(html: str) -> List[str]:
+    """"Label: value" rows of a page's info boxes and tables, both cells verbatim."""
+    out = []
+    for row in TABLE_ROW_RE.findall(html or ""):
+        label, cell = TH_RE.search(row), TD_RE.search(row)
+        if not label or not cell:
+            continue
+        name, value = (" ".join(unescape(TAG_RE.sub(" ", m.group(1))).split()) for m in (label, cell))
+        if name and value and len(name) <= 60 and len(value) <= 300:
+            out.append("%s: %s" % (name, value))
+    return out
+
+
 def _fetch_one(row: dict) -> dict:
     html = web_fetch._fetch_page(row["url"])
     text = web_fetch._main_text(html) if html else ""
-    return {"row": row, "text": text, "date": _page_date(html) if html else None}
+    return {"row": row, "text": text, "date": _page_date(html) if html else None,
+            "tables": table_rows(html) if html else []}
 
 
 def fetch_pages(rows: Sequence[dict], limit: int, seen_domains: set, diag: dict) -> List[dict]:
@@ -292,6 +313,7 @@ def to_sentences(page: dict) -> List[Passage]:
             if s.rstrip()[-1:] not in '.!"\u201d' and len(s.split()) < 8 and not re.search(r"\d\s?[a-z]", s):
                 continue
             out.append(Passage(s, row["url"], row["title"], page["date"]))
+    out += [Passage(line, row["url"], row["title"], page["date"]) for line in page.get("tables", [])]
     if not out and row.get("snippet"):
         snip = row["snippet"].strip()
         if snip:
