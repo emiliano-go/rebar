@@ -179,6 +179,9 @@ def _score_descriptions(text, descriptions):
     try:
         return _pair_model().logits(text, list(descriptions))
     except Exception:
+        # loud, and the lexical routes decide: no model is substituted
+        import logging
+        logging.getLogger(__name__).exception("turn_intent: pair encoder failed; lexical routing only")
         return []
 
 
