@@ -77,7 +77,7 @@ class Encoder:
 
 
 class Reader(Encoder):
-    """Same contract as model.qa.QAModel."""
+    """answer(question, contexts): one SpanAnswer or None per context, as model.qa.load_qa had."""
 
     def answer(self, question: str, contexts: list[str]) -> list[SpanAnswer | None]:
         results: list[SpanAnswer | None] = []
