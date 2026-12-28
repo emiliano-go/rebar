@@ -248,7 +248,19 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         from api_core import render
         return Obs("done", str(render(got)), data={"trace": "Documents: done"})
 
-    # web, records, files, pictures, shell, and what the moves above leave: the engine's own pipeline
+    def lane(name: str, label: str, after_a_miss: bool = False):
+        def run(part, state):
+            if after_a_miss and not state.misses:      # only for what was tried and not answered
+                return None
+            got = ctl.loop_lane(name, part)
+            if not got:
+                return None
+            from api_core import render
+            status = status_of(got.get("status"))
+            return Obs(status, str(render(got)), data={"trace": "%s: %s" % (label, got.get("status"))})
+        return Move(name, run)
+
+    # web, records, files, pictures and what the other moves leave: the engine's own pipeline
     wanted: dict[int, str] = {}     # part -> the search the engine allowed but left to the loop
 
     def pipeline(part, state):
@@ -286,8 +298,11 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     out.insert(1 if plain else 0, Move("latex", latex))
     if engine is not None:
         if plain:
-            out.append(Move("documents", documents))
+            out += [Move("documents", documents), lane("shell", "Shell"), lane("code", "Code")]
         out.append(Move("engine", pipeline, writes=lambda p: plain and may_say(p)))
+        if plain:      # further tries for what nothing has answered, before going to the web
+            out += [lane("claim", "Claim check", True), lane("evidence", "Evidence", True),
+                    lane("explain", "Explain", True)]
         out.append(Move("web", web))
     return out
 

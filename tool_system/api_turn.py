@@ -78,13 +78,6 @@ class TurnRoutes:
                          session_id=self._engine_session_id(_sc_sid),
                          on_token=on_token, actor=self._auth_user(),
                          space=self._requested_space)
-            if isinstance(r, dict) and r.get("status") == "abstain":
-                try:
-                    from organ.cq_chat_fallback import try_cq_semantic_fallback
-                    r = try_cq_semantic_fallback(c, text, r)
-                except Exception:
-                    _fell_back()
-                    pass
         routed, route_ms = (c.last_route_info()
                             if hasattr(c, "last_route_info") else (None, 0))
         out = render(r)
@@ -323,13 +316,6 @@ class TurnRoutes:
                             os.unlink(staged)
                         except OSError:
                             pass
-                if not images and isinstance(r, dict) and r.get("status") == "abstain":
-                    try:
-                        from organ.cq_chat_fallback import try_cq_semantic_fallback
-                        r = try_cq_semantic_fallback(c, text, r)
-                    except Exception:
-                        _fell_back()
-                        pass
                 routed, route_ms = (c.last_route_info()
                                     if hasattr(c, "last_route_info")
                                     else (None, 0))

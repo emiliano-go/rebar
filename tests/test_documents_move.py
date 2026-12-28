@@ -46,3 +46,14 @@ def test_the_real_engine_offers_the_method():
     from rebartools.tool_ctl import ToolCtl
     ctl = ToolCtl(user="docsmove", data=tempfile.mkdtemp(prefix="docs_"))
     assert ctl.documents_answer("How heavy is the Blue Heron?") is None
+
+
+@pytest.mark.skipif(not os.environ.get("REBAR_MCP_HOME"), reason="set REBAR_MCP_HOME")
+def test_the_engines_jobs_run_as_lanes_over_the_real_engine():
+    import tempfile
+
+    from rebartools.tool_ctl import ToolCtl
+    ctl = ToolCtl(user="lanes", data=tempfile.mkdtemp(prefix="lanes_"))
+    for name in ("shell", "code", "claim", "evidence", "explain"):
+        assert ctl.loop_lane(name, "tell me a story about a lighthouse") is None, name
+    assert ctl.loop_lane("shell", "which python is on the PATH?")["status"] == "done"

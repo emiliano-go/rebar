@@ -901,11 +901,14 @@ class HandleCoreMixin:
                 if rescued is not None:
                     r = rescued
                 # last grounded resort: a dead-end explanation abstention
-                r = explain_route.rescue(self, text, r)
+                # under the big loop the later tries are moves of their own
+                looped = getattr(self, "_web_by_loop", False)
+                if not looped:
+                    r = explain_route.rescue(self, text, r)
                 # yes/no factual premises: verify against documentary or web
                 # evidence instead of leaving an ordinary false question at
                 # no_tool
-                if isinstance(r, dict) and r.get("status") == "abstain":
+                if not looped and isinstance(r, dict) and r.get("status") == "abstain":
                     try:
                         from organ import claim_verify as _claim_verify
                         _cv = _claim_verify.verify(self, text)
@@ -958,7 +961,7 @@ class HandleCoreMixin:
                 # the loaded Rust CQ3 core over the user's SQLite records and
                 # organ-rs archive (copy-grounded + NLI-verified, zero
                 # fabrication).
-                if isinstance(r, dict) and r.get("status") == "abstain":
+                if not looped and isinstance(r, dict) and r.get("status") == "abstain":
                     try:
                         from organ.cq_chat_fallback import (
                             try_cq_semantic_fallback as _cq_semantic_fallback,
@@ -1206,13 +1209,14 @@ class HandleCoreMixin:
         # explicit read-only host inspection ("which python is on the PATH?")
         # names words the referent layer would read as a file follow-up, so
         # the fixed inspection forms run before reference carry-over.
-        r = self._safe_bash_host_turn(text)
+        looped = getattr(self, "_web_by_loop", False)    # then shell and code are moves already tried
+        r = None if looped else self._safe_bash_host_turn(text)
         if r is not None:
             return r
 
         # 0b. a trace or a named code file is an explanation, not a record
         #     query or an unresolved reference: answer it before those lanes.
-        _early = explain_route.early_turn(self, text)
+        _early = None if looped else explain_route.early_turn(self, text)
         if _early is not None:
             return _early
 

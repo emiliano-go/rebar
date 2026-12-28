@@ -534,6 +534,32 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         from organ.graph.judge import judge
         return judge(question, reply)
 
+    def loop_lane(self, name, text):
+        """One of the engine's jobs as a move of the big loop, or None when it is not that job.
+        The same screens the engine puts before them apply; a pending question is the engine's."""
+        if getattr(self, "pending", None) or self._hostile_screen(text) is not None:
+            return None
+        if self._negation_screen(text, text.lower().strip())[0] is not None:
+            return None
+        if name == "shell":
+            return self._safe_bash_host_turn(text)
+        from core_py import explain_route
+        if name == "code":
+            return explain_route.early_turn(self, text)
+        missed = {"status": "abstain", "reason": "no_record"}
+        if name == "explain":
+            missed["reason"] = sorted(explain_route._RESCUE_REASONS)[0]
+            got = explain_route.rescue(self, text, missed)
+        elif name == "claim":
+            from organ import claim_verify
+            return claim_verify.verify(self, text)
+        elif name == "evidence":
+            from organ.cq_chat_fallback import try_cq_semantic_fallback
+            got = try_cq_semantic_fallback(self, text, missed)
+        else:
+            raise ValueError("unknown lane %r" % name)
+        return got if got.get("status") == "done" else None
+
     def answer_value(self, question, text):
         """The words of `text` that answer `question`, verbatim; "" when the reader finds none."""
         from organ.grounded.engine import _models
