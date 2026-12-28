@@ -51,6 +51,17 @@ def handle(text: str, ctl: Any, user: str, trace: Any, linked_only: bool = False
         return None
     if linked_only and not any(n.needs is not None for n in plan.build(text)):
         return None
+    import api_graph_math
+
+    last = api_graph_math._LAST.get(user)
+    if last is not None:  # a follow-up to the previous sum reuses its problem
+        from organ.internal import math_organ
+
+        follow = math_organ.solve(text, last)
+        if follow is not None and follow.status == "done":
+            trace.decision("reason_route", "follow_up", "done", candidates=["done", "pass"],
+                           reason=follow.text[:120])
+            return {"text": follow.text, "status": "done", "steps": follow.steps}
     ran, nodes = plan.answer(text, _statements(ctl.data, user),
                              lambda archive: list(ctl._load(archive) or []),
                              datetime.date.today(), head())

@@ -935,6 +935,15 @@
   "math.cannot": [
    "No puedo calcular eso con exactitud."
   ],
+  "math.power": [
+   "{base} elevado a {exponent} es {result}."
+  ],
+  "units.result": [
+   "{amount} {from_unit} son {value} {to_unit}."
+  ],
+  "units.cannot": [
+   "No puedo convertir {from_unit} a {to_unit}: miden cosas distintas."
+  ],
   "biz.none": [
    "No hay {what} registrados."
   ],

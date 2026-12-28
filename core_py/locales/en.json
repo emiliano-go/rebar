@@ -1006,6 +1006,15 @@
   "math.cannot": [
    "I can't calculate that one exactly."
   ],
+  "math.power": [
+   "{base} to the power of {exponent} is {result}."
+  ],
+  "units.result": [
+   "{amount} {from_unit} is {value} {to_unit}."
+  ],
+  "units.cannot": [
+   "I can't convert {from_unit} to {to_unit}: they measure different things."
+  ],
   "biz.none": [
    "I found no {what}."
   ],

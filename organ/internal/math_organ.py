@@ -15,7 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from fractions import Fraction
 
 from core_py.voice_lines import say
-from organ.internal import compute
+from organ.internal import compute, units
 
 _NUMBER = re.compile(r"(?<![\w.])([£$€])?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(k\b|m\b)?(\s?%| percent)?",
                      re.IGNORECASE)
@@ -197,6 +197,20 @@ class Interest(Problem):
                    interest=calc(f"{total} - principal", **have))
 
 
+@dataclass(frozen=True)
+class Power(Problem):
+    """base to a whole-number exponent. Only small exponents: the exact sum must stay short."""
+
+    base: Decimal
+    exponent: Decimal
+
+    def work(self, calc):
+        if self.exponent != self.exponent.to_integral_value() or not 0 <= self.exponent <= 200:
+            raise _Refused("exponent")
+        return say(None, "math.power", base=calc.n(self.base), exponent=f"{self.exponent:f}",
+                   result=calc("base ** exponent", base=self.base, exponent=self.exponent))
+
+
 class _Refused(Exception):
     pass
 
@@ -273,6 +287,12 @@ def _after(text: str, numbers: list[Num], words: str) -> Num | None:
     return None
 
 
+_POWER = re.compile(
+    r"(?<![\w.])(?P<base>\d[\d,]*(?:\.\d+)?)\s*(?:(?:\^|\*\*)\s*(?P<e1>\d+)"
+    r"|to the (?:power of |power )?(?P<e2>\d+)(?:st|nd|rd|th)?(?: power)?|(?P<word>squared|cubed))",
+    re.IGNORECASE)
+
+
 def _parse(text: str) -> tuple[Problem | None, str]:
     """(problem, "") or (None, what is missing) or (None, "") when this is not maths."""
     low = text.lower()
@@ -288,6 +308,14 @@ def _parse(text: str) -> tuple[Problem | None, str]:
 
     result: tuple[Problem | None, str] = (None, "")
     one_each = len(rates) == 1 and len(plain) == 1
+    power = _POWER.search(low)
+    if power:
+        base = Decimal(power["base"].replace(",", ""))
+        digits = power["e1"] or power["e2"]
+        exponent = Decimal(digits or {"squared": 2, "cubed": 3}[power["word"].lower()])
+        inside = [n for n in numbers if power.start() <= n.start < power.end()]
+        if len(inside) == len(numbers):
+            return Power(base, exponent), ""
     if has(r"\b(break[- ]?even)\b"):
         fixed = _after(low, plain, "fixed costs?|fixed")
         price = _after(low, plain, "selling price|price|sell(?:ing)?")
@@ -346,14 +374,30 @@ _WRITES = re.compile(r"\s*(?:please )?(?:remind|remember|note|save)\b|\s*(?:plea
                      re.IGNORECASE | re.DOTALL)
 
 
+def _follow(low: str, last: Problem | None) -> Problem | None:
+    """"And what about 20 percent?" after a percent-of: the same base, the new rate."""
+    numbers = _numbers(low)
+    rates = [n for n in numbers if n.percent]
+    if isinstance(last, PercentOf) and len(rates) == 1 and len(rates) == len(numbers) \
+            and re.search(r"\b(what about|how about|and|now|same)\b", low):
+        return PercentOf(rates[0].value, last.base)
+    return None
+
+
 def solve(text: str, last: Problem | None = None) -> Solved | None:
     """The worked answer, a named missing quantity, or None when this is not ours."""
     low = text.lower()
     if _WRITES.match(text):
         return None
+    converted = units.convert(text)
+    if converted is not None:
+        status, answer, working = converted
+        return Solved(f"{answer}\n\n{working}" if working else answer, status, working)
     if last is not None and isinstance(last, Margin) and not _numbers(low) \
             and re.search(r"\b(margin|mark[- ]?up|profit)\b.*\b(that|it)\b", low):
         problem, missing = last, ""
+    elif _follow(low, last) is not None:
+        problem, missing = _follow(low, last), ""
     else:
         problem, missing = _parse(text)
     if missing:
