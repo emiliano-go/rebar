@@ -6,21 +6,75 @@ REBAR answers by working through explicit stages: route the request, gather
 evidence, let the learned parts judge it, apply the gates, and return a grounded
 answer or a named abstention.
 
-Every organ and organelle, with what the engine can actually load, is on the
+Every organ and organelle, including what is built but not connected, is on the
 [organ map](organ-map.md).
 
 ## How a request flows
 
-![Architecture: heads and organs](architecture.svg)
+```mermaid
+flowchart TB
+    USER([You: text, files, pictures]) --> SRV["Server: HTTP API and MCP<br/>identity, limits, reply language"]
 
-The source is `architecture.dot`; rebuild with `dot -Tsvg architecture.dot -o architecture.svg`.
+    subgraph INPUT["Input head"]
+        PICK["Calculation picker<br/>which operation, which words"]
+    end
 
-Green parts are loaded by the engine, amber parts are switched off, blue parts are in progress and grey parts are not connected. Each part's modules are on the [organ map](organ-map.md).
+    subgraph VISUAL["Visual head"]
+        direction LR
+        OCR["Text reading<br/>Tesseract · layout"] ~~~ OBJ["Objects and space<br/>D-FINE · boxes · relations"] ~~~ CHART["Charts and tables<br/>geometry · table rows"]
+    end
+
+    subgraph DECIDE["Deciding organs"]
+        direction LR
+        ASK["Assistant questions<br/>intent · time · recap"] ~~~ ROUTE["Router and policy<br/>tool choice · permission"] ~~~ PLAN["Plan layer<br/>several steps"] ~~~ BIND["Binding<br/>tool arguments"]
+    end
+
+    subgraph STATE["Memory and records"]
+        direction LR
+        MEM["Memory<br/>save · recall · correct · review"] ~~~ CONV["Conversation memory<br/>answers from past chats"] ~~~ SCHED["Schedule<br/>meetings · reminders"] ~~~ REC["Records<br/>lists · money · contacts"]
+    end
+
+    subgraph GATHER["Gathering organs"]
+        direction LR
+        DOC["Documents<br/>Rust archive · retrieval"] ~~~ WEB["Web<br/>search · page reading"] ~~~ FILES["Files, code, shell<br/>sandboxed"] ~~~ CALC["Reasoner and maths<br/>derive · compute · dates"]
+    end
+
+    subgraph CHECK["Judging and checking"]
+        direction LR
+        JUDGE["Core model<br/>relevance · span · verify · abstain"] ~~~ RULES["Code checks<br/>grounding · types · confirmation"] ~~~ EXEC["Executor and evidence store"]
+    end
+
+    subgraph OUTPUT["Output head"]
+        direction LR
+        SEG["Checked quoting<br/>evidence copied unchanged"] --> VOICE["Voice<br/>phrase tables per language"]
+    end
+
+    OUT(["Answer with sources, a question, or a named abstention"])
+
+    SRV -->|text| INPUT
+    SRV -->|pictures| VISUAL
+    INPUT --> DECIDE
+    VISUAL --> DECIDE
+    DECIDE --> STATE
+    DECIDE --> GATHER
+    STATE --> CHECK
+    GATHER --> CHECK
+    CHECK --> OUTPUT
+    OUTPUT --> OUT
+
+    classDef default fill:#ffffff,stroke:#4a4a4a,color:#1a1a1a
+    classDef head fill:#eef1fb,stroke:#3f51b5,color:#1a1a1a
+    classDef organ fill:#fafafa,stroke:#b8b8b8,color:#1a1a1a
+    class INPUT,VISUAL,OUTPUT head
+    class DECIDE,STATE,GATHER,CHECK organ
+```
+
+The graph shows only what runs today.
 
 | Stage | What happens |
 |---|---|
 | Server | Accepts the request, identifies the user and sets the reply language. |
-| Input head | Turns free phrasing into a typed request. Request understanding and acting are switched off in the public setup. |
+| Input head | Picks the calculation a maths question asks for and the words it applies to. |
 | Visual head | Reads text, objects, charts and tables from pictures. |
 | Deciding organs | Answer questions about the assistant, pick the tool, check it may run, and run several steps one at a time. |
 | Gathering organs, memory and records | Gather the evidence or compute the value. |
