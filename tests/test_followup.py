@@ -25,6 +25,21 @@ def test_plain_requests_are_left_whole(text):
     assert decompose(text) is None
 
 
+@pytest.mark.parametrize("question, inner, outer", [
+    ("When was the captain of the Blue Heron born?", "What is the captain of the Blue Heron?", "When was {value} born?"),
+    ("What is the home port of the ship of Ana Ruiz?", "What is the ship of Ana Ruiz?", "What is the home port of {value}?"),
+    ("How heavy is Ana Ruiz's ship?", "What is the ship of Ana Ruiz?", "How heavy is {value}?"),
+])
+def test_a_description_hung_on_a_name(question, inner, outer):
+    assert decompose(question) == (inner, outer)
+
+
+@pytest.mark.parametrize("text", ["What is the capital of France?", "How tall is the Tower of London?",
+                                  "What is Ana's ship?"])
+def test_a_question_that_is_already_the_inner_one_stays(text):
+    assert decompose(text) is None
+
+
 def answers(table):
     def run(part, state):
         return B.Obs("done", table[part]) if part in table else B.Obs("missing", "nothing states it")

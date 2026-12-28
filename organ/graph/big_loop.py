@@ -258,7 +258,10 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
     found = _through(inner, child, (), moves, state, head, several, txn, value_of, depth + 1)
     if found and found[2] == "clarify" and state.unask:
         state.unask()                       # the inner question is never sent: nothing may wait on it
-    value = value_of(inner, found[1].text) if _answered(found) else ""
+    # an inner answer the head is only fairly sure of still gives a value: the question asked with
+    # it is judged again, and the reply shows both sources
+    usable = found and found[1].status == "done" and found[2] in ("finish", "partial")
+    value = value_of(inner, found[1].text) if usable else ""
     if not value:
         state.graph.mark(child, "impossible", "no value for the inner question")
         state.misses = misses

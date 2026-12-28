@@ -22,6 +22,23 @@ _DESCRIPTION = re.compile(
     r"(?=[?,;]|$| (?:is|are|was|were|has|have|had|did|does|do|cost|costs)\b(?! (?:born|\w+ed|\w+en)\b))",
     re.IGNORECASE)
 
+# "the captain of the Blue Heron", "Ana Ruiz's ship": a description hung on a name. The noun is
+# written small ("the Tower of London" is itself a name), and the thing it hangs on is a name.
+_NAME = r"(?:[A-Z][\w-]*(?: (?:[A-Z][\w-]*|\d+))*)"
+_OF_NAME = re.compile(r"\b[Tt]he (?P<noun>[a-z][\w-]*(?: [a-z][\w-]*)?) of (?P<owner>(?:[Tt]he )?%s)(?!['\w])" % _NAME)
+_OWNED = re.compile(r"\b(?P<owner>%s)['\u2019]s (?P<noun>[a-z][\w-]*(?: [a-z][\w-]*)?)(?=[?,;]| (?:is|are|was|were|born|weigh)\b|$)" % _NAME)
+
+
+def _owned(text: str) -> tuple[str, str] | None:
+    found = list(_OF_NAME.finditer(text)) or list(_OWNED.finditer(text))
+    if not found:
+        return None
+    m = found[-1]
+    outer = text[:m.start()] + "{value}" + text[m.end():]
+    if len(re.findall(r"\w+", outer.replace("{value}", ""))) < 3:   # "What is the X of Y?" already is the inner one
+        return None
+    return "What is the %s of %s?" % (m["noun"], m["owner"]), outer
+
 
 def decompose(question: str) -> tuple[str, str] | None:
     """(inner question, outer question with {value}), or None when there is nothing inside."""
@@ -30,7 +47,7 @@ def decompose(question: str) -> tuple[str, str] | None:
         return None
     found = list(_DESCRIPTION.finditer(text))
     if not found:
-        return None
+        return _owned(text)
     m = found[-1]                               # the innermost description comes last
     if len(m["clause"].split()) < 2:
         return None
