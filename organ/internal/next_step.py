@@ -12,17 +12,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import torch
-from torch import nn
-from transformers import AutoModel, AutoTokenizer
+import numpy as np
 
 from organ.internal.mentions import scan
 
-ENCODER = "intfloat/e5-small-v2"
+ENCODER = "intfloat/e5-small-v2"  # the encoder the ranker was fine-tuned from
 FINISH = "finish"
 HEADS = ("tool", "value", "asks")  # next tool, argument value, "does this part ask anything"
 MAX_LEN = 384
-MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "next_step"
+MODEL_DIR = Path(__file__).resolve().parents[2] / "models" / "next_step"  # torch checkpoint
+FOLDER = Path(__file__).resolve().parents[2] / "models_rust_new" / "next_step"
 _PROPER = re.compile(r"\b[A-Z][\w&-]*(?:\s+[A-Z][\w&-]*)*")
 _WORD = re.compile(r"[A-Za-z_][\w.-]*[\w]|[A-Za-z_]")
 _STOP = frozenset("a an the and or to of in on for from my me i it is that this same please can you "
@@ -220,32 +219,33 @@ def fits(value: Any, spec: dict[str, Any]) -> tuple[bool, Any]:
     return True, str(value)
 
 
-class Ranker(nn.Module):
-    """One shared encoder, three heads."""
+class Ranker:
+    """One shared encoder, three heads, on the Rust encoder (models_rust_new/next_step).
 
-    def __init__(self) -> None:
-        super().__init__()
-        self.tokenizer = AutoTokenizer.from_pretrained(ENCODER, local_files_only=True)
-        self.encoder = AutoModel.from_pretrained(ENCODER, local_files_only=True)
-        width = self.encoder.config.hidden_size
-        self.heads = nn.ModuleDict({h: nn.Linear(width, 1) for h in HEADS})
+    score_pairs returns float32 numpy scores, one per candidate; the planner reads them with
+    tolist() and argmax(), so no torch is needed to use them.
+    """
 
-    def forward(self, state: str, candidates: list[str], head: str) -> torch.Tensor:
+    def __init__(self, folder: Path = FOLDER) -> None:
+        from model.rust_encoder import Encoder  # a missing export raises
+
+        self.encoder = Encoder(folder, MAX_LEN)
+        self.encoder.tokenizer.enable_truncation(MAX_LEN, strategy="only_first")
+
+    def __call__(self, state: str, candidates: list[str], head: str) -> np.ndarray:
         return self.score_pairs([state] * len(candidates), candidates, head)
 
-    def score_pairs(self, states: list[str], candidates: list[str], head: str) -> torch.Tensor:
-        device = next(self.heads.parameters()).device
-        batch = self.tokenizer(states, candidates, truncation="only_first", max_length=MAX_LEN,
-                               padding=True, return_tensors="pt").to(device)
-        hidden = self.encoder(**batch).last_hidden_state
-        mask = batch["attention_mask"].unsqueeze(-1)
-        pooled = (hidden * mask).sum(1) / mask.sum(1)
-        return self.heads[head](pooled).squeeze(-1)
+    def score_pairs(self, states: list[str], candidates: list[str], head: str) -> np.ndarray:
+        if not candidates:
+            return np.empty(0, np.float32)
+        encoded = [self.encoder.tokenizer.encode(s, c) for s, c in zip(states, candidates)]
+        scores = [self.encoder.layer(head, state.mean(axis=0))[0]
+                  for state in self.encoder.states(encoded)]
+        return np.array(scores, np.float32)
 
 
 def load(device: str = "cpu", path: Path | None = None) -> Ranker:
-    """Load trained weights. A missing file is an error: there is no untrained fallback."""
-    weights = (path or MODEL_DIR) / "ranker.pt"
-    model = Ranker()
-    model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
-    return model.to(device).eval()
+    """Load the exported ranker. A missing export is an error: there is no untrained fallback."""
+    if device != "cpu":
+        raise ValueError("the Rust ranker runs on the CPU only")
+    return Ranker(path or FOLDER)

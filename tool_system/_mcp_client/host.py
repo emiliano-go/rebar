@@ -1,4 +1,5 @@
 """Host routing, call construction and result/entity repair."""
+from core_py.loud import fell_back as _fell_back
 import hashlib
 
 import json
@@ -246,6 +247,7 @@ def _host_for(ctl):
     try:
         settings = ctl._settings_load() or {}
     except Exception:
+        _fell_back()
         return None
     servers = settings.get("mcp_servers") or []
     if not servers:
@@ -279,6 +281,7 @@ def semantic_tools(ctl):
     try:
         host = _host_for(ctl)
     except Exception:                            # pragma: no cover - defensive
+        _fell_back()
         return []
     return host.catalogue() if host is not None else []
 
@@ -295,6 +298,7 @@ def request_semantic_update(ctl):
     try:
         from organ import semantic_autotrain as _at
     except Exception as exc:                     # pragma: no cover - optional
+        _fell_back()
         return {"scheduled": False,
                 "reason": "semantic_autotrain unavailable: %s" % exc}
     try:
@@ -308,6 +312,7 @@ def request_semantic_update(ctl):
             res.setdefault("mcp_tools", len(_at.mcp_tool_specs(mcp_tools)))
         return res
     except Exception as exc:                     # pragma: no cover - defensive
+        _fell_back()
         return {"scheduled": False, "reason": "mcp semantic hook error: %s" % exc}
 
 def _host_execute(ctl, call, permit=None):
@@ -326,6 +331,7 @@ def _host_execute(ctl, call, permit=None):
     try:
         args = json.loads(fn.get("arguments") or "{}")
     except Exception:
+        _fell_back()
         args = {}
     call_id = (call or {}).get("id")
     try:
@@ -333,6 +339,7 @@ def _host_execute(ctl, call, permit=None):
         specs = getattr(host, "specs", {}) or {}
         problem = validate_call(name, args, specs.get(name))
     except Exception as e:                       # pragma: no cover - defensive
+        _fell_back()
         problem = "validator error: %s" % e
     if problem:
         msg = {"role": "tool",
@@ -345,6 +352,7 @@ def _host_execute(ctl, call, permit=None):
     try:
         result = host.call(name, args, permit=permit)
     except Exception as e:
+        _fell_back()
         return {"role": "tool", "content": "Error: %s" % e, "isError": True}
     # An error result's readable explanation is in content; preferring
     # structuredContent there would hide the server's error message.

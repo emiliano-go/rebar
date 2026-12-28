@@ -1,4 +1,5 @@
 """Routing (ToolCtl mixin)."""
+from core_py.loud import fell_back as _fell_back
 import math
 import os
 import re
@@ -379,6 +380,7 @@ class RoutingMixin(RouteRsMixin):
         try:
             recs = self._load(tool)
         except Exception:
+            _fell_back()
             return False
         want = (word or "").strip().lower()
         if not want:
@@ -404,6 +406,7 @@ class RoutingMixin(RouteRsMixin):
         try:
             recs = self._load(tool)
         except Exception:
+            _fell_back()
             return None
         for r in recs:
             got = str(r.get(name_f) or "").strip().lower()

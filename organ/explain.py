@@ -49,7 +49,7 @@ def code_target(text, workspace_root=None):
     return path or ""
 
 
-def answer(text, workspace_root=None, web=True):
+def answer(text, workspace_root=None, web=False):
     """Explain one request with the recipe its words call for.
 
     Deterministic dispatch: an error signature, a comparison, a code path,
@@ -72,7 +72,7 @@ def answer(text, workspace_root=None, web=True):
                             text, re.I) or _ERR_CUES.search(_read_text(path))):
         return _error_card(text, root)
     if _compare_sides(text) and not path:
-        return _compare_card(text, root)
+        return _compare_card(text, root, web=web)
     # a bare symbol that the workspace really defines is code, not a concept
     hint = _symbol_hint(text, "")
     if hint and _definition_rows(hint, root, limit=1):
@@ -82,7 +82,7 @@ def answer(text, workspace_root=None, web=True):
         return _code_card(text, root)
     command = _command_text(text)
     if command and (len(command.split()) > 1 or command.split()[0] in HELP_SAFE):
-        return _cli_card(text, root)
+        return _cli_card(text, root, web=web)
     if web:
         return _concept_card(text)
     card = Card(title="Explain", kind="none")

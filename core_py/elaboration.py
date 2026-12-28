@@ -22,6 +22,7 @@ Composition is bound to the previous turn: the last answer's cited material
 simplified or illustrated. The elaboration phrase itself is never handed to
 a search.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import re
@@ -369,6 +370,7 @@ class ElaborationMixin:
                             x for x in (p.get("file"), p.get("section")) if x)
                         lines.append(where or p.get("file") or "")
             except Exception:
+                _fell_back()
                 pass
         lines = [ln for ln in lines if ln]
         tool = base.get("tool") or "answer"

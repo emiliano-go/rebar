@@ -22,6 +22,7 @@ stack (lexical_index/tile_index monolith) was removed once the Rust organ
 replaced it; format decoders above remain because they are the input side,
 not retrieval. The model and every query stay format-blind.
 """
+from core_py.loud import fell_back as _fell_back
 import gzip
 import html
 import os
@@ -104,12 +105,21 @@ def _format_chars():
     return cf
 
 
+_CF_RE_CACHE = {}
+
+
 def _strip_format(text):
     """Drop invisible format characters, allocation-free unless one is present."""
-    cf = _format_chars()
-    if not any(ord(c) in cf for c in text):
+    rx = _CF_RE_CACHE.get("rx")
+    if rx is None:
+        # one C-level character class over the fixed Cf set, instead of a
+        # Python-level scan of every character of every document
+        rx = re.compile("[%s]" % "".join(
+            "\\U%08x" % c for c in sorted(_format_chars())))
+        _CF_RE_CACHE["rx"] = rx
+    if rx.search(text) is None:
         return text
-    return "".join(c for c in text if ord(c) not in cf)
+    return rx.sub("", text)
 
 
 def _as_latin1(raw: bytes) -> bytes:
@@ -314,6 +324,7 @@ def _html_text(raw: bytes) -> bytes:
     except Exception:
         # html.parser is lenient by design; if a pathological document still
         # trips it, keep the text collected so far instead of failing ingest.
+        _fell_back()
         pass
     text = "".join(parser.parts)
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
@@ -606,6 +617,7 @@ def _xml_text(raw: bytes) -> bytes:
         parts = [t for t in root.itertext() if t and t.strip()]
         text = "\n".join(parts)
     except Exception:
+        _fell_back()
         text = _strip_tags(raw.decode("utf-8", "ignore"))
     text = re.sub(r"[ \t]+\n", "\n", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
@@ -818,6 +830,7 @@ def session_markdown(session_id: str, date: str, turns, *,
     try:
         return text.encode("utf-8").decode("utf-8").encode("latin-1", "replace")
     except Exception:
+        _fell_back()
         return text.encode("latin-1", "replace")
 
 
@@ -870,7 +883,7 @@ def _archive_ctx(organ, filemap, kinds, order, page_idx, dialogue_by_doc=None,
 
 
 def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = True,
-                 strip=None, base_ctx=None):
+                 strip=None, base_ctx=None, preread=None):
     """-> (doc, L, ctx): an archive from mixed-format files, ready for
     consumer_extract.answer unchanged. The archive lives in the Rust
     organ (persistent, out-of-core); doc is a VirtualDoc over its
@@ -902,6 +915,7 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
         try:
             same = os.path.abspath(organ.archive) == os.path.abspath(default_archive())
         except Exception:
+            _fell_back()
             same = False
         if not same:
             # a different workspace archive: the old view is not this one
@@ -938,7 +952,10 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     except (ValueError, OSError):
         _root = ""
     for idx, pth in enumerate(paths, start=base_order):
-        blob, kind = read_file(pth)
+        if preread and pth in preread:
+            blob, kind = preread.pop(pth)
+        else:
+            blob, kind = read_file(pth)
         if strip is not None:
             blob = strip(blob)
         name = os.path.basename(pth)
@@ -1006,13 +1023,12 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     # memory question pays only the extraction, and the text view above is
     # unchanged.
     try:
-        from .ledger import LedgerIndex
+        from .ledger import DeferredLedger
     except ImportError:  # loaded flat (script/test path inserts)
-        from ledger import LedgerIndex
-    ledger = LedgerIndex.from_dict(base.get("ledger"))
-    ledger.add_documents([(doc_id, blob.decode("latin-1", "ignore"))
-                          for doc_id, blob in blobs])
-    ctx["ledger"] = ledger
+        from ledger import DeferredLedger
+    # Built on a background thread: the archive is searchable now, and the
+    # first use of the ledger waits for the build (see DeferredLedger).
+    ctx["ledger"] = DeferredLedger(base.get("ledger"), blobs)
     return vdoc, None, ctx
 
 

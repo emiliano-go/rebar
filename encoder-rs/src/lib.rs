@@ -3,6 +3,9 @@
 //! Weights are held in 16 bits, which halves their memory; sums and normalisation are 32-bit.
 //! Only the encoder is here. Tokenizing and the small output layers stay with the caller.
 
+pub mod deberta;
+pub mod onnx;
+
 use std::ffi::{c_char, CStr};
 use std::path::Path;
 
@@ -82,6 +85,7 @@ struct Weights<'a> {
     file: &'a MmapedSafetensors,
     prefix: String,
     eps: f64,
+    store: DType,
 }
 
 impl Weights<'_> {
@@ -95,7 +99,7 @@ impl Weights<'_> {
         self.load(name)?.to_dtype(DType::F32)
     }
     fn linear(&self, name: &str) -> Result<Linear> {
-        let w = self.load(&format!("{name}.weight"))?.t()?.contiguous()?.to_dtype(stored())?;
+        let w = self.load(&format!("{name}.weight"))?.t()?.contiguous()?.to_dtype(self.store)?;
         Ok(Linear { w, b: self.full(&format!("{name}.bias"))? })
     }
     fn norm(&self, name: &str) -> Result<Norm> {
@@ -109,6 +113,11 @@ impl Weights<'_> {
 
 impl Encoder {
     pub fn load(weights: &Path, config: &Path) -> Result<Self> {
+        Self::load_as(weights, config, stored())
+    }
+
+    /// Weights are stored as `store` (F32, F16 or BF16); norms and biases are always F32.
+    pub fn load_as(weights: &Path, config: &Path, store: DType) -> Result<Self> {
         let text = std::fs::read_to_string(config)?;
         let config: serde_json::Value =
             serde_json::from_str(&text).map_err(candle_core::Error::wrap)?;
@@ -126,6 +135,7 @@ impl Encoder {
             file: &file,
             prefix: prefix.to_string(),
             eps: config["layer_norm_eps"].as_f64().unwrap_or(1e-12),
+            store,
         };
         let mut layers = Vec::new();
         for i in 0..number("num_hidden_layers")? {
@@ -154,7 +164,7 @@ impl Encoder {
                 }
             }
             let gate = Linear {
-                w: raw("loop.gate.weight")?.t()?.contiguous()?.to_dtype(stored())?,
+                w: raw("loop.gate.weight")?.t()?.contiguous()?.to_dtype(store)?,
                 b: raw("loop.gate.bias")?,
             };
             Some(Loop { gate, step, down, up })
@@ -259,6 +269,31 @@ pub extern "C" fn rb_load(weights: *const c_char, config: *const c_char) -> *mut
         return std::ptr::null_mut();
     };
     match Encoder::load(&weights, &config) {
+        Ok(model) => Box::into_raw(Box::new(model)),
+        Err(error) => {
+            eprintln!("rebar_encoder: {}: {error}", weights.display());
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// Like rb_load, with the storage type given: 0 = F32, 1 = F16, 2 = BF16. Null on any error.
+#[no_mangle]
+pub extern "C" fn rb_load_as(weights: *const c_char, config: *const c_char, kind: u32)
+    -> *mut Encoder {
+    let store = match kind {
+        0 => DType::F32,
+        1 => DType::F16,
+        2 => DType::BF16,
+        _ => {
+            eprintln!("rebar_encoder: unknown storage type {kind}");
+            return std::ptr::null_mut();
+        }
+    };
+    let (Some(weights), Some(config)) = (path(weights), path(config)) else {
+        return std::ptr::null_mut();
+    };
+    match Encoder::load_as(&weights, &config, store) {
         Ok(model) => Box::into_raw(Box::new(model)),
         Err(error) => {
             eprintln!("rebar_encoder: {}: {error}", weights.display());

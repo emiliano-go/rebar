@@ -1,5 +1,40 @@
 use super::*;
 
+/// The size at which a section is cut, at a paragraph or line break.
+pub(crate) const SECTION_BYTES: usize = 1500;
+
+/// Rows under one header line: the first lines agree on how many delimiters they hold.
+/// Such a section stays whole, or a row would lose its column names.
+pub(crate) fn is_table(head: &[u8]) -> bool {
+    let lines: Vec<&[u8]> = head.split(|&c| c == b'\n').filter(|l| !l.is_empty() && l[0] != b'#').take(6).collect();
+    lines.len() >= 4 && [b',', b'\t', b'|', b';'].iter().any(|&d| {
+        let count = |l: &[u8]| l.iter().filter(|&&c| c == d).count();
+        let first = count(lines[0]);
+        first >= 2 && lines[1..lines.len() - 1].iter().all(|l| count(l) == first)
+    })
+}
+
+/// `bounds` with extra cuts so that no piece is much longer than SECTION_BYTES: at the last blank
+/// line, else line end, else space, before the limit.
+fn cut_long(bytes: &[u8], bounds: &[usize]) -> Vec<usize> {
+    let mut out = vec![0usize];
+    for w in bounds.windows(2) {
+        let (mut a, b) = (w[0], w[1]);
+        while b - a > SECTION_BYTES {
+            let window = &bytes[a + SECTION_BYTES / 2..a + SECTION_BYTES];
+            let cut = window.windows(2).rposition(|p| p == b"\n\n").map(|i| i + 2)
+                .or_else(|| window.iter().rposition(|&c| c == b'\n').map(|i| i + 1))
+                .or_else(|| window.iter().rposition(|&c| c == b' ').map(|i| i + 1));
+            let mut at = a + SECTION_BYTES / 2 + cut.unwrap_or(SECTION_BYTES / 2);
+            while at < b && (bytes[at] & 0xC0) == 0x80 { at += 1; }   // never inside a character
+            out.push(at);
+            a = at;
+        }
+        out.push(b);
+    }
+    out
+}
+
 impl Shard {
     /// True when the doc row is still the live version.
     pub(crate) fn live(&self, doc: usize) -> bool {
@@ -73,12 +108,24 @@ impl Shard {
             turn, speaker });
         *cur = self.sections.len() - 1;
     }
+    /// A section that has grown past SECTION_BYTES goes on as a new one under the same heading:
+    /// ranking cannot find a rare word in a section of a hundred thousand.
+    fn continue_section(&mut self, abs: u64, cur: &mut usize) {
+        if abs.saturating_sub(self.sections[*cur].start) < SECTION_BYTES as u64 { return; }
+        let c = &mut self.sections[*cur];
+        c.end = abs;
+        let next = Section { doc: c.doc, start: abs, end: 0, header: c.header.clone(),
+            date_min: c.date_min, date_max: c.date_max, turn: c.turn, speaker: c.speaker.clone() };
+        self.sections.push(next);
+        *cur = self.sections.len() - 1;
+    }
     pub(crate) fn index_stream(&mut self, doc_idx: usize, reader: &mut dyn Read, vocab: &mut Vocab) -> std::result::Result<(), Error> {
         let doc_id = self.docs[doc_idx].id.clone();
         let sec_start = self.sections.len();
         self.sections.push(Section { doc: doc_idx, start: 0, end: 0, header: String::new(),
             date_min: 0, date_max: 0, turn: 0, speaker: String::new() });
         let mut cur_section = self.sections.len() - 1;
+        let mut table = None;   // decided by the first chunk
         let mut heading_stack: Vec<(usize, String)> = Vec::new();
         let mut at_line_start = true;
         let mut base: u64 = 0;
@@ -87,6 +134,7 @@ impl Shard {
         loop {
             let n = reader.read(&mut chunk)?;
             if n == 0 { break; }
+            let table = *table.get_or_insert_with(|| is_table(&chunk[..n]));
             let mut rest = &chunk[..n];
             while !rest.is_empty() {
                 let take = rest.len().min(4096);
@@ -99,7 +147,7 @@ impl Shard {
                     // heading stack for the rest of the document.
                     if let Some(p) = tilebuf.iter().rposition(|&b| b == b'\n') {
                         let cut = p + 1;
-                        self.index_tile(doc_idx, &tilebuf[..cut], base, &mut at_line_start, &mut cur_section, &mut heading_stack, vocab);
+                        self.index_tile(doc_idx, &tilebuf[..cut], base, &mut at_line_start, &mut cur_section, &mut heading_stack, vocab, table);
                         base += cut as u64;
                         tilebuf.drain(..cut);
                     }
@@ -108,7 +156,7 @@ impl Shard {
         }
         if !tilebuf.is_empty() {
             let len = tilebuf.len() as u64;
-            self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section, &mut heading_stack, vocab);
+            self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section, &mut heading_stack, vocab, table.unwrap_or(false));
             base += len;
         }
         self.sections[cur_section].end = base;
@@ -144,7 +192,7 @@ impl Shard {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn index_tile(&mut self, doc_idx: usize, bytes: &[u8], base: u64,
                   at_line_start: &mut bool, cur_section: &mut usize,
-                  heading_stack: &mut Vec<(usize, String)>, vocab: &mut Vocab) {
+                  heading_stack: &mut Vec<(usize, String)>, vocab: &mut Vocab, table: bool) {
         let mut headings: Vec<(usize, String)> = Vec::new();
         let mut i = 0usize;
         while i < bytes.len() {
@@ -173,6 +221,7 @@ impl Shard {
         if let Some((0, header)) = headings.first() {
             self.apply_heading(doc_idx, base, header, cur_section);
         }
+        let bounds = if table { bounds } else { cut_long(bytes, &bounds) };
         let tile_section = *cur_section;
         for w in bounds.windows(2) {
             let (a, b) = (w[0], w[1]);
@@ -182,6 +231,7 @@ impl Shard {
                 }
             }
             if b <= a { continue; }
+            if !table && !headings.iter().any(|&(p, _)| p == a) { self.continue_section(base + a as u64, cur_section); }
             let seg_section = *cur_section;
             let seg_id = self.segs.len() as u32;
             let seg_bytes = &bytes[a..b];

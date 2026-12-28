@@ -47,3 +47,10 @@ models/*/*.rbcq
 /htr-rs/target/
 /htr-rs/models/
 /encoder-rs/target/
+
+# Rust-format model copies written by scripts/export_*; large, never tracked.
+/models_rust_new/
+
+# ONNX exports written by scripts/export_onnx_encoders.py and export_siglip_onnx.py (large, never tracked)
+/models_onnx/
+/models_onnx_siglip/

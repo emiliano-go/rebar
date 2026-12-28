@@ -36,8 +36,13 @@ shapes and the English calendar, the query side is stem matching against
 the question's own words. Nothing here knows a benchmark, a question id or
 an answer text; the archive is the only input.
 """
+from core_py.loud import fell_back as _fell_back
 import hashlib
+import multiprocessing
+import os
 import re
+import threading
+from concurrent.futures import ProcessPoolExecutor
 
 try:
     from . import consumer_calendar as CAL
@@ -73,6 +78,15 @@ _MAX_VALUE = 120
 # archive payload (a scanned book, a data dump), not a conversation, and
 # parsing it sentence by sentence would cost more than it can ever answer.
 MAX_DOC_BYTES = 4 << 20
+# Batches at least this many characters are extracted in worker processes.
+_EXTRACT_PARALLEL_CHARS = 512 << 10
+_EXTRACT_WORKERS = 8
+
+
+def _extract_one(item):
+    """(entries, claims) for one (doc_id, text): the unit a worker runs."""
+    doc_id, text = item
+    return extract_entries(text, doc_id), extract_claims(text, doc_id)
 
 # A claim log is a sidecar for readable text too. A document long enough to
 # produce this many claims keeps the first ones: the cap bounds the ingest
@@ -767,6 +781,7 @@ def extract_claims(text, doc_id=""):
                 c.attrs["doc_id"] = doc_id
                 out.append(c)
     except Exception:
+        _fell_back()
         return out
     return out[:MAX_CLAIMS_PER_DOC]
 
@@ -830,15 +845,31 @@ class LedgerIndex:
         ever queried.
         """
         out = []
+        kept = []
         for doc_id, text in items:
             doc_id = doc_id or ""
             if len(str(text)) > MAX_DOC_BYTES:
                 # A sidecar is for readable text; a document past the cap
                 # keeps whatever it had rather than being half-read.
                 continue
-            self._by_doc[doc_id] = extract_entries(text, doc_id)
-            self._claims_by_doc[doc_id] = extract_claims(text, doc_id)
-            out.extend(self._by_doc[doc_id])
+            kept.append((doc_id, text))
+        # Per-document extraction is a pure function of one document, so a
+        # large batch is spread over worker processes (the GIL keeps one
+        # process at one core). Small batches stay in-process: a pool costs
+        # more than it saves below a few hundred KB of text.
+        total = sum(len(str(t)) for _d, t in kept)
+        workers = min(_EXTRACT_WORKERS, os.cpu_count() or 1)
+        if workers > 1 and len(kept) > 1 and total >= _EXTRACT_PARALLEL_CHARS:
+            with ProcessPoolExecutor(
+                    max_workers=min(workers, len(kept)),
+                    mp_context=multiprocessing.get_context("forkserver")) as ex:
+                results = list(ex.map(_extract_one, kept, chunksize=1))
+        else:
+            results = [_extract_one(item) for item in kept]
+        for (doc_id, _text), (entries, claims) in zip(kept, results):
+            self._by_doc[doc_id] = entries
+            self._claims_by_doc[doc_id] = claims
+            out.extend(entries)
         self.reindex()
         self._resolve_aliases()
         return out
@@ -1249,3 +1280,69 @@ class LedgerIndex:
         if u in ("hour", "min", "minute"):
             return days * 24.0, ("hours" if u == "hour" else "minutes")
         return float(days), "days"
+
+
+class DeferredLedger:
+    """A LedgerIndex built on a background thread, behind the same name.
+
+    An ingest used to spend most of its time (about 60% on a 97-file folder)
+    extracting claims before it could return, although the text archive was
+    already searchable. This object starts the extraction on a thread and
+    returns at once. Any use of it (attribute access, truthiness, iteration,
+    length, membership) waits for the build; a build error is raised there,
+    so a memory question never answers from a half-built ledger. Sequential
+    ingests chain: each new ledger waits for the previous one, then adds its
+    own documents, so the result equals one synchronous build over all of them.
+    """
+
+    def __init__(self, parent, items):
+        self._parent = parent
+        self._items = list(items)
+        self._done = threading.Event()
+        self._value = None
+        self._error = None
+        self._thread = threading.Thread(target=self._build, name="ledger-build",
+                                        daemon=True)
+        self._thread.start()
+
+    def _build(self):
+        try:
+            base = self._parent
+            if isinstance(base, DeferredLedger):
+                base = base.result()
+            led = LedgerIndex.from_dict(base)
+            led.add_documents([(d, b.decode("latin-1", "ignore"))
+                               for d, b in self._items])
+            self._value = led
+        except BaseException as exc:  # re-raised at every use, never dropped
+            self._error = exc
+        finally:
+            self._items = []
+            self._parent = None
+            self._done.set()
+
+    def result(self):
+        self._done.wait()
+        if self._error is not None:
+            raise RuntimeError("ledger build failed: %s" % self._error) from self._error
+        return self._value
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return getattr(self.result(), name)
+
+    def __bool__(self):
+        return bool(self.result())
+
+    def __len__(self):
+        return len(self.result())
+
+    def __iter__(self):
+        return iter(self.result())
+
+    def __contains__(self, item):
+        return item in self.result()
+
+    def __getitem__(self, key):
+        return self.result()[key]

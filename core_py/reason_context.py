@@ -37,6 +37,7 @@ Design notes (why this shape, not a bigger prompt):
 
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import math
 import os
@@ -175,6 +176,7 @@ def _rs_score():
                        ctypes.c_size_t, _F64, _U8]
         _RS_SCORE = fn
     except Exception:
+        _fell_back()
         _RS_SCORE = None
     return _RS_SCORE
 
@@ -770,6 +772,7 @@ def _record_items(ctl, query, user, cap=4):
         try:
             records = ctl._load(name)
         except Exception:
+            _fell_back()
             continue
         for index, record in enumerate((records or [])[-25:]):
             if not isinstance(record, dict):
@@ -808,6 +811,7 @@ def _session_items(session_id, user, limit=20):
         import session_context as sc
         rows = sc.indexed_rows(session_id, limit=limit, user=user)
     except Exception:
+        _fell_back()
         return []
     out = []
     # Earlier conversations of the same owner are memory too. Only rows that
@@ -816,6 +820,7 @@ def _session_items(session_id, user, limit=20):
     try:
         other = sc.rows_by_session(owner=user)
     except Exception:
+        _fell_back()
         other = {}
     prior = []
     for sid, session_rows in other.items():
@@ -845,6 +850,7 @@ def _summary_items(session_id, user):
         current = sc.summary_entries(session_id, user=user)
         prior = sc.summaries_by_session(owner=user)
     except Exception:
+        _fell_back()
         return out
     for entry in current:
         _summary_item(out, session_id, entry, user)
@@ -955,6 +961,7 @@ def _imprint_items(user, query, cap=6):
                       "salience": entry.get("salience")}))
         return out
     except Exception:
+        _fell_back()
         return []
 
 
@@ -968,6 +975,7 @@ def _imprint_document(path, body, parts, user):
             path, owner=user or "default", body=body,
             sections=[{"section": "", "text": part} for part in parts])
     except Exception:
+        _fell_back()
         pass
 
 
@@ -978,6 +986,7 @@ def _document_items(ctl, user, cap_files=MAX_DOC_FILES,
         try:
             ctl._docs_reload()
         except Exception:
+            _fell_back()
             docs = None
         docs = getattr(ctl, "docs", None)
     if not isinstance(docs, dict):
@@ -1023,6 +1032,7 @@ def _organ_items(query=""):
             text=rebar_window.describe(), key="window",
             meta={"always": True}))
     except Exception:
+        _fell_back()
         pass
     out.append(ContextItem(
         source_id="organ:date", kind="organ",
@@ -1072,4 +1082,5 @@ def records_for_bench(ctl, tool):
     try:
         return ctl._load(tool) or []
     except Exception:
+        _fell_back()
         return []

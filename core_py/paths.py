@@ -11,6 +11,7 @@ they seed live in rebar-mcp. This module locates that checkout/package
 (REBAR_MCP_HOME, then an installed rebar_mcp_server, then the sibling
 checkout) and never imports anything from it.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +28,7 @@ def _mcp_home():
         import importlib.util
         spec = importlib.util.find_spec("rebar_mcp_server")
     except Exception:
+        _fell_back()
         spec = None
     if spec and spec.submodule_search_locations:
         pkg = list(spec.submodule_search_locations)[0]

@@ -8,6 +8,7 @@ after the user confirms it, and that confirmation is the caller's job.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Any, Iterable, Optional, Protocol
@@ -36,6 +37,11 @@ class Store(Protocol):
     def load(self, archive: str) -> list[dict[str, Any]]: ...
 
     def create(self, archive: str, record: dict[str, Any]) -> dict[str, Any]: ...
+
+    def remove(self, archive: str, row: dict[str, Any]) -> None:
+        """Delete one stored row through the owner's own delete. It raises ScheduleError when
+        that path refuses."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -178,14 +184,19 @@ def query(store: Store, start: date, end: date, tz: tzinfo,
 
 
 def find(store: Store, words: str, today: date, tz: tzinfo) -> list[Entry]:
-    """Entries whose title or note contains every word of `words`, one per record."""
+    """Entries whose title, person or place contains every word of `words` as a whole word.
+
+    Whole words only: "call" does not match "install" or "callback", so a cancel asking for
+    one item names only the item that has that word.
+    """
     wanted = [w for w in words.casefold().split() if w]
     if not wanted:
         return []
+    patterns = [re.compile(r"\b" + re.escape(w) + r"\b") for w in wanted]
     seen: dict[tuple[str, str], Entry] = {}
     for entry in query(store, today - timedelta(days=366), today + timedelta(days=366), tz):
-        label = entry.title.casefold()
-        if all(w in label for w in wanted):
+        label = f"{entry.title} {entry.who} {entry.location}".casefold()
+        if all(p.search(label) for p in patterns):
             seen.setdefault((entry.kind, entry.ref), entry)
     return list(seen.values())
 

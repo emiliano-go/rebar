@@ -1,4 +1,5 @@
 """Typed span extraction and argument binding from user text."""
+from core_py.loud import fell_back as _fell_back
 import json
 
 import os
@@ -371,6 +372,7 @@ def bind_arguments(ctl, text, f, previous_results=None,
         lib.rb_free_u8(out_buf, out_len.value)
         return json.loads(data.decode("utf-8"))
     except Exception:
+        _fell_back()
         return None
 
 def extract(ctl, text, f, refused=None):
@@ -411,6 +413,7 @@ def _approved_defaults(ctl):
         d = ctl._settings_load() or {}
         return d.get("mcp_approved_defaults") is True
     except Exception:
+        _fell_back()
         return False
 
 def _last_tool_message(messages):

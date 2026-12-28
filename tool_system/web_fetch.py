@@ -12,6 +12,7 @@ self-hosted services, not through a direct integration with any engine.
 When every backend is down, the model abstains honestly ("web unreachable")
 - it never guesses from thin air.
 """
+from core_py.loud import fell_back as _fell_back
 import math
 import os
 import re
@@ -22,6 +23,8 @@ from collections import Counter, OrderedDict
 from html import unescape as _html_unescape
 
 import net_guard
+
+from betterhtmlchunking import chunk_html as _better_chunk_html
 
 try:  # imported as a package (tool_system.web_fetch)
     from .grounding_tiers import STOPWORDS, grounded
@@ -497,11 +500,12 @@ def _rows(data):
     benchmark records are dropped here (see _is_benchmark_record)."""
     rows = []
     for r in (data or {}).get("results") or []:
-        row = {"title": r.get("title") or "",
-               "snippet": r.get("content") or "",
-               "url": r.get("url") or ""}
-        if not _is_benchmark_record(row["title"], row["snippet"]):
-            rows.append(row)
+        title = r.get("title") or ""
+        snippet = r.get("content") or ""
+        url = r.get("url") or ""
+        if _is_benchmark_record(title, snippet) or _is_eval_scaffold(title, snippet, url):
+            continue
+        rows.append({"title": title, "snippet": snippet, "url": url})
     for ib in (data or {}).get("infoboxes") or []:
         row = {"title": ib.get("infobox") or "",
                "snippet": ib.get("content") or "",
@@ -509,6 +513,34 @@ def _rows(data):
         if not _is_benchmark_record(row["title"], row["snippet"]):
             rows.append(row)
     return rows
+
+
+_EVAL_FIELD = re.compile(
+    r'"(?:question|answer|file_name|file_path|task_id|ground_truth)"\s*:',
+    re.I)
+_EVAL_INSTRUCTION = re.compile(
+    r"\b(?:the answer should be a single, short string|"
+    r"reliability_reasoning|give the short final answer|"
+    r"you are an ai assistant|you are a helpful assistant|"
+    r"first planning and reasoning trace|"
+    r"file_name\\?\"|file_path\\?\")\b", re.I)
+_SEARCH_PAGE_TITLE = re.compile(
+    r"^\s*(?:Search:|Your search results for\b|Question\b)", re.I)
+_SEARCH_PAGE_URL = re.compile(r"/search\?(?:[^ ]*&)?q=", re.I)
+
+
+def _is_eval_scaffold(title, snippet, url=""):
+    """Serialized QA/scaffold records are not web evidence for a question.
+
+    Search indexes sometimes surface dataset mirrors and copied eval rows.
+    Their snippets contain the question/answer record itself rather than a
+    source that states the answer, so they would poison the extractive read.
+    This is shape-based, not a host or benchmark allowlist.
+    """
+    text = " ".join(str(x or "") for x in (title, snippet, url))
+    return bool(_EVAL_FIELD.search(text) or _EVAL_INSTRUCTION.search(text)
+                or _SEARCH_PAGE_TITLE.search(text)
+                or _SEARCH_PAGE_URL.search(str(url or "")))
 
 
 def _hostname(url):
@@ -741,6 +773,14 @@ def _host_prior(host, path, intent):
 
 _PAGE_CACHE = OrderedDict()
 _PAGE_CACHE_MAX = 32
+_PAGE_CHUNKS = OrderedDict()
+_PAGE_CHUNKS_MAX = 32
+CHUNK_MAX_LENGTH = max(512, int(os.environ.get("REBAR_WEB_CHUNK_CHARS", "4096")))
+MAX_CHUNKS_PER_SOURCE = max(1, int(os.environ.get("REBAR_WEB_CHUNKS_PER_SOURCE", "2")))
+_CHUNK_FILTER_TAGS = [
+    "/head", "/nav", "/header", "/footer", "/aside", "/form",
+    "/script", "/style", "/svg", "/iframe", "/template", "/noscript",
+]
 
 
 def _decode_page(raw, content_type=""):
@@ -825,6 +865,185 @@ def _main_text(html):
     return s.strip()
 
 
+def _chunk_record(chunk):
+    """Normalise a betterhtmlchunking chunk, or a test/legacy string."""
+    if isinstance(chunk, dict):
+        text = _chunk_text_lines(str(chunk.get("text") or "")).strip()
+        html = str(chunk.get("html") or "")
+        return {"text": text, "html": html,
+                "index": int(chunk.get("index") or 0),
+                "xpaths": tuple(chunk.get("xpaths") or ())}
+    if isinstance(chunk, str):
+        return {"text": _chunk_text_lines(chunk).strip(), "html": "", "index": 0,
+                "xpaths": ()}
+    return {
+        "text": _chunk_text_lines(
+            str(getattr(chunk, "text", "") or "")).strip(),
+        "html": str(getattr(chunk, "html", "") or ""),
+        "index": int(getattr(chunk, "index", 0) or 0),
+        "xpaths": tuple(getattr(chunk, "xpaths", ()) or ()),
+    }
+
+
+def _page_chunk_records(html, max_length=None):
+    """Structured DOM-aware chunks, when the optional chunker is present.
+
+    The HTML is retained alongside the text so ranking and extraction can
+    distinguish a heading, a table, a list and a fenced code block instead
+    of treating every region as an undifferentiated paragraph.
+    """
+    if not html:
+        return []
+    if _better_chunk_html is None:
+        _fell_back("betterhtmlchunking is not installed; DOM chunks skipped")
+        return []
+    chunks = _better_chunk_html(
+        html, max_length=max_length or CHUNK_MAX_LENGTH, by="text",
+        tag_list_to_filter_out=_CHUNK_FILTER_TAGS)
+    out = [_chunk_record(chunk) for chunk in chunks]
+    return [chunk for chunk in out if chunk["text"]]
+
+
+def _page_chunk_texts(html, max_length=None):
+    """DOM-aware page text chunks, as strings; empty when unavailable."""
+    return [chunk["text"] for chunk in _page_chunk_records(html, max_length)]
+
+
+def _strip_html_fragment(fragment):
+    s = str(fragment or "")
+    s = re.sub(r"<(?:br|/p|/div|/li|/tr|/h[1-6])\b[^>]*>", "\n", s,
+               flags=re.I)
+    s = re.sub(r"<[^>]+>", " ", s)
+    return _html_unescape(s)
+
+
+def _chunk_heading(html):
+    m = re.search(r"<h[1-6]\b[^>]*>(.*?)</h[1-6]>", html or "",
+                  re.I | re.S)
+    if not m:
+        return ""
+    return re.sub(r"\s+", " ", _strip_html_fragment(m.group(1))).strip()
+
+
+def _chunk_kind(html):
+    if re.search(r"<table\b", html or "", re.I):
+        return "table"
+    if re.search(r"<pre\b", html or "", re.I):
+        return "code"
+    if re.search(r"<li\b", html or "", re.I):
+        return "list"
+    return "prose"
+
+
+_BOILERPLATE = re.compile(
+    r"\b(?:cookie(?:s| notice| policy)?|privacy policy|accept all|sign in|"
+    r"log in|subscribe(?: to)?(?: our)?|newsletter|advertis(?:e|ement|ing)|"
+    r"sponsored|all rights reserved|related articles|share this|"
+    r"follow us|terms of use)\b", re.I)
+
+
+def _chunk_boilerplate(rec, query_terms):
+    """A short/boilerplate region is not evidence, unless the query asks it."""
+    text = rec.get("text") or ""
+    html = rec.get("html") or ""
+    if _chunk_kind(html) in ("table", "code"):
+        return False
+    terms = set(_terms(text))
+    overlap = bool(terms & set(query_terms or ()))
+    if len(text.split()) < 5 and not overlap:
+        return True
+    if not overlap and _BOILERPLATE.search(text):
+        return True
+    if html and not overlap:
+        links = len(re.findall(r"<a\b", html, re.I))
+        if links >= 3 and links * 24 > len(text):
+            return True
+    return False
+
+
+def _chunk_text_lines(text):
+    """Drop obvious consent/advert lines from a chunk before ranking."""
+    out = []
+    for raw in str(text or "").splitlines():
+        line = re.sub(r"\s+", " ", raw).strip()
+        if not line:
+            continue
+        if len(line.split()) <= 24 and _BOILERPLATE.search(line):
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def _table_units(html):
+    rows = []
+    for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html or "",
+                          re.I | re.S):
+        cells = []
+        for cell in re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row,
+                               re.I | re.S):
+            value = re.sub(r"\s+", " ", _strip_html_fragment(cell)).strip()
+            if value:
+                cells.append(value)
+        if len(cells) >= 2:
+            rows.append(" | ".join(cells))
+    return rows
+
+
+def _html_code_blocks(html):
+    out = []
+    for m in re.finditer(r"<pre\b[^>]*>(.*?)</pre>", html or "",
+                         re.I | re.S):
+        body = m.group(1)
+        body = re.sub(r"<br\s*/?>", "\n", body, flags=re.I)
+        body = re.sub(r"<[^>]+>", "", body)
+        code = _html_unescape(body).strip("\n")
+        if code.strip():
+            out.append(code)
+    return out
+
+
+def _chunk_units(chunk):
+    """Evidence units from one chunk, preserving its DOM shape."""
+    rec = chunk if isinstance(chunk, dict) else _chunk_record(chunk)
+    text = rec.get("text") or ""
+    html = rec.get("html") or ""
+    kind = _chunk_kind(html)
+    if kind == "table":
+        rows = _table_units(html)
+        if rows:
+            return [("table", row) for row in rows]
+        return _split_chunk_units(text)
+    if kind == "code":
+        blocks = _html_code_blocks(html)
+        if blocks:
+            # A <pre> often shares its chunk with the documentation prose
+            # around it; keep both instead of treating the whole region as
+            # a code block only.
+            return ([("code", block) for block in blocks]
+                    + _split_chunk_units(text))
+        return _split_chunk_units(text)
+    units = [("code", block) for block in _html_code_blocks(html)]
+    units.extend(_split_chunk_units(text))
+    seen, out = set(), []
+    for unit in units:
+        key = (unit[0], re.sub(r"\s+", " ", unit[1]).strip())
+        if key not in seen:
+            seen.add(key)
+            out.append(unit)
+    return out
+
+
+def _chunked_page_text(html, max_length=None):
+    """DOM-aware text joined from page chunks; empty when unavailable."""
+    return "\n\n".join(_page_chunk_texts(html, max_length))
+
+
+def _page_chunks(row):
+    """Chunk texts remembered for one fetched URL, if the chunker ran."""
+    url = _clean_url((row or {}).get("url"))
+    return list(_PAGE_CHUNKS.get(url) or ())
+
+
 def _page_text(row):
     """Main text of one result's page, or its search snippet as evidence.
 
@@ -842,15 +1061,34 @@ def _page_text(row):
     try:
         raw = _fetch_page(url)
     except Exception:
+        _fell_back()
         raw = ""
     text = _main_text(raw) if raw else ""
+    chunks = _page_chunk_records(raw) if raw else []
+    if raw and chunks:
+        chunked = "\n\n".join(chunk["text"] for chunk in chunks)
+        if not _is_eval_scaffold("", chunked, ""):
+            # The DOM-aware reader is authoritative when it produced regions:
+            # it has already dropped navigation/footer/script boilerplate,
+            # even when the clean text is shorter than the tag-stripped page.
+            text = chunked
+        else:
+            chunks = []
     if raw and len(text) < EXTRACT_MIN_CHARS:
         extracted = search_backend.extract(url)
         if len(extracted) > len(text):
             text = extracted
+    if text and _is_eval_scaffold("", text, ""):
+        # Dataset mirrors and prompt/answer dumps are not source evidence.
+        # Keep a clean search snippet if one exists; otherwise drop the page.
+        text = snippet if snippet and not _is_eval_scaffold("", snippet, "") else ""
+        chunks = []
     _PAGE_CACHE[url] = text
+    _PAGE_CHUNKS[url] = chunks
     while len(_PAGE_CACHE) > _PAGE_CACHE_MAX:
         _PAGE_CACHE.popitem(last=False)
+    while len(_PAGE_CHUNKS) > _PAGE_CHUNKS_MAX:
+        _PAGE_CHUNKS.popitem(last=False)
     return text or snippet
 
 
@@ -1191,9 +1429,13 @@ def _unit_ok(kind, text, subject, title, host, path, intent, question_lang):
     text = (text or "").strip()
     if not text:
         return False
+    flat = re.sub(r"\s+", " ", text)
     if kind == "code":
         return len(text) <= 1200
-    flat = re.sub(r"\s+", " ", text)
+    if kind == "table":
+        return (len(flat.split()) >= 3
+                and ("|" in flat or any(ch.isdigit() for ch in flat))
+                and len(flat) <= 800)
     if len(flat.split()) < 4:
         return False
     if _DATE_LED.match(flat) or _number_dominated(flat):
@@ -1213,6 +1455,12 @@ def _intent_boost(unit, kind, intent, query, error_span):
     """How much the mode's own evidence shape adds to one unit's relevance."""
     low = (unit or "").lower()
     boost = 0.0
+    if kind == "table":
+        if intent in (INTENT_DOCS, INTENT_COMPARISON):
+            boost += 1.2
+        elif intent == INTENT_NEWS and re.search(r"\b20(?:2[3-6])\b",
+                                                 unit or ""):
+            boost += 0.6
     if intent == INTENT_ERROR:
         if error_span and error_span.lower() in low:
             boost += 4.0
@@ -1269,7 +1517,7 @@ def _select_units(rows, query, intent, question_lang):
         host = _hostname(url)
         path = (urllib.parse.urlsplit(url).path or "").lower()
         title = row.get("title") or ""
-        units = _split_units(_page_text(row))
+        units = _row_units_for_query(row, query, intent=intent)
         first_prose = next((i for i, (k, _t) in enumerate(units)
                             if k == "prose"), None)
         if first_prose is not None and not _unit_ok(
@@ -1333,6 +1581,82 @@ def _select_units(rows, query, intent, question_lang):
             break
         take(best)
     return selected
+
+
+def _row_units_for_query(row, query, intent=None):
+    """Evidence units from the page chunks that best cover the query.
+
+    A long page is split into DOM-aware chunks before sentence splitting, and
+    only the top query-relevant chunks are read. Ranking uses BM25 plus the
+    chunk heading and DOM shape; boilerplate chunks are dropped. When the
+    chunker is unavailable, or no chunk shares a query term, the legacy
+    whole-page reader is the fallback.
+    """
+    chunks = _page_chunks(row)
+    if chunks:
+        intent = intent or classify_intent(query)
+        recs = [_chunk_record(chunk) for chunk in chunks]
+        recs = [rec for rec in recs if rec["text"]]
+        focused = _focus_query(query) or query
+        qterms = _query_terms(focused) or _query_terms(query)
+        qset = set(qterms)
+        try:
+            docs = [
+                _terms(rec["text"])
+                + 2 * _terms(_chunk_heading(rec["html"]))
+                for rec in recs
+            ]
+            scores = _bm25(qterms, docs)
+        except Exception:
+            scores = []
+        scored = []
+        for i, (rec, score) in enumerate(zip(recs, scores)):
+            if _chunk_boilerplate(rec, qset):
+                continue
+            heading_terms = set(_terms(_chunk_heading(rec["html"])))
+            overlap = len(qset & heading_terms)
+            kind = _chunk_kind(rec["html"])
+            total = (score + 0.35 * overlap
+                     + _chunk_structure_boost(kind, intent, rec["text"]))
+            if total > 0:
+                scored.append((i, total))
+        scored.sort(key=lambda item: (-item[1], item[0]))
+        ranked = [i for i, _score in scored[:MAX_CHUNKS_PER_SOURCE]]
+        if ranked:
+            units = []
+            for i in sorted(ranked):
+                units.extend(_chunk_units(recs[i]))
+            if units:
+                return units
+    return _split_units(_page_text(row))
+
+
+def _split_chunk_units(text):
+    """Keep a chunk's title line out of its first sentence."""
+    if isinstance(text, dict):
+        text = text.get("text") or ""
+    raw = str(text or "")
+    lines = raw.splitlines()
+    if (len(lines) > 1 and len(lines[0].split()) <= 8
+            and not re.search(r"[.!?]\s*$", lines[0])):
+        raw = lines[0] + "\n\n" + "\n".join(lines[1:])
+    return _split_units(raw)
+
+
+def _chunk_structure_boost(kind, intent, text):
+    """A chunk's DOM shape is weak evidence of relevance by itself."""
+    if kind == "code":
+        if intent in (INTENT_HOWTO, INTENT_ERROR, INTENT_DOCS):
+            return 1.0
+        return 0.2
+    if kind == "table":
+        if intent in (INTENT_DOCS, INTENT_COMPARISON, INTENT_NEWS):
+            return 0.8
+        return 0.3 if re.search(r"\d", text or "") else 0.0
+    if kind == "list":
+        if intent == INTENT_HOWTO:
+            return 0.5
+    return 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -1517,7 +1841,7 @@ def _remember(session, query, intent, chosen, ranked):
         host = _hostname(url)
         path = (urllib.parse.urlsplit(url).path or "").lower()
         title = row.get("title") or ""
-        for kind, text in _split_units(_page_text(row)):
+        for kind, text in _row_units_for_query(row, query, intent=intent):
             if not _unit_ok(kind, text, subject, title, host, path, intent,
                             question_lang):
                 continue
@@ -1627,13 +1951,50 @@ def _attempt_queries(query, intent, subject, question_lang):
     for compact in _long_queries(query):
         add(compact)
     add(query)
-    add(_simplified_query(query, intent))
+    add(_fallback_query(query, intent))
     add(subject)
     if intent in (INTENT_DEFINITION, INTENT_GENERAL):
         add(_bang_query(query))
         add(_alt_bang_query(query))
         add(_sense_query(query))
     return out
+
+
+_FOCUS_LEAD = re.compile(
+    r"^\s*(?:what|who|when|where|which|why|how|according to|in|using|if|"
+    r"is|are|was|were|do|does|did|can|could|would|should)\b", re.I)
+_FOCUS_STOP = re.compile(
+    r"\s+(?:Please|Round|Report|Give|Return|Do not|Use|Include|Express|"
+    r"Answer|State|Format)\b")
+
+
+def _focus_query(query):
+    """The question-bearing sentence of a long multi-sentence request.
+
+    A research question often carries a preamble and formatting instructions
+    around the actual ask.  The first query attempt is the whole request;
+    this picks the final interrogative sentence as the deterministic fallback
+    so the index matches the question rather than the preamble.
+    """
+    q = re.sub(r"\s+", " ", str(query or "")).strip()
+    if not q:
+        return ""
+    sentences = [part.strip() for part in
+                 re.split(r"(?<=[.!?])\s+", q) if part.strip()]
+    if len(sentences) <= 1:
+        return ""
+    candidates = [s for s in sentences
+                  if "?" in s or _FOCUS_LEAD.match(s)]
+    focus = candidates[-1] if candidates else sentences[-1]
+    focus = _FOCUS_STOP.split(focus, maxsplit=1)[0].strip(" ,;:-")
+    if len(focus.split()) < 3 or focus == q:
+        return ""
+    return focus
+
+
+def _fallback_query(query, intent):
+    focus = _focus_query(query)
+    return focus or _simplified_query(query, intent)
 
 
 def condense(query, session=None):
@@ -1662,6 +2023,7 @@ def condense(query, session=None):
         try:
             data = _fetch(attempt)
         except Exception as e:
+            _fell_back()
             failure = "web unreachable: %s" % (str(e) or e.__class__.__name__)
             continue
         new = _rows(data)

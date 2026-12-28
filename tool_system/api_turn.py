@@ -1,4 +1,5 @@
 """Part of rebar_api: TurnRoutes."""
+from core_py.loud import fell_back as _fell_back
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
                       _diagram_envelope, _kv_md, _normalize, _say,
                       _since, compaction_checkpoint, extract_user_images,
@@ -77,12 +78,6 @@ class TurnRoutes:
                          session_id=self._engine_session_id(_sc_sid),
                          on_token=on_token, actor=self._auth_user(),
                          space=self._requested_space)
-            if isinstance(r, dict) and r.get("status") == "abstain":
-                try:
-                    from organ.cq_chat_fallback import try_cq_semantic_fallback
-                    r = try_cq_semantic_fallback(c, text, r)
-                except Exception:
-                    pass
         routed, route_ms = (c.last_route_info()
                             if hasattr(c, "last_route_info") else (None, 0))
         out = render(r)
@@ -103,18 +98,85 @@ class TurnRoutes:
             for i, ev in enumerate(events[1:], 2):
                 emit_event(ev)
         ptok = len(text.encode("utf-8", "replace"))
-        try:
-            _sc.record_turn(
-                _sc_sid, original, out,
-                tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original),
-                user=self._auth_user())
-        except Exception:
-            pass
+        if not getattr(self, "_history_by_loop", False):   # else the loop writes it, once
+            try:
+                _sc.record_turn(
+                    _sc_sid, original, out,
+                    tool=(r.get("tool") if isinstance(r, dict) else None),
+                    subject=_sc.subject_from_result(r, original),
+                    user=self._auth_user())
+            except Exception:
+                _fell_back()
+                pass
         return finish_turn(req, stream, model, sse, live_parts,
                            emit_reasoning, cid_holder[0],
                            created_holder[0], out, r, text, ptok, t0,
                            events=events)
+
+    def _engine_move(self, req, ctl, model, emit_reasoning, emit_event, cid_holder,
+                     created_holder, live_parts):
+        """The engine's pipeline as a move of the big loop: run it on `ctl` and keep the reply.
+
+        Returns {"status", "text", "tool_calls"} plus "finish" (arguments for _finish_turn) or
+        "reply" (for _mcp_reply); nothing is sent here.
+        """
+        got = {}
+
+        def keep_finish(req_, stream_, model_, sse_, live_, emit_, cid_, created_, out, r, text,
+                        ptok, t0, events=None):
+            got.update(finish=(out, r, text, ptok, t0), events=events)
+
+        def keep_reply(cid_, created_, model_, reply, sse_, stream_, ptok_):
+            got.update(reply=reply)
+            return {"reply": reply}
+
+        messages = req.get("messages") or [{}]
+        text = extract_user_text(messages) or ""
+        repo = bool(req.get("tools")) or bool(FILE_HANDLE_RE.search(text)) or COMPACTION_MARK in text
+        if not repo:
+            try:
+                repo = mcp_can_own_turn(ctl)
+            except Exception:
+                _fell_back()
+        self._turn_ctl, self._mcp_reply = (lambda: ctl), keep_reply
+        self._history_by_loop = True
+        try:
+            if repo:
+                res = self._run_turn(req, False, model, None, emit_reasoning, emit_event,
+                                     cid_holder, created_holder)
+                if res["early"] is None:
+                    keep_finish(req, False, model, None, live_parts, emit_reasoning, None, None,
+                                res["out"], res["r"], res["text"], res["ptok"], res["t0"],
+                                events=res.get("events"))
+            else:
+                self._web_run_turn(req, False, model, None, emit_reasoning, emit_event, cid_holder,
+                                   created_holder, keep_finish, live_parts)
+        finally:
+            del self._turn_ctl, self._mcp_reply, self._history_by_loop
+        if "finish" in got:
+            out, r = got["finish"][0], got["finish"][1]
+            from api_big_loop import status_of
+            got.update(status=status_of(r.get("status") if isinstance(r, dict) else None),
+                       text=str(out or ""), tool_calls=None)
+        else:
+            reply = got.get("reply") or {}
+            got.update(status="done", text=str(reply.get("content") or ""),
+                       tool_calls=reply.get("tool_calls"))
+        return got
+
+    def _loop_session(self, req):
+        messages = req.get("messages")
+        return session_id_of(messages) or _sc.session_id_for(self.headers, messages)
+
+    def _record_loop_turn(self, req, chat, out, result):
+        """The session's history gets the request as asked and the reply as sent, once."""
+        original = extract_user_text(req.get("messages"))
+        try:
+            _sc.record_turn(chat, original, out,
+                            tool=(result.get("tool") if isinstance(result, dict) else None),
+                            subject=_sc.subject_from_result(result, original), user=self._auth_user())
+        except Exception:
+            _fell_back()
 
     def _run_turn(self, req, stream, model, sse, emit_reasoning,
                   emit_event, cid_holder, created_holder, on_token=None):
@@ -165,6 +227,7 @@ class TurnRoutes:
                     mcp_available=mcp_can_own_turn(_ctl))
                 setattr(_ctl, "_turn_intent", _intent)
             except Exception:
+                _fell_back()
                 _intent = {}
             # A harness tool call, or a tool result coming back, is answered
             # here and leaves the record pipeline exactly as it was. When the
@@ -253,12 +316,6 @@ class TurnRoutes:
                             os.unlink(staged)
                         except OSError:
                             pass
-                if not images and isinstance(r, dict) and r.get("status") == "abstain":
-                    try:
-                        from organ.cq_chat_fallback import try_cq_semantic_fallback
-                        r = try_cq_semantic_fallback(c, text, r)
-                    except Exception:
-                        pass
                 routed, route_ms = (c.last_route_info()
                                     if hasattr(c, "last_route_info")
                                     else (None, 0))
@@ -296,14 +353,16 @@ class TurnRoutes:
                           error=type(e).__name__, detail=str(e)[:300])
             out = say(None, "error.internal",
                       rid=getattr(self, "_rid", "") or "-")
-        try:
-            _sc.record_turn(
-                _sc_sid, original, out,
-                tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original),
-                user=self._auth_user())
-        except Exception:
-            pass
+        if not getattr(self, "_history_by_loop", False):   # else the loop writes it, once
+            try:
+                _sc.record_turn(
+                    _sc_sid, original, out,
+                    tool=(r.get("tool") if isinstance(r, dict) else None),
+                    subject=_sc.subject_from_result(r, original),
+                    user=self._auth_user())
+            except Exception:
+                _fell_back()
+                pass
         return {"early": None, "out": out, "r": r, "events": events,
                 "text": text, "ptok": ptok, "t0": t0}
 
@@ -349,6 +408,7 @@ class TurnRoutes:
             try:
                 dfiles = (self._turn_ctl().docs or {}).get("files") or []
             except Exception:
+                _fell_back()
                 dfiles = []
             for it in ui:
                 if (it.get("kind") == "cite" and it.get("path")

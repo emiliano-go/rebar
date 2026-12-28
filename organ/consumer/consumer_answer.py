@@ -6,6 +6,7 @@ one helper per question type, each returning the branch's triple (or
 None to fall through). The dispatcher in consumer_extract.answer keeps
 the head - normalisation, span setup, sequencing.
 """
+from core_py.loud import fell_back as _fell_back
 import html as _html_mod
 import re
 
@@ -605,6 +606,7 @@ def _answer_doc(q, L, ctx):
             except Exception as exc:
                 # A failed organ is not an absence: name it and abstain
                 # instead of answering from a span that merely shares words.
+                _fell_back()
                 return ("abstain", "organ error for %s: %s: %s"
                         % (w, type(exc).__name__, exc), None)
             if _fd:
@@ -617,6 +619,7 @@ def _answer_doc(q, L, ctx):
             try:
                 _present = _rust.has_terms(w)
             except Exception:
+                _fell_back()
                 _present = None     # cannot prove absence: keep the old path
             if _present is False:
                 return ("abstain",
@@ -659,6 +662,7 @@ def _answer_doc(q, L, ctx):
                     tx = ctx["doc"][a:b].decode("latin-1", "replace")
                     return ("answer", owner, (tx, owner))
     except Exception:
+        _fell_back()
         pass
     def _hdr_hits(s):
         hdr = (s[1] or "").lower()
@@ -829,6 +833,7 @@ def _answer_count(q, ctx, depth, stems, spans):
         try:
             n = rust.count_spans(stems, headers, ctx.get("rust_doc_ids"))
         except Exception:
+            _fell_back()
             n = None
         if n is not None:
             if not n:
@@ -926,6 +931,7 @@ def _answer_whatis(q, ctx, depth, stems, spans):
                     tx = d[s0:s1]
                     return ("answer", tx.strip(), (tx, owner))
     except Exception:
+        _fell_back()
         pass
     if idents:
         # h59 and h059 must resolve to the same rule: the archive pads
@@ -1261,6 +1267,7 @@ def _defn_scan(ctx, q):
         try:
             blob = doc[s0:s1].decode("latin-1", "replace")
         except Exception:
+            _fell_back()
             continue
         for pos, lvl, name, h_end in _defn_headings(blob):
             score = _defn_score(q, name, lvl)
@@ -1281,6 +1288,7 @@ def _defn_body(ctx, pos, lvl, end, limit=6000):
     try:
         blob = doc[end:stop].decode("latin-1", "replace")
     except Exception:
+        _fell_back()
         return ""
     cut = None
     for p2, l2, _n, _e in _defn_headings(blob):
@@ -1350,6 +1358,7 @@ def definition_answer(q, ctx):
                     if tx:
                         return ("answer", tx[:1600], (owner, owner))
     except Exception:
+        _fell_back()
         pass
     if definition_subject(q) is None:
         return None

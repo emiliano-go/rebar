@@ -5,6 +5,7 @@ by IDF-weighted question overlap, returns the minimal typed span, and
 cross-references Rebar records when a control handle supplies them.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import math
 import os
@@ -385,6 +386,7 @@ def _answer_primary(
                 answer, reason, citations = hit
                 return answer, False, reason, citations
         except Exception:
+            _fell_back()
             pass
     q_toks: List[str] = []
     for tok in _content_tokens(question):
@@ -602,6 +604,7 @@ def _try_grid(ocr: OcrResult, question: str) -> Optional[Tuple[str, bool, str, L
         answer, reason, citations = hit
         return answer, False, reason, citations
     except Exception:
+        _fell_back()
         return None
 
 
@@ -622,6 +625,7 @@ def _fallback_type(question: str) -> str:
                     "place", "color", "org", "name", "role", "duration"):
             return want
     except Exception:
+        _fell_back()
         pass
     return _answer_type(question)
 
@@ -965,6 +969,7 @@ def _typed_answer(rows: Sequence[OcrLine], question: str,
                 if named:
                     add(named, i, 0.9, "typed_named")
             except Exception:
+                _fell_back()
                 pass
             fuzzy = _fuzzy_org_tail(txt)
             if fuzzy:
@@ -1024,6 +1029,7 @@ def _cross_reference_records(ctl: Any, ocr_text: str, question: str) -> List[Dic
     try:
         rows = store.list_records()
     except Exception:
+        _fell_back()
         return []
     ocr_toks = set(_content_tokens(ocr_text))
     q_toks = set(_content_tokens(question))

@@ -12,6 +12,7 @@ never touched (token-level replacement over NAME tokens only). The
 via ast - not semantic: the model knows what the parts are, not what they
 mean, and the response says so.
 """
+from core_py.loud import fell_back as _fell_back
 
 import ast
 import base64
@@ -144,6 +145,7 @@ def find_template(files, name):
         import rebar_code
         return rebar_code.rank_templates(pool, want)[0]
     except Exception:
+        _fell_back()
         return sorted(pool)[0]
 
 
@@ -500,6 +502,7 @@ def _generate_template(files, text):
         import codegate
         verify = codegate.verify_python(new_src)
     except Exception:
+        _fell_back()
         verify = None
     return {
         "status": "done", "tool": "skeleton", "action": "generate",
@@ -585,6 +588,7 @@ def _node_ok(src):
                            capture_output=True, timeout=20)
         return r.returncode == 0
     except Exception:
+        _fell_back()
         return None
     finally:
         os.unlink(path)
@@ -607,6 +611,7 @@ def _bash_ok(src):
         return False, (r.stderr.decode("utf-8", "replace").strip()
                        or "syntax error")
     except Exception:
+        _fell_back()
         return None, None
     finally:
         os.unlink(path)
@@ -785,6 +790,7 @@ def scaffold(files, text, seg=None, vals=None, everywhere=None):
             entry = new_root + "/app/main:app"
         gate = codegate.verify_tree(pys, entry=entry)
     except Exception as e:
+        _fell_back()
         gate = {"error": str(e)[:120]}
     return {"status": "done", "tool": "skeleton", "action": "scaffold",
             "new_name": new_root, "source": frag_n,

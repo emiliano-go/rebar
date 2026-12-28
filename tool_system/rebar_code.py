@@ -35,6 +35,7 @@ dropped and the scaffold re-verified - each iteration removes at least one
 segment, so the loop terminates (finite segment space, CEGIS 1407.5397).
 Every drop is recorded in the ledger; nothing is repaired silently.
 """
+from core_py.loud import fell_back as _fell_back
 import ast
 import json
 import os
@@ -186,6 +187,7 @@ def _run(cmd, cwd=None, timeout=60, env=None):
                            timeout=timeout)
         return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")
     except Exception as e:
+        _fell_back()
         return 127, str(e)[:200]
 
 
@@ -220,6 +222,7 @@ def _pyflakes_findings(path):
         import codegate
         cmd = codegate._pyflakes_cmd()
     except Exception:
+        _fell_back()
         cmd = None
     if not cmd:
         return None
@@ -335,6 +338,7 @@ def _static_engine():
         import code_review
         return code_review
     except Exception:
+        _fell_back()
         return None
 
 
@@ -732,6 +736,7 @@ def verify_generated_tests(files):
         out = codeverify.verify_code(files, coverage=True, mutation=0,
                                      timeout=TESTS_TIMEOUT)
     except Exception as e:  # never let a verifier bug break the answer
+        _fell_back()
         return {"ok": None,
                 "summary": "codeverify error: %s" % str(e)[:120]}
     if out.get("verdict") == "na":

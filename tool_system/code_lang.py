@@ -15,6 +15,7 @@ Every checker returns (parse, errors, engine) where parse is True, False or
 'na'. Every symbol extractor returns
 {'lang', 'engine', 'defs': [...], 'imports': [...], 'notes': [...]}.
 """
+from core_py.loud import fell_back as _fell_back
 import ast
 import hashlib
 import json
@@ -544,6 +545,7 @@ def _check_html(code, path=""):
         parser.feed(code)
         parser.close()
     except Exception as exc:  # HTMLParser is tolerant; never die on it
+        _fell_back()
         return False, [_err(0, str(exc))], "html.parser"
     for tag, line in parser.stack[-5:]:
         parser.errors.append(_err(line, "unclosed <%s>" % tag))
@@ -578,6 +580,7 @@ def _check_toml(code, path=""):
     try:
         tomllib.loads(code)
     except Exception as exc:
+        _fell_back()
         msg = str(exc)
         m = re.search(r"at (?:line|row) (\d+),? col(?:umn)? (\d+)", msg)
         return False, [_err(m.group(1) if m else 0, msg,

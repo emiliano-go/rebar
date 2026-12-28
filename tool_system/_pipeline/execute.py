@@ -1,4 +1,5 @@
 """Template substitution, step execution and the pipeline run body."""
+from core_py.loud import fell_back as _fell_back
 import json
 
 import os
@@ -116,6 +117,7 @@ def _execute_record_step(ctl, step, args):
         else:
             return None
     except Exception as exc:
+        _fell_back()
         return {"role": "tool", "isError": True, "content": "Error: %s" % exc}
     return {"role": "tool", "content": content}
 
@@ -132,6 +134,7 @@ def _param_schema(ctl, specs, tool):
             params = _inner_parameters(
                 (getattr(host, "specs", {}) or {}).get(tool))
         except Exception:
+            _fell_back()
             params = None
     return params if isinstance(params, dict) else {}
 
@@ -349,6 +352,7 @@ def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
                                                 "result": mc._result_text(comp_exec)[:500],
                                                 "args": comp_args}
                         except Exception as exc:
+                            _fell_back()
                             comp_outcome = {"tool": comp_tool, "status": "failed",
                                             "error": str(exc)[:500],
                                             "args": comp_args}
@@ -458,5 +462,6 @@ def _pipelines_lock(ctl):
                 try:
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                 except Exception:
+                    _fell_back()
                     pass
             fh.close()

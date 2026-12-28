@@ -18,6 +18,7 @@ argument contract before the plan stops with a question. Structured
 results are preserved whole (see mcp_client._result_text) instead of being
 truncated into the next step's context.
 """
+from core_py.loud import fell_back as _fell_back
 import fnmatch
 import json
 import os
@@ -116,6 +117,7 @@ def _clear(ctl):
         try:
             plan["state"].end_task()
         except Exception:
+            _fell_back()
             pass
     try:
         del ctl._mcp_plan
@@ -203,6 +205,7 @@ def _result_failed(msg):
                 if isinstance(d, dict) and (d.get("isError") or d.get("error")):
                     return True
             except Exception:
+                _fell_back()
                 pass
         return s.lower().startswith("error")
     return False

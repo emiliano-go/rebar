@@ -4,6 +4,7 @@
 `rebar_api.ctl` is seen by every view module. The workspace helpers are the
 ones api_views and api_memory both read through.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 
@@ -32,6 +33,7 @@ def _served_root():
         from rebartools import tool_ctl as _tc
         return _tc.DATA
     except Exception:
+        _fell_back()
         return None
 
 
@@ -69,6 +71,7 @@ def _workspace_settings_root(user):
             from rebartools import tool_ctl as _tc
             root = _tc.DATA
         except Exception:
+            _fell_back()
             return None
     return os.path.join(os.path.abspath(root), "orgs", org)
 

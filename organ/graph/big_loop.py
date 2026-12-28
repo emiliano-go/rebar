@@ -1,0 +1,348 @@
+"""The big loop: build the turn graph until the request is fulfilled.
+
+The request is read as parts (organ/graph/plan.parts), each a request node. A part is offered to the
+moves in order, and what a move returns is committed to the graph. Then the decision head answers one
+question, "did we fulfil the request?": finish, not yet (continue, or repair: revert that result and
+try another move), ask (clarify) or give up (abstain). Code refuses a finish while a request is open.
+A figure found by one organ feeds the part that points back at it.
+
+What a move writes is staged with the turn, so the head may roll it back and try another. The rules
+cannot judge a write, so under them a move that can change something runs only while no other move
+has claimed the part, only for a request of one part, and whatever it returns ends the turn.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+
+from organ.graph import followup, plan
+from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, check_decision
+from organ.graph.turn_graph import TurnGraph
+
+MAX_MOVES = 12      # moves that returned something, over the whole turn
+CANNOT = "I could not get an answer to that."
+_NUMBER = re.compile(r"(?<![\w.,])[€$£]?\s?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.,])[€$£]?\s?\d+(?:\.\d+)?")
+
+
+@dataclass
+class Obs:
+    """What a move saw. status: done | missing | ambiguous | failed."""
+    status: str
+    text: str
+    value: str = ""                     # the figure a later part may point back at
+    data: dict = field(default_factory=dict)
+
+
+@dataclass
+class Move:
+    name: str
+    run: Callable[[str, "State"], "Obs | None"]     # None: not this organ's
+    writes: Callable[[str], bool] = lambda _part: False
+    # taken before the move runs; calling what it returns puts the organ's own memory back
+    snapshot: Callable[[], Callable[[], None]] = lambda: (lambda: None)
+
+
+@dataclass
+class Step:
+    part: int
+    move: str
+    status: str                         # an Obs status, or "pass" / "closed"
+    action: str = ""                    # what the decision head said
+
+
+@dataclass
+class State:
+    request: str
+    parts: list[str]
+    done: list[tuple[str, Obs]] = field(default_factory=list)       # (move, observation) per part
+    misses: list[tuple[str, Obs]] = field(default_factory=list)     # of the part in hand
+    steps: list[Step] = field(default_factory=list)
+    moves: int = 0
+    graph: TurnGraph = field(default_factory=TurnGraph)
+    unask: Callable[[], None] | None = None     # cancels what the last question armed
+    wanted: dict = field(default_factory=dict)  # part -> a search a move left to the web move
+
+    @property
+    def part(self) -> int:
+        return len(self.done)
+
+
+@dataclass
+class Result:
+    status: str                         # done | missing | ambiguous | failed | pass
+    text: str
+    move: str
+    state: State
+    data: dict = field(default_factory=dict)
+
+
+class RuleHead:
+    """The decision head until a trained one is loaded: what the organ said about itself."""
+
+    def decide(self, view: GraphView) -> Decision:
+        last = view.observations[-1]
+        # an organ that may write and could not finish is asking for something
+        asks = last["status"] == "ambiguous" or (
+            last.get("owns") and last["status"] != "done" and not last.get("wants"))
+        return Decision("finish" if last["status"] == "done" else "clarify" if asks else "continue")
+
+
+def figure(obs: Obs) -> str:
+    """The figure of an observation: the one it names, else the only number in its text."""
+    if obs.value:
+        return obs.value
+    found = {m.group().strip() for m in _NUMBER.finditer(obs.text)}
+    return found.pop() if len(found) == 1 else ""
+
+
+def _split(request: str) -> list[str]:
+    """Parts only when a later one points back at an earlier result; otherwise the whole request."""
+    nodes = plan.build(request)
+    return [n.text for n in nodes] if any(n.needs is not None for n in nodes) else [request]
+
+
+def _view(state: State, request: str, owns: bool = False) -> GraphView:
+    g = state.graph
+    seen = tuple({"move": n["data"]["move"], "status": n["data"]["status"], "text": n["data"]["text"],
+                  **({"wants": n["data"]["wants"]} if n["data"].get("wants") else {})}
+                 for n in g.nodes().values() if n["for"] == request and "move" in n["data"])
+    if owns and seen:
+        seen = (*seen[:-1], {**seen[-1], "owns": True})
+    return GraphView("turn", g.requests()[request]["data"]["text"], len(g.commits), seen,
+                     max(0, MAX_MOVES - state.moves), open=() if g.support(request) else (request,))
+
+
+def _commit(state: State, request: str, move: str, obs: Obs, parents: tuple[str, ...]) -> str:
+    kind = "miss" if obs.status != "done" else ("value" if obs.value else "evidence")
+    return state.graph.add(kind, {"status": obs.status, "text": obs.text, "value": obs.value,
+                                  "move": move, **({"wants": obs.data["wants"]} if obs.data.get("wants") else {})},
+                           move, for_=request, parents=parents)
+
+
+def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
+         head: DecisionHead, several: bool, txn=None):
+    """(move, obs, action, node) that ends this part, or None when nothing did.
+
+    The moves are tried in order, and again while the last round turned up something new: what one
+    organ found can be what another needed.
+    """
+    claimed = False
+    state.misses = []
+    wrote = False                    # a write was kept for this part: no second one
+    best = None                      # the last result that was kept but did not finish the request
+    seen: set[tuple[str, str]] = set()
+    fresh, first = True, True
+    while fresh and state.moves < MAX_MOVES:
+        fresh = False
+        for move in moves:
+            if state.moves >= MAX_MOVES:
+                break
+            owns = move.writes(part)
+            # one writer per request: no second organ writes after one claimed it or in a chain
+            if owns and (claimed or several or not first or wrote):
+                if first:
+                    state.steps.append(Step(state.part, move.name, "closed"))
+                continue
+            point = txn.savepoint() if txn else None
+            restore = move.snapshot()
+
+            def undo():
+                if txn:
+                    txn.rollback(point)
+                restore()
+            obs = move.run(part, state)
+            changes = txn.changes(point) if txn else []
+            if obs is None:
+                for store, key, before, after in changes:      # saved by a move that then passed
+                    state.graph.stage(request, store, key, before, after, move.name, status="incidental")
+                if first:
+                    state.steps.append(Step(state.part, move.name, "pass"))
+                continue
+            claimed = True
+            if (move.name, obs.text) in seen:
+                undo()                          # the same result again: its effects do not count twice
+                continue
+            seen.add((move.name, obs.text))
+            fresh = fresh or obs.status == "done"       # a round of misses teaches nothing
+            state.moves += 1
+            node = _commit(state, request, move.name, obs, parents)
+            for store, key, before, after in changes:
+                state.graph.stage(request, store, key, before, after, move.name, parents=(node,))
+            known = _known(obs, owns, changes)
+            if known:
+                action, why = known
+            else:       # an answer that changed nothing: did it fulfil the request?
+                view = _view(state, request)
+                said = head.decide(view)
+                action, why = said.action, said.reason
+                try:
+                    check_decision(said, view)
+                except HeadError as err:        # the head asked for what code does not allow
+                    action = "abstain" if not view.steps_left else "continue"
+                    why = "refused %s: %s" % (said.action, err)
+                if action in ("clarify", "call"):       # an answer is not a question
+                    action, why = "continue", "refused %s: nothing was asked" % said.action
+            state.graph.commit("decision", [], decision=action, reason=why)
+            state.steps.append(Step(state.part, move.name, obs.status, action))
+            if action in ("repair", "abstain") and (obs.status == "done" or changes):
+                state.graph.revert(node, why or "did not help")   # the changes go with it
+                undo()
+            elif changes:
+                wrote = True
+            if action == "finish":
+                if obs.status == "done":
+                    state.graph.mark(request, "fulfilled", why)
+                return move.name, obs, action, node
+            if action in ("clarify", "abstain"):
+                if action == "clarify":
+                    state.unask = undo          # for a question that ends up not being sent
+                state.graph.mark(request, "waiting" if action == "clarify" else "impossible", why or obs.text)
+                return move.name, obs, action, node
+            if obs.status != "done":
+                state.misses.append((move.name, obs))
+                if best and best[3] == node:
+                    best = None
+            elif action != "repair":
+                best = (move.name, obs, "partial", node)
+        first = False
+    return best
+
+
+MAX_DEPTH = 2          # descriptions inside descriptions
+
+
+def _known(obs: Obs, owns: bool, changes: list) -> tuple[str, str] | None:
+    """What code can tell without judging the answer; None leaves it to the decision head."""
+    if obs.status == "ambiguous" or obs.data.get("tool_calls"):
+        return "clarify", "waiting on the user or the client's tool"
+    if obs.data.get("wants") and not changes:
+        return "continue", "a search is still to be made"
+    if owns:
+        return "finish", "the organ that may write has the say on a statement"
+    if obs.status != "done":
+        return "continue", "nothing states it yet"
+    if changes:
+        return "finish", "saved"
+    return None
+
+
+def _answered(got) -> bool:
+    return bool(got) and got[2] == "finish" and got[1].status == "done"
+
+
+MAX_READINGS = 3
+
+
+def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
+             head: DecisionHead, several: bool, txn, value_of, depth: int = 0, readings=None):
+    """`_try`, and when the whole question is not answered, its inner question first and then the
+    question again with that value in place of the description."""
+    # a follow-up with an open reference: each thing it could mean, until one is answered
+    unsure = None                       # an answered reading the head is only fairly sure of
+    for reading in (readings(part)[:MAX_READINGS] if readings and not depth else []):
+        child = state.graph.request(reading)
+        got = _through(reading, child, (), moves, state, head, several, txn, value_of, depth + 1)
+        if _answered(got):
+            state.graph.mark(request, "fulfilled", "answered as: " + reading)
+            return got
+        if got and got[1].status == "done" and got[2] == "partial":
+            unsure = unsure or got
+        else:
+            state.graph.mark(child, "impossible", "that reading found nothing")
+    if unsure:          # better than the words with the reference left open
+        return unsure
+    got = _try(part, request, parents, moves, state, head, several, txn)
+    split = None if value_of is None or _answered(got) or depth >= MAX_DEPTH else followup.decompose(part)
+    if split is None:
+        return got
+    # "did you mean" about a question that has an inner question is answered by solving that one
+    # first; what the asking left pending is dropped only if that works
+    unsend = state.unask if got and got[2] == "clarify" else None
+    inner, outer = split
+    misses = state.misses
+    child = state.graph.request(inner)
+    found = _through(inner, child, (), moves, state, head, several, txn, value_of, depth + 1)
+    if found and found[2] == "clarify" and state.unask:
+        state.unask()                       # the inner question is never sent: nothing may wait on it
+    # an inner answer the head is only fairly sure of still gives a value: the question asked with
+    # it is judged again, and the reply shows both sources
+    usable = found and found[1].status == "done" and found[2] in ("finish", "partial")
+    value = value_of(inner, found[1].text) if usable else ""
+    if not value:
+        state.graph.mark(child, "impossible", "no value for the inner question")
+        state.misses = misses
+        return got
+    asked = _try(outer.replace("{value}", value), request, (found[3],), moves, state, head, several, txn)
+    if not _answered(asked):
+        state.misses = misses
+        return got
+    if unsend:
+        unsend()
+        state.unask = None
+    move, obs, action, node = asked             # the reply shows both steps, each with its source
+    return move, Obs(obs.status, "%s\n\n%s" % (found[1].text, obs.text), obs.value, obs.data), action, node
+
+
+def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, txn=None,
+        value_of: Callable[[str, str], str] | None = None,
+        readings: Callable[[str], list[str]] | None = None) -> Result:
+    """`value_of(question, answer text)`: the span of the answer that is the value asked for."""
+    head = head or RuleHead()
+    state = State(request, _split(request))
+    start = txn.savepoint() if txn else None
+    result = _run(request, moves, head, txn, state, value_of, readings)
+    if result.status != "pass" or len(state.parts) < 2:
+        return result
+    # half a chain is not answered: the split is rolled back, on record, and the request taken whole
+    for node in list(state.graph.requests()):
+        state.graph.revert(node, "a part had no answer")
+    if txn:
+        txn.rollback(start)
+    whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph)
+    return _run(request, moves, head, txn, whole, value_of, readings)
+
+
+def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State,
+         value_of=None, readings=None) -> Result:
+    several = len(state.parts) > 1
+    ids: list[str] = []
+    for i, text in enumerate(state.parts):          # every part is on the graph before any runs
+        needs = ids[-1] if i and plan._BACK.search(text) else ""
+        ids.append(state.graph.request(text, needs=needs))
+    found: list[str] = []
+    for i, part in enumerate(state.parts):
+        parents: tuple[str, ...] = ()
+        if i and plan._BACK.search(part):
+            value = figure(state.done[-1][1])
+            if not value:
+                return Result("pass", "", "", state)
+            part = plan._BACK.sub(lambda _m: value, part, count=1)
+            parents = (found[-1],)
+        got = _through(part, ids[i], parents, moves, state, head, several, txn, value_of, readings=readings)
+        if got is None:
+            # nothing answered: the first miss says what is wanted, as the organ put it
+            if several:
+                return Result("pass", "", "", state)
+            if state.misses:
+                move, obs = state.misses[0]
+                return Result(obs.status, obs.text, move, state, obs.data)
+            # everything that answered was rolled back: none of it is said
+            return Result("failed" if state.moves else "pass", CANNOT if state.moves else "", "", state)
+        move, obs, action, node = got
+        if action == "partial":
+            if several:
+                return Result("pass", "", move, state)
+            return Result("partial", obs.text, move, state, obs.data)
+        if action == "abstain":
+            if obs.status == "done":        # its answer was rolled back with it
+                return Result("failed", CANNOT, move, state)
+            return Result("failed", obs.text or CANNOT, move, state, obs.data)
+        if action == "clarify":
+            status = "ambiguous" if obs.status == "done" else obs.status
+            return Result(status, obs.text, move, state, obs.data)
+        state.done.append((move, obs))
+        found.append(node)
+    move, last = state.done[-1]
+    text = "\n\n".join(obs.text for _, obs in state.done)
+    return Result(last.status, text, move, state, last.data)

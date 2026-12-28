@@ -1,4 +1,5 @@
 """Route half of HandleExecMixin."""
+from core_py.loud import fell_back as _fell_back
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
@@ -36,6 +37,7 @@ class RouteMixin:
             try:
                 return state() is not None
             except Exception:
+                _fell_back()
                 return False
         return bool(getattr(self, "_docs_failure", None))
     def _relevance_index(self):
@@ -72,6 +74,7 @@ class RouteMixin:
             # A decision layer that raises would take the whole turn down.
             # Failing closed keeps the abstention the rules already
             # produced; the score is an addition, never a requirement.
+            _fell_back()
             return False, 0.0, {}
         self._prov_mark("relevance", "%.2f" % prob)
         return accept, prob, feat
@@ -124,6 +127,7 @@ class RouteMixin:
             except TypeError:
                 break
             except Exception:
+                _fell_back()
                 pass
         for got in kinds:
             if memory_gate.acceptable_answer(got):
@@ -163,6 +167,7 @@ class RouteMixin:
         try:
             got = self._docs_answer(text)
         except Exception:
+            _fell_back()
             return None
         if isinstance(got, dict) and got.get("reason") == "archive_unavailable":
             # The archive was expected and could not be read: that failure is
@@ -197,15 +202,18 @@ class RouteMixin:
         try:
             from organ.consumer.relation_chain import chain_shape
         except Exception:
+            _fell_back()
             try:
                 from relation_chain import chain_shape
             except Exception:
+                _fell_back()
                 return None
         if not chain_shape(text):
             return None
         try:
             got = self._docs_answer(text)
         except Exception:
+            _fell_back()
             return None
         if os.environ.get("REBAR_CHAIN_DEBUG"):
             import sys as _sys
@@ -525,7 +533,9 @@ class RouteMixin:
                 if failed is not None:
                     return failed
             r = {"status": "abstain", "reason": "no_tool"}
-            if self._docs_note:
+            if self._docs_note and self._docs_note == getattr(self, "_docs_grounded_decline", None):
+                r["say"] = self._docs_note   # a finished reply: nothing is wrapped around it
+            elif self._docs_note:
                 r["detail"] = "documents say: %s" % self._docs_note
             return r
         if isinstance(tool, dict):

@@ -40,6 +40,7 @@ for "days ago" questions.  With the variable unset nothing in this module
 runs.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import hashlib
 import json
@@ -566,11 +567,13 @@ def store_from_ctx(ctx):
         if len(doc) <= 32_000_000:
             full = bytes(doc)
     except Exception:
+        _fell_back()
         full = None
     for a, b, _h in span_list:
         try:
             text = full[a:b] if full is not None else doc[a:b]
         except Exception:
+            _fell_back()
             continue
         if isinstance(text, (bytes, bytearray, memoryview)):
             text = bytes(text).decode("latin-1")

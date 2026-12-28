@@ -1,4 +1,5 @@
 """memory submodule: memory_answer (split of consumer_memory.py)."""
+from core_py.loud import fell_back as _fell_back
 import math
 import os
 import re
@@ -431,9 +432,11 @@ def _sentences_dated(doc):
         try:
             doc = bytes(doc)
         except Exception:
+            _fell_back()
             try:
                 doc = doc[:]
             except Exception:
+                _fell_back()
                 doc = ""
     if isinstance(doc, (bytes, bytearray)):
         try:

@@ -2,7 +2,8 @@
 import re
 from api_text import _tidy_fragment
 from render_records import (_engine_label)  # noqa: E402
-from core_py.voice_lines import compose, has, join_with, join_words as _join_words, plain_name, say  # noqa: E402
+from core_py.voice_lines import compose, has, join_with, join_words as _join_words, plain_name, say, variants  # noqa: E402
+import string  # noqa: E402
 
 def _render_b0(r, st):
     return r.get("reply", "")
@@ -695,8 +696,7 @@ def _refusal_case(r):
         return {}
     if reason == "no_tool":
         low = ask.lower()
-        personal = bool(re.search(
-            r"\b(?:my|our|i|me|we|mine|ours)\b", low))
+        personal = _is_personal(low)
         question = ask.endswith("?") or bool(re.match(
             r"^(?:who|what|when|where|which|why|how|whose)\b", low))
         if question and not personal:
@@ -705,12 +705,43 @@ def _refusal_case(r):
     return {}
 
 
+# Possessives and object pronouns name the person's own records. The subject
+# "I" does not: "How do I make..." is a general question. "I" counts only with
+# a record verb (what the store keeps: spending, paying, saving, owing, ...).
+_OWN_WORDS = re.compile(r"\b(?:my|our|me|mine|ours)\b")
+_RECORD_I = re.compile(
+    r"\bi\s+(?:have|had|spent|spend|paid|pay|owe|owed|bought|buy|saved|save|"
+    r"added|add|earned|earn|lent|borrowed|booked|logged|lost|got|received|"
+    r"scheduled|expensed|donated)\b")
+
+
+def _is_personal(low):
+    return bool(_OWN_WORDS.search(low) or _RECORD_I.search(low))
+
+
+def _lane_say(r, lane, **slots):
+    """Render a refusal lane. A slot the renderer did not supply is a bug in
+    the lane, not a reason to fail the request: the miss is traced (rebar_ops
+    event) and the slot-free refusal.no_tool wording is used instead."""
+    needed = set()
+    for frame in variants(lane):
+        needed |= {f for _, f, _, _ in string.Formatter().parse(frame) if f}
+    missing = sorted(needed - set(slots))
+    if not missing:
+        return say(r, lane, **slots)
+    import rebar_ops  # tool_system module, imported lazily for the render path
+    rebar_ops.log(event="render_slot_missing", lane=lane, missing=missing)
+    return say(r, "refusal.no_tool")
+
+
 def _refusal_lane(reason):
     lane = "refusal.%s" % reason
     return lane if has(lane) else "refusal.no_tool"
 
 
 def _render_b23(r, st):
+    if r.get("say"):   # a finished reply from the lane that declined
+        return r["say"]
     reason = str(r.get("reason") or "")
     case = _refusal_case(r)
     kind = case.get("kind")
@@ -755,7 +786,8 @@ def _render_b23(r, st):
         # lies when only one record is on file
         base = r["question"]
     else:
-        base = say(r, _refusal_lane(reason))
+        slots = {"subject": plain_name(subject)} if subject else {}
+        base = _lane_say(r, _refusal_lane(reason), **slots)
     det = _customer_detail(r.get("detail"))
     out = "%s%s" % (base, "\n\n*(%s)*" % det if det else "")
     note = (r.get("advice") or "").strip()

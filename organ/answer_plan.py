@@ -41,6 +41,7 @@ The trace is bounded JSON with the checks that ran and their verdict, so a
 measurement can bucket why a turn changed instead of guessing.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import datetime as _dt
 import os
@@ -213,6 +214,7 @@ def _entries(ledger):
     try:
         return list(ledger.entries)
     except Exception:
+        _fell_back()
         return []
 
 
@@ -373,6 +375,7 @@ def _base_date(base_date=None):
         from core_py.shared_words import BASE_DATE
         return _parse_day(BASE_DATE)
     except Exception:
+        _fell_back()
         return None
 
 
@@ -441,6 +444,7 @@ def _numbers(text):
         try:
             out.append(m.group(1).replace(",", "."))
         except Exception:
+            _fell_back()
             pass
     return out
 

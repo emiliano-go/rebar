@@ -16,6 +16,7 @@ a renderer (or the grounding check) can see the same provenance the text
 cites. An abstained card is not an answer: the caller keeps its own refusal.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -49,6 +50,7 @@ try:
     # the import cost belongs to loading the engine, not to one request.
     from organ import explain as _EXPLAIN
 except Exception:  # a checkout without the organ keeps its old behaviour
+    _fell_back()
     _EXPLAIN = None
 
 
@@ -143,8 +145,24 @@ def _render_card(card):
             if out.prose:
                 return out.prose
         except Exception:
+            _fell_back()
             pass
     return card.render()
+
+
+def _web_consented(ctl):
+    """Whether this turn may send the question to a web search.
+
+    Same rule as the other lanes: the web surface must be external and the
+    user's auto-web setting must be on. Without it the explain lane stays
+    local and abstains instead of searching silently.
+    """
+    try:
+        level = (ctl._surface("web") or {}).get("level")
+    except Exception:
+        _fell_back()
+        return False
+    return level == "external" and bool(getattr(ctl, "_auto_web", False))
 
 
 def _card_result(text, ctl, kinds=None):
@@ -168,6 +186,7 @@ def _card_result(text, ctl, kinds=None):
             try:
                 got = docs_fn(concept)
             except Exception:
+                _fell_back()
                 got = None
             if (isinstance(got, dict) and got.get("status") == "done"
                     and str(got.get("value") or "").strip()
@@ -181,6 +200,7 @@ def _card_result(text, ctl, kinds=None):
                         if composed.prose:
                             value = composed.prose
                     except Exception:
+                        _fell_back()
                         pass
                 out = {
                     "status": "done", "tool": "explain", "action": "concept",
@@ -193,7 +213,8 @@ def _card_result(text, ctl, kinds=None):
                     out["evidence"] = got["evidence"]
                 return out
     root = workspace_root(text, ctl._archive_root())
-    card = explain.answer(text, workspace_root=root)
+    card = explain.answer(text, workspace_root=root,
+                          web=_web_consented(ctl))
     if card.abstained:
         return None
     if kinds is not None and card.kind not in kinds:

@@ -17,6 +17,7 @@ introspection is worse than none: the reader cannot tell the two
 apart, and the literature on chain-of-thought faithfulness shows the
 stated rationale is not always the one that produced the answer.
 """
+from core_py.loud import fell_back as _fell_back
 import re
 import threading
 
@@ -658,4 +659,5 @@ class _LiveTrace(list):
             try:
                 self.on_event(ev)
             except Exception:
+                _fell_back()
                 pass

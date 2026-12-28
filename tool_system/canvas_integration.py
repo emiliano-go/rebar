@@ -4,6 +4,7 @@ The token stays on this machine in the user's workspace, never leaves through
 the dashboard, and every call is made server-side so the browser never has to
 talk to a Canvas instance directly.
 """
+from core_py.loud import fell_back as _fell_back
 import datetime
 import json
 import os
@@ -96,6 +97,7 @@ def _request_json(base_url, token, path, timeout=8):
             payload = json.loads(exc.read().decode("utf-8", "replace"))
             detail = payload.get("message") or payload.get("error") or ""
         except Exception:
+            _fell_back()
             pass
         if exc.code == 401:
             message = "Canvas rejected the token (401). Create a new access token and try again."

@@ -5,6 +5,7 @@ so a full disk, a closed stderr or a malformed tool entry can never change a
 turn's answer. The file carries tool names and policy facts, never the user's
 text or a record's contents, and stops growing at MAX_BYTES.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import stat
@@ -34,6 +35,7 @@ def stderr(line):
         sys.stderr.write(line)
         sys.stderr.flush()
     except Exception:
+        _fell_back()
         pass
 
 
@@ -58,10 +60,12 @@ def trace_tools(tools, permit=None):
                 if permit(fn):
                     kept.append(name)
             except Exception:
+                _fell_back()
                 continue
         stderr("mcp trace offered=%d names=%s permitted=%s\n"
                % (len(offered), json.dumps(names), json.dumps(kept)))
     except Exception:
+        _fell_back()
         pass
 
 
@@ -76,14 +80,17 @@ def _row(mcp_client, tool, text, permit):
     try:
         permitted = bool(permit(fn)) if permit else None
     except Exception:
+        _fell_back()
         permitted = None
     try:
         coverage = round(mcp_client._name_coverage_ratio(fn, text), 2)
     except Exception:
+        _fell_back()
         coverage = None
     try:
         risk = mcp_client.tool_risk(fn)
     except Exception:
+        _fell_back()
         risk = None
     return {"name": fn.get("name"),
             "destructive_hit": sorted(words & mcp_client.DESTRUCTIVE_WORDS),
@@ -125,6 +132,7 @@ def dump(controller, text, tools, messages, permit, profile):
                  "text_len": len(text or ""),
                  "tools": rows})
     except Exception:
+        _fell_back()
         return
 
 
@@ -137,6 +145,7 @@ def trace_turn(controller, text, tools, messages):
         import mcp_client
         permit, profile = mcp_client.profile_permit(controller)
     except Exception:
+        _fell_back()
         pass
     trace_tools(tools, permit)
     dump(controller, text, tools, messages, permit, profile)

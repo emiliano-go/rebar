@@ -6,6 +6,7 @@ synchronous. All failures raise TotemError - callers decide whether that
 is fatal. REBAR uses this as a mirror for its facts layer, so a Totem
 failure must never break the deterministic path.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import subprocess
@@ -135,6 +136,7 @@ class TotemClient:
             try:
                 self.proc.stdin.close()
             except Exception:
+                _fell_back()
                 pass
             self.proc.terminate()
             self.proc = None

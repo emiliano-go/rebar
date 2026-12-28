@@ -38,5 +38,16 @@ def handle(text: str, user: str, ctl, said: str | None = None) -> dict | None:
     return {"text": got, "status": "done"}
 
 
+def snapshot(user: str):
+    """What is waiting on this user now; the returned call puts it back."""
+    held = _WAITING.get(user)
+
+    def restore() -> None:
+        drop(user)
+        if held is not None:
+            _WAITING[user] = held
+    return restore
+
+
 def drop(user: str) -> None:
     _WAITING.pop(user, None)

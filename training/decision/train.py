@@ -17,8 +17,9 @@ import torch
 
 from organ.graph.loop_planner import asks, bind, choose_tool, look, run_turn
 from organ.internal import goals, observe
-from organ.internal.next_step import (FINISH, HEADS, MODEL_DIR, Done, Ranker, State, Value, fits, load,
+from organ.internal.next_step import (FINISH, HEADS, MODEL_DIR, Done, State, Value, fits,
                                       tool_text, value_candidates, value_text)
+from organ.internal.next_step_train import Ranker, load
 from training.decision import toolace
 from training.decision.world import HELDOUT, TRAIN, WORDING, episode, ops_episode
 

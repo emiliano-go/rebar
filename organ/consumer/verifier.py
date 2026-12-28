@@ -28,6 +28,7 @@ model, and it is opt-in: the integrations read ``REBAR_VERIFIER=1`` (with
 / ``REBAR_VERIFIER_ABSTAIN`` as ablations), so the default pipeline is
 unchanged.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import re
@@ -118,6 +119,7 @@ def trace(record, path=None):
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(record, default=str) + "\n")
     except Exception:
+        _fell_back()
         pass
 
 

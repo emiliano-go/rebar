@@ -30,6 +30,7 @@ Nothing here reads a gold label or a tool name: detection is by shape
 apply to any registry.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import bisect
 import hashlib
@@ -534,6 +535,7 @@ def detach(text, max_routing_bytes: int = MAX_ROUTING_BYTES) -> Payload:
     except Exception:
         # Detachment is an optimisation of the routing view; a failure must
         # cost the short view, never the request itself.
+        _fell_back()
         return _empty(text)
 
 

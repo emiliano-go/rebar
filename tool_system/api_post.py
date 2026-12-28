@@ -1,4 +1,5 @@
 """Part of rebar_api: PostRoutes."""
+from core_py.loud import fell_back as _fell_back
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
                       _diagram_envelope, _kv_md, _normalize, _say,
                       _since, compaction_checkpoint, extract_user_text,
@@ -86,12 +87,14 @@ class PostRoutes:
                         self.wfile.write(b"0\r\n\r\n")
                         self.wfile.flush()
                     except Exception:
+                        _fell_back()
                         pass
                 self.close_connection = True
                 return None
             try:
                 return self._json(status, payload)
             except Exception:
+                _fell_back()
                 self.close_connection = True
                 return None
         finally:

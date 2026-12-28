@@ -27,6 +27,7 @@ General mechanisms only:
 Nothing here knows a benchmark: no question id, no answer text, no
 corpus vocabulary beyond closed-class English words.
 """
+from core_py.loud import fell_back as _fell_back
 import re
 
 try:
@@ -871,6 +872,7 @@ def archive_spans(ctx):
     try:
         text = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
     except Exception:
+        _fell_back()
         return None
     out = []
     for span in spans:
@@ -901,6 +903,7 @@ def aggregate_answer(q, turns, today=None, meta=None, complete=True):
         try:
             unit, op, _head = demand(q) if q and turns else ("", "", "")
         except Exception:
+            _fell_back()
             unit, op = "", ""
         meta.update({"answer": ans, "unit": unit, "op": op,
                      "complete": bool(ans) and bool(complete)})

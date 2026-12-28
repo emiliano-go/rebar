@@ -29,6 +29,7 @@ entry gets the frozen default; nothing an owner decides is cached or reused for
 another owner.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -534,4 +535,5 @@ def debug_dump(kind, payload, environ=None):
                   encoding="utf-8") as fh:
             fh.write(line[:20000] + "\n")
     except Exception:
+        _fell_back()
         pass  # a debug dump never changes a decision

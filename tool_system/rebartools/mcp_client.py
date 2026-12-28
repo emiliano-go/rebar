@@ -11,6 +11,7 @@ rules layer (core_py) stays here in rebar, so the child also gets this
 checkout on PYTHONPATH - the dependency points from the tool server to the
 rules, never the other way round.
 """
+from core_py.loud import fell_back as _fell_back
 import atexit
 import importlib.util
 import json
@@ -80,6 +81,7 @@ def _rebar_root():
         return os.path.dirname(os.path.dirname(os.path.abspath(
             core_py.__file__)))
     except Exception:
+        _fell_back()
         return os.path.dirname(os.path.dirname(os.path.dirname(
             os.path.abspath(__file__))))
 
@@ -92,6 +94,7 @@ def mcp_home():
     try:
         spec = importlib.util.find_spec("rebar_mcp_server")
     except Exception:
+        _fell_back()
         spec = None
     if spec and spec.submodule_search_locations:
         pkg = list(spec.submodule_search_locations)[0]
@@ -139,6 +142,13 @@ class Client:
         # raw ToolCtl methods; model-facing turns still go through handle()
         # and its confirmation gate.
         env.setdefault("REBAR_MCP_ALLOW_RAW_WRITES", "1")
+        # the big loop stages a turn's writes in the engine and writes them at its end
+        # calling one needs the method list, seeing that it exists needs the attribute list
+        for setting in ("REBAR_MCP_METHOD_ALLOW", "REBAR_MCP_ATTR_ALLOW"):
+            allowed = [n for n in env.get(setting, "").split(",") if n]
+            env[setting] = ",".join(allowed + [
+                "stage_open", "staged_call", "stage_savepoint", "stage_rollback", "stage_changes",
+                "stage_commit", "stage_discard", "web_turn_begin", "web_turn_end", "answer_value", "web_allowed", "documents_answer", "loop_lane", "judge_answer"])
         return env, home
 
     def _start(self):
@@ -163,10 +173,12 @@ class Client:
         try:
             proc.stdin.close()
         except Exception:
+            _fell_back()
             pass
         try:
             proc.wait(timeout=5)
         except Exception:
+            _fell_back()
             proc.kill()
 
     # -- wire --------------------------------------------------------------

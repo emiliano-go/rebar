@@ -14,6 +14,7 @@ from typing import Any
 
 from model.memory_gate import classify as gate_classify
 from api_graph_reasoner import reasoning
+from core_py import staging
 from model.qa import load_qa
 from organ.graph.memory_turn import MemoryTurn, statement_of
 from organ.graph.trace import NULL_TURN, TurnTrace
@@ -116,11 +117,36 @@ def handle(text: str, root: str, user: str, trace: TurnTrace | None = None
         after = turn.dump()
         trace.event("api_graph_memory", "persist", changed=after != before)
         if after != before:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            staged = path.with_suffix(".tmp")
-            staged.write_text(json.dumps(after, ensure_ascii=False, indent=1))
-            os.replace(staged, path)
+            stage = staging.current()
+            if stage is None:
+                _write(path, after)
+            else:       # written when the turn ends; dropped, the store is read from disk again
+                stage.defer("memory", user, [r for r in before if r not in after],
+                            [r for r in after if r not in before], lambda: _write(path, after),
+                            lambda: _USERS.pop(str(path), None))
     return reply
+
+
+def _write(path: Path, rows: list) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_suffix(".tmp")
+    part.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+    os.replace(part, path)
+
+
+def _turns(user: str) -> list:
+    return [turn for k, turn in _USERS.items() if Path(k).parent.name == user]
+
+
+def snapshot(user: str):
+    """What each organ turn of this user holds now; the returned call puts it back."""
+    held = [(turn, dict(vars(turn))) for turn in _turns(user)]
+
+    def restore() -> None:
+        for turn, was in held:
+            turn.__dict__.clear()
+            turn.__dict__.update(was)
+    return restore
 
 
 def drop(user: str) -> None:

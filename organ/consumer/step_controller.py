@@ -44,6 +44,7 @@ selects ``on`` / ``readonly`` (verify and trace, never change a result) /
 ``..._TRACE`` writes one JSONL record per decision.  With the switch off the
 integrations return their input unchanged.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import re
@@ -120,6 +121,7 @@ def trace(record, path=None):
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(record, default=str) + "\n")
     except Exception:
+        _fell_back()
         pass
 
 
@@ -432,6 +434,7 @@ class VerifierBus:
             try:
                 out = self.checks[name](target, **kw) or []
             except Exception as exc:  # a check must never break the pipeline
+                _fell_back()
                 out = [Check(name, "-", UNKNOWN, "check error: %s" % exc,
                              "ledger")]
             checks.extend(out)
@@ -601,6 +604,7 @@ class BoundedPlanner:
         try:
             base = probe(cand)
         except Exception:
+            _fell_back()
             return 0.0
         diff = n = 0
         for alt in alternatives[:self.max_probes]:
@@ -609,6 +613,7 @@ class BoundedPlanner:
             try:
                 out = probe(alt)
             except Exception:
+                _fell_back()
                 continue
             n += 1
             diff += 1 if out != base else 0

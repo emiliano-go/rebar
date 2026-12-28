@@ -177,6 +177,7 @@ def _onehot(index: int, size: int) -> list[float]:
 
 def test_extractor_decode_maps_first_person_owner_to_user():
     sys.path.insert(0, str(ROOT / "training" / "reasoner"))
+    sys.modules.pop("common", None)   # another folder has a module of the same name
     import train_extract as ex
     from common import EXTRACT_TAGS, VALUE_TYPES
     words = ["I", "think", "my", "salary", "is", "5"]
@@ -191,6 +192,7 @@ def test_extractor_decode_maps_first_person_owner_to_user():
 
 def test_planner_decode_gives_a_goal_for_a_first_person_question():
     sys.path.insert(0, str(ROOT / "training" / "reasoner"))
+    sys.modules.pop("common", None)   # another folder has a module of the same name
     import train_plan as pl
     from common import PLAN_TAGS
     words = ["what", "is", "my", "salary"]
@@ -203,6 +205,7 @@ def test_planner_decode_gives_a_goal_for_a_first_person_question():
 
 def test_planner_decode_gives_a_first_person_age_goal():
     sys.path.insert(0, str(ROOT / "training" / "reasoner"))
+    sys.modules.pop("common", None)   # another folder has a module of the same name
     import train_plan as pl
     from common import PLAN_TAGS
     words = ["how", "old", "am", "I"]

@@ -1,4 +1,5 @@
 """Journal recording, pipeline construction and validation."""
+from core_py.loud import fell_back as _fell_back
 import datetime
 
 import json
@@ -26,6 +27,7 @@ def _recording_on(ctl):
     try:
         settings = ctl._settings_load() or {}
     except Exception:
+        _fell_back()
         return False
     return settings.get("rebar_record") is True
 
@@ -73,6 +75,7 @@ def record_hook(ctl):
                 try:
                     args = json.loads(args)
                 except Exception:
+                    _fell_back()
                     args = {}
             if not args and isinstance(result.get("record"), dict):
                 rec = result["record"]
@@ -402,6 +405,7 @@ def _resolve_ref(ref, results):
             if got is not _MISSING:
                 return got
         except Exception:
+            _fell_back()
             pass
         return raw
     if ref in results:
@@ -431,6 +435,7 @@ def _coerce_param(value, schema):
     try:
         parsed = json.loads(value)
     except Exception:
+        _fell_back()
         parsed = None
     ok = {
         "integer": isinstance(parsed, int) and not isinstance(parsed, bool),

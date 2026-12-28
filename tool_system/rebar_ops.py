@@ -16,6 +16,7 @@ Deliberately dependency free: the production unit is a venv with torch in it
 and nothing else, and an ops layer that needs an install is an ops layer that
 is missing on the machine where it is needed.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import sys
@@ -210,6 +211,7 @@ def rss_mb():
             pages = int(fh.read().split()[1])
         return round(pages * os_page_kb() / 1024.0, 1)
     except Exception:
+        _fell_back()
         return 0.0
 
 
@@ -222,6 +224,7 @@ def os_page_kb():
         try:
             _PAGE_KB = os.sysconf("SC_PAGE_SIZE") / 1024.0
         except Exception:
+            _fell_back()
             _PAGE_KB = 4.0
     return _PAGE_KB
 
@@ -234,4 +237,5 @@ def log(**fields):
     try:
         sys.stderr.flush()
     except Exception:
+        _fell_back()
         pass

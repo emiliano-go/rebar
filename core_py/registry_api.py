@@ -1,5 +1,8 @@
 """Registry Api (ToolCtl mixin)."""
+from core_py.loud import fell_back as _fell_back
 import copy
+
+from core_py import staging
 import json
 import os
 import re
@@ -111,6 +114,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                 d = json.load(fh)
             return d if isinstance(d, dict) else {}
         except Exception:
+            _fell_back()
             return {}
 
     def _settings_save(self, d):
@@ -142,6 +146,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                 raise
             return True
         except Exception:
+            _fell_back()
             return False
 
     def _autoweb_initial(self):
@@ -460,6 +465,13 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         the prefilter's arm, used by _load.  Internal mutation paths call this
         without it and see the whole archive.
         """
+        stage = self.__dict__.get("_turn_stage")
+        rows = stage.read(tool) if stage else None
+        if rows is not None:
+            if keep_ids is None:
+                return rows
+            return [r for r in rows if str(r.get("id")) in keep_ids
+                    or str(r.get("id")) not in (indexed_ids or ())]
         if keep_ids is not None:
             loaded = sqlite_store.load_records(self.data, tool,
                                                keep_ids=keep_ids,
@@ -492,6 +504,129 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         _cache[tool] = (_key, records)
         return _snapshot(records)
 
+    # -- staged turns: see core_py/staging.py ------------------------------
+    _STAGED_METHODS = ("handle", "loop_lane", "do_create", "do_edit", "do_delete", "_read", "_load")
+
+    # what a turn leaves armed on the controller: a confirmation, a plan, "that one"
+    _TURN_ATTRS = ("pending", "plan", "_route_state", "_last_record", "_last_ask", "_last_code",
+                   "_last_create_duplicate", "_last_export", "_last_list", "_last_question",
+                   "_last_tool", "_pending_files", "_pending_cache", "_pending_seen", "_pending_seen_slot")
+
+    def _turn_memory(self):
+        return {a: copy.copy(self.__dict__[a]) for a in self._TURN_ATTRS if a in self.__dict__}
+
+    def _turn_restore(self, held):
+        for a in self._TURN_ATTRS:
+            if a in held:
+                self.__dict__[a] = copy.copy(held[a])
+            else:
+                self.__dict__.pop(a, None)
+
+    def documents_answer(self, question):
+        """The loaded documents' grounded answer to a question, or None: the documents move of
+        the big loop. Reads only."""
+        from core_py.handle_gates import _docs_first_open_answer
+        return _docs_first_open_answer(self, question)
+
+    def judge_answer(self, question, reply):
+        """The decision head's score for a quoted reply (None when nothing is quoted): run here,
+        where the models it reads are loaded."""
+        from organ.graph.judge import judge
+        return judge(question, reply)
+
+    def loop_lane(self, name, text):
+        """One of the engine's jobs as a move of the big loop, or None when it is not that job.
+        The same screens the engine puts before them apply; a pending question is the engine's."""
+        if getattr(self, "pending", None) or self._hostile_screen(text) is not None:
+            return None
+        if self._negation_screen(text, text.lower().strip())[0] is not None:
+            return None
+        if name == "document_commands":
+            return self._docs_command(text, text.lower().strip())
+        if name == "research":
+            from organ.web_research import try_route_web_research
+            self.web_turn_begin()          # a search it asks for is noted, not made: the web move's
+            try:
+                got = try_route_web_research(self, text)
+            finally:
+                wanted = self.web_turn_end()
+            return {"wants": wanted} if wanted else got
+        if name == "shell":
+            return self._safe_bash_host_turn(text)
+        from core_py import explain_route
+        if name == "code":
+            return explain_route.early_turn(self, text)
+        missed = {"status": "abstain", "reason": "no_record"}
+        if name == "explain":
+            missed["reason"] = sorted(explain_route._RESCUE_REASONS)[0]
+            got = explain_route.rescue(self, text, missed)
+        elif name == "claim":
+            from organ import claim_verify
+            return claim_verify.verify(self, text)
+        elif name == "evidence":
+            from organ.cq_chat_fallback import try_cq_semantic_fallback
+            got = try_cq_semantic_fallback(self, text, missed)
+        else:
+            raise ValueError("unknown lane %r" % name)
+        return got if got.get("status") == "done" else None
+
+    def answer_value(self, question, text):
+        """The words of `text` that answer `question`, verbatim; "" when the reader finds none."""
+        from organ.grounded.engine import _models
+        found = _models()[0].answer(question, [text])[0]
+        if found is None:
+            return ""
+        return text[found.start:found.end].strip(" .,;:\u201c\u201d\"")
+
+    def stage_open(self):
+        self._parked_stage = staging.Stage()
+        self._turn_points = []
+
+    def staged_call(self, method, args=(), kwargs=None):
+        """One engine call with its writes held in the open stage."""
+        if method not in self._STAGED_METHODS:
+            raise ValueError("method %r cannot run staged" % method)
+        previous = self.__dict__.get("_turn_stage")
+        self._turn_stage = self._parked_stage
+        try:
+            with staging.using(self._parked_stage):     # for work that asks, such as indexing
+                return getattr(self, method)(*args, **(kwargs or {}))
+        finally:
+            self._turn_stage = previous
+
+    def stage_savepoint(self):
+        self._turn_points.append(self._turn_memory())
+        return self._parked_stage.savepoint()
+
+    def stage_rollback(self, point):
+        self._parked_stage.rollback(point)
+        self._turn_restore(self._turn_points[point])
+
+    def stage_changes(self, point):
+        return self._parked_stage.changes(point)
+
+    def stage_discard(self):
+        self._parked_stage.discard()
+        self._parked_stage = None
+
+    def stage_commit(self):
+        """Write what was not rolled back. Refused whole if a touched archive moved."""
+        stage = self._parked_stage
+        self._parked_stage = None
+        if not (stage.rows or stage.journal):
+            stage.commit_other()
+            return
+        with self._turn_lock():
+            for tool, entry in stage.rows.items():
+                if sqlite_store.get_version(self.data, tool) != entry["version"]:
+                    raise staging.ChangedUnderneath(tool)
+            for tool, entry in stage.rows.items():
+                self._mark_write()
+                self._save(tool, entry["rows"])
+            for args in stage.journal:
+                self._journal(*args)
+        stage.commit_other()
+
     def _save(self, tool, records):
         """Write the archive to SQLite and refresh the load cache.
 
@@ -505,6 +640,10 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         with self._write_guard():
             old = self._load_raw(tool)
             self._acl_before_save(tool, old, records)
+            stage = self.__dict__.get("_turn_stage")
+            if stage:
+                stage.save(tool, old, records, sqlite_store.get_version(self.data, tool))
+                return
             index = [space_acl.acl_index_row(r, self.user) for r in records]
             ver = sqlite_store.save_records(self.data, tool, records,
                                             acl_rows=index)
@@ -630,6 +769,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                 import fcntl
                 fcntl.flock(wfh.fileno(), fcntl.LOCK_UN)
             except Exception:
+                _fell_back()
                 pass
             wfh.close()
 
@@ -665,6 +805,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                     import fcntl
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                 except Exception:
+                    _fell_back()
                     pass
             fh.close()
 
@@ -735,6 +876,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                         import fcntl
                         fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                     except Exception:
+                        _fell_back()
                         pass
                 fh.close()
 
@@ -796,10 +938,15 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                     import fcntl
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                 except Exception:
+                    _fell_back()
                     pass
             fh.close()
 
     def _journal(self, tool, action, before, after):
+        stage = self.__dict__.get("_turn_stage")
+        if stage:
+            stage.journal.append((tool, action, copy.deepcopy(before), copy.deepcopy(after)))
+            return
         jsonl.append(self._path(tool, "journal"),
                      {"tool": tool, "action": action,
                       "before": before, "after": after})
@@ -873,6 +1020,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                     import fcntl
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                 except Exception:
+                    _fell_back()
                     pass
             fh.close()
 

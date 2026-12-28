@@ -4,14 +4,17 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-import torch
 
 from organ.graph.trace import NULL_TURN, TurnTrace
+from organ.internal.mentions import Mention, scan
 from organ.internal import goals, observe
-from organ.internal.next_step import (FINISH, Done, Ranker, State, fits, sensible, tool_text,
+from organ.internal.next_step import (FINISH, Done, Ranker, State, Value, _leaves, tool_text,
                                       value_candidates, value_text)
 
 MAX_STEPS = 10
+FIT = -3.0  # a tool "fits" when its own tool-head logit clears this; between the fitting and
+# non-fitting synthetic cases seen so far (positives -0.7..5.0, negatives -6.2..-8.8)
+PENDING = "pending"  # result of a call planned in a batch: its output is not known yet
 PER_PART = 4  # enter a folder, look something up, act, and one retry
 ATTEMPTS = 2  # identical failing calls before giving up: one retry covers a passing fault
 _LOOKS = frozenset("get list search find read show view lookup check fetch query".split())
@@ -68,45 +71,118 @@ def _supplier(model: Ranker, state: State, ranked, by_name, wanted: str,
     return None
 
 
-@torch.inference_mode()
 def asks(model: Ranker, request: str, part: str) -> bool:
     """Is there anything to do in this part, or is it only context, thanks or a remark?"""
     return float(model(part, [request], "asks")[0]) > 0
 
 
-@torch.inference_mode()
 def choose_tool(model: Ranker, state: State, tools: Sequence[dict[str, Any]],
-                use_context: bool = True) -> list[tuple[float, str]]:
-    """Tools and finish, best first."""
+                use_context: bool = True, made_in_part: int = 0) -> list[tuple[float, str]]:
+    """Tools and finish, best first, decided in two steps.
+
+    1. Does any offered tool fit this request? The best tool's own score must clear FIT.
+       If none does, only finish remains: no call.
+    2. Am I finished? Before anything was called in this part, finish comes after the
+       tools, so it cannot outrank the tool that fits. After a call, the ranker decides.
+    """
     offered = list(tools) + [{"name": FINISH}]
     view = state if use_context else State(requests=state.requests[-1:])
     scores = model(view.text(), [tool_text(t, view) for t in offered], "tool").tolist()
-    return sorted(((s, t["name"]) for s, t in zip(scores, offered)), reverse=True)
+    ranked = sorted(((s, t["name"]) for s, t in zip(scores, offered)), reverse=True)
+    finish = next(s for s, n in ranked if n == FINISH)
+    tool_rows = [(s, n) for s, n in ranked if n != FINISH]
+    if not tool_rows:
+        return ranked
+    if tool_rows[0][0] < FIT:
+        return [(finish, FINISH)]
+    if made_in_part == 0:
+        return tool_rows + [(finish, FINISH)]
+    return ranked
 
 
-@torch.inference_mode()
+def _schema_ledger(state: State) -> list[dict[str, Any]]:
+    """Values returned by earlier successful calls, keyed by their field name. The binder
+    offers an entry as a candidate for the argument of the same name."""
+    entries: list[dict[str, Any]] = []
+    for index, done in enumerate(state.done):
+        if done.failed:
+            continue
+        for key, value in _leaves(done.result):
+            entries.append({"key": key, "value": value, "id": str(index)})
+    return entries
+
+
+def _spans(view: State) -> list[Mention]:
+    """Spans of the request a value can come from: typed mentions (numbers, units, quoted
+    text, dates, ids) and the plain words and names the request holds."""
+    text = view.requests[-1]
+    spans = list(scan(text))
+    if view.focus:
+        spans += [m for m in scan(view.focus) if m not in spans]
+    extra = 0
+    for c in value_candidates(view):
+        if not isinstance(c.value, str) or c.origin.startswith("result of"):
+            continue
+        at = text.find(c.value)
+        start = at if at >= 0 else 100_000 + extra  # off-text words get a distinct span
+        extra += 0 if at >= 0 else 1
+        spans.append(Mention("word", c.value, start, start + len(c.value), c.value))
+    return spans
+
+
 def bind(model: Ranker, state: State, tool: dict[str, Any],
          use_context: bool = True) -> tuple[dict[str, Any], str]:
-    """Arguments for `tool`, or ({}, name of the required argument nothing fits)."""
+    """Arguments for `tool`, or ({}, name of the first required argument nothing fits).
+
+    Code (organ/internal/binder.py) builds every legal candidate for one argument at a time
+    from the request spans (numbers, units, quoted text, dates, words, enums, booleans,
+    lists and objects) and from earlier results, and checks each against the schema. A
+    span given to one argument is not offered to the next. The ranker only picks among the
+    candidates. An optional argument is filled only when the request or a result states it.
+    """
+    from organ.graph.schema import SchemaError
+    from organ.internal import binder
+
     schema = tool.get("parameters") or {}
     required = set(schema.get("required") or [])
     view = state if use_context else State(requests=state.requests[-1:])
+    spans = _spans(view)
+    ledger = _schema_ledger(view)
     args: dict[str, Any] = {}
-    for param, spec in (schema.get("properties") or {}).items():
-        if param not in required:
+    used: set[str] = set()
+
+    for name, prop in (schema.get("properties") or {}).items():
+        free = [m for m in spans if f"mention:{m.start}-{m.end}" not in used]
+
+        def ranker(_name: str, cands, name=name) -> str:
+            rows = [Value(c.value if c.source != "absent" else "(not given)", c.source)
+                    for c in cands]
+            scores = model(view.text(), [value_text(tool, name, r) for r in rows], "value")
+            return cands[int(scores.argmax())].cid
+
+        sub = {"type": "object", "properties": {name: prop},
+               "required": [name] if name in required else []}
+        try:
+            result = binder.bind(sub, free, ledger, ranker=ranker)
+        except (SchemaError, binder.BinderError):
+            return {}, "schema"
+        if result.status != "done":
+            if name in required:
+                return {}, name
             continue
-        candidates = value_candidates(view)
-        options = [c for c in candidates if fits(c.value, spec)[0]]
-        if spec.get("enum"):  # enum members are candidates even when not quoted
-            from organ.internal.next_step import Value
-            options = [Value(v, "allowed values") for v in spec["enum"]]
-        options = sensible(param, options, list(args.values()))
+        binding = result.bindings[0]
+        if binding.source == "absent" or name not in result.arguments:
+            continue
+        if name not in required and binding.source in ("enum", "default"):
+            continue  # an optional argument is filled only with a value the request states
+        args[name] = result.arguments[name]
+        if binding.ref:
+            used.add(binding.ref)
+
+    for param in required & set(args):
         if view.seen is not None and observe.must_exist(tool["name"], param):
-            options = [c for c in options if str(c.value) in view.seen]
-        if not options:
-            return {}, param
-        scores = model(view.text(), [value_text(tool, param, c) for c in options], "value")
-        args[param] = fits(options[int(scores.argmax())].value, spec)[1]
+            if str(args[param]) not in view.seen:
+                return {}, param
     return args, ""
 
 
@@ -114,11 +190,15 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
              execute: Callable[[str, dict[str, Any]], tuple[Any, bool]],
              trace: TurnTrace | None = None, use_context: bool = True,
              max_steps: int = MAX_STEPS, ledger: bool = True, recover: bool = True,
-             resume: bool = False) -> list[tuple[str, dict[str, Any]]]:
+             resume: bool = False, batch: bool = False) -> list[tuple[str, dict[str, Any]]]:
     """Work through the request part by part; "finish" closes a part (the exit gate).
 
     `execute` returns (result, failed). Changing or sending actions run only when the
     request asked for them: the ranker proposes, code decides what is allowed.
+
+    `batch`: the caller returns every planned call at once. Each call's result is then
+    PENDING, and a call whose argument is not yet known (it would come from a result still
+    to come) ends the part instead of looking the value up.
     """
     trace = trace or NULL_TURN
     by_name = {t["name"]: t for t in tools}
@@ -131,6 +211,8 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
     offered = [t for t in tools if t["name"] != listing]  # code looks; the ranker need not ask
     state.seen, stale = None, bool(listing)
     parts = goals.split(request) if ledger else [""]
+    if len(parts) > 1 and not any(asks(model, request, part) for part in parts):
+        parts = [request]   # the split lost the question: read the request whole
     for part in parts:
         if len(parts) > 1 and not asks(model, request, part):
             trace.decision("decision", "skip", part, reason="asks for nothing")
@@ -143,7 +225,8 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
             if stale:
                 look(state, listing, execute)
                 stale = False
-            ranked = choose_tool(model, state, offered, use_context)
+            made_in_part = len([d for d in state.done[part_start:]])
+            ranked = choose_tool(model, state, offered, use_context, made_in_part)
             chosen = None
             # recover: a tool that cannot run is not the end of the part. The next one that
             # still beats finishing is tried, and a missing value is first looked up.
@@ -154,6 +237,9 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
                     trace.decision("decision", "blocked", name, reason="not asked for")
                     break  # an action nobody asked for ends the part: nothing is tried after it
                 args, missing = bind(model, state, by_name[name], use_context)
+                if missing and batch:
+                    trace.decision("decision", "skip", name, reason=f"waits for {missing}")
+                    break  # the value comes from a result not yet returned
                 if missing and recover:
                     supplier = _supplier(model, state, ranked, by_name, name, use_context)
                     if supplier:
@@ -171,6 +257,8 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
             if chosen is None:
                 break
             result, failed = execute(*chosen)
+            if batch:
+                result, failed = PENDING, False
             steps += 1
             state.done.append(Done(chosen[0], chosen[1], result, failed))
             made.append(chosen)

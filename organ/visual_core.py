@@ -5,6 +5,7 @@ same objects without a cycle: dataclasses, regexes, the CLIP cache and the
 backend probes live here and the facade re-exports them.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import importlib.util
 import json
@@ -285,6 +286,7 @@ def _has_pil() -> bool:
         import PIL.Image  # noqa: F401
         return True
     except Exception:
+        _fell_back()
         return False
 
 def _magick_bin() -> Optional[str]:
@@ -345,6 +347,7 @@ def _detect_vision_backend(model_path: str) -> str:
             if mtype == "clip":
                 return "clip"
         except Exception:
+            _fell_back()
             pass
     if "siglip2" in low:
         return "siglip2"

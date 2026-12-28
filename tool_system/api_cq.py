@@ -13,6 +13,7 @@ Falls back gracefully to deterministic lexical/copy implementations when no
 `.rbcq` model is loaded (zero PyTorch required in all modes).
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -211,11 +212,13 @@ def build_capabilities_payload(backend: Any) -> Dict[str, Any]:
         from organ.visual_organ import visual_organ_status
         vis_status = visual_organ_status()
     except Exception:
+        _fell_back()
         vis_status = {"ready": False, "ocr_available": False}
     try:
         from organ.pointer_copy_runtime import pointer_copy_status
         pc_status = pointer_copy_status()
     except Exception:
+        _fell_back()
         pc_status = {"enabled": False, "ready": False, "loaded": False}
     if backend is not None:
         info = backend.info() if hasattr(backend, "info") else {
@@ -577,6 +580,7 @@ def run_cq_vision(
     except ValueError as exc:
         return 400, {"error": {"message": str(exc)}}
     except Exception as exc:
+        _fell_back()
         return 500, {"error": {"message": f"visual organ error: {exc}"}}
 
 
@@ -627,6 +631,7 @@ def run_cq_ocr_train(
     except ValueError as exc:
         return 400, {"error": {"message": str(exc)}}
     except Exception as exc:
+        _fell_back()
         return 500, {"error": {"message": f"ocr train error: {exc}"}}
 
 
@@ -637,4 +642,5 @@ def run_cq_ocr_status(user: str = "default") -> Tuple[int, Dict[str, Any]]:
         result = get_ocr_trainer_status(user=user)
         return 200, {"ok": True, **result}
     except Exception as exc:
+        _fell_back()
         return 500, {"error": {"message": f"ocr status error: {exc}"}}

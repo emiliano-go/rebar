@@ -11,6 +11,7 @@ product's own ``web_fetch`` module for the web (see ``_web_fetch`` for why an
 already-imported copy wins).
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -341,6 +342,7 @@ def _sibling(name):
             return __import__("%s.%s" % (__package__, name), fromlist=[name])
         return __import__(name)
     except Exception:
+        _fell_back()
         return None
 
 
@@ -359,11 +361,13 @@ def _web_fetch():
         import web_fetch  # flat layout (tool_system/ on sys.path)
         return web_fetch
     except Exception:
+        _fell_back()
         pass
     try:
         from tool_system import web_fetch  # package layout
         return web_fetch
     except Exception:
+        _fell_back()
         return None
 
 
@@ -384,6 +388,7 @@ def _web_rows(query, limit=3):
         try:
             status, _value, _prov, hits = condense(query)
         except Exception as exc:  # network/proxy failure is a reason, not a crash
+            _fell_back()
             return [], "web unreachable: %s" % (str(exc) or type(exc).__name__)
         if status == "answer" and hits:
             return [{"title": h.get("title") or "",
@@ -395,6 +400,7 @@ def _web_rows(query, limit=3):
     try:
         data = fetch(query)
     except Exception as exc:
+        _fell_back()
         return [], "web unreachable: %s" % (str(exc) or type(exc).__name__)
     rows = []
     for row in rows_of(data):
@@ -413,6 +419,7 @@ def _plan_check(query, lead, span_text):
     try:
         plan = plan_mod.compose(query, lead, span_text=span_text)
     except Exception:
+        _fell_back()
         return None
     return {"status": plan.status, "checks": list(plan.checks),
             "value": plan.value}
@@ -436,6 +443,7 @@ def _choose_span(source, pool, score):
         choice = sel.choose(source, slot, own=score, spans=pool)
         return choice.span or pool[0]
     except Exception:
+        _fell_back()
         return pool[0]
 
 

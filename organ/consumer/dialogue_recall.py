@@ -17,6 +17,7 @@ best exchange's answer side is then read with the ordinary episodic
 extractors plus the structured shapes a recalled answer takes (tables,
 counts, section lists, handles, ratios).
 """
+from core_py.loud import fell_back as _fell_back
 import math
 import os
 import re
@@ -712,6 +713,7 @@ def _read_pair(q, pair, terms, ctx, prefer=None):
     try:
         r = _answer_from_turns(q, out, terms, ctx, None)
     except Exception:
+        _fell_back()
         return None
     if r and r[0] == "answer" and r[1]:
         return r
@@ -740,6 +742,7 @@ def recall_answer(q, turns, ctx=None):
         try:
             archive = _all_turns(ctx)
         except Exception:
+            _fell_back()
             archive = None
     pairs = build_pairs(archive or turns or [])
     if not pairs:

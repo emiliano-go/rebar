@@ -1,4 +1,5 @@
 """Durable JSON state, task store, file locks and job-plane handles."""
+from core_py.loud import fell_back as _fell_back
 import datetime
 
 import contextlib
@@ -71,6 +72,7 @@ def _load_state(ctl):
         with open(path) as fh:
             return json.load(fh)
     except Exception:
+        _fell_back()
         return {}
 
 def _save_state(ctl, state):
@@ -121,6 +123,7 @@ def _tick_lock(ctl):
             try:
                 fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
             except Exception:
+                _fell_back()
                 pass
         fh.close()
 
@@ -169,6 +172,7 @@ def _store_lock(ctl):
                 try:
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                 except Exception:
+                    _fell_back()
                     pass
             fh.close()
 
@@ -241,6 +245,7 @@ def _jobs(ctl):
             try:
                 old.close()
             except Exception:  # noqa: BLE001 - eviction is best effort
+                _fell_back()
                 pass
         return store
 
@@ -366,6 +371,7 @@ def _settings(ctl):
     try:
         return ctl._settings_load() or {}
     except Exception:
+        _fell_back()
         return {}
 
 def _clock_minutes(value):

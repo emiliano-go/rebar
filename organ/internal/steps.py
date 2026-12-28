@@ -14,7 +14,7 @@ from decimal import Decimal
 
 from core_py.voice_lines import say
 from organ.graph.operations import OPS, Op
-from organ.internal import math_organ, record_query, think
+from organ.internal import math_operators, math_organ, record_query, think
 
 DEPTH = 2  # a step inside a step inside the question
 _CODES = {"€": "EUR", "$": "USD", "£": "GBP"}  # records say the code, people type the sign
@@ -59,10 +59,12 @@ def run(name: str, slots: dict[str, str], world: World, question: str = "") -> R
     op = OPS[name]
     if set(slots) != set(op.slots):
         return None
-    if len({words.lower() for words in slots.values()}) < len(slots):
-        return None  # the same words cannot be both sides of an operation
-    if question and not _all_used(question, slots):
-        return None
+    if question:
+        # the stated numbers must be used once each by position, so "12 by 12" is two 12s
+        if not _all_used(question, slots) or not math_operators.fits(name, question):
+            return None
+    elif len({words.lower() for words in slots.values()}) < len(slots):
+        return None  # without the question, one string cannot be both sides of an operation
     try:
         return _run(op, slots, world, 0)
     except _Cannot as stop:

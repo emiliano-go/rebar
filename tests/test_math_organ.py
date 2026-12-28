@@ -51,3 +51,27 @@ def test_a_missing_quantity_is_named():
 ])
 def test_a_request_to_save_something_is_not_answered_as_a_sum(text):
     assert solve(text) is None
+
+
+# -- power, follow-ups and units (deterministic organelles) -----------------------------
+def test_powers_are_worked_from_their_words():
+    assert solve("What is 2 to the power of 10?").text.startswith("2 to the power of 10 is 1,024")
+    assert solve("2^10").text.startswith("2 to the power of 10 is 1,024")
+    assert solve("raise 2 to the 10th power").text.startswith("2 to the power of 10 is 1,024")
+    assert solve("10 squared").text.startswith("10 to the power of 2 is 100")
+
+
+def test_a_follow_up_percent_reuses_the_base_of_the_last_problem():
+    last = solve("What is 15 percent of 240?").problem
+    assert solve("And what about 20 percent?", last).text.startswith("20% of 240 is 48")
+    assert solve("And what about 20 percent?") is None
+
+
+def test_units_convert_by_table_and_refuse_different_measures():
+    assert solve("How many kilometers is 26 miles?").text.startswith("26 mi is 41.8429 km")
+    assert solve("Convert 100 degrees Fahrenheit to Celsius.").text.startswith(
+        "100 Fahrenheit is 37.7778 Celsius")
+    assert solve("212 F to C").text.startswith("212 Fahrenheit is 100 Celsius")
+    assert solve("26 miles in km").status == "done"
+    assert solve("How many ounces are in 2 cups?").status == "missing"  # weight and volume
+    assert solve("I ran 5 km in 30 minutes") is None  # two numbers: not a conversion

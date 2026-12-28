@@ -1,0 +1,606 @@
+{
+ "How much is invoice {id}?": {
+  "en": [
+   "What is the cost of invoice {id}?",
+   "How much does invoice {id} total?",
+   "What amount is on invoice {id}?",
+   "How much is the total for invoice {id}?"
+  ],
+  "es": [
+   "¿Cuánto es la factura {id}?",
+   "¿Cuánto cuesta la factura {id}?"
+  ]
+ },
+ "What is the total of invoice {id}?": {
+  "en": [
+   "What is the total amount on invoice {id}?",
+   "What is the overall total for {id}?",
+   "How much does invoice {id} total?",
+   "What is the sum of {id}?",
+   "What is the total value of {id}?"
+  ],
+  "es": [
+   "¿Cuál es el total de la factura {id}?",
+   "¿Cuánto es el total de la factura {id}?"
+  ]
+ },
+ "When is invoice {id} due?": {
+  "en": [
+   "When is payment for invoice {id} due?",
+   "What is the due date for invoice {id}?",
+   "By when should I pay invoice {id}?",
+   "When do I need to remit invoice {id}?",
+   "When does invoice {id} need to be paid?"
+  ],
+  "es": [
+   "¿Cuándo es el pago de la factura {id}?",
+   "¿Cuándo venció la factura {id}?"
+  ]
+ },
+ "What is the due date of invoice {id}?": {
+  "en": [
+   "What is the due date for invoice {id}?",
+   "When does invoice {id} come due?",
+   "What is the payment due date for {id}?",
+   "By when is invoice {id} due?",
+   "What is the deadline for paying {id}?"
+  ],
+  "es": [
+   "¿Cuándo es la fecha de vencimiento de la factura {id}?",
+   "¿Cuál es la fecha de vencimiento de la factura {id}?"
+  ]
+ },
+ "Who approved invoice {id}?": {
+  "en": [
+   "Who authorized invoice {id}?",
+   "Who gave the sign-off on invoice {id}?",
+   "Who signed off on invoice {id}?",
+   "Who was the approver for invoice {id}?"
+  ],
+  "es": [
+   "¿Quién aprobó la factura {id}?",
+   "¿Quién dio la aprobación de la factura {id}?"
+  ]
+ },
+ "Who signed off invoice {id}?": {
+  "en": [
+   "Who approved invoice {id}?",
+   "Who issued invoice {id}?",
+   "Who put their name on invoice {id}?",
+   "Who is responsible for invoice {id}?",
+   "Who did the sign-off on invoice {id}?"
+  ],
+  "es": [
+   "¿Quién firmó la factura {id}?"
+  ]
+ },
+ "How many items are on invoice {id}?": {
+  "en": [
+   "How many line items are on invoice {id}?",
+   "What is the total quantity listed on invoice {id}?",
+   "How many entries appear on invoice {id}?",
+   "How many items does invoice {id} contain?",
+   "How many products are listed on invoice {id}?"
+  ],
+  "es": [
+   "¿Cuántos artículos tiene la factura {id}?",
+   "¿Cuántos productos están en la factura {id}?"
+  ]
+ },
+ "Where were the goods on invoice {id} sent?": {
+  "en": [
+   "Where did the items from invoice {id} get shipped to?",
+   "Where were the goods for invoice {id} delivered?",
+   "What location did the shipment for invoice {id} go to?",
+   "Where was the merchandise listed on invoice {id} sent?",
+   "Where did the supplies from invoice {id} go?"
+  ],
+  "es": [
+   "¿A dónde se enviaron los bienes de la factura {id}?",
+   "¿Hacia dónde se enviaron los productos de la factura {id}?"
+  ]
+ },
+ "What time does flight {id} leave?": {
+  "en": [
+   "What time will flight {id} depart?",
+   "At what time does flight {id} take off?",
+   "When is flight {id} scheduled to leave?",
+   "What departure time does flight {id} have?",
+   "When does flight {id} take off?"
+  ],
+  "es": [
+   "¿A qué hora sale el vuelo {id}?",
+   "¿Cuándo sale el vuelo {id}?"
+  ]
+ },
+ "When does {id} depart?": {
+  "en": [
+   "When does train {id} leave?",
+   "At what time does {id} depart?",
+   "What time will {id} start?",
+   "When is {id} scheduled to go?",
+   "When does the {id} train depart?"
+  ],
+  "es": [
+   "¿Cuándo sale {id}?",
+   "¿A qué hora sale {id}?"
+  ]
+ },
+ "Where does flight {id} land?": {
+  "en": [
+   "Where does plane {id} land?",
+   "Where does flight {id} arrive?",
+   "Where is {id} landing?",
+   "Where will {id} land?",
+   "Where does {id} land?"
+  ],
+  "es": [
+   "¿Dónde aterrizaje el vuelo {id}?",
+   "¿Hasta dónde llega el vuelo {id}?"
+  ]
+ },
+ "What is the destination of {id}?": {
+  "en": [
+   "Where is the destination of {id}?",
+   "What location is {id} headed to?",
+   "Where does {id} plan to go?",
+   "Which place is {id} bound for?",
+   "In which destination is {id} headed?"
+  ],
+  "es": [
+   "¿Cuál es el destino de {id}?",
+   "¿A dónde va {id}?"
+  ]
+ },
+ "Which gate does flight {id} use?": {
+  "en": [
+   "Which gate is flight {id} departing from?",
+   "At which gate does flight {id} board?",
+   "Which departure gate serves flight {id}?",
+   "From which gate will flight {id} take off?",
+   "Which gate is flight {id} scheduled to leave from?"
+  ],
+  "es": [
+   "¿Qué puerta utiliza el vuelo {id}?",
+   "¿Por qué puerta viaja el vuelo {id}?"
+  ]
+ },
+ "How much was the ticket for {id}?": {
+  "en": [
+   "What was the price of {id}?",
+   "How much did {id} cost?",
+   "What did the ticket for {id} cost?",
+   "How much was {id}?",
+   "What was the fare for {id}?"
+  ],
+  "es": [
+   "¿Cuánto costó el boleto de {id}?",
+   "¿Cuánto fue el billete de {id}?"
+  ]
+ },
+ "What day is flight {id}?": {
+  "en": [
+   "When does flight {id} depart?",
+   "On which day does flight {id} operate?",
+   "What date is flight {id}?",
+   "When is the scheduled day for flight {id}?"
+  ],
+  "es": [
+   "¿Qué día es el vuelo {id}?",
+   "¿Cuándo es el vuelo {id}?"
+  ]
+ },
+ "Where is the {id} review?": {
+  "en": [
+   "Where can I find the {id} review?",
+   "Where is the {id} review located?",
+   "What is the {id} review?",
+   "Where can I locate the {id} review?",
+   "Where is the {id} review posted?"
+  ],
+  "es": [
+   "¿Dónde está la reseña del {id}?",
+   "¿Dónde está la reseña {id}?"
+  ]
+ },
+ "Which room is the {id} review in?": {
+  "en": [
+   "Where is {id} review located?",
+   "Which room does {id} review take place in?",
+   "Where can I find {id} review?",
+   "In which room is the {id} review held?",
+   "Where is the {id} review venue?"
+  ],
+  "es": [
+   "¿En qué habitación está la reseña {id}?",
+   "¿En qué cuarto está la reseña {id}?"
+  ]
+ },
+ "What time does the {id} review start?": {
+  "en": [
+   "At what hour does the {id} review commence?",
+   "When does the {id} screening begin?",
+   "What hour is the {id} review scheduled to start?",
+   "Could you tell me the start time for the {id} review?",
+   "What time does the {id} review begin?"
+  ],
+  "es": [
+   "¿A qué hora comienza la revisión {id}?",
+   "¿Cuándo empieza la revisión {id}?"
+  ]
+ },
+ "What day is the {id} review?": {
+  "en": [
+   "What day will the {id} review take place?",
+   "When is the {id} review scheduled?",
+   "On what day does the {id} review occur?",
+   "When can I expect the {id} review?",
+   "What date is the {id} review?"
+  ],
+  "es": [
+   "¿Qué día es la revisión del {id}?",
+   "¿Cuándo es la revisión del {id}?"
+  ]
+ },
+ "How many people are invited to the {id} review?": {
+  "en": [
+   "How many attendees are expected at the {id} review?",
+   "How many guests are attending the {id} review?",
+   "How many individuals are attending the {id} review?",
+   "How many participants are attending the {id} review?",
+   "How many are attending the {id} review?"
+  ],
+  "es": [
+   "¿Cuántas personas han sido invitadas a la revisión {id}?",
+   "¿Cuántas personas están invitados a la revisión {id}?"
+  ]
+ },
+ "Who takes notes at the {id} review?": {
+  "en": [
+   "Who is capturing notes at the {id} review?",
+   "Who is keeping track of notes during the {id} review?",
+   "Which person is recording notes for the {id} review?",
+   "Who is documenting the {id} review?",
+   "Who handles the note-taking at the {id} review?"
+  ],
+  "es": [
+   "¿Quién toma notas en la revisión {id}?",
+   "¿Quién lleva apuntes durante la revisión {id}?"
+  ]
+ },
+ "When does the warranty on the {id} router end?": {
+  "en": [
+   "When does the {id} router's warranty expire?",
+   "By when does the {id} router's coverage expire?",
+   "What time does the {id} router's coverage end?",
+   "When will the {id} router's guarantee expire?",
+   "How long until the {id} router's warranty expires?"
+  ],
+  "es": [
+   "¿Cuándo termina la garantía del router {id}?",
+   "¿Cuándo finaliza la garantía del router {id}?"
+  ]
+ },
+ "What did the {id} router cost?": {
+  "en": [
+   "What was the price of the {id} router?",
+   "How much did the {id} router cost?",
+   "What did it cost to buy the {id} router?",
+   "What was the total price for the {id} router?",
+   "How many dollars did the {id} router cost?"
+  ],
+  "es": [
+   "¿Cuánto costó el router {id}?",
+   "¿Cuánto pagaste por el router {id}?"
+  ]
+ },
+ "How many months of cover does the {id} router have?": {
+  "en": [
+   "How many months of coverage does the {id} router provide?",
+   "How long does the {id} router's coverage last?",
+   "What is the coverage duration for the {id} router?",
+   "How many months does the {id} router support?",
+   "How extensive is the coverage period for the {id} router?"
+  ],
+  "es": [
+   "¿Cuántos meses de cobertura tiene el router {id}?",
+   "¿Cuántos meses de garantía tiene el router {id}?"
+  ]
+ },
+ "Who repairs the {id} router?": {
+  "en": [
+   "Who fixes the {id} router?",
+   "Who maintains the {id} router?",
+   "Who handles the {id} router?",
+   "Who services the {id} router?",
+   "Who is responsible for the {id} router?"
+  ],
+  "es": [
+   "¿Quién repara el router {id}?",
+   "¿Quién arregla el router {id}?"
+  ]
+ },
+ "What time does the help line for the {id} router close?": {
+  "en": [
+   "What time does the {id} router support line close?",
+   "At what time does the {id} router customer service line close?",
+   "When does the {id} router helpline shut?",
+   "What is the closing time for the {id} router support line?",
+   "When does the {id} router customer assistance line close?"
+  ],
+  "es": [
+   "¿A qué hora cierra la línea de ayuda para el router {id}?",
+   "¿Cuándo cierra la línea de ayuda del router {id}?"
+  ]
+ },
+ "When will order {id} arrive?": {
+  "en": [
+   "When will package {id} be delivered?",
+   "When does order {id} arrive?",
+   "At what time will order {id} be delivered?",
+   "When can I expect order {id} to arrive?",
+   "When will my order {id} be on its way?"
+  ],
+  "es": [
+   "¿Cuándo llegará el pedido {id}?",
+   "¿Cuándo llega el {id}?"
+  ]
+ },
+ "What day is order {id} coming?": {
+  "en": [
+   "When will shipment {id} arrive?",
+   "What day will order {id} be delivered?",
+   "When can I expect package {id}?",
+   "On what day is {id} scheduled to arrive?",
+   "When is the delivery date for {id}?"
+  ],
+  "es": [
+   "¿Qué día llega la orden {id}?",
+   "¿Cuándo llega la orden {id}?"
+  ]
+ },
+ "How much is shipping for order {id}?": {
+  "en": [
+   "What is the shipping cost for order {id}?",
+   "How much will I pay for shipping on {id}?",
+   "What does shipping cost for {id}?",
+   "Could you tell me the shipping fee for {id}?",
+   "How much would shipping be for {id}?"
+  ],
+  "es": [
+   "¿Cuánto cuesta el envío para la orden {id}?",
+   "¿Cuánto es el envío del pedido {id}?"
+  ]
+ },
+ "Who is delivering order {id}?": {
+  "en": [
+   "Who is responsible for delivering order {id}?",
+   "Who is bringing order {id} to me?",
+   "Who will be dropping off order {id}?",
+   "Who is assigned to order {id}?",
+   "Who is handling order {id}?"
+  ],
+  "es": [
+   "¿Quién está entregando el pedido {id}?",
+   "¿Quién lleva el pedido {id}?"
+  ]
+ },
+ "How many parcels are in order {id}?": {
+  "en": [
+   "How many packages are in order {id}?",
+   "What quantity of parcels is in shipment {id}?",
+   "How many bundles are in order {id}?",
+   "In how many parcels is order {id}?",
+   "What number of boxes is in order {id}?"
+  ],
+  "es": [
+   "¿Cuántos paquetes están en el pedido {id}?",
+   "¿Cuántos paquetes tiene el pedido {id}?"
+  ]
+ },
+ "Where does order {id} ship from?": {
+  "en": [
+   "Where does product {id} ship from?",
+   "From which location is {id} shipped?",
+   "Where is {id} ordered from?",
+   "Which warehouse does {id} originate from?",
+   "From what location is {id} dispatched?"
+  ],
+  "es": [
+   "¿De qué país envía el pedido {id}?",
+   "¿De dónde se envía el {id}?"
+  ]
+ },
+ "What time does the {id} clinic open?": {
+  "en": [
+   "When does the {id} clinic begin?",
+   "At what time does the {id} clinic open?",
+   "What time does the {id} clinic start?",
+   "When does the {id} clinic open?"
+  ],
+  "es": [
+   "¿A qué hora abre la clínica {id}?",
+   "¿Cuándo abre la clínica {id}?"
+  ]
+ },
+ "Where are blood tests done at the {id} clinic?": {
+  "en": [
+   "Where do you perform blood tests at the {id} clinic?",
+   "At the {id} clinic, where are blood tests performed?",
+   "Which location at the {id} clinic conducts blood tests?",
+   "Where within the {id} clinic do they do blood tests?",
+   "At the {id} clinic, in which room are blood tests carried out?"
+  ],
+  "es": [
+   "¿Dónde se realizan los exámenes de sangre en la clínica {id}?",
+   "¿En qué lugar se hacen los análisis de sangre en la clínica {id}?"
+  ]
+ },
+ "Who is the head doctor at the {id} clinic?": {
+  "en": [
+   "Who is in charge of medicine at the {id} clinic?",
+   "Who leads the medical team at the {id} clinic?",
+   "Which doctor is the chief at the {id} clinic?",
+   "Who is the head physician at the {id} clinic?",
+   "Who is the doctor in charge at the {id} clinic?"
+  ],
+  "es": [
+   "¿Quién es el médico jefe en la clínica {id}?",
+   "¿Quién es el médico principal de la clínica {id}?"
+  ]
+ },
+ "How much is a first visit at the {id} clinic?": {
+  "en": [
+   "What is the cost of a first visit at the {id} clinic?",
+   "How much would a first visit to the {id} clinic be?",
+   "What is the fee for an initial consultation at the {id} clinic?",
+   "How much would it cost to see someone at the {id} clinic for the first time?",
+   "What is the price for a first-time visit to the {id} clinic?"
+  ],
+  "es": [
+   "¿Cuánto cuesta una primera visita en la clínica {id}?",
+   "¿Cuánto cobra la primera visita en la clínica {id}?"
+  ]
+ },
+ "When is the next free slot at the {id} clinic?": {
+  "en": [
+   "What is the next available appointment at the {id} clinic?",
+   "When is the next opening at the {id} clinic?",
+   "What time is the next free appointment at the {id} clinic?",
+   "When is the next opening slot at the {id} clinic?",
+   "What is the next available time at the {id} clinic?"
+  ],
+  "es": [
+   "¿Cuál es la próxima cita libre en la clínica {id}?",
+   "¿Cuándo queda la siguiente horita libre en la clínica {id}?"
+  ]
+ },
+ "What is the fee for the {id} course?": {
+  "en": [
+   "What is the cost for the {id} course?",
+   "How much do I need to pay for the {id} course?",
+   "What is the price of the {id} course?",
+   "Could you tell me the fee for the {id} course?",
+   "What amount is required for the {id} course?"
+  ],
+  "es": [
+   "¿Cuánto cuesta la matrícula del curso {id}?",
+   "¿Cuál es el precio del curso {id}?"
+  ]
+ },
+ "When does the {id} course begin?": {
+  "en": [
+   "When does {id} start?",
+   "At what time does {id} commence?",
+   "When will {id} begin?",
+   "When does {id} kick off?",
+   "When does {id} open?"
+  ],
+  "es": [
+   "¿Cuándo comienza el curso {id}?",
+   "¿A qué hora comienza el curso {id}?"
+  ]
+ },
+ "How many lessons are in the {id} course?": {
+  "en": [
+   "How many lessons does the {id} course include?",
+   "How many lessons does the {id} course have?",
+   "How many lessons is the {id} course made of?",
+   "How many lessons does the {id} course contain?"
+  ],
+  "es": [
+   "¿Cuántas lecciones tiene el curso {id}?",
+   "¿Cuántas clases tiene el curso {id}?"
+  ]
+ },
+ "Who teaches the {id} course?": {
+  "en": [
+   "Who is responsible for teaching the {id} course?",
+   "Who is the instructor for the {id} course?",
+   "Who instructs students in the {id} course?",
+   "Who leads the {id} course?",
+   "Who is in charge of teaching the {id} course?"
+  ],
+  "es": [
+   "¿Quién imparte el curso {id}?",
+   "¿Quién enseña el curso {id}?"
+  ]
+ },
+ "Which city is the {id} course held in?": {
+  "en": [
+   "In which city is the {id} course located?",
+   "Where is the {id} course situated?",
+   "Which city hosts the {id} course?",
+   "In what city can the {id} course be found?",
+   "Where does the {id} course take place?"
+  ],
+  "es": [
+   "¿En qué ciudad se imparte el curso {id}?",
+   "¿En qué ciudad se encuentra el curso {id}?"
+  ]
+ },
+ "What is the rent for the {id} flat?": {
+  "en": [
+   "What is the monthly rent for the {id} flat?",
+   "What are the costs for staying in the {id} flat each month?",
+   "How much do I need to pay for the {id} flat?",
+   "What is the price for renting the {id} flat?",
+   "What is the lease amount for the {id} flat?"
+  ],
+  "es": [
+   "¿Cuál es el alquiler del piso {id}?",
+   "¿Cuánto cuesta el alquiler del piso {id}?"
+  ]
+ },
+ "How much was the deposit on the {id} flat?": {
+  "en": [
+   "What was the deposit for the {id} flat?",
+   "How much did the deposit cost for the {id} flat?",
+   "How much was paid as a deposit for the {id} flat?",
+   "What amount was the deposit for the {id} flat?",
+   "How much did I need to deposit for the {id} flat?"
+  ],
+  "es": [
+   "¿Cuánto fue el depósito del piso {id}?",
+   "¿Cuánto costó el depósito del apartamento {id}?"
+  ]
+ },
+ "When does the lease on the {id} flat end?": {
+  "en": [
+   "When does the lease for the {id} flat expire?",
+   "At what point does the lease on the {id} flat conclude?",
+   "When is the end date for the {id} lease?",
+   "When does the {id} flat's rental agreement terminate?",
+   "When does the {id} flat's lease expire?"
+  ],
+  "es": [
+   "¿Cuándo termina el contrato de alquiler de la casa {id}?",
+   "¿Cuándo finaliza el alquiler de la vivienda {id}?"
+  ]
+ },
+ "Who is the landlord of the {id} flat?": {
+  "en": [
+   "Who owns the {id} flat?",
+   "Who is the landlord for the {id}?",
+   "Who manages the {id} property?",
+   "Who is responsible for the {id}?",
+   "Who is the landlord of the {id} apartment?"
+  ],
+  "es": [
+   "¿Quién es el propietario del piso {id}?",
+   "¿De quién es el piso {id}?"
+  ]
+ },
+ "How many windows does the {id} flat have?": {
+  "en": [
+   "How many windows is the {id} flat equipped with?",
+   "In what quantity does the {id} flat possess windows?",
+   "How numerous are the windows in the {id} flat?",
+   "Does the {id} flat feature multiple windows?"
+  ],
+  "es": [
+   "¿Cuántas ventanas tiene el piso {id}?",
+   "¿Cuántas ventanas tiene el departamento {id}?"
+  ]
+ }
+}

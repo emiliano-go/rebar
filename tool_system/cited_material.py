@@ -20,6 +20,7 @@ dropped first, and every entry is clipped to the caps below. Only what was
 quoted or cited is stored - never a paraphrase, and never a record list
 unless that list was the answer.
 """
+from core_py.loud import fell_back as _fell_back
 import copy
 import json
 import os
@@ -61,6 +62,7 @@ def _load():
         with open(STORE) as f:
             data = json.load(f)
     except Exception:
+        _fell_back()
         return {}
     if not isinstance(data, dict):
         return {}
@@ -81,6 +83,7 @@ def _save(data):
             json.dump(data, f)
         os.replace(tmp, STORE)
     except Exception:
+        _fell_back()
         pass
 
 

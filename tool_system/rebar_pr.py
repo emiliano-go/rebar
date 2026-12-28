@@ -27,6 +27,7 @@ file, this handler inspects the change surface:
 Degrade honestly: not a repository, git missing, or empty diff are all
 reported as such, never guessed.
 """
+from core_py.loud import fell_back as _fell_back
 import ast
 import hashlib
 import os
@@ -79,6 +80,7 @@ def _git(repo, *args, timeout=REPO_TIMEOUT):
                            timeout=timeout)
         return r.returncode, r.stdout, r.stderr
     except Exception as e:
+        _fell_back()
         return 127, "", str(e)[:200]
 
 
@@ -296,6 +298,7 @@ def _severity(f):
         import rebar_code
         return rebar_code._finding_severity(f)
     except Exception:
+        _fell_back()
         return "medium"
 
 
@@ -436,6 +439,7 @@ def review_diff(repo, base):
         inline = code_review.inline_comments(findings[:25], "github")
         summary_md = code_review.review_markdown(findings[:25])
     except Exception:
+        _fell_back()
         inline, summary_md = [], ""
     return {"status": "done", "tool": "pr", "action": "review",
             "base": base, "repo": repo,

@@ -1,4 +1,5 @@
 """episodic submodule: episodic_turns (split of consumer_episodic.py)."""
+from core_py.loud import fell_back as _fell_back
 import math
 import re
 
@@ -148,6 +149,7 @@ def _expand_span(tx, fname, ctx):
         try:
             raw = doc[start:end]
         except Exception:
+            _fell_back()
             continue
         text = (raw.decode("latin-1") if isinstance(raw, (bytes, bytearray))
                 else str(raw))

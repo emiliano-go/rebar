@@ -1,4 +1,4 @@
-"""The graph planner for requests that bring tools: one tool call per chat request.
+"""The graph planner for requests that bring tools: every call the request needs, per reply.
 
 REBAR_GRAPH_PLANNER=1 turns it on. It keeps nothing: the calls already made are read back from
 the messages. When it has nothing (more) to call, the request goes on to the engine.
@@ -11,15 +11,9 @@ import uuid
 from typing import Any
 
 from api_text import extract_user_text
+from organ.graph.tool_schema import standard
 
 _MODEL: list = []
-
-
-class _Chosen(Exception):
-    def __init__(self, name: str, args: dict[str, Any]) -> None:
-        super().__init__(name)
-        # not `args`: Exception turns that into a tuple, which kept only the argument names
-        self.name, self.arguments = name, args
 
 
 def enabled() -> bool:
@@ -55,11 +49,13 @@ def _history(messages: list[dict[str, Any]]):
     return state
 
 
-def handle(req: dict[str, Any], trace: Any) -> dict[str, Any] | None:
+def handle(req: dict[str, Any], trace: Any, always: bool = False) -> dict[str, Any] | None:
+    """`always`: the big loop asks for every request that brings tools, whatever the switch says."""
     messages = req.get("messages") or []
     tools = [t.get("function") or {} for t in req.get("tools") or [] if isinstance(t, dict)]
     tools = [t for t in tools if t.get("name")]
-    if not enabled() or not tools or not messages or messages[-1].get("role") not in ("user", "tool"):
+    tools = [t | {"parameters": standard(t.get("parameters") or {})} for t in tools]
+    if not (enabled() or always) or not tools or not messages or messages[-1].get("role") not in ("user", "tool"):
         return None
     from organ.graph.loop_planner import run_turn
     from organ.internal import observe
@@ -67,22 +63,34 @@ def handle(req: dict[str, Any], trace: Any) -> dict[str, Any] | None:
     state = _history(messages)
     if not state.requests:
         return None
+    # a new request goes to the trained call head; turns that follow tool results stay with the loop
+    if os.environ.get("REBAR_CALL_HEAD", "1") == "1" and messages[-1].get("role") == "user":
+        from organ.graph import call_head
+        chosen = call_head.calls(state.requests[-1], tools)
+        trace.decision("call_head", "calls", ",".join(n for n, _ in chosen) or "none",
+                       candidates=[t["name"] for t in tools], reason="call head")
+        if not chosen:
+            return None
+        made = [{"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
+                 "function": {"name": n, "arguments": json.dumps(a, ensure_ascii=False)}} for n, a in chosen]
+        return {"content": "", "tool_calls": made, "status": "call"}
     request = state.requests.pop()
     listing = observe.observer(tools)
+    planned: list[tuple[str, dict[str, Any]]] = []
 
     def execute(name, args):
         if name == listing:
             return "", True  # looking round would be a call of its own here: go without
-        raise _Chosen(name, args)
+        planned.append((name, args))  # every call the request needs, returned together
+        return "", False
 
-    try:
-        run_turn(_model(), state, request, tools, execute, trace=trace,
-                 resume=messages[-1].get("role") == "tool")
-    except _Chosen as chosen:
-        call = {"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
-                "function": {"name": chosen.name,
-                             "arguments": json.dumps(chosen.arguments, ensure_ascii=False)}}
-        return {"content": "", "tool_calls": [call], "status": "call"}
+    run_turn(_model(), state, request, tools, execute, trace=trace,
+             resume=messages[-1].get("role") == "tool", batch=True)
+    if planned:
+        calls = [{"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
+                  "function": {"name": name, "arguments": json.dumps(args, ensure_ascii=False)}}
+                 for name, args in planned]
+        return {"content": "", "tool_calls": calls, "status": "call"}
     if messages[-1].get("role") == "tool":  # finished: the last result is the report
         return {"content": str(messages[-1].get("content") or ""), "tool_calls": None,
                 "status": "finish"}

@@ -27,6 +27,7 @@ owner tag, so a legacy store becomes an ordinary owned one:
 
 ``status`` prints counts and the resolved policy, never memory text.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import sys
@@ -95,6 +96,7 @@ def _multi_tenant(env, names, root):
         try:
             from core_py.rebar_access import multi_tenant_mode
         except Exception:
+            _fell_back()
             multi_tenant_mode = None
         if multi_tenant_mode is not None:
             # `root` is the data root, which holds users/ beside other
@@ -260,6 +262,7 @@ def main(argv=None):
             out["legacy"] = len([r for r in rows
                                  if owner_of(r) is None])
         except Exception as exc:  # noqa: BLE001 - status must still answer
+            _fell_back()
             out["store_error"] = "%s: %s" % (type(exc).__name__, exc)
         print(json.dumps(out, indent=2))
         return 0

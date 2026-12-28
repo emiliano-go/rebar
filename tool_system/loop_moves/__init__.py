@@ -1,0 +1,27 @@
+"""One module per job of the big loop. This file only says which take part and in what order."""
+from __future__ import annotations
+
+from . import (assistant, business, documents, engine_lanes, input_head, latex, memory, planner, plans,
+               records, schedule, vision, web)
+from .base import Turn
+
+# cheapest and surest first
+PLAIN = ("confirm", "latex", "linked", "business", "planner", "math", "reason", "assistant", "memory",
+         "schedule", "input", "figure")
+ENGINE_PLAIN = ("documents", "shell", "code", "document_commands", "research", "engine",
+                "claim", "evidence", "explain", "web")      # the last four: what nothing answered
+_MODULES = (input_head, latex, plans, business, planner, assistant, memory, schedule)
+_ENGINE_MODULES = (documents, engine_lanes, records, web, vision)
+
+
+def build(turn: Turn) -> list:
+    found: dict = {}
+    for module in _MODULES + (_ENGINE_MODULES if turn.engine is not None else ()):
+        found.update(module.moves(turn))
+    if turn.plain:
+        order = PLAIN + (ENGINE_PLAIN if turn.engine is not None else ())
+    elif turn.images:
+        order = ("latex", "vision", "web")
+    else:                               # a tool's result coming back
+        order = ("planner", "latex", "engine", "web")
+    return [found[name] for name in order if name in found]

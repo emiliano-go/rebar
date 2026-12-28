@@ -14,6 +14,7 @@ no answer at all.  This module owns only the prompt split and citation
 cleanup; span selection stays in ``organ.consumer.consumer_span``.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import re
 from typing import Optional, Tuple
@@ -86,10 +87,12 @@ def answer_from_context(text: str) -> Optional[dict]:
     try:
         from organ.consumer.consumer_span import minimal_span
     except Exception:
+        _fell_back()
         return None
     try:
         answer = minimal_span(question, context)
     except Exception:
+        _fell_back()
         answer = None
     if not answer:
         return None

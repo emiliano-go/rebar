@@ -21,6 +21,7 @@ the journaled referent table.  Nothing here invents content: the answer is
 organ.summarize's selection of the source's own lines.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -162,6 +163,7 @@ def _payload(ctl):
     try:
         return getter() if callable(getter) else None
     except Exception:
+        _fell_back()
         return None
 
 
@@ -302,6 +304,7 @@ def _bash_input(ctl, text: str):
         if fresh("last_bash_stdout") and table.last_bash_stdout:
             return table.last_bash_stdout
     except Exception:
+        _fell_back()
         return None
     return None
 
@@ -313,6 +316,7 @@ def _referent_source(ctl, text: str):
         table = session_table(ctl)
         fresh = getattr(table, "_fresh", lambda _s: False)
     except Exception:
+        _fell_back()
         return None
     wants_url = re.search(r"\b(?:source|link|url|page|result|site)\b",
                           text or "", re.I)
@@ -335,6 +339,7 @@ def _path_denied(ctl, text: str):
     try:
         return check(text, tool="docs", action="read")
     except Exception:
+        _fell_back()
         return None
 
 
@@ -356,6 +361,7 @@ def _web_rows(ctl, url: str):
                 "kind": "web", "tool": "web", "action": "query",
                 "mutation": False})
         except Exception:
+            _fell_back()
             ok, note = True, None
         if not ok:
             return None, note or "this workspace does not allow web access"
@@ -367,6 +373,7 @@ def _web_rows(ctl, url: str):
         data = wf._fetch(url)
         rows = wf._rows(data)
     except Exception as exc:
+        _fell_back()
         return None, "web unreachable: %s" % (str(exc) or exc.__class__.__name__)
     out = []
     for row in rows:

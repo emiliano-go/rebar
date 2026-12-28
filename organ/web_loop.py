@@ -1,0 +1,155 @@
+"""The web loop: one question in, a quoted answer or the reason there is none.
+
+    run(question, budget=None, journal=None, judge=None) -> WebResult
+      WebResult.status    "answered" | "failed"
+      WebResult.answer    the judge's quoted answer (dict) when answered
+      WebResult.passages  the verbatim page sentences the judge was shown last
+      WebResult.reason    why it failed ("" when answered)
+      WebResult.steps     [dict(step, reason, outcome, ...)], one per move, also sent to journal
+
+Code does what code can decide: search, read, split, rank lexically, and choose where to look next
+from what is still missing. Whether the sentences answer the question is judged by the neural
+models alone (a cross-encoder orders them; organ.grounded's reader, ranker and checker accept and
+quote them). Each round adds material and asks the judge again. Nothing is written by a model.
+
+    where to look next, in order, while the judge says no:
+      a named subject is in no page yet   -> search for the names
+      the passages point at another name  -> second hop: search for it with the question's words
+      results still unread                -> read the next sites
+      otherwise                           -> search again in other words
+"""
+from __future__ import annotations
+
+import os
+import time
+from dataclasses import dataclass, field
+from typing import Callable, Dict, List, Optional
+
+from organ import web_find
+
+DEFAULT_BUDGET = {"searches": 8, "pages": 24, "seconds": 90.0}
+TOP = 5             # passages the judge sees
+
+
+@dataclass
+class WebResult:
+    status: str
+    answer: Optional[dict] = None
+    passages: List = field(default_factory=list)
+    reason: str = ""
+    steps: List[dict] = field(default_factory=list)
+
+
+def _judge(question: str, passages: List) -> Optional[dict]:
+    from organ.grounded import engine
+
+    out = engine.from_spans(question, [(p.text, p.title or p.url) for p in passages])
+    return out if out["status"] == "done" else None
+
+
+class _Run:
+    def __init__(self, question: str, budget: dict, journal: Optional[Callable]) -> None:
+        self.question, self.budget, self.journal = question, budget, journal
+        self.t0 = time.time()
+        self.terms = web_find.content_terms(question)
+        self.names = web_find.proper_terms(question) + web_find.YEAR_RE.findall(question)
+        self.rows: List[dict] = []
+        self.domains: set = set()
+        self.passages: List = []
+        self.words: set = set()
+        self.steps: List[dict] = []
+        self.queries: set = set()
+        self.searches = self.pages = 0
+
+    def note(self, step: str, reason: str, outcome: str, **extra) -> None:
+        record = {"step": step, "reason": reason, "outcome": outcome, "searches": self.searches,
+                  "pages": self.pages, "seconds": round(time.time() - self.t0, 2), **extra}
+        self.steps.append(record)
+        if self.journal:
+            self.journal(record)
+
+    def spent(self) -> Optional[str]:
+        if time.time() - self.t0 >= self.budget["seconds"]:
+            return "seconds"
+        return "pages" if self.pages >= self.budget["pages"] else None
+
+    def missing(self) -> List[str]:
+        """Names the question states that no page read so far mentions."""
+        return [n for n in self.names if not all(t in self.words for t in web_find.TOKEN_RE.findall(n))]
+
+    def search(self, queries: List[str], reason: str) -> bool:
+        queries = [q for q in queries if q and q not in self.queries]
+        if not queries or self.searches + len(queries) > self.budget["searches"]:
+            return False
+        self.queries.update(queries)
+        self.searches += len(queries)
+        diag: dict = {}
+        timeout = float(os.environ.get("REBAR_SEARCH_TIMEOUT", "8"))
+        try:
+            rows = web_find.search_all(queries, timeout, diag)
+        except RuntimeError as exc:
+            self.note("search", reason, "failed", queries=queries, error=str(exc))
+            return False
+        unread = [r for r in rows if web_find.registrable(r["url"]) not in self.domains]
+        self.rows = unread + self.rows          # what was just asked for is read first
+        self.note("search", reason, "ok", queries=queries, hits=len(rows), errors=diag.get("engine_errors"))
+        return bool(unread)
+
+    def read(self, reason: str, limit: int) -> bool:
+        limit = min(limit, self.budget["pages"] - self.pages)
+        if limit <= 0 or not any(web_find.registrable(r["url"]) not in self.domains for r in self.rows):
+            return False
+        diag: dict = {}
+        pages = web_find.fetch_pages(self.rows, limit, self.domains, diag)
+        self.pages += len(pages)
+        new = [s for page in pages for s in web_find.to_sentences(page)]
+        for passage in new:
+            self.words.update(web_find.TOKEN_RE.findall((passage.title + " " + passage.text).lower()))
+        self.passages += new
+        self.note("read", reason, "ok" if new else "nothing_read", sites=len(pages), sentences=len(new))
+        return bool(new)
+
+    def top(self) -> List:
+        web_find.bm25_scores(self.passages, self.terms, self.terms, self.question)
+        self.passages = web_find._dedupe(self.passages)
+        web_find._ce_rerank(self.passages, self.question, {})
+        return self.passages[:TOP]
+
+    def next_round(self) -> bool:
+        """Get more material, chosen by what is missing. False when there is nowhere left to look."""
+        missing = self.missing()
+        if missing and self.search([" ".join(missing + self.terms)], "a named subject is in no page"):
+            return self.read("pages about it", web_find.MAX_HOP_PAGES)
+        entity = web_find.hop_entity(self.passages, self.terms)
+        if entity and self.search(["%s %s" % (entity, " ".join(self.terms))], "second hop: " + entity):
+            return self.read("second hop pages", web_find.MAX_HOP_PAGES)
+        if self.read("next sites", web_find.MAX_PAGES):
+            return True
+        if self.search([" ".join(self.terms), " ".join(self.names)], "other words"):
+            return self.read("after other words", web_find.MAX_PAGES)
+        return False
+
+
+def run(question: str, budget: Optional[dict] = None, journal: Optional[Callable[[dict], None]] = None,
+        judge: Optional[Callable[[str, List], Optional[dict]]] = None) -> WebResult:
+    state = _Run(question, {**DEFAULT_BUDGET, **(budget or {})}, journal)
+    judge = judge or _judge
+    if not state.search(web_find.query_variants(question), "question"):
+        return WebResult("failed", reason="web_unreachable" if not state.rows else "no_results", steps=state.steps)
+    state.read("first sites", web_find.MAX_PAGES)
+    asked: Optional[tuple] = None
+    while True:
+        top = state.top()
+        seen = tuple(p.text for p in top)
+        # sentences already refused are not asked about again; a name no page mentions is not answered
+        if top and seen != asked and not state.missing():
+            asked = seen
+            answer = judge(question, top)
+            state.note("judge", "%d passages" % len(top), "accepted" if answer else "refused")
+            if answer:
+                return WebResult("answered", answer, top, "", state.steps)
+        spent = state.spent()
+        if spent or not state.next_round():
+            break
+    reason = "budget_" + spent if spent else "entity_missing" if state.missing() else "no_answer_in_sources"
+    return WebResult("failed", None, state.passages[:TOP], reason, state.steps)

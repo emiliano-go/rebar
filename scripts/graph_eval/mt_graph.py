@@ -15,7 +15,8 @@ from organ.graph.loop_planner import run_turn
 from organ.graph.multi_turn import DecisionOrgan, TurnLoop, failure_of
 from organ.graph.store import EvidenceStore
 from organ.graph.trace import TraceLog
-from organ.internal.next_step import State, load
+from organ.internal.next_step import State
+from organ.internal.next_step_train import load
 
 _RANKER = []
 

@@ -7,6 +7,7 @@ owns (short ``answer`` + ``evidence`` spans + metadata) from the tone the
 composer may add (``style`` / ``length``).  It never carries free-form prose.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Sequence
@@ -260,6 +261,7 @@ def from_explain_card(card: Any, style: str = "explain") -> AnswerPacket:
         try:
             prose = str(card.plain() or "").strip()
         except Exception:
+            _fell_back()
             prose = ""
     return AnswerPacket(
         organ="explain",

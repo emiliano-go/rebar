@@ -939,6 +939,22 @@ def _slot_gate_enabled() -> bool:
     return raw.strip().lower() not in ("0", "false", "off", "no", "")
 
 
+def _original_query_ranker(ranker, question: str, k: int):
+    """REBAR_WEB_ORIG_QUERY_RANK: rank the whole pool by the original question.
+
+    Off by default, in which case the hop ranker is returned unchanged.  When
+    on, the hop ranker is not consulted: the pool is scored against the user's
+    question and the top ``k`` go to the reader.
+    """
+    from organ import web_orig_query_rerank as oqr
+    if oqr.mode() == "0":
+        return ranker
+
+    def ranked(pool):
+        return oqr.rerank(pool, question, k)
+    return ranked
+
+
 def _reader_passages(ranked: Sequence["Passage"],
                      pool: Sequence["Passage"]) -> List["Passage"]:
     """Reader view: ranked top-k plus full-pool table/dd rows when enabled."""
@@ -2975,6 +2991,7 @@ def run_web_reasoning_ircot(
             subq: str, hits: Sequence[Dict[str, Any]], hop_no: int,
             ranker: Callable[[Sequence[Passage]], List[Passage]]
     ) -> Tuple[List[Passage], List[Passage], Optional[Dict[str, Any]]]:
+        ranker = _original_query_ranker(ranker, question, hop_passages)
         passages = collect_pages_reranked(
             subq, hits, hop_no, max_pages, fetch_fn, timeout_s)
         ranked = ranker(passages)

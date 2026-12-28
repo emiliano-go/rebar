@@ -1,4 +1,5 @@
 """Fallback (ToolCtl mixin)."""
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 
@@ -16,6 +17,7 @@ def _turn_owner(ctl):
         from core_py import reason_context as _rc
         return _rc.owner_for(ctl)
     except Exception:
+        _fell_back()
         return str(getattr(ctl, "user", "default"))
 
 

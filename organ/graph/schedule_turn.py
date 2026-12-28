@@ -29,6 +29,17 @@ _EVENT = re.compile(r"\b(meeting|meetings|call|appointment|lunch|dinner|coffee|b
                     r"standup|stand-up|sync|session|interview|catch-up|catchup)\b")
 _ADD_VERB = re.compile(r"\b(schedule|book|set up|setup|create|add|put|plan|arrange|set)\b")
 _REMIND = re.compile(r"\b(remind (?:me|us)|reminder)\b")
+# words that name the item or the verb, not the item's own title
+_CANCEL_FILLER = frozenset({
+    "cancel", "cancell", "delete", "remove", "drop", "stop", "forget", "unschedule", "the", "my",
+    "a", "an", "that", "this", "one", "please", "reminder", "reminders", "remind", "me", "us",
+    "to", "about", "on", "at", "for", "meeting", "meetings", "appointment", "event", "it",
+    "can", "you", "could", "would", "i", "want", "need", "like", "from", "in", "and", "with"})
+_WHEN_WORDS = frozenset({"today", "tomorrow", "tonight", "morning", "afternoon", "evening",
+                         "night", "am", "pm", "noon", "midnight"})
+_WORD = re.compile(r"[a-z0-9'\-]+")
+_CLOCK_TOKEN = re.compile(r"\d{1,2}(?::\d{2})?(?:am|pm)?|\d{1,2}[ap]m")
+_BULK = re.compile(r"\b(?:all|everything|each)\b|\bevery (?:one|reminder|meeting)s?\b")
 _BOOK_VERB = re.compile(r"\b(?:schedule|book)\s+(.+)$")
 _TITLE_STOP = re.compile(r"\s+(?:with|at|on|by|for|from|tomorrow|today|tonight|every|next|this|"
                          r"in|until|till)\b")
@@ -46,10 +57,12 @@ _NOT_NAMES = frozenset({"at", "on", "by", "the", "a", "an", "tomorrow", "today",
 _NOTE_LEAD = re.compile(r"^.*?\bremind (?:me|us)(?:\s+to|\s+about)?\s+", re.I)
 _NOTE_TAIL = re.compile(r"\s+(?:at|on|by|in|every|for|next|this|to)\s*$", re.I)
 _NOTE_HEAD = re.compile(r"^\s*(?:(?:on|at|by|for|in|to|about)\s+)+", re.I)
-ROUTES = ("not_ours", "days_reply", "query_reply", "new_item")
+ROUTES = ("not_ours", "days_reply", "query_reply", "new_item", "cancel_reminder")
 PENDING = ("confirm_reminder", "cancel", "dropped")
+CANCEL = ("confirm_cancel", "keep", "dropped")
 DRAFT = ("fill", "discard")
-_NOT_OURS = re.compile(r"\b(jobs?|digests?|standing orders?|applications?)\b")
+_NOT_OURS = re.compile(r"\b(jobs?|digests?|standing orders?|applications?)\b"
+                       r"|^\s*(?:add|take|make|write)(?: down)?(?: a| this)? note\b")
 _TITLE = {"stand-up": "Standup", "catchup": "Catch-up", "catch-up": "Catch-up"}
 
 
@@ -75,6 +88,38 @@ class Draft:
 
 def _low(text: str) -> str:
     return re.sub(r"\s+", " ", text.casefold()).strip().rstrip(" .!")
+
+
+_QUESTION_START = re.compile(r"^\s*(?:what|when|where|which|who|whose|how|do|does|did|is|are|am|"
+                             r"can|could|should|will|would|tell|show|list)\b")
+_MONEY = re.compile(r"\b(?:spent|spend|spending|paid|pay|paying|bought|buy|cost|costs|owe|dollars?"
+                    r"|euros?|pounds?|expenses?)\b|[$€£]"
+                    # a price with cents ("4.50"), unless it is a clock time ("at 12.30", "9.30am")
+                    r"|(?<!\bat )(?<!\bby )(?<![\d.:])\b\d+\.\d\d\b(?!\s?(?:[ap]\.?m\b|h\b))")
+
+
+def _is_stated_booking(text: str, low: str, now: datetime) -> bool:
+    """An event named with a day or a time, said as a statement (not a question, not money)."""
+    if "?" in text or _QUESTION_START.search(low) or _MONEY.search(low):
+        return False
+    if not _EVENT.search(low):
+        return False
+    reading = read_when(text, now)
+    return reading.problem is None and (reading.day is not None or reading.start is not None)
+
+
+#: A cancel that leads the request ("cancel the reminder ...", "please delete my meeting ...").
+#: A cancel verb inside a "remind me to ..." clause, after "set a reminder to" or after a
+#: "don't" is the words of a new item, not a request to cancel.
+_ITEM_NOUN = re.compile(r"\b(?:reminders?|remind|meetings?|appointments?|events?)\b")
+_CANCEL_LEAD = re.compile(
+    r"^\s*(?:please\s+|(?:can|could|would) you\s+(?:please\s+)?|i (?:want|need|'d like) to\s+)?"
+    r"(?:cancel|cancell|delete|remove|drop|unschedule|forget)\b")
+
+
+def _is_cancel(low: str) -> bool:
+    """A cancel request about a reminder or an event (not about a list or a note)."""
+    return bool(_CANCEL_LEAD.search(low) and (_ITEM_NOUN.search(low) or _EVENT.search(low)))
 
 
 def _iso(value: Optional[date]) -> str:
@@ -124,13 +169,17 @@ def _listing(entries: list[sched.Entry], period: Period, today: date) -> str:
 
 
 class ScheduleTurn:
-    """Schedule state for one user. `pending` holds a reminder waiting for yes or no."""
+    """Schedule state for one user. `pending` holds a reminder waiting for yes or no;
+    `cancelling` holds the one entry a cancel waits to remove."""
 
     def __init__(self, store: sched.Store, clock: Callable[[], datetime], tz: tzinfo) -> None:
         self.store = store
         self.clock = clock
         self.tz = tz
         self.pending: Optional[dict[str, Any]] = None
+        self.cancelling: Optional[sched.Entry] = None
+        # words that name another record kind (lists, expenses), from the registry
+        self.other_domain: frozenset[str] = frozenset()
         self.draft: Optional[Draft] = None
         self._turn = 0
         self._trace: TurnTrace = NULL_TURN
@@ -197,13 +246,30 @@ class ScheduleTurn:
             Operation("schedule_days", {"type": "object", "properties": {
                 "target": text, "label": text, "words": text}},
                 "read", self._days, "schedule"),
+            Operation("schedule_remove", {"type": "object", "properties": {
+                "archive": text, "ref": text, "title": text},
+                "required": ["archive", "ref"]},
+                "write", self._remove, "schedule"),
         ])
+
+    def _remove(self, args: dict[str, Any]) -> OrganResult:
+        """Remove one stored meeting or reminder job, through the owner's own delete."""
+        archive, ref = args["archive"], args["ref"]
+        row = next((r for r in self.store.load(archive) if str(r.get("id", "")) == ref), None)
+        if row is None:
+            return OrganResult("missing", reason="no_such_item")
+        try:
+            self.store.remove(archive, row)
+        except sched.ScheduleError as error:
+            return OrganResult("failed", reason=error.reason)
+        return OrganResult("done", value={"ref": ref},
+                           evidence=(("text", args.get("title", ""), {"uri": f"schedule:{ref}"}),))
 
     def _run(self, operation: str, arguments: dict[str, Any], confirmed: bool = False):
         """One plan, one node. A write needs the user's confirmation key to run."""
         self._turn += 1
-        write = operation == "schedule_add"
-        key = f"add-{self._turn}" if write else None
+        write = operation in ("schedule_add", "schedule_remove")
+        key = f"{operation}-{self._turn}" if write else None
         evidence = EvidenceStore()
         executor = Executor(self._catalogue(), evidence,
                             confirmed={key} if (key and confirmed) else set(),
@@ -225,6 +291,16 @@ class ScheduleTurn:
         if answered is not None:
             text = answered
         low = _low(text)
+        if self.cancelling is not None:
+            if low in _YES:
+                self._choose("cancel", "confirm_cancel", CANCEL, "yes to a pending cancel")
+                return self._confirm_cancel()
+            if low in _NO:
+                self._choose("cancel", "keep", CANCEL, "no to a pending cancel")
+                self.cancelling = None
+                return self._say(say(None, "schedule.kept"), "done")
+            self._choose("cancel", "dropped", CANCEL, "neither yes nor no")
+            self.cancelling = None
         if self.pending is not None:
             if low in _YES:
                 self._choose("pending", "confirm_reminder", PENDING, "yes to a pending reminder")
@@ -246,7 +322,8 @@ class ScheduleTurn:
         return self._route(text)
 
     def _is_new_request(self, low: str) -> bool:
-        return bool(_DAYS.search(low) or _QUERY.search(low) or _REMIND.search(low))
+        return bool(_DAYS.search(low) or _QUERY.search(low) or _REMIND.search(low)
+                    or _is_cancel(low))
 
     def _route(self, text: str) -> Optional[dict[str, Any]]:
         low = _low(text)
@@ -258,15 +335,31 @@ class ScheduleTurn:
         if days:
             self._choose("route", "days_reply", ROUTES, "day-count question")
             return self._days_reply(days.group(1))
+        if _is_cancel(low):
+            self._choose("route", "cancel_reminder", ROUTES, "cancel verb with a reminder or event")
+            return self._cancel_reply(text)
         if _QUERY.search(low):
+            # the "with <person>" part names an attendee, not a list: it never decides
+            if self.other_domain and set(_WORD.findall(_WITH.sub(" ", low))) & self.other_domain:
+                # "what's on my shopping list" asks a list, not the calendar
+                self._choose("route", "not_ours", ROUTES, "listing question names another list")
+                return None
             self._choose("route", "query_reply", ROUTES, "listing question")
             return self._query_reply(text)
+        if _MONEY.search(low) and not _REMIND.search(low):
+            # "add coffee 4.50" is money spent, not coffee with someone
+            self._choose("route", "not_ours", ROUTES, "an amount of money, and no reminder")
+            return None
         if _REMIND.search(low) or (_EVENT.search(low) and _ADD_VERB.search(low)):
             self._choose("route", "new_item", ROUTES, "reminder or event with an add verb")
             return self._new_item(text)
         if _BOOK_VERB.search(low) and (read_when(text, self._now()).day is not None
                                        or read_when(text, self._now()).start is not None):
             self._choose("route", "new_item", ROUTES, "booking verb with a day or time")
+            return self._new_item(text)
+        if _is_stated_booking(text, low, self._now()):
+            # "I have a dentist appointment tomorrow at 10": a booking said as a fact
+            self._choose("route", "new_item", ROUTES, "stated event with a day or time")
             return self._new_item(text)
         self._choose("route", "not_ours", ROUTES, "no schedule pattern matched")
         return None
@@ -511,6 +604,46 @@ class ScheduleTurn:
             when = say(None, "schedule.when_at", when=when,
                        time=say_time(start))
         return when
+
+    def _cancel_reply(self, text: str) -> dict[str, Any]:
+        """Name the one stored item the cancel means, then wait for yes before removing it."""
+        today = self._today()
+        tokens = re.findall(r"[a-z0-9'\-]+", _low(text))
+        if _BULK.search(_low(text)):
+            # one item per cancel: "delete all my reminders" never picks a row by accident
+            return self._say(say(None, "schedule.cancel_one"), "ambiguous")
+        reading = read_when(text, self._now())
+        words = " ".join(t for t in tokens if t not in _CANCEL_FILLER and t not in _WHEN_WORDS
+                         and not _CLOCK_TOKEN.fullmatch(t))
+        found = sched.find(self.store, words, today, self.tz) if words else []
+        if reading.start is not None:
+            found = [e for e in found if e.start == reading.start]
+        titles = sorted({e.title for e in found})
+        if not found:
+            return self._say(say(None, "schedule.cancel_none"), "missing")
+        if len({(e.kind, e.ref) for e in found}) > 1:
+            return self._say(say(None, "schedule.which_item", choices=" or ".join(titles)),
+                             "ambiguous")
+        entry = found[0]
+        self.cancelling = entry
+        if entry.kind == "reminder":
+            # a standing reminder has no one day: its clock time is what the user knows
+            when = say_time(entry.start) if entry.start else say(None, "schedule.any_time")
+        else:
+            when = say_day(entry.day, today) + (
+                "" if entry.start is None else " " + say_time(entry.start))
+        return self._say(say(None, "schedule.cancel_ask", what=entry.title, when=when),
+                         "pending_confirm")
+
+    def _confirm_cancel(self) -> dict[str, Any]:
+        entry, self.cancelling = self.cancelling, None
+        archive = sched.MEETINGS if entry.kind == "meeting" else sched.JOBS
+        observation = self._run("schedule_remove", {
+            "archive": archive, "ref": entry.ref, "title": entry.title}, confirmed=True)
+        if observation.status != "done":
+            return self._say(say(None, "schedule.cancel_failed"), observation.status)
+        return self._say(say(None, "schedule.cancelled", what=entry.title), "done",
+                         (f"schedule:{entry.ref}",))
 
     def _confirm_reminder(self) -> dict[str, Any]:
         spec, self.pending = self.pending, None

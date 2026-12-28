@@ -3,6 +3,7 @@
 Split out of learn_cmd (which held them by extraction history) so each
 file stays under the size cap; behaviour unchanged.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 import threading
@@ -207,6 +208,19 @@ _RECORD_WRITE = re.compile(
     re.IGNORECASE)
 _THOUSANDS = re.compile(r"(?<![\d,.])\d{1,3}(?:,\d{3})+(?![\d,])")
 
+# "add coffee 4.50 today": a thing and its price, with no list named, is money spent
+_PRICED_ITEM = re.compile(r"^\s*(?:add|log|record)\s+(?!.*\b(?:to|on|in|list|expense|reminder)\b)"
+                          r"(?P<item>[^\d$€£]{2,40}?)\s+(?P<price>[$€£]?\s?\d+\.\d\d(?:\s?(?:€|euros?|dollars?|pounds?))?)"
+                          r"(?P<day>\s+(?:today|yesterday))?\s*[.!]?\s*$", re.IGNORECASE)
+
+
+def priced_item(text):
+    m = _PRICED_ITEM.match(text or "")
+    if not m:
+        return text
+    return "add an expense of %s for %s%s" % (m["price"], m["item"].strip(), m["day"] or "")
+
+
 class HandleCoreMixin:
     def last_route_info(self):
         """Per-thread (routed, route_ms) captured during the most recent handle()."""
@@ -274,6 +288,7 @@ class HandleCoreMixin:
         try:
             whole = self.route(text)
         except Exception:
+            _fell_back()
             return False
         if whole is None or isinstance(whole, dict):
             return False
@@ -285,6 +300,7 @@ class HandleCoreMixin:
             try:
                 routed = self.route(clause)
             except Exception:
+                _fell_back()
                 routed = None
             if routed is None:
                 continue
@@ -309,6 +325,7 @@ class HandleCoreMixin:
             from core_py.schema_surface import bounded_shortlist
             short = bounded_shortlist(text, tools, k=2, expand_to=4)
         except Exception:
+            _fell_back()
             return None
         if short.get("decision") != "ok":
             return None
@@ -444,6 +461,7 @@ class HandleCoreMixin:
             try:
                 routed = self.route(text or "")
             except Exception:
+                _fell_back()
                 routed = None
             if routed is None:
                 return {"status": "abstain", "reason": "unsupported",
@@ -532,6 +550,20 @@ class HandleCoreMixin:
         return self._handle_final(text, low, tool, t, action, fields,
                                   ident_text, mode, cands, changes)
 
+    def _ask_documents(self, text, r):
+        """A question another part declined goes to the loaded documents before the refusal.
+
+        The answer can only quote them (organ/grounded), so this cannot invent anything.
+        """
+        if not (isinstance(r, dict) and r.get("status") == "abstain") or not is_question(text):
+            return r
+        if self.docs is None:
+            self._docs_reload()
+        if not isinstance(self.docs, dict):
+            return r
+        found = self._docs_answer(text)
+        return found if isinstance(found, dict) and found.get("status") == "done" else r
+
     def handle(self, text, files=None, on_event=None, hooks=None,
                on_turn_start=None, on_turn_end=None, hooks_raise=None,
                on_token=None):
@@ -583,6 +615,7 @@ class HandleCoreMixin:
             except Exception:
                 # An optimisation of the routing view must never cost the
                 # turn itself: without it the request is handled as before.
+                _fell_back()
                 _TURN_TLS.payload = None
             _TURN_TLS.checked_ctrl = text
             # whole-turn hostile screen BEFORE clause splitting: a hostile
@@ -680,6 +713,7 @@ class HandleCoreMixin:
                         r.setdefault("source_text", _ev[0].get("text"))
                         r.setdefault("evidence", _ev)
             except Exception:
+                _fell_back()
                 pass
             if isinstance(r, dict) and r.get("status") == "abstain":
                 # The refusal renderer needs to know what was asked. The text
@@ -786,6 +820,7 @@ class HandleCoreMixin:
                     if _ctx_answer is not None:
                         return _ctx_answer
                 except Exception:
+                    _fell_back()
                     pass
                 # a question-shaped turn is remembered so a bare pronoun
                 # can bind to it later: after "who won the world cup in
@@ -822,6 +857,7 @@ class HandleCoreMixin:
                             self._docs_reload()
                             _docs0 = self.docs
                     except Exception:
+                        _fell_back()
                         _docs0 = None
                 if isinstance(_docs0, dict):
                     _ctx0 = (_docs0.get("ctx") or {})
@@ -829,6 +865,7 @@ class HandleCoreMixin:
                         from organ.consumer import structured_qa as _sqa0
                         _sq0 = _sqa0.answer(text, _ctx0)
                     except Exception:
+                        _fell_back()
                         _sq0 = None
                     if _sq0 is not None:
                         if _sq0[0] == "answer":
@@ -840,6 +877,7 @@ class HandleCoreMixin:
                                 elif _span0:
                                     _src0 = str(_span0)
                             except Exception:
+                                _fell_back()
                                 _src0 = None
                             self._docs_note = None
                             self._docs_last = text
@@ -857,22 +895,27 @@ class HandleCoreMixin:
                                      "detail": "documents say: %s" % _sq0[1]}
                 if r is None:
                     r = self._handle(text)
+                r = self._ask_documents(text, r)
                 r = self._intent_fallback(text, r)
                 rescued = self._definition_rescue(text, r)
                 if rescued is not None:
                     r = rescued
                 # last grounded resort: a dead-end explanation abstention
-                r = explain_route.rescue(self, text, r)
+                # under the big loop the later tries are moves of their own
+                looped = getattr(self, "_web_by_loop", False)
+                if not looped:
+                    r = explain_route.rescue(self, text, r)
                 # yes/no factual premises: verify against documentary or web
                 # evidence instead of leaving an ordinary false question at
                 # no_tool
-                if isinstance(r, dict) and r.get("status") == "abstain":
+                if not looped and isinstance(r, dict) and r.get("status") == "abstain":
                     try:
                         from organ import claim_verify as _claim_verify
                         _cv = _claim_verify.verify(self, text)
                         if _cv is not None:
                             r = _cv
                     except Exception:
+                        _fell_back()
                         pass
                 # personal-history questions with my/our skip the ordinary
                 # docs gate because the tool pipeline owns records; when
@@ -918,7 +961,7 @@ class HandleCoreMixin:
                 # the loaded Rust CQ3 core over the user's SQLite records and
                 # organ-rs archive (copy-grounded + NLI-verified, zero
                 # fabrication).
-                if isinstance(r, dict) and r.get("status") == "abstain":
+                if not looped and isinstance(r, dict) and r.get("status") == "abstain":
                     try:
                         from organ.cq_chat_fallback import (
                             try_cq_semantic_fallback as _cq_semantic_fallback,
@@ -931,6 +974,7 @@ class HandleCoreMixin:
                                 "unresolved_referent", "not_answerable_from_archive"):
                             return _cq_res
                     except Exception:
+                        _fell_back()
                         pass
                 # last resort: with REBAR_AUTO_WEB=1 a question that neither
                 # routing nor the decoder could place leaves for the web
@@ -1012,8 +1056,10 @@ class HandleCoreMixin:
                                 or self._settings_load().get("auto_web")):
                             w = self._web_lookup(tq2, resort=True)
                             if isinstance(w, dict) \
-                                    and w.get("status") == "done":
-                                self._web_offer = None
+                                    and (w.get("status") == "done"
+                                         or w.get("reason") == "documents_only"):
+                                if w.get("status") == "done":   # else it is the offer just made
+                                    self._web_offer = None
                                 return w
                         elif not self._auto_web:
                             # asking is not consent: with auto-web off the
@@ -1112,6 +1158,7 @@ class HandleCoreMixin:
         # before anything reads the sentence: every detector that decides what the
         # sentence IS anchors on where it starts
         text = corrected_statement(text)
+        text = priced_item(text)
         low = text.lower().strip()
 
         # 0. harness machine requests: session-title generation and the
@@ -1162,13 +1209,14 @@ class HandleCoreMixin:
         # explicit read-only host inspection ("which python is on the PATH?")
         # names words the referent layer would read as a file follow-up, so
         # the fixed inspection forms run before reference carry-over.
-        r = self._safe_bash_host_turn(text)
+        looped = getattr(self, "_web_by_loop", False)    # then shell and code are moves already tried
+        r = None if looped else self._safe_bash_host_turn(text)
         if r is not None:
             return r
 
         # 0b. a trace or a named code file is an explanation, not a record
         #     query or an unresolved reference: answer it before those lanes.
-        _early = explain_route.early_turn(self, text)
+        _early = None if looped else explain_route.early_turn(self, text)
         if _early is not None:
             return _early
 
@@ -1176,10 +1224,11 @@ class HandleCoreMixin:
         #     saving a fetched web result into the local archive inbox.
         try:
             from organ.web_research import try_route_web_research
-            _wr = try_route_web_research(self, text)
+            _wr = None if looped else try_route_web_research(self, text)
             if _wr is not None:
                 return _wr
         except Exception:
+            _fell_back()
             pass
 
         # 1a. reference carry-over: "at the same time", "with the same
@@ -1217,6 +1266,7 @@ class HandleCoreMixin:
                     from core_py.summarize_cmd import claims_payload
                     _claimed = claims_payload(text, self.turn_payload())
                 except Exception:
+                    _fell_back()
                     _claimed = False
                 if _claimed:
                     _ref_offer = None
@@ -1265,6 +1315,7 @@ class HandleCoreMixin:
         if offer == "web":
             ask = getattr(self, "_last_ask", None)
             if ask:
+                self._web_accepted = True
                 w = self._web_lookup(ask, resort=True)
                 if isinstance(w, dict) and w.get("status") == "done":
                     return w

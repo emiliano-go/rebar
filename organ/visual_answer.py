@@ -5,6 +5,7 @@ image header, the classifier, the OCR text or the concept bank; otherwise it
 abstains. The dispatcher keeps the original precedence between readers.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -438,6 +439,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                     matched_records=matched_records,
                 )
         except Exception:
+            _fell_back()
             pass
 
     spans = _ocr_spans(ocr, max_spans=60, rows=grouped_rows)
@@ -475,6 +477,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                     matched_records=matched_records,
                 )
         except Exception:
+            _fell_back()
             pass
 
     # Deterministic reader: rank OCR row windows by IDF-weighted question
@@ -523,6 +526,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                         matched_records=matched_records,
                     )
         except Exception:
+            _fell_back()
             pass
 
     # Abstain honestly when nothing in OCR supports the question
@@ -597,3 +601,38 @@ def answer_visual_question(
     return _answer_specific_question(
         image, ocr, classification, q, q_low, header, matched_records,
         cq_backend)
+
+
+def _answer_scene_text_fallback(ocr, q):
+    """Return the most prominent OCR line on a short scene-text page.
+
+    A photograph of a sign or a product asks "what store is this?" while the
+    OCR contains only the store name, so no question word occurs on the page.
+    Only used after every typed/grounded reader abstained, and only when the
+    page is short enough that its text is the scene itself.
+    """
+    if not ocr.lines or ocr.word_count > 20:
+        return None
+    if not re.match(r"^\s*(?:what|who|which|where|when)\b", q or "", re.I):
+        return None
+    # A short receipt or form also answers "what/who/where" questions; do not
+    # turn an unsupported field lookup (passport number, total, date, ...)
+    # into a scene-text answer just because the page has few OCR words.
+    if re.search(
+            r"\b(?:customer|passport|invoice|receipt|total|amount|price|cost|"
+            r"date|address|phone|email|number|account|id|tax|subtotal|"
+            r"quantity|item)\b", q or "", re.I):
+        return None
+    candidates = [
+        ln for ln in ocr.lines
+        if re.search(r"[A-Za-z0-9]", ln.text) and 1 <= len(ln.text.split()) <= 12
+    ]
+    if not candidates:
+        return None
+    best = max(candidates, key=lambda ln: (
+        max(1, ln.bbox[2]) * max(1, ln.bbox[3]) * (ln.confidence + 10.0)))
+    span = " ".join(best.text.split())
+    if not span:
+        return None
+    return span, False, "ocr_scene_text", [
+        {"source": f"image:ocr:L{best.line_index}", "text": best.text}]

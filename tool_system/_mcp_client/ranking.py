@@ -1,4 +1,5 @@
 """Catalogue loading, lexical/semantic scoring and reranking."""
+from core_py.loud import fell_back as _fell_back
 import hashlib
 
 import json
@@ -197,10 +198,12 @@ def _core_lib():
                 lib.rb_free_u8.argtypes = [
                     ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t]
             except Exception:
+                _fell_back()
                 lib.rb_bind_arguments = None
             _CAT_LIB = lib
             return lib
         except Exception:
+            _fell_back()
             continue
     return None
 
@@ -230,6 +233,7 @@ def _load_expansions():
             _EXPANSIONS = {k: list(v) for k, v in
                            (data.get("expansions") or {}).items()}
     except Exception:
+        _fell_back()
         _EXPANSIONS = None
     return _EXPANSIONS
 
@@ -500,6 +504,7 @@ class _Catalogue:
                          for i in range(len(entries))},
             }
         except Exception:
+            _fell_back()
             self._lsi = None
 
     def _semantic_query(self, want):
@@ -604,6 +609,7 @@ class _Catalogue:
                 arr(ctypes.c_uint32, qoff), len(qtoks),
                 scores, hits, fuzzy)
         except Exception:
+            _fell_back()
             return None
         if rc != 0:
             return None
@@ -709,6 +715,7 @@ def _load_reranker():
         if w.get("enabled", True) and len(w.get("coef") or []) == 8:
             _RERANKER = w
     except Exception:
+        _fell_back()
         _RERANKER = None
     return _RERANKER
 

@@ -10,6 +10,7 @@ the VQA organ can weigh against the other readers.
 Pure OCR in, a grounded answer or None out.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import re
 from dataclasses import dataclass, field
@@ -43,6 +44,7 @@ def _terms(text: str) -> List[str]:
         from organ.consumer import episodic_scoring as ES
         return list(ES._qterms(text).keys())
     except Exception:
+        _fell_back()
         stop = {"the", "a", "an", "of", "in", "on", "at", "to", "for", "is",
                 "are", "was", "were", "what", "which", "who", "how", "many",
                 "much", "and", "or", "by", "with", "has", "have", "did"}

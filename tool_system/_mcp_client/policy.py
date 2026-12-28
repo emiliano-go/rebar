@@ -1,4 +1,5 @@
 """Read-only screening, risk profiles and tool allow-lists."""
+from core_py.loud import fell_back as _fell_back
 import fnmatch
 
 import os
@@ -233,6 +234,7 @@ def read_harmless(controller):
     try:
         d = controller._settings_load() or {}
     except Exception:
+        _fell_back()
         return []
     got = d.get("mcp_harmless")
     if isinstance(got, list):
@@ -273,6 +275,7 @@ def read_allow(controller):
     try:
         d = controller._settings_load() or {}
     except Exception:
+        _fell_back()
         return list(DEFAULT_ALLOW)
     got = d.get("mcp_allow")
     if isinstance(got, list):
@@ -285,6 +288,7 @@ def _settings(controller):
     try:
         settings = controller._settings_load() or {}
     except Exception:
+        _fell_back()
         return {}
     return settings if isinstance(settings, dict) else {}
 

@@ -8,6 +8,7 @@ of scripture-domain metadata (canonical book names and number words) used to
 normalise the archive's own wording.  No generative model is involved.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import re
 from dataclasses import dataclass, field
@@ -898,6 +899,7 @@ def _get_index(ctx: Dict[str, Any]) -> Optional[Index]:
     try:
         whole = doc.decode("latin-1") if hasattr(doc, "decode") else str(doc)
     except Exception:
+        _fell_back()
         return None
     idx = Index(ctx, whole)
     # Only treat the archive as a structured scripture corpus when it has a
@@ -931,6 +933,7 @@ def _naturalize_result(q: str, r: Optional[Tuple[str, str, Any]],
             for aliases in _PLACE_GAZETTEER.values():
                 places.update(aliases)
         except Exception:
+            _fell_back()
             pass
         value = _style.naturalize(q, str(r[1]), evidence=evidence,
                                   expansions=_EXPANSIONS,
@@ -939,6 +942,7 @@ def _naturalize_result(q: str, r: Optional[Tuple[str, str, Any]],
         if value:
             return (r[0], value) + tuple(r[2:])
     except Exception:
+        _fell_back()
         pass
     return r
 

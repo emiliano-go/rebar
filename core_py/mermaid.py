@@ -34,6 +34,7 @@ regenerated with the errors up to ``max_repairs`` times. A candidate that never
 validates falls back to the deterministic diagram and is recorded as a failure,
 so a model can improve the picture but can never make the answer worse.
 """
+from core_py.loud import fell_back as _fell_back
 import ast
 import re
 import time
@@ -861,6 +862,7 @@ def _unparse(node, limit=44):
     try:
         raw = ast.unparse(node)
     except Exception:
+        _fell_back()
         return ""
     raw = " ".join(raw.split())
     return label(raw, limit)
@@ -1157,6 +1159,7 @@ def assist(text, question="", mode="deterministic", generator=None,
             try:
                 cand = str(generator(text, errors) or "")
             except Exception as e:                # a generator is untrusted
+                _fell_back()
                 errors = [{"line": 0, "message": "generator error: %s" % e}]
                 cand = ""
             check = validate(cand)

@@ -16,6 +16,7 @@ per-request timeouts. Results are untrusted data: text blocks are
 joined, structuredContent passes through verbatim, isError is
 surfaced as a failed result - never as instructions.
 """
+from core_py.loud import fell_back as _fell_back
 import fnmatch
 import hashlib
 import json
@@ -143,6 +144,7 @@ class StdioClient:
                 try:
                     msg = json.loads(line)
                 except Exception:
+                    _fell_back()
                     continue
                 if not isinstance(msg, dict):
                     continue
@@ -160,6 +162,7 @@ class StdioClient:
                     # A response for an id nobody waits on (a timed-out
                     # request) is ignored by design.
         except Exception:
+            _fell_back()
             pass
 
     def _answer_server_request(self, msg):
@@ -182,6 +185,7 @@ class StdioClient:
         try:
             self._send(resp)
         except Exception:
+            _fell_back()
             pass
 
     def _note_notification(self, msg):
@@ -212,6 +216,7 @@ class StdioClient:
                 self.stderr_tail.append(line.rstrip()[:STDERR_LINE])
                 del self.stderr_tail[:-50]
         except Exception:
+            _fell_back()
             pass
 
     def _send(self, obj):
@@ -302,25 +307,30 @@ class StdioClient:
             if proc.stdin is not None:
                 proc.stdin.close()
         except Exception:
+            _fell_back()
             pass
         try:
             proc.wait(timeout=2)
         except Exception:
+            _fell_back()
             pass
         if proc.poll() is None:
             try:
                 proc.terminate()
                 proc.wait(timeout=3)
             except Exception:
+                _fell_back()
                 try:
                     proc.kill()
                 except Exception:
+                    _fell_back()
                     pass
                 # Always reap: a killed child that is never waited for stays
                 # a zombie and its pipes stay open.
                 try:
                     proc.wait(timeout=5)
                 except Exception:
+                    _fell_back()
                     pass
         self.proc = None
 
@@ -400,6 +410,7 @@ class Host:
                 client.connect()
                 self.clients[name] = client
             except Exception as e:
+                _fell_back()
                 self.errors.append("%s: %s" % (name, e))
         if self.configs and not self.clients:
             raise MCPError("no MCP server connected: %s"

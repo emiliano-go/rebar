@@ -12,6 +12,7 @@ Env:
   REBAR_WEB_ANSWER_GENERATOR  legacy web generator switch (unchanged)
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -383,6 +384,7 @@ class AnswerComposer:
                         citations=_verify.citations(text))
                 reason = "gate: " + reason
             except Exception as exc:  # generator unavailable -> card fallback
+                _fell_back()
                 reason = "generator error: %s: %s" % (type(exc).__name__, exc)
             return ComposedAnswer(
                 prose=render_card(packet), style=packet.style,
@@ -420,6 +422,7 @@ class AnswerComposer:
                             citations=_verify.citations(text))
                     reason = "gate: " + reason
             except Exception as exc:
+                _fell_back()
                 reason = "looped backend unavailable: %s: %s" % (
                     type(exc).__name__, exc)
             return ComposedAnswer(

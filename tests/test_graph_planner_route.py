@@ -3,12 +3,19 @@ import sys
 
 sys.path.insert(0, "tool_system")
 
+import pytest
 import api_graph_planner  # noqa: E402
 
 from organ.graph.trace import NULL_TURN  # noqa: E402
 
 TOOL = {"type": "function", "function": {"name": "area", "parameters": {
     "type": "object", "properties": {"base": {"type": "number"}}, "required": ["base"]}}}
+
+
+
+@pytest.fixture(autouse=True)
+def _the_loop_alone(monkeypatch):
+    monkeypatch.setenv("REBAR_CALL_HEAD", "0")   # these tests inject a fake model into the loop
 
 
 def test_the_call_carries_argument_values(monkeypatch):

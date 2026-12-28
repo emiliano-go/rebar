@@ -8,6 +8,7 @@ host inspection in ``host.py`` and result rendering in ``render.py``.
 
 No shell is ever involved: the engine interprets commands as data.
 """
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -268,6 +269,7 @@ def _destructive(ctl, root, target, original, raw_shell):
         try:
             preview = _plan.preview(engine, plan)
         except Exception as exc:  # preview is a convenience, not the gate
+            _fell_back()
             preview = {"ok": True, "destructive": True, "changes": [],
                        "detail": str(exc)}
     return _pending(ctl, root, plan, preview, original, raw_shell=raw_shell)
@@ -417,6 +419,7 @@ def _compiled_turn(ctl, root, compiled, original, payload, overrides=None):
             try:
                 preview = _plan.preview(engine, plan)
             except Exception as exc:
+                _fell_back()
                 preview = {"ok": True,
                            "destructive": any(v in _DESTRUCTIVE
                                               for v in verbs),

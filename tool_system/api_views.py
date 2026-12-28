@@ -6,6 +6,7 @@ Handler and existing `rebar_api._recall` style paths are unchanged.
 The cost ledger globals live here (one dict, one lock) and are imported
 back by the turn-accounting code that mutates them.
 """
+from core_py.loud import fell_back as _fell_back
 import collections
 import json
 import os
@@ -91,6 +92,7 @@ def _learned_repair_rows(c):
         rows = c.learned_repairs()
         return rows if isinstance(rows, list) else []
     except Exception:
+        _fell_back()
         path = os.path.join(c.data, "learned_repairs.json")
         try:
             with open(path) as fh:
@@ -156,6 +158,7 @@ def _tier_payload():
         attention = rebar_window.profile()
         document = rebar_window.document()
     except Exception as why:
+        _fell_back()
         attention = document = {"error": "%s: %s" % (type(why).__name__, why)}
     loaded = None
     return {
@@ -187,6 +190,7 @@ def _backend_of(dec):
     try:
         return dec.backend()
     except Exception as e:
+        _fell_back()
         return "error: %s: %s" % (type(e).__name__, e)
 
 
@@ -207,6 +211,7 @@ def _records_payload(user=None, controller=None):
             # hides must not appear here (nor in the count or the money sums)
             rows = c._read(name) or []
         except Exception:
+            _fell_back()
             rows = []
         money = {}
         for f, ty in fields.items():
@@ -290,6 +295,7 @@ def _ctl_cache_max():
         from core_py import harness_caps
         return harness_caps.get("ctl_cache_entries")
     except Exception:
+        _fell_back()
         return _CTL_CACHE_DEFAULT
 
 

@@ -943,9 +943,15 @@
   "think.not_younger": [
    "No. {a}: not younger than {b}, the gap is {gap}."
   ],
-  "steps.result": ["That comes to {value}."],
-  "steps.mixed": ["Those are in different currencies, so I won't combine them."],
-  "steps.no_figure": ["I couldn't work out a figure for \"{what}\"."],
+  "steps.result": [
+   "That comes to {value}."
+  ],
+  "steps.mixed": [
+   "Those are in different currencies, so I won't combine them."
+  ],
+  "steps.no_figure": [
+   "I couldn't work out a figure for \"{what}\"."
+  ],
   "math.percent_of": [
    "{rate}% of {base} is {result}."
   ],
@@ -1005,6 +1011,15 @@
   ],
   "math.cannot": [
    "I can't calculate that one exactly."
+  ],
+  "math.power": [
+   "{base} to the power of {exponent} is {result}."
+  ],
+  "units.result": [
+   "{amount} {from_unit} is {value} {to_unit}."
+  ],
+  "units.cannot": [
+   "I can't convert {from_unit} to {to_unit}: they measure different things."
   ],
   "biz.none": [
    "I found no {what}."
@@ -1091,8 +1106,11 @@
    "I couldn't derive that: {reason}."
   ],
   "memory.saved": [
-   "Got it, I saved this: {statement}.",
-   "Done. I saved this: {statement}."
+   "Got it, I noted this in what you've told me: {statement}.",
+   "Done. I noted this in what you've told me: {statement}."
+  ],
+  "memory.which_fact": [
+   "Which fact should I change? You have told me: {choices}."
   ],
   "memory.secret": [
    "I didn't save that, because it looks like a secret."
@@ -1432,9 +1450,9 @@
    "That's outside what I handle. I answer from your own records, not from the world at large."
   ],
   "refusal.off_domain_next": [
-   "If you want it looked up online, say **web** and I'll search for it.",
-   "Say **web** if you'd like me to search online.",
-   "I can search online for that if you say **web**."
+   "To look it up online, ask: **search the web for** your question.",
+   "I can search the web for that if you ask: **search the web for** your question.",
+   "For an online answer, ask me to search the web for it."
   ],
   "refusal.secret_refused": [
    "I don't store secrets, so nothing was saved.",
@@ -1467,9 +1485,9 @@
    "I can't tell what to do with that yet, so I've done nothing."
   ],
   "refusal.unsupported": [
-   "I can't do that with {subject}.",
-   "That isn't something I can do with {subject}.",
-   "I can't do that one with {subject}."
+   "I can't do that.",
+   "That isn't something I can do.",
+   "I can't do that one."
   ],
   "refusal.unsupported_can": [
    "With {subject} I can {actions}",
@@ -1575,8 +1593,26 @@
   "schedule.no_date": [
    "I have no date for {target}. Give me the date."
   ],
+  "schedule.cancel_one": [
+   "I can cancel one item at a time. Which one should I cancel?"
+  ],
   "schedule.no_repeat_meeting": [
    "I can book single meetings for now, so I haven't stored a repeating one."
+  ],
+  "schedule.cancel_ask": [
+   "Cancel \"{what}\" ({when})? Reply yes or no."
+  ],
+  "schedule.cancel_failed": [
+   "I wasn't able to cancel that."
+  ],
+  "schedule.cancel_none": [
+   "I couldn't find anything matching that to cancel."
+  ],
+  "schedule.cancelled": [
+   "Done. I cancelled \"{what}\"."
+  ],
+  "schedule.kept": [
+   "Okay, I kept it."
   ],
   "schedule.not_set": [
    "Okay, I won't set it."
@@ -2083,6 +2119,29 @@
   ],
   "spatial.overlap.below": [
    "{a} and {b} overlap in the picture, so their boxes do not settle whether one is below the other."
+  ],
+  "grounded.lead": [
+   "Here's the closest thing I found.",
+   "This is the nearest match in your sources.",
+   "Here's what your sources say about it.",
+   "I found this, have a look."
+  ],
+  "grounded.quote": [
+   "{source} says: “{text}”",
+   "From {source}: “{text}”",
+   "In {source}: “{text}”"
+  ],
+  "grounded.sum": [
+   "That comes to **{result}** ({expression}). I worked it out from these lines:",
+   "It works out to **{result}**: {expression} = {result}. Here's where the figures come from:"
+  ],
+  "grounded.none": [
+   "I couldn't find an answer to that in these sources. If you have it somewhere else, add it and ask me again.",
+   "I read through what's here, and none of it answers that. Point me to another document and I'll check it.",
+   "I couldn't find that in these sources, so I'd rather not guess. Do you have a document that covers it?"
+  ],
+  "grounded.empty": [
+   "I don't have any source to check for that yet. Add a document and ask me again."
   ]
  },
  "hour_cycle": 12,

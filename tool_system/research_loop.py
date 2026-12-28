@@ -17,6 +17,7 @@ testable without a network and the model can hand it its own fetcher.
 """
 
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import json
 import os
@@ -237,6 +238,7 @@ def run(topic, search, fetch, target_words=2500, max_rounds=8,
             try:
                 hits = search(part, limit=sources_per_query) or []
             except Exception:
+                _fell_back()
                 hits = []
             gained = 0
             for hit in hits:
@@ -247,6 +249,7 @@ def run(topic, search, fetch, target_words=2500, max_rounds=8,
                 try:
                     text = fetch(url, limit=200000)
                 except Exception:
+                    _fell_back()
                     continue
                 if not text:
                     continue
@@ -358,6 +361,7 @@ def searx_search(query, limit=6):
     try:
         data = search_backend.search(query, timeout=TIMEOUT)
     except Exception as exc:
+        _fell_back()
         note("search unreachable: %s" % (str(exc) or exc.__class__.__name__))
         return []
     hits = []
@@ -385,6 +389,7 @@ def page_text(url, limit=MAX_TEXT):
     try:
         text = paragraphs(_get(url), limit)
     except Exception:
+        _fell_back()
         text = ""
     if len(text) < 200:
         # The page answered but is a shell: the extraction service reads
