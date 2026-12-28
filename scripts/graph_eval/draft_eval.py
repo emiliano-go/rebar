@@ -8,7 +8,8 @@ import random
 
 from organ.graph.loop_planner import PER_PART, asks, choose_tool, run_turn
 from organ.internal import goals, observe
-from organ.internal.next_step import FINISH, Done, State, load
+from organ.internal.next_step import FINISH, Done, State
+from organ.internal.next_step_train import load
 from training.decision.world import HELDOUT, TRAIN, episode, ops_episode
 
 

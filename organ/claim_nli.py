@@ -1,10 +1,10 @@
-"""Optional NLI judge for claim verification (transformers + torch).
+"""Optional NLI judge for claim verification, on the Rust encoder (no torch).
 
-A small cross-encoder decides whether an evidence sentence entails,
-contradicts or is neutral about a declarative hypothesis.  The model is
-loaded lazily and cached; when torch/transformers or the model are not
-available, ``get_judge`` returns None and claim_verify keeps its lexical
-fallback.  No network access happens here after the model is cached.
+A small DeBERTa-v2 cross-encoder decides whether an evidence sentence entails,
+contradicts or is neutral about a declarative hypothesis.  The model is an export
+written by scripts/export_claim_nli_rust.py; REBAR_CLAIM_NLI_MODEL names that folder.
+It is loaded lazily and cached; when the export is missing, ``get_judge`` returns None
+(logged once) and claim_verify keeps its lexical fallback.  Nothing is downloaded.
 """
 from __future__ import annotations
 
@@ -13,9 +13,10 @@ import re
 import threading
 from typing import List, Optional, Sequence, Tuple
 
-_MODEL_NAME = os.environ.get(
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_MODEL_DIR = os.environ.get(
     "REBAR_CLAIM_NLI_MODEL",
-    "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli")
+    os.path.join(_ROOT, "models_rust_new", "claim_nli"))
 _LOCK = threading.Lock()
 _STATE = {"loaded": False, "tokenizer": None, "model": None, "labels": {}}
 _MAX_LEN = 192
@@ -106,26 +107,30 @@ def declarative(question: str) -> str:
 
 
 def get_judge():
-    """Load and cache the NLI model, or return None when unavailable."""
+    """Load and cache the NLI model, or return None when the export is missing."""
     if _STATE["loaded"]:
         return _STATE
     with _LOCK:
         if _STATE["loaded"]:
             return _STATE
         _STATE["loaded"] = True
-        try:
-            import torch  # noqa: F401
-            from transformers import (AutoModelForSequenceClassification,
-                                      AutoTokenizer)
-            name = _MODEL_NAME
-            tok = AutoTokenizer.from_pretrained(name)
-            model = AutoModelForSequenceClassification.from_pretrained(name)
-            model.eval()
-            labels = {int(k): str(v).lower()
-                      for k, v in model.config.id2label.items()}
-            _STATE.update(tokenizer=tok, model=model, labels=labels)
-        except Exception:
+        from pathlib import Path
+        folder = Path(_MODEL_DIR)
+        if not (folder / "model.safetensors").is_file():
+            # loud, and claim_verify then runs without the judge: no model is substituted
+            import logging
+            logging.getLogger(__name__).error(
+                "claim_nli: no export at %s (run scripts/export_claim_nli_rust.py); "
+                "claim verification runs lexically only", folder)
             _STATE.update(tokenizer=None, model=None, labels={})
+        else:
+            from model.rust_deberta import DebertaClassifier
+            try:
+                net = DebertaClassifier(folder)  # a present export that fails to load raises
+            except Exception:
+                _STATE["loaded"] = False  # the next call retries and raises again
+                raise
+            _STATE.update(tokenizer=None, model=net, labels=dict(enumerate(net.labels)))
         return _STATE
 
 
@@ -140,26 +145,19 @@ def score_batch(pairs: Sequence[Tuple[str, str]],
     model = get_judge()
     if model.get("model") is None or not pairs:
         return []
-    import torch
-    tok = model["tokenizer"]
+    import numpy as np
     net = model["model"]
     labels = model["labels"]
     out: List[dict] = []
     with _LOCK:
-        for start in range(0, len(pairs), batch_size):
-            batch = list(pairs[start:start + batch_size])
-            enc = tok([p[0][:1000] for p in batch],
-                      [p[1] for p in batch],
-                      padding=True, truncation=True, max_length=_MAX_LEN,
-                      return_tensors="pt")
-            with torch.no_grad():
-                logits = net(**enc).logits
-            probs = torch.softmax(logits, dim=-1).tolist()
-            for row in probs:
-                d = {"entailment": 0.0, "contradiction": 0.0, "neutral": 0.0}
-                for idx, value in enumerate(row):
-                    name = labels.get(idx, str(idx))
-                    if name in d:
-                        d[name] = float(value)
-                out.append(d)
+        for premise, hypothesis in pairs:
+            logits = net.logits(premise[:1000], hypothesis).astype(np.float64)
+            probs = np.exp(logits - logits.max())
+            probs /= probs.sum()
+            d = {"entailment": 0.0, "contradiction": 0.0, "neutral": 0.0}
+            for idx, value in enumerate(probs):
+                name = labels.get(idx, str(idx))
+                if name in d:
+                    d[name] = float(value)
+            out.append(d)
     return out

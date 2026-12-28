@@ -8,7 +8,8 @@ from __future__ import annotations
 import random
 
 from organ.graph.loop_planner import run_turn
-from organ.internal.next_step import State, load
+from organ.internal.next_step import State
+from organ.internal.next_step_train import load
 from training.decision.world import HELDOUT, TRAIN, episode
 
 BUDGETS = (1, 2, 4, 8, 12)

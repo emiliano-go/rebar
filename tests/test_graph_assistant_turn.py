@@ -34,3 +34,20 @@ def test_reply_language_is_the_last_one_asked_for():
     assert turn.reply_language(["habla español", "hola"], detect) == "es"
     assert turn.reply_language(["habla español", "english again"], detect) == "en"
     assert turn.reply_language(["hola"], detect) == ""
+
+
+def test_an_assistant_turn_loads_no_torch_or_transformers():
+    import subprocess
+    import sys
+    code = (
+        "import sys\n"
+        "from organ.graph import assistant_turn as turn\n"
+        "from datetime import datetime\n"
+        "got = turn.answer('what time is it', [], now=datetime(2026, 12, 27, 15, 30).astimezone())\n"
+        "assert got and got[0] == 'time', got\n"
+        "bad = [m for m in ('torch', 'transformers') if m in sys.modules]\n"
+        "assert not bad, bad\n"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                          cwd=str(turn.FOLDER.parents[1]), timeout=300)
+    assert done.returncode == 0, done.stderr[-2000:]

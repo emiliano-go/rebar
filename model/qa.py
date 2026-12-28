@@ -31,84 +31,26 @@ class SpanAnswer:
     margin: float
 
 
-class QAModel:
-    def __init__(self, name: str, tokenizer: object, model: object) -> None:
-        self.name = name
-        self._tokenizer = tokenizer
-        self._model = model
-
-    def answer(self, question: str, contexts: list[str]) -> list[SpanAnswer | None]:
-        """One result per context, in order. None when the null answer wins."""
-        if not isinstance(question, str) or not question.strip():
-            raise QAError("empty_question", "question must be non-empty")
-        if not isinstance(contexts, list) or not all(isinstance(c, str) for c in contexts):
-            raise QAError("wrong_type", "contexts must be a list of strings")
-        if not contexts:
-            return []
-        import torch
-
-        batch = self._tokenizer([question] * len(contexts), contexts, padding=True,
-                                truncation="only_second", max_length=384,
-                                return_offsets_mapping=True, return_tensors="pt")
-        offsets = batch.pop("offset_mapping")
-        with torch.no_grad():
-            out = self._model(**{k: v for k, v in batch.items()})
-        results: list[SpanAnswer | None] = []
-        for row, context in enumerate(contexts):
-            seq_ids = batch.sequence_ids(row)
-            starts = out.start_logits[row].tolist()
-            ends = out.end_logits[row].tolist()
-            null = starts[0] + ends[0]
-            best = None
-            ctx_tokens = [i for i, s in enumerate(seq_ids) if s == 1]
-            for i in ctx_tokens:
-                for j in ctx_tokens:
-                    if j < i or j - i >= MAX_ANSWER_TOKENS:
-                        continue
-                    score = starts[i] + ends[j]
-                    if best is None or score > best[0]:
-                        best = (score, i, j)
-            if best is None:
-                results.append(None)
-                continue
-            score, i, j = best
-            start = int(offsets[row][i][0])
-            end = int(offsets[row][j][1])
-            text = context[start:end]
-            margin = score - null
-            if not text.strip() or margin <= 0:
-                results.append(None)
-                continue
-            results.append(SpanAnswer(text, start, end, margin))
-        return results
-
-
 #: Models served by the Rust encoder, by their folder under models/rust.
 RUST_READERS = {"deepset/roberta-base-squad2": "reader",
                 "deepset/minilm-uncased-squad2": "reader-small"}
 
 
-def load_qa(name: str) -> QAModel:
-    """Load an extractive-QA model from the local cache only.
+def load_qa(name: str):
+    """Load an extractive-QA model from the local Rust export. Nothing is downloaded.
 
-    The caller names the model (a "owner/name" id). The models in RUST_READERS run on the
-    Rust encoder and need `python -m scripts.export_rust_models` once; a missing export is
-    an error. Nothing is downloaded: a model that is not cached raises QAError("not_cached").
+    The caller names the model (an "owner/name" id). Only the models in RUST_READERS exist:
+    they run on model.rust_encoder.Reader from a folder written by
+    `python -m scripts.export_rust_models`. Any other name is an error, and a missing export
+    raises QAError("not_cached"). There is no torch or transformers path.
     """
     if not isinstance(name, str) or name.count("/") != 1 or not name.strip():
         raise QAError("bad_model_id", "model id must be 'owner/name'")
-    if name in RUST_READERS:
-        from model.rust_encoder import MODELS, Reader
+    if name not in RUST_READERS:
+        raise QAError("not_rust", f"{name} has no Rust export (see RUST_READERS)")
+    from model.rust_encoder import MODELS, Reader
 
-        return Reader(MODELS / RUST_READERS[name])
-    import torch
-    from transformers import AutoModelForQuestionAnswering, AutoTokenizer
-
-    try:
-        tokenizer = AutoTokenizer.from_pretrained(name, local_files_only=True)
-        model = AutoModelForQuestionAnswering.from_pretrained(name, local_files_only=True)
-    except OSError as error:
-        raise QAError("not_cached", f"{name} is not in the local Hugging Face cache") from error
-    model.eval()
-    model.to(torch.device("cpu"))
-    return QAModel(name, tokenizer, model)
+    folder = MODELS / RUST_READERS[name]
+    if not (folder / "model.safetensors").is_file():
+        raise QAError("not_cached", f"{folder} has no export; run scripts.export_rust_models")
+    return Reader(folder)
