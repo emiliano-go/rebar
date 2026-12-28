@@ -107,6 +107,9 @@ def test_relation_reader_gets_boxes_with_usual_names(monkeypatch):
 def test_missing_weights_are_an_error_not_a_fallback(monkeypatch, tmp_path):
     from organ import visual_organ
 
+    from model.rust_encoder import ONNX_ROOT
+
+    monkeypatch.setenv("REBAR_VISION_MODEL", str(ONNX_ROOT / "vision_tower"))
     monkeypatch.setattr("model.rust_encoder.ONNX_ROOT", tmp_path)
     monkeypatch.setattr(det, "_LOADED", {})
     with pytest.raises(det.DetectorError):

@@ -290,21 +290,20 @@ def _magick_bin() -> Optional[str]:
 def _tesseract_bin() -> Optional[str]:
     return shutil.which("tesseract")
 
-def _probe_vision_tower() -> Optional[str]:
-    """The exported tower folder: REBAR_VISION_MODEL, else <ONNX models>/vision_tower.
-
-    A folder named by REBAR_VISION_MODEL that holds no export is an error.
-    """
+def _vision_tower_folder() -> Path:
+    """REBAR_VISION_MODEL, else <ONNX models>/vision_tower."""
     from model.rust_encoder import ONNX_ROOT
 
     env = (os.environ.get("REBAR_VISION_MODEL") or "").strip()
-    folder = Path(env) if env else ONNX_ROOT / "vision_tower"
-    if (folder / "meta.json").is_file():
-        return str(folder)
-    if env:
-        raise FileNotFoundError(f"REBAR_VISION_MODEL={env} holds no tower export; "
+    return Path(env) if env else ONNX_ROOT / "vision_tower"
+
+def _probe_vision_tower() -> str:
+    """The exported tower folder. Raises when it holds no export."""
+    folder = _vision_tower_folder()
+    if not (folder / "meta.json").is_file():
+        raise FileNotFoundError(f"no vision tower export in {folder}; "
                                 "run scripts/export_vision_tower.py")
-    return None
+    return str(folder)
 
 def _detect_vision_backend(model_path: str) -> str:
     """Detect whether a cached vision checkpoint is siglip2, siglip, or clip."""
@@ -340,19 +339,18 @@ def visual_organ_status(force_refresh: bool = False) -> Dict[str, Any]:
         tess = _tesseract_bin()
         pil_ok = _has_pil()
         magick = _magick_bin()
-        clip_path = _probe_vision_tower()
+        folder = _vision_tower_folder()
+        clip_path = str(folder) if (folder / "meta.json").is_file() else None
         can_decode_pixels = pil_ok or (magick is not None)
         clip_cached = bool(clip_path and can_decode_pixels)
         pixel_backend = "pillow" if pil_ok else ("imagemagick" if magick else None)
         if clip_cached and clip_path:
             meta = json.loads((Path(clip_path) / "meta.json").read_text(encoding="utf-8"))
             encoder_backend = str(meta["backend"])
-        elif tess:
-            encoder_backend = "tesseract+structural"
         else:
-            encoder_backend = "structural"
+            encoder_backend = "missing"
         status = {
-            "ready": True,
+            "ready": clip_cached,
             "ocr_available": tess is not None,
             "ocr_backend": "tesseract" if tess else None,
             "pixel_stats_backend": pixel_backend,

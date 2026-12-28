@@ -6,10 +6,8 @@ Provides real local visual capabilities with zero fabrication:
   2. Local OCR text & bounding-box extraction via Tesseract (`tesseract` TSV)
      with word-level confidence scores and line-level `EvidenceSpan`s.
   3. Visual embedding & zero-shot visual classification / routing:
-     - Uses a locally cached CLIP/SigLIP model as an ONNX export (model/vision_tower.py)
-       if `REBAR_VISION_MODEL` (or a cached local snapshot) is available offline.
-     - Falls back gracefully to a deterministic 64-dim visual+layout+OCR
-       descriptor and hybrid structural + Rust Cactus CQ semantic router.
+     - Uses a CLIP/SigLIP ONNX export (model/vision_tower.py) from
+       `REBAR_VISION_MODEL` or <ONNX models>/vision_tower, and raises without it.
   4. Verify-first grounded Q&A over extracted OCR + image metadata (plus
      optional cross-referencing against the user's Rebar records), with honest
      abstention whenever a requested visual fact is not grounded.
@@ -91,7 +89,6 @@ from organ.visual_concepts import (  # noqa: F401 - compatibility re-exports
 from organ.visual_classify import (  # noqa: F401 - compatibility re-exports
     compute_visual_embedding,
     cosine_similarity,
-    _structural_category_scores,
     classify_image,
 )
 from organ.visual_ocr import (  # noqa: F401 - compatibility re-exports
@@ -152,10 +149,9 @@ def analyze_image(
     ocr = extract_ocr(image, lang=lang, user=user)
     if head is None:
         head = _default_vision_head(labels)
-    classification = classify_image(image, ocr, labels=labels,
-                                    cq_backend=cq_backend, head=head)
+    classification = classify_image(image, ocr, labels=labels, head=head)
     embedding_vec: Optional[List[float]] = None
-    embedding_backend = "structural_64d"
+    embedding_backend: Optional[str] = None
     if include_embedding:
         embedding_vec, embedding_backend = compute_visual_embedding(image, ocr)
     qa = answer_visual_question(

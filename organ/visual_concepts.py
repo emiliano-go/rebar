@@ -36,8 +36,6 @@ def _load_or_build_concept_bank() -> Optional[Dict[str, Any]]:
     import numpy as np
 
     tower = _load_tower()
-    if tower is None:
-        return None
     backend = tower.backend
 
     expected_hash = _concept_bank_hash(backend)
@@ -144,8 +142,6 @@ def lookup_visual_concepts(
         image = load_image_input(image_source)
 
     backend, _feats, vec = _encode_image_features(image)
-    if backend is None or vec is None:
-        return None
 
     bank = _load_or_build_concept_bank()
     if bank is None:
@@ -307,8 +303,6 @@ def describe_spatial_regions(
         }
 
     tower = _load_tower()
-    if tower is None:
-        return None
     backend = tower.backend
 
     W, H = max(1, image.width), max(1, image.height)
@@ -325,8 +319,6 @@ def describe_spatial_regions(
     if custom_list:
         prompts = [f"This is a photo of {c}." for c in custom_list]
         txt_feats = _encode_text_prompts(prompts)
-        if txt_feats is None:
-            return None
         mat = txt_feats
         labels = custom_list
         cand_indices = list(range(len(labels)))

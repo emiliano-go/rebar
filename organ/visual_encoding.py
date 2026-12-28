@@ -62,11 +62,9 @@ def _read_preproc_config(model_path: str, backend: str) -> Dict[str, Any]:
             pass
     return cfg
 
-def _load_tower() -> Optional[Any]:
-    """The exported tower (model/vision_tower.py), or None when none is installed."""
+def _load_tower() -> Any:
+    """The exported tower (model/vision_tower.py)."""
     folder = _probe_vision_tower()
-    if folder is None:
-        return None
     with _CLIP_LOCK:
         if _CLIP_STATE.get("folder") != folder:
             from model.vision_tower import Tower
@@ -254,16 +252,14 @@ def _crop_regions_to_pixel_batch(
     normed = (batch_arr - mean) / std
     return np.ascontiguousarray(normed.transpose(0, 3, 1, 2), np.float32)
 
-def _encode_image_features(image: ImagePayload) -> Tuple[Optional[str], Any, Optional[List[float]]]:
-    """(backend, [1, D] unit features, rounded list), or Nones when no tower is installed.
+def _encode_image_features(image: ImagePayload) -> Tuple[str, Any, List[float]]:
+    """(backend, [1, D] unit features, rounded list).
 
     ``REBAR_VISION_CQ=force`` runs the image through the CQ tower (decoder-rs) instead.
     """
     import numpy as np
 
     tower = _load_tower()
-    if tower is None:
-        return None, None, None
     cache_key = (image.sha256, tower.backend)
     vec = _CLIP_STATE["img_cache"].get(cache_key)
     if vec is None:
@@ -281,11 +277,9 @@ def _encode_image_features(image: ImagePayload) -> Tuple[Optional[str], Any, Opt
             cache[cache_key] = vec
     return tower.backend, np.asarray(vec, dtype=np.float32).reshape(1, -1), vec
 
-def _encode_text_prompts(prompts: Sequence[str]) -> Optional[Any]:
-    """Cached [N, D] unit text features, or None when no tower is installed."""
+def _encode_text_prompts(prompts: Sequence[str]) -> Any:
+    """Cached [N, D] unit text features."""
     tower = _load_tower()
-    if tower is None:
-        return None
     key = tuple(prompts)
     cached = _CLIP_STATE["text_cache"].get(key)
     if cached is not None:

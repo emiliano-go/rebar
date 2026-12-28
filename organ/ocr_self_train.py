@@ -18,7 +18,6 @@ Data is persisted per user under:
   `<tool_data>/users/<user>/ocr_personal/model.json`
 """
 from __future__ import annotations
-from core_py.loud import fell_back as _fell_back
 
 import difflib
 import json
@@ -302,15 +301,9 @@ def add_ocr_training_sample(
     embedding: Optional[List[float]] = None
     embedding_backend: Optional[str] = None
     if compute_embedding and img is not None and ocr_res is not None:
-        try:
-            vec, backend = compute_visual_embedding(img, ocr_res)
-            if vec:
-                embedding = [round(float(x), 6) for x in vec]
-                embedding_backend = backend
-        except Exception:
-            _fell_back()
-            embedding = None
-            embedding_backend = None
+        vec, backend = compute_visual_embedding(img, ocr_res)
+        embedding = [round(float(x), 6) for x in vec]
+        embedding_backend = backend
 
     sample_record: Dict[str, Any] = {
         "sample_id": f"ocr_{int(time.time() * 1000)}",
