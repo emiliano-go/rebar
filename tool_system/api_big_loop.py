@@ -75,13 +75,25 @@ class Txn:
         self.local.discard()
 
 
+# What an organ or the engine calls its outcome. Anything not listed is never taken as done.
+_STATUS = {"done": "done", "smalltalk": "done", "applied": "done", "preview": "done", "active": "done",
+           "ongoing": "done", "code_status": "done", "extracted": "done", "declined": "done",
+           "rolled_back": "done", "act": "done",
+           "missing": "missing", "unresolved": "missing",
+           "ambiguous": "ambiguous", "clarify": "ambiguous", "ask": "ambiguous", "confirm": "ambiguous",
+           "pending": "ambiguous", "pending_confirm": "ambiguous", "plan_repair": "ambiguous",
+           "conflict": "ambiguous"}
+
+
+def status_of(said: Any) -> str:
+    return "done" if said is None else _STATUS.get(str(said), "failed")
+
+
 def _said(reply: dict | None, label: str, key: str = "text") -> Obs | None:
     """A handler's reply as an observation; None when the handler passed."""
     if reply is None:
         return None
-    status = reply.get("status")
-    status = {"missing": "missing", "failed": "failed", "ambiguous": "ambiguous",
-              "abstain": "failed"}.get(status, "done")
+    status = status_of(reply.get("status"))
     return Obs(status, str(reply.get(key) or ""), data={
         "tool_calls": reply.get("tool_calls"), "trace": "%s: %s" % (label, reply.get("status"))})
 
@@ -113,8 +125,8 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         return next((str(m.get("content")) for m in reversed(original[:-1]) if m.get("role") == "assistant"), None)
 
     def may_say(part: str) -> bool:
-        # only a plain question is sure to change nothing
-        return statement_of(part) is not None or not part.rstrip().endswith("?")
+        # only a plain question is sure to change nothing; the parts of one lose their "?"
+        return statement_of(part) is not None or not asked.rstrip().endswith("?")
 
     def confirm(part, state):
         if not api_input_act.enabled():
@@ -222,7 +234,7 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         except BaseException:
             txn.discard()
             raise
-        content = result.text
+        content = result.text or big_loop.CANNOT
         send = result.data.get("send") if len(result.state.done) <= 1 else None
         try:
             txn.commit()
@@ -230,6 +242,7 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         except Exception as exc:        # "saved" is only said once it is
             if "ChangedUnderneath" not in "%s %s" % (type(exc).__name__, exc):
                 raise
+            local.discard()         # or a later save would write what was just refused
             content, send = NOT_SAVED, None
             result.data = {"trace": "Big loop: not saved"}
     record(ctl.data, user, request, result)

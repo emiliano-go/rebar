@@ -6,8 +6,9 @@ question, "did we fulfil the request?": finish, not yet (continue, or repair: re
 try another move), ask (clarify) or give up (abstain). Code refuses a finish while a request is open.
 A figure found by one organ feeds the part that points back at it.
 
-Writes are never retried. A move that can change something runs only while no other move has claimed
-the part, only for a request of one part, and whatever it returns ends the turn.
+What a move writes is staged with the turn, so the head may roll it back and try another. The rules
+cannot judge a write, so under them a move that can change something runs only while no other move
+has claimed the part, only for a request of one part, and whatever it returns ends the turn.
 """
 from __future__ import annotations
 
@@ -16,10 +17,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from organ.graph import plan
-from organ.graph.heads import Decision, DecisionHead, GraphView, check_decision
+from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, check_decision
 from organ.graph.turn_graph import TurnGraph
 
 MAX_MOVES = 12      # moves that returned something, over the whole turn
+CANNOT = "I could not get an answer to that."
 _NUMBER = re.compile(r"(?<![\w.,])[€$£]?\s?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.,])[€$£]?\s?\d+(?:\.\d+)?")
 
 
@@ -75,9 +77,13 @@ class Result:
 class RuleHead:
     """The decision head until a trained one is loaded: what the organ said about itself."""
 
+    strict_writes = True        # no way to judge a write, so a writing move ends the turn
+
     def decide(self, view: GraphView) -> Decision:
-        status = view.observations[-1]["status"]
-        return Decision({"done": "finish", "ambiguous": "clarify"}.get(status, "continue"))
+        last = view.observations[-1]
+        # an organ that may write and could not finish is asking for something
+        asks = last["status"] == "ambiguous" or (last.get("owns") and last["status"] != "done")
+        return Decision("finish" if last["status"] == "done" else "clarify" if asks else "continue")
 
 
 def figure(obs: Obs) -> str:
@@ -94,10 +100,12 @@ def _split(request: str) -> list[str]:
     return [n.text for n in nodes] if any(n.needs is not None for n in nodes) else [request]
 
 
-def _view(state: State, request: str) -> GraphView:
+def _view(state: State, request: str, owns: bool = False) -> GraphView:
     g = state.graph
     seen = tuple({"move": n["data"]["move"], "status": n["data"]["status"], "text": n["data"]["text"]}
                  for n in g.nodes().values() if n["for"] == request and "move" in n["data"])
+    if owns and seen:
+        seen = (*seen[:-1], {**seen[-1], "owns": True})
     return GraphView("turn", g.requests()[request]["data"]["text"], len(g.commits), seen,
                      max(0, MAX_MOVES - state.moves), open=() if g.support(request) else (request,))
 
@@ -117,6 +125,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     """
     claimed = False
     state.misses = []
+    strict = getattr(head, "strict_writes", False)
+    best = None                      # the last result that was kept but did not finish the request
     seen: set[tuple[str, str]] = set()
     fresh, first = True, True
     while fresh and state.moves < MAX_MOVES:
@@ -124,7 +134,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
         for move in moves:
             if state.moves >= MAX_MOVES:
                 break
-            writing = move.writes(part)
+            owns = move.writes(part)
+            writing = strict and owns
             if writing and (claimed or several or not first):
                 if first:
                     state.steps.append(Step(state.part, move.name, "closed"))
@@ -147,31 +158,38 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             node = _commit(state, request, move.name, obs, parents)
             for store, key, before, after in changes:
                 state.graph.stage(request, store, key, before, after, move.name, parents=(node,))
-            view = _view(state, request)
+            view = _view(state, request, owns)
             said = head.decide(view)
-            # a writing move ends the turn, unless the head rolls back what it staged
-            action = "finish" if writing and not (changes and said.action == "repair") else said.action
+            # under the rules a writing move ends the turn
+            action, why = ("finish", said.reason) if writing else (said.action, said.reason)
             if not writing:
-                check_decision(said, view)
-            state.graph.commit("decision", [], decision=action, reason=said.reason)
+                try:
+                    check_decision(said, view)
+                except HeadError as err:        # the head asked for what code does not allow
+                    action = "abstain" if not view.steps_left else "continue"
+                    why = "refused %s: %s" % (said.action, err)
+            state.graph.commit("decision", [], decision=action, reason=why)
             state.steps.append(Step(state.part, move.name, obs.status, action))
-            if action == "finish":
-                if obs.status == "done":
-                    state.graph.mark(request, "fulfilled", said.reason)
-                return move.name, obs, action, node
-            if action in ("clarify", "abstain"):
-                state.graph.mark(request, "waiting" if action == "clarify" else "impossible",
-                                 said.reason or obs.text)
-                return move.name, obs, action, node
-            if action == "repair" and (obs.status == "done" or changes):
-                state.graph.revert(node, said.reason or "did not help")   # the changes go with it
+            if action in ("repair", "abstain") and (obs.status == "done" or changes):
+                state.graph.revert(node, why or "did not help")   # the changes go with it
                 if txn:
                     txn.rollback(point)
                 move.undo()
-            if obs.status != "done" or action == "repair":
+            if action == "finish":
+                if obs.status == "done":
+                    state.graph.mark(request, "fulfilled", why)
+                return move.name, obs, action, node
+            if action in ("clarify", "abstain"):
+                state.graph.mark(request, "waiting" if action == "clarify" else "impossible", why or obs.text)
+                return move.name, obs, action, node
+            if obs.status != "done":
                 state.misses.append((move.name, obs))
+                if best and best[3] == node:
+                    best = None
+            elif action != "repair":
+                best = (move.name, obs, "partial", node)
         first = False
-    return None
+    return best
 
 
 def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, txn=None) -> Result:
@@ -208,15 +226,25 @@ def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: St
         got = _try(part, ids[i], parents, moves, state, head, several, txn)
         if got is None:
             # nothing answered: the first miss says what is wanted, as the organ put it
-            if state.misses and not several:
+            if several:
+                return Result("pass", "", "", state)
+            if state.misses:
                 move, obs = state.misses[0]
                 return Result(obs.status, obs.text, move, state, obs.data)
-            return Result("pass", "", "", state)
+            # everything that answered was rolled back: none of it is said
+            return Result("failed" if state.moves else "pass", CANNOT if state.moves else "", "", state)
         move, obs, action, node = got
+        if action == "partial":
+            if several:
+                return Result("pass", "", move, state)
+            return Result("partial", obs.text, move, state, obs.data)
         if action == "abstain":
-            return Result("pass", "", move, state)
+            if obs.status == "done":        # its answer was rolled back with it
+                return Result("failed", CANNOT, move, state)
+            return Result("failed", obs.text or CANNOT, move, state, obs.data)
         if action == "clarify":
-            return Result("ambiguous", obs.text, move, state, obs.data)
+            status = "ambiguous" if obs.status == "done" else obs.status
+            return Result(status, obs.text, move, state, obs.data)
         state.done.append((move, obs))
         found.append(node)
     move, last = state.done[-1]

@@ -161,8 +161,8 @@ class TurnRoutes:
         if "finish" in got:
             out, r = got["finish"][0], got["finish"][1]
             status = str(r.get("status") if isinstance(r, dict) else "")
-            got.update(status={"abstain": "failed", "failed": "failed", "missing": "missing",
-                               "ambiguous": "ambiguous", "clarify": "ambiguous"}.get(status, "done"),
+            from api_big_loop import status_of
+            got.update(status=status_of(r.get("status") if isinstance(r, dict) else None),
                        text=str(out or ""), tool_calls=None)
         else:
             reply = got.get("reply") or {}

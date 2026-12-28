@@ -82,8 +82,37 @@ def test_code_refuses_a_finish_with_nothing_behind_it():
         def decide(self, view):
             return Decision("finish")
 
-    with pytest.raises(HeadError):
-        B.run("q", [move("a", lambda p: B.Obs("missing", "need x"))], Eager())
+    res = B.run("q", [move("a", lambda p: B.Obs("missing", "need x"))], Eager())
+    assert (res.status, res.text) == ("missing", "need x") and not res.state.graph.can_finish()
+    assert any(c["reason"].startswith("refused finish") for c in res.state.graph.commits)
+
+
+class Says:
+    def __init__(self, action):
+        self.action = action
+
+    def decide(self, view):
+        return Decision(self.action)
+
+
+def test_a_head_that_never_finishes_still_gets_a_reply():
+    res = B.run("q", [move("a", lambda p: B.Obs("done", "half of it"))], Says("continue"))
+    assert (res.status, res.text) == ("partial", "half of it") and not res.state.graph.can_finish()
+
+
+def test_what_was_rolled_back_is_never_said():
+    for action in ("repair", "abstain"):
+        res = B.run("q", [move("a", lambda p: B.Obs("done", "wrong"))], Says(action))
+        assert (res.status, res.text) == ("failed", B.CANNOT)
+
+
+def test_a_trained_head_may_try_a_write_after_a_miss():
+    class Head(B.RuleHead):
+        strict_writes = False
+
+    res = B.run("q", [move("a", lambda p: B.Obs("missing", "need x")),
+                      move("w", lambda p: B.Obs("done", "saved"), writes=True)], Head())
+    assert res.text == "saved"
 
 
 def test_not_yet_keeps_going_and_uses_what_was_found():
