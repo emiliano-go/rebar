@@ -38,14 +38,33 @@ class CompileResult:
     log_tail: str = ""
 
 
-def _run_engine(engine: str, workdir: str, env: dict, passes: int):
+BWRAP = shutil.which("bwrap")
+
+
+def _jailed(workdir: str, texinputs: Optional[str]) -> List[str]:
+    """TeX can read files and LuaTeX can run code, and the source is the user's: the engine sees
+    the TeX installation, the build directory and the source's own directory, and no network."""
+    if not BWRAP:
+        raise RuntimeError("bubblewrap (bwrap) is needed to compile LaTeX safely")
+    jail = [BWRAP, "--unshare-all", "--die-with-parent", "--ro-bind", "/usr", "/usr",
+            "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib", "/lib64",
+            "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
+    for path in ("/etc/texmf", "/etc/fonts", "/var/lib/texmf"):
+        jail += ["--ro-bind-try", path, path]
+    if texinputs:
+        jail += ["--ro-bind", os.path.abspath(texinputs), os.path.abspath(texinputs)]
+    work = os.path.abspath(workdir)
+    return jail + ["--bind", work, work, "--chdir", work]
+
+
+def _run_engine(engine: str, workdir: str, env: dict, passes: int, texinputs: Optional[str] = None):
     """Run the engine `passes` times. Returns (returncode, log text)."""
     rc, log = 0, ""
     log_path = os.path.join(workdir, JOBNAME + ".log")
     try:
         for _ in range(passes):
             p = subprocess.run(
-                [engine, "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
+                [*_jailed(workdir, texinputs), engine, "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
                  "-no-shell-escape", "-jobname=" + JOBNAME, JOBNAME + ".tex"],
                 cwd=workdir, capture_output=True, timeout=TIMEOUT_S, env=env,
             )
@@ -60,7 +79,7 @@ def _run_engine(engine: str, workdir: str, env: dict, passes: int):
     except subprocess.TimeoutExpired:
         log += "\n[compile timed out after %ds]" % TIMEOUT_S
         rc = 1
-    except OSError as e:
+    except (OSError, RuntimeError) as e:
         log += "\n[%s could not run: %s]" % (engine, e)
         rc = 1
     return rc, log
@@ -80,17 +99,17 @@ def compile_tex(tex: str, build_root: str, name: str = "doc", passes: int = 2,
     workdir = tempfile.mkdtemp(prefix="build-", dir=build_root)
     with open(os.path.join(workdir, JOBNAME + ".tex"), "w", encoding="utf-8") as f:
         f.write(tex)
-    env = dict(os.environ)
+    env = {"PATH": "/usr/bin", "HOME": "/tmp", "TEXMFVAR": "/tmp/texmf-var"}   # none of ours
     if texinputs:
         # Trailing separator keeps TeX's default search path after the source dir.
         env["TEXINPUTS"] = os.path.abspath(texinputs) + os.pathsep
     engine = PDFLATEX
-    rc, log = _run_engine(engine, workdir, env, passes)
+    rc, log = _run_engine(engine, workdir, env, passes, texinputs)
     if rc != 0 and _UNICODE_FAIL.search(log) and os.path.exists(LUALATEX):
         for f in os.listdir(workdir):
             if f.startswith(JOBNAME + ".") and not f.endswith(".tex"):
                 os.remove(os.path.join(workdir, f))
-        rc, log = _run_engine(LUALATEX, workdir, env, passes)
+        rc, log = _run_engine(LUALATEX, workdir, env, passes, texinputs)
         log = "[engine: lualatex after pdfTeX Unicode failure]\n" + log
     pdf = os.path.join(workdir, JOBNAME + ".pdf")
     log_path = os.path.join(workdir, JOBNAME + ".log")

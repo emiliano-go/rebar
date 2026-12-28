@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -116,6 +117,16 @@ def web_answer(query: str) -> Obs:
                data={**data, "sources": [f["url"] for f in got.facts[:3]]})
 
 
+def _latex_obs(got: dict) -> Obs:
+    """The LaTeX organ's result as an observation: what compiled, where it is, and the source."""
+    lines = [got["text"], *got["produced"]]
+    for path in got["produced"]:
+        if path.endswith(".tex") and os.path.getsize(path) <= 4000:
+            lines.append("```latex\n%s```" % Path(path).read_text(encoding="utf-8"))
+    status = {"done": "done", "missing": "missing"}.get(got["status"], "failed")
+    return Obs(status, "\n".join(lines), data={"trace": "LaTeX: %s" % got["status"]})
+
+
 def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
           engine: Callable[[list], dict] | None = None) -> list[Move]:
     import api_graph_assistant
@@ -145,6 +156,33 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     def may_say(part: str) -> bool:
         # only a plain question is sure to change nothing; the parts of one lose their "?"
         return statement_of(part) is not None or not asked.rstrip().endswith("?")
+
+    def latex(part, state):
+        from organ.latex import turn as latex_turn
+        if original[-1].get("role") != "user" or not latex_turn.asks(part):
+            return None
+        from api_core import FILE_HANDLE_RE, verified_file_handles
+        uploads = os.path.join(str(ctl.data), ".uploads")
+        files, refused, temporary = verified_file_handles(part, uploads)
+        temporary = list(temporary)
+        try:
+            if refused:
+                return Obs("failed", "; ".join("%s: %s" % pair for pair in refused[:3]), data={"trace": "LaTeX: refused"})
+            pictures = latex_turn.pictures(extract_user_images(original), uploads)
+            temporary += pictures
+            paths = [path for _, path in files] + pictures
+            source = None if paths else latex_turn.body(FILE_HANDLE_RE.sub("", part).strip())
+            if not paths and source is None:
+                return None
+            from organ.latex.organ import run
+            out = os.path.join(str(ctl.data), "latex", time.strftime("%Y%m%d-%H%M%S-") + os.urandom(3).hex())
+            return _latex_obs(run(source, paths, out))
+        finally:
+            for path in temporary:
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
 
     def confirm(part, state):
         if not api_input_act.enabled():
@@ -237,6 +275,7 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                 snapshot=lambda: api_input_act.snapshot(user)),
            Move("records", records)] if plain else [
            Move("planner", planner)] if original[-1].get("role") == "tool" else []
+    out.insert(1 if plain else 0, Move("latex", latex))
     if engine is not None:
         out.append(Move("engine", pipeline, writes=lambda p: plain and may_say(p)))
         out.append(Move("web", web))
