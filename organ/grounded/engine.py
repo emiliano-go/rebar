@@ -74,5 +74,5 @@ def answer_question(question: str, search, concept=None, lang: str = "en") -> di
     import os
     if os.environ.get("REBAR_LOOP", "0") == "1":
         from organ.grounded.loop import docs_answer
-        return docs_answer(question, lambda q: retrieve(q, search, concept=concept), _models())
+        return docs_answer(question, lambda q: retrieve(q, search, concept=concept), _models(), lang=lang)
     return from_spans(question, retrieve(question, search, concept=concept), lang=lang)

@@ -29,3 +29,19 @@ def test_the_picker_never_sees_ask_or_decline_while_a_move_can_answer():
 
     loop.run("Who owns the Zed dataset?", lambda q: [], (None, None, None), picker=picker)
     assert seen and all("ask" not in k and "decline" not in k for k in seen)
+
+
+def test_adjacent_capitals_are_one_name():
+    assert loop.anchors("Is Visual Studio or Sublime Text more expensive?") == ["Visual Studio", "Sublime Text"]
+
+
+def test_an_opening_word_the_documents_never_capitalise_inside_is_no_name():
+    docs = [("The Zed dataset is large. Ask Tom about it.", "a.txt")]
+    assert loop._names("Quién owns the Zed dataset?", docs) == ["Zed"]
+    assert loop._names("Tom owns what?", docs) == ["Tom"]
+
+
+def test_a_missing_fact_is_declined_without_asking_or_leaking_status():
+    res = loop.run("Who owns the Zed dataset?", lambda q: [], (None, None, None))
+    assert res.status == "decline"
+    assert "ok" not in res.value.split() and "fail" not in res.value and "Which one" not in res.value

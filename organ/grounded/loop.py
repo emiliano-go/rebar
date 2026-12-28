@@ -65,12 +65,32 @@ def _has(window: str, word: str) -> bool:
 
 def anchors(question: str) -> list[str]:
     """Names and codes of a question: capitalised words that are not its opener, and codes."""
-    words = re.findall(r"[A-ZÀ-Ý][\wÀ-ÿ-]*|\b[A-Za-z]*\d[\w-]*", question)
-    out = []
-    for w in words:
-        if w not in _COMMON and w not in out:
-            out.append(w)
-    return out
+    out, run = [], []
+    end = None
+    for m in re.finditer(r"[A-ZÀ-Ý][\wÀ-ÿ-]*|\b[A-Za-z]*\d[\w-]*", question):
+        if m.group() in _COMMON:
+            continue
+        if run and question[end:m.start()] != " ":
+            out.append(" ".join(run))
+            run = []
+        run.append(m.group())
+        end = m.end()
+    if run:
+        out.append(" ".join(run))
+    return list(dict.fromkeys(out))
+
+
+def _names(question: str, docs: list[tuple[str, str]]) -> list[str]:
+    """anchors(), without an opening word the documents never write as a name. A sentence's first
+    word is capital whatever it is ("List", "Quién", "According"), in any language."""
+    names = anchors(question)
+    opener = re.match(r"\W*([\wÀ-ÿ-]+)", question)
+    if names and opener and names[0].split()[0] == opener.group(1):
+        inside = re.compile(r"[\w,;:] " + re.escape(opener.group(1)) + r"(?![\w-])")
+        if not any(inside.search(text) for text, _ in docs):
+            rest = names[0].split()[1:]
+            names = ([" ".join(rest)] if rest else []) + names[1:]
+    return names
 
 
 def _tokens(text: str) -> set[str]:
@@ -148,7 +168,7 @@ def legal(st: State) -> list[Move]:
             for cand in _candidates(f.text, st):
                 if cand not in st.followed:
                     offer("follow", cand, f"name {cand!r} found in fact of move {f.move}; search it")
-    if len(st.names) >= 2 and _COMPARE.search(q):
+    if len(st.names) == 2 and _COMPARE.search(q):
         offer("compare", "|".join(st.names), "question compares named entities")
     if len(st.names) >= 2 and _TOTAL.search(q):
         offer("compute", "|".join(st.names), "question asks a total of named entities")
@@ -156,8 +176,8 @@ def legal(st: State) -> list[Move]:
         offer("table", st.names[0], "a table was returned by the search; its row is named")
     if " and " in q.lower():
         offer("parts", q, "the question has two parts")
-    if st.missing or st.ambiguous:
-        offer("ask", q, "the answer is missing or ambiguous; ask the user")
+    if st.ambiguous:
+        offer("ask", q, "two sentences answer it differently; ask the user")
     offer("decline", q, "no move is left that can answer it")
     return out
 
@@ -262,7 +282,7 @@ def _do(st: State, move: Move, docs_fn, models) -> None:
     """Execute one move on the state. Sets move.outcome and changes the state."""
     k = move.kind
     if k in ("search", "alt_search"):
-        need = anchors(move.arg) if k == "search" else [w for w in move.arg.split() if w in st.names]
+        need = st.names if k == "search" else [n for n in st.names if _has(move.arg, n)]
         if k == "alt_search" and not need:
             need = st.names
         got = _search(st, move.arg, docs_fn, models, need)
@@ -374,7 +394,7 @@ def _do(st: State, move: Move, docs_fn, models) -> None:
             return
         found = []
         for part in parts:
-            got = _search(st, part + "?", docs_fn, models, anchors(part))
+            got = _search(st, part + "?", docs_fn, models, [n for n in st.names if _has(part, n)])
             if not got:
                 move.outcome = f"fail: part {part!r} has no quoted sentence"
                 st.missing.append(part)
@@ -424,12 +444,12 @@ class Result:
     state: State
 
 
-def run(question: str, retrieve, models, picker=None, log=None, prior=None) -> Result:
+def run(question: str, retrieve, models, picker=None, log=None, prior=None, lang: str = "en") -> Result:
     """Answer `question` with the loop. `retrieve(query)` -> [(text, file name)].
     `picker(state, legal_moves, prior_kind) -> (move, picker name)`; None means the rule order.
     `prior`: the move kinds of a similar checked plan (organ/grounded/loop_memory); a bias, not a script."""
-    st = State(question=question, names=anchors(question))
     docs = _Docs(retrieve)
+    st = State(question=question, names=_names(question, docs(question)))
     t0 = time.time()
     run_id = f"{time.time_ns()}"
     while True:
@@ -452,7 +472,7 @@ def run(question: str, retrieve, models, picker=None, log=None, prior=None) -> R
             break
         if move.outcome.startswith("fail") and len(st.moves) >= MAX_MOVES:
             break
-    result = _finish(st)
+    result = _finish(st, lang)
     if log is not None:
         log({"run": run_id, "question": question, "final": result.status, "value": result.value,
              "seconds": round(time.time() - t0, 3), "moves": len(st.moves), "searches": st.searches})
@@ -479,10 +499,7 @@ def _open(st: State) -> bool:
     return bool(_NESTED.search(st.question)) and not any(m.kind == "follow" and m.outcome == "ok" for m in st.moves)
 
 
-def _finish(st: State) -> Result:
-    if st.moves and st.moves[-1].kind == "ask" and not st.answer:
-        return Result("ask", "Which one do you mean? I could not settle it from the documents: "
-                      + "; ".join(st.missing or [st.question]), st)
+def _finish(st: State, lang: str = "en") -> Result:
     if st.ambiguous and not st.answer:
         return Result("ask", "Which one do you mean? " + " / ".join(f"“{s}”" for s in st.ambiguous), st)
     if st.answer and not _open(st):
@@ -494,8 +511,8 @@ def _finish(st: State) -> Result:
                 lines.append(f"From {f.doc}: “{f.text}”")
         head = f"Answer: {st.headline}. " if st.headline else ""
         return Result("done", head + " ".join(lines), st)
-    reason = st.moves[-1].outcome if st.moves else "no move"
-    return Result("decline", f"I could not find this in the documents ({reason}).", st)
+    from core_py.voice_lines import say
+    return Result("decline", say({"ask": st.question}, "grounded.none", lang=lang), st)
 
 
 
@@ -513,14 +530,14 @@ def _journal(log_dir: str | None):
     return write
 
 
-def docs_answer(question: str, retrieve_query, models, log_dir: str | None = None) -> dict:
+def docs_answer(question: str, retrieve_query, models, log_dir: str | None = None, lang: str = "en") -> dict:
     """The docs tool's answer shape (as organ/grounded/engine.from_spans): status "done" with the
     quoted reply, or "abstain" with the reason in value. `retrieve_query(q)` -> [(text, name)]."""
     from organ.grounded.loop_picker import picker_from
     from organ.grounded import loop_memory
-    picker = picker_from()
+    picker = picker_from() if os.environ.get("REBAR_LOOP_PICKER") == "model" else None
     prior = loop_memory.prior(question) if os.environ.get("REBAR_LOOP_PLANS_USE", "1") == "1" else None
-    res = run(question, retrieve_query, models, picker=picker, prior=prior,
+    res = run(question, retrieve_query, models, picker=picker, prior=prior, lang=lang,
               log=_journal(log_dir or os.environ.get("REBAR_LOOP_LOG")))
     # a checked success: the kinds of the moves that passed their check (a reopened, failed move
     # is not part of the plan that worked)
