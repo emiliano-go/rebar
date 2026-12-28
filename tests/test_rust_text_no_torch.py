@@ -37,3 +37,9 @@ def test_looks_reading_loop_loads_no_torch():
         "found = looks.look('what is the code today?', text, scorer=stub, meaning=None)\n"
         "assert found and found[0].text in text\n")
     _fresh("from organ.internal import carry, when  # noqa: F401\n")
+
+
+def test_next_step_serving_api_loads_no_torch():
+    # loop_planner (not ported here) still imports torch when REBAR_GRAPH_PLANNER=1
+    _fresh("from organ.internal import next_step\n"
+           "assert next_step.Ranker and next_step.load\n")
