@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from organ.reference_source_head import (  # noqa: E402
     ReferenceModel, _dense, _pack, _text)
+from training.open_tool_docs import OUT as OPEN_DOCS, refuse_benchmark  # noqa: E402
 
 SOURCES = ["prior_result", "state", "current_span", "missing"]
 
@@ -195,7 +196,7 @@ def make_rows(rng, params, n):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--docs", default="/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/multi_turn_func_doc")
+    ap.add_argument("--docs", default=OPEN_DOCS, type=refuse_benchmark)
     ap.add_argument("--open", action="append", default=[
         "/data/agent-work/tmp/glaive_fc_12k.jsonl",
         "/data/agent-work/tmp/hermes_fc_10k.jsonl"])
