@@ -33,15 +33,19 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from organ.consumer.memory_concise import tokens as content_tokens
 from organ.grounded.quote import accept, spans as quote_spans
 
 MAX_MOVES = 8
 MAX_SEARCHES = 6
 MOVE_KINDS = ("search", "alt_search", "follow", "table", "compare", "compute", "parts", "ask", "decline")
+LAST_RESORT = ("ask", "decline")
 
 _WH = {"who", "what", "which", "when", "where", "how"}
 _COMMON = {"Who", "What", "Which", "How", "When", "Where", "The", "A", "An", "Is", "Does", "Do",
-           "On", "In", "Of", "And", "Or", "Are", "Was", "Were", "It", "This", "That", "Team"}
+           "On", "In", "Of", "And", "Or", "Are", "Was", "Were", "It", "This", "That", "Team",
+           "Between", "For", "From", "With", "At", "By", "If", "Can", "Could", "Would", "Tell", "Find",
+           "Give", "Show", "Please", "Compare", "Whose", "Whom", "Why", "Has", "Have", "Did", "Do"}
 _FUNCTION = {"the", "a", "an", "is", "are", "was", "of", "to", "for", "by", "in", "on", "and", "or",
              "what", "which", "who", "how", "much", "does", "do", "did", "that", "this", "with", "its",
              "it", "me", "my", "your", "tell", "can", "you", "please", "from", "at", "be", "as"}
@@ -200,6 +204,31 @@ def _quote(query: str, docs: list[tuple[str, str]], models, need: list[str]) -> 
     return out
 
 
+def _claim(sentence: str, names: list[str]) -> tuple[frozenset, frozenset]:
+    """(what is said, the value said): the plain words of a sentence, stemmed, against its other
+    names and numbers. Two sentences with the same first part and no shared value disagree."""
+    values = {w for w in re.findall(r"[A-ZÀ-Ý][\wÀ-ÿ-]*|\d[\d,.]*\d|\d", sentence)
+              if w not in names and w not in _COMMON}
+    plain = " ".join(w for w in re.findall(r"[\w-]+", sentence) if w not in values and w not in names)
+    return frozenset(content_tokens(plain)), frozenset(values)
+
+
+def _conflict(quoted: str, names: list[str], docs: list[tuple[str, str]]) -> str | None:
+    """A sentence elsewhere in the documents that says the same of the same names, otherwise."""
+    said, value = _claim(quoted, names)
+    if not names or len(said) < 2 or not value:
+        return None
+    for text, _ in docs:
+        for line in re.split(r"(?<=[.!?])\s+|\n+", text):
+            line = line.strip()
+            if line == quoted.strip() or not all(_has(line, n) for n in names):
+                continue
+            other, other_value = _claim(line, names)
+            if other == said and other_value and not other_value & value:
+                return line
+    return None
+
+
 def _tables(docs: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
     """(header line, row line, doc name) of every comma or pipe table."""
     out = []
@@ -252,6 +281,11 @@ def _do(st: State, move: Move, docs_fn, models) -> None:
             st.ambiguous = [g[0] for g in got]
             move.outcome = "fail: two different quoted answers"
             return
+        other = None if _NESTED.search(st.question) else _conflict(got[0][0], st.names, docs_fn.all_docs)
+        if other:
+            st.ambiguous = [got[0][0], other]
+            move.outcome = "fail: two different quoted answers"
+            return
         for sentence, name, _ in got[:1]:
             st.facts.append(Fact(sentence, name, move.id))
         move.outcome = "ok"
@@ -287,7 +321,7 @@ def _do(st: State, move: Move, docs_fn, models) -> None:
         docs_fn(st.question)     # the table is searched with the question as asked
         for header, row, name in _tables(docs_fn.all_docs):
             cells, hcells = _cells(row), [h.lower() for h in _cells(header)]
-            cols = [c for c in hcells if c and _has(st.question.lower(), c)]
+            cols = [c for c in hcells[1:] if c and _has(st.question.lower(), c)]
             if cells and cells[0] == move.arg and cols and len(cells) > hcells.index(cols[0]):
                 col = hcells.index(cols[0])
                 st.facts.append(Fact(f"{header} / {row}", name, move.id, value=cells[col]))
@@ -404,7 +438,9 @@ def run(question: str, retrieve, models, picker=None, log=None, prior=None) -> R
             break
         before = st.summary()     # what the picker saw: logged before the move, so no outcome leaks in
         want = prior[len(st.moves)] if prior and len(st.moves) < len(prior) else None
-        move, source = (picker(st, cands, want) if picker else (_rule_pick(cands, want), "rules"))
+        usable = [c for c in cands if c.kind not in LAST_RESORT] or cands
+        move, source = (picker(st, usable, want) if picker and usable[0].kind not in LAST_RESORT
+                        else (_rule_pick(usable, want), "rules"))
         move.picker = source
         st.moves.append(move)
         _do(st, move, docs, models)
@@ -412,7 +448,7 @@ def run(question: str, retrieve, models, picker=None, log=None, prior=None) -> R
             log({"run": run_id, "question": question, "step": len(st.moves) - 1, "state": before,
                  "legal": [(c.kind, c.arg) for c in cands], "chosen": [move.kind, move.arg],
                  "reason": move.reason, "picker": source, "outcome": move.outcome})
-        if move.kind in ("ask", "decline") or st.answer and (move.outcome == "ok") and not _open(st):
+        if st.ambiguous or move.kind in LAST_RESORT or st.answer and (move.outcome == "ok") and not _open(st):
             break
         if move.outcome.startswith("fail") and len(st.moves) >= MAX_MOVES:
             break

@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from organ.grounded.loop import LAST_RESORT  # noqa: E402
 from organ.grounded.loop_picker import FEATURES, features  # noqa: E402
 
 
@@ -35,6 +36,8 @@ def rows(paths: list[Path]):
         done = finals.get(run) == "done"
         for rec in steps:
             kind, arg = rec["chosen"]
+            if kind in LAST_RESORT:      # never scored (organ/grounded/loop.py)
+                continue
             ok = rec["outcome"] == "ok" and done
             X.append(features(kind, arg, rec["state"]))
             y.append(1.0 if ok else 0.0)

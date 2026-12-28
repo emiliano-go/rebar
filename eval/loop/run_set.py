@@ -20,6 +20,9 @@ def grade(item, reply, status):
         return "declined" if status != "done" else "wrong"
     if status != "done":
         return "declined"
+    if reply.startswith("Answer: "):
+        # a compared or computed answer is stated first; its quotes may name the other side
+        reply = reply.split(" From ", 1)[0]
     if any(b in reply for b in bad):
         return "wrong"
     return "right" if all(g in reply for g in gold) else "wrong"
