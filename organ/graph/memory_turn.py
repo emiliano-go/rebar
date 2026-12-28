@@ -26,7 +26,8 @@ from organ.internal.reasoner import DEFAULT_MAX_STEPS, Want, reason
 
 _WORD = re.compile(r"[a-z']+")
 _FIRST_PERSON = frozenset({"my", "i", "i'm", "im", "i've", "our", "we"})
-_CORRECTION = ("actually", "correction", "no it's", "no its", "change it", "make it")
+_CORRECTION = ("actually", "correction", "no it's", "no its", "change it", "make it",
+               "change that", "make that")
 _YES = frozenset({"yes", "yes please", "confirm", "yep", "yeah", "ok do it"})
 _NO = frozenset({"no", "cancel", "decline", "nope"})
 _CORRECTION_LEAD = re.compile(
@@ -68,7 +69,8 @@ def asks(text: str) -> bool:
 def new_value_of(correction: str) -> str:
     """What the correction changes the value to: its words after the lead, up to a clause."""
     rest = _CORRECTION_LEAD.sub("", correction, count=1)
-    return re.split(r"[,.;!?]", rest)[0].strip()
+    value = re.split(r"[,.;!?]", rest)[0].strip()
+    return re.sub(r"\s+(?:now|instead)$", "", value, flags=re.I)
 
 
 def restated(statement: str, value: str) -> str:
@@ -77,8 +79,77 @@ def restated(statement: str, value: str) -> str:
     return f"{head} is {value}" if verb else f"{statement} (now: {value})"
 
 
+_ABOUT_ME = re.compile(r"\babout\s+me\b", re.I)
+# words that carry no referent: the correction's lead, its filler, and function words
+_NO_REFERENT = frozenset({
+    "actually", "correction", "change", "make", "made", "it", "that", "this", "now", "instead",
+    "to", "is", "are", "was", "be", "a", "an", "the", "my", "your", "i", "i'm", "im", "we", "our",
+    "changed", "mind", "just", "really", "more", "less", "bit", "little", "please",
+    "want", "should", "would", "and", "or", "of", "in", "on", "for", "with", "at", "by", "it's",
+    "its", "no", "yes", "so", "then", "also", "too", "do", "does", "did", "not", "isnt", "isn't"})
+#: A sentence about money spent or paid, or about an appointment or reminder at a time. Such a
+#: sentence is a record (an expense, a booking, a reminder), not a fact about the author.
+_SPEND = re.compile(r"\b(?:spent|spend|spending|paid|pay|paying|bought|buy|cost me|costs me|owe)\b")
+_AMOUNT = re.compile(r"(?:[$€£¥]\s?\d|\b\d[\d,.]*\s*(?:dollars?|euros?|pounds?|bucks?|usd|eur|gbp"
+                     r"|yen|cents?)\b)", re.I)
+_BOOKING = re.compile(r"\b(?:appointment|meeting|call|lunch|dinner|breakfast|reminder|remind|"
+                      r"booking|flight|interview)\b", re.I)
+_WHEN = re.compile(r"\b(?:today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|"
+                   r"saturday|sunday|next week|this week|every \w+|in the (?:morning|afternoon"
+                   r"|evening)|at \d{1,2}(?::\d{2})?\s*(?:am|pm)?|\d{1,2}\s*(?:am|pm)\b)", re.I)
+
+
+_ASK_ME = re.compile(r"^\s*(?:please\s+)?(?:tell|show|list|give)\s+me\b", re.I)
+
+
 def about_me(text: str) -> bool:
-    return asks(text) and "about me" in text.casefold()
+    return (asks(text) or bool(_ASK_ME.search(text))) and bool(_ABOUT_ME.search(text))
+
+
+def record_like(statement: str) -> bool:
+    """Money spent or paid, or a booking with a day or time: a record for another store."""
+    if _SPEND.search(statement) and _AMOUNT.search(statement):
+        return True
+    return bool(_BOOKING.search(statement) and _WHEN.search(statement))
+
+
+def explicit_keep(text: str) -> bool:
+    """The user asked to keep it ("remember that ..."): it is a fact whatever its words."""
+    return bool(_LEAD.search(text.strip()) or _TAIL.search(text.strip()))
+
+
+def referent_words(text: str) -> set[str]:
+    """The words of a sentence that can name the statement it is about."""
+    return {w.strip("'") for w in _WORD.findall(text.casefold())
+            if len(w.strip("'")) > 1 and w.strip("'") not in _NO_REFERENT}
+
+
+def _shares_words(correction: str, statements: Sequence[Statement]) -> bool:
+    words = referent_words(correction)
+    return any(words & referent_words(s.text) for s in statements)
+
+
+def referents(correction: str, statements: Sequence[Statement]) -> list[Statement]:
+    """The saved statements a correction is about: those sharing the most words with it.
+
+    One statement is the referent only when it shares a word and no other statement shares as
+    many. An empty list means the correction names nothing saved, and the user must say which.
+    """
+    words = referent_words(correction)
+    scored = [(len(words & referent_words(s.text)), s) for s in statements]
+    best = max((score for score, _ in scored), default=0)
+    if best == 0:
+        return []
+    top = [s for score, s in scored if score == best]
+    return top if len(top) == 1 else []
+
+
+def replacement(statement: str, value: str) -> str:
+    """The statement after a correction. A corrected sentence that restates the whole fact
+    ("my sister's name is Ana") replaces it; a bare value replaces the part after " is "."""
+    if " is " in value:
+        return value
+    return restated(statement, value)
 
 
 def _capital(line: str) -> str:
@@ -183,13 +254,28 @@ class MemoryTurn:
             self._choose("resolve_correction", "a correction is pending a yes or no")
             return self._resolve_correction(low in _YES)
         self.pending = None
-        if is_correction(text) and self.memory.list_all():
-            self._choose("propose_correction", "correction lead and saved statements")
-            return self._propose(text)
+        saved = self.memory.list_all()
+        if is_correction(text) and saved and not record_like(text):
+            if _shares_words(text, saved):
+                self._choose("propose_correction", "correction names a saved statement")
+                return self._propose(text)
+            if statement_of(_CORRECTION_LEAD.sub("", text, count=1)) is None:
+                # a rewrite or a value for another turn ("make it 9pm" after "what time?"):
+                # nothing saved is named, so memory leaves it to the other organs
+                self._choose("not_ours", "correction names no saved statement")
+                return None
+            # "Actually, my sister is Ana" with no sister saved is a new fact, not a correction
+
         if about_me(text):
             self._choose("list_memory", "question about the user")
             return self._reply(*self._run("memory_list", {}), listing=True)
-        if statement := statement_of(text):
+        statement = statement_of(_CORRECTION_LEAD.sub("", text, count=1)
+                                 if is_correction(text) else text)
+        if statement and not explicit_keep(text) and record_like(statement):
+            # an expense or a booking: the record organs own it, memory does not claim it
+            self._choose("not_ours", "record sentence: money spent or a booking with a time")
+            return None
+        if statement:
             self._choose("save_statement", "first-person statement of a fact")
             observation, evidence = self._run("memory_save", {"text": statement})
             if observation.status != "done":
@@ -318,10 +404,17 @@ class MemoryTurn:
         if not value:
             return {"text": say(None, "memory.no_value", _extra=(text,)),
                     "status": "missing", "sources": []}
-        old = self.memory.list_all()[-1]
+        saved = self.memory.list_all()
+        target = referents(text, saved)
+        if not target:
+            # nothing saved, or more than one fact, bears on the correction: never guess one
+            choices = "; ".join(f"\"{_capital(s.text)}\"" for s in saved)
+            return {"text": say(None, "memory.which_fact", choices=choices),
+                    "status": "missing", "sources": []}
+        old = target[0]
         self.pending = Proposal(statement_id=old.id, new_value=value)
         return {"text": say(None, "memory.propose", old=_capital(old.text),
-                            new=_capital(restated(old.text, value))),
+                            new=_capital(replacement(old.text, value))),
                 "status": "pending_confirm", "sources": []}
 
     def _resolve_correction(self, agreed: bool) -> dict[str, Any]:
@@ -330,7 +423,7 @@ class MemoryTurn:
             return {"text": say(None, "memory.kept"), "status": "done", "sources": []}
         old = next(s.text for s in self.memory.list_all() if s.id == proposal.statement_id)
         self.memory.apply_correction(proposal, confirmed=True)
-        updated = self.memory.save(restated(old, proposal.new_value))
+        updated = self.memory.save(replacement(old, proposal.new_value))
         return {"text": say(None, "memory.updated", _extra=(updated.text,),
                             statement=_capital(updated.text)), "status": "done",
                 "sources": [updated.id]}

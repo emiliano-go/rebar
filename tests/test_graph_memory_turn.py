@@ -44,7 +44,7 @@ def test_unknown_question_is_left_to_the_normal_path():
 def test_correction_changes_nothing_until_yes():
     t = turn({})
     t.handle("my fav color is green")
-    asked = t.handle("actually make it blue, i changed my mind")
+    asked = t.handle("actually my fav color is blue now, i changed my mind")
     assert asked["status"] == "pending_confirm" and len(t.memory.list_all()) == 1
     assert t.memory.list_all()[0].text == "my fav color is green"
     assert "My fav color is blue" in t.handle("yes")["text"]

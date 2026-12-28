@@ -84,6 +84,28 @@ class ControllerStore:
             return dict(record, id=str(done.get("id") or ""))
         raise sched.ScheduleError("unknown_archive")
 
+    def remove(self, archive: str, row: dict[str, Any]) -> None:
+        """Delete one stored item through its owner's own path. The caller has the user's yes;
+        a refusal from the owner is raised, never reported as done.
+
+        A meeting is a record: its row goes through the record store's delete. A reminder is a
+        standing job: the jobs tool cancels it (its own pending cancel and confirm), because a
+        raw row delete would leave the job firing.
+        """
+        if archive == sched.MEETINGS:
+            if not self._ctl.do_delete(archive, row):
+                raise sched.ScheduleError("engine_refused")
+            return
+        if archive == sched.JOBS:
+            asked = self._ctl.handle(f"cancel reminder {row.get('id', '')}")
+            if (asked or {}).get("status") != "pending_confirm":
+                raise sched.ScheduleError("engine_refused")
+            done = self._ctl.handle("confirm")
+            if (done or {}).get("status") != "done":
+                raise sched.ScheduleError("engine_refused")
+            return
+        raise sched.ScheduleError("unknown_archive")
+
 
 def offers_question(req: dict[str, Any]) -> bool:
     """Whether the request declares the user-question tool, so a card can be shown."""
