@@ -1441,9 +1441,9 @@
    "That's outside what I handle. I answer from your own records, not from the world at large."
   ],
   "refusal.off_domain_next": [
-   "If you want it looked up online, say **web** and I'll search for it.",
-   "Say **web** if you'd like me to search online.",
-   "I can search online for that if you say **web**."
+   "To look it up online, ask: **search the web for** your question.",
+   "I can search the web for that if you ask: **search the web for** your question.",
+   "For an online answer, ask me to search the web for it."
   ],
   "refusal.secret_refused": [
    "I don't store secrets, so nothing was saved.",

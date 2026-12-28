@@ -294,6 +294,58 @@ def _span_page_index(sp: Any) -> int:
     return 1
 
 
+_PICK_STOP = {
+    "what", "which", "who", "whom", "whose", "when", "where", "why", "how",
+    "is", "are", "was", "were", "be", "do", "does", "did", "the", "a", "an",
+    "of", "in", "on", "at", "to", "for", "and", "or", "by", "with", "from",
+    "it", "its", "this", "that", "year", "name", "tell", "me", "about",
+}
+
+
+_YEAR_RE = re.compile(r"\b(?:1[0-9]{3}|20[0-9]{2})\b")
+_NUM_RE = re.compile(r"\b\d[\d,.]*\b")
+_CAP_RE = re.compile(r"\b[A-Z][a-z]+")
+
+
+def _answer_sentence_ok(query: str, sent: str) -> bool:
+    """A passage may answer only if it is a full sentence of the right shape.
+
+    Deterministic checks, no generation: reject questions and title echoes,
+    reject a sentence that only repeats the question, require a key term of
+    the question, and require the answer type the question asks for (a year
+    for "in what year", a number for "how many", a capitalised name for
+    "who", the word "capital" for capital questions).
+    """
+    t = (sent or "").strip()
+    if len(t) < 25 or t.endswith("?"):
+        return False
+    if not re.search(r"[.!]\s*$", t):
+        return False
+    q_stems = {w for w in _morph_stems(query) if w not in _PICK_STOP}
+    s_stems = _morph_stems(t)
+    if not (q_stems & s_stems):
+        return False
+    if not (s_stems - q_stems - _PICK_STOP):
+        return False
+    low = (query or "").lower()
+    if re.search(r"\bwhat year\b|\bin what year\b|\bwhen\b", low):
+        if not _YEAR_RE.search(t):
+            return False
+    if re.search(r"\bhow many\b|\bhow much\b", low):
+        if not _NUM_RE.search(t):
+            return False
+    if re.search(r"^\s*who\b", low):
+        if len(_CAP_RE.findall(t)) < 2:
+            return False
+    if re.search(r"\bcapital\b", low) and "capital" not in t.lower():
+        return False
+    return True
+
+
+def filter_answer_spans(query: str, spans: List[Any]) -> List[Any]:
+    return [sp for sp in spans if _answer_sentence_ok(query, sp.text)]
+
+
 def _rerank_chunks(
     query: str,
     spans: List[Any],
@@ -302,7 +354,9 @@ def _rerank_chunks(
     """Rerank chunk spans via ModernBERT CQ3 when available, else lexical score."""
     if not spans:
         return []
-    q_stems = _morph_stems(query)
+    # Question words carry no topic: "what is the capital of X" must not
+    # score a page about "what is a question" on "what" and "is".
+    q_stems = {w for w in _morph_stems(query) if w not in _PICK_STOP}
 
     scored: List[Tuple[Any, float]] = []
     for sp in spans:
@@ -566,6 +620,15 @@ def run_grounded_research(
                 )()
             spans.append(sp)
 
+    spans = filter_answer_spans(q, spans)
+    if not spans:
+        return {
+            "status": "abstain",
+            "tool": "research",
+            "reason": "no_answer_in_sources",
+            "detail": f"The sources I read do not state an answer to: {q}",
+            "sources": [{"title": p.title, "url": p.url} for p in pages],
+        }
     ranked_spans = _rerank_chunks(q, spans)
 
     # Optionally check synthesize_count_or_list for explicit list/count queries

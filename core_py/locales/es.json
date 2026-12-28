@@ -1287,7 +1287,7 @@
    "Eso no lo puedo hacer. Trabajo con tus propios registros: reuniones, gastos, libros, listas y documentos."
   ],
   "refusal.off_domain_next": [
-   "Si quieres que lo busque en línea, di **web** y lo busco."
+   "Para buscarlo en línea, pide: **busca en la web** y tu pregunta."
   ],
   "refusal.secret_refused": [
    "No guardo secretos, así que no guardé nada."

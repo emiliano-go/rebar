@@ -3,7 +3,7 @@ rewrites, early commands and model layers (ToolCtl mixin)."""
 import os
 import re
 
-from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD
+from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD, WEB_OFFER_YES
 from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE, WEB_RE,
                      CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS,
@@ -105,8 +105,13 @@ def _docs_answer_relevant(text, answer):
         return True
     hay = " ".join(str(answer.get(k) or "") for k in
                    ("value", "source", "source_text")).lower()
-    return any(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), hay)
-               for w in terms)
+    # One shared word is not enough: "capital" appears in many manuals. Every
+    # content term of the question must appear, except that a long question
+    # may miss one term in four.
+    seen = [bool(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), hay))
+            for w in terms]
+    allowed_miss = len(terms) // 4
+    return sum(1 for ok in seen if not ok) <= allowed_miss
 
 
 _DOC_CONTEXT_RE = re.compile(
@@ -173,7 +178,10 @@ def _docs_first_open_answer(controller, text):
         return None
     if not isinstance(ans, dict):
         return None
-    if ans.get("status") not in ("done", "conflict"):
+    # Only a settled answer counts. A "conflict" means the documents disagree
+    # with each other, not that they answer the question ("answers don't
+    # agree" was returned for an unrelated capital question).
+    if ans.get("status") != "done":
         return None
     if not str(ans.get("value") or "").strip():
         return None
@@ -702,12 +710,12 @@ class HandleGatesMixin:
         nrm = " ".join(re.sub(r"[.!?,;:'\"]+", " ", low).split())
         if nrm not in DOCS_YES and nrm not in DOCS_NO and nrm not in (
                 "maybe", "perhaps", "not sure", "i don't know",
-                "i dont know"):
+                "i dont know") and nrm not in WEB_OFFER_YES:
             # a new request supersedes the offer before it is read: an old
             # pending offer must never answer a later "yes"
             self._web_offer = None
             return None
-        if nrm in DOCS_YES:
+        if nrm in DOCS_YES or nrm in WEB_OFFER_YES:
             self._web_offer = None
             w = self._web_lookup(offered, resort=True)
             if isinstance(w, dict) and w.get("status") == "done":

@@ -656,6 +656,10 @@ __all__ = ['ASPECT_WORDS', 'BASE_DATE', 'COMPARE_Q', 'COUNT_Q', 'DATE_WORDS', 'F
 DOCS_YES = {"yes", "yeah", "yep", "yes please", "sure", "ok", "okay",
             "go ahead", "go on", "go for it", "do it", "please do",
             "tell me", "show me", "sounds good", "interested", "why not"}
+# Replies that accept a pending web offer. Only read while an offer is stored
+# (handle_gates._web_offer_gate); outside an offer "web" is just a word.
+WEB_OFFER_YES = {"web", "search it", "look it up", "search online",
+                 "search the web", "search the web for it", "look online"}
 DOCS_NO = {"no", "nope", "nah", "not now", "skip", "later", "pass",
            "decline", "deny", "reject", "dismiss"}
 COND_TAIL_RE = re.compile(r"\b(?:is|are|was|were)\s+(.+)$", re.IGNORECASE)
