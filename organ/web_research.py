@@ -780,8 +780,9 @@ def run_grounded_research(
 
 
 def web_loop_on() -> bool:
-    """REBAR_WEB_LOOP=1 routes the find path through organ/web_loop.py (default off)."""
-    return os.environ.get("REBAR_WEB_LOOP", "0").strip() == "1"
+    """The find path is a loop (default): one finder pass, and when its passages do not answer,
+    organ/web_loop.py tries again. REBAR_WEB_LOOP=0 stops after the first pass."""
+    return os.environ.get("REBAR_WEB_LOOP", "1").strip() == "1"
 
 
 def _loop_found(q: str, timeout_s: Optional[float] = None):
@@ -789,7 +790,7 @@ def _loop_found(q: str, timeout_s: Optional[float] = None):
     from organ import web_loop
     from organ.web_find import FindResult, Passage
 
-    res = web_loop.run(q)
+    res = web_loop.run(q, budget={"seconds": timeout_s} if timeout_s else None)
     diag = {"web_loop": res.steps, "status": res.status}
     if res.status == "conflict":
         return FindResult(passages=[], confidence=0.0, abstain=True,
@@ -807,6 +808,33 @@ def _loop_found(q: str, timeout_s: Optional[float] = None):
 
 def run_find_research(query: str, user: str = "default",
                       timeout_s: Optional[float] = None, found: Any = None) -> Dict[str, Any]:
+    """The web lane as a loop. The first pass is the finder and the quote check; only a question
+    it leaves unanswered pays for the loop's further searches, and their sentences pass the same
+    check. `found` answers from passages the caller already has, with no loop."""
+    if found is not None or not web_loop_on() or not (query or "").strip():
+        return _find_once(query, user, timeout_s, found)
+    start = time.time()
+    first = _find_once(query, user, timeout_s, None)
+    if first["status"] == "done" or first.get("reason") == "web_unreachable":
+        return first
+    left = None if timeout_s is None else timeout_s - (time.time() - start)
+    if left is not None and left <= 0:
+        return first
+    from organ import web_find
+
+    try:
+        again = _find_once(query, user, left, _loop_found(query.strip(), left))
+    except RuntimeError as exc:
+        _fell_back()
+        first.setdefault("diagnostics", {})["loop_error"] = str(exc)
+        return first
+    if again["status"] == "done":
+        return again
+    first.setdefault("diagnostics", {}).update(again.get("diagnostics") or {})
+    return first
+
+
+def _find_once(query: str, user: str, timeout_s: Optional[float], found: Any) -> Dict[str, Any]:
     """The web lane: organ.web_find picks verbatim passages, organ.grounded quotes them.
 
     No generator writes a claim here. Each quoted line is a sentence of a fetched page, and the
@@ -821,9 +849,7 @@ def run_find_research(query: str, user: str = "default",
         return {"status": "abstain", "tool": "research", "reason": "empty_query",
                 "detail": "Please provide a topic to research."}
     try:
-        if found is None and web_loop_on():
-            found = _loop_found(q, timeout_s)
-        elif found is None:
+        if found is None:
             found = web_find.find(q, timeout=timeout_s)
     except RuntimeError as exc:
         return {"status": "abstain", "tool": "research", "reason": "web_unreachable",

@@ -173,7 +173,11 @@ def _search_one(base: str, query: str, timeout: float) -> dict:
 
 
 def search_all(queries: Sequence[str], timeout: float, diag: dict) -> List[dict]:
-    """Every engine x every query, in parallel. Returns fused rows."""
+    """Every engine x every query, in parallel. Returns fused rows.
+
+    A plugged-in backend (REBAR_SEARCH_BACKEND, organ/web_search.py) replaces the engines."""
+    if os.environ.get("REBAR_SEARCH_BACKEND", "default").strip().lower() != "default":
+        return _plugged_search(queries, timeout, diag)
     bases = search_backend.backend_urls()
     jobs = [(b, q) for b in bases for q in queries]
     hits: Dict[str, dict] = {}
@@ -208,6 +212,23 @@ def search_all(queries: Sequence[str], timeout: float, diag: dict) -> List[dict]
     for r in rows:
         r["engines"] = sorted(r["engines"])
     return rows
+
+
+def _plugged_search(queries: Sequence[str], timeout: float, diag: dict) -> List[dict]:
+    from organ import web_search
+
+    backend = web_search.configured()
+    hits: Dict[str, dict] = {}
+    for query in queries:       # a failing backend raises: no quiet switch to another engine
+        for rank, row in enumerate(backend.search(query, timeout), start=1):
+            key = canonical_url(row["url"])
+            if not key:
+                continue
+            h = hits.setdefault(key, {"url": row["url"], "title": row.get("title", ""),
+                                      "snippet": row.get("snippet", ""), "score": 0.0, "engines": [backend.name]})
+            h["score"] += 1.0 / (RRF_K + rank)
+    diag["engine_errors"], diag["engine_ok"] = [], len(queries)
+    return sorted(hits.values(), key=lambda r: (-r["score"], canonical_url(r["url"])))
 
 
 def _page_date(html: str) -> Optional[str]:
