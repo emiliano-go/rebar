@@ -1,0 +1,99 @@
+"""Where does the web lane lose the answer? Scores each stage on the eval/web_lane questions.
+
+  stage_eval.py CACHE_DIR OUT.json [dev|test] [limit]
+
+Search results and pages are cached in CACHE_DIR, so two runs of different code read the
+same web. Stages for an answerable question: the gold is in a fetched page (page), in a
+kept passage (kept), in the reply (reply). An unanswerable one is right when declined.
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tool_system"))
+from organ import web_find, web_research  # noqa: E402
+from tool_system import web_fetch  # noqa: E402
+
+
+def cached(cache, kind, fn):
+    def wrapped(*args):
+        key = [a for a in args if not isinstance(a, float)]  # timeouts are not identity
+        path = os.path.join(cache, kind, hashlib.sha1(repr(key).encode()).hexdigest() + ".json")
+        if os.path.exists(path):
+            with open(path) as fh:
+                hit = json.load(fh)
+        else:
+            try:
+                hit = {"ok": fn(*args)}
+            except Exception as exc:  # a failed page stays failed in every later run
+                hit = {"error": "%s: %s" % (type(exc).__name__, exc)}
+            with open(path, "w") as fh:
+                json.dump(hit, fh)
+        if "error" in hit:
+            raise OSError(hit["error"])
+        return hit["ok"]
+    return wrapped
+
+
+def main():
+    cache, out = sys.argv[1], sys.argv[2]
+    split = sys.argv[3] if len(sys.argv) > 3 else "dev"
+    limit = int(sys.argv[4]) if len(sys.argv) > 4 else None
+    for kind in ("search", "page"):
+        os.makedirs(os.path.join(cache, kind), exist_ok=True)
+    web_find._search_one = cached(cache, "search", web_find._search_one)
+    web_fetch._fetch_page = cached(cache, "page", web_fetch._fetch_page)
+    texts = []
+    real_to_sentences = web_find.to_sentences
+
+    def to_sentences(page):
+        texts.append(page["text"] or page["row"].get("snippet") or "")
+        return real_to_sentences(page)
+
+    web_find.to_sentences = to_sentences
+    qs = []
+    for name in ("web_lane", "web_find"):  # the lane's set, and the numbers-and-measures set
+        with open(os.path.join(ROOT, "eval", name, "questions.jsonl")) as fh:
+            qs += [q for q in map(json.loads, fh) if q["split"] == split]
+    qs = qs[:limit]
+    rows = []
+    for q in qs:
+        texts.clear()
+        t0 = time.time()
+
+        def has(text):
+            return any(re.search(g, text, re.I) for g in q["gold"])
+
+        try:
+            found = web_find.find(q["q"])
+            res = web_research.run_find_research(q["q"], user="eval", found=found)
+        except RuntimeError as exc:
+            rows.append({"id": q["id"], "answerable": q["answerable"], "error": str(exc)})
+            continue
+        body = (res.get("value") or "").split("**Sources**")[0]
+        answered = res.get("status") == "done"
+        rows.append({
+            "id": q["id"], "q": q["q"], "answerable": q["answerable"], "answered": answered,
+            "page": q["answerable"] and has("\n".join(texts)),
+            "kept": q["answerable"] and has("\n".join(p.text for p in found.passages)),
+            "reply": q["answerable"] and answered and has(body),
+            "find_abstain": found.abstain, "value": body[:400], "s": round(time.time() - t0, 1),
+        })
+        with open(out, "w") as fh:
+            json.dump(rows, fh, indent=1)
+    a = [r for r in rows if r["answerable"] and "error" not in r]
+    u = [r for r in rows if not r["answerable"] and "error" not in r]
+    print("%s answerable=%d page=%d kept=%d reply=%d wrong=%d declined=%d | unanswerable=%d declined=%d | errors=%d" % (
+        split, len(a), sum(r["page"] for r in a), sum(r["kept"] for r in a), sum(r["reply"] for r in a),
+        sum(r["answered"] and not r["reply"] for r in a), sum(not r["answered"] for r in a),
+        len(u), sum(not r["answered"] for r in u), sum("error" in r for r in rows)))
+
+
+if __name__ == "__main__":
+    main()

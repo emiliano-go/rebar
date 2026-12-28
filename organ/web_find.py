@@ -72,6 +72,16 @@ JSONLD_DATE_RE = re.compile(r'"datePublished"\s*:\s*"([^"]+)"')
 TIME_TAG_RE = re.compile(r'<time[^>]*datetime\s*=\s*["\']([^"\']+)', re.I)
 ISO_DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 ENTITY_RE = re.compile(r"\b([A-Z][a-zA-Z'\-]+(?:\s+(?:of|the|de|la|du|von|van)?\s*[A-Z][a-zA-Z'\-]+)*)")
+# "how tall" asks for a height: pages state the noun or a unit, not the adjective of the question
+MEASURE_WORDS = {
+    "tall": ("height", "metres", "meters", "feet"), "high": ("height", "elevation", "metres", "feet"),
+    "long": ("length", "km", "kilometres", "miles"), "deep": ("depth", "metres", "feet"),
+    "far": ("distance", "km", "miles"), "old": ("age", "years", "built", "founded"),
+    "big": ("size", "area", "square", "diameter"), "large": ("size", "area", "square"),
+    "heavy": ("weight", "weighs", "tonnes", "kg"), "fast": ("speed", "per"),
+}
+MEASURE_ASKED = re.compile(r"\bhow (%s)\b" % "|".join(MEASURE_WORDS), re.I)
+HATNOTE_RE = re.compile(r"redirects? (here|to)\b|\bfor other uses\b|\bnot to be confused\b|\bsee also\b", re.I)
 TOKEN_RE = re.compile(r"[a-z0-9]+")
 YEAR_RE = re.compile(r"\b(1[5-9]\d\d|2[01]\d\d)\b")
 
@@ -238,6 +248,8 @@ def fetch_pages(rows: Sequence[dict], limit: int, seen_domains: set, diag: dict)
                 failures.append("%s: %s" % (r["url"], str(exc) or exc.__class__.__name__))
                 page = {"row": r, "text": "", "date": None}
             pages.append(page)
+    order = {r["url"]: n for n, r in enumerate(chosen)}
+    pages.sort(key=lambda p: order[p["row"]["url"]])
     diag.setdefault("page_failures", []).extend(failures)
     diag.setdefault("pages_read", 0)
     diag["pages_read"] += sum(1 for p in pages if p["text"])
@@ -255,6 +267,10 @@ def to_sentences(page: dict) -> List[Passage]:
                 continue
             if s.strip().lower() == (row.get("title") or "").strip().lower():
                 continue
+            if HATNOTE_RE.search(s):
+                continue
+            if s.rstrip()[-1:] not in '.!"\u201d' and len(s.split()) < 8 and not re.search(r"\d\s?[a-z]", s):
+                continue
             out.append(Passage(s, row["url"], row["title"], page["date"]))
     if not out and row.get("snippet"):
         snip = row["snippet"].strip()
@@ -263,7 +279,13 @@ def to_sentences(page: dict) -> List[Passage]:
     return out
 
 
-def bm25_scores(passages: Sequence[Passage], terms: Sequence[str], title_terms: Sequence[str]) -> None:
+def measure_terms(question: str) -> List[str]:
+    """The words a page uses for the measure the question asks for, if it asks for one."""
+    return [w for m in MEASURE_ASKED.finditer(question or "") for w in MEASURE_WORDS[m.group(1).lower()]]
+
+
+def bm25_scores(passages: Sequence[Passage], terms: Sequence[str], title_terms: Sequence[str],
+                question: str = "") -> None:
     if not passages or not terms:
         for p in passages:
             p.score = 0.0
@@ -284,8 +306,12 @@ def bm25_scores(passages: Sequence[Passage], terms: Sequence[str], title_terms: 
                 continue
             idf = math.log(1 + (n - df[t] + 0.5) / (df[t] + 0.5))
             s += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * len(d) / avg))
-        if NUMBER_RE.search(p.text) and NUMERIC_CUE.search(" ".join(terms)):
+        # the cue is read from the question: the content terms have lost "how tall", "what year"
+        if NUMBER_RE.search(p.text) and NUMERIC_CUE.search(question):
             s *= 1.15
+            asked = measure_terms(question)
+            if asked and any(t in d for t in asked):
+                s *= 1.5
         if title_terms and any(t in TOKEN_RE.findall(p.title.lower()) for t in title_terms):
             s *= 1.1
         p.score = s
@@ -370,7 +396,7 @@ def find(question: str, *, timeout: Optional[float] = None, max_pages: int = MAX
     passages: List[Passage] = []
     for p in pages:
         passages.extend(to_sentences(p))
-    bm25_scores(passages, terms, title_terms)
+    bm25_scores(passages, terms, title_terms, question)
     passages = _dedupe(passages)
     _ce_rerank(passages, question, diag)
     cov = coverage(passages[:5], terms)
@@ -383,7 +409,7 @@ def find(question: str, *, timeout: Optional[float] = None, max_pages: int = MAX
             more = fetch_pages(rows2, MAX_HOP_PAGES, seen_domains, diag)
             for p in more:
                 passages.extend(to_sentences(p))
-            bm25_scores(passages, terms, title_terms)
+            bm25_scores(passages, terms, title_terms, question)
             passages = _dedupe(passages)
             _ce_rerank(passages, question, diag)
             cov = coverage(passages[:5], terms)
