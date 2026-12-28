@@ -49,3 +49,19 @@ def test_python_and_lean_checkers_agree():
     ours = [accept(s, a, b) for a, b, s in made]
     assert [x == "true" for x in got] == ours
     assert 0.02 < sum(ours) / len(ours) < 0.9
+
+
+def test_a_referring_sentence_is_quoted_with_what_it_refers_to():
+    from organ.grounded.reply import with_referent
+    doc = "Order B22 was placed by Ines. It arrives on Friday. The courier is Ken."
+    (text,) = with_referent(doc, ["It arrives on Friday."], 0)
+    assert text == "Order B22 was placed by Ines. It arrives on Friday."
+    assert accept(doc, doc.index(text), len(text))
+
+
+def test_sums_are_only_done_when_unambiguous():
+    from organ.grounded.compute import compute
+    doc = "Invoice 4471 is for 312 euros. 280 euros were paid on 3 March."
+    assert compute("What is still owed on invoice 4471?", [doc])[1] == 32
+    assert compute("What is still owed on invoice 4471?", [doc, "Invoice 4471 copy: 99 euros."]) is None
+    assert compute("What is still owed on invoice 9?", [doc]) is None

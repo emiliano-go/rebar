@@ -943,9 +943,15 @@
   "think.not_younger": [
    "No. {a}: not younger than {b}, the gap is {gap}."
   ],
-  "steps.result": ["That comes to {value}."],
-  "steps.mixed": ["Those are in different currencies, so I won't combine them."],
-  "steps.no_figure": ["I couldn't work out a figure for \"{what}\"."],
+  "steps.result": [
+   "That comes to {value}."
+  ],
+  "steps.mixed": [
+   "Those are in different currencies, so I won't combine them."
+  ],
+  "steps.no_figure": [
+   "I couldn't work out a figure for \"{what}\"."
+  ],
   "math.percent_of": [
    "{rate}% of {base} is {result}."
   ],
@@ -2113,6 +2119,29 @@
   ],
   "spatial.overlap.below": [
    "{a} and {b} overlap in the picture, so their boxes do not settle whether one is below the other."
+  ],
+  "grounded.lead": [
+   "Here's the closest thing I found.",
+   "This is the nearest match in your sources.",
+   "Here's what your sources say about it.",
+   "I found this, have a look."
+  ],
+  "grounded.quote": [
+   "{source} says: “{text}”",
+   "From {source}: “{text}”",
+   "In {source}: “{text}”"
+  ],
+  "grounded.sum": [
+   "That comes to **{result}** ({expression}). I worked it out from these lines:",
+   "It works out to **{result}**: {expression} = {result}. Here's where the figures come from:"
+  ],
+  "grounded.none": [
+   "I couldn't find an answer to that in these sources. If you have it somewhere else, add it and ask me again.",
+   "I read through what's here, and none of it answers that. Point me to another document and I'll check it.",
+   "I couldn't find that in these sources, so I'd rather not guess. Do you have a document that covers it?"
+  ],
+  "grounded.empty": [
+   "I don't have any source to check for that yet. Add a document and ask me again."
   ]
  },
  "hour_cycle": 12,
