@@ -35,7 +35,7 @@ MODELS = {
     "en": lambda: _ROOT / "models" / "rust" / "embedder",           # intfloat/e5-small-v2
     "multi": lambda: Path(os.environ.get("REBAR_ME5_DIR", _ROOT / "models_rust_new" / "me5")),
 }
-ENABLED = tuple(m for m in os.environ.get("REBAR_CONCEPT_MODELS", "en,multi").split(",") if m)
+ENABLED = tuple(m for m in os.environ.get("REBAR_CONCEPT_MODELS", "multi").split(",") if m)
 PREFIX = {"en": ("passage: ", "query: "), "multi": ("passage: ", "query: ")}
 CHUNK = 600           # characters per chunk: a sentence or two, well under the encoder's 256 tokens
 _LOCK = threading.Lock()
