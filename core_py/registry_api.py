@@ -505,7 +505,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         return _snapshot(records)
 
     # -- staged turns: see core_py/staging.py ------------------------------
-    _STAGED_METHODS = ("handle", "do_create", "do_edit", "do_delete", "_read", "_load")
+    _STAGED_METHODS = ("handle", "loop_lane", "do_create", "do_edit", "do_delete", "_read", "_load")
 
     # what a turn leaves armed on the controller: a confirmation, a plan, "that one"
     _TURN_ATTRS = ("pending", "plan", "_route_state", "_last_record", "_last_ask", "_last_code",
@@ -541,6 +541,16 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             return None
         if self._negation_screen(text, text.lower().strip())[0] is not None:
             return None
+        if name == "document_commands":
+            return self._docs_command(text, text.lower().strip())
+        if name == "research":
+            from organ.web_research import try_route_web_research
+            self.web_turn_begin()          # a search it asks for is noted, not made: the web move's
+            try:
+                got = try_route_web_research(self, text)
+            finally:
+                wanted = self.web_turn_end()
+            return {"wants": wanted} if wanted else got
         if name == "shell":
             return self._safe_bash_host_turn(text)
         from core_py import explain_route

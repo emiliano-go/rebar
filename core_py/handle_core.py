@@ -1224,7 +1224,7 @@ class HandleCoreMixin:
         #     saving a fetched web result into the local archive inbox.
         try:
             from organ.web_research import try_route_web_research
-            _wr = try_route_web_research(self, text)
+            _wr = None if looped else try_route_web_research(self, text)
             if _wr is not None:
                 return _wr
         except Exception:

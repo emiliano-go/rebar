@@ -1,0 +1,19 @@
+"""Pictures."""
+from __future__ import annotations
+
+from organ.graph.big_loop import Move, Obs
+
+from .base import Turn, status_of
+
+def moves(turn: Turn) -> dict[str, Move]:
+    def vision(part, state):
+        if not turn.images:
+            return None
+        from api_core import render
+        from organ.visual_organ import handle_visual_chat_turn
+
+        got = handle_visual_chat_turn(turn.images, part, ctl=turn.ctl, on_event=None)
+        status = got.get("status") if isinstance(got, dict) else None
+        return Obs(status_of(status), str(render(got)), data={"trace": "Vision: %s" % status})
+
+    return {"vision": Move("vision", vision)}

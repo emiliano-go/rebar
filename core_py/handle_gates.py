@@ -1075,7 +1075,8 @@ class HandleGatesMixin:
               if conversion_candidate(text) else None)
         if cc is not None:
             return cc
-        dc = self._docs_command(text, low)
+        # under the big loop document commands are a move of their own
+        dc = None if getattr(self, "_web_by_loop", False) else self._docs_command(text, low)
         if dc is not None:
             return dc
         # 3.1 a business question the received data file can answer is owned

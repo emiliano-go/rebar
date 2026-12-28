@@ -248,3 +248,16 @@ def test_a_did_you_mean_does_not_stop_the_split():
     got = B.run("How heavy is the ferry that Ana is the captain of?", moves,
                        value_of=lambda q, text: "the Blue Heron")
     assert got.status == "done" and "4,200" in got.text and dropped
+
+
+def test_an_unsure_answer_to_a_reading_is_not_thrown_away():
+    class Unsure:
+        def decide(self, view):
+            return Decision("continue", reason="fairly sure")
+
+    def docs(part, state):
+        return B.Obs("done", "6,900 tonnes") if part == "How heavy is the Amber Gull?" else B.Obs("missing", "no")
+
+    got = B.run("And the Amber Gull?", [B.Move("docs", docs)], head=Unsure(),
+                readings=lambda part: ["How heavy is the Amber Gull?"] if part.startswith("And") else [])
+    assert got.text == "6,900 tonnes"

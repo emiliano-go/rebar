@@ -1,0 +1,23 @@
+"""The input head: a yes or no to what it asked, and record requests in the user's own words."""
+from __future__ import annotations
+
+import api_input_act
+from organ.graph.memory_turn import record_like
+from organ.graph.big_loop import Move
+
+from .base import Turn, said
+
+def moves(turn: Turn) -> dict[str, Move]:
+    def confirm(part, state):
+        if not api_input_act.enabled():
+            return None
+        return said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace, answer_only=True), "Input head")
+
+    def typed(part, state):
+        if not (api_input_act.enabled() or record_like(part)):
+            return None
+        return said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace), "Input head")
+
+    return {"confirm": Move("confirm", confirm, snapshot=lambda: api_input_act.snapshot(turn.user)),
+            "input": Move("input", typed, writes=lambda p: bool(api_input_act.enabled() or record_like(p)),
+                          snapshot=lambda: api_input_act.snapshot(turn.user))}

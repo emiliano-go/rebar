@@ -61,6 +61,7 @@ class State:
     moves: int = 0
     graph: TurnGraph = field(default_factory=TurnGraph)
     unask: Callable[[], None] | None = None     # cancels what the last question armed
+    wanted: dict = field(default_factory=dict)  # part -> a search a move left to the web move
 
     @property
     def part(self) -> int:
@@ -238,13 +239,19 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
     """`_try`, and when the whole question is not answered, its inner question first and then the
     question again with that value in place of the description."""
     # a follow-up with an open reference: each thing it could mean, until one is answered
+    unsure = None                       # an answered reading the head is only fairly sure of
     for reading in (readings(part)[:MAX_READINGS] if readings and not depth else []):
         child = state.graph.request(reading)
         got = _through(reading, child, (), moves, state, head, several, txn, value_of, depth + 1)
         if _answered(got):
             state.graph.mark(request, "fulfilled", "answered as: " + reading)
             return got
-        state.graph.mark(child, "impossible", "that reading found nothing")
+        if got and got[1].status == "done" and got[2] == "partial":
+            unsure = unsure or got
+        else:
+            state.graph.mark(child, "impossible", "that reading found nothing")
+    if unsure:          # better than the words with the reference left open
+        return unsure
     got = _try(part, request, parents, moves, state, head, several, txn)
     split = None if value_of is None or _answered(got) or depth >= MAX_DEPTH else followup.decompose(part)
     if split is None:

@@ -17,7 +17,7 @@ import numpy as np
 
 from organ.graph import judge
 from organ.grounded import web_examples
-from organ.grounded.examples import make
+from organ.grounded.examples import DEV, TEST, _value, make
 from organ.grounded.quote import spans
 
 PER_QUESTION = 4        # wrong answers kept per question, the likeliest to fool
@@ -38,6 +38,42 @@ def pairs(examples, rng) -> list[tuple[list[float], int, int]]:
             answers.append((other[0] + " " + good[0], 1))
         for text, label in answers:
             out.append((judge.features(question, text), label, n))
+    return out
+
+
+# Real documents mostly name what they speak about ("The Amber Gull displaces ..."), and the wrong
+# answer that matters is the same fact about another subject.
+FIRST = ["Amber", "Silver", "Northern", "Quiet", "Red", "Iron", "Late", "Bright", "Grey", "Old"]
+SECOND = ["Gull", "Harbor", "Meridian", "Falcon", "Orchard", "Beacon", "Ridge", "Lantern", "Tern", "Summit"]
+
+
+def _named(sentence: str, subject: str, topic: str) -> str:
+    """The same fact with its subject named instead of pointed at."""
+    for pointer, naming in (("Its ", f"The {subject} {topic}'s "), ("It ", f"The {subject} {topic} "),
+                            ("Their ", f"The {subject} {topic}'s "), ("The ", f"The {subject} {topic}'s ")):
+        if sentence.startswith(pointer):
+            return naming + sentence[len(pointer):]
+    return f"For the {subject} {topic}, {sentence[:1].lower()}{sentence[1:]}"
+
+
+def named_pairs(split: str, n: int, seed: int) -> list[tuple[list[float], int, int]]:
+    rng = random.Random(seed)
+    topics = DEV if split == "dev" else TEST
+    out = []
+    for number in range(n):
+        topic = rng.choice(sorted(topics))
+        _, facts = topics[topic]
+        asked, other = rng.sample([f"{a} {b}" for a in FIRST for b in SECOND], 2)
+        i, j = rng.sample(range(len(facts)), 2)
+        question = rng.choice(facts[i][2]).format(id=asked)
+
+        def said(k, subject):
+            return _named(facts[k][1].format(v=_value(facts[k][0], rng)), subject, topic)
+
+        source = "From %s.txt:" % asked.split()[-1].lower()
+        for text, label, where in ((said(i, asked), 1, source), (said(i, other), 0, "From %s.txt:" % other.split()[-1].lower()),
+                                   (said(j, asked), 0, source)):
+            out.append((judge.features(question, text, where), label, number))
     return out
 
 
@@ -75,7 +111,8 @@ def main() -> None:
     web = pairs(web_examples.make(a.web / "find-dev.jsonl"), rng)
     held_web = web[len(web) * 3 // 4:]
     fitting += web[:len(web) * 3 // 4] * 3
-    check = pairs(make("dev", 200, 14, "en"), rng) + held_web
+    fitting += named_pairs("dev", 900, 15)
+    check = pairs(make("dev", 200, 14, "en"), rng) + held_web + named_pairs("dev", 250, 16)
     weights = fit(fitting)
     ps = [judge.score(d[0], weights) for d in check]
     # accept: the lowest threshold that lets at most 2% of wrong answers through
@@ -86,7 +123,8 @@ def main() -> None:
     report = {"finish": finish, "repair": repair, "fitted_on": len(fitting)}
     tests = {"unseen topics": pairs(make("test", 300, 21), rng), "unseen reworded": pairs(make("test", 250, 22, "en"), rng),
              "unseen layout": pairs(make("test", 150, 23, "", "\n\n"), rng),
-             "unseen web": pairs(web_examples.make(a.web / "find-test.jsonl"), rng)}
+             "unseen web": pairs(web_examples.make(a.web / "find-test.jsonl"), rng),
+             "unseen named subjects": named_pairs("test", 300, 24)}
     for name, data in tests.items():
         ours = measure(data, [judge.score(d[0], weights) for d in data], finish)
         verifier = [d[0][0] for d in data]        # baseline: the checker alone, at its own threshold
