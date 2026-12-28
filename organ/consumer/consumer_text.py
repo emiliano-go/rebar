@@ -785,14 +785,14 @@ def ranked_spans(query, L, ctx, k=10):
         filemap = ctx.get("rust_filemap") or {}
         doc_ids = ctx.get("rust_doc_ids")
         budget = doc_context_budget(ctx)
-        if os.environ.get("REBAR_MULTIHOP"):
+        try:
+            from . import multihop as _mh
+        except ImportError:
+            import multihop as _mh
+        if _mh.enabled():
             # Conservative multi-hop repair: the production package stays
             # byte for byte and a bounded append from uncovered question
             # aspects follows it.  Off means the old line, unchanged.
-            try:
-                from . import multihop as _mh
-            except ImportError:
-                import multihop as _mh
             try:
                 _res = _mh.retrieve_multihop(
                     rust, query, doc_ids=doc_ids, budget=budget, k=k,
