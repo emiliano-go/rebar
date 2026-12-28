@@ -244,18 +244,18 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     return out
 
 
-def record(root: str, request: str, result: big_loop.Result) -> None:
+def record(root: str, request: str, result: big_loop.Result, chat: str = "") -> None:
     """One line per turn: the request, how it ended and every commit, rolled-back ones included."""
     path = Path(root) / "turn_graphs.jsonl"          # `root` is this user's own directory
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as out:
-        out.write(json.dumps({"request": request, "status": result.status,
+        out.write(json.dumps({"chat": chat, "request": request, "status": result.status,
                               "commits": result.state.graph.commits}, ensure_ascii=False,
                              default=str) + "\n")
 
 
 def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
-           engine: Callable[[list, Any], dict] | None = None) -> dict[str, Any]:
+           engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
     """One chat turn. `engine(messages, ctl)` runs the engine's pipeline and returns what it would
     send ({"status", "text", ...}) without sending it. Returns {"content", "tool_calls", "move",
     "trace", "send"}; "send" is set when the pipeline's own reply is the whole answer."""
@@ -285,7 +285,7 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             local.discard()         # or a later save would write what was just refused
             content, send = NOT_SAVED, None
             result.data = {"trace": "Big loop: not saved"}
-    record(ctl.data, request, result)
+    record(ctl.data, request, result, chat)
     for step in result.state.steps:
         trace.decision("big_loop", step.move, step.status, candidates=list(ACTIONS),
                        reason="part %d %s" % (step.part, step.action))

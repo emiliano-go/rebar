@@ -105,15 +105,16 @@ class TurnRoutes:
             for i, ev in enumerate(events[1:], 2):
                 emit_event(ev)
         ptok = len(text.encode("utf-8", "replace"))
-        try:
-            _sc.record_turn(
-                _sc_sid, original, out,
-                tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original),
-                user=self._auth_user())
-        except Exception:
-            _fell_back()
-            pass
+        if not getattr(self, "_history_by_loop", False):   # else the loop writes it, once
+            try:
+                _sc.record_turn(
+                    _sc_sid, original, out,
+                    tool=(r.get("tool") if isinstance(r, dict) else None),
+                    subject=_sc.subject_from_result(r, original),
+                    user=self._auth_user())
+            except Exception:
+                _fell_back()
+                pass
         return finish_turn(req, stream, model, sse, live_parts,
                            emit_reasoning, cid_holder[0],
                            created_holder[0], out, r, text, ptok, t0,
@@ -145,6 +146,7 @@ class TurnRoutes:
             except Exception:
                 _fell_back()
         self._turn_ctl, self._mcp_reply = (lambda: ctl), keep_reply
+        self._history_by_loop = True
         try:
             if repo:
                 res = self._run_turn(req, False, model, None, emit_reasoning, emit_event,
@@ -157,7 +159,7 @@ class TurnRoutes:
                 self._web_run_turn(req, False, model, None, emit_reasoning, emit_event, cid_holder,
                                    created_holder, keep_finish, live_parts)
         finally:
-            del self._turn_ctl, self._mcp_reply
+            del self._turn_ctl, self._mcp_reply, self._history_by_loop
         if "finish" in got:
             out, r = got["finish"][0], got["finish"][1]
             status = str(r.get("status") if isinstance(r, dict) else "")
@@ -169,6 +171,20 @@ class TurnRoutes:
             got.update(status="done", text=str(reply.get("content") or ""),
                        tool_calls=reply.get("tool_calls"))
         return got
+
+    def _loop_session(self, req):
+        messages = req.get("messages")
+        return session_id_of(messages) or _sc.session_id_for(self.headers, messages)
+
+    def _record_loop_turn(self, req, chat, out, result):
+        """The session's history gets the request as asked and the reply as sent, once."""
+        original = extract_user_text(req.get("messages"))
+        try:
+            _sc.record_turn(chat, original, out,
+                            tool=(result.get("tool") if isinstance(result, dict) else None),
+                            subject=_sc.subject_from_result(result, original), user=self._auth_user())
+        except Exception:
+            _fell_back()
 
     def _run_turn(self, req, stream, model, sse, emit_reasoning,
                   emit_event, cid_holder, created_holder, on_token=None):
@@ -352,15 +368,16 @@ class TurnRoutes:
                           error=type(e).__name__, detail=str(e)[:300])
             out = say(None, "error.internal",
                       rid=getattr(self, "_rid", "") or "-")
-        try:
-            _sc.record_turn(
-                _sc_sid, original, out,
-                tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original),
-                user=self._auth_user())
-        except Exception:
-            _fell_back()
-            pass
+        if not getattr(self, "_history_by_loop", False):   # else the loop writes it, once
+            try:
+                _sc.record_turn(
+                    _sc_sid, original, out,
+                    tool=(r.get("tool") if isinstance(r, dict) else None),
+                    subject=_sc.subject_from_result(r, original),
+                    user=self._auth_user())
+            except Exception:
+                _fell_back()
+                pass
         return {"early": None, "out": out, "r": r, "events": events,
                 "text": text, "ptok": ptok, "t0": t0}
 

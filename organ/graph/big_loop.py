@@ -60,6 +60,7 @@ class State:
     steps: list[Step] = field(default_factory=list)
     moves: int = 0
     graph: TurnGraph = field(default_factory=TurnGraph)
+    unask: Callable[[], None] | None = None     # cancels what the last question armed
 
     @property
     def part(self) -> int:
@@ -77,8 +78,6 @@ class Result:
 
 class RuleHead:
     """The decision head until a trained one is loaded: what the organ said about itself."""
-
-    strict_writes = True        # no way to judge a write, so a writing move ends the turn
 
     def decide(self, view: GraphView) -> Decision:
         last = view.observations[-1]
@@ -129,7 +128,6 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     """
     claimed = False
     state.misses = []
-    strict = getattr(head, "strict_writes", False)
     wrote = False                    # a write was kept for this part: no second one
     best = None                      # the last result that was kept but did not finish the request
     seen: set[tuple[str, str]] = set()
@@ -140,8 +138,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             if state.moves >= MAX_MOVES:
                 break
             owns = move.writes(part)
-            writing = strict and owns
-            if (writing and (claimed or several or not first)) or (owns and wrote):
+            # one writer per request: no second organ writes after one claimed it or in a chain
+            if owns and (claimed or several or not first or wrote):
                 if first:
                     state.steps.append(Step(state.part, move.name, "closed"))
                 continue
@@ -154,8 +152,6 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 restore()
             obs = move.run(part, state)
             changes = txn.changes(point) if txn else []
-            if obs is not None and obs.data.get("wants") and not changes:
-                writing = False             # a miss that only needs a search: the turn goes on
             if obs is None:
                 for store, key, before, after in changes:      # saved by a move that then passed
                     state.graph.stage(request, store, key, before, after, move.name, status="incidental")
@@ -172,18 +168,20 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             node = _commit(state, request, move.name, obs, parents)
             for store, key, before, after in changes:
                 state.graph.stage(request, store, key, before, after, move.name, parents=(node,))
-            view = _view(state, request, owns)
-            said = head.decide(view)
-            # under the rules a writing move ends the turn
-            action, why = ("finish", said.reason) if writing else (said.action, said.reason)
-            if not writing:
+            known = _known(obs, owns, changes)
+            if known:
+                action, why = known
+            else:       # an answer that changed nothing: did it fulfil the request?
+                view = _view(state, request)
+                said = head.decide(view)
+                action, why = said.action, said.reason
                 try:
                     check_decision(said, view)
                 except HeadError as err:        # the head asked for what code does not allow
                     action = "abstain" if not view.steps_left else "continue"
                     why = "refused %s: %s" % (said.action, err)
-            if action == "clarify" and obs.status == "done":    # an answer is not a question
-                action, why = "continue", "refused clarify: nothing was asked"
+                if action in ("clarify", "call"):       # an answer is not a question
+                    action, why = "continue", "refused %s: nothing was asked" % said.action
             state.graph.commit("decision", [], decision=action, reason=why)
             state.steps.append(Step(state.part, move.name, obs.status, action))
             if action in ("repair", "abstain") and (obs.status == "done" or changes):
@@ -196,6 +194,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                     state.graph.mark(request, "fulfilled", why)
                 return move.name, obs, action, node
             if action in ("clarify", "abstain"):
+                if action == "clarify":
+                    state.unask = undo          # for a question that ends up not being sent
                 state.graph.mark(request, "waiting" if action == "clarify" else "impossible", why or obs.text)
                 return move.name, obs, action, node
             if obs.status != "done":
@@ -211,6 +211,21 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
 MAX_DEPTH = 2          # descriptions inside descriptions
 
 
+def _known(obs: Obs, owns: bool, changes: list) -> tuple[str, str] | None:
+    """What code can tell without judging the answer; None leaves it to the decision head."""
+    if obs.status == "ambiguous" or obs.data.get("tool_calls"):
+        return "clarify", "waiting on the user or the client's tool"
+    if obs.data.get("wants") and not changes:
+        return "continue", "a search is still to be made"
+    if owns:
+        return "finish", "the organ that may write has the say on a statement"
+    if obs.status != "done":
+        return "continue", "nothing states it yet"
+    if changes:
+        return "finish", "saved"
+    return None
+
+
 def _answered(got) -> bool:
     return bool(got) and got[2] == "finish" and got[1].status == "done"
 
@@ -220,6 +235,8 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
     """`_try`, and when the whole question is not answered, its inner question first and then the
     question again with that value in place of the description."""
     got = _try(part, request, parents, moves, state, head, several, txn)
+    if got and got[2] == "clarify":
+        return got
     split = None if value_of is None or _answered(got) or depth >= MAX_DEPTH else followup.decompose(part)
     if split is None:
         return got
@@ -227,6 +244,8 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
     misses = state.misses
     child = state.graph.request(inner)
     found = _through(inner, child, (), moves, state, head, several, txn, value_of, depth + 1)
+    if found and found[2] == "clarify" and state.unask:
+        state.unask()                       # the inner question is never sent: nothing may wait on it
     value = value_of(inner, found[1].text) if _answered(found) else ""
     if not value:
         state.graph.mark(child, "impossible", "no value for the inner question")

@@ -77,14 +77,13 @@ def test_the_head_can_revert_a_claimed_answer_and_it_stays_on_record():
     assert all(n["data"].get("text") != "weak" for n in g.nodes().values())
 
 
-def test_code_refuses_a_finish_with_nothing_behind_it():
+def test_a_miss_is_never_judged_finished():
     class Eager:
         def decide(self, view):
             return Decision("finish")
 
     res = B.run("q", [move("a", lambda p: B.Obs("missing", "need x"))], Eager())
     assert (res.status, res.text) == ("missing", "need x") and not res.state.graph.can_finish()
-    assert any(c["reason"].startswith("refused finish") for c in res.state.graph.commits)
 
 
 class Says:
@@ -106,15 +105,6 @@ def test_what_was_rolled_back_is_never_said():
         assert (res.status, res.text) == ("failed", B.CANNOT)
 
 
-def test_a_trained_head_may_try_a_write_after_a_miss():
-    class Head(B.RuleHead):
-        strict_writes = False
-
-    res = B.run("q", [move("a", lambda p: B.Obs("missing", "need x")),
-                      move("w", lambda p: B.Obs("done", "saved"), writes=True)], Head())
-    assert res.text == "saved"
-
-
 def test_not_yet_keeps_going_and_uses_what_was_found():
     class TwoSteps:
         def decide(self, view):
@@ -133,40 +123,6 @@ def test_not_yet_keeps_going_and_uses_what_was_found():
 def test_a_move_that_passes_costs_nothing():
     res = B.run("q", [move("p%d" % i, lambda p: None) for i in range(20)] + [move("b", lambda p: B.Obs("done", "B"))])
     assert res.text == "B"
-
-
-def test_a_rolled_back_step_takes_its_writes_with_it():
-    class Txn:
-        def __init__(self):
-            self.rows = []
-
-        def savepoint(self):
-            return len(self.rows)
-
-        def changes(self, point):
-            return [["notes", str(i), None, r] for i, r in enumerate(self.rows[point:], point)]
-
-        def rollback(self, point):
-            del self.rows[point:]
-
-    class Head(B.RuleHead):
-        def decide(self, view):
-            if view.observations[-1]["move"] == "wrong":
-                return Decision("repair", reason="saved the wrong thing")
-            return super().decide(view)
-
-    txn = Txn()
-
-    def saving(name, what):
-        def run(part, state):
-            txn.rows.append(what)
-            return B.Obs("done", "saved " + what)
-        return B.Move(name, run)
-
-    res = B.run("save it", [saving("wrong", "a"), saving("right", "b")], Head(), txn)
-    live = [n["data"]["after"] for n in res.state.graph.nodes().values() if n["kind"] == "change"]
-    kept = [n["data"]["after"] for n in res.state.graph.nodes(live_only=False).values() if n["kind"] == "change"]
-    assert txn.rows == ["b"] and live == ["b"] and kept == ["a", "b"]
 
 
 def test_a_chain_that_breaks_is_rolled_back_and_taken_whole():
@@ -256,3 +212,23 @@ def test_a_failed_search_leaves_the_document_miss_as_the_reply():
     web = B.Move("web", lambda part, state: B.Obs("missing", "the web did not say either"))
     res = B.run("how tall is it?", [B.Move("engine", engine), web])
     assert res.status == "missing" and res.text == "not in your documents"
+
+
+def test_an_inner_question_that_asks_back_leaves_nothing_waiting():
+    waiting = []
+
+    def docs(part, state):
+        if part.startswith("Which"):
+            waiting.append("armed")
+            return B.Obs("ambiguous", "do you mean A or B?")
+        return B.Obs("missing", "nothing states it")
+
+    move_ = B.Move("docs", docs, snapshot=lambda: (lambda n=len(waiting): waiting.__delitem__(slice(n, None))))
+    res = B.run("How tall is the tower that Gustave Eiffel built?", [move_], value_of=lambda q, t: "x")
+    assert res.status == "missing" and waiting == []
+
+
+def test_a_save_is_kept_without_asking_the_head():
+    txn = Saver()
+    res = B.run("save it", [txn.move("a")], Says("repair"), txn)
+    assert res.status == "done" and txn.rows == ["a"]
