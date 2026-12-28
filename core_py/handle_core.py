@@ -1040,7 +1040,8 @@ class HandleCoreMixin:
                                 or self._settings_load().get("auto_web")):
                             w = self._web_lookup(tq2, resort=True)
                             if isinstance(w, dict) \
-                                    and w.get("status") == "done":
+                                    and (w.get("status") == "done"
+                                         or w.get("reason") == "documents_only"):
                                 self._web_offer = None
                                 return w
                         elif not self._auto_web:
@@ -1295,6 +1296,7 @@ class HandleCoreMixin:
         if offer == "web":
             ask = getattr(self, "_last_ask", None)
             if ask:
+                self._web_accepted = True
                 w = self._web_lookup(ask, resort=True)
                 if isinstance(w, dict) and w.get("status") == "done":
                     return w

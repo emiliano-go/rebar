@@ -723,6 +723,7 @@ class HandleGatesMixin:
             return None
         if nrm in DOCS_YES or nrm in WEB_OFFER_YES:
             self._web_offer = None
+            self._web_accepted = True
             w = self._web_lookup(offered, resort=True)
             if isinstance(w, dict) and w.get("status") == "done":
                 return w
