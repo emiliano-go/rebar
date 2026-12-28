@@ -5,7 +5,11 @@ facts; questions about the others have no answer. Later sentences refer back ("I
 """
 from __future__ import annotations
 
+import json
 import random
+from pathlib import Path
+
+PARAPHRASES = Path(__file__).with_name("paraphrases.json")
 
 NAMES = ["Ana", "Marta", "Joao", "Priya", "Sam", "Lucia", "Ken", "Omar", "Ines", "Tom"]
 PLACES = ["Porto", "Leeds", "Braga", "Lyon", "Turin", "Graz", "Cork", "Gent"]
@@ -73,17 +77,21 @@ TEST = {
 }
 
 
-def make(split: str, n: int, seed: int):
-    """[(question, [documents], gold sentences or [])]"""
+def make(split: str, n: int, seed: int, asked: str = "", layout: str = " "):
+    """[(question, [documents], gold sentences or [])]
+
+    `asked`: "en" or "es" takes the question from paraphrases.json instead of the template
+    (only templates that have one). `layout`: what separates the sentences of a document."""
     topics = DEV if split == "dev" else TEST
     rng = random.Random(seed)
+    reworded = json.loads(PARAPHRASES.read_text()) if asked else {}
 
     def document(topic):
         opening, facts = topics[topic]
         key = f"{rng.choice('ABCDEFG')}{rng.randrange(10, 99)}"
         chosen = rng.sample(range(len(facts)), 3)
         said = {i: facts[i][1].format(v=_value(facts[i][0], rng)) for i in chosen}
-        text = " ".join([opening.format(id=key, name=rng.choice(NAMES), place=rng.choice(PLACES))] + [said[i] for i in chosen])
+        text = layout.join([opening.format(id=key, name=rng.choice(NAMES), place=rng.choice(PLACES))] + [said[i] for i in chosen])
         return key, facts, said, text
 
     out = []
@@ -92,7 +100,13 @@ def make(split: str, n: int, seed: int):
         docs = [document(t) for t in names]
         key, facts, said, _ = docs[0]
         i = rng.randrange(len(facts))
-        question = rng.choice(facts[i][2]).format(id=key)
+        template = rng.choice(facts[i][2])
+        if asked:
+            others = reworded.get(template, {}).get(asked)
+            if not others:
+                continue
+            template = rng.choice(others)
+        question = template.format(id=key)
         texts = [d[3] for d in docs]
         rng.shuffle(texts)
         out.append((question, texts, [said[i]] if i in said else []))
