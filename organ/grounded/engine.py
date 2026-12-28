@@ -69,36 +69,5 @@ def _decline(question: str, lang: str) -> dict:
 
 
 def answer_question(question: str, search, concept=None, lang: str = "en") -> dict:
-    """The document answer for a question: the loop for the shapes it plans, else one retrieval
-    and the single-question path (from_spans). Every hop is a verbatim, accepted source sentence."""
-    from core_py.voice_lines import say
-    from organ.grounded import loop
-    p = loop.plan(question)
-    if p is None:
-        return from_spans(question, retrieve(question, search, concept=concept), lang=lang)
-    retrieve_ = lambda q: retrieve(q, search, concept=concept)   # noqa: E731
-    value, status, found = loop.run(question, p, retrieve_, _models(), lang=lang)
-    if status != "done" or not found:
-        return _decline(question, lang)
-    r = {"ask": question}
-    if p.kind == "table":
-        head = None
-    elif p.kind == "compare":
-        word = "more expensive" if p.parts["more"] else "cheaper"
-        head = (f"{value} is the {word} one: {found[0].value} against {found[1].value}.")
-    else:
-        head = say(r, "grounded.lead", lang=lang)
-    quoted = [say(r, "grounded.quote", lang=lang, source=f.name, text=f.text) for f in found]
-    quoted = [q[:1].upper() + q[1:] for q in quoted]
-    text = "\n".join(quoted)
-    reply = f"{head}\n\n{text}" if head else text
-    if p.kind == "table":
-        reply = text
-    out = {"tool": "docs", "action": "query", "grounded": "done", "value": reply, "status": "done",
-           "source": ", ".join(dict.fromkeys(f.name for f in found)),
-           "source_text": found[-1].doc, "evidence": [{"text": f.doc, "file": f.name} for f in found]}
-    if p.kind == "table":
-        out["cell"] = found[1].value
-    if p.kind == "compare":
-        out["winner"] = value
-    return out
+    """The document answer for a question: retrieve by words and by meaning, then quote."""
+    return from_spans(question, retrieve(question, search, concept=concept), lang=lang)
