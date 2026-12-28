@@ -109,6 +109,7 @@ class _Run:
         return bool(new)
 
     def top(self) -> List:
+        started = time.time()
         web_find.bm25_scores(self.passages, self.terms, self.terms, self.question)
         self.passages = web_find._dedupe(self.passages)
         able = [p for p in self.passages if web_kind.can_answer(self.question, p.text, p.title)]
@@ -121,6 +122,7 @@ class _Run:
         web_find._ce_rerank(ranked, self.question, {}, web_find.CE_CANDIDATES + len(leads))
         # kept in the judge's order: the second hop reads the best passages from the front
         self.passages = ranked + [p for p in self.passages if p not in able]
+        self.rank_seconds = round(time.time() - started, 2)     # of the judge step's time
         return ranked[:TOP]
 
     def next_round(self) -> bool:
@@ -161,7 +163,8 @@ def _look(state: _Run, judge: Callable[[str, List], Optional[dict]]) -> WebResul
         if top and seen != asked and not state.missing():
             asked = seen
             answer = judge(question, top)
-            state.note("judge", "%d passages" % len(top), "accepted" if answer else "refused")
+            state.note("judge", "%d passages" % len(top), "accepted" if answer else "refused",
+                       rank=state.rank_seconds)
             if answer:
                 return WebResult("answered", answer, top, "", state.steps)
         spent = state.spent()

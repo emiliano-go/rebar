@@ -9,13 +9,12 @@ from .base import Turn
 WEB_BUDGET = {"seconds": 9.0}       # no new round after this long: an ordinary person is waiting
 
 
-def web_answer(query: str) -> Obs:
+def web_answer(query: str, ctl) -> Obs:
     """The web finder's answer as an observation: page sentences verbatim with their source, or a
     miss. Nothing is written by a model. organ.web_research decides which finder runs."""
     from core_py.voice_lines import say
-    from organ import web_research
 
-    got = web_research.run_find_research(query, timeout_s=WEB_BUDGET["seconds"])
+    got = ctl.web_look(query, WEB_BUDGET["seconds"])
     data = {"trace": "Web: %s" % (got.get("reason") or got.get("status"))}
     if got.get("status") != "done":
         key = "web.unreachable" if got.get("reason") == "web_unreachable" else "web.none"
@@ -44,7 +43,7 @@ def moves(turn: Turn) -> dict[str, Move]:
         if query is None and part.rstrip().endswith("?") and (state.misses or state.graph.rejected(part)) \
                 and turn.ctl.web_allowed(part):
             query = part
-        return None if query is None else web_answer(query)
+        return None if query is None else web_answer(query, turn.ctl)
 
     def who(part, state):
         if not (context.unnamed(part) and state.misses):
