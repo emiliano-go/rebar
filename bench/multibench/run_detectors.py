@@ -3,10 +3,10 @@
 No training. Thresholds are calibrated on train-split images and everything reported is
 measured on held-out images.
 
-  run_detectors.py detect  dfine|owl-int8|owl-fp32 --split heldout --n 200 --out FILE
+  run_detectors.py detect  dfine|owl-fp32 --split heldout --n 200 --out FILE
   run_detectors.py score   FILE [--threshold T]
   run_detectors.py gate --n 100 --out FILE
-  run_detectors.py latency dfine|owl-int8|owl-fp32 --threads 4 --n 10
+  run_detectors.py latency dfine|owl-fp32 --threads 4 --n 10
 
 ``score`` reports mAP@0.5 twice: over every image (pessimistic: Open Images does not box
 every object, so a correct box with no annotation counts as wrong) and only over images
@@ -95,7 +95,7 @@ def run_model(kind: str, pil, words: list[str], min_score: float):
 
     if kind == "dfine":
         return det.dfine_boxes(pil, min_score=min_score)
-    return det.owl_boxes(pil, words, min_score=min_score, int8=kind == "owl-int8")
+    return det.owl_boxes(pil, words, min_score=min_score)
 
 
 def cmd_detect(a) -> None:
@@ -294,22 +294,14 @@ def _status(key: str) -> float:
 
 
 def cmd_latency(a) -> None:
-    os.environ["OMP_NUM_THREADS"] = os.environ["MKL_NUM_THREADS"] = str(a.threads)
-    import torch
-
-    torch.set_num_threads(a.threads)
+    os.environ["REBAR_ORT_THREADS"] = str(a.threads)
     from model import detect as det
 
     rows, names = records("heldout", a.n)
     out = {"model": a.model, "threads": a.threads, "images": len(rows),
-           "rss_mb_torch_imported": round(_status("VmRSS"))}
-    import transformers  # noqa: F401
-    from transformers import (AutoImageProcessor, DFineForObjectDetection,  # noqa: F401
-                              Owlv2ForObjectDetection, Owlv2Processor)
-
-    out["rss_mb_libraries_imported"] = round(_status("VmRSS"))
+           "rss_mb_imported": round(_status("VmRSS"))}
     t0 = time.time()
-    det._load_dfine() if a.model == "dfine" else det._load_owl(a.model == "owl-int8")
+    det._session(det.DFINE_NAME if a.model == "dfine" else det.OWL_NAME)
     out["load_s"] = round(time.time() - t0, 1)
     out["rss_mb_loaded"] = round(_status("VmRSS"))
     wall, cpu = [], []
@@ -330,7 +322,7 @@ def cmd_latency(a) -> None:
 def main() -> None:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
-    models = ["dfine", "owl-int8", "owl-fp32"]
+    models = ["dfine", "owl-fp32"]
     d = sub.add_parser("detect")
     d.add_argument("model", choices=models)
     d.add_argument("--split", default="heldout")

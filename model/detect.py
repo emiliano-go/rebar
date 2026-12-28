@@ -15,7 +15,9 @@ a detector that is switched on but cannot load raises ``DetectorError``.
 Environment:
   REBAR_DETECT        "0" switches D-FINE off (default on)
   REBAR_DETECT_OPEN   "1" switches OWLv2 on (default off: does not fit the RAM budget)
-  REBAR_DETECTOR_DIR  directory holding the two model directories
+
+The models are the ONNX exports `dfine` and `owlv2` under REBAR_ONNX_MODELS
+(scripts/export_detectors.py), run by the Rust encoder library.
 """
 from __future__ import annotations
 
@@ -28,9 +30,13 @@ from typing import Any, List, Optional, Tuple
 
 from organ.internal.scene import Detection
 
-DEFAULT_DIR = "/data/agent-work/detectors"
-DFINE_NAME = "dfine-small-obj2coco"
-OWL_NAME = "owlv2-base-patch16-ensemble"
+#: the folders of the exports under REBAR_ONNX_MODELS
+DFINE_NAME = "dfine"
+OWL_NAME = "owlv2"
+DFINE_SIDE, DFINE_QUERIES = 640, 300
+OWL_SIDE, OWL_PATCHES, OWL_TOKENS = 960, 3600, 16
+CLIP_MEAN = (0.48145466, 0.4578275, 0.40821073)
+CLIP_STD = (0.26862954, 0.26130258, 0.27577711)
 
 #: Score thresholds, chosen for best F1 on Open Images train-split images (200 for
 #: D-FINE, 50 for OWLv2; precision over images where the class is boxed), never on the
@@ -131,61 +137,78 @@ def covers(label: str) -> bool:
     return closed_enabled() if coco_class(label) else open_enabled()
 
 
-def _model_dir(name: str) -> str:
-    path = Path(os.environ.get("REBAR_DETECTOR_DIR") or DEFAULT_DIR) / name
-    if not (path / "model.safetensors").is_file():
-        raise DetectorError(f"detector weights not found: {path / 'model.safetensors'}")
-    return str(path)
-
-
 _LOCK = threading.Lock()
 _LOADED: dict[str, Any] = {}
 
 
-def _load_dfine() -> Tuple[Any, Any]:
+def _session(name: str) -> Any:
+    """The exported detector `name` (scripts/export_detectors.py), loaded once."""
+    from model.rust_detector import Session
+    from model.rust_encoder import ONNX_ROOT
+
+    path = ONNX_ROOT / name / "model.onnx"
+    if not path.is_file():
+        raise DetectorError(f"detector export not found: {path}; run scripts/export_detectors.py")
     with _LOCK:
-        if "dfine" not in _LOADED:
-            path = _model_dir(DFINE_NAME)
+        if name not in _LOADED:
             try:
-                from transformers import AutoImageProcessor, DFineForObjectDetection
-
-                proc = AutoImageProcessor.from_pretrained(path, local_files_only=True)
-                model = DFineForObjectDetection.from_pretrained(
-                    path, local_files_only=True).eval()
+                _LOADED[name] = Session(path)
             except Exception as exc:
-                raise DetectorError(f"D-FINE failed to load from {path}: {exc}") from exc
-            names = tuple(model.config.id2label[i] for i in range(len(model.config.id2label)))
-            if names != COCO:
-                raise DetectorError(f"D-FINE at {path} does not have the expected 80 classes")
-            _LOADED["dfine"] = (proc, model)
-        return _LOADED["dfine"]
+                raise DetectorError(f"{name} failed to load from {path}: {exc}") from exc
+        return _LOADED[name]
 
 
-def _load_owl(int8: bool = False) -> Tuple[Any, Any]:
-    key = "owl_int8" if int8 else "owl_fp32"
+def _owl_tokenizer() -> Any:
+    """CLIP's tokenizer, padded with "!" to the 16 positions OWLv2 reads."""
+    from tokenizers import Tokenizer
+
+    from model.rust_encoder import ONNX_ROOT
+
     with _LOCK:
-        if key not in _LOADED:
-            path = _model_dir(OWL_NAME)
-            try:
-                import torch
-                from transformers import Owlv2ForObjectDetection, Owlv2Processor
+        if "owl_tokenizer" not in _LOADED:
+            tokenizer = Tokenizer.from_file(str(ONNX_ROOT / OWL_NAME / "tokenizer.json"))
+            tokenizer.enable_truncation(OWL_TOKENS)
+            tokenizer.enable_padding(length=OWL_TOKENS, pad_id=tokenizer.token_to_id("!"),
+                                     pad_token="!")
+            _LOADED["owl_tokenizer"] = tokenizer
+        return _LOADED["owl_tokenizer"]
 
-                proc = Owlv2Processor.from_pretrained(path, local_files_only=True)
-                model = Owlv2ForObjectDetection.from_pretrained(
-                    path, local_files_only=True, dtype=torch.float32).eval()
-                if int8:
-                    # Measured only, not used: held-out mAP on other words fell from
-                    # 0.54 to 0.37 and peak RAM rose. Per-tensor int8 over every layer
-                    # was worse still (no cat boxes on the kittens photo).
-                    quant = torch.ao.quantization
-                    encoders = {name: quant.per_channel_dynamic_qconfig
-                                for name, mod in model.named_modules()
-                                if name.startswith("owlv2.") and isinstance(mod, torch.nn.Linear)}
-                    quant.quantize_dynamic(model, encoders, inplace=True)
-            except Exception as exc:
-                raise DetectorError(f"OWLv2 failed to load from {path}: {exc}") from exc
-            _LOADED[key] = (proc, model)
-        return _LOADED[key]
+
+def dfine_pixels(pil: Any) -> Any:
+    """[3, 640, 640] in [0, 1]: a plain bilinear resize, as RT-DETR's processor does it."""
+    import numpy as np
+    from PIL import Image
+
+    small = pil.resize((DFINE_SIDE, DFINE_SIDE), Image.BILINEAR)
+    return (np.asarray(small, np.float64) / 255).astype(np.float32).transpose(2, 0, 1)
+
+
+def owl_pixels(pil: Any) -> Any:
+    """[3, 960, 960]: pad bottom and right to a square with 0, smooth, resize, normalise.
+
+    The same steps as transformers' numpy Owlv2 processor (scipy, mirrored edges).
+    """
+    import numpy as np
+    from scipy import ndimage
+
+    image = (np.asarray(pil, np.float64) / 255).astype(np.float32)
+    height, width = image.shape[:2]
+    side = max(height, width)
+    image = np.pad(image, ((0, side - height), (0, side - width), (0, 0)))
+    factor = side / OWL_SIDE
+    sigma = max(0.0, (factor - 1) / 2)
+    smooth = ndimage.gaussian_filter(image, (sigma, sigma, 0), cval=0, mode="mirror")
+    out = ndimage.zoom(smooth, (1 / factor, 1 / factor, 1), order=1, mode="mirror", cval=0,
+                       grid_mode=True)
+    out = np.clip(out, image.min(), image.max())
+    out = (out - np.asarray(CLIP_MEAN, np.float32)) / np.asarray(CLIP_STD, np.float32)
+    return out.astype(np.float32).transpose(2, 0, 1)
+
+
+def _sigmoid(x: Any) -> Any:
+    import numpy as np
+
+    return 1.0 / (1.0 + np.exp(-x.astype(np.float64)))
 
 
 def open_image(image: Any) -> Any:
@@ -224,40 +247,45 @@ def _finish(raw: List[Tuple[str, float, Sequence[float]]], width: int, height: i
 def dfine_boxes(pil: Any, classes: Optional[Sequence[str]] = None,
                 min_score: float = DFINE_MIN_SCORE) -> List[Box]:
     """D-FINE on an upright RGB image. Labels are COCO class names."""
-    import torch
+    import numpy as np
 
-    proc, model = _load_dfine()
-    with torch.inference_mode():
-        out = model(**proc(images=pil, return_tensors="pt"))
-    res = proc.post_process_object_detection(
-        out, threshold=min_score, target_sizes=[(pil.height, pil.width)])[0]
+    count = len(COCO)
+    logits, boxes = _session(DFINE_NAME).run(dfine_pixels(pil), DFINE_QUERIES * count,
+                                             DFINE_QUERIES * 4)
+    boxes = boxes.reshape(DFINE_QUERIES, 4)
+    scores = _sigmoid(logits)  # (queries * classes), flat
+    best = np.argsort(-scores, kind="stable")[:DFINE_QUERIES]
     raw = []
-    for score, label, box in zip(res["scores"].tolist(), res["labels"].tolist(),
-                                 res["boxes"].tolist()):
-        name = COCO[label]
+    for i in best:
+        if scores[i] <= min_score:
+            break
+        name = COCO[i % count]
         if classes is None or name in classes:
-            raw.append((name, score, box))
+            cx, cy, w, h = (float(v) for v in boxes[i // count])
+            raw.append((name, float(scores[i]),
+                        ((cx - w / 2) * pil.width, (cy - h / 2) * pil.height,
+                         (cx + w / 2) * pil.width, (cy + h / 2) * pil.height)))
     return _finish(raw, pil.width, pil.height, DFINE_NMS_IOU)
 
 
-def owl_boxes(pil: Any, labels: Sequence[str], min_score: float = OWL_MIN_SCORE,
-              int8: bool = False) -> List[Box]:
+def owl_boxes(pil: Any, labels: Sequence[str], min_score: float = OWL_MIN_SCORE) -> List[Box]:
     """OWLv2 on an upright RGB image, one text query per label."""
-    import torch
+    import numpy as np
 
     if not labels:
         return []
-    proc, model = _load_owl(int8)
-    text = [OWL_PROMPT.format(singular(x)) for x in labels]
-    inputs = proc(text=[text], images=pil, return_tensors="pt", truncation=True)
-    with torch.inference_mode():
-        out = model(**inputs)
-    scores = torch.sigmoid(out.logits[0])  # (patches, labels)
-    boxes = out.pred_boxes[0]  # cx, cy, w, h relative to the padded square
-    side = float(max(pil.width, pil.height))  # the processor pads bottom/right
+    encoded = _owl_tokenizer().encode_batch(
+        [OWL_PROMPT.format(singular(x)) for x in labels])
+    ids = np.asarray([e.ids for e in encoded], np.int64)
+    mask = np.asarray([e.attention_mask for e in encoded], np.int64)
+    logits, boxes = _session(OWL_NAME).run(owl_pixels(pil), OWL_PATCHES * len(labels),
+                                           OWL_PATCHES * 4, ids, mask)
+    scores = _sigmoid(logits).reshape(OWL_PATCHES, len(labels))
+    boxes = boxes.reshape(OWL_PATCHES, 4)  # cx, cy, w, h relative to the padded square
+    side = float(max(pil.width, pil.height))  # the image is padded bottom/right
     raw = []
     for q, label in enumerate(labels):
-        for i in torch.nonzero(scores[:, q] >= min_score).flatten().tolist():
+        for i in np.nonzero(scores[:, q] >= min_score)[0]:
             cx, cy, w, h = (float(v) * side for v in boxes[i])
             raw.append((label, float(scores[i, q]),
                         (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)))

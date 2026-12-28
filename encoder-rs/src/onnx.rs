@@ -47,21 +47,25 @@ pub struct OnnxEncoder {
     width: usize,
 }
 
+/// A session of the model file on the shared pool.
+pub(crate) fn session(model: &Path) -> Result<Session, String> {
+    let env = match ENVIRONMENT.get() {
+        Some(Ok(env)) => env,
+        _ => return Err("ONNX Runtime is not initialised (rb_init)".into()),
+    };
+    let builder = Session::builder(env).map_err(|e| e.to_string())?;
+    let builder = builder
+        .with_optimization_level(GraphOptimizationLevel::Level3)
+        .map_err(|e| e.to_string())?;
+    let mut builder = builder.with_memory_pattern(false).map_err(|e| e.to_string())?;
+    builder
+        .commit_from_file(model)
+        .map_err(|e| format!("{}: {e}", model.display()))
+}
+
 impl OnnxEncoder {
     pub fn load(model: &Path, width: usize) -> Result<Self, String> {
-        let env = match ENVIRONMENT.get() {
-            Some(Ok(env)) => env,
-            _ => return Err("ONNX Runtime is not initialised (rb_init)".into()),
-        };
-        let builder = Session::builder(env).map_err(|e| e.to_string())?;
-        let builder = builder
-            .with_optimization_level(GraphOptimizationLevel::Level3)
-            .map_err(|e| e.to_string())?;
-        let mut builder = builder.with_memory_pattern(false).map_err(|e| e.to_string())?;
-        let session = builder
-            .commit_from_file(model)
-            .map_err(|e| format!("{}: {e}", model.display()))?;
-        Ok(Self { session: Mutex::new(session), width })
+        Ok(Self { session: Mutex::new(session(model)?), width })
     }
 
     pub fn run(&self, ids: &[i64], types: &[i64], mask: &[i64], rows: usize, cols: usize,

@@ -61,7 +61,7 @@ def test_pages_of_text_never_reach_a_detector(monkeypatch):
 
 def test_uncovered_word_is_left_alone_when_open_detector_is_off(monkeypatch):
     monkeypatch.delenv("REBAR_DETECT_OPEN", raising=False)
-    monkeypatch.setattr(det, "_load_owl", lambda *a: pytest.fail("OWLv2 loaded"))
+    monkeypatch.setattr(det, "owl_boxes", lambda *a, **k: pytest.fail("OWLv2 loaded"))
     image = SimpleNamespace(data=b"")
     assert answer_from_boxes(image, _ocr(), PHOTO, "is there a teapot?") is None
     assert det.detect(b"", ["teapot"]) == []
@@ -107,7 +107,7 @@ def test_relation_reader_gets_boxes_with_usual_names(monkeypatch):
 def test_missing_weights_are_an_error_not_a_fallback(monkeypatch, tmp_path):
     from organ import visual_organ
 
-    monkeypatch.setenv("REBAR_DETECTOR_DIR", str(tmp_path))
+    monkeypatch.setattr("model.rust_encoder.ONNX_ROOT", tmp_path)
     monkeypatch.setattr(det, "_LOADED", {})
     with pytest.raises(det.DetectorError):
         det.detect(_png(), ["cat"])
