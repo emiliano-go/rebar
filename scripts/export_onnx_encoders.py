@@ -95,13 +95,13 @@ class Encoder(torch.nn.Module):
              + self.w(f"{p}embeddings.token_type_embeddings.weight")[token_type_ids])
         x = self.norm(x, f"{p}embeddings.LayerNorm")
         mask_add = (1.0 - attention_mask[:, None, None, :].float()) * -1e9
-        kept = []
+        kept = {}
         for i in range(self.n_layers):
             x = self.block(x, i, mask_add)
             if i + 1 in self.layers_out:
-                kept.append(x)
+                kept[i + 1] = x
         if self.layers_out:
-            return torch.cat([kept[self.layers_out.index(n)] for n in self.layers_out], dim=-1)
+            return torch.cat([kept[n] for n in self.layers_out], dim=-1)
         if self.loop:
             x = self.repeat(x, mask_add)
         return x
@@ -152,15 +152,18 @@ class HFEncoder(torch.nn.Module):
             input_ids)
         h = self.base.embeddings(input_ids=input_ids, token_type_ids=token_type_ids,
                                  position_ids=positions)
-        add = (1.0 - attention_mask[:, None, None, :].float()) * -1e9
+        from transformers.masking_utils import create_bidirectional_mask
+
+        add = create_bidirectional_mask(config=self.base.config, inputs_embeds=h,
+                                        attention_mask=attention_mask)
         layers = list(self.base.encoder.layer)
-        kept = []
+        kept = {}
         for i, layer in enumerate(layers):
             h = layer(h, attention_mask=add)
             if i + 1 in self.layers_out:
-                kept.append(h)
+                kept[i + 1] = h
         if self.layers_out:
-            return torch.cat([kept[self.layers_out.index(n)] for n in self.layers_out], dim=-1)
+            return torch.cat([kept[n] for n in self.layers_out], dim=-1)
         if self.loop:
             last = layers[max(len(layers) - 2, 0):]
             for k in range(self.step.shape[0]):

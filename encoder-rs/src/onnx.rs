@@ -23,8 +23,12 @@ pub fn init(lib: &Path, threads: usize) -> Result<(), String> {
     ENVIRONMENT
         .get_or_init(|| {
             let builder = ort::init_from(lib).map_err(|e| format!("{}: {e}", lib.display()))?;
+            // Spinning workers would keep every core busy between calls, which starves the other
+            // thread pools in the process; the pool sleeps when idle instead.
             let pool = ort::environment::GlobalThreadPoolOptions::default()
                 .with_intra_threads(threads)
+                .map_err(|e| e.to_string())?
+                .with_spin_control(false)
                 .map_err(|e| e.to_string())?;
             builder
                 .with_global_thread_pool(pool)
