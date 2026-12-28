@@ -1062,7 +1062,8 @@ class DispatchRoutes:
             gtrace.decision("api_dispatch", "schedule_gate", "pass",
                             candidates=["answer", "pass"], reason="schedule turn declined")
         from organ.graph.memory_turn import record_like as _record_like
-        if plain_user and (api_input_act.enabled() or _record_like(extract_user_text(messages))):
+        if plain_user and (api_input_act.enabled() or _record_like(extract_user_text(messages))
+                           and not api_input_shadow.missing()):  # no model or registry: skip
             # record requests the parts above left; memory yields expenses and bookings to here
             reply = api_input_act.handle(messages, self._turn_ctl(), self._auth_user(),
                                          str(extract_user_text(messages[:2]))[:80], gtrace)
