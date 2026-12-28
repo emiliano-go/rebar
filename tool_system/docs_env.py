@@ -604,6 +604,7 @@ ENV_MEANING = {
     "REBAR_BIND_HOST": "Alias for REBAR_API_HOST.",
     "REBAR_VERSION": "Version string reported by discovery; unset uses the installed distribution version.",
     "REBAR_SCHEDULE": "0 disables the standing job scheduler.",
+    "REBAR_WEB_FETCH_SECONDS": "Seconds one batch of web pages is waited for together (default 3).",
     "REBAR_SEARCH_TIMEOUT": "Seconds allowed for one search backend request (default 8).",
     "REBAR_SEARCH_TIME_RANGE": "Recency window forced for every web query: `day`, `month` or `year`; an empty value disables the inference from wording like \"latest\".",
     "REBAR_SEARCH_URLS": "Comma-separated SearXNG-compatible search backends tried in order; unset uses FreeSearch then SearXNG.",

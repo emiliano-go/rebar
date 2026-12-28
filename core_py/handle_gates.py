@@ -849,7 +849,7 @@ class HandleGatesMixin:
             if getattr(self, "_web_by_loop", False):
                 return self._web_later(qv)
             try:
-                return run_grounded_research(qv, max_pages=3, timeout_s=6.0,
+                return run_grounded_research(qv, timeout_s=9.0,
                                              user=self.user)
             except Exception:
                 _fell_back()
