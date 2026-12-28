@@ -18,6 +18,8 @@ def web_answer(query: str) -> Obs:
     data = {"trace": "Web: %s" % (got.get("reason") or got.get("status"))}
     if got.get("status") != "done":
         key = "web.unreachable" if got.get("reason") == "web_unreachable" else "web.none"
+        if str(got.get("reason", "")).startswith("weather_place"):      # say what is needed
+            return Obs("missing", str(got["detail"]), data=data)
         return Obs("missing", say({"ask": query}, key), data=data)
     urls = [s["url"] for s in got.get("sources", []) if s.get("url")][:3]
     return Obs("done", "\n".join([str(got["value"]), *urls]), data={**data, "sources": urls})

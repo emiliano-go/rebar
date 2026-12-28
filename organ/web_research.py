@@ -413,6 +413,16 @@ def run_find_research(query: str, user: str = "default",
     if not q:
         return {"status": "abstain", "tool": "research", "reason": "empty_query",
                 "detail": "Please provide a topic to research."}
+    if found is None:           # a forecast is data, not a sentence on a page
+        from organ import web_weather
+
+        ask = web_weather.asked(q)
+        if ask is not None:
+            try:
+                return web_weather.answer(ask)
+            except web_find.Unreachable as exc:
+                return {"status": "abstain", "tool": "research", "reason": "web_unreachable",
+                        "detail": f"Web research unavailable right now ({exc}).", "diagnostics": {}}
     reason = "no_answer_in_sources"
     if found is None:
         got = web_loop.run(q, budget={"seconds": timeout_s} if timeout_s else None)
