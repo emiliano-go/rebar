@@ -101,22 +101,17 @@ WEB_BUDGET = {"seconds": 45.0}
 
 
 def web_answer(query: str) -> Obs:
-    """The web loop's finding as an observation: page sentences verbatim with their source, both
-    sides of a conflict, or a miss. Nothing is written by a model."""
+    """The web finder's answer as an observation: page sentences verbatim with their source, or a
+    miss. Nothing is written by a model. organ.web_research decides which finder runs."""
     from core_py.voice_lines import say
-    from organ import web_loop
+    from organ import web_research
 
-    steps: list = []
-    got = web_loop.run(query, budget=WEB_BUDGET, journal=steps.append)
-    data = {"trace": "Web: %s" % (got.reason or got.status), "web_steps": steps}
-    if got.status == "failed" or not got.facts:
+    got = web_research.run_find_research(query, timeout_s=WEB_BUDGET["seconds"])
+    data = {"trace": "Web: %s" % (got.get("reason") or got.get("status"))}
+    if got.get("status") != "done":
         return Obs("missing", say({"ask": query}, "grounded.none"), data=data)
-    lines = []
-    for fact in got.facts[:3]:
-        line = say({"ask": query}, "grounded.quote", source=fact.get("title") or fact["url"], text=fact["text"])
-        lines.append("%s%s\n%s" % (line[:1].upper(), line[1:], fact["url"]))
-    return Obs("done", "\n\n".join(lines),
-               data={**data, "sources": [f["url"] for f in got.facts[:3]]})
+    urls = [s["url"] for s in got.get("sources", []) if s.get("url")][:3]
+    return Obs("done", "\n".join([str(got["value"]), *urls]), data={**data, "sources": urls})
 
 
 def _latex_obs(got: dict) -> Obs:
