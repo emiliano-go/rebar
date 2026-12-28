@@ -23,10 +23,22 @@ def _model():
     return RustInput(FOLDER)
 
 
+_TRAINED = {"string": "str", "integer": "int", "number": "float", "boolean": "bool", "object": "Dict"}
+
+
+def _trained_name(spec: dict) -> str:
+    """The type name as the head saw it in training (its data writes Python names)."""
+    kind = spec.get("type", "string")
+    if kind == "array":
+        item = (spec.get("items") or {}).get("type")
+        return f"List[{_TRAINED[item]}]" if item in _TRAINED else "List"
+    return _TRAINED.get(kind, "str")
+
+
 def _params(tool: dict) -> list[dict]:
     schema = tool.get("parameters") or {}
     required = set(schema.get("required") or [])
-    return [{"name": n, "type": p.get("type", "str"), "description": p.get("description", ""),
+    return [{"name": n, "type": _trained_name(p), "description": p.get("description", ""),
              "optional": n not in required, "spec": p}
             for n, p in (schema.get("properties") or {}).items()]
 
