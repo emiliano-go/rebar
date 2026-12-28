@@ -537,6 +537,20 @@ class HandleCoreMixin:
         return self._handle_final(text, low, tool, t, action, fields,
                                   ident_text, mode, cands, changes)
 
+    def _ask_documents(self, text, r):
+        """A question another part declined goes to the loaded documents before the refusal.
+
+        The answer can only quote them (organ/grounded), so this cannot invent anything.
+        """
+        if not (isinstance(r, dict) and r.get("status") == "abstain") or not is_question(text):
+            return r
+        if self.docs is None:
+            self._docs_reload()
+        if not isinstance(self.docs, dict):
+            return r
+        found = self._docs_answer(text)
+        return found if isinstance(found, dict) and found.get("status") == "done" else r
+
     def handle(self, text, files=None, on_event=None, hooks=None,
                on_turn_start=None, on_turn_end=None, hooks_raise=None,
                on_token=None):
@@ -868,6 +882,7 @@ class HandleCoreMixin:
                                      "detail": "documents say: %s" % _sq0[1]}
                 if r is None:
                     r = self._handle(text)
+                r = self._ask_documents(text, r)
                 r = self._intent_fallback(text, r)
                 rescued = self._definition_rescue(text, r)
                 if rescued is not None:
