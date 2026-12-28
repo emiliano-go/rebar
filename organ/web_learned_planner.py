@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Sequence
 
 
@@ -15,7 +16,7 @@ _MAX_TARGET = 96
 def _ckpt_path() -> str:
     return os.environ.get(
         "REBAR_WEB_PLANNER_CKPT",
-        "models/web_planner/t5_small_planner.pt")
+        str(Path(__file__).resolve().parents[1] / "models/web_planner/t5_small_planner.pt"))
 
 
 def enabled() -> bool:

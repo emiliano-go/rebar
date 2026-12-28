@@ -13,6 +13,7 @@ harness), because a DONE target measurably hurt the earlier planner.
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Sequence
 
 _MODEL = None
@@ -25,7 +26,7 @@ _MAX_TARGET = 96
 def _ckpt_path() -> str:
     return os.environ.get(
         "REBAR_WEB_REWRITER_CKPT",
-        "models/web_query_rewriter/t5_small_rewriter.pt")
+        str(Path(__file__).resolve().parents[1] / "models/web_query_rewriter/t5_small_rewriter.pt"))
 
 
 def enabled() -> bool:

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any, List, Sequence
 
 
@@ -15,7 +16,7 @@ _MAX_TARGET = 32
 def _ckpt_path() -> str:
     return os.environ.get(
         "REBAR_WEB_READER_CKPT",
-        "models/web_reader/t5_small_reader.pt")
+        str(Path(__file__).resolve().parents[1] / "models/web_reader/t5_small_reader.pt"))
 
 
 def enabled() -> bool:

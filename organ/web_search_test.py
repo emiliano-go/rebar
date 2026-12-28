@@ -171,3 +171,13 @@ def test_the_second_hop_reads_passages_in_the_judges_order(monkeypatch):
                       ("Hamlet was written by Ann Other.", "Hamlet was staged by Zed Person.", "nothing named here")]
     state.top()
     assert "Zed" in state.passages[0].text and len(state.passages) == 3
+
+
+def test_model_files_are_found_from_any_working_directory(monkeypatch, tmp_path):
+    import os
+
+    from organ import web_passage_reranker
+
+    monkeypatch.delenv("REBAR_WEB_PASSAGE_RERANKER_CKPT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    assert os.path.isabs(web_passage_reranker._ckpt_path())

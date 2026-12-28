@@ -9,6 +9,7 @@ paragraph text, and chunks of the winning paragraphs come first.
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 
@@ -21,7 +22,7 @@ _MAX_LEN = 320
 def _ckpt_path() -> str:
     return os.environ.get(
         "REBAR_WEB_PARAGRAPH_RERANK_CKPT",
-        "models/web_paragraph_reranker/reranker.pt")
+        str(Path(__file__).resolve().parents[1] / "models/web_paragraph_reranker/reranker.pt"))
 
 
 def enabled() -> bool:

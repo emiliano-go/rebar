@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from pathlib import Path
 import re
 from typing import Any, Dict, List, Sequence
 
@@ -50,7 +51,7 @@ def select_style(question: str, answer: str) -> str:
 def _ckpt_path() -> str:
     return os.environ.get(
         "REBAR_WEB_ANSWER_GENERATOR_CKPT",
-        "models/web_answer_generator/t5_small_generator_rl.pt")
+        str(Path(__file__).resolve().parents[1] / "models/web_answer_generator/t5_small_generator_rl.pt"))
 
 
 def enabled() -> bool:
