@@ -1,6 +1,6 @@
 """Where does the web lane lose the answer? Scores each stage on the eval/web_lane questions.
 
-  stage_eval.py CACHE_DIR OUT.json [dev|test] [limit]
+  stage_eval.py CACHE_DIR OUT.json [dev|test|heldout|SET.jsonl] [limit]
 
 Search results and pages are cached in CACHE_DIR, so two runs of different code read the
 same web. Stages for an answerable question: the gold is in a fetched page (page), in a
@@ -14,7 +14,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+ROOT = os.environ.get("EVAL_ROOT") or os.path.abspath(os.path.join(HERE, "..", ".."))   # the tree under test
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tool_system"))
 from organ import web_find, web_research  # noqa: E402
@@ -65,8 +65,8 @@ def main():
 
     web_find.to_sentences = to_sentences
     qs = []
-    if split == "heldout":  # the Wikidata set (build_heldout.py): every row, never tuned on
-        with open(os.path.join(ROOT, "eval", "web_find", "heldout.jsonl")) as fh:
+    if split == "heldout" or split.endswith(".jsonl"):  # a Wikidata set (build_heldout.py): every row
+        with open(split if split.endswith(".jsonl") else os.path.join(ROOT, "eval", "web_find", "heldout.jsonl")) as fh:
             qs = [json.loads(l) for l in fh]
     else:
         for name in ("web_lane/questions", "web_find/measures"):  # the lane's set, and numbers and measures
@@ -106,6 +106,9 @@ def main():
             "first": q["answerable"] and answered and has(first),
             "find_abstain": find_abstain, "value": body[:400], "s": round(time.time() - t0, 1),
             "kind": q.get("kind", q.get("cat")),
+            # seconds in search, reading pages and judging (ranking included)
+            "stages": {k: round(sum(x.get("took", 0) for x in steps if x["step"] == k), 2)
+                       for k in ("search", "read", "judge")},
             "searches": (steps[-1].get("searches") if steps else None),
             "pages": (steps[-1].get("pages") if steps else None),
             "loop_status": (res.get("diagnostics") or {}).get("status"),
@@ -119,13 +122,17 @@ def main():
         sum(r["answered"] and not r["reply"] for r in a), sum(not r["answered"] for r in a),
         len(u), sum(not r["answered"] for r in u), sum("error" in r for r in rows)))
 
+    print(timing(rows))
+    for stage in ("search", "read", "judge"):
+        took = [r["stages"][stage] for r in rows if "stages" in r]
+        print("  %s p50=%s p90=%s" % (stage, percentile(took, 50), percentile(took, 90)))
 
 def timing(rows):
     secs = [r["s"] for r in rows if "error" not in r]
     srch = [r["searches"] for r in rows if r.get("searches") is not None]
     pgs = [r["pages"] for r in rows if r.get("pages") is not None]
-    return ("seconds p50=%s p95=%s | searches p50=%s p95=%s | pages p50=%s p95=%s" % (
-        percentile(secs, 50), percentile(secs, 95), percentile(srch, 50), percentile(srch, 95),
+    return ("seconds p50=%s p90=%s p95=%s | searches p50=%s p95=%s | pages p50=%s p95=%s" % (
+        percentile(secs, 50), percentile(secs, 90), percentile(secs, 95), percentile(srch, 50), percentile(srch, 95),
         percentile(pgs, 50), percentile(pgs, 95)))
 
 

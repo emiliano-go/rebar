@@ -63,8 +63,10 @@ class _Run:
         self.searches = self.pages = 0
 
     def note(self, step: str, reason: str, outcome: str, **extra) -> None:
+        now = round(time.time() - self.t0, 2)
         record = {"step": step, "reason": reason, "outcome": outcome, "searches": self.searches,
-                  "pages": self.pages, "seconds": round(time.time() - self.t0, 2), **extra}
+                  "pages": self.pages, "seconds": now,
+                  "took": round(now - (self.steps[-1]["seconds"] if self.steps else 0.0), 2), **extra}
         self.steps.append(record)
         if self.journal:
             self.journal(record)
