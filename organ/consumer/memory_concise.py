@@ -133,25 +133,14 @@ def _quote(sentence: str) -> str:
     return s if len(s) <= MAX_QUOTE_CHARS else s[: MAX_QUOTE_CHARS - 3].rstrip() + "..."
 
 
-EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+#: the model folder of sentence-transformers/all-MiniLM-L6-v2
+EMBED_MODEL = "minilm"
 
 
 def load_embedder():
-    """The cached MiniLM sentence encoder (mean pooling, L2 normalised)."""
-    import torch
-    from transformers import AutoModel, AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(EMBED_MODEL, local_files_only=True)
-    model = AutoModel.from_pretrained(EMBED_MODEL, local_files_only=True).eval()
-
-    def embed(texts):
-        with torch.no_grad():
-            enc = tok(list(texts), padding=True, truncation=True, max_length=256,
-                      return_tensors="pt")
-            out = model(**enc).last_hidden_state
-            mask = enc["attention_mask"].unsqueeze(-1).float()
-            vec = (out * mask).sum(1) / mask.sum(1).clamp(min=1e-9)
-            return torch.nn.functional.normalize(vec, dim=-1).numpy()
-    return embed
+    """The MiniLM sentence encoder (mean pooling, L2 normalised) on the Rust encoder."""
+    from model.rust_encoder import embedder
+    return embedder(EMBED_MODEL)
 
 
 _DOC_CACHE: dict = {}

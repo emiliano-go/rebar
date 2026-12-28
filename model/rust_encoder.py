@@ -14,6 +14,7 @@ import glob
 import importlib.util
 import json
 import os
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -195,3 +196,16 @@ class Embedder(Encoder):
             mean = state.mean(axis=0)
             rows.append(mean / np.linalg.norm(mean))
         return np.stack(rows) if rows else np.empty((0, self.width), np.float32)
+
+
+_shared: dict = {}
+_shared_lock = threading.Lock()
+
+
+def embedder(name: str, max_length: int = 256) -> Embedder:
+    """The process's one Embedder of the model folder `name`, at one truncation length."""
+    with _shared_lock:
+        key = (name, max_length)
+        if key not in _shared:
+            _shared[key] = Embedder(MODELS / name, max_length)
+        return _shared[key]

@@ -2,19 +2,15 @@
 from __future__ import annotations
 
 import os
-from typing import Any, List, Optional, Sequence
+from typing import Any, List, Sequence
+
+import numpy as np
 
 
-_MODEL = None
-_TOKENIZER = None
-_DEVICE = None
-_MAX_LEN = 320
-
-
-def _ckpt_path() -> str:
-    return os.environ.get(
-        "REBAR_WEB_PASSAGE_RERANKER_CKPT",
-        "models/web_passage_reranker/reranker.pt")
+#: the model folder scripts/export_web_passage_reranker.py writes
+MODEL_NAME = "web_passage_reranker"
+MAX_LENGTH = 320
+_RANKER = None
 
 
 def enabled() -> bool:
@@ -23,46 +19,19 @@ def enabled() -> bool:
 
 
 def _load():
-    global _MODEL, _TOKENIZER, _DEVICE, _MAX_LEN
-    if _MODEL is not None:
-        return _MODEL, _TOKENIZER, _DEVICE
-    import torch
-    from transformers import (
-        AutoModelForSequenceClassification,
-        AutoTokenizer,
-    )
-    path = _ckpt_path()
-    if not os.path.isfile(path):
-        raise FileNotFoundError(path)
-    ckpt = torch.load(path, map_location="cpu")
-    base = ckpt.get("base_model",
-                    "cross-encoder/ms-marco-MiniLM-L-6-v2")
-    _MAX_LEN = int(ckpt.get("max_length", 320))
-    _TOKENIZER = AutoTokenizer.from_pretrained(base)
-    _MODEL = AutoModelForSequenceClassification.from_pretrained(
-        base, num_labels=1)
-    _MODEL.load_state_dict(ckpt["state_dict"], strict=True)
-    _DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _MODEL.to(_DEVICE)
-    _MODEL.eval()
-    return _MODEL, _TOKENIZER, _DEVICE
+    global _RANKER
+    if _RANKER is None:
+        from model.rust_encoder import MODELS, Ranker
+        _RANKER = Ranker(MODELS / MODEL_NAME, max_length=MAX_LENGTH)
+        # both sides may be long here: cut the longer one first, as in training
+        _RANKER.tokenizer.enable_truncation(MAX_LENGTH, strategy="longest_first")
+    return _RANKER
 
 
-def score_pairs(query: str, texts: Sequence[str],
-                batch_size: int = 16) -> List[float]:
-    model, tok, device = _load()
-    import torch
-    out: List[float] = []
-    with torch.no_grad():
-        for i in range(0, len(texts), batch_size):
-            batch = list(texts[i:i + batch_size])
-            enc = tok([query] * len(batch), batch, padding=True,
-                      truncation=True, max_length=_MAX_LEN,
-                      return_tensors="pt")
-            enc = {k: v.to(device) for k, v in enc.items()}
-            logits = model(**enc).logits.squeeze(-1)
-            out.extend(torch.sigmoid(logits).cpu().tolist())
-    return out
+def score_pairs(query: str, texts: Sequence[str]) -> List[float]:
+    """Relevance in (0, 1) of each text to the query."""
+    logits = np.asarray(_load()(query, list(texts)), np.float64)
+    return (1.0 / (1.0 + np.exp(-logits))).tolist()
 
 
 def rerank_passages(passages: Sequence[Any], query: str,

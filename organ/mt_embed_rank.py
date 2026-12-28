@@ -4,44 +4,19 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-_MODEL = None
-_TOK = None
 _CACHE: dict[str, Any] = {}
 _LOCK = threading.Lock()
-_MODEL_PATH = "sentence-transformers/all-MiniLM-L6-v2"
-
-
-def _load():
-    global _MODEL, _TOK
-    if _MODEL is not None:
-        return _MODEL, _TOK
-    import torch
-    from transformers import AutoModel, AutoTokenizer
-    _TOK = AutoTokenizer.from_pretrained(_MODEL_PATH, local_files_only=True)
-    _MODEL = AutoModel.from_pretrained(_MODEL_PATH, local_files_only=True)
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
-    _MODEL = _MODEL.to(dev).eval()
-    return _MODEL, _TOK
+#: the model folder of sentence-transformers/all-MiniLM-L6-v2
+_MODEL_NAME = "minilm"
 
 
 def _encode(texts):
-    import torch
-    model, tok = _load()
-    dev = next(model.parameters()).device
-    out = []
-    for i in range(0, len(texts), 64):
-        batch = tok(texts[i:i + 64], padding=True, truncation=True,
-                    max_length=160, return_tensors="pt").to(dev)
-        with torch.no_grad():
-            h = model(**batch).last_hidden_state
-        mask = batch["attention_mask"].unsqueeze(-1).float()
-        vec = (h * mask).sum(1) / mask.sum(1).clamp(min=1e-6)
-        out.append(torch.nn.functional.normalize(vec, dim=-1).cpu())
-    return torch.cat(out)
+    """[len(texts), 384] unit vectors."""
+    from model.rust_encoder import embedder
+    return embedder(_MODEL_NAME)(list(texts))
 
 
 def rank_methods(clause: str, methods):
-    import torch
     global _CACHE
     specs = []
     for m in methods:
@@ -58,5 +33,5 @@ def rank_methods(clause: str, methods):
             for s, v in zip(missing, vecs):
                 _CACHE[s] = v
         qv = _encode([str(clause or "")])[0]
-        scores = [(qv @ _CACHE[s]).item() for s in specs]
+        scores = [float(qv @ _CACHE[s]) for s in specs]
     return scores
