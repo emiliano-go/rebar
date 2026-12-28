@@ -6,6 +6,7 @@ ripgrep when only a name was given. Every quoted line comes from the file, and
 the card is finalised by the copy gate before it is returned.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import ast
 import json
@@ -78,6 +79,7 @@ def _py_docstring(node):
     try:
         doc = ast.get_docstring(node, clean=False)
     except Exception:
+        _fell_back()
         doc = None
     return doc or ""
 

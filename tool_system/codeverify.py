@@ -40,6 +40,7 @@ when nothing was measured rather than 0.
 All execution happens in subprocesses under a scratch directory with the
 given timeout. Paths escaping the scratch root are refused before writing.
 """
+from core_py.loud import fell_back as _fell_back
 import ast
 import copy
 import json
@@ -180,6 +181,7 @@ def _ann(node):
     try:
         text = ast.unparse(node)
     except Exception:
+        _fell_back()
         return ""
     return text[:40]
 
@@ -197,6 +199,7 @@ def _doctest_examples(doc):
         import doctest
         return len(doctest.DocTestParser().get_examples(doc))
     except Exception:
+        _fell_back()
         return 0
 
 
@@ -249,6 +252,7 @@ def _external_calls(node):
             try:
                 called.add(ast.unparse(sub.func))
             except Exception:
+                _fell_back()
                 pass
     out = []
     for names, patch_target, mock_expr in _EXTERNAL_CALLS:
@@ -1297,6 +1301,7 @@ def generate_mutants(code, limit=MAX_MUTANTS):
         try:
             source = ast.unparse(tree) + "\n"
         except Exception:
+            _fell_back()
             continue
         if source == code:
             continue
@@ -1373,6 +1378,7 @@ def _filter_tests(tests, keep):
         try:
             text = ast.unparse(new) + "\n"
         except Exception:
+            _fell_back()
             text = source
         out[rel] = text
     return out

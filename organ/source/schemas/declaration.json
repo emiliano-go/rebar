@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rebar.source/v1/declaration",
+  "title": "rebar.source/v1 tool declaration",
+  "description": "One source tool: the operation it implements, its access, its conformance level (0-3) and the top-level result fields it guarantees.",
+  "type": "object",
+  "required": ["name", "operation", "access", "level"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {"type": "string", "minLength": 1, "description": "Tool name. Unique within a source."},
+    "operation": {"type": "string", "enum": ["catalogue", "search", "read", "query", "scan"]},
+    "access": {"type": "string", "enum": ["read", "write"]},
+    "level": {"type": "integer", "enum": [0, 1, 2, 3], "description": "0 generic, 1 citable, 2 complete, 3 coverage. Levels are cumulative."},
+    "guarantees": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string"},
+      "description": "Top-level result fields the tool guarantees. Must include every field its level requires."
+    },
+    "schema": {"type": "string", "const": "rebar.source/v1"}
+  }
+}

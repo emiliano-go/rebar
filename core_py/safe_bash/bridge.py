@@ -1,14 +1,14 @@
 """Product bridge: a day-to-day file/workspace request -> restricted DSL plan.
 
 The verified engine (``engine.py``), compiler (``dsl.py``) and plan layer
-(``plan.py``) are copied unchanged from
-``research/testing/security/bash-engine``; this module is the product glue
+(``plan.py``) are the verified implementation; this module is the product glue
 that resolves the workspace, applies the two-tier policy and turns the
 request into a confined plan.  Workspace access lives in ``workspace.py``,
 host inspection in ``host.py`` and result rendering in ``render.py``.
 
 No shell is ever involved: the engine interprets commands as data.
 """
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -269,6 +269,7 @@ def _destructive(ctl, root, target, original, raw_shell):
         try:
             preview = _plan.preview(engine, plan)
         except Exception as exc:  # preview is a convenience, not the gate
+            _fell_back()
             preview = {"ok": True, "destructive": True, "changes": [],
                        "detail": str(exc)}
     return _pending(ctl, root, plan, preview, original, raw_shell=raw_shell)
@@ -299,7 +300,7 @@ def _pending(ctl, root, plan, preview, original, raw_shell=False):
         "status": "pending_confirm",
         "tool": "bash",
         "action": "write",
-        "echo": "Change files? say confirm",
+        "echo": "Change files? Say yes to go ahead, or no to cancel.",
         "reply": lead + "I can change files in this workspace, but only "
                  "after you confirm. Nothing has been changed yet: say "
                  "confirm to run it, or no to keep everything as it is.",
@@ -418,6 +419,7 @@ def _compiled_turn(ctl, root, compiled, original, payload, overrides=None):
             try:
                 preview = _plan.preview(engine, plan)
             except Exception as exc:
+                _fell_back()
                 preview = {"ok": True,
                            "destructive": any(v in _DESTRUCTIVE
                                               for v in verbs),

@@ -57,9 +57,11 @@ Env knobs (read at call time, so a deployment and a suite can differ):
     python core_py/memory_imprint.py forget  --user U wifi
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import argparse
 import contextlib
+import functools
 import copy
 import hashlib
 import json
@@ -129,6 +131,7 @@ def _cap_value(name, fallback):
         from core_py import harness_caps
         return harness_caps.get(name)
     except Exception:
+        _fell_back()
         return fallback
 
 
@@ -249,6 +252,7 @@ def _load(path):
             _CACHE["data"] = data
             return copy.deepcopy(data)
         except Exception:
+            _fell_back()
             _CACHE["key"] = None
             _CACHE["data"] = None
             return _empty("default")
@@ -276,6 +280,7 @@ def _save(path, data):
             _CACHE["key"] = (path, st.st_ino, st.st_mtime_ns, st.st_size)
             _CACHE["data"] = copy.deepcopy(data)
         except Exception:
+            _fell_back()
             _CACHE["key"] = None
             _CACHE["data"] = None
 
@@ -323,6 +328,7 @@ def _file_lock(path):
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
             locked = True
         except Exception:
+            _fell_back()
             pass
         yield
     finally:
@@ -331,6 +337,7 @@ def _file_lock(path):
                 import fcntl
                 fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
             except Exception:
+                _fell_back()
                 pass
         handle.close()
 
@@ -348,6 +355,7 @@ would you your
 """.split())
 
 
+@functools.lru_cache(maxsize=1 << 18)
 def _stem(word):
     w = word.lower()
     if len(w) > 2 and w.endswith("'s"):
@@ -381,10 +389,20 @@ def _hit(token, vocabulary):
 
 
 def _norm(text):
-    return " ".join(str(text or "").lower().split())
+    return _norm_str(str(text or ""))
+
+
+@functools.lru_cache(maxsize=1 << 18)
+def _norm_str(text):
+    return " ".join(text.lower().split())
 
 
 def _key_norm(key):
+    return _key_norm_str(str(key or ""))
+
+
+@functools.lru_cache(maxsize=1 << 18)
+def _key_norm_str(key):
     """One attribute, one key: case, plurality and a trailing qualifier folded.
 
     "Wi-Fi network" and "wifi" ask about the same thing, so they must meet in

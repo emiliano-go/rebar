@@ -34,6 +34,7 @@ Typical use from a tool layer::
         status, text, span = got
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import ast
 import json
@@ -160,6 +161,7 @@ def _sig_args(args):
             try:
                 s += "=" + ast.unparse(d)
             except Exception:
+                _fell_back()
                 s += "=..."
         parts.append(s)
     if args.vararg:
@@ -170,6 +172,7 @@ def _sig_args(args):
             try:
                 s += "=" + ast.unparse(d)
             except Exception:
+                _fell_back()
                 s += "=..."
         parts.append(s)
     if args.kwarg:
@@ -241,6 +244,7 @@ def _node_text(node):
     try:
         return ast.unparse(node)
     except Exception:
+        _fell_back()
         return type(node).__name__
 
 
@@ -548,6 +552,7 @@ class CodeIndex:
                 if isinstance(data, dict):
                     rows = [(str(k), json.dumps(v)[:100]) for k, v in data.items()]
             except Exception:
+                _fell_back()
                 rows = []
         elif ext == ".toml":
             try:
@@ -555,6 +560,7 @@ class CodeIndex:
                 data = tomllib.loads(src)
                 rows = [(str(k), json.dumps(v)[:100]) for k, v in data.items()]
             except Exception:
+                _fell_back()
                 rows = [(m.group(1), m.group(2).strip()[:100])
                         for m in re.finditer(r"^(?:\[)?([\w.-]+)(?:\])?\s*[=:]\s*(.+)$",
                                              src, re.M)]
@@ -1223,6 +1229,7 @@ class CodeIndex:
             from . import mermaid as _mermaid
             check = _mermaid.validate(src)
         except Exception:
+            _fell_back()
             check = {"ok": True}
         if not check.get("ok", True):
             return ""

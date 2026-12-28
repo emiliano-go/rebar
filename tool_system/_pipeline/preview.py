@@ -1,4 +1,5 @@
 """Preview and creation entry points."""
+from core_py.loud import fell_back as _fell_back
 import datetime
 
 import step_guard as sg
@@ -72,6 +73,7 @@ def preview_pipeline(pipeline, specs=None, permitted=None, ctl=None):
                           datetime.datetime.now(datetime.timezone.utc))
             out["next_run"] = nxt.isoformat(timespec="seconds") if nxt else None
         except Exception as exc:
+            _fell_back()
             out["next_run"] = None
             out["schedule_error"] = str(exc)
     return out
@@ -127,6 +129,7 @@ def create_pipeline(ctl, request=None, steps=None, template=None,
                 for tool, spec in host_specs.items():
                     specs.setdefault(tool, spec)
         except Exception:
+            _fell_back()
             pass
     preview = preview_pipeline(pipeline, specs=specs,
                                permitted=permitted, ctl=ctl)

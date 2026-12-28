@@ -28,6 +28,7 @@ Standard library only: the deployment interpreter is a venv with the model in
 it and nothing else, and an identity layer that needs an install is missing on
 the machine where it is needed.
 """
+from core_py.loud import fell_back as _fell_back
 import base64
 import contextlib
 import fcntl
@@ -100,6 +101,7 @@ def data_root():
         from rebartools import tool_ctl
         return tool_ctl.DATA
     except Exception:  # noqa: BLE001 - a missing engine keeps a sane fallback
+        _fell_back()
         return os.path.expanduser("~/.rebar")
 
 
@@ -833,6 +835,7 @@ def _http_json(url, data=None, headers=None, timeout=10):
         try:
             detail = exc.read(400).decode("utf-8", "replace")
         except Exception:  # noqa: BLE001 - the status is the useful part
+            _fell_back()
             pass
         raise IdentityError("oidc_http_error",
                             "OIDC endpoint answered %s: %s"

@@ -26,6 +26,7 @@ import os
 import random
 import re
 from collections import Counter, defaultdict
+from training.open_tool_docs import OUT as OPEN_DOCS, refuse_benchmark  # noqa: E402
 
 NO_ACTION_COARSE = {"social", "preference", "statement"}
 
@@ -234,7 +235,7 @@ def main():
     ap.add_argument("--max-no-action", type=int, default=12000)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--eval-family-frac", type=float, default=0.15)
-    ap.add_argument("--schema-doc-dir", default="/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/multi_turn_func_doc")
+    ap.add_argument("--schema-doc-dir", default=OPEN_DOCS, type=refuse_benchmark)
     ap.add_argument("--max-schema-doc-rows", type=int, default=6000)
     args = ap.parse_args()
 

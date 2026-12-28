@@ -1,4 +1,5 @@
 """Registry Api (ToolCtl mixin)."""
+from core_py.loud import fell_back as _fell_back
 import copy
 import json
 import os
@@ -111,6 +112,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                 d = json.load(fh)
             return d if isinstance(d, dict) else {}
         except Exception:
+            _fell_back()
             return {}
 
     def _settings_save(self, d):
@@ -142,13 +144,14 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                 raise
             return True
         except Exception:
+            _fell_back()
             return False
 
     def _autoweb_initial(self):
         st = self._settings_load()
         if "auto_web" in st:
             return bool(st.get("auto_web"))
-        return os.environ.get("REBAR_AUTO_WEB", "0") == "1"
+        return os.environ.get("REBAR_AUTO_WEB", "1") == "1"
 
     def _autoweb_result(self):
         return {"status": "done", "tool": "settings", "action": "edit",
@@ -630,6 +633,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                 import fcntl
                 fcntl.flock(wfh.fileno(), fcntl.LOCK_UN)
             except Exception:
+                _fell_back()
                 pass
             wfh.close()
 
@@ -665,6 +669,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                     import fcntl
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                 except Exception:
+                    _fell_back()
                     pass
             fh.close()
 
@@ -735,6 +740,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                         import fcntl
                         fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                     except Exception:
+                        _fell_back()
                         pass
                 fh.close()
 
@@ -796,6 +802,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                     import fcntl
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                 except Exception:
+                    _fell_back()
                     pass
             fh.close()
 
@@ -873,6 +880,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                     import fcntl
                     fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
                 except Exception:
+                    _fell_back()
                     pass
             fh.close()
 

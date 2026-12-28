@@ -636,7 +636,7 @@ def _context(result, question, sources):
     return tags
 
 
-def build_card(text, result=None, question=""):
+def build_card(text, result=None, question="", arrange=True):
     """The card for one answer, or None when the answer is already one line.
 
     A card is only built when there is something to arrange: an abstention
@@ -647,6 +647,10 @@ def build_card(text, result=None, question=""):
     r = result if isinstance(result, dict) else {}
     raw = strip_internal_wrappers(text)
     if not isinstance(raw, str) or not raw.strip():
+        return None
+    if r.get("tool") == "help" and r.get("action") == "card":
+        # help is a few plain paragraphs; splitting them into Details bullets
+        # is the card's job for lists of facts, not for prose
         return None
     if _already_card(raw):
         return None
@@ -676,7 +680,13 @@ def build_card(text, result=None, question=""):
     else:
         chips = chips[:MAX_CARD_NEXT]
 
-    if status == "abstain":
+    if not arrange:
+        # A composed reply already has its shape (lead, evidence, closing):
+        # it stays whole, and only the sources it does not show are added.
+        card = AnswerCard(lead=raw, sources=tuple(
+            src for src in sources if not src.ref or src.ref not in raw),
+            next=tuple(chips), status=status, reason=reason)
+    elif status == "abstain":
         # The reason is written by the reader that refused: it is kept
         # verbatim, including its recovery advice, and never re-worded.
         card = AnswerCard(lead=raw, sources=sources, next=tuple(chips),
@@ -686,7 +696,14 @@ def build_card(text, result=None, question=""):
         lead = blocks[0] if blocks else raw
         if "\n" not in lead and "```" not in lead:
             lead = canonical_answer(lead)
-        details = tuple(b for b in blocks[1:] if b and b != lead)
+        # display math (the formula under a total) is the answer's own body,
+        # so it stays with the lead in order rather than becoming a bullet
+        # under Details, where a formula is no longer a display formula
+        math = [b for b in blocks[1:] if b.lstrip().startswith("$$")]
+        if math:
+            lead = "\n\n".join([lead] + math)
+        details = tuple(b for b in blocks[1:] if b and b != lead
+                        and not b.lstrip().startswith("$$"))
         details = details[:MAX_CARD_DETAILS]
         if not details and not sources and not chips:
             return None

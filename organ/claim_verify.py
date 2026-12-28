@@ -14,6 +14,7 @@ Search/fetch are injectable for tests; the production path uses the shared
 search backend and the web fetch helper.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -453,6 +454,7 @@ def _authority_weight(url: str, title: str = "") -> float:
     try:
         host = (urlsplit(url).hostname or "").lower()
     except Exception:
+        _fell_back()
         host = ""
     if host and _WEAK_HOST.search(host):
         return 0.5
@@ -659,13 +661,16 @@ def _search_web(query: str, timeout: float) -> Dict[str, Any]:
     try:
         from tool_system.search_backend import search
     except Exception:
+        _fell_back()
         try:
             from search_backend import search
         except Exception:
+            _fell_back()
             return {}
     try:
         return search(query, timeout=timeout) or {}
     except Exception:
+        _fell_back()
         return {}
 
 
@@ -673,9 +678,11 @@ def _fetch_text(url: str, timeout: float) -> str:
     try:
         from organ import web_research as wr
     except Exception:
+        _fell_back()
         try:
             import web_research as wr
         except Exception:
+            _fell_back()
             return ""
     try:
         import html as _htmlmod
@@ -697,6 +704,7 @@ def _fetch_text(url: str, timeout: float) -> str:
             text = " ".join(metas) + " " + text
         return text
     except Exception:
+        _fell_back()
         return ""
 
 
@@ -709,6 +717,7 @@ def gather_pages(query: str, timeout: float = 6.0, max_pages: int = 4,
     try:
         data = search(query, timeout) or {}
     except Exception:
+        _fell_back()
         data = {}
     if not isinstance(data, dict):
         data = {}
@@ -727,6 +736,7 @@ def gather_pages(query: str, timeout: float = 6.0, max_pages: int = 4,
         try:
             text = fetch(url, timeout) or ""
         except Exception:
+            _fell_back()
             text = ""
         text = _preclean_text(text)
         if len(text) < 120:
@@ -1032,9 +1042,11 @@ def _nli_verdicts(claim: Dict[str, Any], pages: List[Dict[str, str]],
     try:
         from organ import claim_nli as _cn
     except Exception:
+        _fell_back()
         try:
             import claim_nli as _cn
         except Exception:
+            _fell_back()
             return None
     if not _cn.available():
         return None
@@ -1382,6 +1394,7 @@ def _wikipedia_extract(title: str, fetch_fn, timeout: float) -> Optional[str]:
             try:
                 raw = fetch_fn(url, timeout) or ""
             except Exception:
+                _fell_back()
                 raw = ""
         if not raw:
             if fetch_fn is not None:
@@ -1400,6 +1413,7 @@ def _wikipedia_extract(title: str, fetch_fn, timeout: float) -> Optional[str]:
             if text:
                 return text[:20000]
     except Exception:
+        _fell_back()
         return None
     return None
 
@@ -1426,6 +1440,7 @@ def _wiktionary_extract(word: str, timeout: float) -> Optional[str]:
                 if text:
                     return text[:12000]
     except Exception:
+        _fell_back()
         return None
     return None
 
@@ -1444,6 +1459,7 @@ def _wikipedia_summary(subject: str, fetch_fn, timeout: float,
         if fetch_fn is not None:
             raw = fetch_fn(url, timeout) or ""
     except Exception:
+        _fell_back()
         raw = ""
     if not raw:
         if fetch_fn is not None:
@@ -1455,11 +1471,13 @@ def _wikipedia_summary(subject: str, fetch_fn, timeout: float,
             with _ur.urlopen(req, timeout=min(timeout, 10)) as r:
                 raw = r.read().decode("utf-8", "replace")
         except Exception:
+            _fell_back()
             return None
     try:
         import json as _json
         data = _json.loads(raw)
     except Exception:
+        _fell_back()
         return None
     if not isinstance(data, dict):
         return None
@@ -1536,6 +1554,7 @@ def _verify(ctl: Any, text: str, timeout: float = 6.0,
         from organ import claim_nli as _cn
         hypothesis = _cn.declarative(text)
     except Exception:
+        _fell_back()
         _cn = None
         hypothesis = " ".join(str(text or "").split())
 
@@ -1546,6 +1565,7 @@ def _verify(ctl: Any, text: str, timeout: float = 6.0,
         try:
             got = call(text)
         except Exception:
+            _fell_back()
             got = None
         if isinstance(got, dict) and got.get("status") in ("answer", "done"):
             doc_value = str(got.get("value") or "")
@@ -1691,6 +1711,7 @@ def verify(ctl: Any, text: str, timeout: float = 6.0,
         return _verify(ctl, text, timeout=timeout,
                        search_fn=search_fn, fetch_fn=fetch_fn)
     except Exception:
+        _fell_back()
         return {
             "status": "abstain", "tool": "claim_verify",
             "action": "verify", "reason": "error",

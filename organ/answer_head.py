@@ -12,11 +12,14 @@ Env:
   REBAR_WEB_ANSWER_GENERATOR  legacy web generator switch (unchanged)
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
 from typing import Any, Dict, Optional
 
+from core_py.voice_lines import say
+from organ.web_answer_packet import confidence_word
 from organ.answer_packet import (
     AnswerPacket,
     ComposedAnswer,
@@ -133,13 +136,12 @@ def render_card(packet: AnswerPacket, mode: Optional[str] = None) -> str:
 
     style = (packet.style or "explain").lower()
     top_citation = packet.facts[0]["citation"] if packet.facts else "S1"
-    lines = ["The answer is **%s**%s." % (
-        answer, citation_marker(top_citation, mode))]
+    lines = [say(None, "card.answer", _extra=(packet.question,),
+                 answer=answer, cite=citation_marker(top_citation, mode))]
     if packet.grounded:
-        lines.append("The evidence below supports it.")
+        lines.append(say(None, "card.grounded", _extra=(packet.question,)))
     elif packet.facts:
-        lines.append("The answer is normalized from the cited evidence; "
-                     "its exact wording may differ.")
+        lines.append(say(None, "card.normalized"))
     if style != "brief":
         for fact in packet.facts[:2]:
             text = fact["text"]
@@ -160,7 +162,8 @@ def render_sources(packet: AnswerPacket, mode: Optional[str] = None) -> str:
     if not packet.answer and not packet.evidence and not packet.section_topic:
         return ""
     mode = (mode or citation_mode()).lower()
-    lines = ["Sources:"]
+    lines = ["Sources:" if mode == "internal"
+             else say(None, "card.sources")]
     limit = 5 if mode == "internal" else 8
     for src in packet.sources[:limit]:
         n = citation_number(src.get("index", src.get("citation", "S1")))
@@ -181,11 +184,20 @@ def render_sources(packet: AnswerPacket, mode: Optional[str] = None) -> str:
         else:
             lines.append("%s %s" % (marker, title))
     lines.append("")
-    lines.append("Confidence: %s" % packet.confidence)
-    for caveat in packet.caveats[:2]:
-        lines.append("Caveat: %s" % caveat)
-    if packet.next_action:
-        lines.append("Next step: %s" % packet.next_action)
+    if mode == "internal":
+        lines.append("Confidence: %s" % packet.confidence)
+        for caveat in packet.caveats[:2]:
+            lines.append("Caveat: %s" % caveat)
+        if packet.next_action:
+            lines.append("Next step: %s" % packet.next_action)
+    else:
+        lines.append(say(None, "card.confidence", _extra=(packet.question,),
+                         confidence=confidence_word(packet.confidence)))
+        for caveat in packet.caveats[:2]:
+            lines.append(say(None, "card.caveat", _extra=(caveat,),
+                             caveat=caveat))
+        if packet.next_action:
+            lines.append(packet.next_action)
     return "\n".join(lines).strip()
 
 
@@ -372,6 +384,7 @@ class AnswerComposer:
                         citations=_verify.citations(text))
                 reason = "gate: " + reason
             except Exception as exc:  # generator unavailable -> card fallback
+                _fell_back()
                 reason = "generator error: %s: %s" % (type(exc).__name__, exc)
             return ComposedAnswer(
                 prose=render_card(packet), style=packet.style,
@@ -409,6 +422,7 @@ class AnswerComposer:
                             citations=_verify.citations(text))
                     reason = "gate: " + reason
             except Exception as exc:
+                _fell_back()
                 reason = "looped backend unavailable: %s: %s" % (
                     type(exc).__name__, exc)
             return ComposedAnswer(

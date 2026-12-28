@@ -559,9 +559,15 @@ class NumberBinding:
                 if ftype == "date":
                     self.stripped = RE_ISO.sub("", self.stripped)
                     # year first: "20/12/20" of "20/12/2026" left "26"
+                    # only a year written as part of a date goes: every bare
+                    # four-digit number used to, so "Acme 1200 due <date>" lost
+                    # its amount
                     self.stripped = re.sub(
                         r"\b\d{1,2}/\d{1,2}/\d{4}\b"
-                        r"|\b\d{1,2}/\d{1,2}/\d{2}\b|\b\d{4}\b",
+                        r"|\b\d{1,2}/\d{1,2}/\d{2}\b"
+                        r"|(?i:\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+                        r"(?:\s+\d{1,2}(?:st|nd|rd|th)?)?,?\s+(?:19|20)\d{2}\b)"
+                        r"|(?i:\b(?:in|since|year|of)\s+(?:19|20)\d{2}(?![\d.,])\b)",
                         "", self.stripped)
                 elif ftype == "time":
                     self.stripped = RE_TIME.sub("", self.stripped)

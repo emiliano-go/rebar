@@ -14,6 +14,7 @@ Files:
   models/web_runtime/t5/{rl.safetensors,tokenizer.json,meta.json}
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import atexit
 import itertools
@@ -100,6 +101,7 @@ def t5_meta() -> Dict[str, Any]:
     try:
         return json.loads(_T5_META.read_text())
     except Exception:
+        _fell_back()
         return {"max_input": 512, "max_target": 192, "style_control": False}
 
 
@@ -110,6 +112,7 @@ def _drain_stderr(proc: subprocess.Popen) -> None:
             if len(_ERR_LINES) > 40:
                 del _ERR_LINES[:20]
     except Exception:
+        _fell_back()
         pass
 
 
@@ -164,18 +167,21 @@ def _call(payload: Dict[str, Any], timeout_s: float = 120.0) -> Dict[str, Any]:
                 proc.stdin.flush()  # type: ignore[union-attr]
                 line = proc.stdout.readline()  # type: ignore[union-attr]
             except Exception as exc:
+                _fell_back()
                 line = ""
                 _LOAD_ERROR = "%s: %s" % (type(exc).__name__, exc)
             if line:
                 try:
                     return json.loads(line)
                 except Exception as exc:
+                    _fell_back()
                     return {"error": "bad json: %s" % exc}
             _LOAD_ERROR = (_ERR_LINES[-1] if _ERR_LINES else
                            _LOAD_ERROR or "rust runtime closed")
             try:
                 proc.kill()
             except Exception:
+                _fell_back()
                 pass
             _PROC = None
             if attempt == 1:
@@ -233,9 +239,11 @@ def shutdown() -> None:
             proc.stdin.close()
         proc.wait(timeout=2)
     except Exception:
+        _fell_back()
         try:
             proc.kill()
         except Exception:
+            _fell_back()
             pass
 
 

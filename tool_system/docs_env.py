@@ -155,7 +155,7 @@ ENV_MEANING = {
                     "into canonical parts, same-tool tails stay whole for "
                     "the plan layer, singles intercept only when unrouted "
                     "or negation-cued, echo-guarded. Needs "
-                    "REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md).",
+                    "REBAR_CONSTRAIN=0 and a trace arm.",
     "REBAR_SEMANTIC_FALLBACK": "1 lets the learned semantic router propose "
                                "a tool:action route when the deterministic "
                                "doorman abstains; off by default. Never "
@@ -187,7 +187,7 @@ ENV_MEANING = {
     "REBAR_PTRMEM": "1 enables the opt-in pointer-copy memory prior in the "
                     "LME/BFCL harnesses; unset keeps it off. The measured "
                     "LME/BFCL wiring did not transfer (see "
-                    "research/wire-memory/REPORT.md).",
+                    "the memory wiring measurements).",
     "REBAR_PTRMEM_K": "Recall budget for the pointer-copy memory prior; "
                       "default 2.",
     "REBAR_PTRMEM_BETA": "Copy weight for the pointer-copy logit prior; "

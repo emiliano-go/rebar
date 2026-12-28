@@ -213,9 +213,8 @@ class TestWebResearch(unittest.TestCase):
         ctl = SimpleNamespace(user="dave", data=None)
 
         # Offline / unreachable SearXNG degrades gracefully
-        with mock.patch.object(
-            web_research, "_search_searx", side_effect=OSError("connection refused")
-        ):
+        with mock.patch("organ.web_find.find",
+                        side_effect=RuntimeError("no search engine answered")):
             r_off = web_research.try_route_web_research(ctl, "deep search quantum computing")
             self.assertIsNotNone(r_off)
             self.assertEqual(r_off["status"], "abstain")
@@ -240,7 +239,8 @@ class TestWebResearch(unittest.TestCase):
             "value": "Lead answer [1]\n\n**Sources**\n[1] Title — https://example.org",
         }
         rendered = api_core._render_core(sample)
-        self.assertEqual(rendered, sample["value"])
+        # the reply voice adds a lead; the value itself is untouched
+        self.assertTrue(rendered.endswith("\n\n" + sample["value"]), rendered)
 
 
 if __name__ == "__main__":

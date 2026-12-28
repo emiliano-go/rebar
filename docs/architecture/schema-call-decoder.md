@@ -88,7 +88,7 @@ reproduce the measurements.
   `encode_states` (post-final-norm) is required, not `encode_unorm_states`.
 - The shortlist pins grammar/control tokens (`<call>`, `</call>`, `<none>`,
   `@0`..`@15`, punctuation, quotes, `true`/`false`) and common schema keys, so
-  the default 4096-token shortlist no longer drops them; full-vocab export
+  the default 4096-token shortlist keeps them; full-vocab export
   remains available with `--shortlist-k >= vocab_size`.
 - With only 3k training pairs the decoder is still below the deterministic
   planner on single-turn BFCL. It is default-off until the full Savant corpus

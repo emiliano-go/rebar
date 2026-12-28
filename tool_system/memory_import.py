@@ -20,6 +20,7 @@ The store defaults to this machine's owner memory. Importing into the store the
 export came from is harmless: an item already there is skipped by title and
 statement, so a repeated import adds nothing.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import sys
@@ -161,6 +162,7 @@ def import_document(doc, store=None, write=False, client=None, owner=None):
             row["action"] = "created"
             report["created"] += 1
         except Exception as e:
+            _fell_back()
             row["reason"] = "%s: %s" % (type(e).__name__, e)
             report["failed"] += 1
     report["ok"] = report["failed"] == 0

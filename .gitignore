@@ -20,19 +20,6 @@ site/
 # Launch-time DSH home written inside the repo by a dashboard run; never tracked.
 .rebar/
 
-# Generated research/benchmark artifacts: source, reports and the frozen RSC-1
-# validation split stay tracked; large caches, binaries and scratch dumps do not.
-/research/jepa/**/*.npz
-/research/jepa/**/*.jsonl
-!/research/jepa/data/val.jsonl
-/research/jepa/**/features.log
-/research/jepa/paper/paper.html
-/research/jepa/paper/paper.txt
-/research/scripts/decoder-perf/tmp/
-/research/scripts/decoder-perf/scratch/
-/research/scripts/decoder-perf/quant_*results*.json
-/research/scripts/decoder-perf/quant_check.json
-/research/scripts/decoder-perf/quant_verify.json
 /perf/results.json
 /tool_system/rebartools/tools_registry.json.lock
 
@@ -43,8 +30,8 @@ site/
 # Local scratch written at the repository root by ad-hoc runs.
 /*.out
 /*.pid
-# Build directory of the JEPA Rust prototype.
-/research/jepa-rust/target/
+# Research records live outside the repository.
+/research/
 
 # Large generated/cached training datasets, quantized binaries, and CUDA venv.
 .venv-cuda/
@@ -59,3 +46,11 @@ models/*/*.rbcq
 # HTR organ: Rust build output and the fetched ONNX weights (250 MB).
 /htr-rs/target/
 /htr-rs/models/
+/encoder-rs/target/
+
+# Rust-format model copies written by scripts/export_*; large, never tracked.
+/models_rust_new/
+
+# ONNX exports written by scripts/export_onnx_encoders.py and export_siglip_onnx.py (large, never tracked)
+/models_onnx/
+/models_onnx_siglip/

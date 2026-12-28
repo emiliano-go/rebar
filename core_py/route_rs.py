@@ -1,6 +1,7 @@
 """Fastpath bridges for routing (ToolCtl mixin): Rust keyword match and
 route scoring. The core-rs library is required by routing; there is no
 pure-Python route path."""
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 
@@ -96,6 +97,7 @@ def _route_lib():
                     ctypes.POINTER(_U32),
                     ctypes.POINTER(_SZ)]
             except Exception:
+                _fell_back()
                 lib.rb_route_match_idx = None
             try:
                 lib.rb_route_core.restype = ctypes.c_int
@@ -114,15 +116,18 @@ def _route_lib():
                        ctypes.POINTER(_SZ),
                        ctypes.POINTER(ctypes.c_uint64), _U32, _SZ])
             except Exception:
+                _fell_back()
                 lib.rb_route_core = None
             try:
                 lib.rb_free_u32.restype = None
                 lib.rb_free_u32.argtypes = [_U32, _SZ]
             except Exception:
+                _fell_back()
                 pass
             _ROUTE_LIB = lib
             return lib
         except Exception:
+            _fell_back()
             continue
     return None
 
@@ -345,6 +350,7 @@ class RouteRsMixin:
                 lib.rb_free_u8(ptr, out_len.value)
             return {kw_strs[i] for i, h in enumerate(hits) if h}
         except Exception:
+            _fell_back()
             return None
 
     def _rust_route_core(self, low, toks):

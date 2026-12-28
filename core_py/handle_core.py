@@ -3,13 +3,17 @@
 Split out of learn_cmd (which held them by extraction history) so each
 file stays under the size cap; behaviour unchanged.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 import threading
 
+from organ.internal.fact_recall import is_question
+from core_py.voice_lines import month_name, say, weekday_name
 from core_py.shared_words import (_name_forms, _slip, _vocabulary,
                                   corrected_statement)
 
+from core_py.shared import DROP_PENDING
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
                            DESTRUCTIVE_ALL_RE, EDIT_VERBS, HOSTILE_RE,
                            QUERY_VERBS, pure_confirm, pure_decline)
@@ -109,6 +113,9 @@ _SHELL_FIND = re.compile(
 _KNOWLEDGE_LEAD = re.compile(
     r"^\s*(?:what|who|when|where|which|why|how|according|using|in|if|"
     r"the|a|an|could|can|are|is|do|does|did|please)\b", re.I)
+# Spanish often asks without the marks
+_ES_QUESTION = re.compile(r"^\W*(?:(?:por|a|de|en|con) )?(?:qu[eé]|qui[eé]n|cu[aá]l|cu[aá]ndo|"
+                          r"cu[aá]nt[oa]s?|c[oó]mo|d[oó]nde)\b", re.I)
 _PERSONAL_CUE = re.compile(
     r"\b(?:my|our|mine|ours|remember|recall|inbox|email|calendar|contact|"
     r"contacts|expense|expenses|note|notes|task|tasks|upload|uploaded|"
@@ -194,6 +201,13 @@ def _control_char_response(text):
                             "request"}
     return None
 
+# money records only: a saved note keeps its commas
+_RECORD_WRITE = re.compile(
+    r"\s*(?:please\s+)?(?:(?:create|add|log|record|new|change|update|edit|set)\b(?=[^\n]*\b"
+    r"(?:invoice|expense|quote|payment|order|subscription)s?\b)|i\s+(?:spent|paid)\b)[^\n]*\Z",
+    re.IGNORECASE)
+_THOUSANDS = re.compile(r"(?<![\d,.])\d{1,3}(?:,\d{3})+(?![\d,])")
+
 class HandleCoreMixin:
     def last_route_info(self):
         """Per-thread (routed, route_ms) captured during the most recent handle()."""
@@ -261,6 +275,7 @@ class HandleCoreMixin:
         try:
             whole = self.route(text)
         except Exception:
+            _fell_back()
             return False
         if whole is None or isinstance(whole, dict):
             return False
@@ -272,6 +287,7 @@ class HandleCoreMixin:
             try:
                 routed = self.route(clause)
             except Exception:
+                _fell_back()
                 routed = None
             if routed is None:
                 continue
@@ -296,6 +312,7 @@ class HandleCoreMixin:
             from core_py.schema_surface import bounded_shortlist
             short = bounded_shortlist(text, tools, k=2, expand_to=4)
         except Exception:
+            _fell_back()
             return None
         if short.get("decision") != "ok":
             return None
@@ -431,6 +448,7 @@ class HandleCoreMixin:
             try:
                 routed = self.route(text or "")
             except Exception:
+                _fell_back()
                 routed = None
             if routed is None:
                 return {"status": "abstain", "reason": "unsupported",
@@ -519,6 +537,20 @@ class HandleCoreMixin:
         return self._handle_final(text, low, tool, t, action, fields,
                                   ident_text, mode, cands, changes)
 
+    def _ask_documents(self, text, r):
+        """A question another part declined goes to the loaded documents before the refusal.
+
+        The answer can only quote them (organ/grounded), so this cannot invent anything.
+        """
+        if not (isinstance(r, dict) and r.get("status") == "abstain") or not is_question(text):
+            return r
+        if self.docs is None:
+            self._docs_reload()
+        if not isinstance(self.docs, dict):
+            return r
+        found = self._docs_answer(text)
+        return found if isinstance(found, dict) and found.get("status") == "done" else r
+
     def handle(self, text, files=None, on_event=None, hooks=None,
                on_turn_start=None, on_turn_end=None, hooks_raise=None,
                on_token=None):
@@ -535,6 +567,12 @@ class HandleCoreMixin:
         # users, and one user's recent sentences must not shape another's
         from core_py import voice as _voice
         _voice.set_user(getattr(self, "user", ""))
+        if text == DROP_PENDING:
+            self.pending = None
+            return {"status": "done", "action": "drop_pending"}
+        if isinstance(text, str) and _RECORD_WRITE.match(text):
+            # "1,200" in a new record is one amount, not two entries of a list
+            text = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), text)
         _ask = (text or "").strip() or None
         _prev_call_hooks = getattr(self, "_call_hooks", None)
         _prev_wrapper_stripped = getattr(self, "_wrapper_stripped", None)
@@ -564,6 +602,7 @@ class HandleCoreMixin:
             except Exception:
                 # An optimisation of the routing view must never cost the
                 # turn itself: without it the request is handled as before.
+                _fell_back()
                 _TURN_TLS.payload = None
             _TURN_TLS.checked_ctrl = text
             # whole-turn hostile screen BEFORE clause splitting: a hostile
@@ -661,6 +700,7 @@ class HandleCoreMixin:
                         r.setdefault("source_text", _ev[0].get("text"))
                         r.setdefault("evidence", _ev)
             except Exception:
+                _fell_back()
                 pass
             if isinstance(r, dict) and r.get("status") == "abstain":
                 # The refusal renderer needs to know what was asked. The text
@@ -767,6 +807,7 @@ class HandleCoreMixin:
                     if _ctx_answer is not None:
                         return _ctx_answer
                 except Exception:
+                    _fell_back()
                     pass
                 # a question-shaped turn is remembered so a bare pronoun
                 # can bind to it later: after "who won the world cup in
@@ -803,6 +844,7 @@ class HandleCoreMixin:
                             self._docs_reload()
                             _docs0 = self.docs
                     except Exception:
+                        _fell_back()
                         _docs0 = None
                 if isinstance(_docs0, dict):
                     _ctx0 = (_docs0.get("ctx") or {})
@@ -810,6 +852,7 @@ class HandleCoreMixin:
                         from organ.consumer import structured_qa as _sqa0
                         _sq0 = _sqa0.answer(text, _ctx0)
                     except Exception:
+                        _fell_back()
                         _sq0 = None
                     if _sq0 is not None:
                         if _sq0[0] == "answer":
@@ -821,6 +864,7 @@ class HandleCoreMixin:
                                 elif _span0:
                                     _src0 = str(_span0)
                             except Exception:
+                                _fell_back()
                                 _src0 = None
                             self._docs_note = None
                             self._docs_last = text
@@ -838,6 +882,7 @@ class HandleCoreMixin:
                                      "detail": "documents say: %s" % _sq0[1]}
                 if r is None:
                     r = self._handle(text)
+                r = self._ask_documents(text, r)
                 r = self._intent_fallback(text, r)
                 rescued = self._definition_rescue(text, r)
                 if rescued is not None:
@@ -854,6 +899,7 @@ class HandleCoreMixin:
                         if _cv is not None:
                             r = _cv
                     except Exception:
+                        _fell_back()
                         pass
                 # personal-history questions with my/our skip the ordinary
                 # docs gate because the tool pipeline owns records; when
@@ -912,6 +958,7 @@ class HandleCoreMixin:
                                 "unresolved_referent", "not_answerable_from_archive"):
                             return _cq_res
                     except Exception:
+                        _fell_back()
                         pass
                 # last resort: with REBAR_AUTO_WEB=1 a question that neither
                 # routing nor the decoder could place leaves for the web
@@ -986,13 +1033,17 @@ class HandleCoreMixin:
                                           r"which|why|how|whose)\b",
                                           tq2.lower()))
                     if shaped and tq2:
-                        if self._auto_web:
+                        # On by default means questions: a remark ("it is hot")
+                        # goes out only if the person turned search on.
+                        if self._auto_web and (
+                                is_question(tq2) or _ES_QUESTION.match(tq2)
+                                or self._settings_load().get("auto_web")):
                             w = self._web_lookup(tq2, resort=True)
                             if isinstance(w, dict) \
                                     and w.get("status") == "done":
                                 self._web_offer = None
                                 return w
-                        else:
+                        elif not self._auto_web:
                             # asking is not consent: with auto-web off the
                             # offer is the answer until the person says "web"
                             # (or presses the button). The "web" reply looks
@@ -1157,6 +1208,7 @@ class HandleCoreMixin:
             if _wr is not None:
                 return _wr
         except Exception:
+            _fell_back()
             pass
 
         # 1a. reference carry-over: "at the same time", "with the same
@@ -1194,6 +1246,7 @@ class HandleCoreMixin:
                     from core_py.summarize_cmd import claims_payload
                     _claimed = claims_payload(text, self.turn_payload())
                 except Exception:
+                    _fell_back()
                     _claimed = False
                 if _claimed:
                     _ref_offer = None
@@ -1249,8 +1302,7 @@ class HandleCoreMixin:
                         "detail": "no web answer for: %s" % ask}
         elif offer == "mistake":
             return {"status": "smalltalk",
-                    "reply": "No problem - say what you meant in your own "
-                             "words and I will try again."}
+                    "reply": say(None, "gate.rephrase")}
 
         # 1b. what the owner HAS is not what they need to buy and not what they
         #     spent. Nothing here tracks stock, so an on-hand question is
@@ -1292,7 +1344,11 @@ class HandleCoreMixin:
                 "status": "done",
                 "tool": "clock",
                 "action": "now",
-                "value": _now.strftime("It is **%H:%M** (%A, %B %d, %Y %Z)."),
+                "value": say(None, "clock.now", time=_now.strftime("%H:%M"),
+                             weekday=weekday_name(_now.weekday()),
+                             month=month_name(_now.month),
+                             day=_now.strftime("%d"), year=_now.year,
+                             zone=_now.strftime("%Z")),
             }
         r = self._handle_early(text, low)
         if r is not None:
@@ -1300,9 +1356,12 @@ class HandleCoreMixin:
         # safe file/workspace requests: deterministic template compiler and
         # confined plan path; read-only runs here, writes arm a confirmation.
         # Never hijack declared record tools ("list my contacts", "show my tasks")
-        # when the turn names no filesystem/shell target.
+        # when the turn names no filesystem/shell target. A period is a path
+        # only inside a dotted filename ("notes.txt"): a bare period is
+        # punctuation, so "Rename Dr. Ana contact" was taken by the file lane
+        # and answered with a file-path refusal.
         _has_fs_cue = bool(re.search(
-            r"[/\\.]|\b(?:file|files|dir|directory|folder|workspace|repo|git|disk|bytes|lines|grep|find|ls|cat|head|tail|wc|pwd|chmod|mkdir|rm|mv|cp|bash|shell)\b",
+            r"[/\\]|\b[\w-]+\.[a-z0-9]{1,6}\b|\b(?:file|files|dir|directory|folder|workspace|repo|git|disk|bytes|lines|grep|find|ls|cat|head|tail|wc|pwd|chmod|mkdir|rm|mv|cp|bash|shell)\b",
             low,
         ))
         # A declared tool that clearly wins the shortlist takes a non-shell

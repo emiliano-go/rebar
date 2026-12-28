@@ -54,7 +54,6 @@ planning:
 - `no_call` above the no-call threshold skips the unit
 - `missing_method` above the capability threshold queues one structured commitment and emits zero calls (action may be call or clarify)
 - `clarify + missing_param` lets the schema preflight identify the missing slots
-- the old `_file_requested_methods` / holdout gate is no longer in `_plan`
 
 Thresholds are env-tunable during the open gate:
 `REBAR_ACTIONABILITY_NO_CALL_THRESHOLD`, `REBAR_ACTIONABILITY_MISSING_THRESHOLD`.

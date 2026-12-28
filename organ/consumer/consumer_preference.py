@@ -13,6 +13,7 @@ this request, and it is keyed by user id (``ctx["user"]`` when the caller
 carries one; the archive itself is per user in this deployment).
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import json
 import os
@@ -143,6 +144,7 @@ def turns_from_ctx(ctx):
         try:
             raw = doc[:MAX_CHARS]
         except Exception:
+            _fell_back()
             return []
         pieces.append(_Piece(_as_text(raw), ""))
     out, counters, session_ids = [], {}, {}

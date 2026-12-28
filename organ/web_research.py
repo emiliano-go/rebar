@@ -20,6 +20,7 @@ Upgrades web search from single-snippet lookup to multi-page grounded research:
    immediately.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -42,6 +43,7 @@ try:
         synthesize_count_or_list,
     )
 except Exception:  # pragma: no cover - fallback when imported standalone
+    _fell_back()
     EvidenceSpan = None  # type: ignore
     NonGenerativePipeline = None  # type: ignore
     synthesize_count_or_list = None  # type: ignore
@@ -58,10 +60,19 @@ except Exception:  # pragma: no cover - fallback when imported standalone
 try:  # the shared search chain; absent only in a standalone import
     from tool_system import search_backend  # type: ignore
 except Exception:  # pragma: no cover - fallback for a flat import
+    _fell_back()
     try:
         import search_backend  # type: ignore
     except Exception:
+        _fell_back()
         search_backend = None  # type: ignore
+
+from betterhtmlchunking import chunk_html as _better_chunk_html  # type: ignore
+
+_HTML_CHUNK_FILTER_TAGS = [
+    "/head", "/nav", "/header", "/footer", "/aside", "/form",
+    "/script", "/style", "/svg", "/iframe", "/template", "/noscript",
+]
 
 
 UA = "rebar-model/1.0 (local research engine)"
@@ -156,24 +167,18 @@ def clear_session_cache(user: Optional[str] = None) -> None:
             _SESSION_WEB_CACHE.pop(user, None)
 
 
-def clean_html_to_text(html_str: str) -> str:
-    """Strip scripts, styles, nav/footer boilerplate and tags into clean text."""
-    if not html_str:
-        return ""
-    s = _HTML_COMMENT_RE.sub(" ", html_str)
-    s = _STRIP_BLOCKS_RE.sub("\n", s)
-    s = _BLOCK_END_RE.sub("\n", s)
-    s = _ANY_TAG_RE.sub(" ", s)
-    s = _html_unescape(s)
-
+def _clean_text_lines(text: str) -> str:
     lines: List[str] = []
     seen: set[str] = set()
-    for raw in s.splitlines():
+    for raw in (text or "").splitlines():
         line = re.sub(r"\s+", " ", raw).strip()
         if not line:
             continue
         if len(line) < 20 and not line.endswith((".", "!", "?")):
-            continue
+            # short table/data/code lines are answers, not boilerplate
+            if not (re.search(r"\d", line) or "|" in line
+                    or line.startswith(("pip ", "python ", "npm ", "git ", "$ "))):
+                continue
         if _BOILERPLATE_LINE_RE.match(line):
             continue
         norm = line.lower()
@@ -182,6 +187,68 @@ def clean_html_to_text(html_str: str) -> str:
         seen.add(norm)
         lines.append(line)
     return "\n".join(lines)
+
+
+def clean_html_chunks(html_str: str, max_chars: int = 550) -> List[str]:
+    """DOM-aware readable chunks; empty unless the opt-in text path is on.
+
+    The legacy tag stripper is the default sentence source (Phase 1/2 gates
+    were measured on it).  Installing betterhtmlchunking must not silently
+    change that stream: only REBAR_WEB_BHC_TEXT=1 turns this on.
+    """
+    if os.environ.get("REBAR_WEB_BHC_TEXT", "0").strip().lower() in (
+            "0", "false", "off", "no", ""):
+        return []
+    if not html_str:
+        return []
+    raw_chunks = _better_chunk_html(
+        html_str, max_length=max_chars, by="text",
+        tag_list_to_filter_out=_HTML_CHUNK_FILTER_TAGS)
+    out: List[str] = []
+    for chunk in raw_chunks:
+        text = _clean_text_lines(str(getattr(chunk, "text", "") or ""))
+        html = str(getattr(chunk, "html", "") or "")
+        extra: List[str] = []
+        for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, re.I | re.S):
+            cells = []
+            for cell in re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row,
+                                   re.I | re.S):
+                value = _html_unescape(re.sub(r"<[^>]+>", " ", cell))
+                value = re.sub(r"\s+", " ", value).strip()
+                if value:
+                    cells.append(value)
+            if len(cells) >= 2:
+                extra.append(" | ".join(cells))
+        for block in re.findall(r"<pre\b[^>]*>(.*?)</pre>", html,
+                                re.I | re.S):
+            code = _html_unescape(re.sub(r"<[^>]+>", "", block)).strip()
+            if code:
+                extra.append(code)
+        parts = [part for part in [text] + extra if part]
+        merged = _clean_text_lines("\n".join(parts))
+        if merged:
+            out.append(merged)
+    return out
+
+
+def clean_html_to_text(html_str: str) -> str:
+    """Strip scripts, styles, nav/footer boilerplate and tags into clean text.
+
+    betterhtmlchunking is the primary cleaner when installed: it preserves
+    semantic DOM regions and filters nav/footer/scripts before text extraction.
+    The original tag stripper remains the model-free fallback.
+    """
+    if not html_str:
+        return ""
+    chunks = clean_html_chunks(html_str)
+    if chunks:
+        return "\n".join(chunks)
+    s = _HTML_COMMENT_RE.sub(" ", html_str)
+    s = _STRIP_BLOCKS_RE.sub("\n", s)
+    s = _BLOCK_END_RE.sub("\n", s)
+    s = _ANY_TAG_RE.sub(" ", s)
+    s = _html_unescape(s)
+    return _clean_text_lines(s)
 
 
 def chunk_page_text(text: str, max_chars: int = 550) -> List[str]:
@@ -294,6 +361,58 @@ def _span_page_index(sp: Any) -> int:
     return 1
 
 
+_PICK_STOP = {
+    "what", "which", "who", "whom", "whose", "when", "where", "why", "how",
+    "is", "are", "was", "were", "be", "do", "does", "did", "the", "a", "an",
+    "of", "in", "on", "at", "to", "for", "and", "or", "by", "with", "from",
+    "it", "its", "this", "that", "year", "name", "tell", "me", "about",
+}
+
+
+_YEAR_RE = re.compile(r"\b(?:1[0-9]{3}|20[0-9]{2})\b")
+_NUM_RE = re.compile(r"\b\d[\d,.]*\b")
+_CAP_RE = re.compile(r"\b[A-Z][a-z]+")
+
+
+def _answer_sentence_ok(query: str, sent: str) -> bool:
+    """A passage may answer only if it is a full sentence of the right shape.
+
+    Deterministic checks, no generation: reject questions and title echoes,
+    reject a sentence that only repeats the question, require a key term of
+    the question, and require the answer type the question asks for (a year
+    for "in what year", a number for "how many", a capitalised name for
+    "who", the word "capital" for capital questions).
+    """
+    t = (sent or "").strip()
+    if len(t) < 25 or t.endswith("?"):
+        return False
+    if not re.search(r"[.!]\s*$", t):
+        return False
+    q_stems = {w for w in _morph_stems(query) if w not in _PICK_STOP}
+    s_stems = _morph_stems(t)
+    if not (q_stems & s_stems):
+        return False
+    if not (s_stems - q_stems - _PICK_STOP):
+        return False
+    low = (query or "").lower()
+    if re.search(r"\bwhat year\b|\bin what year\b|\bwhen\b", low):
+        if not _YEAR_RE.search(t):
+            return False
+    if re.search(r"\bhow many\b|\bhow much\b", low):
+        if not _NUM_RE.search(t):
+            return False
+    if re.search(r"^\s*who\b", low):
+        if len(_CAP_RE.findall(t)) < 2:
+            return False
+    if re.search(r"\bcapital\b", low) and "capital" not in t.lower():
+        return False
+    return True
+
+
+def filter_answer_spans(query: str, spans: List[Any]) -> List[Any]:
+    return [sp for sp in spans if _answer_sentence_ok(query, sp.text)]
+
+
 def _rerank_chunks(
     query: str,
     spans: List[Any],
@@ -302,7 +421,9 @@ def _rerank_chunks(
     """Rerank chunk spans via ModernBERT CQ3 when available, else lexical score."""
     if not spans:
         return []
-    q_stems = _morph_stems(query)
+    # Question words carry no topic: "what is the capital of X" must not
+    # score a page about "what is a question" on "what" and "is".
+    q_stems = {w for w in _morph_stems(query) if w not in _PICK_STOP}
 
     scored: List[Tuple[Any, float]] = []
     for sp in spans:
@@ -313,10 +434,10 @@ def _rerank_chunks(
 
     if use_cq3 and os.environ.get("REBAR_WEB_RESEARCH_DISABLE_CQ3", "0") != "1":
         try:
-            from organ.cq_core_backend import get_cq_core_backend  # type: ignore
+            from organ.cq_core_backend import get_cq_backend  # type: ignore
 
-            cq = get_cq_core_backend()
-            if cq is not None and getattr(cq, "ready", lambda: False)():
+            cq = get_cq_backend()
+            if cq is not None:
                 reranked = cq.rerank(query, spans)
                 if reranked:
                     out: List[Tuple[Any, float]] = []
@@ -327,6 +448,7 @@ def _rerank_chunks(
                             out.append((item, float(getattr(item, "retrieval_score", 0.5))))
                     return out
         except Exception:
+            _fell_back()
             pass
 
     scored.sort(key=lambda x: x[1], reverse=True)
@@ -354,6 +476,7 @@ def _try_pointer_copy_lead(query: str, best_sent: str, best_evidence: str) -> st
                 if realized and realized.strip():
                     return realized.strip()
         except Exception:
+            _fell_back()
             pass
     return best_sent.strip()
 
@@ -459,6 +582,20 @@ def _mmr_select_findings(
     return [(sent, page_idx, ev) for sent, _, _, page_idx, ev in selected]
 
 
+WEB_LANES = ("legacy", "find")
+
+
+def web_lane() -> str:
+    """REBAR_WEB_LANE: "find" (default: organ.web_find passages quoted by organ.grounded) or
+    "legacy" (searx, page fetch, MMR findings). Any other value is an error, not a default.
+    Chosen on eval/web_lane, 84 live questions: find 58/74 correct with 4 wrong-or-false answers,
+    legacy 64/74 with 14."""
+    raw = os.environ.get("REBAR_WEB_LANE", "find").strip().lower()
+    if raw not in WEB_LANES:
+        raise ValueError("REBAR_WEB_LANE must be one of %s, got %r" % (WEB_LANES, raw))
+    return raw
+
+
 def run_grounded_research(
     query: str,
     max_pages: int = 4,
@@ -477,12 +614,15 @@ def run_grounded_research(
             "detail": "Please provide a topic to research.",
         }
 
+    if search_fn is None and fetch_fn is None and web_lane() == "find":
+        return run_find_research(q, user=user, timeout_s=timeout_s)
     _search = search_fn or _search_searx
     _fetch = fetch_fn or _fetch_page_html
 
     try:
         results = _search(q, timeout_s)
     except Exception as exc:
+        _fell_back()
         return {
             "status": "abstain",
             "tool": "research",
@@ -504,9 +644,12 @@ def run_grounded_research(
         title = item.get("title") or url
         snippet = item.get("snippet") or ""
         cleaned = ""
+        chunks: List[str] = []
         try:
             html = _fetch(url, timeout_s)
-            cleaned = clean_html_to_text(html)
+            if html:
+                chunks = clean_html_chunks(html)
+                cleaned = "\n".join(chunks) if chunks else clean_html_to_text(html)
             if html and len(cleaned) < 200 and search_backend is not None:
                 # The page answered but its HTML is a shell: ask the
                 # extraction service for readable Markdown instead.
@@ -514,12 +657,14 @@ def run_grounded_research(
                 if len(extracted) > len(cleaned):
                     cleaned = extracted
         except Exception:
+            _fell_back()
             cleaned = ""
         if not cleaned and snippet:
             cleaned = snippet
         if not cleaned:
             continue
-        chunks = chunk_page_text(cleaned)
+        if not chunks:
+            chunks = chunk_page_text(cleaned)
         if not chunks:
             chunks = [cleaned[:550]]
         pages.append(
@@ -566,6 +711,15 @@ def run_grounded_research(
                 )()
             spans.append(sp)
 
+    spans = filter_answer_spans(q, spans)
+    if not spans:
+        return {
+            "status": "abstain",
+            "tool": "research",
+            "reason": "no_answer_in_sources",
+            "detail": f"The sources I read do not state an answer to: {q}",
+            "sources": [{"title": p.title, "url": p.url} for p in pages],
+        }
     ranked_spans = _rerank_chunks(q, spans)
 
     # Optionally check synthesize_count_or_list for explicit list/count queries
@@ -574,6 +728,7 @@ def run_grounded_research(
         try:
             syn_res = synthesize_count_or_list(q, [sp for sp, _ in ranked_spans[:12]])
         except Exception:
+            _fell_back()
             syn_res = None
 
     findings = _mmr_select_findings(q, ranked_spans, max_findings=5, max_per_source=2)
@@ -622,6 +777,59 @@ def run_grounded_research(
             for p in pages
         ],
     }
+
+
+def run_find_research(query: str, user: str = "default",
+                      timeout_s: Optional[float] = None, found: Any = None) -> Dict[str, Any]:
+    """The web lane: organ.web_find picks verbatim passages, organ.grounded quotes them.
+
+    No generator writes a claim here. Each quoted line is a sentence of a fetched page, and the
+    source is its page title and URL. A finder that cannot reach any engine is an abstention
+    with reason "web_unreachable"; it is never retried through the older searx path.
+    """
+    from organ import web_find
+    from organ.grounded import engine
+
+    q = (query or "").strip()
+    if not q:
+        return {"status": "abstain", "tool": "research", "reason": "empty_query",
+                "detail": "Please provide a topic to research."}
+    try:
+        if found is None:
+            found = web_find.find(q, timeout=timeout_s)
+    except RuntimeError as exc:
+        return {"status": "abstain", "tool": "research", "reason": "web_unreachable",
+                "detail": f"Web research unavailable right now ({exc})."}
+    if found.abstain or not found.passages:
+        return {"status": "abstain", "tool": "research",
+                "reason": "no_answer_in_sources" if found.passages else "no_results",
+                "detail": f"The sources I read do not state an answer to: {q}",
+                "confidence": found.confidence, "diagnostics": found.diagnostics}
+    spans = [(p.text, p.title or p.url) for p in found.passages]
+    out = engine.from_spans(q, spans)
+    if out["status"] != "done":
+        return {"status": "abstain", "tool": "research", "reason": "no_answer_in_sources",
+                "detail": f"The sources I read do not state an answer to: {q}",
+                "confidence": found.confidence, "diagnostics": found.diagnostics}
+
+    by_url: Dict[str, FetchedPage] = {}
+    for p in found.passages:
+        page = by_url.get(p.url)
+        if page is None:
+            page = by_url[p.url] = FetchedPage(index=len(by_url) + 1, title=p.title or p.url,
+                                               url=p.url, text="", published_date=p.date)
+        page.chunks.append(p.text)
+    pages = list(by_url.values())
+    for page in pages:
+        page.text = "\n".join(page.chunks)
+    sources = [{"index": pg.index, "title": pg.title, "url": pg.url, "date": pg.published_date}
+               for pg in pages]
+    with _CACHE_LOCK:
+        _SESSION_WEB_CACHE[user or "default"] = ResearchSessionEntry(
+            query=q, pages=pages, markdown=out["value"])
+    return {"status": "done", "tool": "research", "query": q, "value": out["value"],
+            "sources": sources, "confidence": found.confidence,
+            "diagnostics": found.diagnostics}
 
 
 def _find_page(entry: ResearchSessionEntry, index: int) -> Optional[FetchedPage]:
@@ -788,6 +996,7 @@ def _ingest_into_organ_rs(md_path: str, ctl: Any) -> bool:
                 rust.ingest([md_path])
                 return True
     except Exception:
+        _fell_back()
         pass
 
     try:
@@ -814,6 +1023,7 @@ def _ingest_into_organ_rs(md_path: str, ctl: Any) -> bool:
         )
         return proc.returncode == 0
     except Exception:
+        _fell_back()
         return False
 
 

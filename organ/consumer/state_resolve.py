@@ -24,6 +24,7 @@ message order and aware of update cues (now/currently/recently/changed/
 back to/again); a previous/initial question reads the earlier statement.
 It never looks anything up and never sees the gold.
 """
+from core_py.loud import fell_back as _fell_back
 import re
 
 _NUMWORD = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
@@ -463,6 +464,7 @@ def _state_value(sent, q, intent):
             from episodic_scoring import _qterms, _qtype
         val = _extract(sent, q, _qtype(q), _qterms(q))
     except Exception:
+        _fell_back()
         val = None
     if val:
         val = _value_clean(val)
@@ -492,6 +494,7 @@ def _intent(q):
             return "current"
         return got
     except Exception:
+        _fell_back()
         return "previous" if _PREV_RX.search(str(q or "")) else "current"
 
 

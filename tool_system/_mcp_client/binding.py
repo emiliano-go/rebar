@@ -1,11 +1,12 @@
 """Typed span extraction and argument binding from user text."""
+from core_py.loud import fell_back as _fell_back
 import json
 
 import os
 
 import re
 from .primitives import CUE, DATE_HINT, EMAIL, FIELD_CUES, GLOB, GLOB_HINT, MONEY_HINT, NUM_HINT, PATHISH, QUOTED, REPOISH, RE_MONEY, RE_MONEY_BARE, RE_NUM, TIME_HINT, TRAIL, URL
-from .ranking import SQL_START, _NEVER_URL_ARGS, _core_lib, _is_sql_arg
+from .ranking import SQL_SHAPE, _NEVER_URL_ARGS, _core_lib, _is_sql_arg
 
 def _after(text, cues, limit=70):
     """The span that follows one of these cues, trimmed at the clause edge."""
@@ -25,7 +26,7 @@ def _sql_span(text):
     statement, so it starts at the SQL keyword and runs to the end of what the
     person wrote, minus trailing punctuation and politeness.
     """
-    m = SQL_START.search(text or "")
+    m = SQL_SHAPE.search(text or "")
     if not m:
         return None
     span = (text or "")[m.start():].strip().strip("`'\" ")
@@ -371,6 +372,7 @@ def bind_arguments(ctl, text, f, previous_results=None,
         lib.rb_free_u8(out_buf, out_len.value)
         return json.loads(data.decode("utf-8"))
     except Exception:
+        _fell_back()
         return None
 
 def extract(ctl, text, f, refused=None):
@@ -411,6 +413,7 @@ def _approved_defaults(ctl):
         d = ctl._settings_load() or {}
         return d.get("mcp_approved_defaults") is True
     except Exception:
+        _fell_back()
         return False
 
 def _last_tool_message(messages):

@@ -10,6 +10,9 @@ import re
 import sys
 import time
 
+from core_py.voice_lines import has, join_with, money, month_name, plain_name, say
+
+
 
 def _diagram_envelope(text):
     """Re-emit mermaid fences as JSON-marked diagram blocks: the native
@@ -138,10 +141,6 @@ def _say(kind, text, limit=300):
                      % (time.strftime("%H:%M:%S"), kind, s))
 
 
-_STATED_MONTHS = ("January", "February", "March", "April", "May", "June", "July",
-                  "August", "September", "October", "November", "December")
-
-
 def _date_text(raw, month_only=False):
     """One date shape for every answer: Dec 8, 2026, Mar 2020, or 2020.
 
@@ -162,11 +161,12 @@ def _date_text(raw, month_only=False):
         return year
     if not 1 <= month <= 12:
         return year
-    label = _STATED_MONTHS[month - 1][:3]
+    label = month_name(month, True)
     if not month_only and len(s) >= 10 and s[8:10].isdigit() \
             and s[8:10] != "00":
-        return "%s %d, %s" % (label, int(s[8:10]), year)
-    return "%s %s" % (label, year)
+        return say(None, "date.medium", month=label, day=int(s[8:10]),
+                   year=year)
+    return say(None, "date.month_year", month=label, year=year)
 
 
 _REPEAT_SUBJECT_RE = re.compile(r"\b(\w+)(\s+is)\s+\1\s+is\b", re.I)
@@ -190,8 +190,8 @@ def _tidy_fragment(text):
     return s
 
 
-def _since(rec):
-    """How long a stated fact has been true, when the sentence said so.
+def _since_date(rec):
+    """Since when a stated fact has been true, when the sentence said so.
 
     A fact taught as "my home town is montevideo since 2019" began before this
     conversation, and the window the record carries says so. Answering "your home
@@ -203,19 +203,93 @@ def _since(rec):
         return ""
     if raw[5:10] == "01-01":
         # they said a year, so a month nobody mentioned is not invented back
-        return " saved since %s" % raw[:4]
-    return " saved since %s" % _date_text(raw, month_only=True)
+        return raw[:4]
+    return _date_text(raw, month_only=True)
+
+
+def _since(rec):
+    """The "saved since" words that follow a value, or nothing."""
+    since = _since_date(rec)
+    return say(None, "record.since", date=since) if since else ""
+
+
+# Store bookkeeping: who may see a record and when it was written. It stays on
+# the record for API metadata and traces; a reply never prints it, because
+# "Owner: default, Space: personal:default" is not something a person asked.
+INTERNAL_FIELDS = frozenset({"id", "owner", "space", "tenant", "acl",
+                             "valid_from"})
+
+
+def _is_internal(key):
+    return key in INTERNAL_FIELDS or str(key).startswith("_")
+
+
+def _money_plain(value, currency=None):
+    """An amount with two decimals, and its currency when the record states it."""
+    return money(value, currency)
+
+
+def _day_word(raw):
+    """A stored date as a person says it: "today" when it is the current day,
+    otherwise the date. Empty when the value carries no day."""
+    s = str(raw or "")
+    if len(s) >= 10 and s[4:5] == "-" and s[7:8] == "-":
+        try:
+            import datetime as _dt
+            from core_py.shared_words import base_date
+            if _dt.date.fromisoformat(s[:10]) == base_date():
+                return say(None, "date.today")
+        except (ValueError, ImportError):
+            pass
+    return _date_text(s)
+
+
+def _confirm_md(rec):
+    """A saved record as a short confirmation: the name, then its values.
+
+    "Coffee, 4.50, today." No field labels and no bookkeeping; every value is
+    the stored one, and a date reads "today" only when it is today.
+    """
+    rec = rec or {}
+    item = str(rec.get("item") or "").strip()
+    title = str(rec.get("title") or "").strip()
+    name = str(rec.get("name") or "").strip()
+    subject = item or title or name
+    if subject:
+        subject = subject[:1].upper() + subject[1:]
+    parts = [subject] if subject else []
+    currency = rec.get("currency")
+    for k in sorted(rec):
+        if k in ("item", "title", "name", "currency") or _is_internal(k):
+            continue
+        v = rec[k]
+        if isinstance(v, bool):
+            if v:
+                parts.append(_field_label(k))
+            continue
+        if isinstance(v, (dict, list)) or not isinstance(v, (str, int, float)) \
+                or str(v).strip() == "":
+            continue
+        if k == "amount":
+            parts.append(_money_plain(v, currency))
+        elif isinstance(v, str) and len(v) >= 10 and v[4:5] == "-" \
+                and v[7:8] == "-":
+            day = _day_word(v)
+            if day:
+                parts.append(day)
+        else:
+            parts.append(str(v))
+    if not parts:
+        return say(None, "record.nothing")
+    return say(None, "record.end", sentence=join_with(parts, "list.plain"))
 
 
 def _kv_md(rec, gone=False):
     """One record as a plain sentence: Milk is on your shopping list
-    (marked bought, added 8 Dec 2026).
+    (marked bought).
 
-    The store keeps the moment a record became true, and a raw timestamp in a
-    list line is noise: "valid_from: 2026-12-08T19:14:10.199874" on a shopping
-    item tells nobody anything. It is shown as a date, under the name a person
-    would use, because the day a thing was recorded is provenance and the
-    microseconds are not.
+    Bookkeeping fields are never printed (see INTERNAL_FIELDS). A stated
+    "since" is the person's own words, so it stays.
     """
     rec = rec or {}
     item = str(rec.get("item") or "").strip()
@@ -225,77 +299,70 @@ def _kv_md(rec, gone=False):
     if subject:
         subject = subject[:1].upper() + subject[1:]
 
-    consumed = {"id", "item", "title", "name"}
+    consumed = {"id", "item", "title", "name"} | set(INTERNAL_FIELDS)
     if rec.get("currency") and "amount" in rec:
         # the amount is already printed as money ("USD 15.00"), so the
         # currency beside it would be the same word twice
         consumed.add("currency")
     if item and "amount" in rec:
-        base = "%s cost %s" % (
-            subject,
-            ("%s %.2f" % (str(rec["currency"]).upper(), float(rec["amount"])))
-            if rec.get("currency") else rec["amount"])
+        base = say(None, "record.cost", subject=subject,
+                   money=_money_plain(rec["amount"], rec.get("currency")))
         consumed.add("amount")
     elif item:
-        base = "%s %s on your shopping list" % (
-            subject, "was" if gone else "is")
+        base = say(None, "record.was_on_list" if gone else "record.on_list",
+                   subject=subject)
     elif subject:
-        base = "%s %s on record" % (subject, "was" if gone else "is")
+        base = say(None, "record.was_saved" if gone else "record.is_saved",
+                   subject=subject)
     else:
         base = ""
 
     details = []
-    order = sorted(rec)
-    if "valid_from" in order:
-        # Added reads as the closing provenance note, after the record's own
-        # fields rather than nested alphabetically between them.
-        order.remove("valid_from")
-        order.append("valid_from")
-    for k in order:
-        if k in consumed:
+    for k in sorted(rec):
+        if k in consumed or _is_internal(k):
             continue
         v = rec[k]
         if isinstance(v, (dict, list)) or not isinstance(v, (str, int, float)) \
                 or str(v) == "":
             continue
-        label = ("Next renewal" if k == "renewal"
-                 else k.replace("_", " ").title())
-        if k == "valid_from":
-            day = _date_text(v)
-            if day:
-                details.append("Added: %s" % day)
-        elif k == "amount" and rec.get("currency"):
-            details.append("Amount: %s %.2f"
-                           % (str(rec["currency"]).upper(), float(v)))
+        label = _field_label(k)
+
+        def detail(value):
+            details.append(say(None, "record.detail", label=label,
+                               value=value))
+        if k == "amount" and rec.get("currency"):
+            detail(money(v, rec["currency"]))
         elif k == "stated_since":
-            since = _since(rec).strip()
+            since = _since_date(rec)
             if since:
-                if since.startswith("saved since "):
-                    since = since[len("saved since "):]
-                details.append("Since: %s" % since)
-        elif k == "bought":
-            details.append("Bought: %s" % (
-                "Yes" if v is True else
-                "No" if v is False else v))
+                detail(since)
         elif isinstance(v, bool):
-            details.append("%s: %s" % (label, "Yes" if v else "No"))
+            detail(say(None, "table.yes" if v else "table.no"))
         elif isinstance(v, str) and len(v) >= 10 and v[4] == "-" \
                 and v[7] == "-":
-            details.append("%s: %s" % (label, _date_text(v)))
+            detail(_date_text(v))
         else:
             if k in ("city", "who", "location", "item", "title", "name",
                      "customer", "product") and isinstance(v, str) and v:
                 v = v[:1].upper() + v[1:]
-            details.append("%s: %s" % (label, v))
+            detail(v)
 
     if not base:
         if not details:
-            return "Nothing on record."
+            return say(None, "record.nothing")
         base = details.pop(0)
         base = base[:1].upper() + base[1:]
     if details:
-        return "%s (%s)." % (base, ", ".join(details))
-    return base + "."
+        return say(None, "record.details", base=base,
+                   details=join_with(details, "list.plain"))
+    return say(None, "record.end", sentence=base)
+
+
+def _field_label(key):
+    """The label of a known field; an unknown one is the schema's own name."""
+    if has("field." + key):
+        return say(None, "field." + key)
+    return key.replace("_", " ").title()
 
 
 COMPACTION_MARK = "acting as a compaction engine"
@@ -547,9 +614,9 @@ def ui_metadata(r, text=""):
     st = r.get("status")
     ui = []
     if st == "pending_confirm":
-        ui.append({"kind": "button", "label": "Confirm",
+        ui.append({"kind": "button", "label": say(None, "ui.confirm"),
                    "send": "confirm", "style": "primary"})
-        ui.append({"kind": "button", "label": "Decline",
+        ui.append({"kind": "button", "label": say(None, "ui.decline"),
                    "send": "decline", "style": "muted"})
     elif st == "abstain":
         reason = r.get("reason")
@@ -568,10 +635,11 @@ def ui_metadata(r, text=""):
                            "send": send, "style": "choice"})
         elif reason == "tool_ambiguous":
             for name in (r.get("candidates") or [])[:4]:
-                ui.append({"kind": "button", "label": "Use the %s tool" % name,
+                ui.append({"kind": "button",
+                           "label": say(None, "ui.use", name=plain_name(name)),
                            "send": str(name), "style": "choice"})
         elif reason == "no_tool":
-            ui.append({"kind": "button", "label": "Show me what you can do",
+            ui.append({"kind": "button", "label": say(None, "ui.show_help"),
                        "send": "help", "style": "muted"})
             # The two exits a refusal can honestly offer: look it up, or the
             # words were wrong. Their labels and typed equivalents come from
@@ -583,16 +651,16 @@ def ui_metadata(r, text=""):
                            "send": entry.get("send"),
                            "style": "choice"})
     if r.get("tool") == "web" and r.get("source"):
-        ui.append({"kind": "cite", "label": "web: %s" % r.get("query", ""),
-                   "path": r.get("source"), "detail": "live fetch"})
+        ui.append({"kind": "cite", "label": say(None, "ui.web_cite", query=r.get("query", "")),
+                   "path": r.get("source"), "detail": say(None, "ui.live_fetch")})
     elif r.get("tool") == "docs" and r.get("source"):
         src = r.get("source")
         label = os.path.basename(str(src)) or str(src)
         ui.append({"kind": "cite", "label": label, "path": src,
                    "detail": r.get("subject") or ""})
     elif r.get("source") in ("totem", "fact-rescue"):
-        ui.append({"kind": "cite", "label": "your Totem notes",
-                   "detail": "facts mirrored from the memory layer"})
+        ui.append({"kind": "cite", "label": say(None, "ui.notes"),
+                   "detail": say(None, "ui.notes_detail")})
     if r.get("downloads"):
         # A file the engine made for this answer: the harness downloads it
         # from its path; nothing here can be pointed anywhere the engine did
@@ -602,7 +670,8 @@ def ui_metadata(r, text=""):
                 continue
             ui.append({"kind": "download",
                        "label": d.get("label")
-                       or ("Download %s" % str(d.get("format") or "file").upper()),
+                       or say(None, "ui.download", format=str(
+                           d.get("format") or say(None, "ui.file")).upper()),
                        "path": d["path"], "format": d.get("format")})
     if r.get("export_offer"):
         # The list came with an offer; the buttons are bare commands the
@@ -615,8 +684,7 @@ def ui_metadata(r, text=""):
                    "style": "choice"})
     if r.get("proposed_by"):
         ui.append({"kind": "hint",
-                   "label": ("phrasing repaired earlier and replayed from what "
-                             "it taught"
+                   "label": say(None, "ui.hint_learned"
                              if r.get("proposed_by") == "learned repair"
-                             else "phrasing repaired by the intent decoder")})
+                             else "ui.hint_decoder")})
     return ui

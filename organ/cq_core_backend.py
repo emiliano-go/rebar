@@ -16,6 +16,7 @@ Supports both:
      4-head CQ core (`models/modernbert_4head/modernbert_4head_cq3.rbcq`).
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 from collections import OrderedDict
 import ctypes
@@ -859,6 +860,7 @@ def load_default_cq_backend(
         try:
             return CqCoreBackend(model_path, tok_path, lib_path=lib_path)
         except Exception:
+            _fell_back()
             return None
 
     candidates: Tuple[Tuple[Path, Path], ...] = (
@@ -890,6 +892,7 @@ def load_default_cq_backend(
         try:
             return CqCoreBackend(model_path, tok_path, lib_path=lib_path)
         except Exception:
+            _fell_back()
             continue
     return None
 
@@ -909,6 +912,7 @@ def get_cq_backend() -> Any:
             try:
                 _CQ_SINGLETON_BACKEND = load_default_cq_backend()
             except Exception:
+                _fell_back()
                 _CQ_SINGLETON_BACKEND = None
             _CQ_SINGLETON_INITIALIZED = True
     return _CQ_SINGLETON_BACKEND

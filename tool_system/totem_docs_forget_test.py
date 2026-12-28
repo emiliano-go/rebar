@@ -180,7 +180,8 @@ gate("the reply says how much memory went with the archive",
 gate("one section is not called sections",
      "1 remembered section went" in said({"forgotten": 1}))
 gate("an archive with nothing remembered says that rather than trailing off",
-     "Nothing was remembered" in said({"forgotten": 0}), said({"forgotten": 0}))
+     "Nothing had been remembered" in said({"forgotten": 0}),
+     said({"forgotten": 0}))
 switched_off = said({"forgotten": 0, "reason": "off"})
 gate("a mirror that is switched off is not reported as an empty memory",
      "switched off" in switched_off, switched_off)
@@ -194,12 +195,12 @@ def said_one(document, memory):
 
 named = said_one("notes.md", {"forgotten": 2})
 gate("the reply names the document that went",
-     "notes.md is forgotten" in named, named)
+     "forgotten notes.md" in named, named)
 gate("and says how much of it had been remembered",
      "2 remembered sections" in named, named)
 named_off = said_one("notes.md", {"forgotten": 0, "reason": "off"})
 gate("a switched-off mirror on one document also says so",
-     "notes.md is forgotten" in named_off and "switched off" in named_off,
+     "forgotten notes.md" in named_off and "switched off" in named_off,
      named_off)
 
 print("DOCS-FORGET-%s" % ("OK" if fails == 0 else "FAILED"))

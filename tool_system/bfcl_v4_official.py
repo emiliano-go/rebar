@@ -1050,6 +1050,10 @@ def run_memory(category, entries, possible, limit=0):
     if limit:
         entries = entries[:limit]
     backends = {}
+    reader = None
+    embed = None
+    ranker = None
+    mode = os.environ.get("REBAR_MEMORY_MODE", "concise").strip().lower()
     correct, errors, rows = 0, {}, []
     for entry in entries:
         scenario = entry.get("scenario") or "customer"
@@ -1060,9 +1064,23 @@ def run_memory(category, entries, possible, limit=0):
                 backends[scenario] = _ingest_memory(
                     _memory_backend(category), category, scenario)
             doc = _retrieve_memory(backends[scenario], category, question)
-            got = memory_evidence(question, doc, profile="official") if doc else None
-            if got:
-                answer, evidence = got
+            if mode == "concise":
+                from organ.consumer import memory_concise
+                if reader is None:
+                    reader = memory_concise.load_reader()
+                    embed = (memory_concise.load_embedder()
+                             if os.environ.get("REBAR_MEMORY_DENSE", "1") == "1"
+                             else None)
+                    ranker = memory_concise.load_ranker()
+                res = memory_concise.answer(
+                    question, doc, reader, k=int(os.environ.get("REBAR_MEMORY_K", "6")),
+                    embed=embed, ranker=ranker)
+                answer = res.answer
+                evidence = res.stages
+            else:
+                got = memory_evidence(question, doc, profile="official") if doc else None
+                if got:
+                    answer, evidence = got
             check = agentic_checker(
                 answer, possible.get(entry["id"], []))
             ok = bool(check.get("valid"))
@@ -1074,17 +1092,53 @@ def run_memory(category, entries, possible, limit=0):
         correct += 1 if ok else 0
         if not ok:
             errors[error_type] = errors.get(error_type, 0) + 1
+        strict_ok = ok and len(answer) <= STRICT_MEMORY_CHARS
+        # Span-only: the checker must pass on the span alone (text before the
+        # quote), so a quoted source cannot carry a wrong answer.
+        span_text = answer.split('. Source: "', 1)[0]
+        span_ok = bool(agentic_checker(span_text, possible.get(entry["id"], [])).get("valid")) \
+            and len(span_text) <= STRICT_MEMORY_CHARS
         rows.append({
-            "id": entry["id"], "valid": ok, "error_type": error_type,
+            "id": entry["id"], "valid": ok, "strict_valid": strict_ok,
+            "span_valid": span_ok,
+            "error_type": error_type,
             "scenario": scenario, "question": question,
             "answer": answer, "evidence": evidence,
+            "answer_chars": len(answer),
         })
+    strict_correct = sum(1 for r in rows if r["strict_valid"])
     return {
         "category": category, "accuracy": correct / max(1, len(entries)),
         "correct_count": correct, "total_count": len(entries),
+        "strict_accuracy": strict_correct / max(1, len(entries)),
+        "strict_correct_count": strict_correct,
+        "dev_split": memory_split_scores(rows, dev=True),
+        "heldout_split": memory_split_scores(rows, dev=False),
         "instances_with_calls": sum(1 for r in rows if r["answer"]),
         "error_types": dict(sorted(errors.items(), key=lambda kv: -kv[1])),
         "rows": rows,
+    }
+
+
+#: Strict memory score: the official checker must pass AND the answer must
+#: be a short statement, not a dump of the memory.
+STRICT_MEMORY_CHARS = 300
+
+
+def memory_split_scores(rows, dev):
+    """Official and strict accuracy on a fixed half of the rows.
+
+    Rows alternate by position: even positions are the development half,
+    odd positions the held-out half.  The split is fixed by order alone and
+    never looks at gold answers, so tuning on ``dev`` cannot leak into the
+    held-out number.
+    """
+    half = [r for i, r in enumerate(rows) if (i % 2 == 0) == dev]
+    n = max(1, len(half))
+    return {
+        "total": len(half),
+        "official": sum(1 for r in half if r["valid"]) / n,
+        "strict": sum(1 for r in half if r["strict_valid"]) / n,
     }
 
 
@@ -1389,6 +1443,10 @@ def main(argv=None):
               % (category, got["correct_count"], got["total_count"],
                  100.0 * got["accuracy"], got.get("instances_with_calls", 0),
                  dict(list(got["error_types"].items())[:5])))
+        if "strict_accuracy" in got:
+            print("  strict %-19s %5d/%5d = %6.2f%%  (answer <= %d chars)"
+                  % (category, got["strict_correct_count"], got["total_count"],
+                     100.0 * got["strict_accuracy"], STRICT_MEMORY_CHARS))
 
     sections = section_scores(scores)
     print()

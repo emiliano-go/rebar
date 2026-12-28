@@ -1,4 +1,5 @@
 """Outbox delivery, pattern detection, suggestion cards and tick state application."""
+from core_py.loud import fell_back as _fell_back
 import datetime
 
 import hashlib
@@ -46,6 +47,7 @@ def _deliver_outbox(ctl, engine, now=None, limit=50):
             engine.outbox_done(row["id"], row["lease_token"], now=now)
             delivered += 1
         except Exception as exc:  # noqa: BLE001 - delivery retries
+            _fell_back()
             try:
                 engine.outbox_fail(row["id"], row["lease_token"], str(exc),
                                    now=now)
@@ -218,6 +220,7 @@ def _mode(ctl):
     try:
         settings = ctl._settings_load() or {}
     except Exception:
+        _fell_back()
         settings = {}
     mode = str(settings.get("rebar_proactive_mode") or "observe").lower()
     return mode if mode in ("observe", "prepare", "act") else "observe"
@@ -300,6 +303,7 @@ def _parse_dt(value):
     try:
         dt = datetime.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except Exception:
+        _fell_back()
         return None
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=datetime.timezone.utc)
@@ -334,12 +338,14 @@ def _task_trigger_due(ctl, task, now):
                              _trigger_last(task, idx), now):
                     due_indexes.append(idx)
             except Exception:
+                _fell_back()
                 pass
         elif kind == "record":
             tool = trigger.get("tool")
             try:
                 rows = ctl._read(tool)
             except Exception:
+                _fell_back()
                 continue
             rows = list(rows or [])
             if trigger.get("conditions"):
@@ -359,6 +365,7 @@ def _task_trigger_due(ctl, task, now):
                 import dashboard_connections as dc
                 feed = dc.feed(ctl.data, refresh=False)
             except Exception:
+                _fell_back()
                 continue
             entry = next((c for c in feed.get("connections") or []
                           if c.get("id") == trigger.get("connection")), None)

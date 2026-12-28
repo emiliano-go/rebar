@@ -34,6 +34,8 @@ def gate(name, ok, got):
         print("ok   %s" % name)
 
 
+# the offer is what a person who turned search off sees
+os.environ["REBAR_AUTO_WEB"] = "0"
 ctl = tool_ctl.ToolCtl()
 
 # ---- (i) not something this product does at all -------------------------

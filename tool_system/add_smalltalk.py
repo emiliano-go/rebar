@@ -3,19 +3,17 @@ import json
 import rebartools.tool_ctl as tool_ctl
 
 r = json.load(open(tool_ctl.REG))
-STEER_FIND = ("Hello. I am the local recall engine - I search your archives, answer "
-              "questions with exact sources, and run actions on your records. "
-              "What should I find?")
-STEER_HOW = ("All systems nominal: retrieval, archives and tool actions are online. "
-             "Point me at something to find.")
-STEER_WHO = ("A deterministic local engine - REBAR's recall and tool layer. I answer "
-             "only from your archives with provenance; I do not generate open-ended prose.")
-STEER_CAN = ("I can: search your archives and answer with exact sources; create, edit "
-             "and query records in 14 registered tools (destructive actions need a bare "
-             "confirm); copy exact text; refuse what is not attested. I do not: summarize, "
-             "rewrite, or chat open-endedly.")
-STEER_THANKS = "Anytime. Next search?"
-STEER_BYE = "Goodbye. Everything stays local."
+STEER_FIND = ("Hi. I can look things up in your records, add or change them, and show "
+              "where each answer came from. What do you need?")
+STEER_HOW = "Ready when you are. What would you like to find?"
+STEER_WHO = ("I'm Rebar. I keep your records on this machine, answer from them with the "
+             "source shown, and make changes only when you confirm.")
+STEER_CAN = ("I can search your records and answer with the source shown, add, change and "
+             "look up things in your lists, expenses, meetings and more, and copy exact "
+             "text. When you ask me to, I can also look things up on the web; nothing from "
+             "the web is saved. I don't guess, and I don't write open-ended text.")
+STEER_THANKS = "You're welcome. Anything else you need?"
+STEER_BYE = "Goodbye. Everything stays on this machine."
 
 if "smalltalk" not in r:
     r["smalltalk"] = {}

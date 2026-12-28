@@ -43,6 +43,7 @@ The module is deterministic, stdlib-only, and knows nothing about a
 benchmark, a dataset or a model: a caller supplies capabilities, checks and
 rewards, and the state machine supplies the discipline.
 """
+from core_py.loud import fell_back as _fell_back
 import copy
 import json
 
@@ -649,6 +650,7 @@ class PlanState:
                     try:
                         passed = bool(fn(value, node))
                     except Exception as exc:      # a check that raises is a no
+                        _fell_back()
                         node.observations[-1]["check_error"] = repr(exc)
                         passed = False
                 else:

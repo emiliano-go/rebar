@@ -48,3 +48,9 @@ Enforced automatically by `tool_system/layering_test.py`:
 | `organ/` | May import `model/`; no tool implementations |
 | `core_py/` | Engine core; no tool implementations or MCP server |
 | `training/` | Offline training (`songe_sleep_cycle.py`, exports); no deployment surface |
+
+## Design rule: deterministic first
+
+Solve a problem with code when the solution is general: no hardcoded answers, nothing written for a
+benchmark or one example, and it holds for inputs nobody has seen. When code cannot do it that way,
+use a neural part. A neural part only proposes; code still checks the result.

@@ -5,6 +5,7 @@ same objects without a cycle: dataclasses, regexes, the CLIP cache and the
 backend probes live here and the facade re-exports them.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import importlib.util
 import json
@@ -233,6 +234,8 @@ class OcrResult:
     low_confidence_warning: bool = False
     latency_ms: float = 0.0
     error: Optional[str] = None
+    #: OCR pixels per image pixel: boxes are those of the image OCR read.
+    scale: float = 1.0
 
     def to_dict(self, max_lines: int = 80) -> Dict[str, Any]:
         return {
@@ -283,6 +286,7 @@ def _has_pil() -> bool:
         import PIL.Image  # noqa: F401
         return True
     except Exception:
+        _fell_back()
         return False
 
 def _magick_bin() -> Optional[str]:
@@ -343,6 +347,7 @@ def _detect_vision_backend(model_path: str) -> str:
             if mtype == "clip":
                 return "clip"
         except Exception:
+            _fell_back()
             pass
     if "siglip2" in low:
         return "siglip2"

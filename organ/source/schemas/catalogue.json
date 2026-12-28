@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rebar.source/v1/catalogue",
+  "title": "rebar.source/v1 catalogue result",
+  "description": "Sources, their size and freshness, and what is not searchable. Level 1 requires sources with ids. Level 2 requires total, truncated and cursor, with total equal to the sources collected. Level 3 requires scope (searched, skipped, freshness).",
+  "type": "object",
+  "required": ["sources"],
+  "properties": {
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "title": {"type": "string"},
+          "size": {"type": ["integer", "null"], "minimum": 0},
+          "freshness": {"type": ["string", "null"], "format": "date-time"},
+          "searchable": {"type": "boolean"}
+        }
+      }
+    },
+    "total": {"type": "integer", "minimum": 0},
+    "truncated": {"type": "boolean"},
+    "cursor": {"type": ["string", "null"]},
+    "scope": {"$ref": "scope.json"}
+  }
+}

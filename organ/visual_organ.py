@@ -20,8 +20,13 @@ OCR reader and grounded answering). This module is the facade: it keeps the
 chat/analysis entry points and re-exports every moved name for compatibility.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
+from core_py.voice_lines import say
+from model.detect import DetectorError
+import os
 import re
 import time
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Union
 from organ.visual_core import (  # noqa: F401 - compatibility re-exports
     MAX_IMAGE_BYTES,
@@ -136,12 +141,22 @@ def analyze_image(
     ctl: Any = None,
     cq_backend: Any = None,
     user: str = "default",
+    head: Any = None,
 ) -> Dict[str, Any]:
-    """Full grounded visual organ analysis pipeline for one image."""
+    """Full grounded visual organ analysis pipeline for one image.
+
+    ``head`` is an optional trained small head (see ``organ.visual_head``)
+    that replaces the zero-shot classifier when ``REBAR_VISION_HEAD`` is on
+    and its class order matches ``labels``. Without one, the shipped probe
+    for the requested labels is used when it exists.
+    """
     t0 = time.perf_counter()
     image = load_image_input(source)
     ocr = extract_ocr(image, lang=lang, user=user)
-    classification = classify_image(image, ocr, labels=labels, cq_backend=cq_backend)
+    if head is None:
+        head = _default_vision_head(labels)
+    classification = classify_image(image, ocr, labels=labels,
+                                    cq_backend=cq_backend, head=head)
     embedding_vec: Optional[List[float]] = None
     embedding_backend = "structural_64d"
     if include_embedding:
@@ -276,6 +291,7 @@ def handle_visual_chat_turn(
             from organ.cq_core_backend import get_cq_backend
             cq_backend = get_cq_backend()
         except Exception:
+            _fell_back()
             cq_backend = None
 
     if on_event is not None:
@@ -285,6 +301,7 @@ def handle_visual_chat_turn(
                 "verdict": f"analyzing {len(images)} attached image(s)",
             })
         except Exception:
+            _fell_back()
             pass
 
     results: List[Dict[str, Any]] = []
@@ -298,11 +315,15 @@ def handle_visual_chat_turn(
                 cq_backend=cq_backend,
             )
             results.append(res)
+        except DetectorError:
+            raise  # a detector that cannot run is an error, not an unreadable image
         except Exception as exc:
+            _fell_back()
             errors.append(f"Image {idx}: {exc}")
 
     if not results:
-        msg = "I could not read the attached image(s): " + "; ".join(errors or ["invalid image"])
+        msg = say(None, "error.image",
+                  why="; ".join(errors or ["invalid image"]))
         return {
             "status": "abstain",
             "tool": "vision",
@@ -334,6 +355,7 @@ def handle_visual_chat_turn(
                 ),
             })
         except Exception:
+            _fell_back()
             pass
 
     ui_chips = _build_visual_action_chips(results)
@@ -354,3 +376,48 @@ def handle_visual_chat_turn(
     if ui_chips:
         out["ui"] = ui_chips
     return out
+
+
+def _default_vision_head(labels: Optional[Sequence[str]]) -> Any:
+    """Auto-load a shipped probe whose saved labels match the requested ones.
+
+    Every ``*.npz`` probe under ``models/vision_head`` is a candidate; the
+    default-label probe is tried first, then the rest in name order. A probe
+    is only used when its saved label order matches the requested labels
+    exactly (``load_probe``); otherwise classification falls back to the
+    frozen encoder's zero-shot decision. ``REBAR_VISION_HEAD=off`` disables
+    this path, and ``REBAR_VISION_HEAD_PATH`` pins one explicit file.
+    """
+    if (os.environ.get("REBAR_VISION_HEAD", "auto").strip().lower()
+            in ("0", "off", "false", "none", "no")):
+        return None
+    target = [str(x).strip() for x in (labels or DEFAULT_VISUAL_LABELS)
+              if str(x).strip()]
+    if not target:
+        target = list(DEFAULT_VISUAL_LABELS)
+    override = os.environ.get("REBAR_VISION_HEAD_PATH", "").strip()
+    if override:
+        candidates = [override]
+    else:
+        root = Path(_REPO_ROOT) / "models" / "vision_head"
+        default = root / "classifier_head.npz"
+        candidates = [str(default)] if default.is_file() else []
+        if root.is_dir():
+            candidates.extend(str(p) for p in sorted(root.glob("*.npz"))
+                              if str(p) != str(default))
+    try:
+        from organ.visual_head import load_probe
+    except Exception:
+        _fell_back("visual_head unavailable; zero-shot classification only")
+        return None
+    for path in candidates:
+        if not os.path.isfile(path):
+            continue
+        try:
+            head = load_probe(path, target)
+        except Exception:
+            _fell_back(f"vision head {path} failed to load")
+            head = None
+        if head is not None:
+            return head
+    return None

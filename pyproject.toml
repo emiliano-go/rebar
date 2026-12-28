@@ -16,12 +16,17 @@ authors = [{ name = "Emiliano" }]
 dependencies = [
     "english-words==2.0.2",
     "betterhtmlchunking>=0.14.1",
+    # The Rust encoders (model/rust_encoder.py) load its shared library.
+    "onnxruntime>=1.22",
 ]
 
 [project.optional-dependencies]
 # Documentation site builder, pinned. It lives in an extra because the docs
 # toolchain is only needed to build the site, not to run rebar.
 docs = ["zensical==0.1.6"]
+# Test and benchmark tooling. `overrides` is imported by the official BFCL
+# memory backends; without it every memory row errors.
+dev = ["pytest>=8", "overrides>=7"]
 
 [project.urls]
 Homepage = "https://github.com/emiliano-go/rebar"
@@ -44,10 +49,6 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-# research/jepa holds frozen experiment scripts and reports whose style is not
-# part of the runtime lint contract.
-extend-exclude = ["research/jepa"]
-
 [tool.ruff.lint]
 select = ["E", "F", "W"]
 ignore = ["E501", "E402"]

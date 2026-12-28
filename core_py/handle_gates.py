@@ -1,9 +1,10 @@
 """Handle gates: machine requests, stock, pending confirm, ask-backs,
 rewrites, early commands and model layers (ToolCtl mixin)."""
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 
-from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD
+from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD, WEB_OFFER_YES
 from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE, WEB_RE,
                      CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS,
@@ -13,9 +14,10 @@ from core_py.shared_words import asks_on_hand, declares_stock
 from core_py import code_commands
 from core_py import code_ground
 from core_py import memory_gate
+from core_py import small_talk
 from core_py.ar import ar_command
 from core_py.rebar_access import AccessDenied
-from core_py.voice import choose as _voice_choose
+from core_py.voice_lines import say
 
 _REBAR_CODE = None
 _REBAR_PR = None
@@ -80,10 +82,10 @@ def _unresolved_anaphor_question(text, ctl=None):
     if res is not None and getattr(res, "resolved", False):
         return None
     if has_person and has_thing:
-        return "Who do you mean, and which item are you referring to?"
+        return say(None, "gate.who_which")
     if has_person:
-        return "Who are you referring to?"
-    return "Which item are you referring to?"
+        return say(None, "gate.who")
+    return say(None, "gate.which")
 
 
 def _docs_answer_relevant(text, answer):
@@ -104,8 +106,13 @@ def _docs_answer_relevant(text, answer):
         return True
     hay = " ".join(str(answer.get(k) or "") for k in
                    ("value", "source", "source_text")).lower()
-    return any(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), hay)
-               for w in terms)
+    # One shared word is not enough: "capital" appears in many manuals. Every
+    # content term of the question must appear, except that a long question
+    # may miss one term in four.
+    seen = [bool(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), hay))
+            for w in terms]
+    allowed_miss = len(terms) // 4
+    return sum(1 for ok in seen if not ok) <= allowed_miss
 
 
 _DOC_CONTEXT_RE = re.compile(
@@ -132,6 +139,7 @@ def _docs_yields_to_record(controller, text, answer):
     try:
         route = controller.route(text)
     except Exception:
+        _fell_back()
         route = None
     if not route or route in ("docs", "web"):
         return False
@@ -160,6 +168,7 @@ def _docs_first_open_answer(controller, text):
             controller._docs_reload()
             docs = getattr(controller, "docs", None)
         except Exception:
+            _fell_back()
             return None
     if not isinstance(docs, dict):
         return None
@@ -169,10 +178,14 @@ def _docs_first_open_answer(controller, text):
     try:
         ans = fn(text)
     except Exception:
+        _fell_back()
         return None
     if not isinstance(ans, dict):
         return None
-    if ans.get("status") not in ("done", "conflict"):
+    # Only a settled answer counts. A "conflict" means the documents disagree
+    # with each other, not that they answer the question ("answers don't
+    # agree" was returned for an unrelated capital question).
+    if ans.get("status") != "done":
         return None
     if not str(ans.get("value") or "").strip():
         return None
@@ -184,6 +197,7 @@ def _docs_first_open_answer(controller, text):
         if _docs_yields_to_record(controller, text, ans):
             return None
     except Exception:
+        _fell_back()
         return None
     return ans
 
@@ -230,7 +244,7 @@ class HandleGatesMixin:
                 self._label_settle(lost["label_ask"], "same")
             return {"status": "declined", "tool": lost.get("tool"),
                     "action": lost.get("action"),
-                    "reply": "dropped - nothing was changed."}
+                    "reply": say(None, "dropped", _extra=(text,))}
         return self.undo_last()
 
     def _local_rebar_code(self):
@@ -336,7 +350,7 @@ class HandleGatesMixin:
         if DSH_TITLE_RE.search(low):
             return {"status": "smalltalk", "reply": session_title(text)}
         if DSH_TIME_RE.match(low):
-            return {"status": "smalltalk", "reply": "Ready."}
+            return {"status": "smalltalk", "reply": say(None, "gate.ready")}
         return None
     def _handle_stock(self, text, low):
         statement = stock_statement(text)
@@ -501,7 +515,7 @@ class HandleGatesMixin:
                 return {"status": "pending_confirm",
                         "tool": armed.get("tool"), "action": "delete",
                         "record": picked,
-                        "echo": "Delete '%s'? say confirm" % label}
+                        "echo": "Delete '%s'? Say yes to go ahead, or no to cancel." % label}
         if self.pending:
             # display exceptions: help/status are read-only, so answering
             # them must not destroy a write the user is still deciding on.
@@ -522,8 +536,7 @@ class HandleGatesMixin:
                             "tool": p.get("tool"), "action": "pick",
                             "candidates": p.get("names") or [],
                             "question": p.get("question"),
-                            "reply": "Which one? Name it by position "
-                                     "('the first one') or by its own words."}
+                            "reply": say(None, "gate.repick")}
                 if p["action"] == "reconcile_goal":
                     return self._goal_execute(p["tool"], p["goal"])
                 if p["action"] == "bash_write":
@@ -558,6 +571,7 @@ class HandleGatesMixin:
                         except AccessDenied:
                             raise
                         except Exception as e:
+                            _fell_back()
                             kept.append(rec)
                             why.append(str(e) or type(e).__name__)
                     out = {"tool": p["tool"], "action": "delete",
@@ -608,10 +622,8 @@ class HandleGatesMixin:
                     self._jobs_save()
                     return {"status": "done", "tool": "jobs",
                             "action": "create", "record": job,
-                            "reply": "standing job %s active - %s. Say "
-                                     "'list my jobs' or 'cancel job %s'."
-                                     % (job["id"], self._jobs_desc(job),
-                                        job["id"])}
+                            "reply": say(None, "job.created", id=job["id"],
+                                         desc=self._jobs_desc(job))}
                 if p["action"] == "job_delete":
                     self._authorize("jobs", "delete")
                     kept = [j for j in self._jobs_get()
@@ -623,7 +635,7 @@ class HandleGatesMixin:
                     return {"status": "done", "tool": "jobs",
                             "action": "delete",
                             "record": {"removed": gone},
-                            "reply": "cancelled: %s" % ", ".join(gone)}
+                            "reply": say(None, "job.cancelled", ids=", ".join(gone))}
                 if p["action"] == "alias_teach":
                     if p.get("re_teach"):
                         rt = p["re_teach"]
@@ -638,8 +650,8 @@ class HandleGatesMixin:
                                 "action": "edit",
                                 "record": {"from": rt["from"],
                                            "to": rt["to"]},
-                                "reply": "learned: %s = %s"
-                                         % (rt["from"], rt["to"])}
+                                "reply": say(None, "learn.saved", source=rt["from"],
+                                             target=rt["to"])}
                     return self._learn_identity(p)
             # a bare refusal cancels the pending change, and says so. It is
             # read before the alias ask-back branch, whose answer handling
@@ -653,7 +665,7 @@ class HandleGatesMixin:
                     self._label_settle(lost["label_ask"], "same")
                 return {"status": "declined", "tool": lost.get("tool"),
                         "action": lost.get("action"),
-                        "reply": "dropped - nothing was changed."}
+                        "reply": say(None, "dropped", _extra=(text,))}
             if self.pending and self.pending.get("action") == "alias_teach" \
                     and not pure_confirm(text):
                 # the ask's answer arrives as a normal message: learn it
@@ -704,12 +716,12 @@ class HandleGatesMixin:
         nrm = " ".join(re.sub(r"[.!?,;:'\"]+", " ", low).split())
         if nrm not in DOCS_YES and nrm not in DOCS_NO and nrm not in (
                 "maybe", "perhaps", "not sure", "i don't know",
-                "i dont know"):
+                "i dont know") and nrm not in WEB_OFFER_YES:
             # a new request supersedes the offer before it is read: an old
             # pending offer must never answer a later "yes"
             self._web_offer = None
             return None
-        if nrm in DOCS_YES:
+        if nrm in DOCS_YES or nrm in WEB_OFFER_YES:
             self._web_offer = None
             w = self._web_lookup(offered, resort=True)
             if isinstance(w, dict) and w.get("status") == "done":
@@ -719,19 +731,9 @@ class HandleGatesMixin:
                     "detail": "no web answer for: %s" % offered}
         if nrm in DOCS_NO:
             self._web_offer = None
-            return {"status": "smalltalk", "reply": _voice_choose(
-                "gate.web_offer_no",
-                ("No problem - ask whenever you want.",
-                 "Happy to leave it - ask again whenever.",
-                 "Dropped it - ask whenever you like."),
-                text, offered)}
+            return {"status": "smalltalk", "reply": say(None, "gate.web_offer_no", _extra=(text, offered))}
         return {"status": "smalltalk",
-                "reply": _voice_choose(
-                    "gate.web_offer_ask",
-                    ("Say yes and I will search, or no to leave it.",
-                     "Yes to search for it, no to drop it.",
-                     "Want me to search? Yes or no."),
-                    text, offered)}
+                "reply": say(None, "gate.web_offer_ask", _extra=(text, offered))}
 
     def _askback_gate(self, text, low):
         if self.docs_cta:
@@ -744,12 +746,7 @@ class HandleGatesMixin:
             if nrm in DOCS_NO:
                 topic = self.docs_cta
                 self.docs_cta = None
-                return {"status": "smalltalk", "reply": _voice_choose(
-                    "gate.askback_no",
-                    ("No problem - ask whenever you want.",
-                     "Okay - I'll leave that topic alone.",
-                     "Fine - ask me anything else."),
-                    text, topic)}
+                return {"status": "smalltalk", "reply": say(None, "gate.askback_no", _extra=(text, topic))}
             # NOTE: an anaphor follow-up ("explain its architecture") must
             # NOT bind here - the pending ask-back is a PROPOSAL the user
             # has not accepted; "its" refers to the subject actually
@@ -816,16 +813,19 @@ class HandleGatesMixin:
                 self._docs_note = None
                 return _docs_ans
         except Exception:
+            _fell_back()
             pass
         # 2. Only when source docs genuinely fail: bounded web fallback.
         try:
             from organ.consumer import open_qa as _oq
         except Exception:
+            _fell_back()
             return None
         try:
             if self._surface("web").get("level") != "external":
                 return None
         except Exception:
+            _fell_back()
             return None
         try:
             from core_py.shared import BUILTIN_SPECS
@@ -835,11 +835,13 @@ class HandleGatesMixin:
             if not ok:
                 return None
         except Exception:
+            _fell_back()
             pass
         from organ.web_research import run_grounded_research
         try:
             from organ.consumer import open_answer as _oa
         except Exception:
+            _fell_back()
             _oa = None
 
         def research(qv):
@@ -847,6 +849,7 @@ class HandleGatesMixin:
                 return run_grounded_research(qv, max_pages=3, timeout_s=6.0,
                                              user=self.user)
             except Exception:
+                _fell_back()
                 return None
 
         def call(mode, qv):
@@ -877,6 +880,7 @@ class HandleGatesMixin:
                 try:
                     sync = _oa.synthesize(text, candidates)
                 except Exception:
+                    _fell_back()
                     sync = None
             if sync is not None:
                 break
@@ -896,6 +900,7 @@ class HandleGatesMixin:
             try:
                 _fb = _oa.fallback_answer(text, candidates)
             except Exception:
+                _fell_back()
                 _fb = None
             if _fb is not None:
                 out = {"status": "done", "tool": _fb.get("tool") or "web",
@@ -941,6 +946,7 @@ class HandleGatesMixin:
                     self._docs_reload()
                     _docs = self.docs
             except Exception:
+                _fell_back()
                 _docs = None
         if isinstance(_docs, dict):
             _ctx = (_docs.get("ctx") or {})
@@ -949,12 +955,14 @@ class HandleGatesMixin:
                     from organ.consumer import structured_qa as _sqa
                     _sqa.answer("", _ctx)
                 except Exception:
+                    _fell_back()
                     pass
             if _ctx.get("_structured_qa_index"):
                 try:
                     from organ.consumer import structured_qa as _sqa
                     _sq = _sqa.answer(text, _ctx)
                 except Exception:
+                    _fell_back()
                     _sq = None
                 if _sq is not None:
                     if _sq[0] == "answer":
@@ -966,6 +974,7 @@ class HandleGatesMixin:
                             elif _span:
                                 _src = str(_span)
                         except Exception:
+                            _fell_back()
                             _src = None
                         self._docs_note = None
                         self._docs_last = text
@@ -1006,7 +1015,12 @@ class HandleGatesMixin:
         #    the list" is a real request and routes normally. Responses are
         #    fixed data (registry), never generated; no feelings, no
         #    open-chat pretense - each reply steers to retrieval/tools.
-        st = self._smalltalk(low)
+        st = small_talk.reply(text)
+        if st is None:
+            # phrases the engine's registry knows beyond this table (who are
+            # you, ...), where the composed engine class carries them
+            registry_talk = getattr(self, "_smalltalk", None)
+            st = registry_talk(low) if registry_talk else None
         if st:
             return {"status": "smalltalk", "reply": st}
 
@@ -1222,6 +1236,7 @@ class HandleGatesMixin:
             try:
                 direct = self._docs_answer(text)
             except Exception:
+                _fell_back()
                 direct = None
             if (memory_gate.acceptable_answer(direct)
                     and _docs_answer_relevant(text, direct)):
@@ -1256,6 +1271,7 @@ class HandleGatesMixin:
                 try:
                     self._docs_reload()
                 except Exception:
+                    _fell_back()
                     pass
             if self._docs_last is not None and _depth_followup(text):
                 # a bare depth request ("more in depth explanation?") refers
@@ -1296,6 +1312,7 @@ class HandleGatesMixin:
                         _sqa_res = _sqa.answer(text, _ctx)
                         _structured_ok = bool(_sqa_res and _sqa_res[0] == "answer")
                     except Exception:
+                        _fell_back()
                         _structured_ok = False
                 if d is not None and (_docs_answer_relevant(text, d) or _structured_ok) \
                         and not _docs_yields_to_record(self, text, d):
@@ -1461,13 +1478,13 @@ class HandleGatesMixin:
                 day = str(old.get("valid_from") or "")[:10]
                 return {"status": "done", "tool": store, "action": "query",
                         "records": [old], "count": 1,
-                        "note": "already on record%s: %s = %s"
-                                % ((" from " + day) if day else "", thing, was)}
+                        "note": "I already have %s as %s%s."
+                                % (thing, was, (" from " + day) if day else "")}
             self.pending = {"action": "edit", "tool": store, "record": old,
                             "changes": {"value": qty}}
             return {"status": "pending_confirm", "tool": store,
                     "action": "edit",
-                    "note": "already on record: %s = %s; confirm to update to %s"
+                    "note": "%s is already %s. Say yes to change it to %s, or no to keep it."
                             % (thing, old.get("value", ""), qty)}
         changes = {"title": thing, "value": qty}
         if "source" in fields:

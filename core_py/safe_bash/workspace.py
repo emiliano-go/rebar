@@ -1,4 +1,5 @@
 """Where a file request may point, and the confined engine that runs it."""
+from core_py.loud import fell_back as _fell_back
 
 import hashlib
 import os
@@ -43,6 +44,7 @@ def _allowed_bases(ctl):
         try:
             cands.append(str(docs()))
         except Exception:
+            _fell_back()
             pass
     out = []
     for cand in cands:
@@ -62,11 +64,13 @@ def _payload(ctl, text):
             if got is not None:
                 return got
         except Exception:
+            _fell_back()
             pass
     try:
         from core_py import payload as payload_mod
         return payload_mod.detach(text)
     except Exception:
+        _fell_back()
         return None
 
 

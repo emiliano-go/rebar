@@ -1,4 +1,5 @@
 """Part of rebar_api: OrgRoutes."""
+from core_py.loud import fell_back as _fell_back
 import urllib.parse
 from api_core import (
     METRICS,
@@ -411,6 +412,7 @@ class OrgRoutes:
         try:
             c.org_note_turn(self._org)
         except Exception:  # noqa: BLE001 - audit must not break the turn
+            _fell_back()
             pass
         return None
 
@@ -479,6 +481,7 @@ class OrgRoutes:
             import rebartools.rebar_access as _ra
             pol = _ra.load_policy()
         except Exception as exc:
+            _fell_back()
             return False, "the access policy could not be loaded (%s)" % (
                 type(exc).__name__,)
         if pol is None:

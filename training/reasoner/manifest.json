@@ -1,0 +1,205 @@
+{
+  "synthetic": true,
+  "external_data": [],
+  "generator": "training/reasoner/gen_data.py",
+  "seed": 7,
+  "encoder": "intfloat/e5-small-v2 (local HF cache, not redistributed)",
+  "extract_families": {
+    "train": [
+      "{E}'s {A} is {V}.",
+      "{E} told me their {A} is {V}.",
+      "{A} for {E}: {V}",
+      "Note that {E} has {A} {V}.",
+      "Update: the {A} of {E} changed to {V}.",
+      "{E}'s {A}: {V} (confirmed by phone).",
+      "Just so you know, {E} now has a {A} of {V}.",
+      "{V} is {E}'s {A}.",
+      "I think {E}'s {A} might be {V}.",
+      "{E} recorded {A} as {V} on the form.",
+      "Our records say {E}'s {A} is {V}, please keep that.",
+      "{E}'s {A} is {V} and {E2}'s {A2} is {V2}.",
+      "Set {A} to {V} for {E}.",
+      "{P} {A} is {V}.",
+      "I told you {P} {A} is {V}.",
+      "Update: {P} {A} changed to {V}.",
+      "Just so you know, {P} {A} is {V}.",
+      "I think {P} {A} might be {V}."
+    ],
+    "test": [
+      "For {E}, the {A} is {V}, as far as I recall.",
+      "{E} -- {A}: {V}",
+      "Heads up, {A} for {E} went to {V} last week.",
+      "For me, {P} {A} is {V}, as far as I recall.",
+      "Heads up, {P} {A} went to {V} last week."
+    ]
+  },
+  "plan_families": {
+    "train": [
+      "lookup_a",
+      "lookup_b",
+      "lookup_c",
+      "age_a",
+      "age_b",
+      "since_a",
+      "until_a",
+      "count_a",
+      "home_a",
+      "lookup_d",
+      "lookup_e",
+      "lookup_f",
+      "age_c",
+      "age_d",
+      "since_b",
+      "home_b",
+      "home_c",
+      "count_b",
+      "lookup_me_a",
+      "lookup_me_b",
+      "since_me_a",
+      "age_me_a",
+      "count_me_a",
+      "home_me_a",
+      "none"
+    ],
+    "test": [
+      "lookup_t",
+      "age_t",
+      "count_t",
+      "home_t",
+      "since_t",
+      "lookup_me_t",
+      "age_me_t",
+      "count_me_t",
+      "home_me_t",
+      "none_test"
+    ]
+  },
+  "held_out": {
+    "entity_first_names_test": [
+      "Mateus",
+      "Odile",
+      "Ravel",
+      "Sigrid",
+      "Tobiah",
+      "Ilse",
+      "Caspar",
+      "Ondine",
+      "Pavel",
+      "Lucan",
+      "Yvette",
+      "Rocco",
+      "Esra",
+      "Wilhem",
+      "Nuala",
+      "Korin",
+      "Bettina",
+      "Anselm",
+      "Delphine",
+      "Ezra",
+      "Faye",
+      "Gunnar",
+      "Hevin",
+      "Juno",
+      "Kalani",
+      "Lorcan",
+      "Maelis",
+      "Niamh",
+      "Orin",
+      "Perpetua",
+      "Quill",
+      "Renata",
+      "Solene",
+      "Thiago",
+      "Ulla",
+      "Verner",
+      "Zuri"
+    ],
+    "entity_last_names_test": [
+      "Abara",
+      "Brandt",
+      "Csonka",
+      "Delgado",
+      "Esposito",
+      "Foss",
+      "Garrido",
+      "Hallam",
+      "Ilunga",
+      "Juarez",
+      "Kroll",
+      "Lemaire",
+      "Mbeki",
+      "Oyelaran",
+      "Pascal",
+      "Ruiz"
+    ],
+    "attributes_test": {
+      "day": [
+        "passport expiry",
+        "gym start date",
+        "insurance renewal date"
+      ],
+      "month": [
+        "subscription month",
+        "rent due month"
+      ],
+      "year": [
+        "first job year",
+        "year of diagnosis"
+      ],
+      "number": [
+        "shoe size",
+        "years at company",
+        "hours of sleep"
+      ],
+      "text": [
+        "blood type",
+        "hometown",
+        "eye color"
+      ],
+      "bool": [
+        "left-handed",
+        "pescatarian"
+      ]
+    },
+    "cities_test": [
+      "Lucerne",
+      "Marseille",
+      "Aarhus",
+      "Cusco",
+      "Tromso",
+      "Hamburg",
+      "Phoenix",
+      "Kingston",
+      "Nantes",
+      "Gothenburg",
+      "Adelaide",
+      "Bilbao",
+      "Oaxaca",
+      "Trieste",
+      "Mombasa",
+      "Quebec",
+      "Tbilisi",
+      "Fes",
+      "Bratislava",
+      "Christchurch"
+    ]
+  },
+  "test_subsets": {
+    "fam": "unseen phrasing families, seen words",
+    "word": "seen phrasing families, unseen entity and attribute words",
+    "both": "unseen families and unseen words"
+  },
+  "outputs": {
+    "extract_train": 12600,
+    "extract_dev": 1400,
+    "extract_test_fam": 800,
+    "extract_test_word": 800,
+    "extract_test_both": 800,
+    "plan_train": 8100,
+    "plan_dev": 900,
+    "plan_test_fam": 600,
+    "plan_test_word": 600,
+    "plan_test_both": 600
+  },
+  "data_dir": "models/reasoner_heads/data"
+}

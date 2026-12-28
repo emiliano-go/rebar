@@ -11,6 +11,7 @@ the archive - whether the mutation landed. It never mutates anything:
 fails the run closed. A timeout is deliberately not part of the decision: a
 slow write is not evidence of anything.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 
@@ -62,6 +63,7 @@ def _journal_rows(ctl, tool):
         # Without this fallback reconciliation saw an empty journal, so a
         # killed delete was "unprovable" and failed the resumed run even
         # though its journal line was on disk.
+        _fell_back()
         data = getattr(ctl, "data", None)
         if not data or not isinstance(tool, str) or not tool:
             return []
@@ -163,6 +165,7 @@ def _archive_record(ctl, tool, target):
     try:
         rows = ctl._read(tool)
     except Exception:
+        _fell_back()
         return None
     if not isinstance(rows, list):
         return None
@@ -176,6 +179,7 @@ def _archive_candidates(ctl, tool, values):
     try:
         rows = ctl._read(tool)
     except Exception:
+        _fell_back()
         return None
     if not isinstance(rows, list):
         return None
@@ -189,6 +193,7 @@ def _reconcile_archive(ctl, intent):
     try:
         fields = ((ctl.tools.get(tool) or {}).get("fields") or {})
     except Exception:
+        _fell_back()
         fields = {}
     values = {k: v for k, v in (intent.get("args") or {}).items()
               if k in fields}
@@ -242,6 +247,7 @@ def reconcile(ctl, intent):
     try:
         fields = ((ctl.tools.get(tool) or {}).get("fields") or {})
     except Exception:
+        _fell_back()
         fields = {}
     values = {k: v for k, v in values.items() if k in fields}
     rows = _journal_rows(ctl, tool)
@@ -276,6 +282,7 @@ def _host_routed(ctl, tool):
         import mcp_client as mc
         host = mc._host_for(ctl)
     except Exception:
+        _fell_back()
         return False
     if not isinstance(tool, str):
         # a pipeline step with a list/object tool is invalid, not hashable

@@ -1,6 +1,0 @@
-name = "eval_proofs"
-version = "0.1.0"
-defaultTargets = ["EvalProofs"]
-
-[[lean_lib]]
-name = "EvalProofs"

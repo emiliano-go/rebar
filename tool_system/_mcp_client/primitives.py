@@ -1,9 +1,11 @@
 """Shared text normalisation, tokenisation, regex constants and the secret turn gate."""
+from core_py.loud import fell_back as _fell_back
 import re
 
 try:
     from core_py.shared import SECRET_RE as _CORE_SECRET_RE
 except Exception:                            # pragma: no cover - standalone
+    _fell_back()
     _CORE_SECRET_RE = None
 
 _SECRET_ARTIFACT_RE = re.compile(

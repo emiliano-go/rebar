@@ -29,6 +29,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from organ.method_choice_head import FEATURE_NAMES, MethodChoiceHead  # noqa: E402
+from training.open_tool_docs import OUT as OPEN_DOCS, refuse_benchmark  # noqa: E402
 
 
 def _calls(row: dict) -> set:
@@ -195,7 +196,7 @@ def main():
     ap.add_argument("--open", action="append", default=[
         "/data/agent-work/tmp/glaive_fc_12k.jsonl",
         "/data/agent-work/tmp/hermes_fc_10k.jsonl"])
-    ap.add_argument("--docs", default="/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/multi_turn_func_doc")
+    ap.add_argument("--docs", default=OPEN_DOCS, type=refuse_benchmark)
     ap.add_argument("--cap", type=int, default=7000)
     ap.add_argument("--epochs", type=int, default=80)
     ap.add_argument("--out", default=str(ROOT / "models" / "method_choice_head" / "method_choice_head.npz"))

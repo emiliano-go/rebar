@@ -14,6 +14,7 @@ This memory only resolves what the person referred to (ordinals,
 pronouns). It never answers a question about the archive's contents:
 the archive and the tool pipeline remain the only source of answers.
 """
+from core_py.loud import fell_back as _fell_back
 import copy
 import contextlib
 import hashlib
@@ -79,6 +80,7 @@ def max_turns():
         from core_py import harness_caps
         return harness_caps.get("session_max_turns")
     except Exception:
+        _fell_back()
         return MAX_TURNS
 
 
@@ -87,6 +89,7 @@ def max_sessions():
         from core_py import harness_caps
         return harness_caps.get("session_max_sessions")
     except Exception:
+        _fell_back()
         return 512
 
 
@@ -358,6 +361,7 @@ def session_id_for(headers, messages):
             try:
                 v = headers.get(name)
             except Exception:
+                _fell_back()
                 v = None
             if v:
                 return str(v)[:64]
@@ -399,6 +403,7 @@ def _file_lock(path):
             fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
             locked = True
         except Exception:
+            _fell_back()
             pass
         yield
     finally:
@@ -407,6 +412,7 @@ def _file_lock(path):
                 import fcntl
                 fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
             except Exception:
+                _fell_back()
                 pass
         fh.close()
 
@@ -455,6 +461,7 @@ def _load(user=None, copy_data=True):
             _STORE_CACHE["data"] = data
             return _json_copy(data) if copy_data else data
         except Exception:
+            _fell_back()
             _STORE_CACHE["key"] = None
             _STORE_CACHE["data"] = None
             return {}
@@ -535,9 +542,11 @@ def _save(data, user=None):
                 # so keeping the object itself avoids a second full copy here.
                 _STORE_CACHE["data"] = (data if isinstance(data, dict) else {})
             except Exception:
+                _fell_back()
                 _STORE_CACHE["key"] = None
                 _STORE_CACHE["data"] = None
         except Exception:
+            _fell_back()
             pass
 
 
@@ -625,6 +634,7 @@ def _has_secret(text):
         from core_py import memory_imprint
         return bool(memory_imprint.secret_in(text))
     except Exception:
+        _fell_back()
         return bool(re.search(r"\b(?:password|passwd|secret|api[ _-]?key|"
                               r"token|ssn|social security)\b", text, re.I))
 
@@ -694,6 +704,7 @@ def _claim_slot(claim):
         from core_py import reason_context
         key, value = reason_context._summary_key(claim)
     except Exception:
+        _fell_back()
         return None, None
     tokens = set(str(key or "").lower().split())
     return (tokens or None), value
@@ -963,6 +974,7 @@ def _imprint_turn(session_id, user_text, user, ts):
         memory_imprint.imprint_turn(user_text, owner=user or "default",
                                     session_id=session_id, ts=ts)
     except Exception:
+        _fell_back()
         pass
 
 

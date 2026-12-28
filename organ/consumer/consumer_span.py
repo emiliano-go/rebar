@@ -13,6 +13,7 @@ readers cover the shapes that have no single type.  A sentence is read
 only when it shares at least one content stem with the question, and the
 boundary is refined afterwards by :func:`answer_select.refine`.
 """
+from core_py.loud import fell_back as _fell_back
 import re
 
 try:
@@ -65,6 +66,7 @@ def _refine(question, value):
     try:
         return _as.refine(question, value)
     except Exception:
+        _fell_back()
         return value
 
 

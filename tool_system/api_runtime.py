@@ -4,6 +4,7 @@ Split out so rebar_api.py (<1k lines) holds the HTTP surface; the
 bootstrap imports the handler and helpers back from rebar_api at call
 time to avoid a cycle at import.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 import signal
 from http.server import ThreadingHTTPServer
@@ -218,12 +219,14 @@ def _tick_user(user):
     except Exception as e:
         # One controller per user is the unit of work: without it neither
         # stage can run, but the round still has to hear about it and move on.
+        _fell_back()
         summary["errors"].append("ctl %s: %s" % (type(e).__name__, e))
         summary["ms"] = int((time.monotonic() - t0) * 1000)
         return summary
     try:
         runs = c.run_due_jobs()
     except Exception as e:
+        _fell_back()
         summary["errors"].append("jobs %s: %s" % (type(e).__name__, e))
         runs = {}
     for r in runs.get("runs", []) if isinstance(runs, dict) else []:
@@ -239,6 +242,9 @@ def _tick_user(user):
             summary["errors"].append("record %s: %s" % (type(e).__name__, e))
     try:
         import proactive as _proactive
+        import api_memory_review
+        if api_memory_review.enabled():
+            api_memory_review.review_user(c.data, user)
         result = _proactive.tick(c)
         for action in result.get("actions", []):
             summary["actions"] += 1
@@ -247,6 +253,7 @@ def _tick_user(user):
                 % (user, action.get("id"), action.get("action"),
                    action.get("status") or action.get("valid")))
     except Exception as e:
+        _fell_back()
         summary["errors"].append("proactive %s: %s" % (type(e).__name__, e))
     summary["ms"] = int((time.monotonic() - t0) * 1000)
     return summary
@@ -492,6 +499,17 @@ def main():
     if problem:
         sys.stderr.write("rebar-api: %s\n" % problem)
         raise SystemExit(2)
+    import api_graph_assistant
+    from organ.graph.assistant_turn import FOLDER as intent_model
+    if api_graph_assistant.enabled() and not (intent_model / "model.safetensors").is_file():
+        sys.stderr.write("rebar-api: missing %s (export it: python -m scripts.export_assistant_intent_rust, "
+                         "or set REBAR_GRAPH_ASSISTANT=0)\n" % intent_model)
+        raise SystemExit(2)
+    import api_input_shadow
+    import api_input_act
+    if (api_input_shadow.enabled() or api_input_act.enabled()) and api_input_shadow.missing():
+        sys.stderr.write("rebar-api: %s\n" % api_input_shadow.missing())
+        raise SystemExit(2)
     stop = threading.Event()
     ticker = None
     if os.environ.get("REBAR_TICK", "1") == "1":
@@ -516,6 +534,7 @@ def main():
         try:
             signal.signal(sig, _drain)
         except Exception:
+            _fell_back()
             pass
     _api.rebar_ops.log(event="serve", model=_api.MODEL_ID, port=_api.PORT, user=_api.CHAT_USER,
                   max_body=_api.MAX_BODY, rate_per_min=_api.RATE_PER_MIN)

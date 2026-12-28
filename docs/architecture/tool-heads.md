@@ -37,7 +37,7 @@ and `1/true/yes/on`.
   user dialogue acts such as thank/bye/greet/inform/request).
 - **Build:** `training/build_conversation_head_data.py`.
 - **Train:** `training/train_conversation_head.py` (GPU; logs its device).
-- **Shape:** hashed Unicode char 2–4-grams + word uni/bigrams,
+- **Shape:** hashed Unicode char 2 to 4 grams + word uni/bigrams,
   `EmbeddingBag` MLP; task heads for intents (60), general acts (5), MultiWOZ
   acts (17), and the coarse 3-way gate.
 - **Held-out (mixed eval):** coarse 94.95%, MRDA act 83.9%, MultiWOZ 71.8%,

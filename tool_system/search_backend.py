@@ -1,22 +1,29 @@
-"""One search backend chain for every Rebar web path.
+"""One search entry point for every Rebar web path.
 
-The general index is FreeSearch (MIT, keyless, self-hosted metasearch) and
-SearXNG is the second backend.  Both answer the SearXNG JSON shape, so the
-callers in ``web_fetch``, ``web_research``, ``research_loop`` and the BFCL v4
-adapter keep one parser and only change where the JSON comes from.
+Search providers are pluggable (``search_providers.SearchProvider``): local
+SearXNG/FreeSearch endpoints, API-backed services, or deployment-registered
+providers all produce the same normalized result shape.  Callers in
+``web_fetch``, ``web_research``, ``research_loop`` and the BFCL v4 adapter do
+not depend on a particular search vendor.
 
-Backends are tried in order and the first one with results wins: a blocked or
-dead engine costs one timeout, not the whole lookup.  Nothing here invents a
+Providers are tried in order and the first one with results wins: a blocked or
+dead provider costs one timeout, not the whole lookup.  Nothing here invents a
 result; an empty answer stays empty and the caller decides how to abstain.
 
 Configuration (all optional)::
 
     REBAR_SEARCH_URLS      comma separated SearXNG-compatible bases, in order
+    REBAR_SEARCH_PROVIDERS comma separated provider names, in order
+                           (searxng, freesearch, brave/braveapi, tavily,
+                           url:<base>, or a name added by register_provider)
+                           When unset, the URL chain above is used.
     REBAR_FREESEARCH_URL   FreeSearch base (default http://127.0.0.1:8899)
     REBAR_SEARX_URL        legacy single SearXNG base (kept for old setups)
     REBAR_SEARX_LANG       language forwarded to the backend (default en)
     REBAR_SEARCH_TIMEOUT   seconds for one backend request (default 8)
     REBAR_SEARCH_TIME_RANGE  day|month|year forces recency; empty disables
+    REBAR_BRAVE_API_KEY    Brave Search API key for the ``brave`` provider
+    REBAR_TAVILY_API_KEY   Tavily API key for the ``tavily`` provider
     REBAR_EXTRACT_URL      FreeSearch base for /extract (default: the
                            FreeSearch backend in the chain)
 
@@ -24,17 +31,21 @@ Without configuration the chain is FreeSearch on :8899 then SearXNG on
 :8888, so an existing SearXNG deployment keeps working unchanged.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import json
 import os
 import re
 import urllib.parse
 import urllib.request
+from typing import Any, Callable
 
 try:  # imported as tool_system.search_backend
     from . import net_guard
+    from . import search_providers
 except ImportError:  # imported flat with tool_system/ on sys.path
     import net_guard
+    import search_providers
 
 UA = "rebar-model/1.0 (local research engine)"
 MAX_BYTES = 512 * 1024
@@ -42,6 +53,8 @@ DEFAULT_FREESEARCH = "http://127.0.0.1:8899"
 DEFAULT_SEARXNG = "http://localhost:8888"
 
 _AUTO = object()
+
+_PROVIDER_FACTORIES: dict[str, Callable[[Any], search_providers.SearchProvider]] = {}
 
 # Recency is only narrowed when the question asks for it.  A year in a
 # historical question ("2022 world cup") is a topic, not a freshness cue, so it
@@ -112,6 +125,77 @@ def backend_label(base: str) -> str:
     return parts.netloc or base
 
 
+def register_provider(name: str,
+                      factory: Callable[[Any], search_providers.SearchProvider]) -> None:
+    """Register an added provider factory for ``REBAR_SEARCH_PROVIDERS``.
+
+    The factory receives the guarded transport used by the built-in providers
+    and returns a :class:`search_providers.SearchProvider`.
+    """
+    key = (name or "").strip().lower()
+    if not key:
+        raise ValueError("provider name must not be empty")
+    _PROVIDER_FACTORIES[key] = factory
+
+
+def _provider_from_spec(spec: str, transport: Any) -> search_providers.SearchProvider:
+    raw = (spec or "").strip()
+    if not raw:
+        raise ValueError("empty search provider name")
+    name, _, arg = raw.partition(":")
+    key = name.strip().lower()
+    if key in ("brave", "braveapi"):
+        return search_providers.BraveProvider(
+            (os.environ.get("REBAR_BRAVE_API_KEY") or "").strip(),
+            transport=transport)
+    if key == "tavily":
+        return search_providers.TavilyProvider(
+            (os.environ.get("REBAR_TAVILY_API_KEY") or "").strip(),
+            transport=transport)
+    if key == "freesearch":
+        base = ((os.environ.get("REBAR_FREESEARCH_URL")
+                 or DEFAULT_FREESEARCH).strip().rstrip("/") + "/searxng")
+        return search_providers.SearxProvider(
+            base, name=backend_label(base), transport=transport)
+    if key == "searxng":
+        base = (os.environ.get("REBAR_SEARX_URL")
+                or DEFAULT_SEARXNG).strip().rstrip("/")
+        return search_providers.SearxProvider(
+            base, name=backend_label(base), transport=transport)
+    if key == "url":
+        base = arg.strip().rstrip("/")
+        if not base:
+            raise ValueError("url provider needs a base URL")
+        return search_providers.SearxProvider(
+            base, name=backend_label(base), transport=transport)
+    factory = _PROVIDER_FACTORIES.get(key)
+    if factory is not None:
+        provider = factory(transport)
+        if not hasattr(provider, "search") or not hasattr(provider, "name"):
+            raise TypeError("provider factory %r did not return a provider"
+                            % key)
+        return provider
+    raise ValueError("unknown search provider %r; configure one of "
+                     "searxng, freesearch, brave, tavily, url:<base>, "
+                     "or register_provider()" % key)
+
+
+def build_providers(transport: Any = None) -> list[search_providers.SearchProvider]:
+    """Providers for this call, in configured order."""
+    transport = transport or _open
+    raw = (os.environ.get("REBAR_SEARCH_PROVIDERS") or "").strip()
+    if raw:
+        specs = [part.strip() for part in raw.split(",") if part.strip()]
+        if not specs:
+            raise ValueError("REBAR_SEARCH_PROVIDERS has no provider names")
+        return [_provider_from_spec(spec, transport) for spec in specs]
+    return [
+        search_providers.SearxProvider(
+            base, name=backend_label(base), transport=transport)
+        for base in backend_urls()
+    ]
+
+
 def _open(req, timeout: float, host: str):
     """Guarded open: exactly the configured backend host is allowed."""
     return net_guard.open_url(
@@ -126,13 +210,13 @@ def _endpoint(base: str) -> str:
 
 def search(query: str, *, language: str | None = None,
            time_range: object = _AUTO, timeout: float | None = None) -> dict:
-    """Query the backend chain and return SearXNG-shaped JSON.
+    """Query the configured provider chain and return normalized JSON.
 
-    The returned mapping carries ``_backend`` with the name of the backend
-    that answered.  A backend that answers with zero results does not win:
-    the next one is tried, and if every backend is empty the last empty
+    The returned mapping carries ``_backend`` with the name of the provider
+    that answered.  A provider that answers with zero results does not win:
+    the next one is tried, and if every provider is empty the last empty
     answer is returned (its ``unresponsive_engines`` still explains why).
-    When no backend answers at all, ``RuntimeError`` carries each failure.
+    When no provider answers at all, ``RuntimeError`` carries each failure.
     """
     q = (query or "").strip()
     if not q:
@@ -147,37 +231,8 @@ def search(query: str, *, language: str | None = None,
     lang = language
     if lang is None:
         lang = os.environ.get("REBAR_SEARX_LANG", "en").strip()
-
-    errors: list[str] = []
-    last: dict | None = None
-    for base in backend_urls():
-        params = {"q": q, "format": "json"}
-        if lang:
-            params["language"] = lang
-        if time_range:
-            params["time_range"] = str(time_range)
-        url = _endpoint(base) + "?" + urllib.parse.urlencode(params)
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            host = urllib.parse.urlsplit(base).hostname or ""
-            with _open(req, timeout, host) as response:
-                raw = response.read(MAX_BYTES)
-            data = json.loads(raw.decode("utf-8", "replace"))
-            if not isinstance(data, dict):
-                raise ValueError("backend returned %s, not an object"
-                                 % type(data).__name__)
-            data.setdefault("results", [])
-            data["_backend"] = backend_label(base)
-            last = data
-            if data["results"]:
-                return data
-        except Exception as exc:  # one backend never breaks the chain
-            errors.append("%s: %s" % (
-                base, str(exc) or exc.__class__.__name__))
-    if last is not None:
-        return last
-    raise RuntimeError("no search backend answered (%s)"
-                       % "; ".join(errors[:3]))
+    return search_providers.SearchChain(build_providers()).search(
+        q, language=lang, time_range=time_range, timeout=timeout)
 
 
 def extract_base() -> str:
@@ -219,4 +274,5 @@ def extract(url: str, *, timeout: float | None = None) -> str:
         content = data.get("content") if isinstance(data, dict) else ""
         return (content or "").strip()
     except Exception:
+        _fell_back()
         return ""

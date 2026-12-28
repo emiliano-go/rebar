@@ -5,6 +5,7 @@ and runs through `decoder-rs` with no PyTorch import. Text-prompt embeddings
 still use the existing visual-organ path; this module is the image-tower port.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import ctypes
 import io
@@ -90,6 +91,7 @@ def _ensure_loaded() -> bool:
             _STATE.update(lib=lib, ptr=ptr, dim=dim)
             return True
         except Exception:
+            _fell_back()
             return False
 
 

@@ -4,6 +4,7 @@ Split out of api_views so each module stays under the size ceiling; api_views
 re-exports these names, so `api_views._recall` and the rebar_api paths are
 unchanged.
 """
+from core_py.loud import fell_back as _fell_back
 import datetime
 import os
 import re
@@ -195,6 +196,7 @@ def _memory_client(ctl):
         import totem_client
         return totem_client.shared_client(), None
     except Exception as e:  # noqa: BLE001 - the panel reports it as its error
+        _fell_back()
         return None, "%s: %s" % (type(e).__name__, e)
 
 
@@ -232,6 +234,7 @@ def _memory_payload(limit=60, full=False, history=False, user=None,
         from totem_client import default_project
         out["store"] = default_project()
     except Exception as e:
+        _fell_back()
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
     client, why_not = _memory_client(c)
@@ -248,6 +251,7 @@ def _memory_payload(limit=60, full=False, history=False, user=None,
                                     include_expired=True,
                                     include_stale=True) or []
     except Exception as e:
+        _fell_back()
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
     # The store is one project for the whole machine, so a search by the
@@ -449,6 +453,7 @@ def _recall_score(question, item, rank, wants, shared=()):
                 score += 0.10
                 why.append("within the last two weeks")
         except Exception:
+            _fell_back()
             pass
     return score, why
 
@@ -504,6 +509,7 @@ def _recall_hop(client, question, items, user=None, root=None):
                                                 tags=["rebar"], limit=6) or [])
                 if _memory_owned(h, user, root=root)]
     except Exception:
+        _fell_back()
         return items, []
     trailed = []
     for hit in hits:
@@ -608,6 +614,7 @@ def _recall(question, limit=6, as_of=None, user=None, controller=None):
         from totem_client import default_project
         out["store"] = default_project()
     except Exception as e:
+        _fell_back()
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
     _c = c
@@ -654,6 +661,7 @@ def _recall(question, limit=6, as_of=None, user=None, controller=None):
                 seen.add(key)
                 hits.append(hit)
     except Exception as e:
+        _fell_back()
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
     out["asked"] = len(hits)

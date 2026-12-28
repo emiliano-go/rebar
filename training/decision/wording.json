@@ -1,0 +1,2963 @@
+{
+"pay": {
+"requests": [
+"Could you please pay for item X?",
+"Please pay for item X.",
+"Pay item X.",
+"Can you pay for item X, please?",
+"I would appreciate it if you could pay for item X.",
+"I need you to pay for item X.",
+"Could you please handle the payment for item X?",
+"I'd like you to pay for item X.",
+"Please process the payment for item X.",
+"Pay for item X now."
+],
+"descriptions": [
+"Pay for an item.",
+"Cover the cost of an item.",
+"Fund the purchase of an item.",
+"Assist in paying for an item.",
+"Cover charges for an item.",
+"Pay the price of an item.",
+"Fund an item's acquisition.",
+"Assist in the payment for an item."
+]
+},
+"void": {
+"requests": [
+"void the item X",
+"please void the item X",
+"void the item X",
+"I would like to request that you void the item X",
+"void the item X",
+"Could you please void the item X",
+"I am writing to ask you to void the item X",
+"void the item X",
+"I need the item X voided",
+"Could you void the item X",
+"I am requesting a void for the item X"
+],
+"descriptions": [
+"Cancel the item.",
+"Void the item.",
+"Remove the item.",
+"Dissociate from the item.",
+"Annul the item.",
+"Retract the item.",
+"Decommission the item.",
+"Disenroll the item."
+]
+},
+"add_note": {
+"requests": [
+"Can you add a note to the item X? Y is the extra value.",
+"Just add a note for item X. Y is the extra.",
+"Please add a note to item X. Y is the extra value.",
+"Can you add a note to item X? Y is the extra value. Please let me know when it's done.",
+"Could you add a note to item X? Y is the extra value. Thanks.",
+"Add a note to item X. Y is the extra. Done?",
+"Add a note to item X. Y is the extra value. Please.",
+"Add a note to item X. Y is the extra. No need to say anything.",
+"Can you add a note to item X? Y is the extra value. I'm expecting it.",
+"Add a note to item X. Y is the extra. Quick favor."
+],
+"descriptions": [
+"Capture and store a specific value associated with an item.",
+"Add an extra value to a specified item.",
+"Attach an additional value to a defined item.",
+"Assign a secondary value to a given item.",
+"Append an extra value to a particular item.",
+"Record an additional value linked to an item.",
+"Mark a value on a specific item.",
+"Associate a value with an item."
+]
+},
+"cancel": {
+"requests": [
+"I need to cancel X.",
+"Can you cancel X please?",
+"Cancel X now.",
+"I would appreciate it if you could cancel the item X.",
+"Could you please remove X from my account?",
+"I want to get rid of X, can you do that?",
+"I'm looking to cancel X.",
+"Please cancel X.",
+"I need X removed.",
+"Cancel X, please.",
+"Could you please cancel X for me?",
+"I need the item X to be cancelled.",
+"I'm trying to get X off my list.",
+"Please take X off my account.",
+"I want to cancel X.",
+"Could you help me cancel X?",
+"I need to cancel X.",
+"Cancel the item X.",
+"Please cancel X.",
+"I'd like to cancel X.",
+"Could you please cancel X?",
+"I need X to be cancelled.",
+"Please remove X.",
+"I need to cancel X.",
+"Cancel X.",
+"I need to cancel X.",
+"Could you please cancel X?",
+"I want to cancel X.",
+"Cancel X now.",
+"I need X to be cancelled.",
+"Please cancel X."
+],
+"descriptions": [
+"Cancel an item",
+"Remove an item",
+"Delete an item",
+"Terminate an item",
+"Nullify an item",
+"Erase an item",
+"Void an item",
+"Dissolve an item"
+]
+},
+"ship": {
+"requests": [
+"Can you please ship item X?",
+"Ship item X now.",
+"Could you possibly arrange to ship item X for me?",
+"Please ship item X at your earliest convenience.",
+"I need item X shipped.",
+"Could you please ship item X to me?",
+"Ship item X.",
+"Please send item X to the address.",
+"Would you kindly ship item X?",
+"I require item X to be shipped.",
+"Could you please ship item X to the location?",
+"Ship item X to me.",
+"Please ship item X immediately.",
+"Could you please ship item X?",
+"Ship item X.",
+"Please ship item X."
+],
+"descriptions": [
+"Ship the item.",
+"Dispatch the item.",
+"Transmit the item.",
+"Ship the item.",
+"Send the item.",
+"Post the item.",
+"Transport the item.",
+"Deliver the item."
+]
+},
+"delete": {
+"requests": [
+"Could you remove X, please?",
+"Remove X right now.",
+"Can you please delete the item X from the list?",
+"Could you please take X out?",
+"Please get rid of X.",
+"I'd like X to be removed.",
+"Could you please delete X?",
+"Remove X.",
+"Delete X from the list, please.",
+"Do you want me to remove X?",
+"Please remove X from the system.",
+"I would appreciate it if you could delete X.",
+"Could you please take X out of the queue?",
+"Please remove the item X."
+],
+"descriptions": [
+"Remove the specified object.",
+"Erase the target item.",
+"Delete the selected object.",
+"Remove the designated item.",
+"Eliminate the chosen entity.",
+"Strip the item.",
+"Dismantle the object.",
+"Remove the specified item."
+]
+},
+"archive": {
+"requests": [
+"archive the item X",
+"please archive the item X",
+"archive the item X now",
+"could you please archive the item X",
+"archive the item X for me",
+"archive the item X in the system",
+"archive the item X today",
+"archive the item X please",
+"archive the item X, I need it",
+"archive the item X, please archive it for me"
+],
+"descriptions": []
+},
+"move": {
+"requests": [
+"Could you move X into Y?",
+"Please move X into Y.",
+"Move X into Y now.",
+"I would appreciate it if you could move X into Y, please.",
+"Could you please transfer X into Y?",
+"I need X to be in Y. Please move it.",
+"Can you shift X into Y for me?",
+"Just move X into Y.",
+"I ask that X be moved into Y.",
+"Please relocate X into Y."
+],
+"descriptions": [
+"Insert a value into a field.",
+"Place an item within a container.",
+"Assign a value to a position.",
+"Add an item to a value.",
+"Set a value for an item.",
+"Move a value into a field.",
+"Populate a field with an item.",
+"Assign a value to a slot."
+]
+},
+"confirm": {
+"requests": [
+"Could you please confirm item X?",
+"Just confirm X.",
+"Please confirm the item X for me.",
+"I need you to confirm X.",
+"Could you please confirm X?",
+"Confirm the item X.",
+"Please confirm item X right now.",
+"Do you confirm X?",
+"Please confirm that item X.",
+"I want you to confirm X.",
+"Can you confirm item X?",
+"Please confirm the item X."
+],
+"descriptions": [
+"Confirm an item.",
+"Validate an item.",
+"Check an item.",
+"Verify an item.",
+"Confirm the item.",
+"Validate the item.",
+"Check the item.",
+"Verify the item."
+]
+},
+"reschedule": {
+"requests": [
+"Can you reschedule item X? Y is the extra value.",
+"Reschedule item X. Y is the extra value.",
+"Please reschedule item X. The extra value is Y.",
+"I need you to reschedule item X. Y is the extra value.",
+"Reschedule item X. Y is the extra value.",
+"Could you please reschedule item X? The extra value is Y.",
+"Reschedule item X. Y is the extra value.",
+"I would like to reschedule item X. Y is the extra value.",
+"Please reschedule item X. Y is the extra value.",
+"I want to reschedule item X. Y is the extra value."
+],
+"descriptions": [
+"Adjusts the scheduled time for a task.",
+"Moves a scheduled item to a new time.",
+"Modifies the timing of a pending task.",
+"Shifts a task's scheduled time.",
+"Alters the appointed time for an item.",
+"Resets the schedule for a specific item.",
+"Sets a new time for a pending item.",
+"Updates the timing for a task."
+]
+},
+"freeze": {
+"requests": [
+"please freeze X",
+"freeze X",
+"i would like you to freeze X",
+"can you freeze X please",
+"do you want to freeze X",
+"i am requesting that the item X be frozen",
+"freeze item X now",
+"please freeze item X",
+"could you please freeze X",
+"i want X frozen immediately"
+],
+"descriptions": [
+"Lock an item in place.",
+"Freeze the specified element.",
+"Stop an item from moving.",
+"Capture an item in a static state.",
+"Anchoring a target object.",
+"Suspend an item's motion.",
+"Halt an object's progression.",
+"Fix an item in its current position."
+]
+},
+"close": {
+"requests": [
+"Could you please close item X?",
+"Close item X.",
+"Can you close item X?",
+"Please close item X now.",
+"Do you need help closing item X?",
+"I'd like item X closed, please.",
+"Is it possible to close item X?",
+"Could you kindly close item X?",
+"I request that item X be closed.",
+"Close item X, please."
+],
+"descriptions": [
+"Close the item.",
+"End the item.",
+"Terminate the item.",
+"Seal the item.",
+"Finalize the item.",
+"Stop the item.",
+"Close off the item.",
+"Shut the item."
+]
+},
+"set_limit": {
+"requests": [
+"Hey, can you set the limit for item X? Y is the extra value.",
+"Set the limit for item X. The extra value is Y.",
+"Could you please set the limit on item X with Y as the extra value?",
+"Limit item X. Extra value: Y.",
+"I need you to set the limit for item X. The extra value is Y.",
+"Please set the limit for item X. Y is the extra value.",
+"Set the limit for item X. Y is the extra value.",
+"Limit item X. The extra value is Y.",
+"Could you set the limit for item X? Y is the extra value.",
+"I need the limit for item X set. Y is the extra value."
+],
+"descriptions": [
+"Set a limit on an item with an extra value.",
+"Define a cap for an item and a supplementary value.",
+"Limit an item and add an additional value.",
+"Set a restriction on an item and a value.",
+"Establish a limit for an item and a value.",
+"Cap an item and specify an extra value.",
+"Limit an item and assign a value.",
+"Define a maximum for an item and an additional value."
+]
+},
+"discontinue": {
+"requests": [
+"I'd like to discontinue item X, please.",
+"Please stop providing item X.",
+"I want to remove item X from the service.",
+"Could you discontinue item X?",
+"I need to stop using item X.",
+"Please remove item X.",
+"I request to discontinue item X.",
+"Stop item X now.",
+"I would like to discontinue item X, please.",
+"I need to discontinue item X.",
+"I want to stop item X.",
+"I request that item X be discontinued.",
+"Please discontinue item X immediately.",
+"I would like to remove item X from my account.",
+"I need item X to be discontinued."
+],
+"descriptions": [
+"Cancel the object.",
+"End the item.",
+"Remove the product.",
+"Terminate the object.",
+"Delete the item.",
+"Cease the product.",
+"Disable the object.",
+"Stop the item."
+]
+},
+"restock": {
+"requests": [
+"Restock item X. Y is the extra value.",
+"Restock X. Y is the extra value.",
+"Please restock item X. The extra value is Y.",
+"Could you restock item X? Y is the extra value.",
+"I need you to restock item X. Y is the extra value.",
+"Please restock item X. Y is the extra value.",
+"Could you restock item X? The extra value is Y.",
+"Please restock item X. The extra value is Y.",
+"I need to restock item X. Y is the extra value.",
+"Could you please restock item X? The extra value is Y."
+],
+"descriptions": [
+"Restock a specified item by adding a value.",
+"Add a quantity to an existing stock of an item.",
+"Increase the quantity of an item in inventory.",
+"Top up an item's stock with a specific value.",
+"Supply additional units of an item to restore stock.",
+"Boost the count of a specific item in stock.",
+"Add a set amount to the stock of a given item.",
+"Increase inventory levels for a particular item."
+]
+},
+"block": {
+"requests": [
+"Please block the item X.",
+"Block the item X.",
+"Could you please block the item X?",
+"I would like the item X to be blocked.",
+"Block item X.",
+"I need item X to be blocked.",
+"Could you block the item X for me?",
+"Please block item X.",
+"Block item X.",
+"I require item X to be blocked.",
+"I would appreciate it if you could block the item X."
+],
+"descriptions": [
+"Block a specific item",
+"Stop an item from proceeding",
+"Prevent an item from being processed",
+"Disallow a particular item",
+"Block an item",
+"Inhibit an item",
+"Prevent an item from appearing",
+"Stop an item"
+]
+},
+"add_tag": {
+"requests": [
+"Could you please add tag the item X with Y as the extra value?",
+"Please add tag the item X with Y.",
+"Add tag the item X and use Y as the extra value.",
+"Add tag the item X with Y as the extra value.",
+"tag the item X with Y.",
+"add tag to item X. extra value Y.",
+"I would like you to add tag the item X and specify Y as the extra value.",
+"Could you add tag the item X with Y as the extra value?",
+"Just add tag the item X with Y.",
+"Add tag to X. Use Y as the extra value."
+],
+"descriptions": [
+"Tag an item with an additional value.",
+"Attach a tag and extra value to an item.",
+"Assign a tag and a supplementary value to an item.",
+"Mark an item with a tag and a value.",
+"Add a tag and value to an item.",
+"Append a tag and value to an item.",
+"Include a tag and value with an item.",
+"Attach a tag and extra value to an item."
+]
+},
+"shuffle": {
+"requests": [
+"Shuffle the item X, please.",
+"Shuffle the item X, I need it.",
+"Could you please shuffle the item X for me.",
+"Shuffle the item X right now.",
+"I would appreciate it if you could shuffle the item X.",
+"Shuffle the item X, please.",
+"I require the item X to be shuffled.",
+"Shuffle the item X as soon as possible.",
+"Would you mind shuffling the item X.",
+"Please shuffle the item X."
+],
+"descriptions": [
+"Shuffle item randomly.",
+"Randomize item position.",
+"Permute item elements.",
+"Scramble item sequence.",
+"Reorder items at random.",
+"Change item arrangement.",
+"Mix up item set.",
+"Distribute item randomly."
+]
+},
+"rename": {
+"requests": [
+"Could you rename item X to Y, please?",
+"Please rename X to Y.",
+"Rename item X to Y.",
+"Can you rename X to Y?",
+"I would like X to be renamed to Y. Could you please do that?",
+"Please rename X to Y.",
+"Rename X to Y now.",
+"I need to rename item X to Y. Could you do this for me?",
+"Rename X to Y. Thank you.",
+"Could you please rename X to Y for me?"
+],
+"descriptions": [
+"Update item's name with a new value.",
+"Change item's name to a specified value.",
+"Rename an item using a provided value.",
+"Modify item's name with a new identifier.",
+"Update an item's name to a new value.",
+"Change item's name to a specified value.",
+"Rename an item with a new label.",
+"Update item's name to a new value."
+]
+},
+"escalate": {
+"requests": [
+"Could you escalate X?",
+"Escalate X now.",
+"I would appreciate it if you could escalate X, please.",
+"Escalate X. Immediately.",
+"I am writing to request that you escalate the item X to the next level.",
+"Escalate X, please. Urgent.",
+"I hope you can escalate X for me. It is very important.",
+"Could you please escalate X at your earliest convenience.",
+"Escalate X. Do it.",
+"I would like to ask if you could escalate X."
+],
+"descriptions": [
+"Escalate an item.",
+"Escalate an item.",
+"Escalate an item.",
+"Escalate an item.",
+"Escalate an item.",
+"Escalate an item.",
+"Escalate an item.",
+"Escalate an item."
+]
+},
+"assign": {
+"requests": [
+"Could you assign item X? (Y is the extra value).",
+"Assign item X. (Y is the extra value).",
+"I would appreciate it if you could assign item X. (Y is the extra value).",
+"Please assign item X. (Y is the extra value).",
+"I need you to assign item X. (Y is the extra value).",
+"Could you please assign item X? (Y is the extra value).",
+"I'm asking that you assign item X. (Y is the extra value).",
+"Assign item X, please. (Y is the extra value).",
+"I'd like you to assign item X. (Y is the extra value).",
+"Could you assign item X? (Y is the extra value).",
+"I want item X assigned. (Y is the extra value)."
+],
+"descriptions": [
+"Assigns a value to an item.",
+"Sets a value for an item.",
+"Assigns a value to a specific item.",
+"Gives an item a value.",
+"Assigns a value to a specific entity.",
+"Provides a value for an item.",
+"Sets a value on an item.",
+"Assigns a value to an item."
+]
+},
+"book": {
+"requests": [
+"Can you please book item X? I'm looking for a specific product.",
+"Please book X right now.",
+"Can you please order item X? I'd like to have it delivered.",
+"Please book X.",
+"Can you please book item X? I'd like to purchase it.",
+"Please book X.",
+"Can you please order item X? I'm in need of it.",
+"Please book X.",
+"Can you please book item X? I'd like it now.",
+"Please book X."
+],
+"descriptions": [
+"Reserve an item.",
+"Book a specific object.",
+"Hire an item.",
+"Secure an item.",
+"Arrange for an item.",
+"Acquire an item.",
+"Obtain an item.",
+"Claim an item."
+]
+},
+"check_in": {
+"requests": [
+"Check in item X. Write 10 ways to ask for it. Some polite. Some curt. Some wordy."
+],
+"descriptions": [
+"Verify item presence.",
+"Check for item existence.",
+"Confirm item availability.",
+"Validate item status.",
+"Inspect item details.",
+"Determine item presence.",
+"Confirm item inclusion.",
+"Check item integrity."
+]
+},
+"set_seat": {
+"requests": [
+"Could you please set seat the item X, with Y as the extra value?",
+"Set seat the item X; Y is the extra value.",
+"What I mean is: I need you to set seat the item X, and I want Y to be the extra value.",
+"Set seat item X. Make Y the extra value.",
+"Please set seat the item X. Y should be the extra value.",
+"Set the seat for item X. Y is the extra value.",
+"I require the seat for item X to be set. Y is the extra value.",
+"Can you set seat for X? Y is the extra value.",
+"Set seat the item X and put Y as the extra value.",
+"Please set seat item X. Y is the extra value."
+],
+"descriptions": [
+"Assign a value to an item.",
+"Set the quantity of an item.",
+"Configure the value for an item.",
+"Assign a value to a specific item.",
+"Set the extra value for an item.",
+"Define the value for an item.",
+"Configure a specific item's value.",
+"Set the item's value."
+]
+},
+"start": {
+"requests": [
+"Start the item X",
+"Can you please start the item X?",
+"Start the item X right now",
+"I would like you to initiate the process for item X",
+"Start item X",
+"Please, start the item X",
+"I need you to start the item X",
+"Could you begin with item X",
+"Start the item X",
+"I ask you to start the item X",
+"Start the item X now please"
+],
+"descriptions": [
+"Initiate a process to commence an item.",
+"Kick off a task to begin an item.",
+"Start an operation to initiate an item.",
+"Launch an activity to begin an item.",
+"Begin a sequence to start an item.",
+"Commence a procedure to initiate an item.",
+"Ignite a process to start an item.",
+"Launch a task to begin an item."
+]
+},
+"lock": {
+"requests": [
+"Could you please lock item X?",
+"Lock item X now.",
+"Do you mind locking item X?",
+"I would be grateful if you could lock item X.",
+"Please lock item X.",
+"Lock item X immediately.",
+"Can you lock item X?",
+"Would you mind locking item X?",
+"Please lock item X.",
+"Lock item X, please.",
+"Please lock item X, do you hear?",
+"lock item X now",
+"lock item X right away",
+"lock item X immediately",
+"lock item X as soon as possible",
+"lock item X please",
+"lock item X",
+"lock item X now",
+"lock item X right away",
+"lock item X immediately",
+"lock item X as soon as possible",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X",
+"lock item X"
+],
+"descriptions": [
+"Secure a specific item.",
+"Freeze an object's location.",
+"Imobilize a selected object.",
+"Lock a designated item in place.",
+"Anchor an object.",
+"Fasten a specific object.",
+"Seal a chosen item.",
+"FIX a selected item."
+]
+},
+"refuel": {
+"requests": [
+"Please refuel item X. Y is the extra value.",
+"Refuel item X. Y is the extra value.",
+"I would like you to refuel item X. Y is the extra value.",
+"Refuel item X. Extra value is Y.",
+"Could you please refuel item X? Y is the extra value.",
+"Refuel item X with extra value Y.",
+"I ask you to refuel item X. The extra value is Y.",
+"Refuel item X. That's the extra value Y.",
+"Please refuel item X. Y is the extra value.",
+"Refuel item X. Y is the extra value."
+],
+"descriptions": [
+"Add value to a resource.",
+"Boost an item's quantity.",
+"Provide extra value to an object.",
+"Increase a resource's value.",
+"Supply additional value to an item.",
+"Enhance a resource's strength.",
+"Add value to a target.",
+"Replenish a resource's value."
+]
+},
+"calibrate": {
+"requests": [
+"calibrate the item X",
+"please calibrate the item X",
+"calibrate the item X now",
+"calibrate the item X please",
+"calibrate the item X for me",
+"calibrate the item X",
+"calibrate the item X if you can",
+"calibrate the item X immediately",
+"calibrate the item X please",
+"calibrate the item X."
+],
+"descriptions": [
+"Adjust calibration settings for a specific item.",
+"Fine-tune an item to ensure accuracy.",
+"Set calibration parameters for an item.",
+"Align an item's calibration to specified standards.",
+"Configure an item's precision.",
+"Tune an item's calibration for optimal performance.",
+"Regulate an item's calibration metrics.",
+"Standardize an item's calibration."
+]
+},
+"unfollow": {
+"requests": [
+"Could you unfollow item X, please?",
+"Unfollow item X.",
+"Would you mind unfollowing item X for me?",
+"Please unfollow item X.",
+"I would appreciate it if you could unfollow item X.",
+"Unfollow item X now.",
+"Would you be able to unfollow item X?",
+"Please unfollow item X, I would appreciate it.",
+"Unfollow item X, thank you.",
+"I would like you to unfollow item X."
+],
+"descriptions": [
+"Remove a follow. Cease following. Unfollow a user. Unlink a follow. Deactivate a follow. Remove a subscription. Disconnect a follow. Cancel a follow."
+]
+},
+"deactivate": {
+"requests": [
+"please deactivate item X",
+"stop item X",
+"could you please turn off X",
+"i need to turn off item X"
+],
+"descriptions": [
+"Disable the specified object.",
+"Turn off the designated item.",
+"Deactivate the target element.",
+"Stop the functioning of the item.",
+"Disable the selected component.",
+"Cease operation of the target.",
+"Turn the item off.",
+"Render the element inactive."
+]
+},
+"postpone": {
+"requests": [
+"Please postpone item X",
+"Postpone item X now",
+"I would like to ask if you could postpone item X for me",
+"Can you postpone item X",
+"I need item X postponed",
+"Please hold off on item X",
+"I request that item X be postponed",
+"Could you postpone item X",
+"Postpone item X",
+"I would appreciate it if you could postpone item X for me."
+],
+"descriptions": [
+"Delay a task",
+"Postpone a task",
+"Defer an item",
+"Delay an item",
+"Move task later",
+"Postpone an item",
+"Reschedule an item",
+"Defer a task"
+]
+},
+"suspend": {
+"requests": [
+"X, could you please suspend the item for me?",
+"Suspend X now.",
+"Please go ahead and suspend item X.",
+"Can you suspend X?",
+"I want the item X suspended.",
+"Suspend X, please.",
+"Would you mind suspending the item X?",
+"Suspend item X right away.",
+"I would appreciate if you could suspend X.",
+"Can you suspend X, please?",
+"Suspend X.",
+"X, suspend the item.",
+"Please suspend X.",
+"Could you suspend item X?",
+"I need you to suspend X."
+],
+"descriptions": [
+"Pause an object.",
+"Stop an item.",
+"Freeze an entity.",
+"Halt an object.",
+"Suspend a component.",
+"Deactivate an item.",
+"Stop an object.",
+"Pause an entity."
+]
+},
+"export": {
+"requests": [
+"Please export the item X",
+"Export item X now",
+"Can you please export the item X",
+"I would appreciate it if you could export the item X",
+"Could you please export the item X",
+"Export the item X",
+"I need the item X exported",
+"Please export the item X",
+"I require the item X to be exported",
+"I would like the item X exported now",
+"Could you kindly export the item X",
+"I need to have the item X exported",
+"Please export the item X",
+"I require the item X to be exported",
+"Export the item X",
+"Could you please export the item X",
+"I need the item X exported",
+"Please export the item X",
+"I would appreciate it if you could export the item X",
+"Could you kindly export the item X",
+"I require the item X to be exported",
+"Please export the item X",
+"I need the item X exported now",
+"Could you please export the item X",
+"I would like the item X exported",
+"Export the item X",
+"I require the item X to be exported",
+"Could you please export the item X",
+"I need to have the item X exported",
+"Please export the item X",
+"I would appreciate it if you could export the item X",
+"Could you kindly export the item X",
+"I require the item X to be exported",
+"Please export the item X",
+"I need the item X exported now",
+"Could you please export the item X",
+"I would like the item X exported",
+"Export the item X",
+"I require the item X to be exported",
+"Could you please export the item X",
+"I need to have the item X exported"
+],
+"descriptions": [
+"Export the item.",
+"Export an item.",
+"Retrieve the item.",
+"Get the item.",
+"Export this item.",
+"Obtain the item.",
+"Retrieve an item.",
+"Get this item."
+]
+},
+"preview": {
+"requests": [
+"please preview item X",
+"preview item X",
+"can you preview item X",
+"show me the preview of item X",
+"could you please provide a preview of item X",
+"what is the preview of item X",
+"give me a preview of item X",
+"I need the preview of item X",
+"please provide the preview for item X",
+"could you share the preview of item X"
+],
+"descriptions": [
+"Preview the item in question. Preview the target object. Inspect the item before commitment. View the item to assess it. Examine the item's details. Show the item for review. Preview the requested item. Inspect the object."
+]
+},
+"withdraw": {
+"requests": [
+"Could you please withdraw the item X?",
+"Please withdraw item X.",
+"I would like to withdraw the item X, could you do that for me?",
+"Can you withdraw the item X for me?",
+"Withdraw the item X, please.",
+"I am requesting the withdrawal of item X. Please proceed.",
+"Do you mind withdrawing the item X?",
+"Please take care of withdrawing the item X.",
+"I want to get item X withdrawn.",
+"Can you please remove the item X from the system?"
+],
+"descriptions": [
+"Withdraw a specific item.",
+"Retrieve an object.",
+"Remove an item.",
+"Take an object out.",
+"Withdrawal of a chosen item.",
+"Get an item.",
+"Unload a selected object.",
+"Extract an item."
+]
+},
+"rate": {
+"requests": [
+"please rate X with Y extra value",
+"rate X, Y is extra value",
+"what is the rating for X including Y",
+"give me the rating for X, Y is extra value",
+"please provide a rating for X, Y adds extra value",
+"rate X and include the extra Y value",
+"what rating does X have with Y added",
+"give me a rating for X, Y is the extra value",
+"how would you rate X, Y is extra value",
+"provide the rating for X with Y included"
+],
+"descriptions": [
+"Rate the item's value.",
+"Assign a rating to the item.",
+"Evaluate the item's worth.",
+"Assess the item's value.",
+"Determine the item's rating.",
+"Measure the item's value.",
+"Score the item.",
+"Calculate the item's rating."
+]
+},
+"publish": {
+"requests": [
+"Please publish the item X.",
+"Publish item X now.",
+"Could you possibly publish item X for me?",
+"I need you to publish item X.",
+"Can you publish item X?",
+"Do you want to publish item X?",
+"I was wondering if you would be so kind as to publish item X.",
+"Please publish item X at your earliest convenience.",
+"Could you publish item X for me?",
+"Please publish item X.",
+"Publish item X."
+],
+"descriptions": [
+"Publish the item.",
+"Share the item.",
+"Release the item.",
+"Post the item.",
+"Distribute the item.",
+"Broadcast the item.",
+"Submit the item.",
+"Export the item."
+]
+},
+"split": {
+"requests": [
+"Could you please split the item X?",
+"Split the item X.",
+"Can you split the item X, please?",
+"I need the item X split.",
+"Could you please split the item X for me?",
+"Split the item X.",
+"I would like the item X to be split.",
+"Please split the item X.",
+"I require the item X to be split.",
+"Split the item X, thank you."
+],
+"descriptions": []
+},
+"inspect": {
+"requests": [
+"X, do you have the item?",
+"Give me the X please.",
+"Could you please give me the X?",
+"X, please hand over the item.",
+"I require the X.",
+"X, give me the item now.",
+"What is the X?",
+"Please give me the item X.",
+"Give the X to me.",
+"I need the X."
+],
+"descriptions": [
+"Inspect an item.",
+"Analyze an item.",
+"Examine an item.",
+"Review an item.",
+"Study an item.",
+"Scan an item.",
+"Evaluate an item.",
+"Assess an item."
+]
+},
+"upload": {
+"requests": [
+"Could you please upload item X?",
+"Upload X.",
+"I would like you to upload the item X.",
+"Please upload X.",
+"Upload X now.",
+"I'm sorry to bother you, but could you upload item X?",
+"Just upload X.",
+"Could you please kindly upload the said item X?",
+"Upload the item X.",
+"I would appreciate it if you could upload item X."
+],
+"descriptions": [
+"Upload an item for processing.",
+"Upload the item to the system.",
+"Submit the item for upload.",
+"Upload your item here.",
+"Upload the designated item.",
+"Submit the item to the server.",
+"Upload the item to the system.",
+"Upload your item to the tool."
+]
+},
+"activate": {
+"requests": [
+"Please activate the item X.",
+"Activate the item X.",
+"Could you please activate the item X for me?",
+"Activate the item X now.",
+"I would appreciate it if you could activate the item X.",
+"Please turn on the item X.",
+"Could you activate the item X?",
+"Turn on item X.",
+"Could you possibly activate the item X for me?",
+"Please activate the item X."
+],
+"descriptions": [
+"Enable a specific item",
+"Activate an object",
+"Start using an item",
+"Engage a specific artifact",
+"Turn on an item",
+"Initialize an object",
+"Enable a chosen item",
+"Start an item"
+]
+},
+"enable": {
+"requests": [
+"X enable the item.",
+"enable item X.",
+"could you enable item X please",
+"enable item X",
+"do you enable the item X",
+"please enable item X for me",
+"enable item X",
+"do you enable the item X",
+"enable item X",
+"can you enable the item X",
+"X enable item."
+],
+"descriptions": [
+"Enable the item",
+"Activate the item",
+"Make the item active",
+"Start the item",
+"Enable functionality of item",
+"Activate item features",
+"Set item to operational",
+"Engage the item"
+]
+},
+"order": {
+"requests": [
+"Could you please order item X with an extra Y?",
+"Order item X and Y please.",
+"Can you get me item X with the extra Y?",
+"I want item X, with the extra Y.",
+"Please provide item X along with an extra Y.",
+"Just order item X and the extra Y.",
+"I would like item X, please including the extra Y.",
+"Order item X with Y added.",
+"I need item X, with the extra Y included.",
+"Please order item X and give me the extra Y."
+],
+"descriptions": [
+"Sort items by value",
+"Order items according to value",
+"Arrange items based on value",
+"Rank items by their value",
+"Sort a list by value",
+"Organize items by value",
+"Order items based on value",
+"Rank items by value"
+]
+},
+"unsubscribe": {
+"requests": [
+"Could you please unsubscribe me from X?",
+"Unsubscribe X from me now.",
+"I would appreciate it if you could unsubscribe me from X.",
+"Please unsubscribe X.",
+"I need you to unsubscribe me from X.",
+"Can you unsubscribe me from X?",
+"I would like to unsubscribe from X, please.",
+"Unsubscribe me from X.",
+"I ask you to unsubscribe X.",
+"I would appreciate your assistance in unsubscribing from X."
+],
+"descriptions": [
+"Remove an item from your list.",
+"Unsubscribe an item from your collection.",
+"Delete an item from your inventory.",
+"Stop tracking an item in your system.",
+"Remove a specific item from your set.",
+"Exclude an item from your list.",
+"Detach an item from your catalog.",
+"Subtract an item from your collection."
+]
+},
+"claim": {
+"requests": [
+"Could you help me claim item X?",
+"Can you claim item X for me?",
+"I'd like to claim item X, please.",
+"I want item X, please.",
+"Could you please claim item X for me?",
+"I would appreciate it if you could claim item X.",
+"Please claim item X.",
+"Just claim item X.",
+"I need you to claim item X right now.",
+"I would like to request that you claim item X for me."
+],
+"descriptions": [
+"Take the object.",
+"Secure the item.",
+"Acquire the object.",
+"Claim the artifact.",
+"Retrieve the item.",
+"Obtain the object.",
+"Take possession of the item.",
+"Grab the object."
+]
+},
+"deploy": {
+"requests": [
+"X, please deploy the item.",
+"Deploy item X.",
+"I would like you to deploy the item X, please.",
+"Do you have the item X deployed?",
+"Can you deploy item X for me?",
+"X, please deploy the item.",
+"X, I need you to deploy the item.",
+"Please deploy the item X.",
+"Is the item X deployed?",
+"Deploy item X, please.",
+"I would be grateful if you could deploy item X."
+],
+"descriptions": [
+"Deploy the item.",
+"Place the item.",
+"Release the item.",
+"Launch the item.",
+"Install the item.",
+"Deploy the item.",
+"Set the item.",
+"Load the item."
+]
+},
+"unlock": {
+"requests": [
+"can you unlock X",
+"unlock X",
+"could you please unlock X for me",
+"do you think you can unlock X",
+"please unlock item X",
+"unlock X, please",
+"i would appreciate it if you could unlock X",
+"can you please unlock X",
+"could you unlock X?",
+"unlock X now"
+],
+"descriptions": [
+"Open locked object",
+"Unlock locked object",
+"Access locked object",
+"Release locked object",
+"FREE locked object",
+"BREAK locked object",
+"Open locked object",
+"Remove lock from object"
+]
+},
+"unlink": {
+"requests": [
+"Can you unlink item X for me?",
+"Remove item X, please.",
+"I would appreciate it if you could unlink item X.",
+"Unlink item X now.",
+"Please unlink item X.",
+"Could you please remove item X?",
+"Do you want to unlink item X?",
+"I need item X to be unlinked.",
+"Could you please take care of unlinking item X?",
+"Just unlink item X.",
+"I'm asking if you can unlink item X.",
+"I would really appreciate it if item X could be unlinked.",
+"Please unlink item X at your earliest convenience.",
+"Unlink item X immediately.",
+"Could you please unlink item X for me?",
+"Do you have a moment to unlink item X?",
+"I request that item X be unlinked.",
+"Please take item X off the list.",
+"Unlink item X, please.",
+"Could you unlink item X?",
+"I would like item X to be unlinked.",
+"Please unlink item X.",
+"Unlink item X."
+],
+"descriptions": [
+"Remove an item from a collection",
+"Unlink the specified item",
+"Detach the item from its source",
+"Eliminate the item's connection",
+"Strip the item away",
+"Remove the linked item",
+"Unbind the item",
+"Decompose the item"
+]
+},
+"revoke": {
+"requests": [
+"X, can you revoke the item?",
+"X, revoke the item."
+],
+"descriptions": [
+"Remove an item",
+"Surrender an item",
+"Return an item",
+"Deactivate an item",
+"Deregister an item",
+"Eliminate an item",
+"Strip an item",
+"Discharge an item"
+]
+},
+"mute": {
+"requests": [
+"Could you mute item X please?",
+"Please mute item X for me.",
+"Do you want to mute X?",
+"Could you please turn off notifications for X?",
+"Mute the item X.",
+"Can you mute X?",
+"I would appreciate if you mute item X.",
+"Mute X, please.",
+"Could you silence the item X?",
+"Do you mute X?",
+"Could you mute item X for me?",
+"Do you want to mute item X?",
+"Could you mute the item X, please?",
+"Do you want to mute X?",
+"Could you mute item X?",
+"Mute X, please.",
+"Can you mute the item X?",
+"I would like you to mute X.",
+"Could you mute X for me?"
+],
+"descriptions": [
+"Disable the item's functionality.",
+"Silence the item.",
+"Stop the item from operating.",
+"Suppress the item.",
+"Deactivate the item.",
+"Mute the item.",
+"Turn off the item.",
+"Disable the item's actions."
+]
+},
+"reject": {
+"requests": [
+"Could you please reject the item X?",
+"Reject item X, please.",
+"I would appreciate it if you could reject the item X.",
+"Reject item X.",
+"Please reject the item X.",
+"I need item X to be rejected.",
+"Can you reject item X for me?",
+"I ask that you reject item X.",
+"Could you please go ahead and reject item X?",
+"Reject item X now."
+],
+"descriptions": [
+"Reject a selected item.",
+"Deny a request.",
+"Decline an item.",
+"Return an item.",
+"Disallow an item.",
+"Cancel an item.",
+"Reject a request.",
+"Invalidate an item."
+]
+},
+"set_date": {
+"requests": [],
+"descriptions": [
+"Set the date for an item and add an extra value.",
+"Configure a date for an item along with an additional value.",
+"Assign a specific date to an item and include a supplementary value.",
+"Define a date for an item and provide an extra value.",
+"Set a date for an item and specify an additional value.",
+"Configure an item's date and add a secondary value.",
+"Assign a date to an item and include an extra value.",
+"Define a date for an item and provide a supplementary value."
+]
+},
+"set_level": {
+"requests": [
+"Could you please set level the item X with Y as the extra value?",
+"Set level the item X and use Y as the extra value.",
+"I would like you to set the level for item X and provide Y as the extra value, please.",
+"Set level the item X and use Y as the extra value.",
+"I am asking to set level the item X and have Y be the extra value.",
+"Please set level the item X and include Y as the extra value.",
+"Set level the item X and provide Y as the extra value.",
+"I want you to set level the item X and use Y as the extra value.",
+"Can you set level the item X and make Y the extra value?",
+"Set level the item X and use Y as the extra value."
+],
+"descriptions": [
+"Set item level. Set item level. Set item level. Set item level. Set item level. Set item level. Set item level. Set item level."
+]
+},
+"untag": {
+"requests": [
+"untag the item X",
+"please untag the item X",
+"untag the item X",
+"can you please untag the item X",
+"could you untag the item X",
+"I would like the item X to be untagged",
+"could you please remove the tags from the item X",
+"untag the item X",
+"I need the item X untagged",
+"please untag the item X for me"
+],
+"descriptions": [
+"Remove tags from a single item.",
+"Detach tags from the specified object.",
+"Strip labels from the selected element.",
+"Untag the chosen object.",
+"Remove all tags from the target.",
+"Unlabel the designated item.",
+"Strip tags from the chosen object.",
+"Remove tags from the specified item."
+]
+},
+"verify": {
+"requests": [
+"Could you verify the item X, please?",
+"Verify item X now.",
+"I would appreciate it if you could check the item X for me.",
+"Please check item X.",
+"Could you possibly verify the item X?",
+"Verify the item X, thank you.",
+"Would you mind verifying the item X?",
+"Please verify the item X.",
+"Is it possible to verify the item X?",
+"Could you please check the item X for me, I would be grateful."
+],
+"descriptions": [
+"Verify the item.",
+"Check the item.",
+"Confirm the item.",
+"Assess the item.",
+"Validate the item.",
+"Inspect the item.",
+"Evaluate the item.",
+"Authenticate the item."
+]
+},
+"return": {
+"requests": [
+"Can I get the return for item X?",
+"I need the return for X.",
+"Where is the return for item X?",
+"Could you please provide the return for X?",
+"I require a return of X.",
+"Please send me the return for X.",
+"Is the return for X available?",
+"I would like to return item X.",
+"Can you give me the return for X?",
+"What is the return process for X?"
+],
+"descriptions": [
+"Retrieve a specified item.",
+"Get the desired object.",
+"Fetch the requested item.",
+"Retrieve a specific object.",
+"Obtain the requested item.",
+"Retrieve the designated item.",
+"Get the required item.",
+"Fetch the selected item."
+]
+},
+"refresh": {
+"requests": [
+"Can you refresh item X please?",
+"Refresh item X.",
+"I need to refresh item X.",
+"Could you please refresh item X for me?",
+"Please refresh the item X.",
+"I would like you to refresh item X.",
+"Refresh item X, please.",
+"Can you refresh item X?",
+"I need item X to be refreshed.",
+"Please refresh item X."
+],
+"descriptions": [
+"Update item.",
+"Refresh item.",
+"Update item.",
+"Update item.",
+"Refresh item.",
+"Update item.",
+"Update item.",
+"Refresh item."
+]
+},
+"subscribe": {
+"requests": [
+"Could you please subscribe the item X?",
+"Subscribe the item X.",
+"Please go ahead and subscribe the item X for me.",
+"Just subscribe the item X.",
+"I would like to subscribe the item X, if you don't mind.",
+"Can you please subscribe the item X for me?",
+"Please subscribe the item X.",
+"I need to subscribe the item X.",
+"Would you be so kind as to subscribe the item X?",
+"Please subscribe the item X as soon as possible."
+],
+"descriptions": [
+"Subscribe an item.",
+"Add an item to your subscription.",
+"Subscribe to an item.",
+"Enroll an item in a subscription.",
+"Join an item's subscription.",
+"Subscribe an item to a service.",
+"Add an item to a subscription list.",
+"Subscribe to an item."
+]
+},
+"retire": {
+"requests": [
+"Could you retire the item X?",
+"Remove the item X.",
+"I need you to retire the item X.",
+"Please retire the item X.",
+"Can you retire the item X?",
+"The item X needs to be retired.",
+"Would you like to retire the item X?",
+"Retire the item X now.",
+"I would appreciate it if you could retire the item X.",
+"Please remove the item X from your list."
+],
+"descriptions": [
+"Retire the item",
+"Withdraw the item",
+"Remove the item",
+"Dispose of the item",
+"Close the item",
+"End the item",
+"Terminate the item",
+"Release the item"
+]
+},
+"unpublish": {
+"requests": [
+"Could you unpublish item X?",
+"Unpublish X now.",
+"Please take care of unpublishing X.",
+"I would appreciate if X could be unpublished.",
+"Could you please unpublish the item X?",
+"X needs to be unpublished.",
+"Please unpublish item X as soon as possible.",
+"I need item X to be unpublished.",
+"Unpublish X.",
+"I'd like you to unpublish the item X."
+],
+"descriptions": [
+"Remove publication status.",
+"Unpublish the entry.",
+"Detach item from active state.",
+"Cancel active publishing.",
+"Strip active status.",
+"Set item to unpublished.",
+"Remove current publish state.",
+"Terminate active publication."
+]
+},
+"validate": {
+"requests": [
+"Can you please validate item X?",
+"Please validate item X for me.",
+"I need you to validate item X.",
+"Could you validate item X?",
+"I require the validation of item X.",
+"Please validate item X now.",
+"Is it possible to validate item X?",
+"Please validate item X.",
+"I would like you to validate item X.",
+"Could you please validate item X for me?",
+"I need the validation of item X."
+],
+"descriptions": [
+"Verify an item's integrity.",
+"Confirm the item's validity.",
+"Check the item's correctness.",
+"Validate the item's status.",
+"Ensure the item is accurate.",
+"Assess the item's quality.",
+"Inspect the item's compliance.",
+"Confirm the item's legitimacy."
+]
+},
+"hide": {
+"requests": [
+"Could you please hide the item X?",
+"Hide the item X now.",
+"I would appreciate it if you could hide the item X.",
+"Hide the item X.",
+"Please, hide the item X.",
+"Can you hide the item X?",
+"I am asking you to hide the item X.",
+"Hide the item X.",
+"Do you want to hide the item X?",
+"Please hide the item X.",
+"Hide the item X.",
+"Hide the item X.",
+"Hide the item X.",
+"Hide the item X.",
+"Hide the item X."
+],
+"descriptions": [
+"Remove item visibility",
+"Make item invisible",
+"Conceal item location",
+"Hide object presence",
+"Mask item from view",
+"Eliminate item display",
+"Obscure item position",
+"Delete item from view"
+]
+},
+"disable": {
+"requests": [],
+"descriptions": [
+"Turn off the item.",
+"Deactivate the item.",
+"Disable the item.",
+"Stop the item's function.",
+"Make the item inoperative.",
+"Remove item functionality.",
+"Switch off the item.",
+"Inactivate the item."
+]
+},
+"schedule": {
+"requests": [
+"Schedule item X, please. I need it on the calendar.",
+"Schedule X. I mean it.",
+"Could you schedule X for me, please? I would really appreciate your help with this.",
+"Schedule the item X right now.",
+"I need item X scheduled. Please put it on the calendar.",
+"Schedule X. Is it done?",
+"Can you schedule X for me? I need it on the calendar.",
+"Schedule item X. Please.",
+"Could you schedule X? I really need it.",
+"Schedule the item X. I need it."
+],
+"descriptions": [
+"Schedule an item.",
+"Organize an item.",
+"Plan an item.",
+"Manage an item.",
+"Reserve an item.",
+"Set a date for an item.",
+"Allocate an item.",
+"Book an item."
+]
+},
+"annotate": {
+"requests": [],
+"descriptions": [
+"Annote a value with a corresponding item.",
+"Label a value to associate with an item.",
+"Add an item to a value for documentation.",
+"Tag a value with an associated item.",
+"Mark a value to link it to an item.",
+"Assign an item to a specific value.",
+"Connect a value with its corresponding item.",
+"Record an item alongside a value."
+]
+},
+"bookmark": {
+"requests": [
+"Please bookmark item X.",
+"Bookmark item X.",
+"Can you bookmark item X, please?",
+"Could you bookmark item X for me?",
+"I would appreciate it if you could bookmark item X.",
+"Bookmark item X now.",
+"Do you want to bookmark item X?",
+"I need item X to be bookmarked.",
+"Please bookmark item X for me.",
+"Can you please bookmark item X?"
+],
+"descriptions": [
+"Capture a link for later reference.",
+"Save a resource to a personal list.",
+"Mark a page as a favorite for quick access.",
+"Store a specific URL for future use.",
+"Record a link in a dedicated collection.",
+"Bookmark a website for easy retrieval.",
+"Pin a resource to a saved list.",
+"Archive a link for offline access."
+]
+},
+"resume": {
+"requests": [
+"X resume the item."
+],
+"descriptions": [
+"Continue a prior action",
+"Pick up a task",
+"Restore a process",
+"Start an unfinished action",
+"Begin an existing task",
+"Pick up where left off",
+"Resuming a task",
+"Continue an action"
+]
+},
+"unstar": {
+"requests": [
+"unstar the item X",
+"please unstar the item X",
+"can you unstar the item X",
+"why won't the item X unstar itself",
+"remove the star from the item X",
+"could you possibly unstar the item X",
+"i'd like the item X to be unstarred",
+"make sure the item X is unstarred",
+"do you unstar the item X",
+"i need the item X to not be starred"
+],
+"descriptions": [
+"Remove star status from an item",
+"Unmark an item as starred",
+"Unpin an item's star rating",
+"Deselect an item's star label",
+"Unstar a selected object",
+"Remove a star from a task",
+"Unflag an item as starred",
+"Clear star designation from an item"
+]
+},
+"clone": {
+"requests": [
+"clone the item X",
+"can you clone the item X",
+"clone the item X please",
+"I need the item X cloned",
+"could you clone the item X for me",
+"clone the item X",
+"I would like you to clone the item X",
+"clone the item X, thanks",
+"clone the item X right now",
+"clone the item X, please",
+"clone the item X",
+"clone the item X",
+"clone the item X",
+"clone the item X",
+"clone the item X"
+],
+"descriptions": [
+"Copy an item.",
+"Replicate an item.",
+"Duplicate an item.",
+"Make a copy of an item.",
+"Create a replica of an item.",
+"Generate a duplicate.",
+"Produce a copy.",
+"Cloning an item."
+]
+},
+"dispatch": {
+"requests": [
+"Please send me X.",
+"Give me X.",
+"X please.",
+"I want X now.",
+"Do you have X?",
+"I need item X.",
+"Can I have X?",
+"Please dispatch X.",
+"I require X.",
+"Where is X?"
+],
+"descriptions": [
+"Dispatch the item.",
+"Send the item.",
+"Transmit the item.",
+"Route the item.",
+"Deliver the item.",
+"Forward the item.",
+"Distribute the item.",
+"Ship the item."
+]
+},
+"reopen": {
+"requests": [
+"Order: reopen the item X. Write 10 very different ways to ask for it, some polite, some curt, some wordy."
+],
+"descriptions": [
+"Reopen a previously closed item.",
+"Close an item and then reopen it.",
+"Restore an item to an open state.",
+"Reopen a closed resource.",
+"Retrieve a previously closed item.",
+"Reopen an item that is now closed.",
+"Restore an item's open status.",
+"Reopen a previously shut item."
+]
+},
+"follow": {
+"requests": [
+"What's the status of X?",
+"Can you please bring me X?",
+"X is due now.",
+"I would like to inquire about the location of X.",
+"Give me X, please.",
+"Do you have X available?",
+"Where is X currently?",
+"Please provide the details regarding X.",
+"X has not been delivered.",
+"Please send X to me."
+],
+"descriptions": [
+"Follow the item and provide 8 differently worded descriptions."
+]
+},
+"star": {
+"requests": [],
+"descriptions": [
+"Mark an item with a star",
+"Add a star to an item",
+"Designate an item with a star",
+"Label an item using a star",
+"Indicate an item with a star",
+"Highlight an item with a star",
+"Tag an item with a star",
+"Set a star on an item"
+]
+},
+"reveal": {
+"requests": [
+"reveal the item X",
+"give me X please",
+"I want X",
+"can you hand me X",
+"where is X located",
+"give me item X",
+"I need item X",
+"give me the X",
+"who has the X",
+"what is the X"
+],
+"descriptions": [
+"Identify a hidden object. Reveal an unseen item. Uncover a concealed object. Find the obscured item. Disclose a secret item. Surface a hidden item. Expose a masked item. Locate a concealed object."
+]
+},
+"duplicate": {
+"requests": [
+"Please duplicate item X.",
+"Duplicate item X.",
+"Can you please duplicate item X?",
+"I need item X duplicated.",
+"Could you duplicate item X for me?",
+"Please duplicate item X.",
+"I want item X duplicated.",
+"Duplicate item X.",
+"I require item X to be duplicated.",
+"Could you please duplicate item X?"
+],
+"descriptions": [
+"Duplicate the current item.",
+"Make a copy of the selected item.",
+"Replicate the selected item.",
+"Create a second instance of the item.",
+"Make a duplicate of the object.",
+"Copy the selected item.",
+"Generate a second copy of the item.",
+"Replicate the selected item.",
+"Create an additional instance of the item."
+]
+},
+"link": {
+"requests": [
+"Can you link item X?",
+"Please link X.",
+"X, please link it.",
+"Link item X.",
+"Could you please link item X?",
+"I need you to link X.",
+"Could you please link the item X?",
+"Please link item X.",
+"Could you link item X?",
+"Can you please link X?"
+],
+"descriptions": [
+"Connect the item to another.",
+"Link an item to a target.",
+"Associate an item with another.",
+"Join the item to a related entity.",
+"Connect the item to a specific target.",
+"Link the item to its associate.",
+"Associate the item with a related target.",
+"Join the item to another entity."
+]
+},
+"reserve": {
+"requests": [
+"Could you please reserve item X for me?",
+"Reserve item X, please.",
+"I would like to have item X reserved.",
+"Please reserve item X for me right now.",
+"I need item X reserved immediately.",
+"Could you please reserve item X for me?",
+"Reserve item X.",
+"I want item X reserved.",
+"Could you reserve item X for me, please?",
+"Can you reserve item X?"
+],
+"descriptions": [
+"Reserve an item.",
+"Secure a product.",
+"Set aside an object.",
+"Claim an item.",
+"Hold an item for later.",
+"Pre-book a product.",
+"Allocate an item.",
+"Grab an item."
+]
+},
+"tag": {
+"requests": [
+"tag the item X",
+"how may i assist you in finding X",
+"give me X",
+"i would appreciate it if you could provide X",
+"could you possibly point me in the direction of X",
+"i need X right now",
+"what is the location of X in the store",
+"i am looking for X please",
+"give me the item X",
+"could you tell me where to find X"
+],
+"descriptions": [
+"Tag an item",
+"Mark an item",
+"Tag an item",
+"Identify an item",
+"Label an item",
+"Tag an item",
+"Mark an item",
+"Tag an item"
+]
+},
+"approve": {
+"requests": [
+"approve the item X",
+"please approve the item X",
+"approve the item X now",
+"could you please approve the item X",
+"I would appreciate if you could approve the item X",
+"approve the item X",
+"approve the item X, please",
+"approve the item X ASAP",
+"approve the item X and let me know",
+"approve the item X, thank you"
+],
+"descriptions": [
+"Approve the requested item",
+"Authorize the item",
+"Accept the item",
+"Grant the item",
+"Sanction the item",
+"Permit the item",
+"Approve the item",
+"Consent to the item"
+]
+},
+"reset": {
+"requests": [
+"Would you mind resetting item X for me?",
+"I would like you to reset item X, please.",
+"Reset item X.",
+"Could you please take a moment to reset item X?",
+"I am requesting that you reset item X.",
+"Could you possibly reset item X for me?"
+],
+"descriptions": [
+"Reset a specified item.",
+"Revert an item to its previous state.",
+"Undo an item modification.",
+"Clear an item's current value.",
+"Return an item to its original configuration.",
+"Nullify an item's current settings.",
+"Restore an item to default.",
+"Reinitialize an item."
+]
+},
+"report": {
+"requests": [
+"Please provide item X.",
+"Can you get me X?",
+"I need item X.",
+"I want X now.",
+"Provide item X.",
+"Get me X.",
+"I would appreciate it if you could retrieve item X.",
+"Is it possible to obtain item X?",
+"Could you please hand me the item X?",
+"I am requesting item X."
+],
+"descriptions": [
+"Report the item.",
+"Identify the item.",
+"Record the item.",
+"List the item.",
+"Specify the item.",
+"Detail the item.",
+"State the item.",
+"Describe the item."
+]
+},
+"unflag": {
+"requests": [
+"unflag the item X",
+"Could you please unflag the item X?",
+"Unflag item X, please.",
+"Please unflag the item X right now.",
+"Can you unflag X?",
+"Unflag X now.",
+"I would like for you to unflag the item X.",
+"Please unflag item X.",
+"Unflag the item X.",
+"Could you unflag X?",
+"I ask you to unflag the item X.",
+"Unflag X, please.",
+"Please unflag the item X.",
+"Can you please unflag X?",
+"Unflag the item X.",
+"Please unflag X.",
+"I would appreciate it if you could unflag the item X.",
+"Please unflag item X.",
+"Could you unflag X?",
+"Unflag the item X now.",
+"Please unflag X.",
+"I want you to unflag the item X.",
+"Unflag the item X.",
+"Please unflag X."
+],
+"descriptions": [
+"Remove a flag from an item",
+"Clear a flag on an item",
+"Unflag a specific item",
+"Remove a flag from an object",
+"Clear a flag from an item",
+"Unflag the selected item",
+"Remove a flag from an object",
+"Clear a flag from the item"
+]
+},
+"merge": {
+"requests": [
+"Could you please merge item X?",
+"Merge item X now.",
+"I would like you to merge item X, please.",
+"Please merge item X into the appropriate location.",
+"Can you merge item X into the system?",
+"Merge item X, thanks.",
+"I'd appreciate it if you could merge item X into the existing record.",
+"Please merge item X into the master list.",
+"Can you merge item X into the current list?",
+"I need you to merge item X into the existing file."
+],
+"descriptions": [
+"Combine two items into a single unit.",
+"Unite two separate entities into one.",
+"Merge the given items into a single entity.",
+"Join two items together seamlessly.",
+"Fuse two items into a unified object.",
+"Combine two distinct items into one.",
+"Integrate two items into a single object.",
+"Merge the specified items into one."
+]
+},
+"purge": {
+"requests": [
+"please remove the item X",
+"get rid of X",
+"could you possibly remove the item X",
+"get rid of X now",
+"i would appreciate it if you could remove the item X",
+"can you purge X",
+"i need X purged",
+"please purge the item X",
+"remove item X",
+"i require X to be removed"
+],
+"descriptions": [
+"Remove an item from a collection.",
+"Delete a specific item.",
+"Clear an item from a list.",
+"Eliminate a selected object.",
+"Strip out a particular item.",
+"Remove a designated entry.",
+"Delete the specified item.",
+"Clear out a single item."
+]
+},
+"import": {
+"requests": [
+"X, can you please import the item?",
+"Import the item X right away.",
+"Could you please import the item X for me?",
+"Please import the item X.",
+"I need the item X imported.",
+"Import the item X, please.",
+"Could you import the item X for me?",
+"I would like the item X imported.",
+"Please import the item X.",
+"Can you import the item X?"
+],
+"descriptions": [
+"Import a specified item.",
+"Retrieve a specific item.",
+"Input an item.",
+"Capture an item.",
+"Load an item.",
+"Grab an item.",
+"Obtain an item.",
+"Fetch an item."
+]
+},
+"sync": {
+"requests": [
+"Sync the item X.",
+"Please sync the item X.",
+"Can you please sync the item X?",
+"Could you please sync the item X?",
+"Would it be possible for you to sync the item X?",
+"Sync the item X if you can.",
+"Sync the item X now.",
+"Sync the item X.",
+"Sync the item X please.",
+"Sync the item X if possible."
+],
+"descriptions": [
+"Sync an item.",
+"Synchronize an item.",
+"Update an item's status.",
+"Align an item with its source.",
+"Update an item's location.",
+"Mirror an item's state.",
+"Unify an item's data.",
+"Sync an item's record."
+]
+},
+"renew": {
+"requests": [
+"Please renew X.",
+"Renew X now.",
+"Could you renew X for me, please?",
+"I need the item X renewed, please.",
+"Please renew X.",
+"Renew X.",
+"X needs to be renewed.",
+"I would like X renewed, please.",
+"Please renew X.",
+"I require X to be renewed.",
+"Could you please renew X for me?",
+"X needs to be renewed.",
+"Renew X, please."
+],
+"descriptions": [
+"Renew an item.",
+"Extend item validity.",
+"Restore item status.",
+"Update item expiration.",
+"Reset item timestamp.",
+"Maintain item freshness.",
+"Revive a lapsed item.",
+"Refresh item status."
+]
+},
+"restore": {
+"requests": [
+"Could you please restore the item X?",
+"Restore the item X now.",
+"I need you to restore the item X as soon as possible.",
+"Please restore the item X for me.",
+"I am asking you to restore the item X.",
+"Restore item X.",
+"I would appreciate it if you could restore the item X.",
+"Restore the item X.",
+"Could you restore the item X, please.",
+"I want the item X restored."
+],
+"descriptions": [
+"Retrieve a missing object.",
+"Reacquire a lost artifact.",
+"Return a misplaced item.",
+"Regain a previous possession.",
+"Recover a stolen piece.",
+"Bring back a missing asset.",
+"Undo an item's loss.",
+"Retrieve a previously held object."
+]
+},
+"release": {
+"requests": [
+"Can you release the item X, please?",
+"Release the item X.",
+"Do you want to release the item X?",
+"I would appreciate it if you could release the item X.",
+"Release the item X now.",
+"Could you please release the item X?",
+"I need the item X released.",
+"Release the item X, thanks.",
+"Could you release the item X for me?",
+"Release the item X, please."
+],
+"descriptions": [
+"Release an item.",
+"Unlock an item.",
+"Let an item go.",
+"Free an item.",
+"Disperse an item.",
+"Separate an item.",
+"Divest of an item.",
+"Release the item."
+]
+},
+"unmute": {
+"requests": [
+"Could you unmute X please?",
+"Unmute X.",
+"I would appreciate it if you could unmute X.",
+"X needs to be unmuted, please.",
+"Could you please unmute X for me?",
+"Unmute X.",
+"I need you to unmute X, please.",
+"Can you unmute X?",
+"Please unmute X.",
+"Unmute X right now."
+],
+"descriptions": [
+"Reinstate the item",
+"Unlock the item",
+"Restore item status",
+"Remove mute status",
+"Set item to active",
+"Disable mute restriction",
+"Re-enable the item",
+"Re-activate item"
+]
+},
+"flag": {
+"requests": [
+"Please flag the item X.",
+"Flag the item X now.",
+"I would appreciate it if you could flag the item X, thank you.",
+"Flag X please.",
+"Could you please flag the item X for me.",
+"I need the item X flagged.",
+"Please mark the item X.",
+"Flag item X.",
+"Can you flag X?",
+"The item X should be flagged."
+],
+"descriptions": [
+"Mark an item for tracking.",
+"Identify an item for review.",
+"Flag an item for attention.",
+"Highlight an item for action.",
+"Annotate an item for inspection.",
+"Tag an item for monitoring.",
+"Classify an item for analysis.",
+"Select an item for processing."
+]
+},
+"submit": {
+"requests": [
+"submit the item X",
+"please submit the item X",
+"submit item X",
+"could you please submit the item X",
+"I would like the item X submitted",
+"submit the item X now",
+"I require that item X be submitted",
+"could you kindly submit item X",
+"I need the item X submitted",
+"submit the item X, please"
+],
+"descriptions": [
+"Submit an item",
+"Submit the specified item",
+"Submit an item for processing",
+"Submit the item",
+"Submit any item",
+"Submit the object",
+"Submit the item to the system",
+"Submit the item"
+]
+},
+"collect": {
+"requests": [
+"Could you please retrieve the item X?",
+"I need the item X, please. I was wondering if you could get it for me?",
+"Can I have the item X? I'd really appreciate it if you could collect it.",
+"Give me the item X. I need it now.",
+"Please find and bring me the item X. I appreciate your help in getting this to me.",
+"I require the item X. Please provide it to me.",
+"Do you have the item X? If so, could you hand it over?",
+"I would like the item X, please. Could you go get it for me?",
+"I need the item X. Give it to me.",
+"Can you bring the item X over here? I would be very grateful."
+],
+"descriptions": [
+"Collects items.",
+"Gathers items.",
+"Acquires items.",
+"Collects objects.",
+"Retrieves items.",
+"Gathered items.",
+"Acquire items.",
+"Collects things."
+]
+},
+"download": {
+"requests": [
+"Could you please download the item X for me?",
+"Download the item X.",
+"I would be very grateful if you could download the item X, please.",
+"Do you know how to download the item X?",
+"Please download the item X as soon as possible.",
+"Can you get the item X downloaded for me?",
+"Could you please download the item X and let me know when it is finished?",
+"I need the item X downloaded.",
+"Could you download the item X for me?",
+"Please download the item X.",
+"Can you download the item X?",
+"Would you mind downloading the item X?",
+"I would like you to download the item X.",
+"Please go ahead and download the item X.",
+"Could you download the item X, I would really appreciate it.",
+"Do you have the item X to download?",
+"Could you please download the item X right away?",
+"I would appreciate it if you could download the item X."
+],
+"descriptions": [
+"Download an item.",
+"Retrieve an item.",
+"Acquire an item.",
+"Obtain an item.",
+"Download a specified item.",
+"Fetch an item.",
+"Get an item.",
+"Retrieve an item."
+]
+},
+"print": {
+"requests": [
+"Could you please print the item X?",
+"Print the item X now.",
+"I would like you to print the item X for me, please.",
+"Can you print the item X?",
+"Print the item X.",
+"I am requesting the item X to be printed.",
+"Do you want to print the item X for me?",
+"Please print the item X.",
+"Print the item X, please.",
+"I want the item X printed."
+],
+"descriptions": [
+"Prints the specified item.",
+"Displays the selected item.",
+"Outputs the chosen item.",
+"Prints the item requested.",
+"Shows the item specified.",
+"Displays the item in question.",
+"Outputs the item given.",
+"Prints the item named."
+]
+},
+"remove": {
+"requests": [
+"Please take out X.",
+"Remove X.",
+"I would appreciate it if you could remove X from here.",
+"Could you please remove X?",
+"Get rid of X, please.",
+"I'm sorry to bother you, but I really need X to be removed.",
+"I would like X to be removed from the list, if you don't mind.",
+"Just take out X.",
+"I need X to be removed, please.",
+"Can you remove X from here?"
+],
+"descriptions": [
+"Remove the specified item.",
+"Delete the target element.",
+"Erase the selected object.",
+"Remove the chosen element.",
+"Eliminate the designated item.",
+"Strip the target away.",
+"Delete the item.",
+"Remove the listed element."
+]
+},
+"copy_to": {
+"requests": [
+"Can you copy the item X, with Y as the extra value?",
+"Please copy item X, adding Y as the extra value.",
+"Copy item X with Y as the extra value.",
+"Can you please copy item X and include Y as the extra value?",
+"I would like you to copy item X with Y as the extra value.",
+"Please copy the item X, making sure to include Y as the extra value.",
+"Could you copy item X and include Y as the extra value?",
+"I need item X copied with Y as the extra value.",
+"Copy item X, with Y as the extra value.",
+"Do you copy item X with Y as the extra value?"
+],
+"descriptions": [
+"Add a value to an item.",
+"Assign a value to an item.",
+"Insert a value into an item.",
+"Place a value into an item.",
+"Give a value to an item.",
+"Include a value in an item.",
+"Append a value to an item.",
+"Set a value to an item."
+]
+},
+"share": {
+"requests": [
+"Can you share the item X? Y is the extra value.",
+"Share item X. Y is the extra value.",
+"Could you please share the item X, since Y is the extra value?",
+"Please give me the item X. The extra value is Y.",
+"Give me the item X. Y is the extra value.",
+"I need to have the item X. Y serves as the extra value.",
+"Please share item X. Y is the extra value.",
+"I require the item X. Y is the extra value.",
+"Please provide the item X. Y is the extra value.",
+"I would like the item X. Y is the extra value."
+],
+"descriptions": [
+"Distribute an item along with a secondary value.",
+"Share an item alongside an additional value.",
+"Transfer an item together with an extra value.",
+"Distribute a specific item and its accompanying value.",
+"Share an item paired with an additional value.",
+"Convey an item alongside a supplementary value.",
+"Distribute an item with an associated value.",
+"Share a specific item and its extra value."
+]
+},
+"read": {
+"requests": [],
+"descriptions": [
+"Reads an item and generates 8 differently worded descriptions."
+]
+},
+"pin": {
+"requests": [
+"Could you please pin the item X for me?",
+"Pin the item X.",
+"Can you pin the item X?",
+"I need the item X pinned.",
+"Could you pin the item X, please?",
+"Pin the item X now.",
+"Would you mind pinning the item X?",
+"The item X should be pinned.",
+"Please pin the item X.",
+"Pin the item X.",
+"Would you be so kind as to pin the item X?",
+"I'd appreciate it if you could pin the item X.",
+"I would like the item X to be pinned.",
+"Please ensure that the item X is pinned.",
+"Pin the item X and let me know when it is done."
+],
+"descriptions": [
+"Lock an item in place.",
+"Secure an object permanently.",
+"Fix an item to a specific spot.",
+"Anchor an item to a location.",
+"Hold an item firmly in position.",
+"Fasten an item to a surface.",
+"Keep an item stationary.",
+"Ensure an item remains in place."
+]
+},
+"append": {
+"requests": [
+"Please append item X with extra value Y.",
+"Append X and add Y.",
+"Can you add X, Y?",
+"I need X with Y.",
+"Would you please add X and Y?",
+"I want X, Y.",
+"Just add X and Y.",
+"I need X and Y.",
+"Could you append X with Y?",
+"Append X and Y."
+],
+"descriptions": [
+"Add a value to the end of an item.",
+"Append an extra value to an existing item.",
+"Extend an item with an additional value.",
+"Add an extra value at the end of an item.",
+"Include a new value in the item's end.",
+"Append a value to an item.",
+"Add a value to the end of an item.",
+"Extend an item with a value."
+]
+},
+"play": {
+"requests": [
+"Please play X.",
+"Just play X.",
+"Could you play X please.",
+"I would like you to play X.",
+"Play X now.",
+"Do you want to play X.",
+"Can you please play X.",
+"Would you be so kind as to play X."
+],
+"descriptions": [
+"Play the item.",
+"Execute the item.",
+"Run the item.",
+"Process the item.",
+"Operate the item.",
+"Act on the item.",
+"Handle the item.",
+"Manage the item."
+]
+},
+"like": {
+"requests": [
+"Can you get me X?",
+"Do you have X?",
+"I would like to order the item X please",
+"Do you sell X?",
+"Can I have the item X?",
+"I need X please",
+"Where can I find X",
+"Give me X",
+"I want X please",
+"Can you give me X?"
+],
+"descriptions": [
+"Like an item.",
+"Express approval for an item.",
+"Mark an item for liking.",
+"Endorse an item.",
+"Indicate preference for an item.",
+"Affirm an item.",
+"Approve an item.",
+"Favor an item."
+]
+},
+"queue": {
+"requests": [
+"Can you queue item X, please?",
+"Queue item X now.",
+"Do you need me to queue item X?",
+"I would be grateful if you could queue item X.",
+"Please queue item X for me.",
+"Queue item X, do it.",
+"I am asking if you can queue item X.",
+"Would it be possible to queue item X?",
+"I need you to queue item X.",
+"Queue item X, please.",
+"I would like item X queued.",
+"Queue item X right now.",
+"Could you queue item X?",
+"I request that item X be queued.",
+"Please queue item X immediately.",
+"I would appreciate it if you could queue item X.",
+"Queue item X, I need it.",
+"Is it possible to queue item X?",
+"I am asking you to queue item X.",
+"Please queue item X for me.",
+"Queue item X, please.",
+"I need item X queued.",
+"Could you please queue item X?",
+"I would like you to queue item X.",
+"Queue item X now.",
+"Please queue item X.",
+"I need to have item X queued.",
+"Queue item X, please.",
+"Would you queue item X?",
+"I am asking you to queue item X.",
+"Please queue item X.",
+"Queue item X, do it.",
+"I need you to queue item X.",
+"Please queue item X.",
+"I would like item X queued.",
+"Queue item X.",
+"Can you queue item X?",
+"Queue item X, please.",
+"I need item X queued.",
+"Please queue item X.",
+"Queue item X now.",
+"Can you queue item X?",
+"I need you to queue item X.",
+"Please queue item X.",
+"Queue item X, please."
+],
+"descriptions": [
+"Adds the item to the queue. Submits the item to the queue. Enqueues the item. Appends the item to the queue. Inserts the item into the queue. Puts the item in the queue. Adds the item for queuing. Stages the item in the queue."
+]
+},
+"restart": {
+"requests": [
+"Hey, can you restart X?",
+"Restart item X.",
+"Please restart X.",
+"Restart X please.",
+"Could you restart X?",
+"Please restart X.",
+"Could you please restart X?",
+"Could you restart item X, please?",
+"Restart X now.",
+"Restart X."
+],
+"descriptions": [
+"Reinitialize the selected object.",
+"Restart the current target.",
+"Begin a fresh cycle for the chosen item.",
+"Reset the specified entity.",
+"Initiate a new instance of the item.",
+"Launch a fresh execution for the target.",
+"Restart the designated object.",
+"Start over with the selected item."
+]
+},
+"unpair": {
+"requests": [
+"Can you unpair item X?",
+"Unpair item X, please.",
+"I need the item X unpairing.",
+"Could you please unpair item X?",
+"Unpair the item X.",
+"Please unpair item X.",
+"I would like to request that item X be unpairing.",
+"Unpair item X now.",
+"Can you please unpair item X?",
+"Item X needs to be unpairing."
+],
+"descriptions": [
+"Unpair the item.",
+"Separate the item.",
+"Disassociate the item.",
+"Untie the item.",
+"Detach the item.",
+"Remove the item.",
+"Unlink the item.",
+"Break the item."
+]
+},
+"set_volume": {
+"requests": [
+"Can you set the volume for item X? Y is the extra value.",
+"Set volume for item X with value Y.",
+"What should the volume be for item X? Y is the extra value. Can you confirm?",
+"Set the volume for item X to Y.",
+"Please set the volume of item X. Y is the extra value. Please let me know when it's done.",
+"Set volume for item X. Y is the extra value.",
+"Could you set the volume for item X? Y is the extra value. Thank you.",
+"Set the volume for item X. Y is the extra value. Do it.",
+"Set the volume for item X with the extra value Y. Please.",
+"Can you set the volume for item X? Y is the extra value. Please confirm."
+],
+"descriptions": [
+"Set item volume to a specific value.",
+"Adjust an item's volume to a user-defined level.",
+"Configure volume for an item to a specified amount.",
+"Set the volume of a particular item to an additional value.",
+"Assign a specific volume to an item.",
+"Modify item volume to a custom value.",
+"Define the volume of an item to a given setting.",
+"Set item volume to a specific amount."
+]
+},
+"enroll": {
+"requests": [
+"Could you please enroll item X?",
+"Enroll item X now.",
+"Please enroll item X for me.",
+"I need item X enrolled.",
+"Enroll X, please.",
+"Item X should be enrolled.",
+"Could you kindly enroll X for me?",
+"Please enroll item X immediately.",
+"I would appreciate it if you could enroll X.",
+"Item X needs to be enrolled."
+],
+"descriptions": [
+"Enroll the item.",
+"Register the item.",
+"Sign the item.",
+"Register the item for enrollment.",
+"Initiate enrollment for the item.",
+"Register the item.",
+"Add the item to the enrollment list.",
+"Enroll the item into the system."
+]
+},
+"drop": {
+"requests": [
+"Could you please remove X?",
+"Remove X now.",
+"I would like X dropped.",
+"Can you drop X for me?",
+"Please discard X.",
+"X should be dropped.",
+"Would you mind dropping X?",
+"Drop the item X.",
+"Could you please drop X?",
+"X needs to be dropped."
+],
+"descriptions": [
+"Remove the selected object from inventory.",
+"Deactivate the chosen item.",
+"Delete the target asset.",
+"Discard the selected entity.",
+"Remove the target from the list.",
+"Disengage the chosen item.",
+"Strip the item from the collection.",
+"Exclude the selected object."
+]
+},
+"water": {
+"requests": [
+"Could you water item X?",
+"Water item X, please.",
+"Can you water the item X?",
+"Please water the item X.",
+"I need you to water item X.",
+"Water item X now.",
+"Do you water the item X?",
+"Kindly water the item X.",
+"Could you please water the item X?",
+"Please water item X."
+],
+"descriptions": [
+"Hydrate a specified item.",
+"Provide water to an item.",
+"Moisten an item.",
+"Water a designated item.",
+"Give water to an item.",
+"Saturate an item.",
+"Irrigate a specified item.",
+"Pour water on an item."
+]
+},
+"repot": {
+"requests": [
+"Repot item X, please.",
+"Repot item X now.",
+"Can you repot item X?",
+"Could you repot item X?",
+"I would appreciate if you could repot item X.",
+"Repot item X.",
+"Repot item X immediately.",
+"Could you possibly repot item X?",
+"I would like you to repot item X.",
+"Please repot item X."
+],
+"descriptions": [
+"Repot a plant.",
+"Replant a plant.",
+"Transfer a plant to new soil.",
+"Move a plant to a new pot.",
+"Repot a plant.",
+"Replant a plant.",
+"Shift a plant into a fresh container.",
+"Change a plant's pot."
+]
+},
+"feed": {
+"requests": [
+"Could you please feed the item X? (Y is the extra value).",
+"Feed X. Y is extra.",
+"I would appreciate it if you could feed the item X, as Y is the additional value.",
+"Give me X. Y is the extra value.",
+"I am requesting that you feed the item X, which includes the extra value Y.",
+"Please feed X. Y is the extra value.",
+"I need you to feed the item X; Y is the extra value.",
+"Could you please provide the item X, with Y as the extra value?",
+"Feed the item X. Y is the extra value.",
+"I would like you to feed the item X, as Y is the extra value."
+],
+"descriptions": [
+"Generate eight uniquely phrased descriptions based on a provided item and value."
+]
+},
+"copy": {
+"requests": [
+"can you copy X to Y please",
+"copy X to Y",
+"i need X copied to Y right now",
+"could you please transfer X to Y for me",
+"i'm looking to have X moved to Y if you have a moment",
+"please copy X to Y",
+"do you want to copy X to Y",
+"i would appreciate if X could be copied to Y",
+"copy X to Y please",
+"X needs to go to Y"
+],
+"descriptions": [
+"Assign a value to a selected item.",
+"Duplicate a value into an item.",
+"Set a value by copying it to a target.",
+"Map a value to an item.",
+"Copy a value and apply it to an item.",
+"Assign a copied value to an object.",
+"Link a value to an item.",
+"Set a value by copying it to a target."
+]
+},
+"compare": {
+"requests": [
+"compare X with Y and show the differences",
+"can you compare X with Y and list the differences",
+"compare X to Y please",
+"compare X and Y and tell me what is different",
+"could you tell me the differences between X and Y",
+"compare X and Y",
+"compare X to Y and show me the differences",
+"what are the differences between X and Y",
+"compare X with Y and list the differences",
+"compare X and Y and show the differences",
+"compare X with Y",
+"compare X to Y",
+"compare X and Y",
+"compare X and Y",
+"compare X with Y",
+"compare X and Y"
+],
+"descriptions": [
+"Compare an item to a value and display differences.",
+"Show discrepancies between an item and a specified value.",
+"Analyze an item and a value to identify differences.",
+"Compare an object with a value and list discrepancies.",
+"Determine differences between a target value and an item.",
+"Display the variations between an item and a reference value.",
+"Identify discrepancies between an object and its expected value.",
+"Compare an item against a value and report differences."
+]
+},
+"search_text": {
+"requests": [
+"Could you search inside X for the text Y?",
+"Search inside X for Y, please.",
+"Search in X for Y.",
+"Where is Y in X?",
+"Could you find Y in X?",
+"Search inside X for the text Y.",
+"Search in X for Y.",
+"Please search inside X for Y.",
+"Search X for Y."
+],
+"descriptions": [
+"Find the specified string within an item.",
+"Search for a specific value inside an object.",
+"Locate a target string within a given item.",
+"Query an item for a particular value.",
+"Inspect an item to find a specific text value.",
+"Scan an item for the presence of a given string.",
+"Identify a value within an item.",
+"Retrieve a specific string from an item."
+]
+},
+"sort_lines": {
+"requests": [
+"X, please sort these lines.",
+"X, sort these lines.",
+"X, I would greatly appreciate it if you could sort the lines for me, thank you.",
+"X, can you sort the lines for me, please?",
+"X, sort the lines.",
+"X, I need the lines sorted.",
+"X, sort the lines now.",
+"X, could you please sort these lines?",
+"X, please sort the lines."
+],
+"descriptions": [
+"Arrange entries in ascending order.",
+"Sequence lines from smallest to largest.",
+"Organize lines sequentially.",
+"Order items from least to greatest.",
+"Arrange lines by value.",
+"Sort entries from bottom to top.",
+"Rank lines from lowest to highest.",
+"Align entries in a sorted sequence."
+]
+},
+"show_end": {
+"requests": [
+"What are the last lines of X?",
+"Could you show me the last lines of X, please?",
+"Please display the final lines of X.",
+"Give me the last lines of X.",
+"Show the last lines of X.",
+"I need to see the last lines of X.",
+"Can you provide the final lines of X?",
+"Give me the last lines of X, now.",
+"I want to see the last lines of X.",
+"What are the last lines of X?"
+],
+"descriptions": [
+"Display the final segment of a record.",
+"Retrieve the terminal portion of an entry.",
+"Exhibit the ending lines of a file.",
+"Show the last lines of a document.",
+"Present the conclusive lines of a sequence.",
+"List the terminal portion of a log.",
+"Exhibit the final lines of a file.",
+"Retrieve the last lines of a record."
+]
+},
+"count_lines": {
+"requests": [],
+"descriptions": [
+"Count the lines in an item.",
+"Determine the number of lines in a text.",
+"Calculate total line count for a document.",
+"Identify the number of lines in a file.",
+"Measure the number of lines in a string.",
+"Get the line count of an object.",
+"Enumerate the lines in a given item.",
+"Determine how many lines are in a text."
+]
+},
+"make_folder": {
+"requests": [
+"Create a new folder called X.",
+"Could you please make me a new folder named X?",
+"Make a new folder called X.",
+"Do you know how to create a new folder named X?",
+"Would it be possible for you to make a new folder called X?",
+"I need you to create a new folder called X.",
+"Can you make a new folder called X for me?",
+"Please create a new folder called X right now.",
+"Could you please create a new folder named X for me?",
+"I'd appreciate if you could create a new folder called X.",
+"Do you know how to make a new folder named X?",
+"Could you make me a new folder called X?",
+"Please make a new folder called X for me.",
+"I need you to make a new folder called X.",
+"Create a new folder named X.",
+"Could you please create a new folder called X?",
+"Make a new folder called X.",
+"Would you mind creating a new folder named X?",
+"I'd like you to make a new folder called X.",
+"Please create a new folder called X.",
+"Could you make a new folder called X?",
+"Make a new folder called X for me.",
+"I need a new folder called X.",
+"Create a new folder named X.",
+"Could you please make a new folder called X?",
+"Would it be possible to make a new folder called X?",
+"I need you to make a new folder called X.",
+"Can you make a new folder called X for me?",
+"Please create a new folder called X.",
+"Could you make a new folder called X for me?",
+"I'd appreciate if you could make a new folder called X."
+],
+"descriptions": [
+"Create a new folder called an item. Generate 8 differently worded descriptions."
+]
+},
+"enter_folder": {
+"requests": [
+"Please go into the folder X and retrieve it.",
+"Go into the folder X and get it.",
+"Could you please go into the folder X and retrieve it?",
+"Go into the folder X and get it.",
+"Do you mind if I ask you to go into the folder X and retrieve it?",
+"Go into the folder X and get it.",
+"Could you please go into the folder X and retrieve it?",
+"Go into the folder X and get it.",
+"Please go into the folder X and retrieve it.",
+"Go into the folder X and get it."
+],
+"descriptions": [
+"Generate 8 unique descriptions for a specific folder."
+]
+},
+"new_file": {
+"requests": [
+"create an empty file called X",
+"Could you please create an empty file named X?",
+"Please make a file called X for me",
+"make an empty file called X",
+"make a file X",
+"Could you please create for me an empty file with the name X",
+"make an empty file named X",
+"Create an empty file called X now",
+"Could you create an empty file called X for me",
+"Please create a new empty file called X",
+"make a file called X"
+],
+"descriptions": [
+"Create empty file item",
+"Generate eight unique descriptions"
+]
+}
+}

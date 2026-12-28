@@ -111,7 +111,7 @@ def _help_lines(help_text):
     return usage[:3], flags[:12], examples[:4]
 
 
-def _cli_card(text, root=None):
+def _cli_card(text, root=None, web=True):
     root = root or os.getcwd()
     card = Card(title="Explain command", kind="cli")
     command = _command_text(text)
@@ -127,8 +127,9 @@ def _cli_card(text, root=None):
         card.remember(help_text)
     usage, flags, examples = _help_lines(help_text)
     # web docs: the preferred source for a general concept or a flag
-    rows, reason = _web_rows(command, limit=3)
-    if not rows:
+    rows, reason = ([], "web lookup is off") if not web else _web_rows(
+        command, limit=3)
+    if web and not rows:
         rows, reason = _web_rows(" ".join(
             [prog] + [t for t in tokens[1:] if t.startswith("-")]) or command,
             limit=3)
@@ -253,7 +254,7 @@ def _pick_attribute(sentences, cue):
     return None
 
 
-def _compare_card(text, root=None):
+def _compare_card(text, root=None, web=True):
     card = Card(title="Explain comparison", kind="compare")
     sides = _compare_sides(text)
     if not sides:
@@ -263,10 +264,15 @@ def _compare_card(text, root=None):
     a, b = sides
     card.title = "Compare: %s vs %s" % (a, b)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        future_a = pool.submit(_web_rows, a, 3)
-        future_b = pool.submit(_web_rows, b, 3)
-        rows_a, reason_a = future_a.result()
-        rows_b, reason_b = future_b.result()
+        if web:
+            future_a = pool.submit(_web_rows, a, 3)
+            future_b = pool.submit(_web_rows, b, 3)
+        else:
+            future_a = future_b = None
+        rows_a, reason_a = (future_a.result() if future_a
+                            else ([], "web lookup is off"))
+        rows_b, reason_b = (future_b.result() if future_b
+                            else ([], "web lookup is off"))
     for row in rows_a + rows_b:
         card.remember(row["snippet"])
     if not rows_a and not rows_b:
@@ -320,20 +326,52 @@ def _cell(pick, card):
 
 # ------------------------------------------------------------------ concept recipe
 
+# The explanation frame is not part of the subject: "like I'm ten" or
+# "in simple words" would otherwise be searched and match unrelated pages.
+_FRAME_RE = re.compile(
+    r"\s*,?\s*(?:(?:like|as if)\s+(?:i\s*(?:'m|am|’m)|i\s+was|im)\s+\w+(?:\s+years?\s+old)?"
+    r"|(?:in|with)\s+(?:simple|plain|easy|layman'?s?)\s+(?:words|terms|english)"
+    r"|for\s+(?:a\s+)?(?:beginner|child|kid|dummies|newbie)s?"
+    r"|simply|briefly|in\s+short|please|for\s+me)\s*$", re.I)
+_PRONOUN_ONLY = {"it", "this", "that", "they", "them", "he", "she", "one",
+                 "thing", "stuff", "something", "anything", "i", "me", "you",
+                 "way", "like", "a", "an", "the"}
+
+
 def _concept_query(text):
-    body = re.sub(r"^\s*(?:explain|describe|define|tell me about)\s+", "",
+    body = re.sub(r"^(?:can|could|would|will)\s+you\s+", "",
                   str(text or ""), flags=re.I)
+    body = re.sub(r"^\s*(?:explain|describe|define|tell me about)\s+", "",
+                  body, flags=re.I)
     body = re.sub(r"^what\s+(?:is|are|does|do)\s+", "", body, flags=re.I)
     body = re.sub(r"^(?:a|an|the)\s+", "", body, flags=re.I)
     body = re.sub(r"\s+(?:is|are|does|do)$", "", body, flags=re.I)
-    return body.strip(" ?.") or str(text or "").strip()
+    body = body.strip(" ?.!")
+    # strip trailing frames, repeatedly ("..., like I'm ten, please")
+    while True:
+        cut = _FRAME_RE.sub("", body).strip(" ?.!,")
+        if cut == body:
+            break
+        body = cut
+    return body
+
+
+def _has_subject(query):
+    """A query with a content word; "it like I" has none, so it is refused."""
+    words = re.findall(r"[a-z0-9']+", (query or "").lower())
+    return any(w not in _PRONOUN_ONLY for w in words)
 
 
 def _concept_card(text):
-    card = Card(title="Explain: %s" % _concept_query(text), kind="concept")
-    rows, reason = _web_rows(text, limit=3)
-    if not rows:
-        rows, reason = _web_rows(_concept_query(text), limit=3)
+    query = _concept_query(text)
+    card = Card(title="Explain: %s" % (query or str(text or "")),
+                kind="concept")
+    if not _has_subject(query):
+        card.abstained = True
+        card.reason = "no subject to look up"
+        card.trace["tried"] = ["query has no content word"]
+        return card
+    rows, reason = _web_rows(query, limit=3)
     if not rows:
         card.abstained = True
         card.reason = reason or "no web docs answered"

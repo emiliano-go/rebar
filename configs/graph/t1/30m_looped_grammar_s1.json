@@ -1,0 +1,80 @@
+{
+  "binding": "grammar",
+  "data": {
+    "data_seed": 1,
+    "dir": "/data/agent-work/graph-t1/data",
+    "split": "train",
+    "traces": 0
+  },
+  "eval": {
+    "loops": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "splits": [
+      "heldout_schema",
+      "heldout_family"
+    ]
+  },
+  "gate": {
+    "k": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "margin": 0.05,
+    "max_family_drop": 0.02,
+    "metric": "call_set_exact",
+    "seeds": 3,
+    "split": "heldout_schema"
+  },
+  "matrix": {
+    "arm": "looped",
+    "config_hash": "b32ed385bf05f0e0",
+    "control_dim": 680,
+    "control_params": 30428651,
+    "looped_dim": 784,
+    "looped_params": 30634363,
+    "size": "30m"
+  },
+  "model": {
+    "coda": 1,
+    "cond_dim": 256,
+    "cond_embed": 16,
+    "conditioned": true,
+    "core": 2,
+    "dim": 784,
+    "heads": 8,
+    "logit_init": 10.0,
+    "looped": true,
+    "lowrank": 16,
+    "max_positions": 2048,
+    "prelude": 1
+  },
+  "name": "30m_looped_grammar_s1",
+  "out_dir": "/data/agent-work/graph-t1/runs/30m_looped_grammar_s1",
+  "seed": 1,
+  "smoke": {
+    "batch": 4,
+    "steps": 20,
+    "traces": 20
+  },
+  "threads": 4,
+  "train": {
+    "amp": true,
+    "batch": 8,
+    "checkpoint_every": 500,
+    "grad_checkpoint": true,
+    "grad_clip": 1.0,
+    "log_every": 100,
+    "lr": 0.0015,
+    "max_seq": 2048,
+    "mixed_after": 0.5,
+    "one_loop_share": 0.1,
+    "steps": 20000,
+    "weight_decay": 0.0
+  }
+}

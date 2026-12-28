@@ -4,6 +4,7 @@ Reads PNG/JPEG/GIF/WEBP/BMP headers in pure Python and computes color and
 luminance statistics with Pillow or ImageMagick when either is available.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import base64
 import hashlib
@@ -118,6 +119,7 @@ def _compute_pixel_stats(data: bytes, file_path: Optional[str] = None) -> Option
                 theme = "light" if lum >= 0.65 else ("dark" if lum <= 0.35 else "midtone")
                 return PixelStats((mr, mg, mb), lum, std, theme, "pillow")
         except Exception:
+            _fell_back()
             pass
 
     magick = _magick_bin()
@@ -147,6 +149,7 @@ def _compute_pixel_stats(data: bytes, file_path: Optional[str] = None) -> Option
                     theme = "light" if lum >= 0.65 else ("dark" if lum <= 0.35 else "midtone")
                     return PixelStats((mr, mg, mb), lum, std, theme, "imagemagick")
         except Exception:
+            _fell_back()
             pass
         finally:
             if tmp_path:

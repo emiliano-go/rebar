@@ -1,4 +1,5 @@
 """Task recipes, reasoning turns, notifications, brief and usage accounting."""
+from core_py.loud import fell_back as _fell_back
 import datetime
 
 import contextlib
@@ -23,6 +24,7 @@ def _recipe_steps(ctl, recipe):
         try:
             pipe = pl.load_pipeline(ctl, recipe.get("name") or "")
         except Exception:
+            _fell_back()
             return None
         return pipe.get("steps") or []
     return []
@@ -72,6 +74,7 @@ def _task_pipeline(ctl, task):
         try:
             return pl.load_pipeline(ctl, recipe.get("name") or "")
         except Exception:
+            _fell_back()
             return None
     if recipe.get("kind") == "steps":
         return {"name": "task_%s" % task.get("id"), "version": 1,
@@ -165,6 +168,7 @@ def _run_task_recipe(ctl, task, now):
             feed = dc.feed(ctl.data, refresh=True)
             return {"status": "done", "connections": len(feed.get("connections") or [])}
         except Exception as exc:
+            _fell_back()
             return {"status": "failed", "reason": str(exc)}
     pipe = _task_pipeline(ctl, task)
     if pipe is None:
@@ -176,6 +180,7 @@ def _run_task_recipe(ctl, task, now):
         # the same run and reconciles the pending intent from the journal.
         return pl.run_pipeline(ctl, pipe, gate=gate, key=key)
     except Exception as exc:
+        _fell_back()
         return {"status": "failed", "reason": str(exc)}
 
 def _safe_run_task_recipe(ctl, task, now):
@@ -183,6 +188,7 @@ def _safe_run_task_recipe(ctl, task, now):
     try:
         result = _run_task_recipe(ctl, task, now)
     except Exception as exc:
+        _fell_back()
         return {"status": "failed",
                 "reason": "%s: %s" % (type(exc).__name__, exc)}
     if not isinstance(result, dict):
@@ -340,6 +346,7 @@ def brief(ctl, now=None):
         try:
             rows = ctl._read(tool)
         except Exception:
+            _fell_back()
             continue
         for rec in rows:
             if not isinstance(rec, dict):
@@ -392,6 +399,7 @@ def brief(ctl, now=None):
                         "reason": "from connected tool",
                     })
     except Exception:
+        _fell_back()
         pass
 
     # Waiting-on-you: unread notifications plus tasks paused for approval.
@@ -434,6 +442,7 @@ def brief(ctl, now=None):
                 "pattern_id": card.get("id"),
             })
     except Exception:
+        _fell_back()
         pass
 
     for key in sections:

@@ -15,6 +15,7 @@ Hard invariant:
     fabrication).
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -181,6 +182,7 @@ def _gather_sqlite_spans(ctl: Any, query: str, limit: int) -> List[EvidenceSpan]
     try:
         data_dir = getattr(ctl, "data", None)
     except Exception:
+        _fell_back()
         data_dir = None
 
     found_any = False
@@ -199,6 +201,7 @@ def _gather_sqlite_spans(ctl: Any, query: str, limit: int) -> List[EvidenceSpan]
                         found_any = True
                         _add_records(tool, records)
         except Exception:
+            _fell_back()
             pass
 
     # 2. Fallback for in-memory/mock `ctl.store` used in unit tests.
@@ -206,6 +209,7 @@ def _gather_sqlite_spans(ctl: Any, query: str, limit: int) -> List[EvidenceSpan]
         try:
             store = getattr(ctl, "store", None)
         except Exception:
+            _fell_back()
             store = None
         if isinstance(store, dict):
             for tool, records in store.items():
@@ -220,6 +224,7 @@ def _gather_sqlite_spans(ctl: Any, query: str, limit: int) -> List[EvidenceSpan]
                     elif isinstance(loaded, list):
                         _add_records(str(tool), loaded)
             except Exception:
+                _fell_back()
                 pass
 
     if not raw_items:
@@ -237,6 +242,7 @@ def _gather_organ_rs_spans(ctl: Any, query: str, limit: int) -> List[EvidenceSpa
     try:
         from organ.consumer import rust_organ
     except Exception:
+        _fell_back()
         return []
 
     organ = None
@@ -247,6 +253,7 @@ def _gather_organ_rs_spans(ctl: Any, query: str, limit: int) -> List[EvidenceSpa
         try:
             docs = getattr(ctl, "docs", None)
         except Exception:
+            _fell_back()
             docs = None
         if isinstance(docs, dict) and docs.get("rust") is not None:
             organ = docs["rust"]
@@ -264,6 +271,7 @@ def _gather_organ_rs_spans(ctl: Any, query: str, limit: int) -> List[EvidenceSpa
             try:
                 data_dir = getattr(ctl, "data", None)
             except Exception:
+                _fell_back()
                 data_dir = None
             if isinstance(data_dir, str) and data_dir:
                 cand_arch = os.path.join(data_dir, "organ")
@@ -302,6 +310,7 @@ def _gather_organ_rs_spans(ctl: Any, query: str, limit: int) -> List[EvidenceSpa
                     elif isinstance(raw, str):
                         text = raw
                 except Exception:
+                    _fell_back()
                     text = ""
             text = str(text).strip()
             if not text:
@@ -326,12 +335,14 @@ def _gather_organ_rs_spans(ctl: Any, query: str, limit: int) -> List[EvidenceSpa
             )
         return spans
     except Exception:
+        _fell_back()
         return []
     finally:
         if owned and organ is not None and hasattr(organ, "close"):
             try:
                 organ.close()
             except Exception:
+                _fell_back()
                 pass
 
 
@@ -421,9 +432,11 @@ def try_cq_semantic_fallback(
     try:
         from organ.consumer.structured_qa import open_reason as _open_reason
     except Exception:
+        _fell_back()
         try:
             from .consumer.structured_qa import open_reason as _open_reason
         except Exception:
+            _fell_back()
             _open_reason = None
     if _open_reason is not None:
         why = _open_reason(query)
@@ -495,6 +508,7 @@ def try_cq_semantic_fallback(
                     if realized:
                         display_answer = realized
             except Exception:
+                _fell_back()
                 pass
 
         citations = [
@@ -537,4 +551,5 @@ def try_cq_semantic_fallback(
             "ask": abstain_result.get("ask") or query,
         }
     except Exception:
+        _fell_back()
         return abstain_result

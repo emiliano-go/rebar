@@ -7,10 +7,12 @@ owns (short ``answer`` + ``evidence`` spans + metadata) from the tone the
 composer may add (``style`` / ``length``).  It never carries free-form prose.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Sequence
 
+from core_py.voice_lines import say
 from organ.web_answer_packet import build_answer_packet as _web_packet
 
 
@@ -206,10 +208,10 @@ def from_generic_result(organ: str, result: Dict[str, Any],
     grounded = bool(answer) and (not evidence or bool(supporting))
     caveats = [str(c) for c in (data.get("caveats") or []) if str(c)]
     if answer and not evidence:
-        caveats.append("No supporting evidence was returned.")
+        caveats.append(say(None, "caveat.no_evidence"))
     next_action = str(data.get("next_action") or "").strip()
     if not next_action and answer:
-        next_action = "Open the cited source to verify the quoted evidence before relying on it."
+        next_action = say(None, "card.next_cited")
     return AnswerPacket(
         organ=str(organ or ""),
         question=str(data.get("question") or data.get("query")
@@ -259,6 +261,7 @@ def from_explain_card(card: Any, style: str = "explain") -> AnswerPacket:
         try:
             prose = str(card.plain() or "").strip()
         except Exception:
+            _fell_back()
             prose = ""
     return AnswerPacket(
         organ="explain",

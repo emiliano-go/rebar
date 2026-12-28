@@ -20,6 +20,7 @@ consumer triple only when the whole plan verified, and ``None`` otherwise,
 so the existing rule path stays the fallback for every question PEV cannot
 settle.
 """
+from core_py.loud import fell_back as _fell_back
 import datetime
 import json
 import os
@@ -129,6 +130,7 @@ def _iso(d):
     try:
         return datetime.date(*d).isoformat()
     except Exception:
+        _fell_back()
         return None
 
 
@@ -137,6 +139,7 @@ def _parse_iso(v):
         try:
             return (int(v[0]), int(v[1]), int(v[2]))
         except Exception:
+            _fell_back()
             return None
     m = re.search(r"(\d{4})-(\d{2})-(\d{2})", str(v or ""))
     return tuple(int(x) for x in m.groups()) if m else None
@@ -201,6 +204,7 @@ def _retrieve_turns(state, query, args):
     except _Budget:
         return [], False, "budget"
     except Exception as exc:
+        _fell_back()
         state.errors.append("%r: %r" % (query, exc))
         return [], False, "error"
     turns = _turns(spans)
@@ -212,6 +216,7 @@ def _retrieve_turns(state, query, args):
         except _Budget:
             return turns, False, "budget"
         except Exception as exc:
+            _fell_back()
             state.errors.append("%r: %r" % (query, exc))
             return turns, False, "error"
         turns = _merge_turns(turns, _turns(more))
@@ -257,6 +262,7 @@ def _date_records(state, turns, query, args):
     try:
         mentions = _mentioned(turns, ev_phrase, terms, state.qdate, target)
     except Exception:
+        _fell_back()
         mentions = []
     recs = []
     for m in mentions:
@@ -800,6 +806,7 @@ def _run_step(step, args, state):
         return _res(step, "budget", None, "retrieval budget exhausted",
                     complete=False)
     except Exception as exc:      # a plan failure is a named abstention
+        _fell_back()
         state.errors.append("%s: %r" % (step["id"], exc))
         return _res(step, "error", None, "step failed: %r" % (exc,),
                     complete=False)
@@ -937,6 +944,7 @@ def _prefetch(state, plan):
         try:
             lists = state.retrieve_many(queries, k, scope=getattr(state, "scope", None))
         except Exception as exc:
+            _fell_back()
             state.errors.append("batch: %r" % (exc,))
             continue
         if lists is None or len(lists) != len(queries):
@@ -1084,6 +1092,7 @@ def _grounded(step, ex):
                     if any(m["date"] == d for m in CAL.mentions(text, ref)):
                         return True
                 except Exception:
+                    _fell_back()
                     pass
             continue
         raw = r.get("value")
@@ -1222,6 +1231,7 @@ def _retrieve_for(ctx, L):
         try:
             return ranked_spans(query, L, ctx, k=k) or []
         except Exception:
+            _fell_back()
             return []
 
     def retrieve_many(queries, k, scope=None):
@@ -1232,6 +1242,7 @@ def _retrieve_for(ctx, L):
         try:
             lists = rust.search_batch(list(queries), k=k, doc_ids=doc_ids)
         except Exception:
+            _fell_back()
             return None
         if lists is None or len(lists) != len(queries):
             return None
@@ -1256,6 +1267,7 @@ def _trace(event):
                   encoding="utf-8") as fh:
             fh.write(json.dumps(event, default=str) + "\n")
     except Exception:
+        _fell_back()
         pass
 
 
@@ -1271,6 +1283,7 @@ def plan_answer(q, L, ctx, qdate=None):
     try:
         plan_doc = plan_question(q, qdate=qdate or CAL.today(), ctx=ctx)
     except Exception:
+        _fell_back()
         return None, None, None, None
     if not plan_doc or len(plan_doc["plan"]) < 2:
         _trace({"q": q, "planned": False, "why": "no plan"})

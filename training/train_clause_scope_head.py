@@ -21,6 +21,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from organ.clause_scope_head import ScopeModel, _pack, _text  # noqa: E402
+from training.open_tool_docs import OUT as OPEN_DOCS, refuse_benchmark  # noqa: E402
 
 LABELS = ["requested", "condition", "mode", "quoted", "done"]
 
@@ -63,7 +64,7 @@ def _phrase(name):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--docs", default="/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/multi_turn_func_doc")
+    ap.add_argument("--docs", default=OPEN_DOCS, type=refuse_benchmark)
     ap.add_argument("--open", action="append", default=[
         "/data/agent-work/tmp/glaive_fc_12k.jsonl",
         "/data/agent-work/tmp/hermes_fc_10k.jsonl"])

@@ -20,7 +20,7 @@ sys.path.insert(0, ROOT)
 
 from organ import calibration  # noqa: E402
 
-DEFAULT_VAL = os.path.join(ROOT, "research", "jepa", "data", "val.jsonl")
+DEFAULT_VAL = os.path.join(ROOT, "bench", "calibration", "val.jsonl")
 
 
 def _sha256(path):

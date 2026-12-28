@@ -1,0 +1,182 @@
+split	fact_id	subject	attribute	value	when	sentence	question	q_subject	q_attribute	target
+tune	t01	dog	name	Rex		My dog is called Rex.	what is my dogs name?	dogs	name	t01
+tune	t02	sister	name	Mara		My sister's name is Mara.	who is my sisster	sister	name	t02
+tune	t03	me	fav color	green		My fav color is green.	what's my favourite colour?	me	favourite colour	t03
+tune	t04	Tomas	birthday	14 March 2019	14 March 2019	Tomas was born on 14 March 2019.	when is Tomas's birthday?	Tomas	birthday	t04
+tune	t05	office	address	12 Elm Street		The office address is 12 Elm Street.	where is the office addres?	office	addres	t05
+tune	t06	car	make	Volvo		I drive a Volvo.	what brand is my car?	car	brand	t06
+tune	t07	brother	name	Jonas		Our brother is called Jonas.	what is my brothr called	brother	name	t07
+tune	t08	mother	birthday	1961	1961	My mother was born in 1961.	when was mum born?	mum	birthday	t08
+tune	t09	Lena	city	Porto		Lena lives in Porto.	where does Lena live	Lena	city	t09
+tune	t10	cat	name	Miso		The cat is named Miso.	what's the kitty's name	kitty	name	t10
+tune	t11	me	favorite food	ramen		My favorite food is ramen.	what food do I like most?	me	favorite food	t11
+tune	t12	Priya	employer	Northwind Labs		Priya works at Northwind Labs.	who does Priya work for	Priya	employer	t12
+tune	t13	home	wifi network	HomeNet5		The home wifi network is HomeNet5.	what is the home wifi network called	home	wifi network	t13
+tune	t14	team	meeting day	Tuesday		The team meeting is on Tuesday.	which day is the team meeting	team	meeting day	t14
+tune	t15	Ben	start date	2021-09	2021-09	Ben started in 2021-09.	when did Ben start	Ben	start date	t15
+tune	t16	bike	color	blue		The bike is blue.	what colour is the bike	bike	colour	t16
+tune	t17	gym	opening time	6am		The gym opens at 6am.	when does the gym open	gym	opening time	t17
+tune	t18	Sam	shoe size	43		Sam's shoe size is 43.	what size shoe does Sam wear	Sam	shoe size	t18
+tune	t19	Aunt Rosa	hometown	Cork		Aunt Rosa is from Cork.	where is Aunt Rosa from	Aunt Rosa	hometown	t19
+tune	t20	project	deadline	June 30 2026	June 30 2026	The project deadline is June 30 2026.	when is the project due	project	deadline	t20
+tune	t21	son	name	Ezra		My son Ezra is six.	what is my son's name	son	name	t21
+tune	t22	grandmother	birthday	April 2 1940	April 2 1940	My grandmother was born April 2 1940.	grandma's birthday?	grandmother	birthday	t22
+tune	t23	laptop	model	ThinkBook 14		My laptop is a ThinkBook 14.	what laptop model do I have	laptop	model	t23
+tune	t24	Ana	favorite book	Middlemarch		Ana's favorite book is Middlemarch.	what book does Ana like best	Ana	favorite book	t24
+tune	t25	flat	rent	1200		The flat rent is 1200 euros.	how much is the flat's rent	flat	rent	t25
+tune	t26	Kai	allergy	peanuts		Kai is allergic to peanuts.	what is Kai allergic to	Kai	allergy	t26
+tune	t27	garden	size	large		The garden is large.	how big is the garden	garden	size	t27
+tune	t28	neighbour	name	Mrs Okafor		My neighbour is Mrs Okafor.	who is my neighbor	neighbor	name	t28
+tune	t29	Omar	blood type	O negative		Omar's blood type is O negative.	what is Omar's blood group	Omar	blood type	t29
+tune	t30	Lina	shoe size	38		Lina wears a size 38 shoe.	what shoe size is Lina	Lina	shoe size	t30
+tune							what is my dog called	dog	name	t01
+tune							how is my sister named	sister	name	t02
+tune							which colour do I like best	me	favourite colour	t03
+tune							when was Tomas born	Tomas	birthday	t04
+tune							what is the office's street address	office	address	t05
+tune							what make is my car	car	make	t06
+tune							what is my brothr's name	brother	name	t07
+tune							what year was my mother born	mother	birthday	t08
+tune							where does Lena live now	Lena	city	t09
+tune							what is the cat's name	cat	name	t10
+tune							what dish is my favourite	me	favorite food	t11
+tune							which company employs Priya	Priya	employer	t12
+tune							what's the wifi network name at home	home	wifi network	t13
+tune							what day do the team meet	team	meeting day	t14
+tune							when did Ben join	Ben	start date	t15
+tune							what colour is my bike	bike	color	t16
+tune							when does the gym open	gym	opening time	t17
+tune							what shoe size does Sam take	Sam	shoe size	t18
+tune							which town is Aunt Rosa from	Aunt Rosa	hometown	t19
+tune							when is the deadline for the project	project	deadline	t20
+tune							what is my sister's birthday	sister	birthday	MISSING
+tune							what is my brother's birthday	brother	birthday	MISSING
+tune							what is my mother's name	mother	name	MISSING
+tune							what is my father's name	father	name	MISSING
+tune							what is my dog's breed	dog	breed	MISSING
+tune							what is the cat's birthday	cat	birthday	MISSING
+tune							what is my cat's color	cat	color	MISSING
+tune							where does Priya live	Priya	city	MISSING
+tune							where does Lena work	Lena	employer	MISSING
+tune							who is Lena's partner	Lena	partner	MISSING
+tune							what is the office's phone number	office	phone number	MISSING
+tune							what is the home's address	home	address	MISSING
+tune							what is my wife's name	wife	name	MISSING
+tune							what is my son's birthday	son	birthday	MISSING
+tune							what is my daughter's name	daughter	name	MISSING
+tune							what is Tomas's wedding date	Tomas	wedding date	MISSING
+tune							when is Sam's birthday	Sam	birthday	MISSING
+tune							what is my wifi password	me	wifi password	MISSING
+tune							what is my favourite drink	me	favorite drink	MISSING
+tune							what is my least favourite food	me	least favorite food	MISSING
+tune							what is my fav sport	me	favorite sport	MISSING
+tune							what car does my neighbour drive	neighbor	car	MISSING
+tune							what is Ana's favourite author	Ana	favorite author	MISSING
+tune							what is Omar's allergy	Omar	allergy	MISSING
+tune							what is Kai's blood type	Kai	blood type	MISSING
+tune							how big is the house	house	size	MISSING
+tune							what is the rent of the house	house	rent	MISSING
+tune							what is the flat's address	flat	address	MISSING
+tune							when did Ben finish	Ben	end date	MISSING
+tune							what is Ben's employer	Ben	employer	MISSING
+tune							what size shoe does Omar wear	Omar	shoe size	MISSING
+tune							what is my grandfather's birthday	grandfather	birthday	MISSING
+tune							who is Aunt Rosa's husband	Aunt Rosa	husband	MISSING
+tune							what is the gym's phone number	gym	phone number	MISSING
+tune							what is the team's room	team	room	MISSING
+tune							what is my bike's model	bike	model	MISSING
+tune							what is the laptop's color	laptop	color	MISSING
+tune							what time does the project start	project	start time	MISSING
+tune							what colour is the garden	garden	color	MISSING
+tune							what is the mother's city	mother	city	MISSING
+tune							how old is my son	son	age	MISSING
+test	s01	dog	name	Biscuit		Our dog is named Biscuit.	what's the dog's name	dog	name	s01
+test	s02	sister	name	Irene		My sister Irene lives abroad.	who is my sister	sister	name	s02
+test	s03	me	favorite color	purple		My favorite color is purple.	what colour do I like	me	fav colour	s03
+test	s04	Rafael	birthday	7 July 1988	7 July 1988	Rafael's birthday is 7 July 1988.	when was Rafael born?	Rafael	birthday	s04
+test	s05	flat	address	4 Harbour Road		The flat is at 4 Harbour Road.	what's the adress of the flat	flat	address	s05
+test	s06	van	make	Ford		The van is a Ford.	which manufacturer is the van	van	manufacturer	s06
+test	s07	uncle	name	Gil		My uncle is called Gil.	how is my uncle called	uncle	name	s07
+test	s08	father	birthday	1958	1958	My father was born in 1958.	what year was dad born	dad	birthday	s08
+test	s09	Sofia	city	Lisbon		Sofia moved to Lisbon.	where's Sofia now	Sofia	city	s09
+test	s10	hamster	name	Pip		The hamster is called Pip.	what's our pet hamster named	hamster	name	s10
+test	s11	me	favorite drink	tea		My favorite drink is tea.	what do I like to drink most	me	favorite drink	s11
+test	s12	Yuki	employer	Acme Ltd		Yuki is employed by Acme Ltd.	who employs Yuki	Yuki	employer	s12
+test	s13	office	wifi network	OfficeNet		The office wifi network is OfficeNet.	what's the office wifi called	office	wifi network	s13
+test	s14	project	start date	2026-02	2026-02	The project started in 2026-02.	when did the project begin	project	start date	s14
+test	s15	bike	color	red		The bike is red.	which colour is my bike	bike	color	s15
+test	s16	gym	closing time	9pm		The gym closes at 9pm.	when does the gym shut	gym	closing time	s16
+test	s17	Mina	shoe size	41		Mina's shoe size is 41.	what shoe size is Mina	Mina	shoe size	s17
+test	s18	Mina	hometown	Busan		Mina grew up in Busan.	where did Mina grow up	Mina	hometown	s18
+test	s19	meeting	room	B-204		The meeting room is B-204.	which room has the meeting	meeting	room	s19
+test	s20	garden	size	small		The garden is small.	how big is the garden	garden	size	s20
+test	s21	son	name	Felix		My son is called Felix.	what's my boy's name	son	name	s21
+test	s22	grandfather	birthday	March 1931	March 1931	Grandad's birthday is March 1931.	when was grandad born	grandfather	birthday	s22
+test	s23	laptop	model	Latitude 5440		My laptop is a Latitude 5440.	which model is the laptop	laptop	model	s23
+test	s24	Ana	favorite author	Ursula Le Guin		Ana's favorite author is Ursula Le Guin.	who does Ana like to read most	Ana	favorite author	s24
+test	s25	flat	rent	950		Rent for the flat is 950 euros.	what does the flat cost to rent	flat	rent	s25
+test	s26	Kai	allergy	shellfish		Kai has a shellfish allergy.	what is Kai allergic to	Kai	allergy	s26
+test	s27	Omar	blood type	A positive		Omar's blood type is A positive.	what's Omar's blood group	Omar	blood type	s27
+test	s28	Lina	shoe size	39		Lina takes size 39 shoes.	what size shoes does Lina wear	Lina	shoe size	s28
+test	s29	neighbour	name	Mr Hale		The neighbour is Mr Hale.	who lives next door	neighbor	name	s29
+test	s30	Tomas	partner	Ines		Tomas's partner is Ines.	who is Tomas married to	Tomas	partner	s30
+test							what is my dog called	dog	name	s01
+test							how is my sisster named	sister	name	s02
+test							what's my favourite colour	me	favourite color	s03
+test							when is Rafale's birthday	Rafael	birthday	s04
+test							what is the address of the flat	flat	address	s05
+test							what brand is the van	van	make	s06
+test							what was my uncle called	uncle	name	s07
+test							what year was my dad born	father	birthday	s08
+test							which city does Sofia live in	Sofia	city	s09
+test							what did we name the hamster	hamster	name	s10
+test							what do I like to drink	me	favorite drink	s11
+test							where does Yuki work	Yuki	employer	s12
+test							what's the name of the office wifi	office	wifi network	s13
+test							when did the project start	project	start date	s14
+test							what colour is the bike	bike	color	s15
+test							what time does the gym close	gym	closing time	s16
+test							what is the shoe size of Mina	Mina	shoe size	s17
+test							where is Mina from	Mina	hometown	s18
+test							which room is the meeting in	meeting	room	s19
+test							how big is the garden	garden	size	s20
+test							what is my brother's name	brother	name	MISSING
+test							what is my sister's birthday	sister	birthday	MISSING
+test							what is my mother's name	mother	name	MISSING
+test							what is my aunt's name	aunt	name	MISSING
+test							what breed is my dog	dog	breed	MISSING
+test							what is the hamster's food	hamster	food	MISSING
+test							what is the dog's birthday	dog	birthday	MISSING
+test							where does Rafael live	Rafael	city	MISSING
+test							what is the van's color	van	color	MISSING
+test							where is the office	office	city	MISSING
+test							what is my favorite food	me	favorite food	MISSING
+test							what's my favourite movie	me	favorite movie	MISSING
+test							what is Yuki's birthday	Yuki	birthday	MISSING
+test							who is Yuki's partner	Yuki	partner	MISSING
+test							what is the bike's price	bike	price	MISSING
+test							when does the gym open	gym	opening time	MISSING
+test							what is Mina's birthday	Mina	birthday	MISSING
+test							what is Mina's favourite colour	Mina	favorite color	MISSING
+test							what is my son's shoe size	son	shoe size	MISSING
+test							what is my daughter's name	daughter	name	MISSING
+test							what is the project's budget	project	budget	MISSING
+test							what is Ana's city	Ana	city	MISSING
+test							what is Omar's allergy	Omar	allergy	MISSING
+test							what is Kai's favourite food	Kai	favorite food	MISSING
+test							how old is Sofia	Sofia	age	MISSING
+test							what is the wifi password for the office	office	wifi password	MISSING
+test							what is my bank pin	me	bank pin	MISSING
+test							what is the garden's color	garden	color	MISSING
+test							when was Lina born	Lina	birthday	MISSING
+test							where does Lina live	Lina	city	MISSING
+test							what is my cat's name	cat	name	MISSING
+test							what is Tomas's birthday	Tomas	birthday	MISSING
+test							who is Tomas's sister	Tomas	sister	MISSING
+test							what is the uncle's birthday	uncle	birthday	MISSING
+test							what is my boss's name	boss	name	MISSING
+test							what is Mr Hale's first name	Mr Hale	first name	MISSING
+test							what is the neighbour's dog's name	neighbor dog	name	MISSING
+test							what is the meeting time	meeting	time	MISSING
+test							when did the gym open	gym	start date	MISSING
+test							what colour is my favourite drink	me	favorite drink color	MISSING

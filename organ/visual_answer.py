@@ -5,11 +5,13 @@ image header, the classifier, the OCR text or the concept bank; otherwise it
 abstains. The dispatcher keeps the original precedence between readers.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from organ.visual_detect import answer_from_boxes
 from organ.non_generative_pipeline import NonGenerativePipeline
 from organ.visual_concepts import describe_spatial_regions, lookup_visual_concepts
 from organ.visual_core import (
@@ -20,6 +22,7 @@ from organ.visual_core import (
     OcrResult,
     VisualAnswer,
 )
+from organ.visual_relations import answer_relation_question
 from organ.visual_reader import (
     _answer_from_ocr_units,
     _content_tokens,
@@ -436,6 +439,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                     matched_records=matched_records,
                 )
         except Exception:
+            _fell_back()
             pass
 
     spans = _ocr_spans(ocr, max_spans=60, rows=grouped_rows)
@@ -473,6 +477,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                     matched_records=matched_records,
                 )
         except Exception:
+            _fell_back()
             pass
 
     # Deterministic reader: rank OCR row windows by IDF-weighted question
@@ -521,6 +526,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                         matched_records=matched_records,
                     )
         except Exception:
+            _fell_back()
             pass
 
     # Abstain honestly when nothing in OCR supports the question
@@ -539,6 +545,15 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
         matched_records=matched_records,
     )
 
+def _answer_detected_objects(image, ocr, classification, q, header, matched_records):
+    # Presence, count and where questions about objects: detector boxes.
+    hit = answer_from_boxes(image, ocr, classification, q)
+    if hit is None:
+        return None
+    return VisualAnswer(
+        markdown=f"{header}\n\n{hit['answer']}", matched_records=matched_records, **hit)
+
+
 def answer_visual_question(
     image: ImagePayload,
     ocr: OcrResult,
@@ -556,6 +571,11 @@ def answer_visual_question(
     # The order of these readers is the contract: an explicit metadata or
     # classification question outranks OCR, a transcription request outranks
     # the general summary, and the specific-question reader comes last.
+    # A relation between named things comes first: "what text is above X"
+    # would otherwise read as a transcription request.
+    answer = answer_relation_question(image, ocr, q, matched_records)
+    if answer is not None:
+        return answer
     answer = _answer_metadata_question(image, q_low, header, matched_records)
     if answer is not None:
         return answer
@@ -564,6 +584,10 @@ def answer_visual_question(
     if answer is not None:
         return answer
     answer = _answer_transcription(ocr, q_low, header, matched_records)
+    if answer is not None:
+        return answer
+    answer = _answer_detected_objects(
+        image, ocr, classification, q, header, matched_records)
     if answer is not None:
         return answer
     answer = _answer_general_description(
@@ -577,3 +601,38 @@ def answer_visual_question(
     return _answer_specific_question(
         image, ocr, classification, q, q_low, header, matched_records,
         cq_backend)
+
+
+def _answer_scene_text_fallback(ocr, q):
+    """Return the most prominent OCR line on a short scene-text page.
+
+    A photograph of a sign or a product asks "what store is this?" while the
+    OCR contains only the store name, so no question word occurs on the page.
+    Only used after every typed/grounded reader abstained, and only when the
+    page is short enough that its text is the scene itself.
+    """
+    if not ocr.lines or ocr.word_count > 20:
+        return None
+    if not re.match(r"^\s*(?:what|who|which|where|when)\b", q or "", re.I):
+        return None
+    # A short receipt or form also answers "what/who/where" questions; do not
+    # turn an unsupported field lookup (passport number, total, date, ...)
+    # into a scene-text answer just because the page has few OCR words.
+    if re.search(
+            r"\b(?:customer|passport|invoice|receipt|total|amount|price|cost|"
+            r"date|address|phone|email|number|account|id|tax|subtotal|"
+            r"quantity|item)\b", q or "", re.I):
+        return None
+    candidates = [
+        ln for ln in ocr.lines
+        if re.search(r"[A-Za-z0-9]", ln.text) and 1 <= len(ln.text.split()) <= 12
+    ]
+    if not candidates:
+        return None
+    best = max(candidates, key=lambda ln: (
+        max(1, ln.bbox[2]) * max(1, ln.bbox[3]) * (ln.confidence + 10.0)))
+    span = " ".join(best.text.split())
+    if not span:
+        return None
+    return span, False, "ocr_scene_text", [
+        {"source": f"image:ocr:L{best.line_index}", "text": best.text}]

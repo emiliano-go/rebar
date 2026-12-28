@@ -24,6 +24,7 @@ The tenant boundary itself is not here: it is the per-organisation store in
 core_py.tenant_store and the membership checks in rebar-mcp. This module only
 decides what a deployment says about itself and what an operator may turn on.
 """
+from core_py.loud import fell_back as _fell_back
 import hashlib
 import json
 import os
@@ -134,6 +135,7 @@ def data_root():
         from rebartools import tool_ctl
         return os.path.abspath(tool_ctl.DATA)
     except Exception:  # noqa: BLE001 - a missing engine keeps a sane fallback
+        _fell_back()
         return os.path.expanduser("~/.rebar")
 
 
@@ -148,6 +150,7 @@ def version():
         from importlib.metadata import version as _dist_version
         _DIST_VERSION.append(_dist_version("rebar"))
     except Exception:  # noqa: BLE001 - not installed as a distribution
+        _fell_back()
         _DIST_VERSION.append("0.1.0")
     return _DIST_VERSION[0]
 

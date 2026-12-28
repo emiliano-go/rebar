@@ -1,5 +1,6 @@
 """Query half of HandleExecMixin."""
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
+from core_py.voice_lines import which_question  # noqa: E402
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
 
@@ -483,7 +484,7 @@ class QueryMixin:
                                     "records": shown, "names": names}
                     return {"status": "pending_confirm", "tool": tool,
                             "action": "delete", "records": shown,
-                            "echo": "Delete %d records (%s)? say confirm"
+                            "echo": "Delete %d records (%s)? Say yes to go ahead, or no to cancel."
                                     % (len(shown), "; ".join(names))}
                 # Keep the list the person is choosing from: "the second one"
                 # is the natural answer to "Which one do you mean", and with
@@ -495,9 +496,8 @@ class QueryMixin:
                 self.pending = {"action": "pick", "tool": tool,
                                 "op": action, "candidates": shown,
                                 "names": names,
-                                "question": "Which one do you mean: %s?"
-                                            % "; ".join(names)}
+                                "question": which_question(names)}
             return {"status": "abstain", "reason": "ambiguous", "tool": tool,
                     "candidates": names,
-                    "question": "Which one do you mean: %s?" % "; ".join(names)}
+                    "question": which_question(names)}
         return None

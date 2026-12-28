@@ -16,7 +16,10 @@ from __future__ import annotations
 # Global ordered verb banks. Order is routing-significant (earliest hit wins),
 # so these lists must be preserved verbatim by the generator.
 CREATE_VERBS = ["schedule","book","add","create","set up","log","record","remember","file","open","approve","remind","spend","spent","paid","put","toss","grab","blew","took","register","arrange","organise","organize","jot down","note down","make a note","cost me","note that"]
-EDIT_VERBS = ["move","reschedule","edit","change","push","update","mark","flag","tick"]
+# "rename" is appended (never inserted), so no earlier match changes. Evidence:
+# "Renaming a saved contact" was answered with a file-path refusal because no
+# edit verb matched and the request fell through to the file lane.
+EDIT_VERBS = ["move","reschedule","edit","change","push","update","mark","flag","tick","rename"]
 DELETE_VERBS = ["cancel","delete","remove","drop","scratch","forget"]
 QUERY_VERBS = ["what","which","show","list","when","how much","how many","who"]
 QUESTION_WORDS = ["what","who","when","where","why","how","which","whose"]

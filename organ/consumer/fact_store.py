@@ -14,6 +14,7 @@ Wire format: UTF-8 JSON in, one UTF-8 buffer out (released with
 ``date``/``source``/``precedence``/``text``; a row with only ``text`` is
 ingested as verbatim sentences.
 """
+from core_py.loud import fell_back as _fell_back
 import ctypes
 import json
 import os
@@ -60,6 +61,7 @@ def _lib():
                 _LIB = lib
                 return lib
             except Exception:
+                _fell_back()
                 continue
     return None
 
@@ -139,6 +141,7 @@ class FactStore:
         try:
             self.close()
         except Exception:
+            _fell_back()
             pass
 
     def __enter__(self):
@@ -233,6 +236,7 @@ def open_store():
     try:
         return FactStore() if available() else None
     except Exception:
+        _fell_back()
         return None
 
 
@@ -263,6 +267,7 @@ def rank_items(question, items, k=16):
                 out.append((score, key, hit))
         return out
     except Exception:
+        _fell_back()
         return []
     finally:
         store.close()

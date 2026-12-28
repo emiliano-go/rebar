@@ -1,4 +1,5 @@
 """Part of rebar_api: TurnRoutes."""
+from core_py.loud import fell_back as _fell_back
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
                       _diagram_envelope, _kv_md, _normalize, _say,
                       _since, compaction_checkpoint, extract_user_images,
@@ -13,6 +14,7 @@ from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E4
 from api_views import (_note_turn, _receipt, _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
 from core_py.answer_render import (build_card, card_affordances,  # noqa: E402
                                    render_card)
+from core_py.voice_lines import say  # noqa: E402
 import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
 import json
 import os
@@ -81,6 +83,7 @@ class TurnRoutes:
                     from organ.cq_chat_fallback import try_cq_semantic_fallback
                     r = try_cq_semantic_fallback(c, text, r)
                 except Exception:
+                    _fell_back()
                     pass
         routed, route_ms = (c.last_route_info()
                             if hasattr(c, "last_route_info") else (None, 0))
@@ -109,6 +112,7 @@ class TurnRoutes:
                 subject=_sc.subject_from_result(r, original),
                 user=self._auth_user())
         except Exception:
+            _fell_back()
             pass
         return finish_turn(req, stream, model, sse, live_parts,
                            emit_reasoning, cid_holder[0],
@@ -164,6 +168,7 @@ class TurnRoutes:
                     mcp_available=mcp_can_own_turn(_ctl))
                 setattr(_ctl, "_turn_intent", _intent)
             except Exception:
+                _fell_back()
                 _intent = {}
             # A harness tool call, or a tool result coming back, is answered
             # here and leaves the record pipeline exactly as it was. When the
@@ -206,8 +211,8 @@ class TurnRoutes:
                     return {
                         "early": self._mcp_reply(
                             cid_holder[0], created_holder[0], model,
-                            {"content": "I can't take that attachment: %s."
-                                        % why,
+                            {"content": say(None, "error.attachment",
+                                            why=why),
                              "tool_calls": None,
                              "trace": "File intake refused: the handle's "
                                       "path and sha256 did not agree."},
@@ -257,6 +262,7 @@ class TurnRoutes:
                         from organ.cq_chat_fallback import try_cq_semantic_fallback
                         r = try_cq_semantic_fallback(c, text, r)
                     except Exception:
+                        _fell_back()
                         pass
                 routed, route_ms = (c.last_route_info()
                                     if hasattr(c, "last_route_info")
@@ -293,8 +299,8 @@ class TurnRoutes:
             # carry another workspace's path or a fragment of stored data.
             rebar_ops.log(rid=getattr(self, "_rid", ""), event="turn_error",
                           error=type(e).__name__, detail=str(e)[:300])
-            out = ("Internal error: the turn could not be completed "
-                   "(request %s)." % (getattr(self, "_rid", "") or "-"))
+            out = say(None, "error.internal",
+                      rid=getattr(self, "_rid", "") or "-")
         try:
             _sc.record_turn(
                 _sc_sid, original, out,
@@ -302,6 +308,7 @@ class TurnRoutes:
                 subject=_sc.subject_from_result(r, original),
                 user=self._auth_user())
         except Exception:
+            _fell_back()
             pass
         return {"early": None, "out": out, "r": r, "events": events,
                 "text": text, "ptok": ptok, "t0": t0}
@@ -321,7 +328,8 @@ class TurnRoutes:
         # its own Next chips, and those chips are part of the same turn.
         out = _diagram_envelope(strip_answer_scaffolding(out))
         ui = ui_metadata(r, text) if isinstance(r, dict) else []
-        card = build_card(out, r, text) if isinstance(r, dict) else None
+        card = build_card(out, r, text, arrange=False) \
+            if isinstance(r, dict) else None
         if card is not None:
             out = render_card(card)
             # A chip whose command is already a button would ask the same
@@ -347,6 +355,7 @@ class TurnRoutes:
             try:
                 dfiles = (self._turn_ctl().docs or {}).get("files") or []
             except Exception:
+                _fell_back()
                 dfiles = []
             for it in ui:
                 if (it.get("kind") == "cite" and it.get("path")

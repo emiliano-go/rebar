@@ -1,4 +1,5 @@
 """The locked tick loop, quiet-hours and trigger validation, task persistence."""
+from core_py.loud import fell_back as _fell_back
 import datetime
 
 import json
@@ -49,6 +50,7 @@ def _tick_locked(ctl, specs, now, mode):
         except Exception:
             # A schedule whose pipeline file is gone can never run again.
             # Keeping it retried forever and hid the breakage.
+            _fell_back()
             if engine is not None:
                 try:
                     engine.cancel(subject="pipeline:%s" % st["pipeline"],
@@ -77,6 +79,7 @@ def _tick_locked(ctl, specs, now, mode):
         try:
             due = pl.is_due(pipe, st.get("last_run"), now)
         except Exception:
+            _fell_back()
             due = False
         if not due and pending:
             # a paused run whose harness result has arrived is not due by the
@@ -88,6 +91,7 @@ def _tick_locked(ctl, specs, now, mode):
             try:
                 verdict = pl.validate_pipeline(pipe, specs=specs)
             except Exception as e:
+                _fell_back()
                 verdict = {"valid": False, "violations": [str(e)]}
             actions.append({"id": pid, "pipeline": st["pipeline"],
                             "action": "prepared", "valid": verdict["valid"],
@@ -143,6 +147,7 @@ def _tick_locked(ctl, specs, now, mode):
             result = pl.run_pipeline(ctl, pipe, specs=specs, results=prior,
                                      gate=gate, key=key)
         except Exception as e:
+            _fell_back()
             result = {"status": "failed", "reason": str(e)}
         finally:
             # An unfinished run (failed or paused for the harness) keeps its
@@ -398,6 +403,7 @@ def save_task(ctl, payload):
                 task["last_fingerprint"] = task["fingerprints"].get(
                     str(event_indexes[0]))
             except Exception:
+                _fell_back()
                 pass
         if schedule is not None:
             task["schedule"] = schedule
@@ -441,5 +447,6 @@ def _initial_fingerprints(ctl, triggers):
             try:
                 out[str(idx)] = _initial_fingerprint(ctl, trig)
             except Exception:
+                _fell_back()
                 out[str(idx)] = None
     return out

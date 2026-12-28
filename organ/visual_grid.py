@@ -12,6 +12,7 @@ Pure Python over the OCR result: no image, no model, no benchmark-specific
 table shapes.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import math
 import re
@@ -391,6 +392,7 @@ def _terms(text: str) -> List[str]:
         from organ.consumer import episodic_scoring as ES
         return list(ES._qterms(text).keys())
     except Exception:
+        _fell_back()
         stop = {"the", "a", "an", "of", "in", "on", "at", "to", "for", "is",
                 "are", "was", "were", "what", "which", "who", "how", "many",
                 "much", "and", "or", "by", "with"}
@@ -403,6 +405,7 @@ def _want(question: str) -> str:
         from organ.consumer import episodic_scoring as ES
         return ES._want(question)
     except Exception:
+        _fell_back()
         return "what"
 
 
@@ -438,6 +441,7 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
         from organ.consumer import episodic_scoring as ES
         fits = ES._fits
     except Exception:
+        _fell_back()
         def fits(value, _want):
             return bool(value)
 

@@ -10,6 +10,7 @@ maximum/minimum, a difference, a sum - without a vision model.
 Pure OCR in, a grounded answer or None out.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import re
 from dataclasses import dataclass
@@ -191,6 +192,7 @@ def _terms(text: str) -> List[str]:
         from organ.consumer import episodic_scoring as ES
         return list(ES._qterms(text).keys())
     except Exception:
+        _fell_back()
         stop = {"the", "a", "an", "of", "in", "on", "at", "to", "for", "is",
                 "are", "was", "were", "what", "which", "who", "how", "many",
                 "much", "and", "or", "by", "with", "does", "do", "did"}
@@ -242,6 +244,7 @@ def answer_chart(ocr: OcrResult, question: str,
             if hit:
                 return hit
         except Exception:
+            _fell_back()
             pass
     points = extract_points(ocr)
     if not re.search(r"\b(?:year|date|when)\b", question, re.I):

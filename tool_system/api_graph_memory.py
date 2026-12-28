@@ -1,0 +1,108 @@
+"""Serve memory turns over the graph when REBAR_GRAPH_MEMORY=1.
+
+Off by default. The readers load from the local model cache on first use; a missing model
+raises, it does not switch to another path.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+from pathlib import Path
+from typing import Any
+
+from api_graph_reasoner import reasoning
+from model.qa import load_qa
+from organ.graph.memory_turn import MemoryTurn
+from organ.graph.trace import NULL_TURN, TurnTrace
+from organ.internal.fact_recall import Reading, Statement, StatementStore
+
+_LOCK = threading.Lock()
+_READER: Any = None
+#: Chosen on the tuning half of tests/data/recall_hard.tsv.
+MIN_MARGIN = 5.0
+_USERS: dict[str, MemoryTurn] = {}
+
+
+def enabled() -> bool:
+    return os.environ.get("REBAR_GRAPH_MEMORY", "1").strip() != "0"
+
+
+def third_person(text: str) -> str:
+    """Reword first person to third: the reader model is far surer of such sentences."""
+    text = re.sub(r"\bmy\b", "the user's", text, flags=re.I)
+    text = re.sub(r"\b(?:do|did) i\b", "does the user", text, flags=re.I)
+    text = re.sub(r"\b(?:i am|i'm|im)\b", "the user is", text, flags=re.I)
+    return re.sub(r"\bi\b", "the user", text, flags=re.I)
+
+
+def _reader(model: Any):
+    """Read the reworded sentence, but only accept spans that are in the user's own words."""
+    seen: dict = {}
+
+    def read(question: str, contexts: list[str]) -> list[Reading | None]:
+        key = (question, tuple(contexts))
+        if key not in seen:
+            seen.clear()
+            asked = third_person(question)
+            seen[key] = [
+                None if a is None or a.text not in original else Reading(a.text, a.margin)
+                for original, a in zip(contexts, model.answer(
+                    asked, [third_person(c) for c in contexts]))]
+        return seen[key]
+    return read
+
+
+def _readers() -> Any:
+    global _READER
+    if _READER is None:
+        _READER = _reader(load_qa("deepset/roberta-base-squad2"))
+    return _READER
+
+
+def _path(root: str, user: str) -> Path:
+    if not user or user != os.path.basename(user) or user.startswith("."):
+        raise ValueError("bad user name")
+    return Path(root) / "users" / user / "graph_memory.json"
+
+
+def _turn_for(path: Path) -> MemoryTurn:
+    key = str(path)
+    if key not in _USERS:
+        reader = _readers()
+        saved = json.loads(path.read_text()) if path.exists() else []
+        store = StatementStore(primary=reader, secondary=reader, primary_min=MIN_MARGIN,
+                               secondary_min=MIN_MARGIN,
+                               _statements=[Statement(**row) for row in saved])
+        _USERS[key] = MemoryTurn(store, reasoning())
+    return _USERS[key]
+
+
+def handle(text: str, root: str, user: str, trace: TurnTrace | None = None
+           ) -> dict[str, Any] | None:
+    """The reply for a memory turn, or None when the message is not a memory turn."""
+    trace = trace or NULL_TURN
+    if not enabled() or not text.strip():
+        trace.decision("api_graph_memory", "gate", "skip",
+                       candidates=["handle", "skip"], reason="disabled or empty message")
+        return None
+    with _LOCK:
+        path = _path(root, user)
+        turn = _turn_for(path)
+        before = turn.dump()
+        reply = turn.handle(text, trace=trace)
+        after = turn.dump()
+        trace.event("api_graph_memory", "persist", changed=after != before)
+        if after != before:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            staged = path.with_suffix(".tmp")
+            staged.write_text(json.dumps(after, ensure_ascii=False, indent=1))
+            os.replace(staged, path)
+    return reply
+
+
+def drop(user: str) -> None:
+    for key, turn in list(_USERS.items()):
+        if Path(key).parent.name == user:
+            turn.pending = None

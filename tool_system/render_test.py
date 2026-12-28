@@ -40,15 +40,16 @@ def gate(name, ok, detail=""):
 
 def confirm_head(text, action):
     """True when the confirm card opens with one of its own phrasings."""
-    from render_helpers import _CONFIRM_HEADS
-    return any(text.startswith("**%s:**" % h)
-               for h in _CONFIRM_HEADS[action])
+    from core_py.voice_lines import variants
+    lead = {"create": "save", "edit": "change", "delete": "remove"}[action]
+    return any(text.startswith(frame.split("{what}")[0])
+               for frame in variants("confirm.%s" % action)) and lead in text
 
 
 # 1. facts create: subject bold, value in code
 t1 = render(ctl.handle("remember that my dentist is Dra. Rodriguez"))
 gate("facts create sentence",
-     "your dentist is Dra. Rodriguez" in t1 and "**" not in t1 and "`" not in t1, t1)
+     "your dentist is dra. rodriguez" in t1.lower() and "**" not in t1 and "`" not in t1, t1)
 
 # 2. facts query: bold header, bullet, bold topic, code value
 t2 = render(ctl.handle("what is my dentist"))
@@ -62,13 +63,13 @@ t3r = render(t3)
 gate("pending markdown",
      t3.get("status") == "pending_confirm"
      and confirm_head(t3r, "edit")
-     and "**confirm**" in t3r.lower() and "**decline**" in t3r.lower(), t3r)
+     and " yes" in t3r.lower() and " no" in t3r.lower(), t3r)
 
 # 4. confirm -> edit: bold topic, code value
 t4 = render(ctl.handle("confirm"))
 # one confirmation register now: a past-tense verb, then the record sentence
 gate("edit sentence",
-     "your dentist is now Dr. House." in t4 and "**" not in t4, t4)
+     "your dentist is now dr. house." in t4.lower() and "**" not in t4, t4)
 
 # 5. contacts create (ungated for this tool): kv markdown record
 c1 = render(ctl.handle("Add a contact for Pablo with a birthday on Friday"))
@@ -77,13 +78,14 @@ _fri = datetime.date.today() + datetime.timedelta(
 # the house date shape is month-day-year, the same one _date_text speaks
 _fri_text = "%s %d, %d" % (_fri.strftime("%b"), _fri.day, _fri.year)
 gate("contacts create sentence",
-     "Pablo is on record" in c1 and "Birthday: %s" % _fri_text in c1
+     "Pablo" in c1 and "to your contacts" in c1 and _fri_text in c1
+     and "Added" not in c1 and "Owner" not in c1
      and "**" not in c1 and "`" not in c1, c1)
 
 # 6. contacts query: a record set is a list, so even one row is a table
 c3 = render(ctl.handle("what contacts do I have"))
 gate("contacts query table",
-     c3.startswith("| Title | Birthday | Saved since |") and "Pablo" in c3
+     c3.startswith("| Title | Birthday |") and "Pablo" in c3
      and _fri_text in c3 and "**" not in c3, c3)
 
 # 6b. gated contacts edit renders the markdown confirm card
@@ -100,7 +102,7 @@ n1 = render(ctl.handle("what is my office wifi"))
 # the person knows which record to add or rephrase to - the old bare sentence
 # left them with nothing to act on.
 gate("nonexistent plain",
-     "**facts**" in n1.split("\n", 1)[0], n1)
+     "facts" in n1.split("\n", 1)[0], n1)
 
 # 8. secret refused unchanged
 s1 = render(ctl.handle("remember that my password is hunter2"))
@@ -112,7 +114,7 @@ k1 = render({"status": "conflict", "tool": "docs",
              "value": "two values on record: 15/12/26 and 18/12/26",
              "source": ["delivery.md", "delivery-update.md"]})
 gate("docs conflict markdown",
-     k1.startswith("**Conflict on file:**") and "*delivery-update.md*" in k1, k1)
+     ("disagree" in k1.lower() or "don't agree" in k1) and "*delivery-update.md*" in k1, k1)
 
 # 10. abstain with docs note: italic detail on its own line, plus the exit
 a1 = render({"status": "abstain", "reason": "no_tool",
@@ -128,7 +130,7 @@ gate("abstain detail italic",
      and len(a1.rsplit("\n\n", 1)[-1]) > 20, a1)
 
 # 11. declined unchanged
-gate("declined", render({"status": "declined"}) == "Declined - nothing was changed.")
+gate("declined", render({"status": "declined"}) == "Okay, I left it as it was.")
 
 # 12. determinism: two consecutive asks render identically
 c4 = render(ctl.handle("what is my dentist"))
@@ -144,10 +146,10 @@ q_plain = ctl.handle("what expenses do i have")
 gate("a spending question sums the rows",
      q_sum.get("aggregate") == "sum" and (q_sum.get("sum") or 0) == 37.0
      and "USD 37.00" in render(q_sum)
-     and "2 matching records" in render(q_sum), render(q_sum))
+     and "lunch USD 25.00" in render(q_sum), render(q_sum))
 gate("a counting question counts the rows",
      q_count.get("aggregate") == "count" and q_count.get("count") == 2
-     and "2 matching record" in render(q_count), render(q_count))
+     and "2 entries" in render(q_count), render(q_count))
 gate("a plain listing claims neither",
      q_plain.get("aggregate") is None
      and not render(q_plain).startswith("**On record:**") and "Lunch" in render(q_plain)
@@ -166,11 +168,11 @@ gate("a grouping question breaks the rows down",
      and q_group.get("groups") == [{"key": "lunch", "count": 2,
                                     "sum": 37.0}]
      and "item" in render(q_group).splitlines()[0]
-     and render(q_group).endswith("- lunch: USD 37.00 across 2 records"),
+     and render(q_group).endswith("- lunch: USD 37.00 across 2 entries"),
      render(q_group))
 gate("a counting grouping question counts instead of summing",
      q_counted.get("show") == "count"
-     and render(q_counted).endswith("- lunch: 2 records"),
+     and render(q_counted).endswith("- lunch: 2 entries"),
      render(q_counted))
 gate("the cheapest row is named, not left to be found",
      q_min.get("aggregate") == "min"
@@ -219,15 +221,14 @@ def _check_plain():
     from render_helpers import _cell, _kv_table, _fact_table
     s = _kv_md({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"})
     # the house date shape is month-day-year, the same one _since speaks
-    assert ("Milk is on your shopping list (Bought: Yes, Added: Dec 8, 2026)."
-            == s), s
+    assert ("Milk is on your shopping list (Bought: Yes)." == s), s
     assert _cell(True) == "Yes" and _cell(False) == "No"
     t = _kv_table([({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"}, 1), ({"item": "juice", "valid_from": "2026-12-08T19:14:10"}, 1)])
     assert "| Juice | No |" in t, t
     tr = _kv_table([({"title": "paris"}, 1), ({"title": "tokyo", "city": "Tokyo"}, 1), ({"title": "rome"}, 1)], tool="travel")
     assert "| Destination |" in tr and "| Paris |" in tr, tr
-    assert "Count" not in t and "| Item | Bought | Saved since |" in t \
-        and "| Milk | Yes | Dec 8, 2026 |" in t, t
+    assert "Count" not in t and "| Item | Bought |" in t \
+        and "| Milk | Yes |" in t and "Saved since" not in t, t
     assert "monthly" not in t
     f = _fact_table([({"title": "motto", "value": "x", "stated_since": "2020-03-01", "id": "f1"}, 3)])
     assert "Count" not in f and "Saved since" in f and "*(x3)*" not in f \

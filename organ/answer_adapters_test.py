@@ -50,7 +50,7 @@ def check_adapter(name, builder):
          (packet.organ, packet.answer, packet.evidence))
     out = compose(packet)
     gate("%s card renders answer + source" % name,
-         'The answer is **42**<sup><a href="#src-1">1</a></sup>.' in out.prose
+         '**42**<sup><a href="#src-1">1</a></sup>.' in out.prose
          and "Sources:" in out.prose
          and '<a id="src-1"></a>' in out.prose,
          out.prose[:100])
@@ -81,7 +81,7 @@ def test_generic_shapes():
     # no evidence still caveats grounded=False and does not invent
     bare = from_memory_result({"answer": "milk", "question": "in stock?"})
     out2 = compose(bare)
-    gate("bare answer caveated", "The answer is **milk**" in out2.prose
+    gate("bare answer caveated", "**milk**" in out2.prose
          and any("No supporting evidence" in c for c in bare.caveats), bare.caveats)
 
 
@@ -113,7 +113,7 @@ def test_compose_result_helper():
     out = compose_result("tool", result())
     gate("generic result helper composes with central links",
          '<sup><a href="#src-1">1</a></sup>' in out.prose
-         and "The answer is **42**" in out.prose,
+         and "**42**" in out.prose,
          out.prose[:160])
 
 

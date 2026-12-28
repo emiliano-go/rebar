@@ -18,6 +18,7 @@ Data is persisted per user under:
   `<tool_data>/users/<user>/ocr_personal/model.json`
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import difflib
 import json
@@ -307,6 +308,7 @@ def add_ocr_training_sample(
                 embedding = [round(float(x), 6) for x in vec]
                 embedding_backend = backend
         except Exception:
+            _fell_back()
             embedding = None
             embedding_backend = None
 

@@ -887,9 +887,209 @@ class DispatchRoutes:
         # that needs the repo pipeline (file intake, MCP shortlist, compaction
         # checkpoints, respawns) keeps the repo path; everything else takes the
         # class path, which is the only one that carries `session_id`.
+        # Memory over the graph (REBAR_GRAPH_MEMORY=1, off by default). It owns
+        # only a plain user message without images; everything else is unchanged.
+        import api_graph_memory
+        from api_text import extract_user_images
+        from organ.graph.trace import TraceLog
+        # Route trace (REBAR_GRAPH_TRACE_DIR, off by default): one turn per chat request.
+        gtrace = TraceLog.from_env().turn(cid_holder[0], path=path, model=model, stream=stream)
+        messages = req.get("messages") or [{}]
+        plain_user = messages[-1].get("role") == "user" and not extract_user_images(messages)
+        import api_pending
+        chat_session = self._engine_session_id(
+            session_id_of(messages) or _sc.session_id_for(self.headers, messages))
+        if messages[-1].get("role") == "user":  # any new message, pictures included
+            api_pending.new_turn(self._auth_user(), extract_user_text(messages) if plain_user else "")
+        import api_input_shadow
+        if api_input_shadow.enabled() and plain_user:
+            api_input_shadow.later(extract_user_text(messages), lambda: TraceLog.from_env().turn(
+                cid_holder[0] + ":shadow", path=path, model=model, stream=False))
+        import api_input_act
+        if api_input_act.enabled() and plain_user:  # a yes to what the input head asked
+            reply = api_input_act.handle(messages, self._turn_ctl(), self._auth_user(),
+                                         str(extract_user_text(messages[:2]))[:80], gtrace, answer_only=True)
+            if reply is not None:
+                asked = extract_user_text(messages)
+                gtrace.close("input_head", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Input head: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+        import api_graph_reason
+        if api_graph_reason.enabled() and plain_user:  # steps that build on each other come first
+            asked = extract_user_text(messages)
+            chain = api_graph_reason.handle(asked, self._turn_ctl(), self._auth_user(), gtrace,
+                                            linked_only=True)
+            if chain is not None:
+                gtrace.close("plan", chain["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": chain["text"], "tool_calls": None,
+                     "trace": "Plan: %s" % chain["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+        import api_graph_business
+        if api_graph_business.enabled() and plain_user:
+            asked = extract_user_text(messages)
+            reply = api_graph_business.handle(
+                asked, self._auth_user(), self._turn_ctl(),
+                next((str(m.get("content")) for m in reversed(messages[:-1])
+                      if m.get("role") == "assistant"), None))
+            if reply is not None:
+                gtrace.decision("business", "records", reply["status"],
+                                candidates=["done", "pending_confirm"], reason="business request")
+                gtrace.close("business", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Business: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+        # A request that brings tools goes to the planner first: the math, memory, schedule
+        # and input-head organs take a plain message only when the planner has no call for it.
+        import api_graph_planner
+        planned_first = api_graph_planner.enabled() and bool(req.get("tools")) and plain_user
+        if planned_first:
+            planned = api_graph_planner.handle(req, gtrace)
+            if planned is not None:
+                gtrace.close("planner", planned["content"])
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": planned["content"], "tool_calls": planned["tool_calls"],
+                     "trace": "Planner: %s" % planned["status"]},
+                    sse, stream, len(str(messages[-1].get("content")).encode("utf-8", "replace")))
+            gtrace.decision("api_dispatch", "planner_first", "pass", candidates=["call", "pass"],
+                            reason="planner had no call for a request with tools")
+        import api_graph_math
+        if plain_user:
+            asked = extract_user_text(messages)
+            reply = api_graph_math.handle(asked, self._auth_user()) \
+                if api_graph_math.enabled() else None
+            if reply is not None:
+                gtrace.decision("math_organ", "solve", reply["status"],
+                                candidates=["done", "missing"],
+                                reason=f"{len(reply['steps'])} calculator calls")
+            if reply is None or reply["status"] != "done":
+                # the math organ could not finish: the input head may read it another way
+                other = api_graph_reason.handle(asked, self._turn_ctl(), self._auth_user(), gtrace)
+                reply = other or reply
+            if reply is not None:
+                gtrace.close("math", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Math: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+        import api_graph_assistant
+        if api_graph_assistant.enabled() and plain_user:
+            reply = api_graph_assistant.handle(messages, trace=gtrace)
+            if reply is not None:
+                gtrace.close("assistant", reply["text"])
+                asked = extract_user_text(messages)
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Assistant: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+        if not api_graph_memory.enabled():
+            gtrace.decision("api_dispatch", "memory_gate", "pass", candidates=["answer", "pass"],
+                            reason="REBAR_GRAPH_MEMORY is off")
+        elif not plain_user:
+            gtrace.decision("api_dispatch", "memory_gate", "pass", candidates=["answer", "pass"],
+                            reason="not a plain user message (images or last role is not user)")
+        if api_graph_memory.enabled() and plain_user:
+            asked = extract_user_text(messages)
+            try:
+                reply = api_graph_memory.handle(asked, self._turn_ctl().data,
+                                                self._auth_user(), trace=gtrace)
+            except Exception:
+                gtrace.close("error")
+                raise
+            if reply is not None:
+                gtrace.decision("api_dispatch", "memory_gate", "answer",
+                                candidates=["answer", "pass"], reason="memory turn answered")
+                gtrace.close("memory", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Memory (graph): %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+            gtrace.decision("api_dispatch", "memory_gate", "pass",
+                            candidates=["answer", "pass"], reason="memory turn declined")
+        # Meetings, reminders and schedule questions over the graph (REBAR_GRAPH_SCHEDULE=1,
+        # off by default). Like memory, it owns only a plain user message without images.
+        import api_graph_schedule
+        if not api_graph_schedule.enabled():
+            gtrace.decision("api_dispatch", "schedule_gate", "pass",
+                            candidates=["answer", "pass"],
+                            reason="REBAR_GRAPH_SCHEDULE is off")
+        elif not plain_user:
+            gtrace.decision("api_dispatch", "schedule_gate", "pass",
+                            candidates=["answer", "pass"],
+                            reason="not a plain user message (images or last role is not user)")
+        if api_graph_schedule.enabled() and plain_user:
+            asked = extract_user_text(messages)
+            try:
+                reply = api_graph_schedule.handle(asked, self._turn_ctl(), self._auth_user(),
+                                                  api_graph_schedule.offers_question(req),
+                                                  trace=gtrace)
+            except Exception:
+                gtrace.close("error")
+                raise
+            if reply is not None:
+                gtrace.decision("api_dispatch", "schedule_gate", "answer",
+                                candidates=["answer", "pass"], reason="schedule turn answered")
+                gtrace.close("schedule", reply["content"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["content"], "tool_calls": reply["tool_calls"],
+                     "trace": "Schedule (graph): %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+            gtrace.decision("api_dispatch", "schedule_gate", "pass",
+                            candidates=["answer", "pass"], reason="schedule turn declined")
+        from organ.graph.memory_turn import record_like as _record_like
+        if plain_user and (api_input_act.enabled() or _record_like(extract_user_text(messages))):
+            # record requests the parts above left; memory yields expenses and bookings to here
+            reply = api_input_act.handle(messages, self._turn_ctl(), self._auth_user(),
+                                         str(extract_user_text(messages[:2]))[:80], gtrace)
+            if reply is not None:
+                asked = extract_user_text(messages)
+                gtrace.close("input_head", reply["text"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["text"], "tool_calls": None,
+                     "trace": "Input head: %s" % reply["status"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+        planned_first = api_graph_planner.enabled() and bool(req.get("tools")) and plain_user
+        if api_graph_planner.enabled() and not planned_first:
+            planned = api_graph_planner.handle(req, gtrace)
+            if planned is not None:
+                gtrace.close("planner", planned["content"])
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": planned["content"], "tool_calls": planned["tool_calls"],
+                     "trace": "Planner: %s" % planned["status"]},
+                    sse, stream, len(str(messages[-1].get("content")).encode("utf-8", "replace")))
         _repo_path = bool(req.get("tools")) or bool(FILE_HANDLE_RE.search(
             extract_user_text(req.get("messages")) or "")) or bool(
             COMPACTION_MARK in (extract_user_text(req.get("messages")) or ""))
+        _request_needs_repo = _repo_path
         if not _repo_path:
             # A configured MCP host is server-side state: the harness may send
             # no tools at all and the shortlist still has work to do, so the
@@ -899,6 +1099,12 @@ class DispatchRoutes:
             except Exception:
                 _repo_path = False
         if _repo_path:
+            gtrace.decision("api_dispatch", "engine", "repo_pipeline",
+                            candidates=["graph", "repo_pipeline", "class_path"],
+                            reason=("request has tools, a file handle or a compaction mark"
+                                    if _request_needs_repo else
+                                    "configured MCP host owns the turn"))
+            gtrace.close("fallthrough_repo")
             res = self._run_turn(req, stream, model, sse, emit_reasoning,
                                  emit_event, cid_holder, created_holder,
                                  on_token=emit_token if stream else None)
@@ -909,6 +1115,10 @@ class DispatchRoutes:
                                      created_holder[0], res["out"],
                                      res["r"], res["text"], res["ptok"],
                                      res["t0"], events=res.get("events"))
+        gtrace.decision("api_dispatch", "engine", "class_path",
+                        candidates=["graph", "repo_pipeline", "class_path"],
+                        reason="plain chat: no graph gate took the turn")
+        gtrace.close("fallthrough_class")
         return self._web_run_turn(req, stream, model, sse, emit_reasoning,
                                   emit_event, cid_holder, created_holder,
                                   self._finish_turn, live_parts,

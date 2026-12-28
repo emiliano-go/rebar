@@ -4,6 +4,7 @@ Preprocesses an image for Tesseract, runs it with a timeout, parses word-level
 TSV into lines with confidence scores, and context-corrects receipt text.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import hashlib
 import io
@@ -15,6 +16,7 @@ import tempfile
 import time
 from typing import Dict, List, Optional, Tuple
 
+from organ.visual_image import _parse_image_header
 from organ.visual_core import (
     OCR_TIMEOUT_S,
     ImagePayload,
@@ -32,7 +34,108 @@ _PRICE_CONTEXT_EXCLUDE_RE = re.compile(
     re.I,
 )
 
-_OCR_CACHE_VERSION = "1"
+_OCR_CACHE_VERSION = "4"
+
+# Default extra Tesseract segmentations for the printed-OCR ensemble.  PSM 3
+# is the primary layout pass; 6 reads a uniform block and 11 reads sparse
+# text, which recovers signs, stamps and receipt columns the layout pass
+# drops.  REBAR_OCR_MULTIPASS_PSM overrides this with a comma-separated list
+# (or 0/off to disable the extra passes).
+_DEFAULT_EXTRA_PSMS = (6, 11)
+
+_OCR_CONFUSION_MAP = {
+    "0": ("o",), "1": ("l", "i"), "2": ("z",), "4": ("a",),
+    "5": ("s",), "6": ("g",), "7": ("t",), "8": ("b",), "9": ("g",),
+}
+_OCR_DIGRAPH_MAP = {
+    "rn": "m", "vv": "w", "cl": "d", "ii": "u", "nn": "m",
+}
+
+_OCR_LEXICON_CACHE: Optional[frozenset] = None
+
+
+def _ocr_lexicon() -> frozenset:
+    """General English lexicon used by confidence-gated post-correction."""
+    global _OCR_LEXICON_CACHE
+    if _OCR_LEXICON_CACHE is not None:
+        return _OCR_LEXICON_CACHE
+    path = (os.environ.get("REBAR_OCR_LEXICON")
+            or os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "ocr_lexicon.txt"))
+    words = set()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                w = line.strip().lower()
+                if w.isalpha() and len(w) >= 3:
+                    words.add(w)
+    except OSError:
+        pass
+    _OCR_LEXICON_CACHE = frozenset(words)
+    return _OCR_LEXICON_CACHE
+
+
+def _match_case(original: str, replacement: str) -> str:
+    if original.isupper() and len(original) > 1:
+        return replacement.upper()
+    if original[:1].isupper():
+        return replacement[:1].upper() + replacement[1:]
+    return replacement
+
+
+def _lexicon_candidate(word: str, lexicon: frozenset) -> Optional[str]:
+    """A single, unambiguous dictionary word reachable by one OCR confusion."""
+    if len(word) < 4 or not word.isalnum() or word.isdigit() or word in lexicon:
+        return None
+    candidates = set()
+    for i, ch in enumerate(word):
+        for sub in _OCR_CONFUSION_MAP.get(ch, ()):
+            cand = word[:i] + sub + word[i + 1:]
+            if cand in lexicon:
+                candidates.add(cand)
+    for src, dst in _OCR_DIGRAPH_MAP.items():
+        start = 0
+        while True:
+            idx = word.find(src, start)
+            if idx < 0:
+                break
+            cand = word[:idx] + dst + word[idx + len(src):]
+            if cand in lexicon:
+                candidates.add(cand)
+            start = idx + 1
+    return next(iter(candidates)) if len(candidates) == 1 else None
+
+
+def _lexicon_post_correct(lines: List[OcrLine], max_conf: float = 80.0) -> List[OcrLine]:
+    """Repair low-confidence non-words using a general lexicon.
+
+    Only an unambiguous one-confusion dictionary candidate is accepted, and
+    only on lines Tesseract itself is unsure about, so clean text and proper
+    names are left alone.
+    """
+    if not lines:
+        return lines
+    lexicon = _ocr_lexicon()
+    if not lexicon:
+        return lines
+    repaired: List[OcrLine] = []
+    token_re = re.compile(r"[A-Za-z0-9]+")
+    for ln in lines:
+        if ln.confidence >= max_conf:
+            repaired.append(ln)
+            continue
+        def repl(m: re.Match[str]) -> str:
+            token = m.group(0)
+            cand = _lexicon_candidate(token.lower(), lexicon)
+            return _match_case(token, cand) if cand else token
+        txt = token_re.sub(repl, ln.text)
+        if txt != ln.text:
+            repaired.append(OcrLine(
+                line_index=ln.line_index, text=txt, confidence=ln.confidence,
+                bbox=ln.bbox, word_count=len(txt.split())))
+        else:
+            repaired.append(ln)
+    return repaired
 
 def _contextual_ocr_correct(lines: List[OcrLine]) -> List[OcrLine]:
     """Conservative, high-precision contextual OCR artifact repair (never alters clean text)."""
@@ -129,6 +232,7 @@ def _prepare_ocr_image(image: ImagePayload, target_path: str) -> Optional[str]:
                 work.save(out_path, format="PNG")
                 return out_path
         except Exception:
+            _fell_back()
             pass
 
     magick = _magick_bin()
@@ -185,6 +289,7 @@ def _prepare_ocr_image(image: ImagePayload, target_path: str) -> Optional[str]:
         except OSError:
             pass
     except Exception:
+        _fell_back()
         pass
     return None
 
@@ -243,16 +348,27 @@ def _parse_tsv(stdout: str) -> Tuple[List[OcrLine], List[OcrWord], List[float]]:
     return lines, words_out, all_confs
 
 
-def _multipass_psm() -> Optional[int]:
-    """Second Tesseract segmentation to keep in reserve, from REBAR_OCR_MULTIPASS_PSM."""
-    raw = (os.environ.get("REBAR_OCR_MULTIPASS_PSM") or "").strip()
-    if not raw:
-        return None
-    try:
-        psm = int(raw)
-    except ValueError:
-        return None
-    return psm if psm in (4, 6, 11, 12) else None
+def _multipass_psms() -> Tuple[int, ...]:
+    """Extra Tesseract segmentations for the printed-OCR ensemble.
+
+    Defaults to PSM 6 and 11; ``REBAR_OCR_MULTIPASS_PSM`` overrides with one
+    or more comma-separated modes, and 0/off disables the extra passes.
+    """
+    raw = os.environ.get("REBAR_OCR_MULTIPASS_PSM")
+    if raw is None:
+        return _DEFAULT_EXTRA_PSMS
+    raw = raw.strip()
+    if raw.lower() in ("", "0", "off", "false", "no", "none"):
+        return ()
+    out: List[int] = []
+    for part in raw.split(","):
+        try:
+            psm = int(part.strip())
+        except ValueError:
+            continue
+        if psm in (4, 6, 11, 12) and psm not in out:
+            out.append(psm)
+    return tuple(out)
 
 
 def _run_tesseract(tess: str, target: str, lang: str, psm: int) -> str:
@@ -303,6 +419,165 @@ def _merge_passes(primary: List[OcrLine], primary_words: List[OcrWord],
     return merged_lines, merged_words
 
 
+def _box_match_score(a: Tuple[int, int, int, int], b: Tuple[int, int, int, int]) -> float:
+    """How strongly two line boxes denote the same physical line."""
+    ax, ay, aw, ah = a
+    bx, by, bw, bh = b
+    if aw <= 0 or ah <= 0 or bw <= 0 or bh <= 0:
+        return 0.0
+    ix = max(0, min(ax + aw, bx + bw) - max(ax, bx))
+    iy = max(0, min(ay + ah, by + bh) - max(ay, by))
+    inter = ix * iy
+    if inter <= 0:
+        return 0.0
+    union = aw * ah + bw * bh - inter
+    iou = inter / union if union > 0 else 0.0
+    contain = inter / min(aw * ah, bw * bh)
+    return max(iou, 0.85 * contain)
+
+
+def _fuse_ocr_passes(
+    primary_lines: List[OcrLine],
+    primary_words: List[OcrWord],
+    extra_passes: List[Tuple[List[OcrLine], List[OcrWord]]],
+    min_conf: float = 40.0,
+) -> Tuple[List[OcrLine], List[OcrWord]]:
+    """Line-level ensemble of several Tesseract passes.
+
+    Each primary line collects one candidate per pass matched by box overlap.
+    The text with the strongest support wins: agreement between two passes
+    outranks a lone higher-confidence reading, and a single extra pass may
+    replace the primary only when it is clearly more confident.  Lines only
+    an extra pass saw are appended when they do not overlap existing text.
+    """
+    if not extra_passes:
+        return primary_lines, primary_words
+    # Index each extra pass's words by line so a replaced line keeps boxes.
+    pass_words: List[Dict[int, List[OcrWord]]] = []
+    for _lines, words in extra_passes:
+        by_line: Dict[int, List[OcrWord]] = {}
+        for w in words:
+            by_line.setdefault(w.line_index, []).append(w)
+        pass_words.append(by_line)
+
+    chosen_lines: List[OcrLine] = []
+    chosen_words: List[OcrWord] = []
+    chosen_norms: List[str] = []
+    extra_used: List[set] = [set() for _ in extra_passes]
+
+    for pln in primary_lines:
+        votes: Dict[str, List[Tuple[OcrLine, int, List[OcrWord]]]] = {}
+        pnorm = _norm_line(pln.text)
+        votes.setdefault(pnorm, []).append((pln, -1, []))
+        for ei, (elines, _ewords) in enumerate(extra_passes):
+            best = None
+            best_score = 0.0
+            for eidx, eln in enumerate(elines):
+                if eidx in extra_used[ei]:
+                    continue
+                score = _box_match_score(pln.bbox, eln.bbox)
+                if score > best_score:
+                    best, best_score = eidx, score
+            if best is None or best_score < 0.35:
+                continue
+            eln = elines[best]
+            if eln.confidence < min_conf or not _norm_line(eln.text):
+                continue
+            extra_used[ei].add(best)
+            en = _norm_line(eln.text)
+            votes.setdefault(en, []).append(
+                (eln, ei, pass_words[ei].get(eln.line_index, [])))
+        def score(v: List[Tuple[OcrLine, int, List[OcrWord]]]) -> float:
+            return max(x[0].confidence for x in v) + 8.0 * (len(v) - 1)
+        winner_norm = max(votes, key=lambda n: score(votes[n]))
+        winner = max(votes[winner_norm], key=lambda x: x[0].confidence)
+        if winner_norm != pnorm:
+            # Never overwrite a confident primary on consensus alone: the
+            # layout pass is strongest on clean print, and two lesser passes
+            # can agree on the same misreading.  The challenger must be
+            # clearly stronger, or the primary must be genuinely unsure.
+            challenger = score(votes[winner_norm])
+            if pln.confidence >= 55.0 or challenger < pln.confidence + 5.0:
+                winner_norm = pnorm
+        if winner_norm == pnorm:
+            chosen_lines.append(pln)
+            chosen_words.extend(w for w in primary_words if w.line_index == pln.line_index)
+            chosen_norms.append(pnorm)
+        else:
+            wln, ei, wwords = winner
+            chosen_lines.append(OcrLine(
+                line_index=pln.line_index, text=wln.text,
+                confidence=max(pln.confidence, wln.confidence),
+                bbox=pln.bbox, word_count=len(wln.text.split())))
+            if ei >= 0:
+                chosen_words.extend(OcrWord(text=w.text, confidence=w.confidence,
+                                            bbox=w.bbox, line_index=pln.line_index)
+                                    for w in wwords)
+            chosen_norms.append(winner_norm)
+
+    # Novel lines: only from an extra pass, above the confidence floor, not
+    # already stated by a chosen line, and not geometrically on a known row.
+    novel: List[Tuple[OcrLine, List[OcrWord]]] = []
+    for ei, (elines, _ewords) in enumerate(extra_passes):
+        for eidx, eln in enumerate(elines):
+            if eidx in extra_used[ei] or eln.confidence < max(min_conf, 65.0):
+                continue
+            key = _norm_line(eln.text)
+            if len(key) < 3:
+                continue
+            if any(key in h or h in key for h in chosen_norms if h):
+                continue
+            if any(_box_match_score(eln.bbox, cl.bbox) >= 0.35 for cl in chosen_lines):
+                continue
+            if any(key in _norm_line(n[0].text) or _norm_line(n[0].text) in key
+                   for n in novel):
+                continue
+            novel.append((eln, pass_words[ei].get(eln.line_index, [])))
+    novel.sort(key=lambda x: (x[0].bbox[1], x[0].bbox[0]))
+    offset = len(chosen_lines)
+    for i, (eln, ewords) in enumerate(novel):
+        chosen_lines.append(OcrLine(
+            line_index=offset + i + 1, text=eln.text, confidence=eln.confidence,
+            bbox=eln.bbox, word_count=eln.word_count))
+        chosen_words.extend(OcrWord(text=w.text, confidence=w.confidence,
+                                    bbox=w.bbox, line_index=offset + i + 1)
+                            for w in ewords)
+    for i, ln in enumerate(chosen_lines, 1):
+        ln.line_index = i
+    # Reindex words to the final line order; primary words were matched by
+    # their original line number, so rebuild through the chosen order.
+    if len(chosen_lines) == len(primary_lines) and offset == len(primary_lines):
+        return chosen_lines, chosen_words
+    # Build index map from old primary line numbers to final positions.
+    old_to_new: Dict[int, int] = {}
+    for pln, cln in zip(primary_lines, chosen_lines[:len(primary_lines)]):
+        old_to_new[pln.line_index] = cln.line_index
+    fixed: List[OcrWord] = []
+    for w in chosen_words:
+        fixed.append(OcrWord(text=w.text, confidence=w.confidence, bbox=w.bbox,
+                             line_index=old_to_new.get(w.line_index, w.line_index)))
+    return chosen_lines, fixed
+
+
+def _prepare_contrast_image(image: ImagePayload) -> Optional[str]:
+    """A grayscale, contrast-stretched, small-image-upscaled copy for rescue passes."""
+    if not _has_pil():
+        return None
+    try:
+        from PIL import Image, ImageOps
+        with Image.open(io.BytesIO(image.data)) as im:
+            work = im.convert("L")
+            if work.width < 800 or work.height < 400:
+                work = work.resize((work.width * 2, work.height * 2), resample=Image.LANCZOS)
+            work = ImageOps.autocontrast(work)
+            fd, out_path = tempfile.mkstemp(prefix="rebar_ocr_ensemble_", suffix=".png")
+            os.close(fd)
+            work.save(out_path, format="PNG")
+            return out_path
+    except Exception:
+        return None
+
+
 def _ocr_cache_dir() -> Optional[str]:
     """Where OCR results are cached, or None when the cache is disabled."""
     if os.environ.get("REBAR_OCR_CACHE", "1").lower() in ("0", "false", "off", "no"):
@@ -312,11 +587,11 @@ def _ocr_cache_dir() -> Optional[str]:
 
 
 def _ocr_cache_key(image: ImagePayload, lang: str, user: str,
-                   extra_psm: Optional[int], apply_personal: bool) -> str:
+                   extra_psms: Tuple[int, ...], apply_personal: bool) -> str:
     digest = image.sha256 or hashlib.sha256(image.data).hexdigest()
     h = hashlib.sha256()
     h.update(_OCR_CACHE_VERSION.encode())
-    h.update(f"|{digest}|{lang}|{user}|{int(apply_personal)}|3|{extra_psm}|"
+    h.update(f"|{digest}|{lang}|{user}|{int(apply_personal)}|3|{extra_psms}|"
              f"{image.width}x{image.height}".encode())
     return h.hexdigest()
 
@@ -346,6 +621,7 @@ def _ocr_payload(result: OcrResult) -> Dict[str, object]:
         "mean_confidence": result.mean_confidence,
         "low_confidence_warning": result.low_confidence_warning,
         "error": result.error,
+        "scale": result.scale,
     }
 
 
@@ -370,7 +646,8 @@ def _ocr_from_payload(payload: Dict[str, object], lang: str) -> Optional[OcrResu
             word_count=int(payload.get("word_count") or 0),
             mean_confidence=float(payload.get("mean_confidence") or 0.0),
             low_confidence_warning=bool(payload.get("low_confidence_warning")),
-            latency_ms=0.0, error=payload.get("error"))
+            latency_ms=0.0, error=payload.get("error"),
+            scale=float(payload["scale"]))
     except (KeyError, TypeError, ValueError):
         return None
 
@@ -408,7 +685,7 @@ def extract_ocr(
     version is a different entry.
     """
     safe_lang = re.sub(r"[^a-zA-Z0-9_+]", "", lang or "eng") or "eng"
-    key = _ocr_cache_key(image, safe_lang, user, _multipass_psm(), apply_personal)
+    key = _ocr_cache_key(image, safe_lang, user, _multipass_psms(), apply_personal)
     path = _ocr_cache_path(key)
     if path:
         payload = _ocr_cache_load(path)
@@ -420,7 +697,45 @@ def extract_ocr(
                                    apply_personal=apply_personal)
     if path and result.available and not result.error:
         _ocr_cache_store(path, _ocr_payload(result))
-    return result
+    return _maybe_htr(image, result, lang)
+
+
+def _maybe_htr(image: ImagePayload, base: OcrResult, lang: str) -> OcrResult:
+    """HTR enhancement; on by default in conservative ``auto`` mode.
+
+    The base Tesseract result is what gets cached; the handwritten head runs
+    on top of it and is skipped entirely when its binary or model is absent.
+    ``auto`` (the default) runs HTR on pages Tesseract could not read and
+    offers individual low-confidence lines to it as another candidate;
+    ``REBAR_OCR_HTR=0`` disables the head.
+    """
+    raw = os.environ.get("REBAR_OCR_HTR")
+    if raw is None:
+        # Auto (the default) now also offers low-confidence lines to the HTR
+        # head, not only empty pages: a printed line Tesseract misreads is
+        # exactly the case another recognizer can rescue.  The merge policy
+        # accepts HTR only when it is more confident than Tesseract.
+        line_mode = True
+    else:
+        mode = raw.strip().lower()
+        if mode in ("0", "false", "off", "no", ""):
+            return base
+        line_mode = mode in ("1", "true", "on", "yes")
+    # An empty OCR page that is clearly a colour photograph is not a
+    # handwritten document. Running HTR page mode there hallucinates words
+    # out of image texture (measured on the kittens-on-train photo), so the
+    # auto path declines the page instead of fabricating text.
+    if not line_mode and base.word_count == 0 and image.pixel_stats is not None:
+        rgb = image.pixel_stats.mean_rgb
+        if max(rgb) - min(rgb) > 0.02:
+            return base
+    try:
+        from organ.htr_organ import enhance_ocr_with_htr
+
+        return enhance_ocr_with_htr(image, base, lang=lang, line_mode=line_mode)
+    except Exception:
+        _fell_back("HTR head failed; keeping the Tesseract result")
+        return base
 
 
 def _extract_ocr_uncached(
@@ -460,6 +775,10 @@ def _extract_ocr_uncached(
 
         prep_path = _prepare_ocr_image(image, target)
         ocr_target = prep_path or target
+        scale = 1.0
+        if prep_path:
+            with open(prep_path, "rb") as fh:
+                scale = _parse_image_header(fh.read())[1] / float(image.width)
 
         cmd = [tess, ocr_target, "stdout", "-l", safe_lang, "--psm", "3", "tsv"]
         proc = subprocess.run(
@@ -486,35 +805,58 @@ def _extract_ocr_uncached(
             )
 
         lines, word_boxes, all_confs = _parse_tsv(proc.stdout)
-        extra_psm = _multipass_psm()
+        extra_psms = _multipass_psms()
         alt_lines: List[OcrLine] = []
         alt_words: List[OcrWord] = []
         primary_words = sum(ln.word_count for ln in lines)
         primary_conf = (sum(all_confs) / len(all_confs)) if all_confs else 0.0
-        if extra_psm and (primary_words < 30 or primary_conf < 55.0):
-            # A second segmentation is kept aside, never merged into the
-            # primary evidence: pages whose text is scattered (charts,
-            # forms, stamps) often lose it under a page-layout pass, but on a
-            # page the first pass read well the fragments only dilute the
-            # ranking. The reader consults these only when the primary pass
-            # cannot ground an answer at all.
+        # The printed-OCR ensemble is a rescue for pages the layout pass
+        # barely read: only a low-confidence or nearly empty page pays for
+        # PSM 6/11 and the contrast pass, and the primary text is never
+        # replaced once it is confident.
+        if extra_psms and (primary_words < 8 or primary_conf < 50.0):
+            extra_passes: List[Tuple[List[OcrLine], List[OcrWord]]] = []
+            for psm in extra_psms:
+                try:
+                    extra = _run_tesseract(tess, ocr_target, safe_lang, psm)
+                    e_lines, e_words, _e_confs = _parse_tsv(extra)
+                    if e_lines:
+                        extra_passes.append((e_lines, e_words))
+                except Exception:
+                    pass
+            contrast = None
+            if primary_conf < 50.0 or primary_words < 8:
+                contrast = _prepare_contrast_image(image)
+                if contrast:
+                    try:
+                        extra = _run_tesseract(tess, contrast, safe_lang, 6)
+                        e_lines, e_words, _e_confs = _parse_tsv(extra)
+                        if e_lines:
+                            extra_passes.append((e_lines, e_words))
+                    except Exception:
+                        pass
             try:
-                extra = _run_tesseract(tess, ocr_target, safe_lang, extra_psm)
-                e_lines, e_words, _e_confs = _parse_tsv(extra)
-                merged_lines, merged_words = _merge_passes(
-                    lines, word_boxes, e_lines, e_words)
-                alt_lines = merged_lines[len(lines):]
-                alt_words = [w for w in merged_words if w.line_index > len(lines)]
+                lines, word_boxes = _fuse_ocr_passes(
+                    lines, word_boxes, extra_passes)
                 latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             except Exception:
+                _fell_back()
                 pass
+            finally:
+                if contrast:
+                    try:
+                        os.unlink(contrast)
+                    except OSError:
+                        pass
 
         lines = _contextual_ocr_correct(lines)
+        lines = _lexicon_post_correct(lines)
         if apply_personal:
             try:
                 from organ.ocr_self_train import apply_personal_ocr_model
                 lines = apply_personal_ocr_model(lines, user=user)
             except Exception:
+                _fell_back()
                 pass
         full_text = "\n".join(ln.text for ln in lines)
         word_count = sum(ln.word_count for ln in lines)
@@ -533,6 +875,7 @@ def _extract_ocr_uncached(
             mean_confidence=mean_conf,
             low_confidence_warning=low_warn,
             latency_ms=latency_ms,
+            scale=scale,
         )
     except subprocess.TimeoutExpired:
         return OcrResult(

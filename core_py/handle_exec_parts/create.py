@@ -466,10 +466,8 @@ class CreateMixin:
                                 "record": old, "changes": changes}
                 return {"status": "pending_confirm", "tool": tool,
                         "action": "edit",
-                        "note": "already on record: %s = %s "
-                                "(source: %s); confirm to update to %s%s"
-                                % (topic, old.get("value", ""),
-                                   old.get("source", ""), fields["value"],
+                        "note": "%s is already %s. Say yes to change it to %s%s, or no to keep it."
+                                % (topic, old.get("value", ""), fields["value"],
                                    (" since " + _date_words(since))
                                    if since else "")}
         return None
