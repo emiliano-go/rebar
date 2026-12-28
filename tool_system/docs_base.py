@@ -97,6 +97,7 @@ REASON_MEANING = {
     "no_database": "The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store.",
     "read_only": "Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write.",
     "no_dimension": "No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column.",
+    "named_metric_unavailable": "The named-metric calculation engine could not be loaded, so the database question was refused rather than answered with a different calculation.",
     "no_rows": "The database answered the question's shape but no rows match its period or filter, so there is nothing to total.",
     "no_rate": "A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate.",
     "bad_expression": "The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed.",

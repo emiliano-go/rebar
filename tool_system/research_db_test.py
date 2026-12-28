@@ -19,6 +19,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "..", "rebar", "tool_system"))
+REBAR_MCP = os.path.normpath(os.path.join(ROOT, "..", "rebar-mcp"))
+if os.path.isdir(REBAR_MCP) and REBAR_MCP not in sys.path:
+    sys.path.insert(0, REBAR_MCP)
 
 from rebartools import tool_ctl  # noqa: E402
 
@@ -65,7 +68,11 @@ def make_db():
     return path
 
 
-def scratch():
+def scratch(inproc=False):
+    if inproc:
+        from rebar_mcp_server import testing as engine_testing
+        return engine_testing.engine_ctl(
+            user="probe", data=tempfile.mkdtemp(prefix="rdb_data_"))
     return tool_ctl.ToolCtl(user="probe",
                             data=tempfile.mkdtemp(prefix="rdb_data_"))
 
@@ -195,7 +202,7 @@ gate("named metric without the columns is refused naming them (sales db has amou
      (miss.get("status"), miss.get("detail")))
 
 # --- research reports --------------------------------------------------------
-rctl = scratch()
+rctl = scratch(inproc=True)
 docs = os.path.join(rctl.data, "docs")
 os.makedirs(docs)
 with open(os.path.join(docs, "tides.md"), "w") as fh:

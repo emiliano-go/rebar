@@ -29,6 +29,7 @@ os.environ["REBAR_STORAGE"] = "sqlite"
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 from core_py import sqlite_store  # noqa: E402
+from core_py.paths import BUNDLED  # noqa: E402
 
 
 def test_crud_and_wal():
@@ -99,10 +100,8 @@ def test_json_is_not_auto_imported():
         subprocess.run(
             [sys.executable, os.path.join(HERE, "migrate_to_sqlite.py"),
              "--data-root", root,
-             "--registry", os.path.join(HERE, "rebartools",
-                                        "tools_registry.json")],
+             "--registry", BUNDLED],
             check=True, capture_output=True, text=True)
-        ctl._load_cache.clear()
         rows = ctl._load("shopping")
         assert len(rows) == 2, f"expected 2 migrated rows, got {rows}"
         assert rows[0]["item"] == "bread" and rows[0]["id"] == "s1"
@@ -112,7 +111,6 @@ def test_json_is_not_auto_imported():
         ver = sqlite_store.get_version(ctl.data, "shopping")
         assert ver == 1, f"expected version 1 after migration, got {ver}"
         os.unlink(os.path.join(user_dir, "shopping.json"))
-        ctl._load_cache.clear()
         rows2 = ctl._load("shopping")
         assert len(rows2) == 2, (
             f"expected 2 rows from SQLite after json removal, got {rows2}")

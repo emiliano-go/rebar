@@ -2,6 +2,7 @@
 import json
 import re
 from dataclasses import dataclass, field as dc_field
+from typing import Any, Sequence
 
 
 # ---------------------------------------------------------------------------

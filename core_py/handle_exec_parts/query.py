@@ -327,6 +327,21 @@ class QueryMixin:
             plan = aggregate_plan(text, t)
             if plan is None:
                 return out
+            if plan["kind"] == "group":
+                spec_fields = t.get("fields") or {}
+                observed = set()
+                for row in cands:
+                    observed.update(k for k in row if k in spec_fields)
+                if plan["field"] not in observed:
+                    can = sorted(f for f, ty in spec_fields.items()
+                                 if ty != "money" and f in observed)
+                    return {
+                        "status": "abstain", "reason": "no_field",
+                        "tool": tool, "count": len(cands),
+                        "detail": "nothing here is kept by %s. I can group by "
+                                  "%s." % (plan["field"],
+                                           ", ".join(can) or "nothing"),
+                    }
             if plan["kind"] == "unsupported":
                 if plan["reason"] == "comparison" and money_f:
                     # Two totals and the gap between them, each over the

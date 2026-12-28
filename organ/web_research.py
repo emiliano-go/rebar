@@ -900,7 +900,7 @@ def try_route_web_research(ctl: Any, text: str) -> Optional[Dict[str, Any]]:
     user = str(getattr(ctl, "user", None) or "default")
 
     m_res = _RESEARCH_CMD_RE.match(raw)
-    if m_res:
+    if m_res and not re.search(r"\breports?\b", raw, re.I):
         topic = m_res.group(1).strip()
         return run_grounded_research(topic, user=user)
 

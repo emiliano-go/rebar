@@ -2,6 +2,7 @@
 import json
 import math
 import os
+from typing import Any, Sequence
 
 from organ.value_completion_parts.common import (Candidate, _anchor_positions,
                                                  _decl_text, _enum_values,

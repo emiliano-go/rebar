@@ -29,9 +29,10 @@ for _p in (HERE, REPO):
         sys.path.insert(0, _p)
 
 from core_py import sqlite_store  # noqa: E402
+from core_py.paths import BUNDLED  # noqa: E402
 from core_py.registry_api import _normalize_ids  # noqa: E402
 
-DEFAULT_REGISTRY = os.path.join(HERE, "rebartools", "tools_registry.json")
+DEFAULT_REGISTRY = BUNDLED
 
 
 # --------------------------------------------------------------------------

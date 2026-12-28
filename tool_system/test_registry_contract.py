@@ -99,16 +99,12 @@ for note, mut, want in CASES:
 with open(tool_ctl.BUNDLED) as fh:
     reg = json.load(fh)
 reg["tools"].append(base_entry())  # second 'contacts'
-tmp = os.path.join(HERE, "_tmp_registry.json")
-with open(tmp, "w") as fh:
-    json.dump(reg, fh)
-# ToolCtl reads the path through core_py.shared at construction time;
-# `tool_ctl.REG` is only a compatibility view (module __getattr__), so
-# assigning it does not redirect the engine.
-orig_reg = tool_ctl._shared.REG
-tool_ctl._shared.REG = tmp
+mcp_root = os.path.normpath(os.path.join(os.path.dirname(HERE), "..", "rebar-mcp"))
+if mcp_root not in sys.path:
+    sys.path.insert(0, mcp_root)
+from rebar_mcp_server import testing as engine_testing  # noqa: E402
 try:
-    tool_ctl.ToolCtl(data=ROOT)
+    engine_testing.engine_ctl(data=ROOT, registry=reg)
     fail += 1
     print("FAIL  %-38s -> registry with duplicate names loaded"
           % "duplicate tool name")
@@ -118,9 +114,6 @@ except ValueError as e:
     else:
         fail += 1
         print("FAIL  duplicate tool name -> wrong error: %s" % e)
-finally:
-    tool_ctl._shared.REG = orig_reg
-    os.remove(tmp)
 
 print("contract validation: %d cases, %d failed" % (len(CASES) + 1, fail))
 sys.exit(1 if fail else 0)

@@ -129,48 +129,69 @@ class SchemaFunctionCallHead:
         specs: Dict[str, Any],
         top_k: Optional[int] = None,
     ) -> List[Tuple[str, float]]:
-        """Every offered tool, best first, with a finite score.
+        """Every offered tool, best first, with a finite score."""
+        ranked, _used = self.rank_info(query, specs, top_k=top_k)
+        return ranked
+
+    def rank_info(
+        self,
+        query: str,
+        specs: Dict[str, Any],
+        top_k: Optional[int] = None,
+    ) -> Tuple[List[Tuple[str, float]], bool]:
+        """Rank tools and say whether the neural CQ encoder produced it.
 
         The CQ tool router is the evidence when it is available; when the
         backend or the model is missing the ranking degrades to the
         field-weighted lexical shortlist instead of returning nothing.  An
         empty answer used to switch the whole shortlist off in callers that
         fall back to the full catalogue, so "no model" silently meant "no
-        ranking at all".  Only an empty catalogue returns [].
+        ranking at all".  Only an empty catalogue returns [].  The second
+        value is False for that lexical fallback, so callers can tell the
+        missing-weights case apart from a neural ranking and say/count it.
         """
         if not specs:
-            return []
+            return [], False
         scored: List[Tuple[float, str]] = []
+        used_neural = False
         try:
             q = self.embed_query(query)
             scored = [(_cosine(q, self.embed_tool(name, entry)), str(name))
                       for name, entry in specs.items()]
+            if scored and max(score for score, _name in scored) > 0.0:
+                used_neural = True
         except Exception:
             scored = []
-        if not scored or max(score for score, _name in scored) <= 0.0:
+        if not used_neural:
             scored = self._lexical_ranking(query, specs)
+        with _USAGE_LOCK:
+            _USAGE["neural" if used_neural else "lexical"] += 1
         scored.sort(key=lambda item: (-item[0], item[1]))
         if top_k is not None:
             scored = scored[: max(0, int(top_k))]
-        return [(name, score) for score, name in scored]
+        return [(name, score) for score, name in scored], used_neural
 
     @staticmethod
     def _lexical_ranking(
         query: str, specs: Dict[str, Any]
     ) -> List[Tuple[float, str]]:
         """The model-free fallback: the schema surface's field evidence."""
-        from core_py.schema_surface import bounded_shortlist
+        from core_py.schema_surface import _spec_function, bounded_shortlist
 
         docs = []
-        doc_names: Dict[str, str] = {}
         for key, entry in specs.items():
-            doc = _spec_dict(entry)
-            doc_names[str(key)] = str(doc.get("name") or key)
-            docs.append(doc)
+            docs.append(_spec_dict(entry))
         short = bounded_shortlist(query, docs, k=len(docs), expand_to=len(docs))
-        scores = short.get("scores") or {}
-        return [(float(scores.get(doc_names[str(key)], 0.0)), str(key))
-                for key in specs]
+        score_list = short.get("score_list") or []
+        scores = []
+        index = 0
+        for doc in docs:
+            if not str(_spec_function(doc).get("name") or ""):
+                scores.append(0.0)
+                continue
+            scores.append(float(score_list[index]))
+            index += 1
+        return [(score, str(key)) for score, key in zip(scores, specs)]
 
     def shortlist(
         self,
@@ -198,6 +219,21 @@ class SchemaFunctionCallHead:
         except Exception:
             projection = None
         return cls(backend=backend, projection=projection)
+
+
+_USAGE: Dict[str, int] = {"neural": 0, "lexical": 0}
+_USAGE_LOCK = threading.Lock()
+
+
+def tool_head_usage() -> Dict[str, int]:
+    """How many rankings used the neural head vs the lexical fallback."""
+    with _USAGE_LOCK:
+        return dict(_USAGE)
+
+
+def reset_tool_head_usage() -> None:
+    with _USAGE_LOCK:
+        _USAGE.update({"neural": 0, "lexical": 0})
 
 
 _SINGLETON: Optional[SchemaFunctionCallHead] = None

@@ -206,7 +206,7 @@ def main():
 
     if val_pairs and args.eval_samples > 0:
         def encode_batch(chunk):
-            items = [prep_one(p) for p in chunk]
+            items = prep(chunk)
             batch = collate(items, pad)
             return (batch["src_ids"].to(device), batch["src_mask"].to(device),
                     batch["src_query_mask"].to(device), batch["hidden"].to(device))
