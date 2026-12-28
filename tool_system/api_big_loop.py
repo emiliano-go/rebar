@@ -1,7 +1,6 @@
-"""The big loop over today's organs (REBAR_BIG_LOOP=1, off by default). Every chat turn goes in.
+"""The big loop: every chat turn goes in.
 
-Each organ's own `handle` is a move of organ/graph/big_loop.py, in the order the chain in
-api_dispatch tried them, and the engine's own pipeline is the last move. What a turn writes is
+Each organ's own `handle` is a move of organ/graph/big_loop.py, cheapest and surest first, and the engine's own pipeline is the last move. What a turn writes is
 staged (core_py/staging.py): later moves see it, a rolled-back step drops it, and the rest is
 written when the turn ends, before the reply is sent.
 """
@@ -23,10 +22,6 @@ _LOCKS: dict[str, threading.Lock] = {}
 _STAGED = ("handle", "do_create", "do_edit", "do_delete", "_read", "_load")
 NOT_SAVED = ("Nothing was saved: the records changed while I was working on this. "
              "Please ask again.")
-
-
-def enabled() -> bool:
-    return os.environ.get("REBAR_BIG_LOOP", "0").strip() == "1"
 
 
 class StagedCtl:

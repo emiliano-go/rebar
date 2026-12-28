@@ -162,7 +162,6 @@ class TurnRoutes:
             del self._turn_ctl, self._mcp_reply, self._history_by_loop
         if "finish" in got:
             out, r = got["finish"][0], got["finish"][1]
-            status = str(r.get("status") if isinstance(r, dict) else "")
             from api_big_loop import status_of
             got.update(status=status_of(r.get("status") if isinstance(r, dict) else None),
                        text=str(out or ""), tool_calls=None)
