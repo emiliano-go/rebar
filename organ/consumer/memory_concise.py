@@ -17,8 +17,14 @@ failure can be attributed to retrieval, extraction or phrasing.
 from __future__ import annotations
 
 import math
+import os
 import re
 from dataclasses import dataclass, field
+
+try:
+    from organ.consumer import answer_shape
+except ImportError:
+    import answer_shape
 
 STOP = frozenset("""a an the is are was were be been am do does did of to in on at
 for from by with and or what which who whom whose when where why how is it its
@@ -30,6 +36,10 @@ MAX_ANSWER_CHARS = 300
 MAX_QUOTE_CHARS = 180
 READER_MODEL = "deepset/roberta-base-squad2"
 ABSTAIN_MARGIN = 0.0
+# below this cross-encoder score the sentence does not answer the question: abstain.
+# Set on eval/memory_dev (dev split), where each question is also asked with its fact withheld.
+MIN_LOGIT = float(os.environ.get("REBAR_MEMORY_MIN_LOGIT", "0"))
+POOL = 30           # sentences the cross-encoder reorders before the best k are read
 
 
 @dataclass
@@ -177,7 +187,7 @@ def hybrid_rank(question, sentences, embed=None, w_dense=0.5):
 
 
 def answer(question: str, doc: str, reader, k: int = 6,
-           abstain_margin: float = ABSTAIN_MARGIN, embed=None) -> Result:
+           abstain_margin: float = ABSTAIN_MARGIN, embed=None, ranker=None) -> Result:
     """Answer ``question`` from ``doc`` with a short cited span, or abstain."""
     stages: dict = {}
     text = decode(doc or "")
@@ -185,6 +195,12 @@ def answer(question: str, doc: str, reader, k: int = 6,
     stages["sentences"] = len(sentences)
     ranked = hybrid_rank(question, sentences, embed) if embed is not None \
         else bm25_rank(question, sentences)
+    logits: dict[int, float] = {}
+    if ranker is not None and ranked:
+        # cheap retrieval proposes, the cross-encoder orders
+        pool = ranked[:POOL]
+        logits = dict(zip((i for _s, i in pool), ranker(question, [sentences[i] for _s, i in pool])))
+        ranked = sorted(pool, key=lambda t: -logits[t[1]])
     top = ranked[:k]
     stages["retrieved"] = [i for _s, i in top]
     stages["contexts"] = [sentences[i] for _s, i in top]
@@ -192,23 +208,44 @@ def answer(question: str, doc: str, reader, k: int = 6,
         stages["reason"] = "no_retrieval"
         return Result("", True, None, [], stages)
     contexts = [sentences[i] for _s, i in top]
+    asked = answer_shape.kind(question)
+    # a written form the question names (a clock time, a sorted list) is read by code from the
+    # best-ranked sentence that states it
+    for score, idx in top if ranker is not None else []:
+        if logits[idx] < MIN_LOGIT:
+            break
+        value = answer_shape.shaped(question, sentences[idx])
+        if value:
+            best = Candidate(idx, sentences[idx], value, logits[idx], score)
+            stages["reason"] = "shaped"
+            return Result(f'{value}. Source: "{_quote(best.sentence)}"', False, best, [best], stages)
     spans = reader(_third_person(question), [_third_person(c) for c in contexts])
     cands = []
     for (score, idx), sent, got in zip(top, contexts, spans):
         if got is None or not got.text or got.text not in sentences[idx]:
             continue
         cands.append(Candidate(idx, sent, got.text, got.margin, score))
-    cands.sort(key=lambda c: -c.margin)
+    # a span of the asked kind goes before a more confident one of another kind
+    cands.sort(key=lambda c: (not answer_shape.holds(asked, c.span), -c.margin))
     stages["extracted"] = [(c.sentence_index, c.span, round(c.margin, 3)) for c in cands]
     if not cands or cands[0].margin <= abstain_margin:
         stages["reason"] = "below_margin" if cands else "no_span"
         return Result("", True, cands[0] if cands else None, cands, stages)
     best = cands[0]
+    if ranker is not None and logits[best.sentence_index] < MIN_LOGIT:
+        stages["reason"] = "weak_evidence"
+        return Result("", True, best, cands, stages)
     text_out = f'{best.span}. Source: "{_quote(best.sentence)}"'
     if len(text_out) > MAX_ANSWER_CHARS:
         text_out = best.span[:MAX_ANSWER_CHARS]
     stages["reason"] = "answered"
     return Result(text_out, False, best, cands, stages)
+
+
+def load_ranker():
+    """The cross-encoder the grounded chooser uses; a missing model raises."""
+    from model.rust_encoder import MODELS, Ranker
+    return Ranker(MODELS / "ranker")
 
 
 def load_reader():

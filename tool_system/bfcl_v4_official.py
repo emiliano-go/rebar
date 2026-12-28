@@ -1052,6 +1052,7 @@ def run_memory(category, entries, possible, limit=0):
     backends = {}
     reader = None
     embed = None
+    ranker = None
     mode = os.environ.get("REBAR_MEMORY_MODE", "concise").strip().lower()
     correct, errors, rows = 0, {}, []
     for entry in entries:
@@ -1070,9 +1071,10 @@ def run_memory(category, entries, possible, limit=0):
                     embed = (memory_concise.load_embedder()
                              if os.environ.get("REBAR_MEMORY_DENSE", "1") == "1"
                              else None)
+                    ranker = memory_concise.load_ranker()
                 res = memory_concise.answer(
                     question, doc, reader, k=int(os.environ.get("REBAR_MEMORY_K", "6")),
-                    embed=embed)
+                    embed=embed, ranker=ranker)
                 answer = res.answer
                 evidence = res.stages
             else:
