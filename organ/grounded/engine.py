@@ -1,9 +1,30 @@
 """Document questions inside the engine: the retrieved passages go through the quoting loop."""
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 
 from organ.grounded.reply import respond
+
+
+_ANCHOR = re.compile(r"""["“']([^"”']{2,60})["”']|\b([A-Za-z]+(?:_[A-Za-z0-9]+)+|[a-z]+[A-Z]\w*|[A-Za-z]*\d[\w-]*|[A-ZÀ-Ý][\wÀ-ÿ-]+)""")
+_OPENERS = {"what", "which", "who", "whom", "whose", "when", "where", "why", "how", "is", "are", "was", "were", "do",
+            "does", "did", "can", "could", "will", "would", "should", "the", "a", "an", "tell", "list", "show", "give",
+            "qué", "cuál", "quién", "cuándo", "dónde", "cómo", "cuánto", "cuánta", "cuántos", "cuántas", "el", "la"}
+
+
+def anchors(question: str) -> str:
+    """The names, codes and quoted words of a question: what tells one passage from a thousand
+    alike. Ranked with the common words around them, they are drowned."""
+    found = [a or b for a, b in _ANCHOR.findall(question)]
+    return " ".join(dict.fromkeys(w for w in found if w.lower() not in _OPENERS))
+
+
+def retrieve(question: str, search, k: int = 8) -> list:
+    """`search(query, k)` for the question, and again for its anchors; anchored hits first."""
+    names = anchors(question)
+    spans = (search(names, k // 2) if names else []) + search(question, k)
+    return list({text: (text, name) for text, name in spans}.values())
 
 
 @lru_cache(maxsize=1)
