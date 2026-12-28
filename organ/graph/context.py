@@ -14,8 +14,6 @@ _PRONOUN = re.compile(r"\b(its|it|she|her|hers|he|him|his|they|them|their|that o
 _AND = re.compile(r"^\s*(?:and|what about|how about)\s+(?P<rest>[^?]+?)\s*\?\s*$", re.IGNORECASE)
 # someone, not something: with nobody named, nobody outside can know who is meant
 _SOMEONE = re.compile(r"\b(?:she|her|hers|he|him|his)\b", re.IGNORECASE)
-_ASKS = re.compile(r"^(?:who|what|which|when|where|why|how|is|are|was|were|do|does|did|can|could|has|have|will)\b",
-                   re.IGNORECASE)
 _NAME = re.compile(r"(?:\b(?:the|The) )?(?:[A-ZÀ-Ý][\w'-]*)(?: (?:of |de |del )?[A-ZÀ-Ý][\w'-]*)*")
 _NOT_NAMES = frozenset(
     "who what which when where why how is are was were do does did can could the a an i it its he she they "
@@ -51,8 +49,8 @@ def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:
         return []
     recent = earlier[-MAX_TURNS:][::-1]
     again = _AND.match(text)
-    if again and (_ASKS.match(again["rest"]) or _PRONOUN.search(again["rest"])):
-        text, again = again["rest"] + "?", None        # "and when was he born?" is a whole question
+    if again and _PRONOUN.search(again["rest"]):
+        text, again = again["rest"] + "?", None        # it points back: a question, not a new subject
     if again:               # "and the Blue Heron?": the last question, about this instead
         for question, _ in recent:
             old = names(question)
@@ -65,9 +63,8 @@ def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:
     who = _SOMEONE.search(text) is not None
     for question, answer in recent:
         asked, said = names(question), names(answer)
-        # "who wrote X?" then "he": the person in the answer, not X. "it" is what was asked about
-        person = who and question.strip().lower().startswith("who")
-        found += said + asked if person else asked + said
+        # "he" or "she": the person the answer gave, before what was asked about. "it": the reverse
+        found += said + asked if who else asked + said
     out = []
     for name in dict.fromkeys(found):
         def put(m, name=name):

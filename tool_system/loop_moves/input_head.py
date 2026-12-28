@@ -9,8 +9,7 @@ from .base import Turn, said
 
 def moves(turn: Turn) -> dict[str, Move]:
     def confirm(part, state):
-        if not api_input_act.enabled():
-            return None
+        # whatever asked for a yes is owed the answer, whichever switch let it ask
         return said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace, answer_only=True), "Input head")
 
     def typed(part, state):
