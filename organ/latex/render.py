@@ -1,0 +1,140 @@
+"""Document model -> LaTeX source. Deterministic; no model calls."""
+from __future__ import annotations
+
+import re
+from typing import List, Sequence
+
+from .escape import escape_text, inline_to_latex
+from .model import (Document, Heading, Paragraph, ListBlock, Table, CodeBlock,
+                    MathBlock, Rule, Quote)
+
+PREAMBLE = r"""\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\newcommand{\uncertain}[1]{\textcolor{red}{#1}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlist{itemsep=0.2em,topsep=0.4em}
+\sloppy
+"""
+
+_NUM = re.compile(r"^[+-]?(\d[\d,]*)(\.\d+)?%?$")
+
+
+def _is_numeric(cells: Sequence[str]) -> bool:
+    vals = [c.strip() for c in cells if c.strip()]
+    return bool(vals) and all(_NUM.match(v) for v in vals)
+
+
+def _table(t: Table) -> str:
+    ncol = max([len(t.header)] + [len(r) for r in t.rows]) if (t.header or t.rows) else 0
+    if ncol == 0:
+        return ""
+    header = list(t.header) + [""] * (ncol - len(t.header))
+    rows = [list(r) + [""] * (ncol - len(r)) for r in t.rows]
+    cols = []
+    for j in range(ncol):
+        col_cells = [r[j] for r in rows]
+        if _is_numeric(col_cells):
+            cols.append("r")
+        else:
+            longest = max([len(header[j])] + [len(c) for c in col_cells])
+            # Long text columns wrap within an even share of the line, so the
+            # table never overflows the text width.
+            if longest > 28:
+                cols.append(r"p{\dimexpr(\linewidth-%d\tabcolsep)/%d\relax}" % (2 * ncol, ncol))
+            else:
+                cols.append("l")
+    total_chars = sum(max(len(c) for c in [header[j]] + [r[j] for r in rows]) for j in range(ncol))
+    size = r"\small" if total_chars > 110 else ""
+    spec = "".join(cols)
+    head = " & ".join(r"\textbf{" + inline_to_latex(h) + "}" if h else "" for h in header)
+    body = [" & ".join(inline_to_latex(c) for c in r) + r" \\" for r in rows]
+    env = "longtable" if len(rows) > 40 else "tabular"
+    if env == "longtable":
+        inner = [r"\toprule", head + r" \\", r"\midrule", r"\endhead"] + body + [r"\bottomrule"]
+        table = (r"\begin{longtable}{" + spec + "}\n" + size + "\n" + "\n".join(inner)
+                 + "\n" + r"\end{longtable}")
+    else:
+        inner = [r"\toprule", head + r" \\", r"\midrule"] + body + [r"\bottomrule"]
+        table = (r"\begin{center}" + "\n" + (size + "\n" if size else "") + r"\begin{tabular}{" + spec
+                 + "}\n" + "\n".join(inner) + "\n" + r"\end{tabular}" + "\n" + r"\end{center}")
+    if t.caption:
+        table = r"\par\medskip\noindent\textit{" + inline_to_latex(t.caption) + "}\n" + table
+    return table
+
+
+def _verbatim(text: str) -> str:
+    if r"\end{verbatim}" in text:
+        raise ValueError("code block contains \\end{verbatim}")
+    return "\\begin{verbatim}\n" + text.rstrip("\n") + "\n\\end{verbatim}"
+
+
+def render_block(b) -> str:
+    if isinstance(b, Heading):
+        cmd = ["section", "subsection", "subsubsection", "paragraph"][max(1, min(b.level, 4)) - 1]
+        return "\\" + cmd + "*{" + inline_to_latex(b.text) + "}"
+    if isinstance(b, Paragraph):
+        return inline_to_latex(b.text)
+    if isinstance(b, ListBlock):
+        env = "enumerate" if b.ordered else "itemize"
+        items = "\n".join("  \\item " + inline_to_latex(i) for i in b.items)
+        return "\\begin{" + env + "}\n" + items + "\n\\end{" + env + "}"
+    if isinstance(b, Table):
+        return _table(b)
+    if isinstance(b, CodeBlock):
+        return _verbatim(b.text)
+    if isinstance(b, MathBlock):
+        return "\\[\n" + b.tex.strip() + "\n\\]"
+    if isinstance(b, Rule):
+        return "\\noindent\\rule{\\linewidth}{0.4pt}"
+    if isinstance(b, Quote):
+        return "\\begin{quote}\n" + inline_to_latex(b.text) + "\n\\end{quote}"
+    raise TypeError(f"unknown block {type(b).__name__}")
+
+
+def render_document(doc: Document) -> str:
+    head = [PREAMBLE]
+    if doc.title:
+        head.append("\\title{" + inline_to_latex(doc.title) + "}")
+    if doc.author:
+        head.append("\\author{" + inline_to_latex(doc.author) + "}")
+    head.append("\\date{}")
+    body: List[str] = []
+    if doc.title:
+        body.append("\\maketitle")
+    for b in doc.blocks:
+        body.append(render_block(b))
+    return "".join(head) + "\n\\begin{document}\n" + "\n\n".join(body) + "\n\\end{document}\n"
+
+
+def plain_reference(doc: Document) -> str:
+    """Plain text the renderer is supposed to show, used as the fidelity reference."""
+    from .escape import plain_text
+    parts: List[str] = []
+    if doc.title:
+        parts.append(doc.title)
+    if doc.author:
+        parts.append(doc.author)
+    for b in doc.blocks:
+        if isinstance(b, (Heading, Paragraph, Quote)):
+            parts.append(plain_text(b.text))
+        elif isinstance(b, ListBlock):
+            parts.extend(plain_text(i) for i in b.items)
+        elif isinstance(b, Table):
+            parts.append(" ".join(b.header))
+            parts.extend(" ".join(r) for r in b.rows)
+        elif isinstance(b, CodeBlock):
+            parts.append(b.text)
+        elif isinstance(b, MathBlock):
+            parts.append(b.tex)
+    return "\n".join(p for p in parts if p)
