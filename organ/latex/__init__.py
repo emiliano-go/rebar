@@ -1,16 +1,17 @@
-"""Deterministic document model -> LaTeX renderer with a compile gate.
+"""LaTeX organ: documents, notes and scans -> compiled .tex (and .pdf).
 
-Pipeline: source (markdown / text / CSV / OCR text) -> Document model
--> LaTeX source (render.py) -> pdflatex (compile.py). Output is only
-reported as ok when pdflatex finishes with no errors in its log.
+Entry point for the big loop:  run(request, files) -> dict with status
+"done" | "failed" | "missing", text, produced paths and compile_log.
+See organ/latex/organ.py. Importing this package needs no torch and no PIL.
 """
-from .model import Document, Heading, Paragraph, ListBlock, Table, CodeBlock, MathBlock, Rule, Quote
+from .model import Document, Heading, Paragraph, ListBlock, Table, CodeBlock, MathBlock, Rule, Quote, Lines
 from .render import render_document
 from .compile import compile_tex, CompileResult
 from .parse import parse_markdown, parse_text, parse_csv
+from .organ import run
 
 __all__ = [
-    "Document", "Heading", "Paragraph", "ListBlock", "Table", "CodeBlock",
-    "MathBlock", "Rule", "Quote", "render_document", "compile_tex",
+    "run", "Document", "Heading", "Paragraph", "ListBlock", "Table", "CodeBlock",
+    "MathBlock", "Rule", "Quote", "Lines", "render_document", "compile_tex",
     "CompileResult", "parse_markdown", "parse_text", "parse_csv",
 ]

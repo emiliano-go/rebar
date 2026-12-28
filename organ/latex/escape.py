@@ -25,6 +25,8 @@ _ESC = {
     "<": r"\textless{}",
     ">": r"\textgreater{}",
     "|": r"\textbar{}",
+    "[": r"\lbrack{}",   # a bare [ after \item or \\ would be read as an optional argument
+    "]": r"\rbrack{}",
 }
 
 _UNI = {
@@ -44,8 +46,15 @@ _UNI = {
 }
 
 
+# Private-use markers around text that OCR could not confirm. They are not
+# printable characters, so they cannot collide with source text.
+UNC_OPEN = "\ue000"
+UNC_CLOSE = "\ue001"
+
+
 def escape_text(s: str) -> str:
-    s = unicodedata.normalize("NFKC", s)
+    # NFC only: NFKC would turn x^2 into x2 and 1/2 into 1/2 characters.
+    s = unicodedata.normalize("NFC", s)
     out = []
     for ch in s:
         # Control characters (pdftotext artifacts such as form feeds) are not
@@ -63,12 +72,14 @@ def escape_text(s: str) -> str:
 
 _SPAN = re.compile(
     r"`(?P<code>[^`]+)`"
-    r"|\$(?P<math>[^$\n]+?)\$"
+    # Inline math needs a non-space character just inside each $, and no digit
+    # right after the closing $, so "$5 and $10" stays money, not math.
+    r"|(?<![\w$\\])\$(?!\s)(?P<math>[^$\n]+?)(?<!\s)\$(?![\d$])"
     r"|\*\*(?P<bold>[^*\n]+?)\*\*"
     r"|(?<![\w*])\*(?P<ital>[^*\n]+?)\*(?![\w*])"
     r"|(?<![\w_])_(?P<ital2>[^_\n]+?)_(?![\w_])"
     r"|\[(?P<lt>[^\]\n]+)\]\((?P<url>https?://[^)\s]+)\)"
-    r"|\{\?(?P<unc>[^?\n]+?)\?\}"
+    r"|" + UNC_OPEN + r"(?P<unc>[^" + UNC_OPEN + UNC_CLOSE + r"\n]+?)" + UNC_CLOSE
 )
 
 
@@ -97,13 +108,13 @@ def inline_to_latex(s: str) -> str:
 
 
 def _code_escape(s: str) -> str:
-    s = unicodedata.normalize("NFKC", s)
+    s = unicodedata.normalize("NFC", s)
     return "".join(_ESC.get(c, c) if c not in "\\{}" else _ESC[c] for c in s)
 
 
 def plain_text(s: str) -> str:
     """Source words with markup removed (used as the fidelity reference)."""
-    s = re.sub(r"\{\?([^?\n]+?)\?\}", r"\1", s)
+    s = re.sub(UNC_OPEN + r"([^" + UNC_OPEN + UNC_CLOSE + r"\n]+?)" + UNC_CLOSE, r"\1", s)
     s = re.sub(r"`([^`]+)`", r"\1", s)
     s = re.sub(r"\*\*([^*\n]+?)\*\*", r"\1", s)
     s = re.sub(r"(?<![\w*])\*([^*\n]+?)\*(?![\w*])", r"\1", s)

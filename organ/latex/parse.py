@@ -27,7 +27,7 @@ def _split_row(line: str) -> List[str]:
 
 
 def parse_markdown(text: str) -> Document:
-    text = unicodedata.normalize("NFKC", text).replace("\r\n", "\n").replace("\t", "    ")
+    text = unicodedata.normalize("NFC", text).replace("\r\n", "\n").replace("\t", "    ")
     lines = text.split("\n")
     doc = Document()
     i = 0
@@ -118,7 +118,7 @@ def parse_text(text: str) -> Document:
     """Plain text: blank-line separated paragraphs; a line that looks like a
     heading (short, no final period, title case or ALL CAPS, followed by a
     blank line) becomes a section heading."""
-    text = unicodedata.normalize("NFKC", text).replace("\r\n", "\n")
+    text = unicodedata.normalize("NFC", text).replace("\r\n", "\n")
     doc = Document()
     chunks = [c for c in re.split(r"\n\s*\n", text) if c.strip()]
     for chunk in chunks:
@@ -132,7 +132,7 @@ def parse_text(text: str) -> Document:
 
 
 def parse_csv(text: str, caption: str | None = None) -> Document:
-    text = unicodedata.normalize("NFKC", text)
+    text = unicodedata.normalize("NFC", text)
     rows = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
     doc = Document()
     if rows:

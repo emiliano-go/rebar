@@ -1,0 +1,49 @@
+# Wide table
+
+| Name | Description | Amount | Category | Owner | Status |
+|------|-------------|--------|----------|-------|--------|
+| Row 1 | A fairly long description of this row number 1 for wrapping tests | 37.50 | cat-1 | person 1 | open |
+| Row 2 | A fairly long description of this row number 2 for wrapping tests | 74.50 | cat-2 | person 2 | open |
+| Row 3 | A fairly long description of this row number 3 for wrapping tests | 111.50 | cat-3 | person 3 | open |
+| Row 4 | A fairly long description of this row number 4 for wrapping tests | 148.50 | cat-0 | person 4 | open |
+| Row 5 | A fairly long description of this row number 5 for wrapping tests | 185.50 | cat-1 | person 5 | open |
+| Row 6 | A fairly long description of this row number 6 for wrapping tests | 222.50 | cat-2 | person 6 | open |
+| Row 7 | A fairly long description of this row number 7 for wrapping tests | 259.50 | cat-3 | person 7 | open |
+| Row 8 | A fairly long description of this row number 8 for wrapping tests | 296.50 | cat-0 | person 8 | open |
+| Row 9 | A fairly long description of this row number 9 for wrapping tests | 333.50 | cat-1 | person 9 | open |
+| Row 10 | A fairly long description of this row number 10 for wrapping tests | 370.50 | cat-2 | person 10 | open |
+| Row 11 | A fairly long description of this row number 11 for wrapping tests | 407.50 | cat-3 | person 11 | open |
+| Row 12 | A fairly long description of this row number 12 for wrapping tests | 444.50 | cat-0 | person 12 | open |
+| Row 13 | A fairly long description of this row number 13 for wrapping tests | 481.50 | cat-1 | person 13 | open |
+| Row 14 | A fairly long description of this row number 14 for wrapping tests | 518.50 | cat-2 | person 14 | open |
+| Row 15 | A fairly long description of this row number 15 for wrapping tests | 555.50 | cat-3 | person 15 | open |
+| Row 16 | A fairly long description of this row number 16 for wrapping tests | 592.50 | cat-0 | person 16 | open |
+| Row 17 | A fairly long description of this row number 17 for wrapping tests | 629.50 | cat-1 | person 17 | open |
+| Row 18 | A fairly long description of this row number 18 for wrapping tests | 666.50 | cat-2 | person 18 | open |
+| Row 19 | A fairly long description of this row number 19 for wrapping tests | 703.50 | cat-3 | person 19 | open |
+| Row 20 | A fairly long description of this row number 20 for wrapping tests | 740.50 | cat-0 | person 20 | open |
+| Row 21 | A fairly long description of this row number 21 for wrapping tests | 777.50 | cat-1 | person 21 | open |
+| Row 22 | A fairly long description of this row number 22 for wrapping tests | 814.50 | cat-2 | person 22 | open |
+| Row 23 | A fairly long description of this row number 23 for wrapping tests | 851.50 | cat-3 | person 23 | open |
+| Row 24 | A fairly long description of this row number 24 for wrapping tests | 888.50 | cat-0 | person 24 | open |
+| Row 25 | A fairly long description of this row number 25 for wrapping tests | 925.50 | cat-1 | person 25 | open |
+| Row 26 | A fairly long description of this row number 26 for wrapping tests | 962.50 | cat-2 | person 26 | open |
+| Row 27 | A fairly long description of this row number 27 for wrapping tests | 999.50 | cat-3 | person 27 | open |
+| Row 28 | A fairly long description of this row number 28 for wrapping tests | 1036.50 | cat-0 | person 28 | open |
+| Row 29 | A fairly long description of this row number 29 for wrapping tests | 1073.50 | cat-1 | person 29 | open |
+| Row 30 | A fairly long description of this row number 30 for wrapping tests | 1110.50 | cat-2 | person 30 | open |
+| Row 31 | A fairly long description of this row number 31 for wrapping tests | 1147.50 | cat-3 | person 31 | open |
+| Row 32 | A fairly long description of this row number 32 for wrapping tests | 1184.50 | cat-0 | person 32 | open |
+| Row 33 | A fairly long description of this row number 33 for wrapping tests | 1221.50 | cat-1 | person 33 | open |
+| Row 34 | A fairly long description of this row number 34 for wrapping tests | 1258.50 | cat-2 | person 34 | open |
+| Row 35 | A fairly long description of this row number 35 for wrapping tests | 1295.50 | cat-3 | person 35 | open |
+| Row 36 | A fairly long description of this row number 36 for wrapping tests | 1332.50 | cat-0 | person 36 | open |
+| Row 37 | A fairly long description of this row number 37 for wrapping tests | 1369.50 | cat-1 | person 37 | open |
+| Row 38 | A fairly long description of this row number 38 for wrapping tests | 1406.50 | cat-2 | person 38 | open |
+| Row 39 | A fairly long description of this row number 39 for wrapping tests | 1443.50 | cat-3 | person 39 | open |
+| Row 40 | A fairly long description of this row number 40 for wrapping tests | 1480.50 | cat-0 | person 40 | open |
+| Row 41 | A fairly long description of this row number 41 for wrapping tests | 1517.50 | cat-1 | person 41 | open |
+| Row 42 | A fairly long description of this row number 42 for wrapping tests | 1554.50 | cat-2 | person 42 | open |
+| Row 43 | A fairly long description of this row number 43 for wrapping tests | 1591.50 | cat-3 | person 43 | open |
+| Row 44 | A fairly long description of this row number 44 for wrapping tests | 1628.50 | cat-0 | person 44 | open |
+| Row 45 | A fairly long description of this row number 45 for wrapping tests | 1665.50 | cat-1 | person 45 | open |

@@ -51,7 +51,6 @@ class Quote:
     text: str
 
 
-Block = Union[Heading, Paragraph, ListBlock, Table, CodeBlock, MathBlock, Rule, Quote]
 
 
 @dataclass
@@ -62,3 +61,12 @@ class Document:
     # Filled by the parsers: spans that were recognised as things we could not
     # structure (for example an unclosed `$`). Reported, never silently dropped.
     warnings: List[str] = field(default_factory=list)
+
+
+@dataclass
+class Lines:
+    """Lines that keep their own line breaks (OCR of handwritten notes)."""
+    lines: List[str]
+
+
+Block = Union[Heading, Paragraph, ListBlock, Table, CodeBlock, MathBlock, Rule, Quote, Lines]

@@ -1,4 +1,4 @@
-"""Command line: python -m organ.latex.cli INPUT OUTDIR [--kind md|txt|csv]
+"""Command line: python -m organ.latex.cli INPUT OUTDIR
 
 Writes OUTDIR/<stem>.tex and, if it compiles, OUTDIR/<stem>.pdf. Prints a JSON
 report. Exit status is 1 when the compile gate fails; no file is marked good
@@ -49,21 +49,15 @@ def convert(src_text: str, kind: str, outdir: str, stem: str, title: str | None 
 
 
 def main(argv=None) -> int:
+    """Thin wrapper over organ.run(): one file in, status JSON out."""
+    from .organ import run
     ap = argparse.ArgumentParser()
     ap.add_argument("input")
     ap.add_argument("outdir")
-    ap.add_argument("--kind", choices=["md", "txt", "csv"])
-    ap.add_argument("--title")
     a = ap.parse_args(argv)
-    kind = a.kind or {".md": "md", ".markdown": "md", ".csv": "csv"}.get(
-        os.path.splitext(a.input)[1].lower(), "txt")
-    with open(a.input, encoding="utf-8") as f:
-        text = f.read()
-    stem = os.path.splitext(os.path.basename(a.input))[0]
-    rep = convert(text, kind, a.outdir, stem, a.title)
-    rep.pop("reference", None)
-    print(json.dumps(rep, indent=2, ensure_ascii=False))
-    return 0 if rep["ok"] else 1
+    rep = run(None, [a.input], outdir=a.outdir)
+    print(json.dumps({k: v for k, v in rep.items() if k != "items"}, indent=2, ensure_ascii=False))
+    return 0 if rep["status"] == "done" else 1
 
 
 if __name__ == "__main__":
