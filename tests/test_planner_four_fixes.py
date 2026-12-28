@@ -6,11 +6,18 @@ import torch
 
 sys.path.insert(0, "tool_system")
 
+import pytest
 import api_graph_planner  # noqa: E402
 
 from organ.graph import loop_planner as lp  # noqa: E402
 from organ.graph.trace import NULL_TURN  # noqa: E402
 from organ.internal.next_step import FINISH, Done, State  # noqa: E402
+
+
+
+@pytest.fixture(autouse=True)
+def _the_loop_alone(monkeypatch):
+    monkeypatch.setenv("REBAR_CALL_HEAD", "0")   # these tests inject a fake model into the loop
 
 
 def fn(name, props, required=()):

@@ -95,9 +95,11 @@ def calls(request: str, tools: list[dict]) -> list[tuple[str, dict]]:
     out = _calls_in(model, request, tools)
     parts = goals.split(request)
     if len(parts) > 1:   # the same tool asked for twice: one span per argument cannot say both
+        needs = {t["name"]: (t.get("parameters") or {}).get("required") or [] for t in tools}
         for part in parts:
-            for call in _calls_in(model, part, tools):
-                again = [args for name, args in out if name == call[0]]
-                if again and call[1] and all(call[1] != args and set(call[1]) >= set(args) for args in again):
-                    out.append(call)
+            for name, args in _calls_in(model, part, tools):
+                again = [a for n, a in out if n == name]
+                # a second call only when every required value differs from every earlier call's
+                if again and needs[name] and all(args[k] != a.get(k) for a in again for k in needs[name]):
+                    out.append((name, args))
     return out
