@@ -37,6 +37,18 @@ def wanted(question: str, sentence: str) -> float:
 
 SHORTLIST, READ = 48, 10   # sentences the ranker sees, and the ones the reader then reads
 WINDOW = 3                 # sentences before a candidate that are read with it
+# A reworded question shares no words with its sentence, so the reader often finds nothing there.
+# Then a sentence the ranker puts far ahead of every other, and the checker agrees on, is quoted.
+# Both set on dev questions as the loosest values adding no wrong quote there.
+FAR_AHEAD, AGREED = 8.0, 5.0      # ranker logits over the runner-up, checker score
+
+
+def far_ahead(rows: list[list[float]]) -> int | None:
+    """The sentence the ranker puts FAR_AHEAD of all others, if there is one."""
+    order = sorted(range(len(rows)), key=lambda i: -rows[i][1])
+    if len(order) > 1 and 4 * (rows[order[0]][1] - rows[order[1]][1]) >= FAR_AHEAD:
+        return order[0]
+    return None
 
 
 def shortlist(question: str, sentences: list[str], keep: int = SHORTLIST) -> list[int]:
@@ -106,5 +118,11 @@ def chooser(docs: list[str], pool, reader, ranker, verifier, weights=None):
             stated = verifier(question, [docs[pool[i].src][pool[i].start:pool[i].start + pool[i].length]
                                          for _, i in best])
             best = [pair for pair, value in zip(best, stated) if value >= stored["verify"]]
+        if not best:
+            top = far_ahead(rows)
+            if top is not None:
+                sentence = docs[pool[top].src][pool[top].start:pool[top].start + pool[top].length]
+                if float(verifier(question, [sentence])[0]) >= AGREED:
+                    best = [(1.0, top)]
         return ",".join(str(i) for _, i in best) or "NONE"
     return select
