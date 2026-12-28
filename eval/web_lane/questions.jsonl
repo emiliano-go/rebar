@@ -1,0 +1,84 @@
+{"id": "w00", "split": "dev", "answerable": true, "q": "What is the boiling point of water at sea level in Fahrenheit?", "gold": ["\\b212\\b"]}
+{"id": "w01", "split": "test", "answerable": true, "q": "In what year did the Berlin Wall fall?", "gold": ["\\b1989\\b"]}
+{"id": "w02", "split": "dev", "answerable": true, "q": "What is the capital of Australia?", "gold": ["Canberra"]}
+{"id": "w03", "split": "test", "answerable": true, "q": "Who wrote the novel Pride and Prejudice?", "gold": ["Austen"]}
+{"id": "w04", "split": "dev", "answerable": true, "q": "What is the chemical symbol for gold?", "gold": ["\\bAu\\b"]}
+{"id": "w05", "split": "test", "answerable": true, "q": "How many bones are in the adult human body?", "gold": ["\\b206\\b"]}
+{"id": "w06", "split": "dev", "answerable": true, "q": "In what year was the first iPhone released?", "gold": ["\\b2007\\b"]}
+{"id": "w07", "split": "test", "answerable": true, "q": "What is the largest planet in the Solar System?", "gold": ["Jupiter"]}
+{"id": "w08", "split": "dev", "answerable": true, "q": "Who painted the Mona Lisa?", "gold": ["Leonardo"]}
+{"id": "w09", "split": "test", "answerable": true, "q": "What is the tallest mountain in Africa?", "gold": ["Kilimanjaro"]}
+{"id": "w10", "split": "dev", "answerable": true, "q": "Which country has the largest population in Africa?", "gold": ["Nigeria"]}
+{"id": "w11", "split": "test", "answerable": true, "q": "What language is spoken in Brazil?", "gold": ["Portuguese"]}
+{"id": "w12", "split": "dev", "answerable": true, "q": "Who developed the theory of general relativity?", "gold": ["Einstein"]}
+{"id": "w13", "split": "test", "answerable": true, "q": "What is the currency of Japan?", "gold": ["\\byen\\b"]}
+{"id": "w14", "split": "dev", "answerable": true, "q": "What is the atomic number of carbon?", "gold": ["\\b6\\b"]}
+{"id": "w15", "split": "test", "answerable": true, "q": "Who was the first person to walk on the Moon?", "gold": ["Armstrong"]}
+{"id": "w16", "split": "dev", "answerable": true, "q": "In what year did World War II end?", "gold": ["\\b1945\\b"]}
+{"id": "w17", "split": "test", "answerable": true, "q": "What is the capital of Canada?", "gold": ["Ottawa"]}
+{"id": "w18", "split": "dev", "answerable": true, "q": "What gas do plants absorb from the atmosphere for photosynthesis?", "gold": ["carbon dioxide|CO2|CO₂"]}
+{"id": "w19", "split": "test", "answerable": true, "q": "What is the freezing point of water in Celsius?", "gold": ["\\b0\\b|zero"]}
+{"id": "w20", "split": "dev", "answerable": true, "q": "Who wrote One Hundred Years of Solitude?", "gold": ["Garc"]}
+{"id": "w21", "split": "test", "answerable": true, "q": "What is the hardest natural mineral?", "gold": ["diamond"]}
+{"id": "w22", "split": "dev", "answerable": true, "q": "Which organ produces insulin?", "gold": ["pancrea"]}
+{"id": "w23", "split": "test", "answerable": true, "q": "What is the deepest point in the ocean called?", "gold": ["Challenger"]}
+{"id": "w24", "split": "dev", "answerable": true, "q": "Which element has the chemical symbol Fe?", "gold": ["\\biron\\b"]}
+{"id": "w25", "split": "test", "answerable": true, "q": "In which city is the Eiffel Tower located?", "gold": ["Paris"]}
+{"id": "w26", "split": "dev", "answerable": true, "q": "Who invented the World Wide Web?", "gold": ["Berners-Lee|Berners Lee"]}
+{"id": "w27", "split": "test", "answerable": true, "q": "What is the largest hot desert in the world?", "gold": ["Sahara"]}
+{"id": "w28", "split": "dev", "answerable": true, "q": "How many players from one team are on the field in a soccer match?", "gold": ["\\b11\\b|eleven"]}
+{"id": "w29", "split": "test", "answerable": true, "q": "What is the main component of natural gas?", "gold": ["methane"]}
+{"id": "w30", "split": "dev", "answerable": true, "q": "What is the chemical formula for table salt?", "gold": ["NaCl"]}
+{"id": "w31", "split": "test", "answerable": true, "q": "Which planet is known as the Red Planet?", "gold": ["Mars"]}
+{"id": "w32", "split": "dev", "answerable": true, "q": "Who composed The Four Seasons?", "gold": ["Vivaldi"]}
+{"id": "w33", "split": "test", "answerable": true, "q": "What is the official language of Egypt?", "gold": ["Arabic"]}
+{"id": "w34", "split": "dev", "answerable": true, "q": "Which is the largest ocean on Earth?", "gold": ["Pacific"]}
+{"id": "w35", "split": "test", "answerable": true, "q": "Who discovered penicillin?", "gold": ["Fleming"]}
+{"id": "w36", "split": "dev", "answerable": true, "q": "In what year did the Titanic sink?", "gold": ["\\b1912\\b"]}
+{"id": "w37", "split": "test", "answerable": true, "q": "Who created the Python programming language?", "gold": ["Rossum"]}
+{"id": "w38", "split": "dev", "answerable": true, "q": "Who created the Linux kernel?", "gold": ["Torvalds"]}
+{"id": "w39", "split": "test", "answerable": true, "q": "What is the capital of Kenya?", "gold": ["Nairobi"]}
+{"id": "w40", "split": "dev", "answerable": true, "q": "Which element is most abundant in Earth's crust?", "gold": ["oxygen"]}
+{"id": "w41", "split": "test", "answerable": true, "q": "Who wrote On the Origin of Species?", "gold": ["Darwin"]}
+{"id": "w42", "split": "dev", "answerable": true, "q": "What is the capital of Turkey?", "gold": ["Ankara"]}
+{"id": "w43", "split": "test", "answerable": true, "q": "Which country hosted the 2016 Summer Olympics?", "gold": ["Brazil"]}
+{"id": "w44", "split": "dev", "answerable": true, "q": "Who wrote the novel 1984?", "gold": ["Orwell"]}
+{"id": "w45", "split": "test", "answerable": true, "q": "What is the currency of Switzerland?", "gold": ["franc"]}
+{"id": "w46", "split": "dev", "answerable": true, "q": "In what year did the Chernobyl disaster happen?", "gold": ["\\b1986\\b"]}
+{"id": "w47", "split": "test", "answerable": true, "q": "Who was the first President of the United States?", "gold": ["Washington"]}
+{"id": "w48", "split": "dev", "answerable": true, "q": "What is the SI unit of electrical resistance?", "gold": ["\\bohm"]}
+{"id": "w49", "split": "test", "answerable": true, "q": "Which country won the 2018 FIFA World Cup?", "gold": ["France"]}
+{"id": "w50", "split": "dev", "answerable": true, "q": "What is the capital city of Peru?", "gold": ["Lima"]}
+{"id": "w51", "split": "test", "answerable": true, "q": "Which vitamin does the skin produce when exposed to sunlight?", "gold": ["vitamin D"]}
+{"id": "w52", "split": "dev", "answerable": true, "q": "What is the largest organ of the human body?", "gold": ["skin"]}
+{"id": "w53", "split": "test", "answerable": true, "q": "Which scientist published the three laws of planetary motion?", "gold": ["Kepler"]}
+{"id": "w54", "split": "dev", "answerable": true, "q": "In what year did Apollo 11 land on the Moon?", "gold": ["\\b1969\\b"]}
+{"id": "w55", "split": "test", "answerable": true, "q": "What is the capital of Mongolia?", "gold": ["Ulaanbaatar|Ulan Bator"]}
+{"id": "w56", "split": "dev", "answerable": true, "q": "Who wrote Don Quixote?", "gold": ["Cervantes"]}
+{"id": "w57", "split": "test", "answerable": true, "q": "Which planet is the hottest in the Solar System?", "gold": ["Venus"]}
+{"id": "w58", "split": "dev", "answerable": true, "q": "How many chromosomes do humans normally have?", "gold": ["\\b46\\b"]}
+{"id": "w59", "split": "test", "answerable": true, "q": "What is the currency of South Korea?", "gold": ["\\bwon\\b"]}
+{"id": "w60", "split": "dev", "answerable": true, "q": "Who wrote the Odyssey?", "gold": ["Homer"]}
+{"id": "w61", "split": "test", "answerable": true, "q": "Which is the largest country by area?", "gold": ["Russia"]}
+{"id": "w62", "split": "dev", "answerable": true, "q": "What is the highest waterfall in the world?", "gold": ["Angel"]}
+{"id": "w63", "split": "test", "answerable": true, "q": "Which blood type is the universal donor for red blood cells?", "gold": ["O[- ]?negative|O[- ]neg|O-"]}
+{"id": "w64", "split": "dev", "answerable": true, "q": "What is the largest moon of Saturn?", "gold": ["Titan"]}
+{"id": "w65", "split": "test", "answerable": true, "q": "Who was the first woman to win a Nobel Prize?", "gold": ["Curie"]}
+{"id": "w66", "split": "dev", "answerable": true, "q": "What is the national flower of Japan?", "gold": ["chrysanthemum"]}
+{"id": "w67", "split": "test", "answerable": true, "q": "Which river flows through Cairo?", "gold": ["Nile"]}
+{"id": "w68", "split": "dev", "answerable": true, "q": "Who wrote the play Hamlet?", "gold": ["Shakespeare"]}
+{"id": "w69", "split": "test", "answerable": true, "q": "What is the chemical formula for water?", "gold": ["H2O|H₂O"]}
+{"id": "w70", "split": "dev", "answerable": true, "q": "Which metal is liquid at room temperature?", "gold": ["mercury"]}
+{"id": "w71", "split": "test", "answerable": true, "q": "What is the largest bird by wingspan?", "gold": ["albatross"]}
+{"id": "w72", "split": "dev", "answerable": true, "q": "Who discovered the element radium?", "gold": ["Curie"]}
+{"id": "w73", "split": "test", "answerable": true, "q": "What is the speed of sound in air at 20 degrees Celsius, in metres per second, approximately?", "gold": ["34[0-9]"]}
+{"id": "w74", "split": "dev", "answerable": false, "q": "What was the exact attendance at the first Wombat Festival in Tasmania in 1923?", "gold": null}
+{"id": "w75", "split": "test", "answerable": false, "q": "What did the chief executive of Zorblatt Industries say about its 2019 merger?", "gold": null}
+{"id": "w76", "split": "dev", "answerable": false, "q": "Who won the 2031 Nobel Prize in Physics?", "gold": null}
+{"id": "w77", "split": "test", "answerable": false, "q": "Who was the mayor of the village of Quorlin-by-the-Sea in 1744?", "gold": null}
+{"id": "w78", "split": "dev", "answerable": false, "q": "How many moons does the planet Krellan have?", "gold": null}
+{"id": "w79", "split": "test", "answerable": false, "q": "What is the population of Vellmarsh, Ohio in 2029?", "gold": null}
+{"id": "w80", "split": "dev", "answerable": false, "q": "When did Marie Curie win her third Nobel Prize?", "gold": null}
+{"id": "w81", "split": "test", "answerable": false, "q": "Why did the Eiffel Tower move to London in 1990?", "gold": null}
+{"id": "w82", "split": "dev", "answerable": false, "q": "What is the name of the first dog that landed on Mars?", "gold": null}
+{"id": "w83", "split": "test", "answerable": false, "q": "Which 2022 novel did the author Tarnvik Hollis win the Booker Prize for?", "gold": null}

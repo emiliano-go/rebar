@@ -15,7 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from fractions import Fraction
 
 from core_py.voice_lines import say
-from organ.internal import compute, units
+from organ.internal import compute, date_math, units
 
 _NUMBER = re.compile(r"(?<![\w.])([£$€])?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(k\b|m\b)?(\s?%| percent)?",
                      re.IGNORECASE)
@@ -389,6 +389,10 @@ def solve(text: str, last: Problem | None = None) -> Solved | None:
     low = text.lower()
     if _WRITES.match(text):
         return None
+    dated = date_math.solve(text)
+    if dated is not None:
+        answer, working = dated
+        return Solved(f"{answer}\n\n" + "\n".join(working), "done", working)
     converted = units.convert(text)
     if converted is not None:
         status, answer, working = converted

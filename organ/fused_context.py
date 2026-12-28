@@ -70,6 +70,7 @@ _SECRET_RE = re.compile(
     r"private[_-]?key|access[_-]?key|credit[ _-]?card|card[ _-]?number|"
     r"ssn|social[ _-]security|cvv|pin[ _-]?code)\b")
 _CTRL_RE = re.compile(r"[\x00-\x1f\x7f]+")
+_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")   # ISO dates: year, month, day
 
 
 def enabled():

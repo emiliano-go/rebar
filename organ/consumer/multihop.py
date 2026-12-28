@@ -61,6 +61,11 @@ def _env_flag(env, name, default=False):
     return str(raw).strip().lower() not in ("", "0", "false", "no", "off")
 
 
+def enabled(env=None):
+    """True when REBAR_MULTIHOP is on. "0", "false", "no", "off" and "" are off."""
+    return _env_flag(os.environ if env is None else env, "REBAR_MULTIHOP", False)
+
+
 def _env_int(env, name, default, low, high):
     raw = env.get(name)
     if raw is None or str(raw).strip() == "":
