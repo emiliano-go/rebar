@@ -16,6 +16,8 @@ authors = [{ name = "Emiliano" }]
 dependencies = [
     "english-words==2.0.2",
     "betterhtmlchunking>=0.14.1",
+    # The Rust encoders (model/rust_encoder.py) load its shared library.
+    "onnxruntime>=1.22",
 ]
 
 [project.optional-dependencies]
