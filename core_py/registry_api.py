@@ -1,6 +1,8 @@
 """Registry Api (ToolCtl mixin)."""
 from core_py.loud import fell_back as _fell_back
 import copy
+
+from core_py import staging
 import json
 import os
 import re
@@ -463,6 +465,13 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         the prefilter's arm, used by _load.  Internal mutation paths call this
         without it and see the whole archive.
         """
+        stage = self.__dict__.get("_turn_stage")
+        rows = stage.read(tool) if stage else None
+        if rows is not None:
+            if keep_ids is None:
+                return rows
+            return [r for r in rows if str(r.get("id")) in keep_ids
+                    or str(r.get("id")) not in (indexed_ids or ())]
         if keep_ids is not None:
             loaded = sqlite_store.load_records(self.data, tool,
                                                keep_ids=keep_ids,
@@ -495,6 +504,50 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         _cache[tool] = (_key, records)
         return _snapshot(records)
 
+    # -- staged turns: see core_py/staging.py ------------------------------
+    _STAGED_METHODS = ("handle", "do_create", "do_edit", "do_delete", "_read", "_load")
+
+    def stage_open(self):
+        self._parked_stage = staging.Stage()
+
+    def staged_call(self, method, args=(), kwargs=None):
+        """One engine call with its writes held in the open stage."""
+        if method not in self._STAGED_METHODS:
+            raise ValueError("method %r cannot run staged" % method)
+        previous = self.__dict__.get("_turn_stage")
+        self._turn_stage = self._parked_stage
+        try:
+            return getattr(self, method)(*args, **(kwargs or {}))
+        finally:
+            self._turn_stage = previous
+
+    def stage_savepoint(self):
+        return self._parked_stage.savepoint()
+
+    def stage_rollback(self, point):
+        self._parked_stage.rollback(point)
+
+    def stage_changes(self, point):
+        return self._parked_stage.changes(point)
+
+    def stage_discard(self):
+        self._parked_stage.discard()
+        self._parked_stage = None
+
+    def stage_commit(self):
+        """Write what was not rolled back. Refused whole if a touched archive moved."""
+        stage = self._parked_stage
+        self._parked_stage = None
+        with self._turn_lock():
+            for tool, entry in stage.rows.items():
+                if sqlite_store.get_version(self.data, tool) != entry["version"]:
+                    raise staging.ChangedUnderneath(tool)
+            for tool, entry in stage.rows.items():
+                self._mark_write()
+                self._save(tool, entry["rows"])
+            for args in stage.journal:
+                self._journal(*args)
+
     def _save(self, tool, records):
         """Write the archive to SQLite and refresh the load cache.
 
@@ -508,6 +561,10 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         with self._write_guard():
             old = self._load_raw(tool)
             self._acl_before_save(tool, old, records)
+            stage = self.__dict__.get("_turn_stage")
+            if stage:
+                stage.save(tool, old, records, sqlite_store.get_version(self.data, tool))
+                return
             index = [space_acl.acl_index_row(r, self.user) for r in records]
             ver = sqlite_store.save_records(self.data, tool, records,
                                             acl_rows=index)
@@ -807,6 +864,10 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             fh.close()
 
     def _journal(self, tool, action, before, after):
+        stage = self.__dict__.get("_turn_stage")
+        if stage:
+            stage.journal.append((tool, action, copy.deepcopy(before), copy.deepcopy(after)))
+            return
         jsonl.append(self._path(tool, "journal"),
                      {"tool": tool, "action": action,
                       "before": before, "after": after})

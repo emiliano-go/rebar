@@ -55,12 +55,12 @@ def test_a_figure_from_one_organ_feeds_another():
     assert seen[-1][1] == "add 21% VAT to 200"
 
 
-def test_half_a_chain_is_not_answered_and_nothing_is_written():
+def test_half_a_chain_is_not_answered_and_the_request_is_taken_whole():
+    asked = "what is the total of invoice 5 and then add 21% VAT to that"
     seen = []
-    res = B.run("what is the total of invoice 5 and then add 21% VAT to that",
-                [move("w", lambda p: B.Obs("done", "saved"), writes=True, seen=seen),
-                 move("records", lambda p: B.Obs("done", "no figure here") if "invoice" in p else None)])
-    assert res.status == "pass" and res.text == "" and seen == []
+    res = B.run(asked, [move("w", lambda p: B.Obs("done", "whole answer"), writes=True, seen=seen),
+                        move("records", lambda p: B.Obs("done", "no figure here") if "invoice" in p else None)])
+    assert res.text == "whole answer" and [p for _, p in seen] == [asked]      # no part was written
 
 
 def test_the_head_can_revert_a_claimed_answer_and_it_stays_on_record():
@@ -104,3 +104,45 @@ def test_not_yet_keeps_going_and_uses_what_was_found():
 def test_a_move_that_passes_costs_nothing():
     res = B.run("q", [move("p%d" % i, lambda p: None) for i in range(20)] + [move("b", lambda p: B.Obs("done", "B"))])
     assert res.text == "B"
+
+
+def test_a_rolled_back_step_takes_its_writes_with_it():
+    class Txn:
+        def __init__(self):
+            self.rows = []
+
+        def savepoint(self):
+            return len(self.rows)
+
+        def changes(self, point):
+            return [["notes", str(i), None, r] for i, r in enumerate(self.rows[point:], point)]
+
+        def rollback(self, point):
+            del self.rows[point:]
+
+    class Head(B.RuleHead):
+        def decide(self, view):
+            if view.observations[-1]["move"] == "wrong":
+                return Decision("repair", reason="saved the wrong thing")
+            return super().decide(view)
+
+    txn = Txn()
+
+    def saving(name, what):
+        def run(part, state):
+            txn.rows.append(what)
+            return B.Obs("done", "saved " + what)
+        return B.Move(name, run)
+
+    res = B.run("save it", [saving("wrong", "a"), saving("right", "b")], Head(), txn)
+    live = [n["data"]["after"] for n in res.state.graph.nodes().values() if n["kind"] == "change"]
+    kept = [n["data"]["after"] for n in res.state.graph.nodes(live_only=False).values() if n["kind"] == "change"]
+    assert txn.rows == ["b"] and live == ["b"] and kept == ["a", "b"]
+
+
+def test_a_chain_that_breaks_is_rolled_back_and_taken_whole():
+    asked = "what is the total of invoice 5 and then add 21% VAT to that"
+    res = B.run(asked, [move("math", lambda p: B.Obs("done", "242") if p == asked else None)])
+    g = res.state.graph
+    assert (res.text, res.status) == ("242", "done") and g.can_finish()
+    assert len(g.requests()) == 1 and len([n for n in g.nodes(live_only=False).values() if n["kind"] == "request"]) == 3

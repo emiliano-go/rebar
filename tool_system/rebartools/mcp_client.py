@@ -142,6 +142,13 @@ class Client:
         # raw ToolCtl methods; model-facing turns still go through handle()
         # and its confirmation gate.
         env.setdefault("REBAR_MCP_ALLOW_RAW_WRITES", "1")
+        # the big loop stages a turn's writes in the engine and writes them at its end
+        # calling one needs the method list, seeing that it exists needs the attribute list
+        for setting in ("REBAR_MCP_METHOD_ALLOW", "REBAR_MCP_ATTR_ALLOW"):
+            allowed = [n for n in env.get(setting, "").split(",") if n]
+            env[setting] = ",".join(allowed + [
+                "stage_open", "staged_call", "stage_savepoint", "stage_rollback", "stage_changes",
+                "stage_commit", "stage_discard"])
         return env, home
 
     def _start(self):

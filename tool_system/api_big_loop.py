@@ -1,24 +1,78 @@
-"""The big loop over today's organs (REBAR_BIG_LOOP=1, off by default).
+"""The big loop over today's organs (REBAR_BIG_LOOP=1, off by default). Every chat turn goes in.
 
-Each organ's own `handle` is wrapped as a move of organ/graph/big_loop.py, in the order the chain
-in api_dispatch tried them, so a request of one part is answered as before. What the loop adds: a
-miss goes on to the next read move, and a request whose later part points back at an earlier result
-may take that result from any organ, documents and records included.
+Each organ's own `handle` is a move of organ/graph/big_loop.py, in the order the chain in
+api_dispatch tried them, and the engine's own pipeline is the last move. What a turn writes is
+staged (core_py/staging.py): later moves see it, a rolled-back step drops it, and the rest is
+written when the turn ends, before the reply is sent.
 """
 from __future__ import annotations
 
 import json
 import os
+import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from core_py import staging
 from organ.graph import big_loop
 from organ.graph.big_loop import Move, Obs
 from organ.graph.heads import ACTIONS
 
+_LOCKS: dict[str, threading.Lock] = {}
+_STAGED = ("handle", "do_create", "do_edit", "do_delete", "_read", "_load")
+NOT_SAVED = ("Nothing was saved: the records changed while I was working on this. "
+             "Please ask again.")
+
 
 def enabled() -> bool:
     return os.environ.get("REBAR_BIG_LOOP", "0").strip() == "1"
+
+
+class StagedCtl:
+    """The controller as the loop's organs see it: its record calls run staged."""
+
+    def __init__(self, ctl: Any) -> None:
+        self.__dict__["_ctl"] = ctl
+
+    def __getattr__(self, name: str) -> Any:
+        ctl = self.__dict__["_ctl"]
+        if name not in _STAGED:
+            return getattr(ctl, name)
+
+        def call(*args: Any, **kwargs: Any) -> Any:
+            # callbacks cannot cross to the engine process
+            return ctl.staged_call(name, list(args), {k: v for k, v in kwargs.items() if not callable(v)})
+        return call
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        setattr(self.__dict__["_ctl"], name, value)
+
+
+class Txn:
+    """One turn's staged writes: the record store's, and those of organs with their own files."""
+
+    def __init__(self, ctl: Any, local: staging.Stage) -> None:
+        self.ctl, self.local = ctl, local
+        ctl.stage_open()
+
+    def savepoint(self) -> tuple[int, int]:
+        return self.ctl.stage_savepoint(), self.local.savepoint()
+
+    def changes(self, point: tuple[int, int]) -> list:
+        return list(self.ctl.stage_changes(point[0])) + self.local.changes(point[1])
+
+    def rollback(self, point: tuple[int, int]) -> None:
+        self.ctl.stage_rollback(point[0])
+        self.local.rollback(point[1])
+
+    def commit(self) -> None:
+        self.ctl.stage_commit()
+        self.local.commit_other()
+
+    def discard(self) -> None:
+        self.ctl.stage_discard()
+        self.local.discard()
 
 
 def _said(reply: dict | None, label: str, key: str = "text") -> Obs | None:
@@ -32,7 +86,8 @@ def _said(reply: dict | None, label: str, key: str = "text") -> Obs | None:
         "tool_calls": reply.get("tool_calls"), "trace": "%s: %s" % (label, reply.get("status"))})
 
 
-def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any) -> list[Move]:
+def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
+          engine: Callable[[list], dict] | None = None) -> list[Move]:
     import api_graph_assistant
     import api_graph_business
     import api_graph_math
@@ -41,18 +96,30 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any) -> list[Move]:
     import api_graph_reason
     import api_graph_schedule
     import api_input_act
-    from api_text import extract_user_text
+    from api_text import extract_user_images, extract_user_text
     from organ.graph.memory_turn import record_like, statement_of
     from organ.graph.plan import _lookup
 
     original = req.get("messages") or [{}]
     asked = extract_user_text(original)
+    # anything but a plain message (a picture, a tool result coming back) is the engine's alone
+    plain = original[-1].get("role") == "user" and not extract_user_images(original)
+    chat = str(extract_user_text(original[:2]))[:80]
 
     def messages(part: str) -> list[dict]:
         return original if part == asked else [*original[:-1], {"role": "user", "content": part}]
 
     def before(part: str) -> str | None:
         return next((str(m.get("content")) for m in reversed(original[:-1]) if m.get("role") == "assistant"), None)
+
+    def may_say(part: str) -> bool:
+        # only a plain question is sure to change nothing
+        return statement_of(part) is not None or not part.rstrip().endswith("?")
+
+    def confirm(part, state):
+        if not api_input_act.enabled():
+            return None
+        return _said(api_input_act.handle(messages(part), ctl, user, chat, trace, answer_only=True), "Input head")
 
     def linked(part, state):
         if not api_graph_reason.enabled():
@@ -94,18 +161,9 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any) -> list[Move]:
     def typed(part, state):
         if not (api_input_act.enabled() or record_like(part)):
             return None
-        return _said(api_input_act.handle(messages(part), ctl, user, str(extract_user_text(original[:2]))[:80],
-                                          trace), "Input head")
+        return _said(api_input_act.handle(messages(part), ctl, user, chat, trace), "Input head")
 
-    # Reading moves for a part of a chain only: a request of one part reaches the files and
-    # records through the engine's own pipeline, as before.
-    def files(part, state):
-        answer = getattr(ctl, "_docs_answer", None)
-        if len(state.parts) < 2 or not callable(answer):
-            return None
-        got = answer(part)
-        return _said(got, "Documents", "value") if got and got.get("status") == "done" else None
-
+    # for a part of a chain: a figure straight from the records
     def records(part, state):
         if len(state.parts) < 2:
             return None
@@ -113,16 +171,25 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any) -> list[Move]:
         got = _lookup(part, lambda archive: list(ctl._load(archive) or []), datetime.date.today())
         return None if got is None else Obs("done", got.text, value=str(got.value), data={"trace": "Records: done"})
 
-    def may_say(part: str) -> bool:
-        # only a plain question is sure to change nothing
-        return statement_of(part) is not None or not part.rstrip().endswith("?")
+    # documents, web, records, files, pictures, shell: the engine's own pipeline
+    def pipeline(part, state):
+        got = engine(messages(part) if plain else original)
+        return Obs(got["status"], got["text"], data={"send": got, "tool_calls": got.get("tool_calls"),
+                                                      "trace": "Engine"})
 
-    return [Move("linked", linked), Move("business", business, writes=lambda p: True), Move("planner", planner,
-            writes=lambda p: bool(api_graph_planner.enabled() and req.get("tools"))),
-            Move("math", math), Move("reason", reason), Move("assistant", assistant),
-            Move("memory", memory, writes=may_say), Move("schedule", schedule, writes=lambda p: True),
-            Move("input", typed, writes=lambda p: bool(api_input_act.enabled() or record_like(p))),
-            Move("records", records), Move("files", files)]
+    out = [Move("confirm", confirm, undo=lambda: api_input_act.drop(user)),
+           Move("linked", linked),
+           Move("business", business, writes=lambda p: True, undo=lambda: api_graph_business.drop(user)),
+           Move("planner", planner, writes=lambda p: bool(api_graph_planner.enabled() and req.get("tools"))),
+           Move("math", math), Move("reason", reason), Move("assistant", assistant),
+           Move("memory", memory, writes=may_say, undo=lambda: api_graph_memory.drop(user)),
+           Move("schedule", schedule, writes=lambda p: True, undo=lambda: api_graph_schedule.drop(user)),
+           Move("input", typed, writes=lambda p: bool(api_input_act.enabled() or record_like(p)),
+                undo=lambda: api_input_act.drop(user)),
+           Move("records", records)] if plain else []
+    if engine is not None:
+        out.append(Move("engine", pipeline, writes=lambda p: plain and may_say(p)))
+    return out
 
 
 def record(root: str, user: str, request: str, result: big_loop.Result) -> None:
@@ -133,20 +200,41 @@ def record(root: str, user: str, request: str, result: big_loop.Result) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as out:
         out.write(json.dumps({"request": request, "status": result.status,
-                              "commits": result.state.graph.commits}, ensure_ascii=False) + "\n")
+                              "commits": result.state.graph.commits}, ensure_ascii=False,
+                             default=str) + "\n")
 
 
-def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any) -> dict[str, Any] | None:
-    """The reply for a plain user message, or None for the engine's own pipeline."""
+def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
+           engine: Callable[[list, Any], dict] | None = None) -> dict[str, Any]:
+    """One chat turn. `engine(messages, ctl)` runs the engine's pipeline and returns what it would
+    send ({"status", "text", ...}) without sending it. Returns {"content", "tool_calls", "move",
+    "trace", "send"}; "send" is set when the pipeline's own reply is the whole answer."""
     from api_text import extract_user_text
 
     request = extract_user_text(req.get("messages") or [{}])
-    result = big_loop.run(request, moves(req, ctl, user, trace))
+    with _LOCKS.setdefault(user, threading.Lock()), staging.staged() as local:
+        txn = Txn(ctl, local)
+        staged = StagedCtl(ctl)
+        run = None if engine is None else (lambda messages: engine(messages, staged))
+        try:
+            all_moves = moves(req, staged, user, trace, run)
+            result = big_loop.run(request, all_moves, txn=txn)
+        except BaseException:
+            txn.discard()
+            raise
+        content = result.text
+        send = result.data.get("send") if len(result.state.done) <= 1 else None
+        try:
+            txn.commit()
+            result.state.graph.written()
+        except Exception as exc:        # "saved" is only said once it is
+            if "ChangedUnderneath" not in "%s %s" % (type(exc).__name__, exc):
+                raise
+            content, send = NOT_SAVED, None
+            result.data = {"trace": "Big loop: not saved"}
     record(ctl.data, user, request, result)
     for step in result.state.steps:
         trace.decision("big_loop", step.move, step.status, candidates=list(ACTIONS),
                        reason="part %d %s" % (step.part, step.action))
-    if result.status == "pass":
-        return None
-    return {"content": result.text, "tool_calls": result.data.get("tool_calls"), "move": result.move,
-            "trace": result.data.get("trace") or result.move}
+    return {"content": content, "tool_calls": result.data.get("tool_calls"), "move": result.move,
+            "trace": result.data.get("trace") or result.move, "send": send}

@@ -905,6 +905,26 @@ class DispatchRoutes:
         if api_input_shadow.enabled() and plain_user:
             api_input_shadow.later(extract_user_text(messages), lambda: TraceLog.from_env().turn(
                 cid_holder[0] + ":shadow", path=path, model=model, stream=False))
+        import api_big_loop
+        if api_big_loop.enabled():  # every turn: the organs and this pipeline as moves of one loop
+            def engine(part_messages, ctl):
+                return self._engine_move({**req, "messages": part_messages}, ctl, model, emit_reasoning,
+                                         emit_event, cid_holder, created_holder, live_parts)
+            reply = api_big_loop.handle(req, self._turn_ctl(), self._auth_user(), gtrace, engine)
+            asked = extract_user_text(messages)
+            gtrace.close(reply["move"], reply["content"])
+            sent = reply["send"]
+            if sent is not None and "finish" in sent:  # the pipeline's own reply, with its events
+                return self._finish_turn(req, stream, model, sse, live_parts, emit_reasoning,
+                                         cid_holder[0], created_holder[0], *sent["finish"],
+                                         events=sent["events"])
+            api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+            _say("in", asked)
+            return self._mcp_reply(
+                cid_holder[0], created_holder[0], model,
+                sent["reply"] if sent is not None else
+                {"content": reply["content"], "tool_calls": reply["tool_calls"], "trace": reply["trace"]},
+                sse, stream, len(asked.encode("utf-8", "replace")))
         import api_input_act
         if api_input_act.enabled() and plain_user:  # a yes to what the input head asked
             reply = api_input_act.handle(messages, self._turn_ctl(), self._auth_user(),
@@ -919,19 +939,6 @@ class DispatchRoutes:
                     {"content": reply["text"], "tool_calls": None,
                      "trace": "Input head: %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
-        import api_big_loop
-        if api_big_loop.enabled() and plain_user:  # the organs as moves of one loop
-            reply = api_big_loop.handle(req, self._turn_ctl(), self._auth_user(), gtrace)
-            if reply is not None:
-                asked = extract_user_text(messages)
-                gtrace.close(reply["move"], reply["content"])
-                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
-                _say("in", asked)
-                return self._mcp_reply(
-                    cid_holder[0], created_holder[0], model,
-                    {"content": reply["content"], "tool_calls": reply["tool_calls"], "trace": reply["trace"]},
-                    sse, stream, len(asked.encode("utf-8", "replace")))
-            plain_user = False  # the loop has offered it to every organ; skip the chain below
         import api_graph_reason
         if api_graph_reason.enabled() and plain_user:  # steps that build on each other come first
             asked = extract_user_text(messages)
@@ -1090,7 +1097,7 @@ class DispatchRoutes:
                      "trace": "Input head: %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
         planned_first = api_graph_planner.enabled() and bool(req.get("tools")) and plain_user
-        if api_graph_planner.enabled() and not planned_first and not api_big_loop.enabled():
+        if api_graph_planner.enabled() and not planned_first:
             planned = api_graph_planner.handle(req, gtrace)
             if planned is not None:
                 gtrace.close("planner", planned["content"])

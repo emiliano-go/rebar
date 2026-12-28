@@ -119,6 +119,57 @@ class TurnRoutes:
                            created_holder[0], out, r, text, ptok, t0,
                            events=events)
 
+    def _engine_move(self, req, ctl, model, emit_reasoning, emit_event, cid_holder,
+                     created_holder, live_parts):
+        """The engine's pipeline as a move of the big loop: run it on `ctl` and keep the reply.
+
+        Returns {"status", "text", "tool_calls"} plus "finish" (arguments for _finish_turn) or
+        "reply" (for _mcp_reply); nothing is sent here.
+        """
+        got = {}
+
+        def keep_finish(req_, stream_, model_, sse_, live_, emit_, cid_, created_, out, r, text,
+                        ptok, t0, events=None):
+            got.update(finish=(out, r, text, ptok, t0), events=events)
+
+        def keep_reply(cid_, created_, model_, reply, sse_, stream_, ptok_):
+            got.update(reply=reply)
+            return {"reply": reply}
+
+        messages = req.get("messages") or [{}]
+        text = extract_user_text(messages) or ""
+        repo = bool(req.get("tools")) or bool(FILE_HANDLE_RE.search(text)) or COMPACTION_MARK in text
+        if not repo:
+            try:
+                repo = mcp_can_own_turn(ctl)
+            except Exception:
+                _fell_back()
+        self._turn_ctl, self._mcp_reply = (lambda: ctl), keep_reply
+        try:
+            if repo:
+                res = self._run_turn(req, False, model, None, emit_reasoning, emit_event,
+                                     cid_holder, created_holder)
+                if res["early"] is None:
+                    keep_finish(req, False, model, None, live_parts, emit_reasoning, None, None,
+                                res["out"], res["r"], res["text"], res["ptok"], res["t0"],
+                                events=res.get("events"))
+            else:
+                self._web_run_turn(req, False, model, None, emit_reasoning, emit_event, cid_holder,
+                                   created_holder, keep_finish, live_parts)
+        finally:
+            del self._turn_ctl, self._mcp_reply
+        if "finish" in got:
+            out, r = got["finish"][0], got["finish"][1]
+            status = str(r.get("status") if isinstance(r, dict) else "")
+            got.update(status={"abstain": "failed", "failed": "failed", "missing": "missing",
+                               "ambiguous": "ambiguous", "clarify": "ambiguous"}.get(status, "done"),
+                       text=str(out or ""), tool_calls=None)
+        else:
+            reply = got.get("reply") or {}
+            got.update(status="done", text=str(reply.get("content") or ""),
+                       tool_calls=reply.get("tool_calls"))
+        return got
+
     def _run_turn(self, req, stream, model, sse, emit_reasoning,
                   emit_event, cid_holder, created_holder, on_token=None):
         LAST_TRACE.set_user(self._auth_user())

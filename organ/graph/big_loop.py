@@ -37,6 +37,7 @@ class Move:
     name: str
     run: Callable[[str, "State"], "Obs | None"]     # None: not this organ's
     writes: Callable[[str], bool] = lambda _part: False
+    undo: Callable[[], None] = lambda: None          # drop what the organ holds in memory
 
 
 @dataclass
@@ -108,7 +109,7 @@ def _commit(state: State, request: str, move: str, obs: Obs, parents: tuple[str,
 
 
 def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
-         head: DecisionHead, several: bool):
+         head: DecisionHead, several: bool, txn=None):
     """(move, obs, action, node) that ends this part, or None when nothing did.
 
     The moves are tried in order, and again while the last round turned up something new: what one
@@ -128,7 +129,9 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 if first:
                     state.steps.append(Step(state.part, move.name, "closed"))
                 continue
+            point = txn.savepoint() if txn else None
             obs = move.run(part, state)
+            changes = txn.changes(point) if txn else []
             if obs is None:
                 if first:
                     state.steps.append(Step(state.part, move.name, "pass"))
@@ -140,10 +143,12 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             fresh = True
             state.moves += 1
             node = _commit(state, request, move.name, obs, parents)
+            for store, key, before, after in changes:
+                state.graph.stage(request, store, key, before, after, move.name, parents=(node,))
             view = _view(state, request)
             said = head.decide(view)
-            # a write is never taken back, so the head has no say over how its turn ends
-            action = "finish" if writing else said.action
+            # a writing move ends the turn, unless the head rolls back what it staged
+            action = "finish" if writing and not (changes and said.action == "repair") else said.action
             if not writing:
                 check_decision(said, view)
             state.graph.commit("decision", [], decision=action, reason=said.reason)
@@ -156,17 +161,34 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 state.graph.mark(request, "waiting" if action == "clarify" else "impossible",
                                  said.reason or obs.text)
                 return move.name, obs, action, node
-            if action == "repair" and obs.status == "done":
-                state.graph.revert(node, said.reason or "did not help")
+            if action == "repair" and (obs.status == "done" or changes):
+                state.graph.revert(node, said.reason or "did not help")   # the changes go with it
+                if txn:
+                    txn.rollback(point)
+                move.undo()
             if obs.status != "done" or action == "repair":
                 state.misses.append((move.name, obs))
         first = False
     return None
 
 
-def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None) -> Result:
+def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, txn=None) -> Result:
     head = head or RuleHead()
     state = State(request, _split(request))
+    start = txn.savepoint() if txn else None
+    result = _run(request, moves, head, txn, state)
+    if result.status != "pass" or len(state.parts) < 2:
+        return result
+    # half a chain is not answered: the split is rolled back, on record, and the request taken whole
+    for node in list(state.graph.requests()):
+        state.graph.revert(node, "a part had no answer")
+    if txn:
+        txn.rollback(start)
+    whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph)
+    return _run(request, moves, head, txn, whole)
+
+
+def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State) -> Result:
     several = len(state.parts) > 1
     ids: list[str] = []
     for i, text in enumerate(state.parts):          # every part is on the graph before any runs
@@ -181,7 +203,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None) -
                 return Result("pass", "", "", state)
             part = plan._BACK.sub(lambda _m: value, part, count=1)
             parents = (found[-1],)
-        got = _try(part, ids[i], parents, moves, state, head, several)
+        got = _try(part, ids[i], parents, moves, state, head, several, txn)
         if got is None:
             # nothing answered: the first miss says what is wanted, as the organ put it
             if state.misses and not several:

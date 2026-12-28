@@ -86,6 +86,12 @@ class TurnGraph:
             written.append(node_id)
         return written
 
+    def written(self) -> None:
+        """Record that the live staged changes reached the records (a Txn wrote them)."""
+        ids = [i for i, n in self.nodes().items() if n["kind"] == "change" and i not in self.applied()]
+        if ids:
+            self.commit("apply", [["applied", i] for i in ids])
+
     # ---- reading: the state is the commits folded in order
 
     def _ops(self, name: str):
