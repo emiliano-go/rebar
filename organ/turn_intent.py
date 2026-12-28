@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[1]
-_PAIR_DIR = _ROOT / "models" / "actionability_head" / "pair_encoder"
+_PAIR_DIR = _ROOT / "models_rust_new" / "pair_encoder"  # scripts/export_pair_encoder_rust.py
 
 _URL_RE = re.compile(r"(?:https?://|file://|ssh://|git@)[^\s`'\"<>]+")
 _PATH_RE = re.compile(r"(?<![\w])(?:~|\.{1,2})?/[\w.@+/-]+")
@@ -154,7 +154,6 @@ _TOOL_INTENTS = {
 }
 
 _PAIR_MODEL = None
-_PAIR_TOK = None
 
 
 def _model_enabled():
@@ -165,40 +164,20 @@ def _model_enabled():
 
 
 def _pair_model():
-    global _PAIR_MODEL, _PAIR_TOK
-    if _PAIR_MODEL is not None:
-        return _PAIR_MODEL, _PAIR_TOK
-    import torch
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer
-    path = os.environ.get("REBAR_TURN_INTENT_MODEL") or str(_PAIR_DIR)
-    tok = AutoTokenizer.from_pretrained(path, local_files_only=True)
-    model = AutoModelForSequenceClassification.from_pretrained(
-        path, local_files_only=True)
-    device = os.environ.get("REBAR_TURN_INTENT_DEVICE", "cpu")
-    if device.startswith("cuda") and not torch.cuda.is_available():
-        device = "cpu"
-    model = model.to(device).eval()
-    _PAIR_MODEL, _PAIR_TOK = model, tok
-    return _PAIR_MODEL, _PAIR_TOK
+    """The pair encoder on the Rust encoder. A missing export raises."""
+    global _PAIR_MODEL
+    if _PAIR_MODEL is None:
+        from model.rust_cross_encoder import CrossEncoder
+        path = Path(os.environ.get("REBAR_TURN_INTENT_MODEL") or _PAIR_DIR)
+        _PAIR_MODEL = CrossEncoder(path, 256, strategy="longest_first")
+    return _PAIR_MODEL
 
 
 def _score_descriptions(text, descriptions):
     if not descriptions or not _model_enabled():
         return []
     try:
-        import torch
-        model, tok = _pair_model()
-        dev = next(model.parameters()).device
-        vals = []
-        for start in range(0, len(descriptions), 32):
-            batch = descriptions[start:start + 32]
-            b = tok([text] * len(batch), batch, padding=True,
-                    truncation=True, max_length=256,
-                    return_tensors="pt").to(dev)
-            with torch.no_grad():
-                out = model(**b).logits.squeeze(-1).reshape(-1)
-            vals.extend(out.detach().cpu().tolist())
-        return [float(v) for v in vals]
+        return _pair_model().logits(text, list(descriptions))
     except Exception:
         return []
 

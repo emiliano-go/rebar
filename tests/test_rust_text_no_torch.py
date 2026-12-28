@@ -43,3 +43,11 @@ def test_next_step_serving_api_loads_no_torch():
     # loop_planner (not ported here) still imports torch when REBAR_GRAPH_PLANNER=1
     _fresh("from organ.internal import next_step\n"
            "assert next_step.Ranker and next_step.load\n")
+
+
+def test_turn_intent_loads_no_torch():
+    _fresh("import os\n"
+           "os.environ['REBAR_TURN_INTENT_MODEL'] = '/nonexistent/pair_encoder'\n"
+           "from organ import turn_intent\n"
+           "assert turn_intent._score_descriptions('x', ['y']) == []\n"
+           "")
