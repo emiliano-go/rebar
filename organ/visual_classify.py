@@ -5,7 +5,10 @@ the deterministic 64-dim descriptor used when no vision weights are cached.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
+
 import math
+import os
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -202,11 +205,50 @@ def classify_image(
     ocr: OcrResult,
     labels: Optional[Sequence[str]] = None,
     cq_backend: Any = None,
+    head: Any = None,
 ) -> ClassificationResult:
-    """Zero-shot classify or route an image against default or custom labels."""
+    """Zero-shot classify or route an image against default or custom labels.
+
+    ``head`` is an optional small head (``organ.visual_head.VisionProbe``)
+    whose ``classes`` follow ``target_labels`` order. It is used only when
+    ``REBAR_VISION_HEAD`` is not ``off``; without an encoder it runs on the
+    structural 64-d descriptor, so the caller decides whether the dimension
+    matches. A head that does not fit falls through to zero-shot.
+    """
     target_labels = [str(x).strip() for x in (labels or DEFAULT_VISUAL_LABELS) if str(x).strip()]
     if not target_labels:
         target_labels = list(DEFAULT_VISUAL_LABELS)
+
+    # Tier A0: a trained small head over frozen encoder features.
+    if head is not None and (os.environ.get("REBAR_VISION_HEAD", "auto").strip().lower()
+                             not in ("0", "off", "false", "none", "no")):
+        try:
+            import numpy as np
+
+            vec, vec_backend = compute_visual_embedding(image, ocr)
+            arr = np.asarray([vec], dtype=np.float32)
+            if int(getattr(head, "classes", -1)) == len(target_labels) and \
+                    arr.shape[1] == int(getattr(head, "dim", -1)):
+                probs = np.asarray(head.predict(arr))[0].tolist()
+                ranked = sorted(
+                    [{"label": lbl, "score": round(float(p), 4)}
+                     for lbl, p in zip(target_labels, probs)],
+                    key=lambda x: x["score"], reverse=True)
+                # A small head that is unsure (for example on a synthetic
+                # diagram outside its training distribution) should not
+                # override the zero-shot/structural classifier. Only accept
+                # a confident head decision.
+                if not (len(target_labels) == len(DEFAULT_VISUAL_LABELS)
+                        and ranked[0]["score"] < 0.2):
+                    return ClassificationResult(
+                        top_label=ranked[0]["label"],
+                        confidence=ranked[0]["score"],
+                        scores=ranked,
+                        backend=f"vision_head_{getattr(head, 'backend', 'python')}:{vec_backend}",
+                        cues=[f"head_{getattr(head, 'kind', 'probe')}"],
+                    )
+        except Exception:
+            _fell_back("vision head failed; using zero-shot classification")
 
     # Tier A: Local SigLIP2 / SigLIP / CLIP zero-shot classification if weights are cached
     try:
