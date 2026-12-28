@@ -84,8 +84,23 @@ Setup = [
 ]
 
 [[project.nav]]
+Training = [
+  {Overview = "training/index.md"},
+  {"Input head" = "training/input-head.md"},
+  {"Loop and decision" = "training/decision.md"},
+  {Reasoner = "training/reasoner.md"},
+  {"Memory and judging" = "training/memory.md"},
+  {"Output head" = "training/output-head.md"},
+  {"Visual head" = "training/visual-head.md"},
+  {Web = "training/web.md"},
+  {"Multi-turn" = "training/multi-turn.md"},
+  {"Datasets and attribution" = "training/datasets.md"},
+]
+
+[[project.nav]]
 Architecture = [
   {Overview = "architecture/index.md"},
+  {"Organ map" = "architecture/organ-map.md"},
   {Layers = "architecture/layers.md"},
   {Router = "architecture/router.md"},
   {"Organ retrieval" = "architecture/organ-retrieval.md"},
