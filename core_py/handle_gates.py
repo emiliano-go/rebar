@@ -3,7 +3,7 @@ rewrites, early commands and model layers (ToolCtl mixin)."""
 import os
 import re
 
-from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD
+from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD, WEB_OFFER_YES
 from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE, WEB_RE,
                      CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS,
@@ -710,12 +710,12 @@ class HandleGatesMixin:
         nrm = " ".join(re.sub(r"[.!?,;:'\"]+", " ", low).split())
         if nrm not in DOCS_YES and nrm not in DOCS_NO and nrm not in (
                 "maybe", "perhaps", "not sure", "i don't know",
-                "i dont know"):
+                "i dont know") and nrm not in WEB_OFFER_YES:
             # a new request supersedes the offer before it is read: an old
             # pending offer must never answer a later "yes"
             self._web_offer = None
             return None
-        if nrm in DOCS_YES:
+        if nrm in DOCS_YES or nrm in WEB_OFFER_YES:
             self._web_offer = None
             w = self._web_lookup(offered, resort=True)
             if isinstance(w, dict) and w.get("status") == "done":
