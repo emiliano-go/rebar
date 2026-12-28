@@ -38,7 +38,10 @@ an answer text; the archive is the only input.
 """
 from core_py.loud import fell_back as _fell_back
 import hashlib
+import multiprocessing
+import os
 import re
+from concurrent.futures import ProcessPoolExecutor
 
 try:
     from . import consumer_calendar as CAL
@@ -74,6 +77,15 @@ _MAX_VALUE = 120
 # archive payload (a scanned book, a data dump), not a conversation, and
 # parsing it sentence by sentence would cost more than it can ever answer.
 MAX_DOC_BYTES = 4 << 20
+# Batches at least this many characters are extracted in worker processes.
+_EXTRACT_PARALLEL_CHARS = 512 << 10
+_EXTRACT_WORKERS = 8
+
+
+def _extract_one(item):
+    """(entries, claims) for one (doc_id, text): the unit a worker runs."""
+    doc_id, text = item
+    return extract_entries(text, doc_id), extract_claims(text, doc_id)
 
 # A claim log is a sidecar for readable text too. A document long enough to
 # produce this many claims keeps the first ones: the cap bounds the ingest
@@ -832,15 +844,31 @@ class LedgerIndex:
         ever queried.
         """
         out = []
+        kept = []
         for doc_id, text in items:
             doc_id = doc_id or ""
             if len(str(text)) > MAX_DOC_BYTES:
                 # A sidecar is for readable text; a document past the cap
                 # keeps whatever it had rather than being half-read.
                 continue
-            self._by_doc[doc_id] = extract_entries(text, doc_id)
-            self._claims_by_doc[doc_id] = extract_claims(text, doc_id)
-            out.extend(self._by_doc[doc_id])
+            kept.append((doc_id, text))
+        # Per-document extraction is a pure function of one document, so a
+        # large batch is spread over worker processes (the GIL keeps one
+        # process at one core). Small batches stay in-process: a pool costs
+        # more than it saves below a few hundred KB of text.
+        total = sum(len(str(t)) for _d, t in kept)
+        workers = min(_EXTRACT_WORKERS, os.cpu_count() or 1)
+        if workers > 1 and len(kept) > 1 and total >= _EXTRACT_PARALLEL_CHARS:
+            with ProcessPoolExecutor(
+                    max_workers=min(workers, len(kept)),
+                    mp_context=multiprocessing.get_context("forkserver")) as ex:
+                results = list(ex.map(_extract_one, kept, chunksize=1))
+        else:
+            results = [_extract_one(item) for item in kept]
+        for (doc_id, _text), (entries, claims) in zip(kept, results):
+            self._by_doc[doc_id] = entries
+            self._claims_by_doc[doc_id] = claims
+            out.extend(entries)
         self.reindex()
         self._resolve_aliases()
         return out

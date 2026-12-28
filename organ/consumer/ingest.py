@@ -105,12 +105,21 @@ def _format_chars():
     return cf
 
 
+_CF_RE_CACHE = {}
+
+
 def _strip_format(text):
     """Drop invisible format characters, allocation-free unless one is present."""
-    cf = _format_chars()
-    if not any(ord(c) in cf for c in text):
+    rx = _CF_RE_CACHE.get("rx")
+    if rx is None:
+        # one C-level character class over the fixed Cf set, instead of a
+        # Python-level scan of every character of every document
+        rx = re.compile("[%s]" % "".join(
+            "\\U%08x" % c for c in sorted(_format_chars())))
+        _CF_RE_CACHE["rx"] = rx
+    if rx.search(text) is None:
         return text
-    return "".join(c for c in text if ord(c) not in cf)
+    return rx.sub("", text)
 
 
 def _as_latin1(raw: bytes) -> bytes:
