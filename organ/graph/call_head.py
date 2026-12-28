@@ -43,6 +43,40 @@ def _params(tool: dict) -> list[dict]:
             for n, p in (schema.get("properties") or {}).items()]
 
 
+_UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+          "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+          "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
+          "nineteen": 19}
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+         "eighty": 80, "ninety": 90}
+_SCALES = {"hundred": 100, "thousand": 1000, "million": 1000000}
+
+
+def _spelt_number(text: str) -> int | None:
+    """An English number written in words ("six", "twenty five", "two thousand"), or None.
+
+    Only a span made of number words counts: "six months" is not a number, so it is refused.
+    """
+    words = re.findall(r"[a-z]+", text.lower().replace("-", " "))
+    if not words or any(w not in _UNITS and w not in _TENS and w not in _SCALES and w != "and"
+                        for w in words):
+        return None
+    total, group = 0, 0
+    for w in words:
+        if w == "and":
+            continue
+        if w in _UNITS:
+            group += _UNITS[w]
+        elif w in _TENS:
+            group += _TENS[w]
+        elif w == "hundred":
+            group = max(group, 1) * 100
+        else:
+            total += max(group, 1) * _SCALES[w]
+            group = 0
+    return total + group
+
+
 def convert(words: str, spec: dict) -> tuple[bool, Any]:
     """(fits, value) of the request's words under a parameter's schema."""
     kind, enum = spec.get("type"), spec.get("enum")
@@ -54,8 +88,12 @@ def convert(words: str, spec: dict) -> tuple[bool, Any]:
     if kind in ("integer", "number"):
         found = _NUMBER.search(text)
         if not found:
-            return False, None
-        value = float(found.group().replace(",", ""))
+            spelt = _spelt_number(text)
+            if spelt is None:
+                return False, None
+            value = float(spelt)
+        else:
+            value = float(found.group().replace(",", ""))
         if kind == "integer" and value != int(value):
             return False, None
         return True, int(value) if kind == "integer" else value
@@ -74,7 +112,10 @@ MAX_PER_TOOL = 8
 
 
 def _read(model, text: str, tool: dict, params: list[dict], k: int = 1):
-    """For each parameter, the value the words give for the k-th call of the tool, or None."""
+    """For each parameter, (value, span, score) the words give for the k-th call, or None.
+
+    ``span`` is the character range of the words; ``score`` is the head's start logit there.
+    """
     nth = f"for call {k}, " if k > 1 else ""
     questions = [nth + f"which words give the {p['name'].replace('_', ' ')} ({p['type']}: "
                  f"{str(p['description'])[:100]}) for {tool['name']}?" for p in params]
@@ -85,9 +126,10 @@ def _read(model, text: str, tool: dict, params: list[dict], k: int = 1):
         found = None
         if first:
             last = first + int(end[i][first:first + 30].argmax())
-            fits, value = convert(text[offsets[i][first][0]:offsets[i][last][1]], param["spec"])
+            span = (offsets[i][first][0], offsets[i][last][1])
+            fits, value = convert(text[span[0]:span[1]], param["spec"])
             if fits:
-                found = (value,)
+                found = (value, span, float(start[i][first]))
         out.append(found)
     return out
 
@@ -99,7 +141,8 @@ def _arguments(params: list[dict], found: list) -> dict:
 def _calls_of(model, text: str, tool: dict) -> list[dict]:
     """Every call of one tool: ask for call 1, then 2, ... until the request gives nothing new.
 
-    A later call keeps the first call's values for whatever it does not say itself.
+    A later call keeps the first call's values for whatever it does not say itself. It counts only
+    when it says some value in words that differ from the previous call's words for that parameter.
     """
     params = _params(tool)
     if not params:
@@ -107,13 +150,22 @@ def _calls_of(model, text: str, tool: dict) -> list[dict]:
     found = _read(model, text, tool, params)
     if not all(f is not None or p["optional"] for p, f in zip(params, found)):
         return []
-    calls = [_arguments(params, found)]
+    calls, spans = [_arguments(params, found)], [[f and f[1] for f in found]]
     for k in range(2, MAX_PER_TOOL + 1):
-        said = _arguments(params, _read(model, text, tool, params, k))
-        again = calls[0] | said
-        if not said or again in calls:
+        again_found = _read(model, text, tool, params, k)
+        said = _arguments(params, again_found)
+        if not said:
             break
-        calls.append(again)
+        taken = {p["name"]: spans[-1][i] for i, p in enumerate(params)}
+        fresh = any(f is not None and f[1] != taken[p["name"]] for p, f in zip(params, again_found))
+        if not fresh:
+            break
+        merged = dict(calls[0])
+        merged.update(said)
+        if merged in calls:
+            break
+        calls.append(merged)
+        spans.append([f[1] if f is not None else None for f in again_found])
     return calls
 
 

@@ -226,6 +226,14 @@ try:
     gate("with the flag off the production call is unchanged",
          organ.calls[0]["query"] == CT.retrieval_query(QUESTION),
          organ.calls[:1])
+    for off in ("0", "false", "off", ""):
+        os.environ["REBAR_MULTIHOP"] = off
+        organ = FakeOrgan(base_only)
+        ctx = {"rust": organ, "rust_doc_ids": ["base0"],
+               "rust_filemap": {"base0": "s000.md"}}
+        CT.ranked_spans(QUESTION, None, ctx)
+        gate("REBAR_MULTIHOP=%r is off" % off, len(organ.calls) == 1,
+             [c["query"] for c in organ.calls])
     organ = FakeOrgan(base_only)
     ctx = {"rust": organ, "rust_doc_ids": ["base0"],
            "rust_filemap": {"base0": "s000.md"}}
