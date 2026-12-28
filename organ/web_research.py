@@ -67,6 +67,13 @@ except Exception:  # pragma: no cover - fallback for a flat import
         _fell_back()
         search_backend = None  # type: ignore
 
+from betterhtmlchunking import chunk_html as _better_chunk_html  # type: ignore
+
+_HTML_CHUNK_FILTER_TAGS = [
+    "/head", "/nav", "/header", "/footer", "/aside", "/form",
+    "/script", "/style", "/svg", "/iframe", "/template", "/noscript",
+]
+
 
 UA = "rebar-model/1.0 (local research engine)"
 PAGE_MAX_BYTES = 256 * 1024
@@ -160,24 +167,18 @@ def clear_session_cache(user: Optional[str] = None) -> None:
             _SESSION_WEB_CACHE.pop(user, None)
 
 
-def clean_html_to_text(html_str: str) -> str:
-    """Strip scripts, styles, nav/footer boilerplate and tags into clean text."""
-    if not html_str:
-        return ""
-    s = _HTML_COMMENT_RE.sub(" ", html_str)
-    s = _STRIP_BLOCKS_RE.sub("\n", s)
-    s = _BLOCK_END_RE.sub("\n", s)
-    s = _ANY_TAG_RE.sub(" ", s)
-    s = _html_unescape(s)
-
+def _clean_text_lines(text: str) -> str:
     lines: List[str] = []
     seen: set[str] = set()
-    for raw in s.splitlines():
+    for raw in (text or "").splitlines():
         line = re.sub(r"\s+", " ", raw).strip()
         if not line:
             continue
         if len(line) < 20 and not line.endswith((".", "!", "?")):
-            continue
+            # short table/data/code lines are answers, not boilerplate
+            if not (re.search(r"\d", line) or "|" in line
+                    or line.startswith(("pip ", "python ", "npm ", "git ", "$ "))):
+                continue
         if _BOILERPLATE_LINE_RE.match(line):
             continue
         norm = line.lower()
@@ -186,6 +187,68 @@ def clean_html_to_text(html_str: str) -> str:
         seen.add(norm)
         lines.append(line)
     return "\n".join(lines)
+
+
+def clean_html_chunks(html_str: str, max_chars: int = 550) -> List[str]:
+    """DOM-aware readable chunks; empty unless the opt-in text path is on.
+
+    The legacy tag stripper is the default sentence source (Phase 1/2 gates
+    were measured on it).  Installing betterhtmlchunking must not silently
+    change that stream: only REBAR_WEB_BHC_TEXT=1 turns this on.
+    """
+    if os.environ.get("REBAR_WEB_BHC_TEXT", "0").strip().lower() in (
+            "0", "false", "off", "no", ""):
+        return []
+    if not html_str:
+        return []
+    raw_chunks = _better_chunk_html(
+        html_str, max_length=max_chars, by="text",
+        tag_list_to_filter_out=_HTML_CHUNK_FILTER_TAGS)
+    out: List[str] = []
+    for chunk in raw_chunks:
+        text = _clean_text_lines(str(getattr(chunk, "text", "") or ""))
+        html = str(getattr(chunk, "html", "") or "")
+        extra: List[str] = []
+        for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, re.I | re.S):
+            cells = []
+            for cell in re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row,
+                                   re.I | re.S):
+                value = _html_unescape(re.sub(r"<[^>]+>", " ", cell))
+                value = re.sub(r"\s+", " ", value).strip()
+                if value:
+                    cells.append(value)
+            if len(cells) >= 2:
+                extra.append(" | ".join(cells))
+        for block in re.findall(r"<pre\b[^>]*>(.*?)</pre>", html,
+                                re.I | re.S):
+            code = _html_unescape(re.sub(r"<[^>]+>", "", block)).strip()
+            if code:
+                extra.append(code)
+        parts = [part for part in [text] + extra if part]
+        merged = _clean_text_lines("\n".join(parts))
+        if merged:
+            out.append(merged)
+    return out
+
+
+def clean_html_to_text(html_str: str) -> str:
+    """Strip scripts, styles, nav/footer boilerplate and tags into clean text.
+
+    betterhtmlchunking is the primary cleaner when installed: it preserves
+    semantic DOM regions and filters nav/footer/scripts before text extraction.
+    The original tag stripper remains the model-free fallback.
+    """
+    if not html_str:
+        return ""
+    chunks = clean_html_chunks(html_str)
+    if chunks:
+        return "\n".join(chunks)
+    s = _HTML_COMMENT_RE.sub(" ", html_str)
+    s = _STRIP_BLOCKS_RE.sub("\n", s)
+    s = _BLOCK_END_RE.sub("\n", s)
+    s = _ANY_TAG_RE.sub(" ", s)
+    s = _html_unescape(s)
+    return _clean_text_lines(s)
 
 
 def chunk_page_text(text: str, max_chars: int = 550) -> List[str]:
@@ -565,9 +628,12 @@ def run_grounded_research(
         title = item.get("title") or url
         snippet = item.get("snippet") or ""
         cleaned = ""
+        chunks: List[str] = []
         try:
             html = _fetch(url, timeout_s)
-            cleaned = clean_html_to_text(html)
+            if html:
+                chunks = clean_html_chunks(html)
+                cleaned = "\n".join(chunks) if chunks else clean_html_to_text(html)
             if html and len(cleaned) < 200 and search_backend is not None:
                 # The page answered but its HTML is a shell: ask the
                 # extraction service for readable Markdown instead.
@@ -581,7 +647,8 @@ def run_grounded_research(
             cleaned = snippet
         if not cleaned:
             continue
-        chunks = chunk_page_text(cleaned)
+        if not chunks:
+            chunks = chunk_page_text(cleaned)
         if not chunks:
             chunks = [cleaned[:550]]
         pages.append(

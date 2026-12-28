@@ -10,6 +10,7 @@ web_fetch evidence paths.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -60,10 +61,9 @@ def rows():
 def measure_research():
     out = {}
     for mode in ("legacy", "chunked"):
-        old = web_research._better_chunk_html
+        old_env = os.environ.get("REBAR_WEB_BHC_TEXT")
+        os.environ["REBAR_WEB_BHC_TEXT"] = "0" if mode == "legacy" else "1"
         try:
-            if mode == "legacy":
-                web_research._better_chunk_html = None
             hits = leaks = chars = 0
             for name, query, target, marker in PAGES:
                 html = page_html(target, table=name == "table",
@@ -77,14 +77,17 @@ def measure_research():
                          "boilerplate_leak_rate": leaks / len(PAGES),
                          "avg_chars": round(chars / len(PAGES), 1)}
         finally:
-            web_research._better_chunk_html = old
+            if old_env is None:
+                os.environ.pop("REBAR_WEB_BHC_TEXT", None)
+            else:
+                os.environ["REBAR_WEB_BHC_TEXT"] = old_env
     return out
 
 
 def measure_fetch():
     out = {}
     old_fetch = web_fetch._fetch_page
-    old_chunk = web_fetch._better_chunk_html
+    old_chunk = web_fetch._page_chunk_records
     old_enabled = web_fetch._page_fetch_enabled
     old_cache = web_fetch._PAGE_CACHE.copy()
     old_chunks = web_fetch._PAGE_CHUNKS.copy()
@@ -96,7 +99,9 @@ def measure_fetch():
         web_fetch._fetch_page = lambda url: pages[url.rsplit("/", 1)[-1]][0]
         web_fetch._page_fetch_enabled = lambda: True
         for mode in ("legacy", "chunked"):
-            web_fetch._better_chunk_html = None if mode == "legacy" else old_chunk
+            web_fetch._page_chunk_records = (
+                (lambda html, max_length=None: []) if mode == "legacy"
+                else old_chunk)
             web_fetch._PAGE_CACHE.clear()
             web_fetch._PAGE_CHUNKS.clear()
             hits = leaks = units_n = chars = 0
@@ -116,7 +121,7 @@ def measure_fetch():
                          "avg_chars": round(chars / len(pages), 1)}
     finally:
         web_fetch._fetch_page = old_fetch
-        web_fetch._better_chunk_html = old_chunk
+        web_fetch._page_chunk_records = old_chunk
         web_fetch._page_fetch_enabled = old_enabled
         web_fetch._PAGE_CACHE.clear()
         web_fetch._PAGE_CACHE.update(old_cache)

@@ -62,16 +62,12 @@ def _page_chunks(html: str) -> List[str]:
     """DOM-aware chunks when betterhtmlchunking is available, else lines."""
     from organ import web_research
 
-    try:
-        chunks = web_research.clean_html_chunks(html)
-    except Exception:
-        chunks = []
+    chunks = web_research.clean_html_chunks(html)
     if chunks:
         return [norm_space(c) for c in chunks if norm_space(c)]
-    try:
-        text = web_research.clean_html_to_text(html)
-    except Exception:
-        text = ""
+    # Legacy stream: the DOM text path is opt-in (REBAR_WEB_BHC_TEXT) or the
+    # page has no DOM regions.  Missing functions raise; nothing is swallowed.
+    text = web_research.clean_html_to_text(html)
     return [norm_space(line) for line in text.split("\n")
             if norm_space(line)]
 

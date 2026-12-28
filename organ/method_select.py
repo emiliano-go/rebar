@@ -36,7 +36,11 @@ from core_py.schema_surface import (
     name_tokens,
 )
 
-DEFAULT_WEIGHTS = Path(__file__).with_name("method_select.npz")
+_SHIPPED_WEIGHTS = Path(__file__).resolve().parents[1] / "models" / \
+    "method_select" / "method_select.npz"
+DEFAULT_WEIGHTS = (_SHIPPED_WEIGHTS
+                   if _SHIPPED_WEIGHTS.is_file()
+                   else Path(__file__).with_name("method_select.npz"))
 
 #: One entry per column of ``MethodSelector.feature_matrix``.  Order is the
 #: model's contract: a saved weight vector is meaningless without it.
@@ -59,6 +63,42 @@ FEATURE_NAMES = (
     "prior",           # hand-matcher score for the method, max-normalised
     "prior_rr",        # reciprocal rank in the hand matcher's order
 )
+
+#: Auxiliary calls that observe or resolve state for another call.  They
+#: are real methods, but a clause rarely *means* one of them unless it asks
+#: to observe something; otherwise they crowd out the action it requested.
+_OBSERVATION_VERBS = frozenset({"display", "check", "show", "inspect",
+                                "view", "monitor"})
+_OBSERVATION_CUE = re.compile(
+    r"\b(?:check|display|show|view|inspect|monitor|read|see|tell|list|"
+    r"verify|ensure|status|level|pressure|condition|time|symbol|ticker|"
+    r"current|now|state|mode|report)\b", re.I)
+
+
+def auxiliary_role(spec: Any) -> str:
+    """``observation`` / ``provider`` for an auxiliary method, else ``""``.
+
+    Derived from the method's own name, not a benchmark list: a name that
+    leads with an observation verb (``displayCarStatus``,
+    ``check_tire_pressure``), an ambient clock lookup (``get_current_time``),
+    or a by-name resolver (``get_symbol_by_name``) is auxiliary.
+    """
+    fn = _spec_function(spec)
+    tokens = name_tokens(fn.get("name"))
+    if not tokens:
+        return ""
+    if tokens[0] in _OBSERVATION_VERBS:
+        return "observation"
+    if "current" in tokens and "time" in tokens:
+        return "observation"
+    if "by" in tokens and "name" in tokens:
+        return "provider"
+    return ""
+
+
+def _mentions_observation(query: str) -> bool:
+    return bool(_OBSERVATION_CUE.search(str(query or "")))
+
 
 _BM25_K1 = 1.2
 _BM25_B = 0.75
@@ -265,6 +305,9 @@ class MethodSelector:
                                 k=len(names), expand_to=len(names))
         lex_scores = {k: max(0.0, float(v))
                       for k, v in (lex.get("scores") or {}).items()}
+        if lex.get("weak"):
+            # grammar-only overlap ("is", "to") is not method evidence
+            lex_scores = {name: 0.0 for name in names}
         lex_norm = _normalise(lex_scores)
         lex_order = sorted(names, key=lambda n: (-lex_scores.get(n, 0.0), n))
         lex_rank = {name: i + 1 for i, name in enumerate(lex_order)}
@@ -333,6 +376,7 @@ class MethodSelector:
     def rank(
         self, query: str, specs: Dict[str, Any], top_k: Optional[int] = None,
         prior: Optional[Dict[str, float]] = None,
+        demote_auxiliary: bool = False,
     ) -> List[Tuple[str, float]]:
         """Methods of ``specs`` for one request, best first.
 
@@ -341,18 +385,38 @@ class MethodSelector:
         the query (the gold set is the turn's call set) measured any-gold@6
         98-100% on BFCL multi-turn against 81.5% for the clause alone, and
         per-gold top-1 32.6% against 25.4%.
+
+        With ``demote_auxiliary`` an observation/provider method is ranked
+        below the primary methods unless the clause explicitly asks to
+        observe or resolve something.  The candidate stays in the list, so
+        a shortlist can still offer it to the planner; it just no longer
+        wins a clause that never requested it.
         """
         scored = sorted(self.scores(query, specs, prior=prior).items(),
                         key=lambda kv: (-kv[1], kv[0]))
+        if demote_auxiliary and not _mentions_observation(query) \
+                and scored and auxiliary_role(specs.get(scored[0][0])):
+            # Only the top pick is demoted: the auxiliary method stays near
+            # the front (rank 2) so a shortlist still offers it when the
+            # planner needs an observation like displayCarStatus.
+            first_primary = next(
+                (i for i, (name, _score) in enumerate(scored)
+                 if not auxiliary_role(specs.get(name))), None)
+            if first_primary is not None:
+                primary = scored.pop(first_primary)
+                scored.insert(1 if first_primary else 0, primary)
+                scored.insert(0, scored.pop(1))
         if top_k is not None:
             scored = scored[: max(0, int(top_k))]
         return scored
 
     def shortlist(self, query: str, specs: Dict[str, Any],
                   top_k: int = 6,
-                  prior: Optional[Dict[str, float]] = None) -> List[str]:
-        return [name for name, _score in self.rank(query, specs, top_k,
-                                                  prior=prior)]
+                  prior: Optional[Dict[str, float]] = None,
+                  demote_auxiliary: bool = False) -> List[str]:
+        return [name for name, _score in self.rank(
+            query, specs, top_k, prior=prior,
+            demote_auxiliary=demote_auxiliary)]
 
     # -- persistence -------------------------------------------------------
     @classmethod

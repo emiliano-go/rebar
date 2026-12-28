@@ -31,6 +31,7 @@ the real mock APIs.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import re
@@ -151,6 +152,7 @@ class MTMethodSelector:
             return selector.rank(query, specs, top_k=top_k, prior=prior,
                                  demote_auxiliary=True)
         except Exception:
+            _fell_back("method selector could not rank; no shortlist")
             return []
 
     def method(self, query: str, specs: dict,
