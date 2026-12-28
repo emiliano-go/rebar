@@ -27,5 +27,5 @@ def from_spans(question: str, spans: list[tuple[str, str]], lang: str = "en") ->
     out = {"tool": "docs", "action": "query", "grounded": status, "value": reply}
     if status == "declined":
         return out | {"status": "abstain"}
-    return out | {"status": "done", "source": [n for _, n in used], "source_text": used[0][0] if used else "",
+    return out | {"status": "done", "source": ", ".join(n for _, n in used), "source_text": used[0][0] if used else "",
                   "evidence": [{"text": d, "file": n} for d, n in used]}

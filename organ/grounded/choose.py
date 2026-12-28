@@ -1,7 +1,7 @@
 """Which sentences answer a question. It returns sentence numbers and nothing else.
 
-Each sentence gets features from the extractive reader reading the whole document (so "It leaves
-at 10:30" keeps its subject), from the ranker,
+A funnel: code shortlists, the ranker orders, the extractive reader reads the best few with the
+sentences before them (so "It leaves at 10:30" keeps its subject). Features are those two scores
 and whether the sentence holds the kind of thing asked for. A small logistic combiner, fitted by
 organ/grounded/calibrate.py and stored beside this file, decides.
 """
@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections import Counter
 from pathlib import Path
 
 WEIGHTS = Path(__file__).with_name("weights.json")
@@ -34,21 +35,47 @@ def wanted(question: str, sentence: str) -> float:
     return 0.0
 
 
+SHORTLIST, READ = 48, 10   # sentences the ranker sees, and the ones the reader then reads
+WINDOW = 3                 # sentences before a candidate that are read with it
+
+
+def shortlist(question: str, sentences: list[str], keep: int = SHORTLIST) -> list[int]:
+    """The `keep` sentences sharing the rarest words with the question (BM25-style). Code, so
+    that the ranker's time does not grow with the number of passages."""
+    if len(sentences) <= keep:
+        return list(range(len(sentences)))
+    bags = [Counter(w[:6] for w in re.findall(r"\w+", s.lower())) for s in sentences]
+    words = {w[:6] for w in re.findall(r"\w+", question.lower())}
+    mean = sum(sum(b.values()) for b in bags) / len(bags)
+    idf = {w: math.log(1 + len(bags) / (1 + sum(w in b for b in bags))) for w in words}
+
+    def score(b):
+        size = 0.25 + 0.75 * sum(b.values()) / mean
+        return sum(idf[w] * b[w] * 2.2 / (b[w] + 1.2 * size) for w in words if w in b)
+    return sorted(range(len(bags)), key=lambda i: -score(bags[i]))[:keep]
+
+
 def features(question: str, docs: list[str], pool, reader, ranker) -> list[list[float]]:
+    """One row per sentence of `pool`. Sentences the funnel dropped get the lowest scores."""
     sentences = [docs[s.src][s.start:s.start + s.length] for s in pool]
-    whole = reader.answer(question, docs)
-    ranked = ranker(question, sentences)
-    rows = []
-    for i, span in enumerate(pool):
-        found = whole[span.src]
-        here = found is not None and span.start <= found.start < span.start + span.length
-        rows.append([
-            min(found.margin, 12.0) / 4 if here else -0.5,
-            max(min(float(ranked[i]), 8.0), -12.0) / 4,
-            wanted(question, sentences[i]),
-            1.0,
-        ])
-    return rows
+    short = shortlist(question, sentences)
+    ranked = dict(zip(short, (float(x) for x in ranker(question, [sentences[i] for i in short]))))
+    read = sorted(short, key=lambda i: -ranked[i])[:READ]
+    starts = []
+    for i in read:
+        j = i
+        while j > 0 and i - j < WINDOW and pool[j - 1].src == pool[i].src:
+            j -= 1
+        starts.append(pool[j].start)
+    windows = [docs[pool[i].src][a:pool[i].start + pool[i].length] for i, a in zip(read, starts)]
+    margins = {}
+    for i, a, found in zip(read, starts, reader.answer(question, windows)):
+        if found is not None and a + found.start >= pool[i].start:   # the span is in this sentence
+            margins[i] = min(found.margin, 12.0) / 4
+    return [[margins.get(i, -0.5),
+             max(min(ranked.get(i, -12.0), 8.0), -12.0) / 4,
+             wanted(question, sentences[i]) if i in ranked else -1.0,
+             1.0] for i in range(len(pool))]
 
 
 def probability(row: list[float], weights: list[float]) -> float:
