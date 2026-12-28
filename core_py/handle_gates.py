@@ -1025,6 +1025,12 @@ class HandleGatesMixin:
             registry_talk = getattr(self, "_smalltalk", None)
             st = registry_talk(low) if registry_talk else None
         if st:
+            # "I can't check live weather" is only true where no forecast may be fetched
+            if getattr(self, "_web_by_loop", False):
+                from organ import web_weather
+
+                if web_weather.asked(text) is not None and self.web_allowed(text):
+                    return self._web_later(text)
             return {"status": "smalltalk", "reply": st}
 
         # 2.2 web lookup model: EXPLICIT web phrasing only ("search the
