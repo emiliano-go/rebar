@@ -25,8 +25,8 @@ _ESC = {
     "<": r"\textless{}",
     ">": r"\textgreater{}",
     "|": r"\textbar{}",
-    "[": r"\lbrack{}",   # a bare [ after \item or \\ would be read as an optional argument
-    "]": r"\rbrack{}",
+    "[": "{[}",   # a bare [ after \item or \\ would be an optional argument
+    "]": "{]}",
 }
 
 _UNI = {
@@ -43,6 +43,28 @@ _UNI = {
     "γ": r"\ensuremath{\gamma}", "π": r"\ensuremath{\pi}",
     "σ": r"\ensuremath{\sigma}", "λ": r"\ensuremath{\lambda}",
     "μ": r"\ensuremath{\mu}", "Δ": r"\ensuremath{\Delta}",
+    "ε": r"\ensuremath{\varepsilon}", "δ": r"\ensuremath{\delta}", "θ": r"\ensuremath{\theta}",
+    "ν": r"\ensuremath{\nu}", "ρ": r"\ensuremath{\rho}", "τ": r"\ensuremath{\tau}",
+    "φ": r"\ensuremath{\phi}", "ω": r"\ensuremath{\omega}", "ζ": r"\ensuremath{\zeta}",
+    "η": r"\ensuremath{\eta}", "κ": r"\ensuremath{\kappa}", "ξ": r"\ensuremath{\xi}",
+    "ψ": r"\ensuremath{\psi}", "Ω": r"\ensuremath{\Omega}", "Σ": r"\ensuremath{\Sigma}",
+    "Π": r"\ensuremath{\Pi}", "Φ": r"\ensuremath{\Phi}", "Θ": r"\ensuremath{\Theta}",
+    "Λ": r"\ensuremath{\Lambda}", "Γ": r"\ensuremath{\Gamma}", "∑": r"\ensuremath{\sum}",
+    "∏": r"\ensuremath{\prod}", "∫": r"\ensuremath{\int}", "∂": r"\ensuremath{\partial}",
+    "∇": r"\ensuremath{\nabla}", "∈": r"\ensuremath{\in}", "∉": r"\ensuremath{\notin}",
+    "⇒": r"\ensuremath{\Rightarrow}", "⇔": r"\ensuremath{\Leftrightarrow}", "←": r"\ensuremath{\leftarrow}",
+    "↔": r"\ensuremath{\leftrightarrow}", "∀": r"\ensuremath{\forall}", "∃": r"\ensuremath{\exists}",
+    "∅": r"\ensuremath{\emptyset}", "∝": r"\ensuremath{\propto}", "≈": r"\ensuremath{\approx}",
+    "≡": r"\ensuremath{\equiv}", "∼": r"\ensuremath{\sim}", "⋅": r"\ensuremath{\cdot}",
+    "∘": r"\ensuremath{\circ}", "∧": r"\ensuremath{\wedge}", "∨": r"\ensuremath{\vee}",
+    "¬": r"\ensuremath{\neg}", "∩": r"\ensuremath{\cap}", "∪": r"\ensuremath{\cup}",
+    "⊂": r"\ensuremath{\subset}", "⊆": r"\ensuremath{\subseteq}", "∞": r"\ensuremath{\infty}",
+    "′": "'", "″": "''", "⊕": r"\ensuremath{\oplus}", "⊗": r"\ensuremath{\otimes}",
+    "⊥": r"\ensuremath{\perp}", "⟨": r"\ensuremath{\langle}", "⟩": r"\ensuremath{\rangle}",
+    "≪": r"\ensuremath{\ll}", "≫": r"\ensuremath{\gg}", "¼": r"\textonequarter{}",
+    "½": r"\textonehalf{}", "¾": r"\textthreequarters{}", "©": r"\textcopyright{}",
+    "®": r"\textregistered{}", "™": r"\texttrademark{}", "£": r"\pounds{}", "¥": r"\textyen{}",
+    "¢": r"\textcent{}",
 }
 
 
@@ -74,7 +96,9 @@ _SPAN = re.compile(
     r"`(?P<code>[^`]+)`"
     # Inline math needs a non-space character just inside each $, and no digit
     # right after the closing $, so "$5 and $10" stays money, not math.
+    r"|\$\$(?P<dmath>[^$\n]+?)\$\$"
     r"|(?<![\w$\\])\$(?!\s)(?P<math>[^$\n]+?)(?<!\s)\$(?![\d$])"
+    r"|\\\((?P<pmath>.+?)\\\)"
     r"|\*\*(?P<bold>[^*\n]+?)\*\*"
     r"|(?<![\w*])\*(?P<ital>[^*\n]+?)\*(?![\w*])"
     r"|(?<![\w_])_(?P<ital2>[^_\n]+?)_(?![\w_])"
@@ -90,8 +114,12 @@ def inline_to_latex(s: str) -> str:
         out.append(escape_text(s[pos:m.start()]))
         if m.group("code") is not None:
             out.append(r"\texttt{" + _code_escape(m.group("code")) + "}")
+        elif m.group("dmath") is not None:
+            out.append("$" + m.group("dmath") + "$")
         elif m.group("math") is not None:
             out.append("$" + m.group("math") + "$")
+        elif m.group("pmath") is not None:
+            out.append("$" + m.group("pmath") + "$")
         elif m.group("bold") is not None:
             out.append(r"\textbf{" + inline_to_latex(m.group("bold")) + "}")
         elif m.group("ital") is not None:
@@ -105,6 +133,24 @@ def inline_to_latex(s: str) -> str:
         pos = m.end()
     out.append(escape_text(s[pos:]))
     return "".join(out)
+
+
+def flagged_to_latex(s: str) -> str:
+    """Plain text with OCR flag markers: unconfirmed words become \\uncertain.
+    No markdown is interpreted, so OCR output cannot switch on math or emphasis."""
+    out = []
+    for i, part in enumerate(re.split("[" + UNC_OPEN + UNC_CLOSE + "]", s)):
+        if i % 2 == 1:
+            out.append(r"\uncertain{" + escape_text(part) + "}")
+        else:
+            out.append(escape_text(part))
+    return "".join(out)
+
+
+def guard_line_start(s: str) -> str:
+    """A * or [ at the start of a row or line would follow a \\ and be read as
+    \\* or an optional argument. An empty group in front prevents that."""
+    return "{}" + s if s[:1] in ("*", "[") else s
 
 
 def _code_escape(s: str) -> str:

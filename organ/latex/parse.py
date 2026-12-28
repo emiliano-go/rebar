@@ -10,6 +10,11 @@ from typing import List
 from .model import (Document, Heading, Paragraph, ListBlock, Table, CodeBlock,
                     MathBlock, Rule, Quote)
 
+# LaTeX lines that only make sense in math mode get \\[ \\] around them.
+_MATH_ONLY = re.compile(r"^\\(frac|dfrac|tfrac|sqrt|sum|prod|int|lim|alpha|beta|gamma|delta|theta|"
+                        r"lambda|mu|pi|sigma|omega|partial|nabla|cdot|times|pm|leq|geq|neq|approx|"
+                        r"infty|bar|hat|vec|overline|underline|log|sin|cos|tan|exp|ln|binom|mathbf|"
+                        r"mathrm|mathcal|mathbb|operatorname)\b")
 _UL = re.compile(r"^\s*[-*+]\s+(.*)$")
 _OL = re.compile(r"^\s*\d+[.)]\s+(.*)$")
 _H = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
@@ -55,9 +60,42 @@ def parse_markdown(text: str) -> Document:
                 doc.warnings.append("unclosed code fence; block kept to end of file")
             i += 1
             if lang in ("math", "latex", "tex"):
-                doc.blocks.append(MathBlock("\n".join(body)))
+                doc.blocks.append(MathBlock("\n".join(body), raw=lang != "math"))
             else:
                 doc.blocks.append(CodeBlock("\n".join(body)))
+            continue
+        one = re.match(r"^\$\$(.+)\$\$$", stripped)
+        if one:
+            flush()
+            doc.blocks.append(MathBlock(one.group(1).strip()))
+            i += 1
+            continue
+        if stripped in ("\\[", "\\begin{equation*}") or re.match(r"^\\begin\{(align\*?|equation\*?|gather\*?|multline\*?|eqnarray\*?)\}", stripped):
+            flush()
+            if stripped == "\\[":
+                close = "\\]"
+            else:
+                env = re.match(r"^\\begin\{([^}]+)\}", stripped).group(1)
+                close = "\\end{" + env + "}"
+            body = [line]
+            i += 1
+            while i < len(lines) and close not in lines[i]:
+                body.append(lines[i]); i += 1
+            if i >= len(lines):
+                doc.warnings.append("unclosed display math block kept to end of file")
+            else:
+                body.append(lines[i]); i += 1
+            if stripped == "\\[":
+                doc.blocks.append(MathBlock("\n".join(body[1:-1]).strip()))
+            else:
+                doc.blocks.append(MathBlock("\n".join(body).strip(), raw=True))
+            continue
+        if re.match(r"^\\[A-Za-z]+[\s{\[]", stripped + " ") and "$" not in stripped:
+            # A line of LaTeX source (\frac{a}{b}, \section{...}) is passed through
+            # as LaTeX. The compile gate rejects anything TeX cannot read.
+            flush()
+            doc.blocks.append(MathBlock(stripped, raw=not _MATH_ONLY.match(stripped)))
+            i += 1
             continue
         if stripped == "$$":
             flush()

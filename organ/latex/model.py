@@ -38,7 +38,8 @@ class CodeBlock:
 
 @dataclass
 class MathBlock:
-    tex: str  # display math, passed through as LaTeX (validated by compile)
+    tex: str  # passed through as LaTeX (validated by compile)
+    raw: bool = False  # True: a whole environment or LaTeX line, no \\[ \\] wrapper
 
 
 @dataclass

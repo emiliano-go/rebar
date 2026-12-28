@@ -5,7 +5,7 @@ import re
 import textwrap
 from typing import List, Sequence
 
-from .escape import escape_text, inline_to_latex
+from .escape import escape_text, flagged_to_latex, guard_line_start, inline_to_latex
 from .model import (Document, Heading, Paragraph, ListBlock, Table, CodeBlock,
                     MathBlock, Rule, Quote, Lines)
 
@@ -62,7 +62,7 @@ def _table(t: Table) -> str:
     total_chars = sum(max(len(c) for c in [header[j]] + [r[j] for r in rows]) for j in range(ncol))
     spec = "".join(cols)
     head = " & ".join(r"\textbf{" + inline_to_latex(h) + "}" if h else "" for h in header)
-    body = [" & ".join(inline_to_latex(c) for c in r) + r" \\" for r in rows]
+    body = [" & ".join(guard_line_start(inline_to_latex(c)) for c in r) + r" \\" for r in rows]
     top = [r"\toprule"] + ([head + r" \\", r"\midrule"] if has_header else [])
     # The size command sits inside a group around the whole environment. A
     # size command between \begin{longtable} and \toprule is a TeX error.
@@ -117,7 +117,7 @@ def render_block(b) -> str:
     if isinstance(b, Paragraph):
         return inline_to_latex(b.text)
     if isinstance(b, Lines):
-        return "\\raggedright\n" + " \\\\\n".join(inline_to_latex(l) for l in b.lines if l.strip())
+        return "\\raggedright\n" + " \\\\\n".join(guard_line_start(flagged_to_latex(l)) for l in b.lines if l.strip())
     if isinstance(b, ListBlock):
         env = "enumerate" if b.ordered else "itemize"
         # "{}" keeps a leading [ from being read as an optional \item argument.
@@ -128,6 +128,8 @@ def render_block(b) -> str:
     if isinstance(b, CodeBlock):
         return _verbatim(b.text)
     if isinstance(b, MathBlock):
+        if b.raw:
+            return b.tex.strip()
         return "\\[\n" + b.tex.strip() + "\n\\]"
     if isinstance(b, Rule):
         return "\\noindent\\rule{\\linewidth}{0.4pt}"

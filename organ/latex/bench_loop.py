@@ -26,6 +26,7 @@ from typing import List, Tuple
 from PIL import Image, ImageDraw, ImageFont
 
 from .compile import compile_tex  # noqa: F401  (imported so a missing pdflatex fails early)
+from .ocr import HTR_TRUST as HTR_TRUST_SHIPPED
 from .ocr import ocr_image
 from .organ import run
 
@@ -42,28 +43,115 @@ def _cer(ref: str, hyp: str) -> float:
     return _edit_distance(ref, hyp) / max(1, len(ref))
 
 
+def word_ops(gold: List[str], hyp: List[str]) -> Tuple[int, int, int, List[bool]]:
+    """Word-level Levenshtein. Returns (substitutions, deletions, insertions,
+    matched flag per hypothesis word)."""
+    n, m = len(gold), len(hyp)
+    d = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        d[i][0] = i
+    for j in range(m + 1):
+        d[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            cost = 0 if gold[i - 1] == hyp[j - 1] else 1
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+    i, j = n, m
+    subs = dels = ins = 0
+    matched = [False] * m
+    while i > 0 or j > 0:
+        if i > 0 and j > 0 and d[i][j] == d[i - 1][j - 1] + (0 if gold[i - 1] == hyp[j - 1] else 1):
+            if gold[i - 1] == hyp[j - 1]:
+                matched[j - 1] = True
+            else:
+                subs += 1
+            i -= 1; j -= 1
+        elif i > 0 and d[i][j] == d[i - 1][j] + 1:
+            dels += 1; i -= 1
+        else:
+            ins += 1; j -= 1
+    return subs, dels, ins, matched
+
+
 def score_words(gold: List[str], hyp: List[Tuple[str, bool]]) -> dict:
-    """hyp: [(word, flagged)]. Returns counts for flags and CER."""
+    """hyp: [(word, flagged)]. A wrong hypothesis word is one not aligned to a
+    gold word (substitution or insertion). Deletions are gold words that were
+    not read at all; they are counted in the error rate too."""
     hw = [w for w, _ in hyp]
     flags = [f for _, f in hyp]
-    sm = difflib.SequenceMatcher(a=gold, b=hw, autojunk=False)
-    matched_hyp = [False] * len(hw)
-    for blk in sm.get_matching_blocks():
-        for k in range(blk.size):
-            matched_hyp[blk.b + k] = True
-    wrong = [i for i, m in enumerate(matched_hyp) if not m]
+    subs, dels, ins, matched = word_ops(gold, hw)
+    wrong = [i for i, m in enumerate(matched) if not m]
     wrong_flagged = sum(1 for i in wrong if flags[i])
     flagged = sum(flags)
+    errors = subs + dels + ins
     return {
         "gold_words": len(gold), "hyp_words": len(hw),
-        "word_errors": len(wrong),
+        "substitutions": subs, "deletions": dels, "insertions": ins,
         "wrong_unflagged": len(wrong) - wrong_flagged,
         "wrong_flagged": wrong_flagged,
         "flagged": flagged,
         "flag_precision": round(wrong_flagged / flagged, 3) if flagged else None,
         "flag_recall": round(wrong_flagged / len(wrong), 3) if wrong else None,
-        "word_error_rate": round(len(wrong) / max(1, len(gold)), 3),
+        "word_error_rate": round(errors / max(1, len(gold)), 3),
     }
+
+
+def calibrate_handwriting(root: str = IAM_ROOT) -> dict:
+    """Offline check of the HTR flag rule on recorded readings (no model run).
+    Records: htr.jsonl (gold, htr_raw, htr_confidence) and tesseract.json
+    (tess_text), both over the same IAM lines. The threshold is chosen on the
+    even-indexed half and reported on the odd-indexed half."""
+    from .ocr import _agreement_words
+    base = os.path.join(root, "iam_lines")
+    recs = [json.loads(l) for l in open(os.path.join(base, "htr.jsonl"), encoding="utf-8")]
+    tess = {t["image"]: t["tess_text"] for t in json.load(open(os.path.join(base, "tesseract.json"), encoding="utf-8"))}
+    rows = [(r["gold"], r["htr_raw"], float(r["htr_confidence"]), tess.get(r["image"], "")) for r in recs]
+    tune, test = rows[0::2], rows[1::2]
+
+    def run_rule(data, trust):
+        tot = {"gold": 0, "hyp": 0, "subs": 0, "dels": 0, "ins": 0, "wrong": 0, "wrong_unflagged": 0,
+               "flagged": 0, "wrong_flagged": 0}
+        for gold, hraw, conf, tt in data:
+            words = _agreement_words_with(hraw, tt, conf, trust)
+            s, dl, ins, matched = word_ops(gold.split(), [w.text for w in words])
+            tot["gold"] += len(gold.split()); tot["hyp"] += len(words)
+            tot["subs"] += s; tot["dels"] += dl; tot["ins"] += ins
+            for i, w in enumerate(words):
+                if not matched[i]:
+                    tot["wrong"] += 1
+                    if w.flagged:
+                        tot["wrong_flagged"] += 1
+                    else:
+                        tot["wrong_unflagged"] += 1
+                if w.flagged:
+                    tot["flagged"] += 1
+        return {"gold_words": tot["gold"], "hyp_words": tot["hyp"],
+                "word_error_rate": round((tot["subs"] + tot["dels"] + tot["ins"]) / max(1, tot["gold"]), 3),
+                "deletions": tot["dels"],
+                "wrong_unflagged": tot["wrong_unflagged"],
+                "wrong_unflagged_rate": round(tot["wrong_unflagged"] / max(1, tot["hyp"]), 4),
+                "flag_rate": round(tot["flagged"] / max(1, tot["hyp"]), 3),
+                "flag_precision": round(tot["wrong_flagged"] / max(1, tot["flagged"]), 3),
+                "flag_recall": round(tot["wrong_flagged"] / max(1, tot["wrong"]), 3)}
+
+    def _agreement_words_with(hraw, tt, conf, trust):
+        import organ.latex.ocr as o
+        saved = o.HTR_TRUST
+        o.HTR_TRUST = trust
+        try:
+            return o._agreement_words(hraw, tt, conf)
+        finally:
+            o.HTR_TRUST = saved
+
+    grid = [0.0, 0.8, 0.9, 0.95]
+    # Rule: the lowest trust level whose wrong-unflagged rate on the tuning half
+    # is at most TARGET. Lower trust leaves more words unflagged.
+    target = 0.01
+    ok = [t for t in grid if run_rule(tune, t)["wrong_unflagged_rate"] <= target]
+    chosen = min(ok) if ok else max(grid)
+    return {"grid": {str(t): {"tune": run_rule(tune, t), "test": run_rule(test, t)} for t in grid},
+            "target_wrong_unflagged_rate": target, "chosen_on_tune": chosen,
+            "shipped": HTR_TRUST_SHIPPED}
 
 
 def _ocr_hyp(path: str, use_htr: bool = True) -> List[Tuple[str, bool]]:
@@ -205,7 +293,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     report = {"tex": run_tex_cases(os.path.join(a.out, "tex")),
-              "missing": run_missing_cases(os.path.join(a.out, "missing"))}
+              "missing": run_missing_cases(os.path.join(a.out, "missing")),
+              "handwriting_calibration": calibrate_handwriting()}
     if not a.skip_ocr:
         cases = build_cases(os.path.join(a.out, "ocr_inputs"), a.iam, a.pages)
         report["ocr"] = run_ocr_cases(cases, use_htr=not a.no_htr)
