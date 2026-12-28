@@ -71,6 +71,27 @@ _SECRET_RE = re.compile(
     r"ssn|social[ _-]security|cvv|pin[ _-]?code)\b")
 _CTRL_RE = re.compile(r"[\x00-\x1f\x7f]+")
 _DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")   # ISO dates: year, month, day
+_UNIT_DIM = {
+    "s": "time", "sec": "time", "secs": "time", "second": "time",
+    "seconds": "time", "min": "time", "mins": "time", "minute": "time",
+    "minutes": "time", "h": "time", "hr": "time", "hrs": "time",
+    "hour": "time", "hours": "time", "day": "time", "days": "time",
+    "week": "time", "weeks": "time",
+    "m": "length", "meter": "length", "meters": "length", "km": "length",
+    "kilometer": "length", "kilometers": "length", "mile": "length",
+    "miles": "length", "ft": "length", "feet": "length",
+    "kg": "mass", "g": "mass", "gram": "mass", "grams": "mass",
+    "lb": "mass", "lbs": "mass", "pound": "mass", "pounds": "mass",
+    "usd": "money", "dollar": "money", "dollars": "money", "$": "money",
+    "eur": "money", "euro": "money", "euros": "money", "\u20ac": "money",
+    "\u00b0c": "temp", "celsius": "temp", "\u00b0f": "temp",
+    "fahrenheit": "temp",
+}
+_UNIT_WORD_RE = re.compile(
+    r"(?i)\b(seconds?|minutes?|hours?|days?|weeks?|meters?|kilometers?|"
+    r"miles?|feet|kg|grams?|pounds?|dollars?|euros?|celsius|fahrenheit)\b")
+_MEASURE_RE = re.compile(
+    r"(?<![\w.])(-?\d+(?:[.,]\d+)?)\s*([A-Za-z$\u20ac\u00b0]+)")
 
 
 def enabled():
