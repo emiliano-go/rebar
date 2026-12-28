@@ -4,6 +4,7 @@
 //! Only the encoder is here. Tokenizing and the small output layers stay with the caller.
 
 pub mod deberta;
+pub mod onnx;
 
 use std::ffi::{c_char, CStr};
 use std::path::Path;
