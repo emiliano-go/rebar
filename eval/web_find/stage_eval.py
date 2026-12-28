@@ -41,6 +41,13 @@ def cached(cache, kind, fn):
     return wrapped
 
 
+def percentile(values, p):
+    vals = sorted(v for v in values if v is not None)
+    if not vals:
+        return None
+    return vals[min(len(vals) - 1, int(round(p / 100 * (len(vals) - 1))))]
+
+
 def main():
     cache, out = sys.argv[1], sys.argv[2]
     split = sys.argv[3] if len(sys.argv) > 3 else "dev"
@@ -87,6 +94,7 @@ def main():
         except RuntimeError as exc:
             rows.append({"id": q["id"], "answerable": q["answerable"], "error": str(exc)})
             continue
+        steps = (res.get("diagnostics") or {}).get("web_loop") or []
         body = (res.get("value") or "").split("**Sources**")[0]
         answered = res.get("status") == "done"
         first = body.strip().split("\n")[0] if body.strip() else ""
@@ -98,6 +106,9 @@ def main():
             "first": q["answerable"] and answered and has(first),
             "find_abstain": find_abstain, "value": body[:400], "s": round(time.time() - t0, 1),
             "kind": q.get("kind", q.get("cat")),
+            "searches": (steps[-1].get("searches") if steps else None),
+            "pages": (steps[-1].get("pages") if steps else None),
+            "loop_status": (res.get("diagnostics") or {}).get("status"),
         })
         with open(out, "w") as fh:
             json.dump(rows, fh, indent=1)
@@ -107,6 +118,15 @@ def main():
         split, len(a), sum(r["page"] for r in a), sum(r["kept"] for r in a), sum(r["reply"] for r in a),
         sum(r["answered"] and not r["reply"] for r in a), sum(not r["answered"] for r in a),
         len(u), sum(not r["answered"] for r in u), sum("error" in r for r in rows)))
+
+
+def timing(rows):
+    secs = [r["s"] for r in rows if "error" not in r]
+    srch = [r["searches"] for r in rows if r.get("searches") is not None]
+    pgs = [r["pages"] for r in rows if r.get("pages") is not None]
+    return ("seconds p50=%s p95=%s | searches p50=%s p95=%s | pages p50=%s p95=%s" % (
+        percentile(secs, 50), percentile(secs, 95), percentile(srch, 50), percentile(srch, 95),
+        percentile(pgs, 50), percentile(pgs, 95)))
 
 
 if __name__ == "__main__":

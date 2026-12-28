@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence
 
 from core_py.loud import fell_back as _fell_back
-from organ import web_find
+from organ import web_find, web_search
 from tool_system import web_fetch
 
 DEFAULT_BUDGET = {"searches": 8, "pages": 30, "seconds": 120.0}
@@ -79,6 +79,8 @@ class _State:
     relation: Optional[str]
     subject: List[str]
     question_measure: str
+    props: set
+    props_explicit: bool
     budget: dict
     t0: float
     queries: List[str] = field(default_factory=list)
@@ -117,8 +119,45 @@ REL_WORDS = frozenset(list(RELATIONS) + "written author by directed painter comp
                       "designer builder creator discoverer".split())
 
 
+# the words a sentence uses for the property a question asks for (a noun or a measure adjective)
+PROPERTY_WORDS = {
+    "height": ("height", "elevation", "tall", "high", "metres", "feet"),
+    "tall": ("height", "elevation", "tall", "metres", "feet"),
+    "high": ("height", "elevation", "high", "metres", "feet"),
+    "elevation": ("elevation", "height", "metres", "feet"),
+    "length": ("length", "long", "km", "kilometres", "miles"),
+    "long": ("length", "long", "km", "kilometres", "miles"),
+    "distance": ("distance", "far", "km", "miles", "away"),
+    "far": ("distance", "far", "km", "miles", "away"),
+    "depth": ("depth", "deep", "metres"),
+    "deep": ("depth", "deep", "metres"),
+    "area": ("area", "square", "km"),
+    "big": ("area", "size", "square"),
+    "population": ("population", "inhabitants", "people"),
+    "weight": ("weight", "weighs", "mass", "kg", "tonnes"),
+    "speed": ("speed", "velocity", "per", "km"),
+    "fast": ("speed", "velocity", "per"),
+    "age": ("age", "old", "born", "founded"),
+}
+
+
+def question_props(question: str) -> set:
+    """The words a stating sentence must use for the property asked, or empty when none is named."""
+    out = set()
+    low = (question or "").lower()
+    for word, forms in PROPERTY_WORDS.items():
+        if re.search(r"\b%s\b" % word, low):
+            out |= set(forms)
+    return out
+
+
 def _subject_terms(question: str) -> List[str]:
-    """The content words that name the subject: not the question word, not the asked relation."""
+    """The words that name the subject: the capitalised words of the question when it names one
+    ("Australia" in "the capital of Australia"), else its content words that are not the question
+    word or the asked relation."""
+    names = [t for t in web_find.proper_terms(question) if t not in WH_WORDS and t not in REL_WORDS]
+    if names:
+        return names
     return [t for t in web_find.content_terms(question) if t not in WH_WORDS and t not in REL_WORDS]
 
 
@@ -173,7 +212,9 @@ def _to_facts(page: dict, subject: List[str]) -> List[web_find.Passage]:
         # an info-box row only counts when its page is about the question's subject
         if subj and not (title_terms & subj) and not (_tokens(line) & subj):
             continue
-        out.append(web_find.Passage(line, page["row"]["url"], page["row"].get("title", ""), page["date"]))
+        row = web_find.Passage(line, page["row"]["url"], page["row"].get("title", ""), page["date"])
+        row.table = True
+        out.append(row)
     return out
 
 
@@ -267,13 +308,14 @@ def _spent(state: _State) -> Optional[str]:
 
 
 def _search(state: _State, journal, query: str, reason: str) -> bool:
+    """One query through the configured backend (organ/web_search.py). A failure is loud and recorded."""
     state.searches += 1
     state.queries.append(query)
-    diag: dict = {}
     try:
-        rows = web_find.search_all([query], float(os.environ.get("REBAR_SEARCH_TIMEOUT", "8")), diag)
-    except RuntimeError as exc:
-        _emit(state, journal, "search", reason, "failed", query=query, error=str(exc))
+        rows = web_search.search(query, float(os.environ.get("REBAR_SEARCH_TIMEOUT", "8")))
+    except Exception as exc:  # recorded and returned as a failed search, never silent
+        _emit(state, journal, "search", reason, "failed", query=query,
+              error="%s: %s" % (type(exc).__name__, exc))
         return False
     fresh = [r for r in rows if web_find.registrable(r["url"]) not in state.seen_domains]
     state.rows.extend(fresh)
@@ -328,7 +370,11 @@ def run(question: str, budget: Optional[dict] = None, journal: Optional[Callable
     m = MEASURE_CUE.search(question or "")
     state = _State(question=question, kind=wanted_kind(question), relation=relation_of(question),
                    subject=_subject_terms(question), question_measure=(m.group(1).lower() if m else ""),
-                   budget=b, t0=time.time())
+                   props=question_props(question), props_explicit=False, budget=b, t0=time.time())
+    state.props_explicit = bool(state.props)
+    if not state.props:
+        # the property is the content words that are not the subject: "capital" in "the capital of X"
+        state.props = set(web_find.content_terms(question)) - set(state.subject) - WH_WORDS
     base_terms = web_find.query_variants(question)
     if not _search(state, journal, base_terms[0], "question"):
         return _finish(state, "failed", reason="web_unreachable", journal=journal)
@@ -389,12 +435,38 @@ def run(question: str, budget: Optional[dict] = None, journal: Optional[Callable
             # a named subject that no fetched page mentions is not answered by the pages (decline)
             _emit(state, journal, "decide", "named subject not in any page: %s" % ", ".join(missing), "failed")
             return _finish(state, "failed", reason="entity_missing", journal=journal)
-        if not state.kind or _holds(state.kind, top[0].text if top else ""):
-            facts = [{"text": p.text, "url": p.url, "title": p.title, "agreed": None, "support": []}
-                     for p in passages[:5]]
-            _emit(state, journal, "decide", "one site, no second site found", "facts_unconfirmed")
-            return _finish(state, "facts", facts=facts, journal=journal, unconfirmed=True)
-        return _finish(state, "failed", reason="no_answer_in_sources", journal=journal)
+        statements = [p for p in passages if _states(state, p)]
+        if not statements:
+            _emit(state, journal, "decide", "no sentence states the asked thing", "failed")
+            return _finish(state, "failed", reason="no_statement", journal=journal)
+        # tables and info boxes win for a measure; at most two sentences are passed on
+        if state.props_explicit:  # a measure: its info-box row, when one states it, comes first
+            statements.sort(key=lambda p: not getattr(p, "table", False))
+        facts = [{"text": p.text, "url": p.url, "title": p.title, "agreed": None, "support": []}
+                 for p in statements[:2]]
+        _emit(state, journal, "decide", "one site, no second site found", "facts_unconfirmed", n=len(facts))
+        return _finish(state, "facts", facts=facts, journal=journal, unconfirmed=True)
+
+
+def _states(state: _State, p: web_find.Passage) -> bool:
+    """A sentence states the asked thing: it is about the subject, holds the asked kind of value,
+    uses the asked property's words, and (for who-questions) the asked relation."""
+    if p.from_snippet:
+        return False
+    # an info-box row carries its page title's subject (checked in _to_facts), not its own words
+    if not getattr(p, "table", False) and not _about(p.text, state.subject):
+        return False
+    if not _holds(state.kind, p.text):
+        return False
+    props = state.props
+    if props and (state.props_explicit or state.kind == "name"):
+        # a property word, or its first four letters ("capital", "capitals"), must be in the sentence
+        stems = {t[:4] for t in props}
+        if not any(t[:4] in stems for t in _tokens(p.text)):
+            return False
+    if state.kind == "name" and state.relation and not re.search(r"\b%s" % RELATIONS[state.relation][0], p.text, re.I):
+        return False
+    return True
 
 
 def _missing_names(state: _State) -> List[str]:
