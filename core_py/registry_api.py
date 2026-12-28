@@ -522,6 +522,12 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             else:
                 self.__dict__.pop(a, None)
 
+    def documents_answer(self, question):
+        """The loaded documents' grounded answer to a question, or None: the documents move of
+        the big loop. Reads only."""
+        from core_py.handle_gates import _docs_first_open_answer
+        return _docs_first_open_answer(self, question)
+
     def answer_value(self, question, text):
         """The words of `text` that answer `question`, verbatim; "" when the reader finds none."""
         from organ.grounded.engine import _models

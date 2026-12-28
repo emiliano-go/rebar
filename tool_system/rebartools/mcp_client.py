@@ -148,7 +148,7 @@ class Client:
             allowed = [n for n in env.get(setting, "").split(",") if n]
             env[setting] = ",".join(allowed + [
                 "stage_open", "staged_call", "stage_savepoint", "stage_rollback", "stage_changes",
-                "stage_commit", "stage_discard", "web_turn_begin", "web_turn_end", "answer_value", "web_allowed"])
+                "stage_commit", "stage_discard", "web_turn_begin", "web_turn_end", "answer_value", "web_allowed", "documents_answer"])
         return env, home
 
     def _start(self):

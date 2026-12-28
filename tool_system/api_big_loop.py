@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -95,6 +96,7 @@ def _said(reply: dict | None, label: str, key: str = "text") -> Obs | None:
         "tool_calls": reply.get("tool_calls"), "trace": "%s: %s" % (label, reply.get("status"))})
 
 
+_QUESTION = re.compile(r"\s*(what|which|who|whom|whose|when|where|why|how)\b", re.I)
 WEB_BUDGET = {"seconds": 45.0}
 
 
@@ -240,7 +242,17 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         got = _lookup(part, lambda archive: list(ctl._load(archive) or []), datetime.date.today())
         return None if got is None else Obs("done", got.text, value=str(got.value), data={"trace": "Records: done"})
 
-    # documents, web, records, files, pictures, shell: the engine's own pipeline
+    def documents(part, state):
+        # only a question: commands about documents stay with the engine
+        if not (part.rstrip().endswith("?") or _QUESTION.match(part)):
+            return None
+        got = ctl.documents_answer(part)
+        if not got:
+            return None
+        from api_core import render
+        return Obs("done", str(render(got)), data={"trace": "Documents: done"})
+
+    # web, records, files, pictures, shell, and what the moves above leave: the engine's own pipeline
     wanted: dict[int, str] = {}     # part -> the search the engine allowed but left to the loop
 
     def pipeline(part, state):
@@ -277,6 +289,8 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
            Move("planner", planner)] if original[-1].get("role") == "tool" else []
     out.insert(1 if plain else 0, Move("latex", latex))
     if engine is not None:
+        if plain:
+            out.append(Move("documents", documents))
         out.append(Move("engine", pipeline, writes=lambda p: plain and may_say(p)))
         out.append(Move("web", web))
     return out
