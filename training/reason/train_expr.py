@@ -14,7 +14,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 SYSTEM = ("Turn the word problem into one arithmetic expression that computes the answer. "
           "Use only numbers that appear in the problem. Reply with the expression only.")
-EPOCHS, BATCH, ACCUMULATE, RATE = 4, 8, 2, 2e-5
+EPOCHS, BATCH, ACCUMULATE, RATE = 4, 4, 4, 2e-5
 
 
 def main() -> None:
@@ -25,6 +25,7 @@ def main() -> None:
     model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.bfloat16,
                                                  use_kernels=False).to("cuda").train()
     model.config.use_cache = False
+    model.gradient_checkpointing_enable()
     items = []
     for line in open(data):
         row = json.loads(line)
