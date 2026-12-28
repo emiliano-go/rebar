@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any, List, Optional, Sequence
 
 
@@ -14,7 +15,7 @@ _MAX_LEN = 320
 def _ckpt_path() -> str:
     return os.environ.get(
         "REBAR_WEB_PASSAGE_RERANKER_CKPT",
-        "models/web_passage_reranker/reranker.pt")
+        str(Path(__file__).resolve().parents[1] / "models/web_passage_reranker/reranker.pt"))
 
 
 def enabled() -> bool:

@@ -7,6 +7,7 @@ REBAR_WEB_CHUNK_RANKER_CKPT (default models/web_chunk_ranker/ranker.pt).
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any, List, Sequence
 
 _MODEL = None
@@ -18,7 +19,7 @@ _MAX_LENGTH = 256
 def _ckpt_path() -> str:
     return os.environ.get(
         "REBAR_WEB_CHUNK_RANKER_CKPT",
-        "models/web_chunk_ranker/ranker.pt")
+        str(Path(__file__).resolve().parents[1] / "models/web_chunk_ranker/ranker.pt"))
 
 
 def enabled() -> bool:

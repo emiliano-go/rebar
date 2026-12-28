@@ -8,6 +8,7 @@ orders inside.  Checkpoint: REBAR_WEB_ROI_RANKER_CKPT
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any, List, Sequence
 
 _MODEL = None
@@ -19,7 +20,7 @@ _MAX_LENGTH = 256
 def _ckpt_path() -> str:
     return os.environ.get(
         "REBAR_WEB_ROI_RANKER_CKPT",
-        "models/web_roi_ranker/ranker.pt")
+        str(Path(__file__).resolve().parents[1] / "models/web_roi_ranker/ranker.pt"))
 
 
 def enabled() -> bool:
