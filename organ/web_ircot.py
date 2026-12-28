@@ -19,6 +19,11 @@ from html import unescape
 from html.parser import HTMLParser
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+try:
+    from organ.policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
+
 from organ.web_handoff import (
     HANDOFF_BASE_CHUNKS,
     HANDOFF_CHUNK_LIMIT,
@@ -49,7 +54,8 @@ from organ.web_reasoning import (
 SearchFn = Callable[[str, float], Sequence[Dict[str, Any]]]
 FetchFn = Callable[[str, float], str]
 
-_QA_MODEL_DEFAULT = "deepset/minilm-uncased-squad2"
+_QA_MODEL_DEFAULT = str(
+    _policy_value("model_ids", "qa_reader_small", "reader-small"))
 _QUESTION_VERBS = frozenset({
     "win", "wins", "won", "born", "earn", "earns", "earned", "attend",
     "attends", "attended", "complete", "completes", "completed", "live",

@@ -27,6 +27,23 @@ from typing import Dict, Mapping, Optional
 
 REPO = Path(__file__).resolve().parents[1]
 
+try:
+    from . import policy_config as _policy
+except ImportError:  # flat import path (script/test)
+    import policy_config as _policy
+
+
+def _head_env(name: str) -> dict:
+    return dict((_policy.section("head_env").get(name) or {}))
+
+
+def _env_name(name: str, fallback: str) -> str:
+    return str(_head_env(name).get("env") or fallback)
+
+
+def _legacy_envs(name: str) -> tuple:
+    return tuple(_head_env(name).get("legacy") or ())
+
 #: Explicit truthy / falsy spellings accepted by every head switch.
 ON = frozenset({"1", "true", "yes", "on"})
 OFF = frozenset({"0", "false", "no", "off"})
@@ -36,25 +53,29 @@ OFF = frozenset({"0", "false", "no", "off"})
 #: by the organ's loader ('' when the loader already uses the shipped path).
 HEADS: Dict[str, Dict[str, str]] = {
     "function_planner": {
-        "env": "REBAR_BFCL_FUNCTION_PLANNER",
+        "env": _env_name("function_planner", "REBAR_FUNCTION_PLANNER"),
+        "legacy_env": _legacy_envs("function_planner"),
         "path": "models/function_planner/function_planner.pt",
         "ckpt_env": "REBAR_FUNCTION_PLANNER_CKPT",
         "organ": "model/function_planner.py",
     },
     "schema_call_decoder": {
-        "env": "REBAR_BFCL_SCHEMA_DECODER",
+        "env": _env_name("schema_call_decoder", "REBAR_SCHEMA_DECODER"),
+        "legacy_env": _legacy_envs("schema_call_decoder"),
         "path": "models/schema_call_decoder/schema_call_head.pt",
         "ckpt_env": "REBAR_SCHEMA_CALL_CKPT",
         "organ": "model/schema_call_decoder.py",
     },
     "argument_head": {
-        "env": "BFCL_ARG_HEAD",
+        "env": _env_name("argument_head", "REBAR_ARG_HEAD"),
+        "legacy_env": _legacy_envs("argument_head"),
         "path": "models/function_call_head/argument_head.npz",
         "ckpt_env": "REBAR_ARG_HEAD_WEIGHTS",
         "organ": "organ/function_call_head.py",
     },
     "function_call_head": {
-        "env": "BFCL_NEURAL_ROUTE",
+        "env": _env_name("function_call_head", "REBAR_NEURAL_ROUTE"),
+        "legacy_env": _legacy_envs("function_call_head"),
         "path": "models/function_call_head/function_call_head.npz",
         "ckpt_env": "REBAR_FC_HEAD_WEIGHTS",
         "organ": "organ/function_call_head.py",
@@ -136,13 +157,23 @@ def checkpoint_path(name: str, root: Optional[Path] = None) -> str:
     return raw or str(shipped_path(name, root))
 
 
+def _switch(name: str, env=None) -> Optional[bool]:
+    source = os.environ if env is None else env
+    entry = HEADS[name]
+    for key in [entry["env"]] + list(entry.get("legacy_env", ())):
+        raw = str(source.get(key, "")).strip().lower()
+        if raw in OFF:
+            return False
+        if raw in ON:
+            return True
+    return None
+
+
 def head_enabled(name: str, root: Optional[Path] = None) -> bool:
     """Switch state: explicit env wins, otherwise the shipped artifact."""
-    raw = os.environ.get(HEADS[name]["env"], "").strip().lower()
-    if raw in OFF:
-        return False
-    if raw in ON:
-        return True
+    explicit = _switch(name)
+    if explicit is not None:
+        return explicit
     if HEADS[name].get("default") == "off":
         return False
     return shipped_available(name, root)
@@ -163,20 +194,24 @@ def apply_defaults(
     env = os.environ if environ is None else environ
     changed: Dict[str, str] = {}
     for name, entry in HEADS.items():
-        if entry["env"] in env:
+        names = [entry["env"]] + list(entry.get("legacy_env", ()))
+        if any(key in env for key in names):
             continue
         if entry.get("default") == "off":
             continue
         if shipped_available(name, root):
-            env[entry["env"]] = "1"
-            changed[entry["env"]] = "1"
-    planner_on = str(env.get(HEADS["function_planner"]["env"], "")).strip().lower() \
-        in ON
-    decoder_on = str(env.get(HEADS["schema_call_decoder"]["env"], "")).strip().lower() \
-        in ON
-    if (planner_on or decoder_on) and "REBAR_BFCL_SCHEMA_DECODER_MODE" not in env:
-        env["REBAR_BFCL_SCHEMA_DECODER_MODE"] = "fallback"
-        changed["REBAR_BFCL_SCHEMA_DECODER_MODE"] = "fallback"
+            for key in names:
+                env[key] = "1"
+                changed[key] = "1"
+    planner_on = _switch("function_planner", env) is True
+    decoder_on = _switch("schema_call_decoder", env) is True
+    mode_cfg = _head_env("schema_decoder_mode")
+    mode_names = [str(mode_cfg.get("env") or "REBAR_SCHEMA_DECODER_MODE")]
+    mode_names += [str(key) for key in (mode_cfg.get("legacy") or ())]
+    if (planner_on or decoder_on) and not any(key in env for key in mode_names):
+        for key in mode_names:
+            env[key] = "fallback"
+            changed[key] = "fallback"
     return changed
 
 

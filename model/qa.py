@@ -7,7 +7,9 @@ score. A positive margin means the model prefers an answer to "no answer". CPU o
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 MAX_ANSWER_TOKENS = 30
 
@@ -84,8 +86,21 @@ class QAModel:
 
 
 #: Models served by the Rust encoder, by their folder under models/rust.
-RUST_READERS = {"deepset/roberta-base-squad2": "reader",
-                "deepset/minilm-uncased-squad2": "reader-small"}
+def _model_ids() -> dict:
+    path = (Path(__file__).resolve().parents[1] / "configs" /
+            "runtime_policy.json")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return dict((data.get("entries", {}).get("model_ids") or {}))
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+_MODEL_IDS = _model_ids()
+RUST_READERS = {
+    str(_MODEL_IDS.get("qa_reader", "reader")): "reader",
+    str(_MODEL_IDS.get("qa_reader_small", "reader-small")): "reader-small",
+}
 
 
 def load_qa(name: str) -> QAModel:

@@ -19,9 +19,12 @@ def _load():
     import torch
     from transformers import AutoModel, AutoTokenizer
 
-    path = os.environ.get("REBAR_MT_RETRIEVAL_CKPT") or (
-        "/data/agent-work/tmp/method_retrieval_e5_v2.pt")
-    ck = torch.load(path, map_location="cpu", weights_only=False)
+    path = os.environ.get("REBAR_MT_RETRIEVAL_CKPT")
+    if not path:
+        raise RuntimeError("REBAR_MT_RETRIEVAL_CKPT is not set")
+    if not Path(path).is_file():
+        raise FileNotFoundError(path)
+    ck = torch.load(path, map_location="cpu", weights_only=True)
     _TOK = AutoTokenizer.from_pretrained(
         ck["base_model"], local_files_only=True)
     model = AutoModel.from_pretrained(

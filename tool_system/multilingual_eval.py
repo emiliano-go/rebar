@@ -11,7 +11,7 @@ query's `gold` document id to score the ranking the engine produced. No
 keyword in the corpus is special-cased by the engine.
 
 Usage:
-    python3 organ/consumer/multilingual_eval.py [--k 10] [--json OUT]
+    python3 tool_system/multilingual_eval.py [--k 10] [--json OUT]
         [--before PATH] [--filter TAG] [--binary PATH] [--keep]
 
 REBAR_ORGAN_RS_BIN selects the binary (default: the repo build output).
@@ -28,7 +28,7 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = os.path.dirname(HERE)
 CORPUS = os.path.join(HERE, "multilingual_eval_corpus.json")
 
 

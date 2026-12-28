@@ -28,7 +28,7 @@ from typing import Any, List, Optional, Tuple
 
 from organ.internal.scene import Detection
 
-DEFAULT_DIR = "/data/agent-work/detectors"
+DEFAULT_DIR = ""
 DFINE_NAME = "dfine-small-obj2coco"
 OWL_NAME = "owlv2-base-patch16-ensemble"
 
@@ -132,7 +132,10 @@ def covers(label: str) -> bool:
 
 
 def _model_dir(name: str) -> str:
-    path = Path(os.environ.get("REBAR_DETECTOR_DIR") or DEFAULT_DIR) / name
+    base = os.environ.get("REBAR_DETECTOR_DIR") or DEFAULT_DIR
+    if not base:
+        raise DetectorError("REBAR_DETECTOR_DIR is not set")
+    path = Path(base) / name
     if not (path / "model.safetensors").is_file():
         raise DetectorError(f"detector weights not found: {path / 'model.safetensors'}")
     return str(path)

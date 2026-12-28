@@ -28,7 +28,7 @@ TILE = 1024
 # The benchmark corpus used to be imported here, so every process that loaded
 # the consumer paid to build it (regexes over the whole fixture text, plus
 # numpy) before answering a single question. Only the extract module's
-# __main__ self-check reads it, and it imports bench_data there.
+# __main__ self-check reads it, and it imports tool_system/bench_data there.
 
 # Natural-language dates count too ('14 April', 'March 2027', '3 de abril'):
 # conversational archives (LongMemEval-shaped) write dates in words, and

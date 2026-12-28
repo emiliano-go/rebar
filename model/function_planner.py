@@ -693,7 +693,7 @@ def coerce_value(text: str, decl: Any = None, context: str | None = None) -> Any
 
 
 def values_equal(got: Any, gold: Any, decl: Any = None) -> bool:
-    """Type-aware equality used by both held-out and BFCL metrics."""
+    """Type-aware equality used by evaluation metrics."""
     if got is None:
         return gold is None or gold == ""
     if isinstance(gold, bool):
@@ -1344,7 +1344,7 @@ def canonical_calls(calls) -> list[dict[str, Any]]:
 
 
 def calls_equal(a, b) -> bool:
-    """Compare call sets the way the BFCL multi-turn checker does.
+    """Compare call sets the way the multi-turn checker does.
 
     Call order is ignored; duplicate calls are multiset elements.
     """

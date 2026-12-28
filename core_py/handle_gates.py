@@ -815,10 +815,11 @@ class HandleGatesMixin:
             ok, _note = self.policy.allowed(self.user, {
                 "kind": "web", "tool": "web", "action": "query",
                 "mutation": False, "spec": BUILTIN_SPECS["web"]})
-            if not ok:
-                return None
         except Exception:
-            pass
+            # Policy failures must never widen access to the web fallback.
+            return None
+        if not ok:
+            return None
         from organ.web_research import run_grounded_research
         try:
             from organ.consumer import open_answer as _oa
