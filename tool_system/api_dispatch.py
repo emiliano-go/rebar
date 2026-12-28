@@ -951,6 +951,21 @@ class DispatchRoutes:
                     {"content": reply["text"], "tool_calls": None,
                      "trace": "Business: %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
+        # A request that brings tools goes to the planner first: the math, memory, schedule
+        # and input-head organs take a plain message only when the planner has no call for it.
+        import api_graph_planner
+        planned_first = api_graph_planner.enabled() and bool(req.get("tools")) and plain_user
+        if planned_first:
+            planned = api_graph_planner.handle(req, gtrace)
+            if planned is not None:
+                gtrace.close("planner", planned["content"])
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": planned["content"], "tool_calls": planned["tool_calls"],
+                     "trace": "Planner: %s" % planned["status"]},
+                    sse, stream, len(str(messages[-1].get("content")).encode("utf-8", "replace")))
+            gtrace.decision("api_dispatch", "planner_first", "pass", candidates=["call", "pass"],
+                            reason="planner had no call for a request with tools")
         import api_graph_math
         if plain_user:
             asked = extract_user_text(messages)
@@ -1061,8 +1076,8 @@ class DispatchRoutes:
                     {"content": reply["text"], "tool_calls": None,
                      "trace": "Input head: %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
-        import api_graph_planner
-        if api_graph_planner.enabled():
+        planned_first = api_graph_planner.enabled() and bool(req.get("tools")) and plain_user
+        if api_graph_planner.enabled() and not planned_first:
             planned = api_graph_planner.handle(req, gtrace)
             if planned is not None:
                 gtrace.close("planner", planned["content"])
