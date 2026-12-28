@@ -19,20 +19,46 @@ from core_py.voice_lines import say
 MAX_WORDS = 8
 
 _STRIP = re.compile(r"[^\w\s']+")
-_ES_GREET = re.compile(r"^(?:hola|buenos dias|buenas tardes|buenas noches|buenas)$")
-_EN_GREET = re.compile(r"^(?:hi|hello|hey|hiya|howdy|yo|good (?:morning|afternoon|evening))"
-                       r"(?: there| rebar)?$")
-_EN_WHATS_UP = re.compile(r"^(?:hey )?(?:what'?s up|whats up|wassup|sup|how'?s it going)"
-                          r"(?: there)?$")
-_ES_WHATS_UP = re.compile(r"^(?:hola )?que tal$")
-_EN_HOW = re.compile(r"^(?:hi |hey |hello )?(?:how are you(?: doing)?(?: today| now)?|"
-                     r"how'?re you(?: doing)?|are you (?:ok|okay|alright)|how do you do)$")
-_ES_HOW = re.compile(r"^(?:hola )?(?:c[oó]mo est[aá]s|c[oó]mo andas|qu[eé] tal est[aá]s)"
-                     r"(?: hoy)?$")
-_EN_THANKS = re.compile(r"^(?:thanks|thank you|thx|ty|cheers)\b")
-_ES_THANKS = re.compile(r"^(?:gracias|muchas gracias|mil gracias)\b")
-_EN_BYE = re.compile(r"^(?:bye|goodbye|good night|see you(?: later)?)$")
-_ES_BYE = re.compile(r"^(?:adi[oó]s|chao|hasta luego|nos vemos)$")
+# Each small-talk class is a closed set of core phrasings plus a closed set of
+# filler words ("so much", "for the help", "really", "there", ...). A message
+# belongs to a class only when every word is a core phrase or a filler, so any
+# content word ("add", "what", "notes", "milk") turns it into a request and it
+# goes to the normal lanes. Filler words carry no meaning of their own here.
+_FILLER = (
+    "there you your so much very really a lot bot rebar friend buddy team all "
+    "everyone again today now please for the that this it it's its thats that's "
+    "help helped everything kind of i i'm im appreciate appreciated sure yes ok "
+    "okay guys mate is was great nice perfect awesome lovely good morning "
+    "afternoon evening night bye hi hello hey and have day thanks thank thx ty "
+    "cheers qué tal doing are going "
+    "gracias muchas mil muy mucho por la lo todo que te eso esto ayuda amable "
+    "hoy ahora buenos buenas dias tardes noches amigo bueno bien de un una"
+).split()
+_FILL = r"(?:\s+(?:%s))" % "|".join(sorted(set(_FILLER), key=len, reverse=True))
+_FILLS = "(?:%s)*" % _FILL
+
+
+def _cls(core: str) -> "re.Pattern[str]":
+    """A class: optional filler, the core phrase, optional filler, whole message."""
+    return re.compile(r"^(?:(?:%s)\s+)*(?:%s)%s?$" % (
+        "|".join(sorted(set(_FILLER), key=len, reverse=True)), core, _FILLS))
+
+
+_ES_GREET = _cls(r"hola|buenos dias|buenas tardes|buenas noches|buenas")
+_EN_GREET = _cls(r"hi|hello|hey|hiya|howdy|yo|good (?:morning|afternoon|evening)")
+_EN_WHATS_UP = _cls(r"(?:hey )?(?:what'?s up|whats up|wassup|sup|how'?s it going)")
+_ES_WHATS_UP = _cls(r"(?:hola )?qu[eé] tal")
+_EN_HOW = _cls(r"(?:hi |hey |hello )?(?:how are you|how'?re you|how are things|"
+               r"how have you been|how do you do|are you (?:ok|okay|alright)|"
+               r"how is your day|how was your day)")
+_ES_HOW = _cls(r"(?:hola )?(?:c[oó]mo est[aá]s|c[oó]mo andas|qu[eé] tal est[aá]s|"
+               r"c[oó]mo va todo|c[oó]mo te va)")
+_EN_THANKS = _cls(r"thanks|thank you|thx|ty|cheers|many thanks|much appreciated|"
+                  r"appreciate it|i appreciate it|thanks a (?:lot|bunch)")
+_ES_THANKS = _cls(r"gracias|muchas gracias|mil gracias|te lo agradezco")
+_EN_BYE = _cls(r"bye|goodbye|good ?bye|good ?night|see (?:you|ya)(?: later| soon| tomorrow)?|"
+               r"take care|later|cya|have a (?:good|great|nice) (?:day|night|one|evening|weekend)")
+_ES_BYE = _cls(r"adi[oó]s|chao|hasta luego|hasta ma[nñ]ana|nos vemos|que tengas (?:un )?buen d[ií]a")
 _EN_JOKE = re.compile(r"\b(?:tell me|say|give me|share) (?:a |an |one )?(?:joke|funny)\b")
 _ES_JOKE = re.compile(r"\b(?:cu[eé]ntame|dime|di) (?:un |una )?chiste\b")
 _EN_WEATHER = re.compile(r"\b(?:weather|forecast|temperature)\b")
