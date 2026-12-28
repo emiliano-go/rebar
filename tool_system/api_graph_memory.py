@@ -12,10 +12,9 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from model.memory_gate import classify as gate_classify
 from api_graph_reasoner import reasoning
 from model.qa import load_qa
-from organ.graph.memory_turn import MemoryTurn, statement_of
+from organ.graph.memory_turn import MemoryTurn
 from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal.fact_recall import Reading, Statement, StatementStore
 
@@ -24,24 +23,10 @@ _READER: Any = None
 #: Chosen on the tuning half of tests/data/recall_hard.tsv.
 MIN_MARGIN = 5.0
 _USERS: dict[str, MemoryTurn] = {}
-CHIT_CHAT = "chit_chat"
 
 
 def enabled() -> bool:
     return os.environ.get("REBAR_GRAPH_MEMORY", "1").strip() != "0"
-
-
-def vetoed(text: str, classify: Any = gate_classify) -> bool:
-    """True when the memory gate says chit-chat for a message that would be saved.
-
-    Veto only: the gate never decides that something should be saved. A message that is
-    not a statement is never saved, so the gate is not consulted for it. A missing gate
-    head raises from the classifier.
-    """
-    if statement_of(text) is None:
-        return False
-    label, _ = classify(text)
-    return label == CHIT_CHAT
 
 
 def third_person(text: str) -> str:
@@ -102,12 +87,6 @@ def handle(text: str, root: str, user: str, trace: TurnTrace | None = None
         trace.decision("api_graph_memory", "gate", "skip",
                        candidates=["handle", "skip"], reason="disabled or empty message")
         return None
-    if vetoed(text):
-        trace.decision("api_graph_memory", "gate", "skip", candidates=["handle", "skip"],
-                       reason="memory gate vetoed a chit-chat statement")
-        return None
-    trace.decision("api_graph_memory", "gate", "handle", candidates=["handle", "skip"],
-                   reason="memory turn enabled and message is not vetoed")
     with _LOCK:
         path = _path(root, user)
         turn = _turn_for(path)
