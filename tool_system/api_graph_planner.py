@@ -1,4 +1,4 @@
-"""The graph planner for requests that bring tools: one tool call per chat request.
+"""The graph planner for requests that bring tools: every call the request needs, per reply.
 
 REBAR_GRAPH_PLANNER=1 turns it on. It keeps nothing: the calls already made are read back from
 the messages. When it has nothing (more) to call, the request goes on to the engine.
@@ -13,13 +13,6 @@ from typing import Any
 from api_text import extract_user_text
 
 _MODEL: list = []
-
-
-class _Chosen(Exception):
-    def __init__(self, name: str, args: dict[str, Any]) -> None:
-        super().__init__(name)
-        # not `args`: Exception turns that into a tuple, which kept only the argument names
-        self.name, self.arguments = name, args
 
 
 def enabled() -> bool:
@@ -69,20 +62,21 @@ def handle(req: dict[str, Any], trace: Any) -> dict[str, Any] | None:
         return None
     request = state.requests.pop()
     listing = observe.observer(tools)
+    planned: list[tuple[str, dict[str, Any]]] = []
 
     def execute(name, args):
         if name == listing:
             return "", True  # looking round would be a call of its own here: go without
-        raise _Chosen(name, args)
+        planned.append((name, args))  # every call the request needs, returned together
+        return "", False
 
-    try:
-        run_turn(_model(), state, request, tools, execute, trace=trace,
-                 resume=messages[-1].get("role") == "tool")
-    except _Chosen as chosen:
-        call = {"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
-                "function": {"name": chosen.name,
-                             "arguments": json.dumps(chosen.arguments, ensure_ascii=False)}}
-        return {"content": "", "tool_calls": [call], "status": "call"}
+    run_turn(_model(), state, request, tools, execute, trace=trace,
+             resume=messages[-1].get("role") == "tool", batch=True)
+    if planned:
+        calls = [{"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
+                  "function": {"name": name, "arguments": json.dumps(args, ensure_ascii=False)}}
+                 for name, args in planned]
+        return {"content": "", "tool_calls": calls, "status": "call"}
     if messages[-1].get("role") == "tool":  # finished: the last result is the report
         return {"content": str(messages[-1].get("content") or ""), "tool_calls": None,
                 "status": "finish"}
