@@ -84,7 +84,7 @@ def main():
     # Zero-shot agreement: the same text prompts scored by each image tower.
     from organ.visual_organ import _encode_text_prompts
     class_names = sorted({label for _d, label in rows})
-    text = _encode_text_prompts([f"a photo of a {c}" for c in class_names]).cpu().numpy()
+    text = _encode_text_prompts([f"a photo of a {c}" for c in class_names])
     gold = [label for _d, label in rows][:len(py_vecs)]
     out = {
         "dataset": "CIFAR-100 test images",

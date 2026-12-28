@@ -72,7 +72,7 @@ def _embed_texts(texts: Sequence[str]) -> np.ndarray:
     feats = _encode_text_prompts(list(texts))
     if feats is None:
         raise RuntimeError("text encoder unavailable")
-    return feats.detach().cpu().numpy().astype(np.float32)
+    return feats
 
 
 def _empty_ocr():

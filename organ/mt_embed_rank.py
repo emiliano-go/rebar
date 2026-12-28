@@ -13,7 +13,7 @@ _MODEL_NAME = "minilm"
 def _encode(texts):
     """[len(texts), 384] unit vectors."""
     from model.rust_encoder import embedder
-    return embedder(_MODEL_NAME)(list(texts))
+    return embedder(_MODEL_NAME, 160)(list(texts))
 
 
 def rank_methods(clause: str, methods):
