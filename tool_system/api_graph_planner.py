@@ -11,6 +11,7 @@ import uuid
 from typing import Any
 
 from api_text import extract_user_text
+from organ.graph.tool_schema import standard
 
 _MODEL: list = []
 
@@ -52,6 +53,7 @@ def handle(req: dict[str, Any], trace: Any) -> dict[str, Any] | None:
     messages = req.get("messages") or []
     tools = [t.get("function") or {} for t in req.get("tools") or [] if isinstance(t, dict)]
     tools = [t for t in tools if t.get("name")]
+    tools = [t | {"parameters": standard(t.get("parameters") or {})} for t in tools]
     if not enabled() or not tools or not messages or messages[-1].get("role") not in ("user", "tool"):
         return None
     from organ.graph.loop_planner import run_turn

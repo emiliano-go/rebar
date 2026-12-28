@@ -533,7 +533,9 @@ class RouteMixin:
                 if failed is not None:
                     return failed
             r = {"status": "abstain", "reason": "no_tool"}
-            if self._docs_note:
+            if self._docs_note and self._docs_note == getattr(self, "_docs_grounded_decline", None):
+                r["say"] = self._docs_note   # a finished reply: nothing is wrapped around it
+            elif self._docs_note:
                 r["detail"] = "documents say: %s" % self._docs_note
             return r
         if isinstance(tool, dict):

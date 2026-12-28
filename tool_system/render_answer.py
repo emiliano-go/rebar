@@ -740,6 +740,8 @@ def _refusal_lane(reason):
 
 
 def _render_b23(r, st):
+    if r.get("say"):   # a finished reply from the lane that declined
+        return r["say"]
     reason = str(r.get("reason") or "")
     case = _refusal_case(r)
     kind = case.get("kind")
