@@ -167,9 +167,10 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         return _said(api_graph_business.handle(part, user, ctl, before(part)), "Business")
 
     def planner(part, state):
-        if not (api_graph_planner.enabled() and req.get("tools")):
+        if not req.get("tools"):
             return None
-        return _said(api_graph_planner.handle({**req, "messages": messages(part)}, trace), "Planner", "content")
+        sent = messages(part) if plain else original        # a tool's result comes back as it is
+        return _said(api_graph_planner.handle({**req, "messages": sent}, trace, always=True), "Planner", "content")
 
     def math(part, state):
         return _said(api_graph_math.handle(part, user), "Math") if api_graph_math.enabled() else None
@@ -229,13 +230,14 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     out = [Move("confirm", confirm, snapshot=lambda: api_input_act.snapshot(user)),
            Move("linked", linked),
            Move("business", business, writes=lambda p: True, snapshot=lambda: api_graph_business.snapshot(user)),
-           Move("planner", planner, writes=lambda p: bool(api_graph_planner.enabled() and req.get("tools"))),
+           Move("planner", planner, writes=lambda p: bool(req.get("tools"))),
            Move("math", math), Move("reason", reason), Move("assistant", assistant),
            Move("memory", memory, writes=may_say, snapshot=lambda: api_graph_memory.snapshot(user)),
            Move("schedule", schedule, writes=lambda p: True, snapshot=lambda: api_graph_schedule.snapshot(user)),
            Move("input", typed, writes=lambda p: bool(api_input_act.enabled() or record_like(p)),
                 snapshot=lambda: api_input_act.snapshot(user)),
-           Move("records", records)] if plain else []
+           Move("records", records)] if plain else [
+           Move("planner", planner)] if original[-1].get("role") == "tool" else []
     if engine is not None:
         out.append(Move("engine", pipeline, writes=lambda p: plain and may_say(p)))
         out.append(Move("web", web))

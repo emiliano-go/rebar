@@ -92,7 +92,9 @@ def _low(text: str) -> str:
 _QUESTION_START = re.compile(r"^\s*(?:what|when|where|which|who|whose|how|do|does|did|is|are|am|"
                              r"can|could|should|will|would|tell|show|list)\b")
 _MONEY = re.compile(r"\b(?:spent|spend|spending|paid|pay|paying|bought|buy|cost|costs|owe|dollars?"
-                    r"|euros?|pounds?)\b|[$€£]")
+                    r"|euros?|pounds?|expenses?)\b|[$€£]"
+                    # a price with cents ("4.50"), unless it is a clock time ("at 12.30", "9.30am")
+                    r"|(?<!\bat )(?<!\bby )(?<![\d.:])\b\d+\.\d\d\b(?!\s?(?:[ap]\.?m\b|h\b))")
 
 
 def _is_stated_booking(text: str, low: str, now: datetime) -> bool:
@@ -343,6 +345,10 @@ class ScheduleTurn:
                 return None
             self._choose("route", "query_reply", ROUTES, "listing question")
             return self._query_reply(text)
+        if _MONEY.search(low) and not _REMIND.search(low):
+            # "add coffee 4.50" is money spent, not coffee with someone
+            self._choose("route", "not_ours", ROUTES, "an amount of money, and no reminder")
+            return None
         if _REMIND.search(low) or (_EVENT.search(low) and _ADD_VERB.search(low)):
             self._choose("route", "new_item", ROUTES, "reminder or event with an add verb")
             return self._new_item(text)

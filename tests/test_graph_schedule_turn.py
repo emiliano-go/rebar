@@ -168,3 +168,12 @@ def test_the_note_drops_the_words_that_were_around_the_when():
     t.handle("Sun 5 Dec")
     text = t.handle("yes")["text"]
     assert all(p in text for p in ('file taxes', 'Sun 5 Dec at 9am')), text
+
+
+def test_money_is_not_a_calendar_event_but_times_still_book():
+    from organ.graph.schedule_turn import _MONEY
+
+    for text in ("add coffee 4.50 today", "add a 45 euro expense for lunch"):
+        assert _MONEY.search(text), text
+    for text in ("add lunch with ana at 12.30 friday", "book dinner 9.30am monday", "add coffee with bo tomorrow at 10"):
+        assert not _MONEY.search(text), text

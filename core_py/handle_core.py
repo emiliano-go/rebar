@@ -208,6 +208,19 @@ _RECORD_WRITE = re.compile(
     re.IGNORECASE)
 _THOUSANDS = re.compile(r"(?<![\d,.])\d{1,3}(?:,\d{3})+(?![\d,])")
 
+# "add coffee 4.50 today": a thing and its price, with no list named, is money spent
+_PRICED_ITEM = re.compile(r"^\s*(?:add|log|record)\s+(?!.*\b(?:to|on|in|list|expense|reminder)\b)"
+                          r"(?P<item>[^\d$€£]{2,40}?)\s+(?P<price>[$€£]?\s?\d+\.\d\d(?:\s?(?:€|euros?|dollars?|pounds?))?)"
+                          r"(?P<day>\s+(?:today|yesterday))?\s*[.!]?\s*$", re.IGNORECASE)
+
+
+def priced_item(text):
+    m = _PRICED_ITEM.match(text or "")
+    if not m:
+        return text
+    return "add an expense of %s for %s%s" % (m["price"], m["item"].strip(), m["day"] or "")
+
+
 class HandleCoreMixin:
     def last_route_info(self):
         """Per-thread (routed, route_ms) captured during the most recent handle()."""
@@ -1142,6 +1155,7 @@ class HandleCoreMixin:
         # before anything reads the sentence: every detector that decides what the
         # sentence IS anchors on where it starts
         text = corrected_statement(text)
+        text = priced_item(text)
         low = text.lower().strip()
 
         # 0. harness machine requests: session-title generation and the
