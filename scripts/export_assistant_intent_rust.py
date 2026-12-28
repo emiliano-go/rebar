@@ -1,6 +1,6 @@
 """Write the assistant intent model (fine-tuned e5-small + linear head) for the Rust encoder.
 
-  python -m scripts.export_assistant_intent_rust   (needs torch once; serving does not)
+  python -m scripts.export_assistant_intent_rust [path/to/intent.pt]   (needs torch once)
 
 Reads models/assistant_intent/intent.pt and writes models_rust_new/assistant_intent/:
 model.safetensors (the fine-tuned encoder), head.safetensors (keys intent.weight and
@@ -10,6 +10,7 @@ ones already exported for the embedder.
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 
 import torch
@@ -18,7 +19,7 @@ from safetensors.numpy import save_file
 from model.rust_encoder import MODELS
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "models" / "assistant_intent" / "intent.pt"
+SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "models" / "assistant_intent" / "intent.pt"
 OUT = ROOT / "models_rust_new" / "assistant_intent"
 
 

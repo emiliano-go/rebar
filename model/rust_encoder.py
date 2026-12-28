@@ -30,8 +30,8 @@ def _library():
         # more threads than this slows each sentence down; set before the pool starts
         os.environ.setdefault("RAYON_NUM_THREADS", str(min(8, os.cpu_count() or 1)))
         lib = ctypes.CDLL(str(LIBRARY))  # a missing library is an error, not a fallback
-        lib.rb_load.restype = ctypes.c_void_p
-        lib.rb_load.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+        lib.rb_load_as.restype = ctypes.c_void_p
+        lib.rb_load_as.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32]
         lib.rb_hidden.restype = ctypes.c_size_t
         lib.rb_hidden.argtypes = [ctypes.c_void_p]
         lib.rb_forward.argtypes = [ctypes.c_void_p, _U32, _U32, ctypes.c_size_t,
@@ -41,12 +41,19 @@ def _library():
     return _lib[0]
 
 
+#: storage types of the weights; norms and biases are always f32
+DTYPES = {"f32": 0, "f16": 1, "bf16": 2}
+
+
 class Encoder:
-    def __init__(self, folder: Path, max_length: int = 384) -> None:
+    def __init__(self, folder: Path, max_length: int = 384, dtype: str = "f32") -> None:
         folder = Path(folder)
+        if dtype not in DTYPES:
+            raise QAError("bad_dtype", f"dtype must be one of {sorted(DTYPES)}, not {dtype!r}")
         self.lib = _library()
-        self.handle = self.lib.rb_load(str(folder / "model.safetensors").encode(),
-                                       str(folder / "config.json").encode())
+        self.dtype = dtype
+        self.handle = self.lib.rb_load_as(str(folder / "model.safetensors").encode(),
+                                          str(folder / "config.json").encode(), DTYPES[dtype])
         if not self.handle:
             raise QAError("not_cached", f"cannot load the model in {folder}")
         self.width = self.lib.rb_hidden(self.handle)
