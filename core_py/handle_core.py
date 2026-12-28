@@ -7,6 +7,7 @@ import os
 import re
 import threading
 
+from organ.internal.fact_recall import is_question
 from core_py.voice_lines import month_name, say, weekday_name
 from core_py.shared_words import (_name_forms, _slip, _vocabulary,
                                   corrected_statement)
@@ -111,6 +112,9 @@ _SHELL_FIND = re.compile(
 _KNOWLEDGE_LEAD = re.compile(
     r"^\s*(?:what|who|when|where|which|why|how|according|using|in|if|"
     r"the|a|an|could|can|are|is|do|does|did|please)\b", re.I)
+# Spanish often asks without the marks
+_ES_QUESTION = re.compile(r"^\W*(?:(?:por|a|de|en|con) )?(?:qu[eé]|qui[eé]n|cu[aá]l|cu[aá]ndo|"
+                          r"cu[aá]nt[oa]s?|c[oó]mo|d[oó]nde)\b", re.I)
 _PERSONAL_CUE = re.compile(
     r"\b(?:my|our|mine|ours|remember|recall|inbox|email|calendar|contact|"
     r"contacts|expense|expenses|note|notes|task|tasks|upload|uploaded|"
@@ -1001,13 +1005,17 @@ class HandleCoreMixin:
                                           r"which|why|how|whose)\b",
                                           tq2.lower()))
                     if shaped and tq2:
-                        if self._auto_web:
+                        # On by default means questions: a remark ("it is hot")
+                        # goes out only if the person turned search on.
+                        if self._auto_web and (
+                                is_question(tq2) or _ES_QUESTION.match(tq2)
+                                or self._settings_load().get("auto_web")):
                             w = self._web_lookup(tq2, resort=True)
                             if isinstance(w, dict) \
                                     and w.get("status") == "done":
                                 self._web_offer = None
                                 return w
-                        else:
+                        elif not self._auto_web:
                             # asking is not consent: with auto-web off the
                             # offer is the answer until the person says "web"
                             # (or presses the button). The "web" reply looks

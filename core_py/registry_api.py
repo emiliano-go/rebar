@@ -148,7 +148,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         st = self._settings_load()
         if "auto_web" in st:
             return bool(st.get("auto_web"))
-        return os.environ.get("REBAR_AUTO_WEB", "0") == "1"
+        return os.environ.get("REBAR_AUTO_WEB", "1") == "1"
 
     def _autoweb_result(self):
         return {"status": "done", "tool": "settings", "action": "edit",

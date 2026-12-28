@@ -56,6 +56,10 @@ def lead(text):
     return (text or "").splitlines()[0] if (text or "").splitlines() else ""
 
 
+# these checks read the refusals a person who turned search off sees
+os.environ["REBAR_AUTO_WEB"] = "0"
+
+
 def store(sub):
     path = os.path.join(WORK, sub)
     os.makedirs(path, exist_ok=True)
