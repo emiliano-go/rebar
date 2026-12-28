@@ -1,6 +1,7 @@
-"""Search the web and quote what answers."""
+"""Search the web and quote what answers; the one door out of the user's own data."""
 from __future__ import annotations
 
+from organ.graph import context, scope
 from organ.graph.big_loop import Move, Obs
 
 from .base import Turn
@@ -25,13 +26,29 @@ def web_answer(query: str) -> Obs:
     return Obs("done", "\n".join([str(got["value"]), *urls]), data={**data, "sources": urls})
 
 
+def may_leave(part: str) -> bool:
+    """May this request go outside at all, whoever wants it to?"""
+    from organ import web_weather
+
+    if context.unnamed(part):
+        return False
+    return not scope.own(part) or scope.asked_out(part) or web_weather.asked(part) is not None
+
+
 def moves(turn: Turn) -> dict[str, Move]:
     def web(part, state):
         query = state.wanted.pop(state.part, None)
-        # something answered a question but did not fulfil it: search, if it may
-        if query is None and part.rstrip().endswith("?") and state.graph.rejected(part) \
+        if not may_leave(part):
+            return None
+        # a question nothing answered, or whose answer was rolled back: search, if it may
+        if query is None and part.rstrip().endswith("?") and (state.misses or state.graph.rejected(part)) \
                 and turn.ctl.web_allowed(part):
             query = part
         return None if query is None else web_answer(query)
 
-    return {"web": Move("web", web)}
+    def who(part, state):
+        if not (context.unnamed(part) and state.misses):
+            return None
+        return Obs("ambiguous", "Who do you mean? Tell me the name and I'll look.", data={"trace": "Who"})
+
+    return {"web": Move("web", web), "who": Move("who", who)}

@@ -7,7 +7,7 @@ EARLIER = [("Who commands the Meridian Star?", "Ana Ruiz commands the Meridian S
 
 def test_a_pronoun_takes_what_the_last_turn_named():
     assert meanings("How heavy is it?", EARLIER)[0] == "How heavy is the Meridian Star?"
-    assert meanings("Where does she live?", EARLIER)[1] == "Where does Ana Ruiz live?"
+    assert meanings("Where does she live?", EARLIER)[0] == "Where does Ana Ruiz live?"      # she: the answer
 
 
 def test_and_what_about_repeats_the_question_for_another_thing():
