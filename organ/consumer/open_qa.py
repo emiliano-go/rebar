@@ -47,64 +47,12 @@ def query_plan(q: str) -> List[Tuple[str, str]]:
     "intertestamental period"); no answer content is inserted.
     """
     raw = _clean(q)
-    low = raw.lower()
     plan: List[Tuple[str, str]] = []
 
     def add(query: str, mode: str = "web"):
         query = _clean(query)
         if query and (query, mode) not in plan:
             plan.append((query, mode))
-
-    m = re.search(r"\bwho wrote the book of\s+(.+)$", low)
-    if m:
-        topic = m.group(1).strip()
-        add(raw, "research")
-        add("authorship of %s" % topic, "web")
-        add("who wrote %s tradition" % topic, "web")
-    if "between the old and new testaments" in low or "between old and new testaments" in low:
-        add("what happened during the intertestamental period", "research")
-        add("what happened during the intertestamental period", "web")
-        add("intertestamental period", "web")
-    if "how many languages" in low and "bible" in low and "written" in low:
-        add("what languages was the Bible originally written in", "research")
-        add(raw, "web")
-    if "how many years" in low and "write" in low and "bible" in low:
-        add("Bible written over how many years", "web")
-        add(raw, "web")
-    if "best verse" in low and "bible" in low:
-        add("top 10 most popular Bible verses", "research")
-        add("most quoted Bible verse", "research")
-    if "greatest person" in low and "bible" in low:
-        add("greatest person in the Bible", "research")
-        add("top 10 greatest characters in the Bible", "research")
-    if "most important book" in low and "bible" in low:
-        add("most important book of the Bible", "research")
-        add("what is the most important book in the Bible", "web")
-    if "best translation" in low and "bible" in low:
-        add("best English Bible translation", "research")
-        add(raw, "web")
-    if "meaning of life" in low:
-        add(raw, "research")
-        add("meaning of life philosophy", "research")
-        add(raw, "web")
-    if "god allow suffering" in low or "god allows suffering" in low:
-        add("why does God allow suffering Christian answer", "web")
-        add(raw, "web")
-    if "stance on democracy" in low or ("democracy" in low and "bible" in low):
-        add("what does the Bible say about democracy and government", "research")
-        add("what does the Bible say about democracy", "web")
-    if "last prophet before jesus" in low:
-        add(raw, "web")
-    if "bible canonized" in low or "bible canonised" in low:
-        add("when was the Biblical canon established", "research")
-        add(raw, "research")
-        add(raw, "web")
-    if "best summary" in low and "bible" in low:
-        add("one sentence summary of the Bible", "research")
-        add("summary of the Bible", "web")
-    if "denomination is correct" in low:
-        add("Christian denominations differences", "web")
-        add("which Christian denomination is correct", "research")
 
     # Always keep the literal question as a last resort.
     add(raw, "web")

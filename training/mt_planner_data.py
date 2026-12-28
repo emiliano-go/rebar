@@ -165,14 +165,19 @@ def load_mt_rows(
 ) -> tuple[list[dict], dict[str, int]]:
     """Normalised, shortlisted rows ready for ``build_example``."""
     from training.function_planner_data import _sanitize
+    from training.eval_guard import (
+        benchmark_index, refuse_training_source, schema_hash,
+    )
 
+    benchmark_names, benchmark_hashes = benchmark_index()
     exclude = {str(n) for n in (exclude_function_names or set())}
+    exclude |= benchmark_names
     exclude |= {_sanitize(n) for n in list(exclude)}
     rows: list[dict] = []
     stats = {"files": 0, "read": 0, "no_calls": 0, "no_tools": 0,
-             "eval_overlap": 0, "kept": 0}
+             "eval_overlap": 0, "benchmark_schema": 0, "kept": 0}
     for path in paths:
-        path = Path(path)
+        path = Path(refuse_training_source(path))
         if not path.is_file():
             continue
         stats["files"] += 1
@@ -195,6 +200,12 @@ def load_mt_rows(
                 if not functions:
                     stats["no_tools"] += 1
                     continue
+                if benchmark_hashes and any(
+                        isinstance(fn, dict)
+                        and schema_hash(fn) in benchmark_hashes
+                        for fn in functions):
+                    stats["benchmark_schema"] += 1
+                    continue
                 names = {str(fn["name"]) for fn in functions}
                 names |= {_sanitize(n) for n in names}
                 if names & exclude:
@@ -215,9 +226,14 @@ def load_mt_rows(
 def load_nocall_rows(paths: Iterable[str | Path],
                      limit: int | None = None) -> list[dict]:
     """Rows whose request needs no call (Savant irrelevance), unshortlisted."""
+    from training.eval_guard import (
+        benchmark_index, refuse_training_source, schema_hash,
+    )
+
+    _names, benchmark_hashes = benchmark_index()
     rows = []
     for path in paths:
-        path = Path(path)
+        path = Path(refuse_training_source(path))
         if not path.is_file():
             continue
         with path.open(encoding="utf-8") as fh:
@@ -234,6 +250,11 @@ def load_nocall_rows(paths: Iterable[str | Path],
                     continue
                 functions = _functions(row)
                 if functions:
+                    if benchmark_hashes and any(
+                            isinstance(fn, dict)
+                            and schema_hash(fn) in benchmark_hashes
+                            for fn in functions):
+                        continue
                     rows.append({"query": str(row.get("query") or ""),
                                  "functions": functions, "calls": []})
     return rows

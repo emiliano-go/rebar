@@ -185,8 +185,9 @@ def main() -> int:
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--init", default="models/mt_state_planner/mt_state_planner.pt")
     ap.add_argument("--out", default="/data/agent-work/tmp/mt_router_bandit.json")
-    ap.add_argument("--eval-data",
-                    default="/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data")
+    ap.add_argument("--eval-data", "--exclude-bfcl-names-from",
+                    dest="eval_data", default=None,
+                    help="Optional BFCL directory used only to exclude function names.")
     args = ap.parse_args()
     if args.device == "cuda" and not torch.cuda.is_available():
         raise SystemExit("cuda requested but unavailable; refusing CPU training")

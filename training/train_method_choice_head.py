@@ -60,6 +60,9 @@ def _functions(row: dict) -> List[dict]:
 
 
 def _read_open(path: str, cap: int, seed: int) -> List[Tuple[str, Dict[str, Any], set]]:
+    from training.eval_guard import refuse_benchmark
+
+    path = refuse_benchmark(path)
     rows: List[Tuple[str, Dict[str, Any], set]] = []
     if not os.path.isfile(path):
         return rows
@@ -84,6 +87,9 @@ def _read_open(path: str, cap: int, seed: int) -> List[Tuple[str, Dict[str, Any]
 
 
 def _schema_rows(doc_dir: str) -> List[Tuple[str, Dict[str, Any], set]]:
+    from training.eval_guard import refuse_benchmark
+
+    doc_dir = refuse_benchmark(doc_dir)
     rows = []
     for path in sorted(glob.glob(os.path.join(doc_dir, "*.json"))):
         funcs = []

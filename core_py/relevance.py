@@ -372,34 +372,17 @@ def features(text, tool, index):
 # calibration
 # --------------------------------------------------------------------------
 
-# Logistic coefficients over the features above.  Fitted once with L2
-# logistic regression on a development split (instance-id parity) of the
-# BFCL v3 official simple+irrelevance protocols, then frozen.  The
-# complementary split, the stress catalogue, SNIPS and the rigidity and
-# held-out suites are all measured with these constants untouched.  No
-# term, tool or answer from any benchmark appears here - only the global
-# shape of the evidence.
-WEIGHTS = {
-    "bias": -3.49,
-    "cov": 0.65,
-    "name_cov": 0.59,
-    "desc_cov": 0.55,
-    "spec_cov": 0.41,
-    "name_frac": 2.85,
-    "arg_support": 1.21,
-    "val_num": 0.39,
-    "qshape": -0.55,
-    "imperative": 0.53,
-    "qlen": 1.19,
-    "ngram": 1.34,
-    "concrete": 1.12,
-}
+#: Versioned runtime policy (configs/runtime_policy.json).  The provenance
+#: records that these coefficients come from the BFCL v3 development split;
+#: they are not hardcoded code constants and are marked benchmark-derived.
+#: ``tau`` is the configured operating point, not a symmetric 0.5 prior.
+try:
+    from .policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
 
-# Expected-utility threshold: a call is taken when the calibrated
-# probability that the request is about the tool is at least one half
-# (symmetric cost of a false call and a missed call).  REBAR_RELEVANCE_TAU
-# moves the operating point without touching the score.
-TAU = 0.9
+WEIGHTS = dict(_policy_value("relevance_core", "weights", {}) or {})
+TAU = float(_policy_value("relevance_core", "tau", 0.5))
 
 
 def probability(feat, weights=None):

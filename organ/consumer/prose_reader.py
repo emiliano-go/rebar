@@ -32,8 +32,14 @@ except ImportError:  # flat import path (script/test)
     import episodic_extract as EE
     from consumer_text import body_of, md_clean
 
-#: Measured on a dev split disjoint from the reported slices (see module doc).
-DEFAULT_TAU = 0.7
+try:
+    from ..policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
+
+#: Versioned in configs/runtime_policy.json (provenance: dev split disjoint
+#: from reported benchmark slices).  Neutral fallback is 0.5.
+DEFAULT_TAU = float(_policy_value("prose_reader", "tau_default", 0.5))
 
 
 def enabled():

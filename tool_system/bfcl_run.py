@@ -33,13 +33,15 @@ import re
 import shutil
 import sys
 import unicodedata
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 os.environ.setdefault("REBAR_DECODER", "0")
 
-WORK = "/tmp/bfcl_rebar"
+WORK = os.environ.get("REBAR_BFCL_WORK") or os.path.join(
+    tempfile.gettempdir(), "bfcl_rebar")
 REG = os.path.join(WORK, "registry.json")
 
 
@@ -55,6 +57,7 @@ def _setup_work():
     os.makedirs(os.path.join(WORK, "data", "users", "bfcl"), exist_ok=True)
     shutil.copy(tool_ctl.BUNDLED, REG)
     os.environ["REBAR_REGISTRY_FILE"] = REG
+    os.environ["REBAR_BFCL_HARNESS_PATCH"] = HARNESS_PATCH_ID
     # The tool server enforces its own bounds, and this bench lives inside
     # them rather than asking the caller to know them: its workspace is the
     # isolated WORK tree (not whatever TMPDIR is), and registering the BFCL
@@ -80,15 +83,14 @@ def _route_handle(spec, n=5):
     """
     return " ".join([k for k in spec.get("keywords", []) if len(k) >= 4][:n])
 
-DATA = os.environ.get("BFCL_DATA") or "/data/bfcl_v3"
+DATA = os.environ.get("BFCL_DATA") or os.environ.get("REBAR_BFCL_DATA", "")
 
-# the BFCL call verb family (measured: calculate 31, find 29, get 6,
-# predict 3, perform 3, identify 2, generate 2, retrieve/analyze/plot 1
-# each across the 89 no_action items) - per-tool verbs, never model-wide
-CALL_VERBS = ["calculate", "find", "get", "predict", "perform", "identify",
-              "generate", "retrieve", "analyze", "plot", "convert",
-              "determine", "compute", "solve", "check", "tell", "show",
-              "list", "fetch", "obtain", "estimate", "measure", "return"]
+# Benchmark-only BFCL schema adaptations live in an explicitly named adapter
+# module; production code never imports it.
+try:
+    from bfcl_harness_adaptations import CALL_VERBS, HARNESS_PATCH_ID
+except ImportError:  # pragma: no cover - direct package import path
+    from .bfcl_harness_adaptations import CALL_VERBS, HARNESS_PATCH_ID
 
 STOP = set("""the a an of for with given and to in is are that this from on or
 be by as at it using use can you me my your please find get calculate compute

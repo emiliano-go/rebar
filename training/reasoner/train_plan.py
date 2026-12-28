@@ -119,10 +119,8 @@ def main() -> None:
         raw = predict(head, encoder, tok, rows, device)
         return [decode(r["words"], tp, t) for r, (tp, _) in zip(rows, raw)]
 
-    # Calibration uses the even-indexed half of the unseen-words test set (see train_extract);
-    # the reported `word` numbers use the odd-indexed half.
-    word_all = read_jsonl(DATA / "plan_test_word.jsonl")
-    cal, word_eval = word_all[0::2], word_all[1::2]
+    # Calibration uses the separate unseen-word calibration split, never test rows.
+    cal = read_jsonl(DATA / "plan_cal_word.jsonl")
     cal_raw = [(tp, None) for tp, _ in predict(head, encoder, tok, cal, device)]
     threshold = calibrate(cal_raw, cal)
     print(f"calibrated threshold {threshold:.3f} (on {len(cal)} unseen-word rows)")
@@ -130,7 +128,7 @@ def main() -> None:
     results = {"threshold": threshold}
     results["dev"] = score(run(dev, threshold), dev)
     for name in ("fam", "word", "both"):
-        rows = word_eval if name == "word" else read_jsonl(DATA / f"plan_test_{name}.jsonl")
+        rows = read_jsonl(DATA / f"plan_test_{name}.jsonl")
         results[f"test_{name}"] = score(run(rows, threshold), rows)
         results[f"test_{name}_uncalibrated"] = score(run(rows, 0.0), rows)
         print(name, results[f"test_{name}"])

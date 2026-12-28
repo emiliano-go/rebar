@@ -354,21 +354,12 @@ def select_candidates(row: dict, functions: list[dict], calls: list[dict],
 def _bfcl_names(data: str | None = None) -> set[str]:
     if data:
         os.environ["REBAR_BFCL_DATA"] = str(data)
-    elif not os.environ.get("REBAR_BFCL_DATA"):
-        default = "/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data"
-        if Path(default).is_dir():
-            os.environ["REBAR_BFCL_DATA"] = default
-    try:
-        from training.eval_guard import bfcl_eval_function_names
-        names = {str(n) for n in bfcl_eval_function_names()}
-        if not names:
-            print("BFCL name filter returned no names (check --bfcl-data)",
-                  file=sys.stderr, flush=True)
-        return names
-    except Exception as exc:
-        print("eval_guard unavailable (%s); no BFCL filter" % exc,
-              file=sys.stderr, flush=True)
-        return set()
+    from training.eval_guard import bfcl_eval_function_names
+
+    names = {str(n) for n in bfcl_eval_function_names()}
+    if not names:
+        raise SystemExit("BFCL name filter returned no names (check --bfcl-data)")
+    return names
 
 
 def transform_rows(paths: Iterable[str], limit: int = 0, k: int = 12,

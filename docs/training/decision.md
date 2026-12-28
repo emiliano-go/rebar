@@ -27,7 +27,11 @@ Recorded in `models/next_step/report.json`:
 | Model | Script | Data | Settings (script defaults) |
 |---|---|---|---|
 | Method choice | `train_method_choice_head.py` | Glaive, Hermes, tool descriptions | 80 epochs |
-| Method selector | `train_method_select.py` | Savant rows, one source held out at a time | 60 epochs, lr 0.05 |
-| Function planner | `train_function_planner.py` | Savant and open schema pairs, encoder frozen | 8 epochs, batch 4, lr 1e-3, seed 42 |
-| Value completion | `train_value_completion.py` | Savant and open rows | 400 epochs, lr 0.05, seed 42 |
+| Method selector | `train_method_select.py` | Savant rows (quarantined; BFCL-derived), one source held out | 60 epochs, lr 0.05 |
+| Function planner | `train_function_planner.py` | Savant (quarantined; BFCL-derived) and open schema pairs, encoder frozen | 8 epochs, batch 4, lr 1e-3, seed 42 |
+| Value completion | `train_value_completion.py` | Savant (quarantined; BFCL-derived) and open rows | 400 epochs, lr 0.05, seed 42 |
 | Tool set | `train_toolset.py` | [MCP-Atlas](datasets.md), 20% of tasks held out | 20 epochs, lr 0.2, seed 7 |
+
+The current method-selector, function-planner and value-completion checkpoints are
+contaminated by BFCL-derived Savant schemas. Retrain them on open rows from
+`training/rebuild_open_schema_rows.py`; do not quote their scores as clean until replaced.

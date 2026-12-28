@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "note": "External datasets are supplied by environment variables or an explicit manifest; no machine-specific /data defaults live in runtime code.",
+  "datasets": {
+    "toolace": {"env": "REBAR_TOOLACE_DATA", "source": "Team-ACE/ToolACE", "license": "Apache-2.0"},
+    "glaive": {"env": "REBAR_GLAIVE_DATA", "source": "glaiveai/glaive-function-calling-v2", "license": "Apache-2.0"},
+    "bfcl": {"env": "BFCL_DATA", "source": "BFCL v3/v4", "license": "Apache-2.0"},
+    "bfcl_web": {"env": "REBAR_BFCL_WEB", "source": "BFCL v4 web_search", "license": "Apache-2.0"},
+    "longmemeval": {"env": "REBAR_LME_DATA", "source": "LongMemEval", "license": "MIT"},
+    "squad2_dev": {"env": "REBAR_SQUAD2_DEV", "source": "SQuAD2 dev", "license": "CC-BY-SA-4.0"},
+    "mmlu": {"env": "REBAR_MMLU_DATA", "source": "MMLU", "license": "MIT"},
+    "memoryagentbench": {"env": "REBAR_MAB_DATA", "source": "MemoryAgentBench", "license": "see upstream"}
+  }
+}

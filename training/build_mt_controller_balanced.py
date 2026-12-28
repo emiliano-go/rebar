@@ -197,8 +197,9 @@ def main() -> int:
     ap.add_argument("--longconv", type=int, default=50,
                     help="number of 20-turn long-conversation episodes")
     ap.add_argument("--no-call-copies", type=int, default=2)
-    ap.add_argument("--eval-data", default=(
-        "/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data"))
+    ap.add_argument("--eval-data", "--exclude-bfcl-names-from",
+                    dest="eval_data", default=None,
+                    help="Optional BFCL directory used only to exclude function names.")
     args = ap.parse_args()
     report = build(args.inputs, args.out, need_slot=args.need_slot,
                    need_method=args.need_method,

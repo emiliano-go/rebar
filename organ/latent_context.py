@@ -71,15 +71,16 @@ MAX_MOUNT_CHARS = 1600
 #: A mount is mounted next to ordinary spans; more than this many synthetic
 #: sections would spend more attention than the page it replaces.
 MAX_MOUNT_SPANS = 4
-#: Only a computed mount whose value is derived from two dated records is
-#: offered as a direct answer.  ``latest``/``earliest`` mount a whole
-#: sentence: that is evidence for a reader, never an answer, and the measured
-#: override accuracy for them was 0/38 on the dev split.  ``span_days`` is
-#: kept out of the default set for the same measured reason (13/31 correct,
-#: but the cases it fixed were already answered, and it broke 5 correct
-#: answers); an experiment can opt it back in with REBAR_LATENT_DIRECT_OPS.
-DIRECT_OPS = ("choice_order",)
-MIN_DIRECT_CONF = 0.9
+#: Versioned direct-answer policy (configs/runtime_policy.json; provenance:
+#: dev-split override accuracy).  Neutral fallback offers no direct ops.
+try:
+    from .policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
+
+DIRECT_OPS = tuple(_policy_value("latent_context", "direct_ops", ()) or ())
+MIN_DIRECT_CONF = float(
+    _policy_value("latent_context", "min_direct_conf", 1.0))
 
 # ---------------------------------------------------------------- vocabulary
 

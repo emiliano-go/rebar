@@ -34,10 +34,12 @@ A trained checkpoint is not necessarily used by the engine.
 
 ## Data policy
 
-- Benchmark episodes and answers (BFCL, GAIA, LongMemEval) are never training data.
+- Benchmark episodes and answers (BFCL, GAIA, LongMemEval) are never intended training
+  data. `training/bfcl_eval_firewall.json` stores only BFCL function names and schema
+  hashes so loaders can exclude them without opening a benchmark directory by default.
 - Tool descriptions for training come from [ToolACE](datasets.md), built with
-  `python -m training.open_tool_docs`. Older checkpoints differ: see
-  [known gaps](#known-reproducibility-gaps).
+  `python -m training.open_tool_docs`. Savant rows are quarantined because they contain
+  verbatim BFCL schemas; see [Savant data](datasets.md#savant-data).
 - Generated data is produced locally and is not published yet.
 
 ## Status of each page
@@ -53,10 +55,19 @@ that made the current checkpoint was not logged.
 - **Unrecorded runs.** Most checkpoints have no saved command, seed or data hash.
 - **Unpublished data.** Generated files cannot be rebuilt bit for bit: the local model
   that phrases them is sampled.
+- **BFCL-schema-derived Savant data is quarantined.** The method selector, function
+  planner, value completion and multi-turn planner were trained or documented on Savant
+  files whose `functions` entries match BFCL eval schemas verbatim (for example
+  `savant_fc_10k/live_multiple.jsonl`: 500/500 rows). Training loaders now refuse
+  Savant/benchmark paths and skip rows whose function schema matches the committed
+  firewall manifest. Until those checkpoints are retrained on open ToolACE schema rows
+  from `training/rebuild_open_schema_rows.py`, scores involving them are not clean.
 - **Older checkpoints read BFCL tool descriptions.** The method choice, clause scope,
-  reference source and actionability heads were trained from the tool schemas in
-  `bfcl_eval/data/multi_turn_func_doc` (no questions or gold calls). The scripts now use
-  open tool descriptions and refuse benchmark folders. Until those four heads are
-  replaced by retrained ones, scores that involve them are not clean. Several `mt_*`
-  scripts still default to the BFCL data folder; what they take from it is not verified.
+  reference source and actionability heads were trained from tool schemas in
+  `bfcl_eval/data/multi_turn_func_doc` (no questions or gold calls). Their scripts now
+  use open tool descriptions and refuse benchmark folders; the four checkpoints still
+  need replacing.
+- **BFCL defaults removed from training/builder scripts.** Multi-turn scripts now default
+  `--eval-data` / `--exclude-bfcl-names-from` to `None`; the firewall uses the committed
+  manifest unless an explicit live BFCL root is supplied for regeneration.
 - **Unmerged code.** The call head scripts live on the branch `train/call-head`.

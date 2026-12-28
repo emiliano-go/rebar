@@ -434,6 +434,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--n-extract", type=int, default=14000)
     ap.add_argument("--n-plan", type=int, default=9000)
+    ap.add_argument("--manifest",
+                    default=str(Path(__file__).parent / "manifest.json"))
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -445,20 +447,59 @@ def main() -> None:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
         print(name, len(rows))
 
-    # extraction: train/dev from train families and words; tests by subset
+    # extraction: train/dev from train families and words; tests by subset.
+    # Calibration is a separate unseen-word split, never a slice of a test set.
     ex_train = gen_extract(args.n_extract, EXTRACT_TRAIN, rng, False, "tr")
     write("extract_train", ex_train[: int(0.9 * len(ex_train))])
     write("extract_dev", ex_train[int(0.9 * len(ex_train)):])
-    write("extract_test_fam", gen_extract(800, EXTRACT_TEST, rng, False, "te"))
-    write("extract_test_word", gen_extract(800, EXTRACT_TRAIN, rng, True, "tr"))
-    write("extract_test_both", gen_extract(800, EXTRACT_TEST, rng, True, "te"))
+    ex_test_fam = gen_extract(800, EXTRACT_TEST, rng, False, "te")
+    ex_test_word = gen_extract(800, EXTRACT_TRAIN, rng, True, "tr")
+    ex_test_both = gen_extract(800, EXTRACT_TEST, rng, True, "te")
+    write("extract_test_fam", ex_test_fam)
+    write("extract_test_word", ex_test_word)
+    write("extract_test_both", ex_test_both)
 
     pl = gen_plan(args.n_plan, PIECES_TRAIN, NONE_TRAIN, rng, False, "tr", PREFIXES)
     write("plan_train", pl[: int(0.9 * len(pl))])
     write("plan_dev", pl[int(0.9 * len(pl)):])
-    write("plan_test_fam", gen_plan(600, PIECES_TEST, NONE_TEST, rng, False, "te"))
-    write("plan_test_word", gen_plan(600, PIECES_TRAIN, NONE_TRAIN, rng, True, "tr"))
-    write("plan_test_both", gen_plan(600, PIECES_TEST, NONE_TEST, rng, True, "te"))
+    pl_test_fam = gen_plan(600, PIECES_TEST, NONE_TEST, rng, False, "te")
+    pl_test_word = gen_plan(600, PIECES_TRAIN, NONE_TRAIN, rng, True, "tr")
+    pl_test_both = gen_plan(600, PIECES_TEST, NONE_TEST, rng, True, "te")
+    write("plan_test_fam", pl_test_fam)
+    write("plan_test_word", pl_test_word)
+    write("plan_test_both", pl_test_both)
+
+    # A separate RNG plus an explicit exclusion of test-row keys keeps
+    # calibration disjoint from every test row while still using unseen
+    # entity/attribute words.
+    cal_rng = random.Random(args.seed + 7919)
+
+    def _row_keys(rows):
+        return {json.dumps(r, sort_keys=True, ensure_ascii=False) for r in rows}
+
+    def gen_cal(make_row, count, test_groups):
+        forbidden = set()
+        for group in test_groups:
+            forbidden |= _row_keys(group)
+        rows, seen = [], set()
+        while len(rows) < count:
+            row = make_row(cal_rng)
+            key = _row_keys([row]).pop()
+            if key in forbidden or key in seen:
+                continue
+            seen.add(key)
+            rows.append(row)
+        return rows
+
+    ex_cal = gen_cal(
+        lambda rng: gen_extract(1, EXTRACT_TRAIN, rng, True, "cal")[0], 400,
+        (ex_test_fam, ex_test_word, ex_test_both))
+    pl_cal = gen_cal(
+        lambda rng: gen_plan(1, PIECES_TRAIN, NONE_TRAIN, rng, True, "tr",
+                             PREFIXES)[0], 300,
+        (pl_test_fam, pl_test_word, pl_test_both))
+    write("extract_cal_word", ex_cal)
+    write("plan_cal_word", pl_cal)
 
     manifest = {
         "synthetic": True,
@@ -478,14 +519,21 @@ def main() -> None:
             "word": "seen phrasing families, unseen entity and attribute words",
             "both": "unseen families and unseen words",
         },
+        "calibration": {
+            "extract": "extract_cal_word.jsonl (separate unseen-word calibration split)",
+            "plan": "plan_cal_word.jsonl (separate unseen-word calibration split)",
+        },
         "outputs": {name: sum(1 for _ in (out / f"{name}.jsonl").open())
                     for name in ("extract_train", "extract_dev", "extract_test_fam",
                                  "extract_test_word", "extract_test_both", "plan_train",
-                                 "plan_dev", "plan_test_fam", "plan_test_word",
-                                 "plan_test_both")},
+                                 "plan_test_fam", "plan_test_word",
+                                 "plan_test_both", "extract_cal_word",
+                                 "plan_cal_word")},
         "data_dir": str(out),
     }
-    (Path(__file__).parent / "manifest.json").write_text(
+    manifest_path = Path(args.manifest)
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train the supervised method selector on Savant function-calling rows.
+"""Train the supervised method selector on open schema-grounded rows.
 
 Every row is ``{"query", "functions", "calls"}``: the catalogue the request
 offers and the function(s) it actually calls.  For each row the organ's
@@ -8,17 +8,15 @@ description / parameter overlap, phrase and required coverage), then a
 listwise softmax model learns which candidate the request means.
 
 Evaluation is leave-one-source-out: every source file is scored by a model
-that never saw it, and the held-out ``live_multiple`` row is the
-no-regression check against the CQ head's own cosine.  No BFCL eval file is
-read here - the sources are the Savant/open compact rows listed on the
-command line.
+that never saw it.  Savant is quarantined because its schemas copy BFCL; build
+clean rows with ``training/rebuild_open_schema_rows.py``.  Loader code refuses
+benchmark/Savant paths and skips BFCL schema/name matches.
 
 Usage::
 
     REBAR_CQ_MODEL=... REBAR_CQ_TOKENIZER=... \\
     python training/train_method_select.py \\
-        --source /data/agent-work/tmp/savant_fc_ext/multiturn_a.jsonl \\
-        --source /data/agent-work/tmp/savant_fc_10k/parallel.jsonl ... \\
+        --source /data/agent-work/open_schema_rows/open_schema_rows.jsonl \\
         --out organ/method_select.npz
 """
 from __future__ import annotations
@@ -92,8 +90,14 @@ def _prior_columns(names, prior):
 
 def load_rows(paths):
     """[(source, query, specs, gold_names)] from the JSONL sources."""
+    from training.eval_guard import (
+        benchmark_index, refuse_training_source, sanitize_tool_name, schema_hash,
+    )
+
+    benchmark_names, benchmark_hashes = benchmark_index()
     rows = []
     for path in paths:
+        path = refuse_training_source(path)
         source = Path(path).stem
         with open(path, encoding="utf-8") as fh:
             for line in fh:
@@ -102,8 +106,18 @@ def load_rows(paths):
                 row = json.loads(line)
                 query = str(row.get("query") or "").strip()
                 funcs = row.get("functions") or []
+                if benchmark_hashes and any(
+                        isinstance(fn, dict)
+                        and schema_hash(fn) in benchmark_hashes
+                        for fn in funcs):
+                    continue
                 specs = {str(fn.get("name")): fn for fn in funcs
                          if isinstance(fn, dict) and fn.get("name")}
+                if specs and any(
+                        name in benchmark_names
+                        or sanitize_tool_name(name) in benchmark_names
+                        for name in specs):
+                    continue
                 gold = {str(c.get("name")) for c in (row.get("calls") or [])
                         if isinstance(c, dict) and c.get("name") in specs}
                 if query and specs and gold:

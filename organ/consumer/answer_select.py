@@ -635,26 +635,27 @@ def choose(q, candidates):
 #: available locally).  Do not fit these on a reported slice.
 GATE_MODES = ("off", "shadow", "balanced", "calibrated", "strict")
 
-#: confidence = support * min(1, sentence score / SCORE_REF).
-#: The support is the share of the question the answer sentence carries; the
-#: score caps how much a merely topical sentence can claim.
-SCORE_REF = 50.0
+try:
+    from ..policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
 
-#: Fitted on the disjoint dev split (all-abstain official there is 48.9):
-#:   balanced   P-none 94.9, answerable EM 2.7, official 47.8
-#:   calibrated P-none 98.6, answerable EM 1.6, official 49.0
-#:   strict     P-none 100, answerable EM 0.8, official 49.3
-#: ``strict`` additionally keeps only typed name/count answers that are not
-#: negated - the subset whose precision estimate on dev was 4 correct / 0
-#: false positives.  It is the default because it is the only point measured
-#: at or above the pre-change official aggregate.
-GATE_THRESHOLDS = {"balanced": 0.79, "calibrated": 0.93, "strict": 0.90}
+#: confidence = support * min(1, sentence score / SCORE_REF).
+#: Values are versioned in configs/runtime_policy.json (provenance: SQuAD2
+#: dev split).  Neutral fallbacks keep the gate closed if config is absent.
+SCORE_REF = float(_policy_value("answer_select", "score_ref", 1.0))
+GATE_THRESHOLDS = {
+    str(k): float(v)
+    for k, v in (_policy_value("answer_select", "thresholds", {}) or {}).items()
+}
 
 
 def gate_mode():
     import os
-    raw = str(os.environ.get("REBAR_QA_GATE") or "strict").strip().lower()
-    return raw if raw in GATE_MODES else "strict"
+    default = str(
+        _policy_value("answer_select", "mode_default", "shadow")).strip().lower()
+    raw = str(os.environ.get("REBAR_QA_GATE") or default).strip().lower()
+    return raw if raw in GATE_MODES else "shadow"
 
 
 _NEG_Q = re.compile(r"\b(?:not|never|without|no)\b|n't\b", re.I)

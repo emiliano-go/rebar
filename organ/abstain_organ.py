@@ -40,29 +40,17 @@ TRUTHY = ("1", "on", "yes", "true", "veto")
 #: Debug dump directory (one <pid>.jsonl per process).
 DEBUG_ENV = "REBAR_ABSTAIN_ORGAN_DEBUG"
 
-#: The frozen threshold.  A score at or above it vetoes the answer.
-THRESHOLD = 0.60
-#: A composed answer longer than this is prose, not an extractive claim: the
-#: organ judges short values only.  Measured on LME, every preference answer a
-#: veto would touch was 25+ tokens while every justified veto was <= 10.
-MAX_ANSWER_TOKENS = 16
+try:
+    from .policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
 
-#: Fixed feature weights.  The table is the whole "model": eleven hand-set
-#: numbers, each the fraction of the threshold one fully present feature can
-#: account for.  They never change at runtime.
-WEIGHTS = {
-    "subject_absent": 0.60,
-    "agg_no_number": 0.50,
-    "year_for_count": 0.20,
-    "num_unsupported": 0.10,
-    "conj_missing": 0.10,
-    "type_mismatch": 0.12,
-    "anchor_gap": 0.08,
-    "support_gap": 0.05,
-    "ambiguous": 0.05,
-    "echo": 0.03,
-    "hedge": 0.03,
-}
+#: Versioned policy (configs/runtime_policy.json; provenance: measured on LME;
+#: organ remains opt-in via REBAR_ABSTAIN_ORGAN).  Neutral fallback vetoes.
+THRESHOLD = float(_policy_value("abstain_organ", "threshold", 1.0))
+MAX_ANSWER_TOKENS = int(
+    _policy_value("abstain_organ", "max_answer_tokens", 0))
+WEIGHTS = dict(_policy_value("abstain_organ", "weights", {}) or {})
 
 #: Reason codes, one per feature (first match by contribution wins).
 REASONS = {

@@ -27,6 +27,9 @@ LABELS = ["requested", "condition", "mode", "quoted", "done"]
 
 
 def _names_from_schema(doc_dir):
+    from training.eval_guard import refuse_benchmark
+
+    doc_dir = refuse_benchmark(doc_dir)
     out = set()
     for path in glob.glob(os.path.join(doc_dir, "*.json")):
         with open(path, encoding="utf-8") as fh:
@@ -39,8 +42,11 @@ def _names_from_schema(doc_dir):
 
 
 def _names_from_open(paths, cap=400):
+    from training.eval_guard import refuse_benchmark
+
     out = set()
     for path in paths:
+        path = refuse_benchmark(path)
         if not os.path.isfile(path):
             continue
         with open(path, encoding="utf-8") as fh:

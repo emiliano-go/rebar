@@ -53,5 +53,10 @@ that model's license says about its outputs. Upload links will be added here.
 
 ## Savant data
 
-The "Savant" function-calling rows are our own: they were generated with SubQ Savant 1.4
-through a paid subscription. They are not published yet. Upload links will be added here.
+The "Savant" function-calling rows under `/data/agent-work/tmp/savant_fc*` are **not clean
+training data**. Their tool-function entries are copied from BFCL eval schemas (measured
+exact schema matches: 4,500/4,500 single-turn rows across `savant_fc_10k` and 1,000/1,000
+in `savant_fc_ext/java_js.jsonl`; multi-turn rows copy BFCL `multi_turn_func_doc` entries).
+They are quarantined. The earlier "SubQ Savant 1.4 paid subscription" attribution is
+unsupported and is withdrawn. Use ToolACE open schema rows built by
+`training/rebuild_open_schema_rows.py` instead.

@@ -204,7 +204,7 @@ def test_answer_shape_patterns():
 
 def test_select_refuses_wrong_shape():
     from organ.consumer import consumer_extract as E
-    saved = env(REBAR_ANSWER_ARB="off")
+    saved = env(REBAR_ANSWER_ARB="off", REBAR_QA_GATE="strict")
     ctx = {"_answer_turns": [{"text": "I redeemed a $5 coupon at Target.",
                               "file": "s0.md", "speaker": "user",
                               "date": "2023-05-27"}]}
@@ -273,34 +273,35 @@ def test_state_gating():
 
 def test_gate():
     saved = env(REBAR_QA_GATE=None)
-    gate("the gate defaults to strict",
-         AS.gate_mode() == "strict", AS.gate_mode())
+    gate("the gate defaults to shadow",
+         AS.gate_mode() == "shadow", AS.gate_mode())
     hi = AS.answer_confidence(1.0, 80.0)
     lo = AS.answer_confidence(0.3, 10.0)
     gate("full support over a strong sentence is confident",
          hi > lo and hi >= AS.GATE_THRESHOLDS["strict"], (hi, lo))
     q = "How many people came?"
     gate("a weak support is rejected by the strict gate",
-         AS.gate(q, "5", support=0.3, top_score=10.0)[0] is False)
+         AS.gate(q, "5", support=0.3, top_score=10.0, mode="strict")[0] is False)
     gate("a strong typed count is accepted by the strict gate",
-         AS.gate(q, "5", support=1.0, top_score=80.0)[0] is True)
+         AS.gate(q, "5", support=1.0, top_score=80.0, mode="strict")[0] is True)
     gate("a negated question is rejected by the strict gate",
          AS.gate("How many people did not come?", "5", support=1.0,
-                 top_score=80.0)[0] is False)
+                 top_score=80.0, mode="strict")[0] is False)
     gate("a non-typed qtype is rejected by the strict gate",
-         AS.gate("Who came?", "Alice", support=1.0, top_score=80.0)[0] is False)
+         AS.gate("Who came?", "Alice", support=1.0, top_score=80.0,
+                 mode="strict")[0] is False)
     gate("an empty value is never allowed",
-         AS.gate(q, "", support=1.0, top_score=80.0)[0] is False)
+         AS.gate(q, "", support=1.0, top_score=80.0, mode="strict")[0] is False)
     gate("support alone cannot pass (the sentence score gates it)",
-         AS.gate(q, "5", support=1.0, top_score=0.0)[0] is False)
+         AS.gate(q, "5", support=1.0, top_score=0.0, mode="strict")[0] is False)
     os.environ["REBAR_QA_GATE"] = "off"
     gate("off keeps the answer", AS.gate("q?", "x", support=0.0)[0] is True)
     os.environ["REBAR_QA_GATE"] = "shadow"
     gate("shadow keeps the answer",
          AS.gate("q?", "x", support=0.0)[0] is True and AS.gate_mode() == "shadow")
     os.environ["REBAR_QA_GATE"] = "nonsense"
-    gate("an unknown gate mode falls back to strict",
-         AS.gate_mode() == "strict")
+    gate("an unknown gate mode falls back to shadow",
+         AS.gate_mode() == "shadow")
     restore(saved)
 
 

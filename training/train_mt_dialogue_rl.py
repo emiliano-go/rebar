@@ -211,8 +211,9 @@ def main() -> int:
     ap.add_argument("--functions-from", action="append", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--init", default="")
-    ap.add_argument("--eval-data", default=(
-        "/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data"))
+    ap.add_argument("--eval-data", "--exclude-bfcl-names-from",
+                    dest="eval_data", default=None,
+                    help="Optional BFCL directory used only to exclude function names.")
     ap.add_argument("--limit-rows", type=int, default=20000)
     ap.add_argument("--episodes", type=int, default=60)
     ap.add_argument("--direct-episodes", type=int, default=20)

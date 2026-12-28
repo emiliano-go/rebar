@@ -33,16 +33,21 @@ CLI:
 import argparse
 import collections
 import json
+import os
 import re
 import sys
 
-DEFAULT_CASES = "/data/longmemeval/data/longmemeval_oracle.json"
+DEFAULT_CASES = os.environ.get("REBAR_LME_DATA", "")
 
 
 # ---- dataset -----------------------------------------------------------
 
 def load_cases(path=None):
-    with open(path or DEFAULT_CASES, encoding="utf-8") as fh:
+    target = path or DEFAULT_CASES
+    if not target:
+        raise ValueError(
+            "Set REBAR_LME_DATA or pass --cases with the LongMemEval oracle path")
+    with open(target, encoding="utf-8") as fh:
         return json.load(fh)
 
 

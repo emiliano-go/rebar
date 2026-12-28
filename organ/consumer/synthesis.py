@@ -584,18 +584,22 @@ def _order(plan, rows):
 
 # ---------------------------------------------------------------- gate
 
-#: How much a plan is trusted. ``override`` may replace an extractive answer
-#: the turn reader produced; ``fallback`` is only tried after the reader and
-#: the ledger arms abstained. The split is measured, not assumed.
-TRUST = {"diff_days": "override", "order": "fallback"}
+try:
+    from ..policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
+
+#: Versioned trust policy (configs/runtime_policy.json; provenance: LongMemEval
+#: oracle sample).  Fallbacks stay neutral if the config is absent.
+TRUST = dict(
+    _policy_value("synthesis", "trust", {}) or
+    {"diff_days": "fallback", "order": "fallback"})
 
 ENV = "REBAR_SYNTHESIS"
 MODES = ("fallback", "override", "trace", "shadow")
-#: Override is the measured default. On a 60-case LongMemEval oracle sample
-#: (19/12/2026) override-only scored EM .2586/F1 .384, fallback-only and off
-#: both .2414/.3754, and override+fallback .2586/.384 - fallback added nothing,
-#: so it stays an explicit opt-in for a deployment that measures a gain.
-DEFAULT_MODES = ("override",)
+DEFAULT_MODES = tuple(
+    _policy_value("synthesis", "default_modes", ("fallback",)) or
+    ("fallback",))
 
 
 def modes():

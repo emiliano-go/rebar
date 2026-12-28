@@ -167,8 +167,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--n", type=int, default=4000)
     ap.add_argument("--seed", type=int, default=97)
-    ap.add_argument("--eval-data", default=(
-        "/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data"))
+    ap.add_argument("--eval-data", "--exclude-bfcl-names-from",
+                    dest="eval_data", default=None,
+                    help="Optional BFCL directory used only to exclude function names.")
     args = ap.parse_args()
     print(json.dumps(generate(args.inputs, args.out, n=args.n,
                               seed=args.seed, eval_data=args.eval_data),

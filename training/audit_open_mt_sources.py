@@ -68,8 +68,9 @@ def audit(paths: list[str], eval_data: str | None = None) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("rows", nargs="+")
-    ap.add_argument("--eval-data", default=os.environ.get(
-        "REBAR_BFCL_DATA", "/data/bfcl_v3"))
+    ap.add_argument("--eval-data", "--exclude-bfcl-names-from",
+                    dest="eval_data",
+                    default=os.environ.get("REBAR_BFCL_DATA"))
     ap.add_argument("--json", default="")
     args = ap.parse_args()
     report = audit(args.rows, args.eval_data)

@@ -297,12 +297,17 @@ class CallVerdict:
     why: str
 
 
-#: Margin at which an already planned call is kept (strict).
-VETO_MARGIN = 0.45
-#: Margin at which a call is proposed when the planner produced none.
-RESCUE_MARGIN = 0.30
-#: A tool must explain at least this share of the request to be proposed.
-RESCUE_QUERY_COVERAGE = 0.25
+try:
+    from .policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
+
+#: Configured gate margins (configs/runtime_policy.json; provenance records
+#: the BFCL-derived calibration).  Neutral fallbacks keep the gate closed.
+VETO_MARGIN = float(_policy_value("relevance_gate", "veto_margin", 1.0))
+RESCUE_MARGIN = float(_policy_value("relevance_gate", "rescue_margin", 1.0))
+RESCUE_QUERY_COVERAGE = float(
+    _policy_value("relevance_gate", "rescue_query_coverage", 1.0))
 
 
 class RelevanceGate:

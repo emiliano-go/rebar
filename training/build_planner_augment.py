@@ -1,17 +1,16 @@
-"""Build augmented planner training files from clean Savant/open rows.
+"""Build augmented planner training files from open schema rows.
 
     .venv-cuda/bin/python training/build_planner_augment.py \
-        --data /data/agent-work/tmp/savant_fc_10k/*.jsonl \
+        --data /data/agent-work/open_schema_rows/open_schema_rows.jsonl \
         --out-dir /data/agent-work/tmp/planner_aug
 
 The output jsonl files keep the planner row shape, so the trainer consumes
-them with --data.  BFCL rows are excluded by function identity through
-training.eval_guard, exactly like the unaugmented pipeline.
+them with --data.  Savant is quarantined; BFCL schemas/names are excluded
+through training.eval_guard, exactly like the unaugmented pipeline.
 """
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import random
 import sys
@@ -43,15 +42,9 @@ def main():
     args = ap.parse_args()
 
     paths = [Path(p) for p in args.data]
-    bind_dir = Path("/data/agent-work/tmp/savant_fc_bind")
-    if bind_dir.is_dir():
-        paths.extend(Path(p) for p in sorted(glob.glob(str(bind_dir / "*.jsonl"))))
-    try:
-        from training.eval_guard import bfcl_eval_function_names
-        exclude = bfcl_eval_function_names()
-    except Exception as exc:
-        print("eval_guard unavailable (%s); refusing to augment" % exc)
-        raise SystemExit(2)
+    from training.eval_guard import bfcl_eval_function_names
+
+    exclude = bfcl_eval_function_names()
     rows, stats = load_function_rows(paths, limit=args.limit or None,
                                      exclude_function_names=exclude)
     print("clean rows %s" % stats, flush=True)

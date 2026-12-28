@@ -30,6 +30,10 @@ import re
 
 MODES = ("off", "agree", "grounded")
 ENV = "REBAR_NEURAL_GATE"
+try:
+    from ..policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
 
 _WRAP = re.compile(
     r"^\s*(?:according to|based on|looking at)\s+(?:the\s+)?evidence,?\s*"
@@ -39,8 +43,10 @@ _TAIL = re.compile(r"\s*[.]?\s*$")
 
 
 def mode():
-    raw = str(os.environ.get(ENV) or "agree").strip().lower()
-    return raw if raw in MODES else "agree"
+    default = str(
+        _policy_value("neural_gate", "mode_default", "off")).strip().lower()
+    raw = str(os.environ.get(ENV) or default).strip().lower()
+    return raw if raw in MODES else "off"
 
 
 def enabled():

@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-28",
+  "note": "Versioned runtime policy. Benchmark-derived entries are labelled and loaded explicitly; none is an undocumented code constant.",
+  "entries": {
+    "relevance_core": {
+      "weights": {
+        "bias": -3.49,
+        "cov": 0.65,
+        "name_cov": 0.59,
+        "desc_cov": 0.55,
+        "spec_cov": 0.41,
+        "name_frac": 2.85,
+        "arg_support": 1.21,
+        "val_num": 0.39,
+        "qshape": -0.55,
+        "imperative": 0.53,
+        "qlen": 1.19,
+        "ngram": 1.34,
+        "concrete": 1.12
+      },
+      "tau": 0.9,
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "BFCL v3 official simple+irrelevance development split (instance-id parity)",
+        "reported_on": "complementary BFCL split, stress catalogue, SNIPS, rigidity/held-out suites",
+        "default_scope": "core record router",
+        "review": "tau=0.9 is an operating point, not the symmetric 0.5 prior"
+      }
+    },
+    "relevance_gate": {
+      "veto_margin": 0.45,
+      "rescue_margin": 0.30,
+      "rescue_query_coverage": 0.25,
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "official BFCL v3 failure asymmetry"
+      }
+    },
+    "answer_select": {
+      "mode_default": "shadow",
+      "score_ref": 50.0,
+      "thresholds": {"balanced": 0.79, "calibrated": 0.93, "strict": 0.90},
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "SQuAD2 dev split paragraph-disjoint from reported 1k slice",
+        "note": "Default mode is shadow; calibrated/strict require an explicit REBAR_QA_GATE opt-in"
+      }
+    },
+    "prose_reader": {
+      "tau_default": 0.7,
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "dev split disjoint from reported benchmark slices",
+        "note": "Explicit config entry; override with REBAR_PROSE_TAU"
+      }
+    },
+    "latent_context": {
+      "direct_ops": ["choice_order"],
+      "min_direct_conf": 0.9,
+      "provenance": {
+        "status": "dev_sweep_derived",
+        "fit_split": "dev split for choice_order/span_days override accuracy"
+      }
+    },
+    "multiview": {
+      "default_views": ["reader", "aggregate", "synthesis", "state"],
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "full-500 LongMemEval attribution run",
+        "note": "Organ remains opt-in via REBAR_MULTIVIEW"
+      }
+    },
+    "synthesis": {
+      "trust": {"diff_days": "override", "order": "fallback"},
+      "default_modes": ["override"],
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "60-case LongMemEval oracle sample (2026-12-19)"
+      }
+    },
+    "neural_gate": {
+      "mode_default": "agree",
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "paired 304-question LoCoMo slice"
+      }
+    },
+    "abstain_organ": {
+      "threshold": 0.60,
+      "max_answer_tokens": 16,
+      "weights": {
+        "subject_absent": 0.60,
+        "agg_no_number": 0.50,
+        "year_for_count": 0.20,
+        "num_unsupported": 0.10,
+        "conj_missing": 0.10,
+        "type_mismatch": 0.12,
+        "anchor_gap": 0.08,
+        "support_gap": 0.05,
+        "ambiguous": 0.05,
+        "echo": 0.03,
+        "hedge": 0.03
+      },
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "measured on LME; organ remains opt-in via REBAR_ABSTAIN_ORGAN"
+      }
+    }
+  }
+}

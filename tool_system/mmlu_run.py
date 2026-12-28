@@ -45,7 +45,7 @@ import rebartools.tool_ctl as tc  # noqa: E402
 
 DATA = os.environ.get(
     "REBAR_MMLU_DATA",
-    "/data/agent-work/tmp/datasets/mmlu/all/test-00000-of-00001.parquet")
+    os.environ.get("REBAR_MMLU_DATA", ""))
 LETTERS = "ABCD"
 
 

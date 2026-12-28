@@ -15,11 +15,9 @@ from . import open_qa as _oq
 from . import answer_style as _style
 
 _BOILER = re.compile(
-    r"Bible Version ESV CSB KJV|How to get right with God|Home Content Index|"
-    r"Outline of Bible-related topics|Bible portal|Retrieved from|"
+    r"Retrieved from|"
     r"From Wikipedia, the free encyclopedia|Jump to|Skip to main content|"
-    r"Topics Random Verse|Follow topic|Sign up to start|Start saving|"
-    r"Bible > Top10|Lists ◄|The Good Book Blog|Share on|Click to share|"
+    r"Sign up to start|Start saving|Share on|Click to share|"
     r"Main article:|See also|External links|References|Bibliography|"
     r"Further information|Wikimedia Commons|Wikiquote|Wikisource|"
     r"Follow author|Log In|Log in|Subscribe|Newsletter|"

@@ -14,93 +14,25 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 # ---------------------------------------------------------------------------
-# Canonical book metadata.  Headings in a Bible markdown export are verbose;
-# the canonical short names are what questions ask for.
+# Optional domain metadata lives in configs/domains/bible_qa.json, not in
+# runtime code.  If the file is absent this module simply has no canonical
+# book aliases and will not claim structured scripture answers.
 # ---------------------------------------------------------------------------
-_BOOKS: List[Tuple[str, str]] = [
-    ("The First Book of Moses: Called Genesis", "Genesis"),
-    ("The Second Book of Moses: Called Exodus", "Exodus"),
-    ("The Third Book of Moses: Called Leviticus", "Leviticus"),
-    ("The Fourth Book of Moses: Called Numbers", "Numbers"),
-    ("The Fifth Book of Moses: Called Deuteronomy", "Deuteronomy"),
-    ("The Book of Joshua", "Joshua"),
-    ("The Book of Judges", "Judges"),
-    ("The Book of Ruth", "Ruth"),
-    ("The First Book of Samuel", "1 Samuel"),
-    ("The Second Book of Samuel", "2 Samuel"),
-    ("The First Book of the Kings", "1 Kings"),
-    ("The Second Book of the Kings", "2 Kings"),
-    ("The First Book of the Chronicles", "1 Chronicles"),
-    ("The Second Book of the Chronicles", "2 Chronicles"),
-    ("Ezra", "Ezra"),
-    ("The Book of Nehemiah", "Nehemiah"),
-    ("The Book of Esther", "Esther"),
-    ("The Book of Job", "Job"),
-    ("The Book of Psalms", "Psalms"),
-    ("The Proverbs", "Proverbs"),
-    ("Ecclesiastes", "Ecclesiastes"),
-    ("The Song of Solomon", "Song of Solomon"),
-    ("The Book of the Prophet Isaiah", "Isaiah"),
-    ("The Book of the Prophet Jeremiah", "Jeremiah"),
-    ("The Lamentations of Jeremiah", "Lamentations"),
-    ("The Book of the Prophet Ezekiel", "Ezekiel"),
-    ("The Book of Daniel", "Daniel"),
-    ("Hosea", "Hosea"),
-    ("Joel", "Joel"),
-    ("Amos", "Amos"),
-    ("Obadiah", "Obadiah"),
-    ("Jonah", "Jonah"),
-    ("Micah", "Micah"),
-    ("Nahum", "Nahum"),
-    ("Habakkuk", "Habakkuk"),
-    ("Zephaniah", "Zephaniah"),
-    ("Haggai", "Haggai"),
-    ("Zechariah", "Zechariah"),
-    ("Malachi", "Malachi"),
-    ("The Gospel According to Saint Matthew", "Matthew"),
-    ("The Gospel According to Saint Mark", "Mark"),
-    ("The Gospel According to Saint Luke", "Luke"),
-    ("The Gospel According to Saint John", "John"),
-    ("The Acts of the Apostles", "Acts"),
-    ("The Epistle of Paul the Apostle to the Romans", "Romans"),
-    ("The First Epistle of Paul the Apostle to the Corinthians", "1 Corinthians"),
-    ("The Second Epistle of Paul the Apostle to the Corinthians", "2 Corinthians"),
-    ("The Epistle of Paul the Apostle to the Galatians", "Galatians"),
-    ("The Epistle of Paul the Apostle to the Ephesians", "Ephesians"),
-    ("The Epistle of Paul the Apostle to the Philippians", "Philippians"),
-    ("The Epistle of Paul the Apostle to the Colossians", "Colossians"),
-    ("The First Epistle of Paul the Apostle to the Thessalonians", "1 Thessalonians"),
-    ("The Second Epistle of Paul the Apostle to the Thessalonians", "2 Thessalonians"),
-    ("The First Epistle of Paul the Apostle to Timothy", "1 Timothy"),
-    ("The Second Epistle of Paul the Apostle to Timothy", "2 Timothy"),
-    ("The Epistle of Paul the Apostle to Titus", "Titus"),
-    ("The Epistle of Paul the Apostle to Philemon", "Philemon"),
-    ("The Epistle of Paul the Apostle to the Hebrews", "Hebrews"),
-    ("The General Epistle of James", "James"),
-    ("The First Epistle General of Peter", "1 Peter"),
-    ("The Second General Epistle of Peter", "2 Peter"),
-    ("The First Epistle General of John", "1 John"),
-    ("The Second Epistle General of John", "2 John"),
-    ("The Third Epistle General of John", "3 John"),
-    ("The General Epistle of Jude", "Jude"),
-    ("The Revelation of Saint John the Divine", "Revelation"),
-]
+def _load_domain_config() -> Dict[str, Any]:
+    import json
+    from pathlib import Path
+    path = (Path(__file__).resolve().parents[2] / "configs" / "domains" /
+            "bible_qa.json")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+_DOMAIN = _load_domain_config()
+_BOOKS: List[Tuple[str, str]] = [tuple(x) for x in _DOMAIN.get("books", [])]
+_EXTRA_BOOK_ALIASES = dict(_DOMAIN.get("extra_book_aliases", {}))
 _TITLE_TO_BOOK = dict(_BOOKS)
 _BOOK_ORDER = {name: i for i, (_t, name) in enumerate(_BOOKS)}
-
-_EXTRA_BOOK_ALIASES = {
-    "psalm": "Psalms", "song of songs": "Song of Solomon", "canticles": "Song of Solomon",
-    "revelations": "Revelation", "apocalypse": "Revelation",
-    "gospel of matthew": "Matthew", "gospel of mark": "Mark",
-    "gospel of luke": "Luke", "gospel of john": "John",
-    "acts of the apostles": "Acts", "1 cor": "1 Corinthians", "2 cor": "2 Corinthians",
-    "1 sam": "1 Samuel", "2 sam": "2 Samuel", "1 kgs": "1 Kings", "2 kgs": "2 Kings",
-    "1 chr": "1 Chronicles", "2 chr": "2 Chronicles", "1 thess": "1 Thessalonians",
-    "2 thess": "2 Thessalonians", "1 tim": "1 Timothy", "2 tim": "2 Timothy",
-    "1 pet": "1 Peter", "2 pet": "2 Peter", "1 jn": "1 John", "2 jn": "2 John",
-    "3 jn": "3 John", "iii john": "3 John", "third epistle of john": "3 John",
-    "second epistle of john": "2 John", "first epistle of john": "1 John",
-}
 
 _NUM_UNITS = {
     "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
@@ -1274,208 +1206,27 @@ def _quantity_search(idx: Index, q: str) -> Optional[Tuple[str, str, Verse]]:
 
 
 # ---------------------------------------------------------------------------
-# Concept / phrase-grounded questions (laws, teaching, events, identifications)
+# Concept / phrase-grounded questions
 # ---------------------------------------------------------------------------
-def _rx(s: str) -> re.Pattern:
-    return re.compile(s, re.I)
-
-
-# Each entry: question shape regex, then either verse-level "all" patterns or
-# chapter-level "chapter_all" + "pick".  These are topical/search patterns over
-# the archive's own wording, not question->answer lookup rows.
-_CONCEPTS = [
-    # Place questions (answer is the place, not a surrounding verse)
-    (r"\bwhere was jesus born\b|\bwhat city was jesus born\b", {"all": [r"Jesus was born in Bethlehem"], "answer_text": "Bethlehem"}),
-    (r"\bwhat mountain\b.*\bmoses\b|\bmoses\b.*\bten commandments\b", {"all": [r"\bMoses\b", r"mount Sinai"], "answer_text": "Sinai"}),
-    (r"\bwhere was jesus crucified\b", {"all": [r"\bGolgotha\b|\bCalvary\b"], "answer_text": "Golgotha"}),
-    (r"\bwhere did the israelites cross\b|\bwhere did.*\bcross the sea\b", {"chapter_all": [r"Red sea", r"\bIsrael\b"], "pick": r"Red sea", "answer_text": "Red Sea"}),
-    (r"\bwhat river\b.*\bnaaman\b|\bnaaman\b.*\bwash", {"chapter_all": [r"\bNaaman\b", r"\bJordan\b"], "pick": r"\bJordan\b", "answer_text": "Jordan"}),
-    (r"\bwhat city\b.*\bjonah\b|\bjonah\b.*\bpreach", {"chapter_all": [r"\bJonah\b", r"\bNineveh\b"], "pick": r"\bNineveh\b", "answer_text": "Nineveh"}),
-    (r"\bwhere was paul shipwrecked\b", {"chapter_all": [r"\bPaul\b", r"\bMelita\b|\bMalta\b"], "pick": r"\bMelita\b|\bMalta\b", "answer_text": "Malta"}),
-    (r"\bwhere did abraham go\b|\babraham\b.*\bleft haran\b", {"chapter_all": [r"\bAbram\b|\bAbraham\b", r"\bHaran\b", r"\bCanaan\b"], "pick": r"\bCanaan\b", "answer_text": "Canaan"}),
-    (r"\bwhat city did david capture\b|\bdavid capture\b.*\bcapital\b", {"chapter_all": [r"\bDavid\b", r"\bJerusalem\b"], "pick": r"\bJerusalem\b", "answer_text": "Jerusalem"}),
-    (r"\bwhere did jesus turn water into wine\b|\bwater into wine\b", {"chapter_all": [r"\bCana\b", r"\bwine\b"], "pick": r"\bCana\b", "answer_text": "Cana"}),
-    (r"\bwhere did jesus raise lazarus\b", {"chapter_all": [r"\bLazarus\b", r"\bBethany\b"], "pick": r"\bBethany\b", "answer_text": "Bethany"}),
-    (r"\bwhat sea did jesus calm\b|\bjesus calm\b", {"all": [r"sea of Galilee|Gennesaret"], "answer_text": "Galilee"}),
-    (r"\bwhere did jesus grow up\b", {"chapter_all": [r"\bNazareth\b", r"\bgrew\b|\bgrow\b", r"\bJesus\b"], "pick": r"\bNazareth\b", "answer_text": "Nazareth"}),
-    (r"\bwhere did jacob see the ladder\b|\bjacob\b.*\bladder\b", {"chapter_all": [r"\bJacob\b", r"\bBethel\b", r"\bladder\b"], "pick": r"\bBethel\b", "answer_text": "Bethel"}),
-    (r"\bwhat mountain\b.*\belijah\b|\belijah\b.*\b(?:baal|carmel)\b", {"chapter_all": [r"\bElijah\b", r"\bBaal\b", r"\bCarmel\b"], "pick": r"\bCarmel\b", "answer_text": "Carmel"}),
-    (r"\bwhere did paul preach on mars hill\b|\bmars hill\b", {"chapter_all": [r"\bPaul\b", r"\bAthens\b"], "pick": r"\bAthens\b", "answer_text": "Athens"}),
-
-    # Numeric topics whose evidence is a stated total rather than a simple
-    # subject+unit co-occurrence.
-    (r"\bhow many disciples did jesus have\b", {"all": [r"twelve disciples"], "number_from": True}),
-    (r"\bhow many days did jesus fast\b", {"all": [r"fasted forty days"], "number_from": True}),
-    (r"\bhow many days was lazarus dead\b", {"all": [r"dead four days"], "number_from": True}),
-    (r"\bhow old was david when he became king\b", {"all": [r"David was [a-z ]+ years old when he began to reign"], "number_from": True}),
-    (r"\bhow many years were the israelites in egypt\b", {"all": [r"sojourning of the children of Israel.*Egypt.*years"], "number_from": True}),
-    (r"\bhow old was jesus when he went to the temple\b", {"all": [r"twelve years old"], "number_from": True}),
-    (r"\bhow old was jacob when he went to egypt\b", {"all": [r"Jacob.*hundred and thirty years"], "number_from": True}),
-    (r"\bhow old was joseph when he was sold into egypt\b", {"all": [r"Joseph, being seventeen years old"], "number_from": True}),
-    (r"\bcommand\b.*\bdisciples\b.*\bresurrection\b|\bafter the resurrection\b", {"all": [r"teach all nations", r"baptizing"]}),
-    # Laws / commands
-    (r"\bgolden rule\b", {"all": [r"as ye would"]}),
-    (r"\bfirst commandment\b", {"all": [r"\bno other gods\b"]}),
-    (r"\bsecond (?:greatest )?commandment\b", {"all": [r"\bsecond\b", r"\bneighbour\b"]}),
-    (r"\bgreatest commandment\b", {"all": [r"love the Lord thy God"]}),
-    (r"\bsabbath\b", {"all": [r"\bseventh day\b", r"\bsabbath\b"]}),
-    (r"\brich young ruler\b|\bsell\b.*\bfollow me\b", {"all": [r"\bsell\b", r"follow me"]}),
-    (r"\bpeter\b.*\b(?:pentecost|repent)\b|\brepent\b.*\bpeter\b", {"all": [r"\bPeter\b", r"\brepent"]}),
-    (r"\bjohn the baptist\b.*\b(?:tell|repent|preach)\b", {"all": [r"\bJohn\b", r"baptism of repentance|preach.*repent"]}),
-    (r"\bhonou?r(?:ing|ing)?\b.*\bparents?\b|\bparents?\b.*\bhonou?r", {"all": [r"Honour thy father and thy mother"]}),
-    (r"\bcommand\b.*\babraham\b|\babraham\b.*\b(?:sacrifice|offer)\b", {"all": [r"\bAbraham\b|\bAbram\b", r"\bIsaac\b", r"\boffer(?:ed)?\b"]}),
-    (r"\bcommand\b.*\badam\b|\badam\b.*\beat\b", {"all": [r"tree of (?:the )?knowledge", r"not eat|shalt not eat"]}),
-    (r"\bnoah\b.*\b(?:build|built|make|made)\b|\b(?:tell|told|command|commanded)\b.*\bnoah\b", {"chapter_all": [r"\bNoah\b", r"make thee an ark"], "pick": r"make thee an ark"}),
-    (r"\bteach\b.*\bbaptiz|\bbaptiz.*\bteach", {"all": [r"teach all nations", r"baptizing"]}),
-    (r"\bgiving\b|\bgive\b.*\bcheerful\b|\bcheerful\b", {"all": [r"cheerful giver"]}),
-    (r"\bloving\b.*\benemies\b|\blove\b.*\benemies\b", {"all": [r"love your enemies"]}),
-
-    # Abstract / thematic
-    (r"\b(?:say|teach)\b.*\babout love\b", {"all": [r"\bGod is love\b"]}),
-    (r"\bdefinition of faith\b|\bwhat is faith\b", {"all": [r"faith is the substance of things hoped for"]}),
-    (r"\bforgiveness\b|\bforgive\b", {"all": [r"\bforgive\b"]}),
-    (r"\bmeaning of grace\b|\bwhat is grace\b", {"all": [r"by grace are ye saved through faith"]}),
-    (r"\bgreatest gift\b", {"all": [r"greatest of these is charity"]}),
-    (r"\bborn again\b", {"all": [r"\bborn again\b"]}),
-    (r"\bfruit of the spirit\b", {"all": [r"fruit of the Spirit"]}),
-    (r"\bbeatitudes\b", {"all": [r"blessed are the poor in spirit"]}),
-    (r"\becclesiastes\b", {"all": [r"vanity of vanities"], "book": "Ecclesiastes"}),
-    (r"\bwisdom\b", {"all": [r"fear of the LORD is the beginning of wisdom"]}),
-    (r"\bnarrow way\b", {"all": [r"narrow is the way"]}),
-    (r"\bparables?\b", {"all": [r"seeing they may see"]}),
-    (r"\bpurpose of the law\b", {"all": [r"law was our schoolmaster"]}),
-    (r"\bmessage of the cross\b|\bmessage of the cross\b", {"all": [r"Christ died for our sins"]}),
-    (r"\bkingdom of (?:god|heaven)\b.*\blike\b|\bkingdom of (?:god|heaven) is like\b", {"all": [r"kingdom of (?:God|heaven)", r"mustard seed|leaven"]}),
-
-    # Events & narratives
-    (r"\bdavid\b.*\bgoliath\b|\bgoliath\b.*\bdavid\b", {"all": [r"\bDavid\b", r"\bsling\b", r"\bstone\b"]}),
-    (r"\bwedding\b.*\bcana\b|\bcana\b.*\b(?:water|wine)\b", {"chapter_all": [r"\bCana\b", r"\bwine\b"], "pick": r"made wine|wine\b"}),
-    (r"\bwalked on (?:the )?water\b", {"all": [r"\bPeter\b", r"walked on the water"]}),
-    (r"\bjudas\b.*\bbetray\b|\bhow did judas\b", {"chapter_all": [r"\bJudas\b", r"betray", r"\bkiss"], "pick": r"\bkiss"}),
-    (r"\bisraelites?\b.*\b(?:make|made)\b.*\bsinai\b|\b(?:make|made)\b.*\bsinai\b", {"all": [r"molten calf", r"\bIsrael\b"]}),
-    (r"\bwalls?\b.*\bjericho\b|\bjericho\b.*\bwalls?\b", {"all": [r"wall fell down flat|walls? fell"]}),
-    (r"\bsurvived?\b.*\b(?:fiery )?furnace\b", {"all": [r"Shadrach", r"Meshach", r"Abednego", r"furnace"]}),
-    (r"\bwhat did jesus do to lazarus\b|\blazarus\b.*\b(?:raise|raised|alive)\b", {"all": [r"\bLazarus\b", r"\braised\b|\brise\b"]}),
-    (r"\bsamson\b.*\bpillars?\b|\bpillars?\b.*\bsamson\b", {"chapter_all": [r"\bSamson\b", r"\bpillars?\b", r"\bfell\b"], "pick": r"\bfell\b"}),
-    (r"\bgod\b.*\b(?:after|do)\b.*\bflood\b|\bafter the flood\b", {"all": [r"\bcovenant\b", r"\bflood\b"]}),
-    (r"\bwho slew sisera\b|\bsisera\b", {"all": [r"\bSisera\b", r"\bJael\b"]}),
-    (r"\bnoah\b.*\b(?:send|sent)\b|\bsend\b.*\bark\b", {"chapter_all": [r"\bNoah\b", r"\bark\b", r"\braven\b|\bdove\b"], "pick": r"\braven\b|\bdove\b"}),
-    (r"\bwhat did jesus feed\b.*\bfive thousand\b", {"all": [r"five loaves", r"two fishes"]}),
-    (r"\bpentecost\b", {"chapter_all": [r"\bPentecost\b", r"Holy Ghost|tongues"], "pick": r"Holy Ghost|tongues"}),
-    (r"\b(?:what did|how did)\b.*\b(?:peter|peter's)\b.*\bwater\b|\bwalk(?:ed)? on water\b", {"all": [r"\bPeter\b", r"walked on the water"]}),
-
-    # Simple identifications
-    (r"\bwho created\b.*\bheaven\b|\bwho created\b.*\bearth\b", {"all": [r"God created the heaven and the earth"]}),
-    (r"\bwho killed goliath\b|\bwho slew goliath\b", {"all": [r"\bDavid\b", r"\bslew\b|\bsmote\b"]}),
-    (r"\bfirst man\b", {"all": [r"first man Adam"]}),
-    (r"\bwho betrayed jesus\b", {"all": [r"\bJudas\b", r"betray"]}),
-    (r"\bswallowed\b.*\bfish\b|\bfish\b.*\bswallowed\b", {"all": [r"fish to swallow up Jonah"]}),
-    (r"\bwho baptized jesus\b", {"all": [r"\bJohn\b", r"baptiz", r"\bJesus\b"]}),
-    (r"\bled\b.*\bisraelites?\b.*\begypt\b|\bbrought\b.*\begypt\b", {"all": [r"\bMoses\b", r"out of (?:the land of )?Egypt"]}),
-    (r"\bwisest king\b", {"all": [r"\bSolomon\b", r"\bwisdom\b|\bwise\b"]}),
-    (r"\bking of israel after saul\b|\bafter saul\b", {"all": [r"after the death of Saul"]}),
-    (r"\binterpreted\b.*\bpharaoh\b|\bpharaoh\b.*\bdreams?\b", {"all": [r"\bJoseph\b", r"\bPharaoh\b", r"\bdream"]}),
-    (r"\bthrown\b.*\blions?\b.*\bden\b|\blions?\b.*\bden\b", {"all": [r"\bDaniel\b", r"den of lions"]}),
-]
-
-
+# The former question->answer regex table has been removed: it was a
+# benchmark-specific lookup in the default runtime.  Until a generic,
+# evidence-verified concept extractor exists, this path abstains.
 def solve_concepts(q: str, idx: Index, ctx: Dict[str, Any]) -> Optional[Tuple[str, str, Any]]:
-    low = q.lower()
-    for pat, spec in _CONCEPTS:
-        if not re.search(pat, low, re.I):
-            continue
-        all_rx = [_rx(x) for x in spec.get("all", [])]
-        book_name = spec.get("book")
-        pool = idx.verses
-        if book_name and book_name in idx.by_name:
-            pool = idx.by_name[book_name].verses
-        def found(v):
-            if spec.get("number_from"):
-                nums = extract_numbers(v.text)
-                if nums:
-                    val, phrase = nums[0][0], nums[0][1]
-                    return _answer(idx, "%d (%s)" % (val, phrase), v, ctx)
-            if spec.get("answer_text"):
-                return _answer(idx, spec["answer_text"], v, ctx)
-            return _answer(idx, v.text, v, ctx)
-        if all_rx:
-            for v in pool:
-                if all(r.search(v.text) for r in all_rx):
-                    return found(v)
-        if "chapter_all" in spec:
-            crx = [_rx(x) for x in spec["chapter_all"]]
-            pick = _rx(spec.get("pick", "."))
-            for b in idx.books:
-                if book_name and b.name != book_name:
-                    continue
-                for ch in b.chapter_order:
-                    vs = b.chapters.get(ch, [])
-                    blob = " ".join(v.text for v in vs)
-                    if all(r.search(blob) for r in crx):
-                        for v in vs:
-                            if pick.search(v.text):
-                                return found(v)
+    # Numeric questions are handled generically by the caller's quantity path;
+    # this former concept table must not become a question->answer lookup again.
     return None
 
 
 def solve_special(q: str, idx: Index, ctx: Dict[str, Any]) -> Optional[Tuple[str, str, Any]]:
-    low = " " + re.sub(r"\s+", " ", q.lower()) + " "
-    # first woman = wife of the first man (a relation, not a phrase)
-    if re.search(r"\bfirst woman\b", low):
-        cands = _kin_candidates(idx, "wife", "Adam")
-        if cands:
-            name = _best_candidate(cands)
-            if name:
-                # cite the direct wife statement
-                for w, nm, v in sorted(cands, key=lambda x: -x[0]):
-                    if nm == name:
-                        return _answer(idx, name, v, ctx)
-    # first king of a people: earliest anointing/making of a king
-    m = re.search(r"\bfirst king of (?:the )?([a-z ]+?)\b", low)
-    if m:
-        people = m.group(1).strip()
-        pat = re.compile(r"(?:made|anointed)\s+([A-Z][a-z]+)\s+(?:to be )?king", re.I)
-        for v in idx.verses:
-            if people and not re.search(r"\b" + re.escape(people) + r"\b", v.text, re.I):
-                continue
-            mm = pat.search(v.text)
-            if mm:
-                return _answer(idx, mm.group(1), v, ctx)
-    # first / last verse already handled in structure
-    # "on what day did God create man?" -> the sixth day
-    if re.search(r"\bon what day\b.*\bcreate\b", low):
-        for v in idx.verses:
-            if re.search(r"\bsixth day\b", v.text, re.I):
-                return _answer(idx, "the sixth day", v, ctx)
-    if re.search(r"\bfirst day\b.*\b(?:create|made|make)\b|\bcreate\b.*\bfirst day\b", low):
-        for v in idx.verses:
-            if re.search(r"\bfirst day\b", v.text, re.I) and re.search(r"\blight\b", v.text, re.I):
-                return _answer(idx, "light", v, ctx)
+    # Former Bible-specific special cases were a question->answer table; keep
+    # the hook for generic extraction only and abstain until one exists.
     return None
 
 
 # ---------------------------------------------------------------------------
 # Place questions
 # ---------------------------------------------------------------------------
-_PLACE_GAZETTEER = {
-    "Sinai": ["sinai", "horeb"],
-    "Jerusalem": ["jerusalem", "zion", "sion"],
-    "Golgotha": ["golgotha", "calvary"],
-    "Red Sea": ["red sea"],
-    "Jordan": ["jordan"],
-    "Nineveh": ["nineveh"],
-    "Malta": ["malta", "melita"],
-    "Canaan": ["canaan"],
-    "Cana": ["cana"],
-    "Bethany": ["bethany"],
-    "Galilee": ["galilee", "gennesaret"],
-    "Nazareth": ["nazareth"],
-    "Bethel": ["bethel"],
-    "Carmel": ["carmel"],
-    "Athens": ["athens"],
-    "Bethlehem": ["bethlehem"],
-    "Jericho": ["jericho"],
-}
+_PLACE_GAZETTEER = dict(_DOMAIN.get("place_gazetteer", {}))
 
 _PLACE_GENERIC = {"mountain", "river", "city", "sea", "place", "where", "land",
                   "mount", "waters", "water", "country", "region"}

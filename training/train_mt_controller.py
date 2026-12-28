@@ -189,11 +189,7 @@ def train(args, device):
         for p in encoder.parameters():
             if p.requires_grad:
                 p.requires_grad = True
-    exclude = set()
-    try:
-        exclude = bfcl_eval_function_names(args.eval_data)
-    except Exception as exc:
-        print("eval_guard unavailable:", exc, flush=True)
+    exclude = bfcl_eval_function_names(args.eval_data)
     rows, stats = _rows(args.train, exclude)
     if args.limit:
         rows = rows[:args.limit]
@@ -388,8 +384,9 @@ def main() -> int:
     ap.add_argument("--call-threshold", type=float, default=0.5)
     ap.add_argument("--presence-threshold", type=float, default=0.5)
     ap.add_argument("--device", default="cuda")
-    ap.add_argument("--eval-data", default=(
-        "/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data"))
+    ap.add_argument("--eval-data", "--exclude-bfcl-names-from",
+                    dest="eval_data", default=None,
+                    help="Optional BFCL directory used only to exclude function names.")
     ap.add_argument("--seed", type=int, default=17)
     args = ap.parse_args()
     if args.device == "cuda" and not torch.cuda.is_available():

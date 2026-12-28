@@ -307,8 +307,9 @@ def main():
     ap.add_argument("--min-multi-train", type=float, default=0.5)
     ap.add_argument("--min-multi-valid", type=float, default=0.5)
     ap.add_argument("--seed", type=int, default=141)
-    ap.add_argument("--eval-data", default=(
-        "/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data"))
+    ap.add_argument("--eval-data", "--exclude-bfcl-names-from",
+                    dest="eval_data", default=None,
+                    help="Optional BFCL directory used only to exclude function names.")
     args = ap.parse_args()
     print(json.dumps(build(
         args.train_in, args.valid_in, args.out_train, args.out_valid,

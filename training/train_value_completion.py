@@ -1,4 +1,4 @@
-"""Train the value-completion gate on Savant/open schema pairs.
+"""Train the value-completion gate on open schema pairs.
 
 The organ (``organ/value_completion.py``) generates typed candidates; this
 script learns which candidate to trust.  For every argument of every call it
@@ -8,15 +8,13 @@ score above the wrong ones for the *same* argument.  That objective is the
 one the runtime decision actually needs (top-1 per argument), unlike plain
 binary classification which is dominated by the many easy negatives.
 
-Data boundary: rows come from Savant/open corpora only.  BFCL eval function
-names are removed with ``training.eval_guard`` before anything is built, the
-same firewall the planner's data uses.
+Data boundary: Savant is quarantined because its schemas copy BFCL.  Build open
+rows with ``training/rebuild_open_schema_rows.py``; BFCL names and exact schema
+hashes are removed with ``training.eval_guard`` before anything is built.
 
 Usage:
     /home/eclipse/.venvs/rebar-gpu/bin/python training/train_value_completion.py \
-        --data /data/agent-work/tmp/savant_fc_bind/bind_surfaces_a.jsonl \
-               /data/agent-work/tmp/savant_fc_bind/bind_surfaces_b.jsonl \
-               /data/agent-work/tmp/savant_fc_10k/*.jsonl \
+        --data /data/agent-work/open_schema_rows/open_schema_rows.jsonl \
         --out organ/value_completion_weights.json
 """
 from __future__ import annotations
@@ -113,9 +111,15 @@ def values_equal(a, b) -> bool:
 
 
 def load_rows(paths, exclude: set[str], limit: int = 0) -> list[dict]:
+    from training.eval_guard import (
+        benchmark_index, refuse_training_source, schema_hash,
+    )
+
+    benchmark_names, benchmark_hashes = benchmark_index()
+    exclude = set(exclude or ()) | benchmark_names
     rows = []
     for path in paths:
-        path = Path(path)
+        path = Path(refuse_training_source(path))
         if not path.is_file():
             continue
         for line in path.open(encoding="utf-8"):
@@ -130,6 +134,11 @@ def load_rows(paths, exclude: set[str], limit: int = 0) -> list[dict]:
             query = str(row.get("query") or row.get("Instruction")
                         or row.get("prompt") or "").strip()
             if not funcs or not calls or not query:
+                continue
+            if benchmark_hashes and any(
+                    isinstance(fn, dict)
+                    and schema_hash(fn) in benchmark_hashes
+                    for fn in funcs):
                 continue
             names = {str(f["name"]) for f in funcs}
             names |= {_sanitize(n) for n in names}
@@ -276,15 +285,11 @@ def main():
     rng = random.Random(args.seed)
     np.random.seed(args.seed)
 
-    try:
-        from training.eval_guard import bfcl_eval_function_names
-        exclude = bfcl_eval_function_names()
-        print("eval_guard: %d BFCL function names excluded" % len(exclude),
-              flush=True)
-    except Exception as exc:
-        print("eval_guard unavailable (%s); no BFCL name filter" % exc,
-              flush=True)
-        exclude = set()
+    from training.eval_guard import bfcl_eval_function_names
+
+    exclude = bfcl_eval_function_names()
+    print("eval_guard: %d BFCL function names excluded" % len(exclude),
+          flush=True)
 
     rows = load_rows(args.data, exclude, limit=args.limit)
     print("rows %d" % len(rows), flush=True)

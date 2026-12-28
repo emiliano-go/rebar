@@ -35,7 +35,7 @@ os.environ.setdefault("REBAR_DECODER", "0")
 
 import longmemeval_run as L  # noqa: E402
 
-DATA = os.environ.get("REBAR_MAB_DATA", "/data/agent-work/tmp/datasets/mab")
+DATA = os.environ.get("REBAR_MAB_DATA", "")
 SPLITS = ("Accurate_Retrieval", "Conflict_Resolution", "Long_Range_Understanding",
           "Test_Time_Learning")
 # One haystack row is a single string of hundreds of thousands of characters.
@@ -156,7 +156,8 @@ def main(argv=None):
     ap.add_argument("--split", default="Accurate_Retrieval", choices=SPLITS)
     ap.add_argument("--limit", type=int, default=2, help="rows (haystacks)")
     ap.add_argument("--max-questions", type=int, default=15)
-    ap.add_argument("--work", default="/data/agent-work/tmp/mab_work")
+    ap.add_argument("--work", default=os.environ.get("REBAR_MAB_WORK")
+                    or os.path.join(tempfile.gettempdir(), "mab_work"))
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
     rows = load_rows(args.split, args.limit)

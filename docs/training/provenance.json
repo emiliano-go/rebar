@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-28",
+  "firewall_manifest": "training/bfcl_eval_firewall.json",
+  "datasets": {
+    "savant_fc_10k": {
+      "status": "quarantined",
+      "reason": "BFCL eval tool schemas copied verbatim into functions entries",
+      "measured_overlap": "4500/4500 single-turn rows exact schema matches"
+    },
+    "savant_fc_ext": {
+      "status": "quarantined",
+      "reason": "BFCL eval tool schemas copied verbatim; java_js 1000/1000 exact matches"
+    },
+    "savant_fc_bind": {
+      "status": "quarantined",
+      "reason": "derived from the same BFCL-schema Savant base"
+    },
+    "open_tool_docs": {
+      "status": "guarded",
+      "builder": "training/open_tool_docs.py",
+      "source": "ToolACE (Apache-2.0) open training split",
+      "filter": "function names plus exact schema hashes from BFCL firewall"
+    },
+    "open_schema_rows": {
+      "status": "replacement_builder",
+      "builder": "training/rebuild_open_schema_rows.py",
+      "source": "ToolACE open training split",
+      "filter": "committed BFCL name/schema-hash firewall"
+    }
+  },
+  "checkpoints": {
+    "method_select": {
+      "status": "contaminated_pending_retrain",
+      "cause": "trained from Savant rows containing BFCL schemas"
+    },
+    "function_planner": {
+      "status": "contaminated_pending_retrain",
+      "cause": "trained from Savant rows containing BFCL schemas"
+    },
+    "value_completion": {
+      "status": "contaminated_pending_retrain",
+      "cause": "trained from Savant rows containing BFCL schemas"
+    },
+    "mt_planner": {
+      "status": "contaminated_pending_retrain",
+      "cause": "trained from Savant multi-turn rows containing BFCL schemas"
+    },
+    "reasoner_heads": {
+      "status": "calibrated_on_separate_split",
+      "cause": "previous thresholds were calibrated on a test-set half; recalibrated on extract_cal_word/plan_cal_word and reevaluated"
+    }
+  }
+}

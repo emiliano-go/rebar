@@ -92,15 +92,15 @@ TRACE_ENV = "REBAR_MULTIVIEW_TRACE"
 VIEWS = ("reader", "episodic", "planned", "aggregate", "synthesis",
          "consensus", "ledger", "state", "elapsed", "role", "span")
 
-#: On by default when the organ is enabled: the views that can manufacture a
-#: value the reader did not have.  ``episodic`` and ``planned`` repeat work the
-#: reader already does, so they are opt-in additions.  ``ledger``, ``role``,
-#: ``elapsed``, ``consensus`` and ``span`` are also opt-in: on the full-500
-#: attribution none of them ever supplied a correct selected answer (ledger
-#: carried 6 gold candidates, elapsed 1, role/consensus/span 0; elapsed was
-#: selected twice and was wrong both times), and dropping them cut
-#: the default organ call by ~30%.  ``all`` still runs every view.
-DEFAULT_VIEWS = ("reader", "aggregate", "synthesis", "state")
+try:
+    from ..policy_config import value as _policy_value
+except ImportError:  # flat import path (script/test)
+    from policy_config import value as _policy_value
+
+#: Versioned view policy (configs/runtime_policy.json; provenance: full-500
+#: LongMemEval attribution).  The organ remains opt-in via REBAR_MULTIVIEW.
+DEFAULT_VIEWS = tuple(
+    _policy_value("multiview", "default_views", ("reader",)) or ("reader",))
 
 #: Authority is "how much this view's representation is worth for a demand",
 #: not a probability.  A whole-archive computation outranks a window read; a

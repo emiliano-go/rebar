@@ -82,6 +82,9 @@ def _pool_for(param: str):
 
 
 def _param_names(doc_dir, open_paths):
+    from training.eval_guard import refuse_benchmark
+
+    doc_dir = refuse_benchmark(doc_dir)
     out = set()
     for path in glob.glob(os.path.join(doc_dir, "*.json")):
         with open(path, encoding="utf-8") as fh:
@@ -91,6 +94,7 @@ def _param_names(doc_dir, open_paths):
                 fn = json.loads(line)
                 out.update((fn.get("parameters") or {}).get("properties") or {})
     for path in open_paths:
+        path = refuse_benchmark(path)
         if not os.path.isfile(path):
             continue
         with open(path, encoding="utf-8") as fh:

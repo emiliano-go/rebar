@@ -1,0 +1,913 @@
+{
+  "schema_version": 1,
+  "purpose": "Optional Bible-domain metadata/query expansion; not an answer table.",
+  "books": [
+    [
+      "The First Book of Moses: Called Genesis",
+      "Genesis"
+    ],
+    [
+      "The Second Book of Moses: Called Exodus",
+      "Exodus"
+    ],
+    [
+      "The Third Book of Moses: Called Leviticus",
+      "Leviticus"
+    ],
+    [
+      "The Fourth Book of Moses: Called Numbers",
+      "Numbers"
+    ],
+    [
+      "The Fifth Book of Moses: Called Deuteronomy",
+      "Deuteronomy"
+    ],
+    [
+      "The Book of Joshua",
+      "Joshua"
+    ],
+    [
+      "The Book of Judges",
+      "Judges"
+    ],
+    [
+      "The Book of Ruth",
+      "Ruth"
+    ],
+    [
+      "The First Book of Samuel",
+      "1 Samuel"
+    ],
+    [
+      "The Second Book of Samuel",
+      "2 Samuel"
+    ],
+    [
+      "The First Book of the Kings",
+      "1 Kings"
+    ],
+    [
+      "The Second Book of the Kings",
+      "2 Kings"
+    ],
+    [
+      "The First Book of the Chronicles",
+      "1 Chronicles"
+    ],
+    [
+      "The Second Book of the Chronicles",
+      "2 Chronicles"
+    ],
+    [
+      "Ezra",
+      "Ezra"
+    ],
+    [
+      "The Book of Nehemiah",
+      "Nehemiah"
+    ],
+    [
+      "The Book of Esther",
+      "Esther"
+    ],
+    [
+      "The Book of Job",
+      "Job"
+    ],
+    [
+      "The Book of Psalms",
+      "Psalms"
+    ],
+    [
+      "The Proverbs",
+      "Proverbs"
+    ],
+    [
+      "Ecclesiastes",
+      "Ecclesiastes"
+    ],
+    [
+      "The Song of Solomon",
+      "Song of Solomon"
+    ],
+    [
+      "The Book of the Prophet Isaiah",
+      "Isaiah"
+    ],
+    [
+      "The Book of the Prophet Jeremiah",
+      "Jeremiah"
+    ],
+    [
+      "The Lamentations of Jeremiah",
+      "Lamentations"
+    ],
+    [
+      "The Book of the Prophet Ezekiel",
+      "Ezekiel"
+    ],
+    [
+      "The Book of Daniel",
+      "Daniel"
+    ],
+    [
+      "Hosea",
+      "Hosea"
+    ],
+    [
+      "Joel",
+      "Joel"
+    ],
+    [
+      "Amos",
+      "Amos"
+    ],
+    [
+      "Obadiah",
+      "Obadiah"
+    ],
+    [
+      "Jonah",
+      "Jonah"
+    ],
+    [
+      "Micah",
+      "Micah"
+    ],
+    [
+      "Nahum",
+      "Nahum"
+    ],
+    [
+      "Habakkuk",
+      "Habakkuk"
+    ],
+    [
+      "Zephaniah",
+      "Zephaniah"
+    ],
+    [
+      "Haggai",
+      "Haggai"
+    ],
+    [
+      "Zechariah",
+      "Zechariah"
+    ],
+    [
+      "Malachi",
+      "Malachi"
+    ],
+    [
+      "The Gospel According to Saint Matthew",
+      "Matthew"
+    ],
+    [
+      "The Gospel According to Saint Mark",
+      "Mark"
+    ],
+    [
+      "The Gospel According to Saint Luke",
+      "Luke"
+    ],
+    [
+      "The Gospel According to Saint John",
+      "John"
+    ],
+    [
+      "The Acts of the Apostles",
+      "Acts"
+    ],
+    [
+      "The Epistle of Paul the Apostle to the Romans",
+      "Romans"
+    ],
+    [
+      "The First Epistle of Paul the Apostle to the Corinthians",
+      "1 Corinthians"
+    ],
+    [
+      "The Second Epistle of Paul the Apostle to the Corinthians",
+      "2 Corinthians"
+    ],
+    [
+      "The Epistle of Paul the Apostle to the Galatians",
+      "Galatians"
+    ],
+    [
+      "The Epistle of Paul the Apostle to the Ephesians",
+      "Ephesians"
+    ],
+    [
+      "The Epistle of Paul the Apostle to the Philippians",
+      "Philippians"
+    ],
+    [
+      "The Epistle of Paul the Apostle to the Colossians",
+      "Colossians"
+    ],
+    [
+      "The First Epistle of Paul the Apostle to the Thessalonians",
+      "1 Thessalonians"
+    ],
+    [
+      "The Second Epistle of Paul the Apostle to the Thessalonians",
+      "2 Thessalonians"
+    ],
+    [
+      "The First Epistle of Paul the Apostle to Timothy",
+      "1 Timothy"
+    ],
+    [
+      "The Second Epistle of Paul the Apostle to Timothy",
+      "2 Timothy"
+    ],
+    [
+      "The Epistle of Paul the Apostle to Titus",
+      "Titus"
+    ],
+    [
+      "The Epistle of Paul the Apostle to Philemon",
+      "Philemon"
+    ],
+    [
+      "The Epistle of Paul the Apostle to the Hebrews",
+      "Hebrews"
+    ],
+    [
+      "The General Epistle of James",
+      "James"
+    ],
+    [
+      "The First Epistle General of Peter",
+      "1 Peter"
+    ],
+    [
+      "The Second General Epistle of Peter",
+      "2 Peter"
+    ],
+    [
+      "The First Epistle General of John",
+      "1 John"
+    ],
+    [
+      "The Second Epistle General of John",
+      "2 John"
+    ],
+    [
+      "The Third Epistle General of John",
+      "3 John"
+    ],
+    [
+      "The General Epistle of Jude",
+      "Jude"
+    ],
+    [
+      "The Revelation of Saint John the Divine",
+      "Revelation"
+    ]
+  ],
+  "extra_book_aliases": {
+    "psalm": "Psalms",
+    "song of songs": "Song of Solomon",
+    "canticles": "Song of Solomon",
+    "revelations": "Revelation",
+    "apocalypse": "Revelation",
+    "gospel of matthew": "Matthew",
+    "gospel of mark": "Mark",
+    "gospel of luke": "Luke",
+    "gospel of john": "John",
+    "acts of the apostles": "Acts",
+    "1 cor": "1 Corinthians",
+    "2 cor": "2 Corinthians",
+    "1 sam": "1 Samuel",
+    "2 sam": "2 Samuel",
+    "1 kgs": "1 Kings",
+    "2 kgs": "2 Kings",
+    "1 chr": "1 Chronicles",
+    "2 chr": "2 Chronicles",
+    "1 thess": "1 Thessalonians",
+    "2 thess": "2 Thessalonians",
+    "1 tim": "1 Timothy",
+    "2 tim": "2 Timothy",
+    "1 pet": "1 Peter",
+    "2 pet": "2 Peter",
+    "1 jn": "1 John",
+    "2 jn": "2 John",
+    "3 jn": "3 John",
+    "iii john": "3 John",
+    "third epistle of john": "3 John",
+    "second epistle of john": "2 John",
+    "first epistle of john": "1 John"
+  },
+  "expansions": {
+    "killed": [
+      "slew",
+      "slay",
+      "slain",
+      "smote",
+      "smite",
+      "smiteth",
+      "killed"
+    ],
+    "kill": [
+      "slew",
+      "slay",
+      "slain",
+      "smote",
+      "smite",
+      "smiteth",
+      "kill"
+    ],
+    "slew": [
+      "slew",
+      "slay",
+      "slain",
+      "smote",
+      "smite"
+    ],
+    "slain": [
+      "slain",
+      "slew",
+      "slay",
+      "smote"
+    ],
+    "mother": [
+      "mother",
+      "bare",
+      "bear",
+      "conceived",
+      "brought forth"
+    ],
+    "father": [
+      "father",
+      "begat",
+      "beget"
+    ],
+    "wife": [
+      "wife",
+      "woman",
+      "espoused",
+      "married"
+    ],
+    "husband": [
+      "husband",
+      "espoused",
+      "married"
+    ],
+    "brother": [
+      "brother",
+      "brethren"
+    ],
+    "betrayed": [
+      "betray",
+      "betrayed",
+      "betraying",
+      "betrayeth"
+    ],
+    "baptized": [
+      "baptize",
+      "baptized",
+      "baptizing",
+      "baptism"
+    ],
+    "swallowed": [
+      "swallow",
+      "swallowed",
+      "belly"
+    ],
+    "wisest": [
+      "wisdom",
+      "wise"
+    ],
+    "interpreted": [
+      "interpret",
+      "interpreted",
+      "interpretation",
+      "declare",
+      "declareth"
+    ],
+    "thrown": [
+      "cast",
+      "thrown",
+      "den",
+      "lions"
+    ],
+    "crucified": [
+      "crucified",
+      "crucify",
+      "cross"
+    ],
+    "shipwrecked": [
+      "shipwreck",
+      "island",
+      "sea",
+      "broken",
+      "melita"
+    ],
+    "grow": [
+      "grew",
+      "grow",
+      "brought up"
+    ],
+    "grew": [
+      "grew",
+      "grow",
+      "brought up",
+      "nazareth"
+    ],
+    "loving": [
+      "love",
+      "loved",
+      "lovest"
+    ],
+    "walked": [
+      "walk",
+      "walked",
+      "walking"
+    ],
+    "survived": [
+      "saved",
+      "delivered",
+      "furnace",
+      "fire",
+      "no power"
+    ],
+    "happened": [
+      "came to pass",
+      "became",
+      "fell",
+      "done"
+    ],
+    "fasted": [
+      "fast",
+      "fasted",
+      "fasting"
+    ],
+    "fast": [
+      "fast",
+      "fasted",
+      "fasting"
+    ],
+    "wander": [
+      "wander",
+      "wandered",
+      "wandering",
+      "wilderness"
+    ],
+    "reign": [
+      "reign",
+      "reigned",
+      "reigning"
+    ],
+    "live": [
+      "lived",
+      "live",
+      "days of the years"
+    ],
+    "lived": [
+      "lived",
+      "live",
+      "days of the years"
+    ],
+    "old": [
+      "years old",
+      "years of age",
+      "age"
+    ],
+    "create": [
+      "create",
+      "created",
+      "made",
+      "make"
+    ],
+    "created": [
+      "created",
+      "create",
+      "made",
+      "make"
+    ],
+    "world": [
+      "world",
+      "earth",
+      "heaven"
+    ],
+    "built": [
+      "built",
+      "build",
+      "made",
+      "prepare",
+      "prepared"
+    ],
+    "build": [
+      "build",
+      "built",
+      "make",
+      "made",
+      "prepare"
+    ],
+    "honoring": [
+      "honour",
+      "honor",
+      "honoureth"
+    ],
+    "honor": [
+      "honour",
+      "honor"
+    ],
+    "parents": [
+      "father",
+      "mother"
+    ],
+    "giving": [
+      "give",
+      "giveth",
+      "giver",
+      "giving"
+    ],
+    "enemies": [
+      "enemies",
+      "enemy"
+    ],
+    "repent": [
+      "repent",
+      "repentance",
+      "repented"
+    ],
+    "sacrifice": [
+      "sacrifice",
+      "offer",
+      "offered",
+      "burnt offering"
+    ],
+    "offer": [
+      "offer",
+      "offered",
+      "sacrifice",
+      "burnt offering"
+    ],
+    "eat": [
+      "eat",
+      "eaten",
+      "eateth"
+    ],
+    "command": [
+      "command",
+      "commanded",
+      "commandment",
+      "said",
+      "spake"
+    ],
+    "told": [
+      "told",
+      "said",
+      "spake",
+      "commanded"
+    ],
+    "say": [
+      "say",
+      "said",
+      "saith",
+      "spake"
+    ],
+    "says": [
+      "say",
+      "said",
+      "saith",
+      "spake"
+    ],
+    "teach": [
+      "teach",
+      "teaching",
+      "taught",
+      "preach"
+    ],
+    "wine": [
+      "wine",
+      "winefat"
+    ],
+    "water": [
+      "water",
+      "waters"
+    ],
+    "stone": [
+      "stone",
+      "stones",
+      "sling"
+    ],
+    "sling": [
+      "sling",
+      "stone",
+      "stones"
+    ],
+    "calm": [
+      "rebuked",
+      "wind",
+      "sea",
+      "peace",
+      "still"
+    ],
+    "shipwreck": [
+      "shipwreck",
+      "island",
+      "melita",
+      "sea"
+    ],
+    "ladder": [
+      "ladder",
+      "stairs"
+    ],
+    "baptize": [
+      "baptize",
+      "baptized",
+      "baptizing",
+      "baptism"
+    ],
+    "famine": [
+      "famine",
+      "dearth"
+    ],
+    "sold": [
+      "sold",
+      "sell",
+      "bought"
+    ],
+    "temple": [
+      "temple",
+      "jerusalem",
+      "feast"
+    ],
+    "turned": [
+      "turned",
+      "made"
+    ],
+    "feed": [
+      "feed",
+      "fed",
+      "loaves",
+      "fishes"
+    ],
+    "fed": [
+      "feed",
+      "fed",
+      "loaves",
+      "fishes"
+    ],
+    "caught": [
+      "caught",
+      "took",
+      "drew",
+      "net"
+    ],
+    "deny": [
+      "deny",
+      "denied",
+      "denieth",
+      "thrice"
+    ],
+    "denied": [
+      "deny",
+      "denied",
+      "denieth",
+      "thrice"
+    ],
+    "dead": [
+      "dead",
+      "died",
+      "die"
+    ],
+    "died": [
+      "died",
+      "dead",
+      "die"
+    ],
+    "born": [
+      "born",
+      "birth",
+      "bare",
+      "bring forth"
+    ],
+    "first": [
+      "first",
+      "beginning",
+      "firstfruits"
+    ],
+    "last": [
+      "last",
+      "end",
+      "ends"
+    ],
+    "follows": [
+      "follows",
+      "after",
+      "next"
+    ],
+    "followed": [
+      "followed",
+      "after",
+      "next"
+    ],
+    "chapters": [
+      "chapters",
+      "chapter"
+    ],
+    "books": [
+      "books",
+      "book"
+    ],
+    "persons": [
+      "persons",
+      "souls",
+      "people"
+    ],
+    "person": [
+      "person",
+      "soul",
+      "man"
+    ],
+    "was": [
+      "was",
+      "were",
+      "is"
+    ],
+    "were": [
+      "were",
+      "was",
+      "is"
+    ],
+    "did": [
+      "did",
+      "do",
+      "done",
+      "doth"
+    ],
+    "do": [
+      "do",
+      "did",
+      "done",
+      "doth"
+    ],
+    "does": [
+      "do",
+      "did",
+      "done",
+      "doth"
+    ],
+    "sons": [
+      "sons",
+      "son"
+    ],
+    "sons'": [
+      "sons",
+      "son"
+    ],
+    "went": [
+      "went",
+      "go",
+      "came",
+      "departed"
+    ],
+    "gone": [
+      "gone",
+      "go",
+      "went"
+    ],
+    "left": [
+      "left",
+      "departed",
+      "went"
+    ],
+    "circumcision": [
+      "circumcision",
+      "circumcised"
+    ],
+    "denomination": [
+      "denomination"
+    ],
+    "israelites": [
+      "children of israel",
+      "israel"
+    ],
+    "israelite": [
+      "children of israel",
+      "israel"
+    ],
+    "cross": [
+      "cross",
+      "passed over",
+      "pass over",
+      "went through"
+    ],
+    "crossed": [
+      "cross",
+      "passed over",
+      "pass over",
+      "went through"
+    ],
+    "capture": [
+      "took",
+      "taken",
+      "smote",
+      "captured"
+    ],
+    "capital": [
+      "city of david",
+      "strong hold",
+      "zion"
+    ],
+    "turn": [
+      "turned",
+      "made",
+      "made it"
+    ],
+    "preach": [
+      "preach",
+      "preached",
+      "preaching"
+    ],
+    "receive": [
+      "receive",
+      "received",
+      "given",
+      "take"
+    ],
+    "confront": [
+      "confront",
+      "stand",
+      "meet",
+      "gathered"
+    ],
+    "wash": [
+      "wash",
+      "washed",
+      "dipped"
+    ],
+    "neighbor": [
+      "neighbour",
+      "neighbor"
+    ],
+    "neighbour": [
+      "neighbour",
+      "neighbor"
+    ]
+  },
+  "place_gazetteer": {
+    "Sinai": [
+      "sinai",
+      "horeb"
+    ],
+    "Jerusalem": [
+      "jerusalem",
+      "zion",
+      "sion"
+    ],
+    "Golgotha": [
+      "golgotha",
+      "calvary"
+    ],
+    "Red Sea": [
+      "red sea"
+    ],
+    "Jordan": [
+      "jordan"
+    ],
+    "Nineveh": [
+      "nineveh"
+    ],
+    "Malta": [
+      "malta",
+      "melita"
+    ],
+    "Canaan": [
+      "canaan"
+    ],
+    "Cana": [
+      "cana"
+    ],
+    "Bethany": [
+      "bethany"
+    ],
+    "Galilee": [
+      "galilee",
+      "gennesaret"
+    ],
+    "Nazareth": [
+      "nazareth"
+    ],
+    "Bethel": [
+      "bethel"
+    ],
+    "Carmel": [
+      "carmel"
+    ],
+    "Athens": [
+      "athens"
+    ],
+    "Bethlehem": [
+      "bethlehem"
+    ],
+    "Jericho": [
+      "jericho"
+    ]
+  }
+}

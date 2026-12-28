@@ -1,11 +1,12 @@
-"""Train the schema-conditioned function planner on Savant/open schema pairs.
+"""Train the schema-conditioned function planner on open schema pairs.
 
-The ModernBERT encoder stays frozen; only the planner head learns.  BFCL rows
-are excluded by function identity before encoding and are never gradients.
+The ModernBERT encoder stays frozen; only the planner head learns.  Savant is
+quarantined because its schemas copy BFCL; use open rows from
+training/rebuild_open_schema_rows.py.  BFCL schemas/names are excluded too.
 
 Usage:
     .venv-cuda/bin/python training/train_function_planner.py \
-        --data /data/agent-work/tmp/savant_fc_10k/*.jsonl \
+        --data /data/agent-work/open_schema_rows/open_schema_rows.jsonl \
         --out /data/agent-work/tmp/function_planner.pt --epochs 8 --batch 4
 """
 from __future__ import annotations
@@ -208,13 +209,9 @@ def main():
     tokenizer, encoder = load_encoder(device, enc_dtype)
     use_amp = args.amp and device.type == "cuda"
 
-    try:
-        from training.eval_guard import bfcl_eval_function_names
-        exclude = bfcl_eval_function_names()
-    except Exception as exc:  # data may live outside this checkout
-        print("eval_guard unavailable (%s); no BFCL name filter" % exc,
-              flush=True)
-        exclude = set()
+    from training.eval_guard import bfcl_eval_function_names
+
+    exclude = bfcl_eval_function_names()
 
     def build(paths, limit, augment=False, cache_tag=""):
         cache_path = None

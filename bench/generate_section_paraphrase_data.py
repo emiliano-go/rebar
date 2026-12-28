@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate P2 section-paraphrase targets with the local Dory 4-loop server.
 
-Source: /data/squad2_dev.json (open SQuAD2 dev contexts; no BFCL data).
+Source: $REBAR_SQUAD2_DEV (open SQuAD2 dev contexts; no BFCL data).
 Each paragraph yields up to two section tasks (different questions, two
 evidence rows S1/S2).  Dory rewrites the evidence in fresh wording with [S#]
 markers; only outputs that pass the section gate + no-quote + length checks
@@ -128,7 +128,7 @@ def valid(text, packet):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", default="/data/squad2_dev.json")
+    ap.add_argument("--dataset", default=os.environ.get("REBAR_SQUAD2_DEV", ""))
     ap.add_argument("--out", default="data/long_doc_sections/train.jsonl")
     ap.add_argument("--rejects", default="data/long_doc_sections/rejects.jsonl")
     ap.add_argument("--limit", type=int, default=3200)

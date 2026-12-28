@@ -119,17 +119,15 @@ def main() -> None:
         return [decode(r["words"], tp, ty) for r, (tp, ty) in zip(rows, raw)]
 
     # Calibration cannot use the in-distribution dev split (precision there is ~1 at any
-    # threshold). It uses the even-indexed half of the unseen-words test set; that half is
-    # excluded from the reported `word` numbers, which use the odd-indexed half.
+    # threshold). It uses the separate unseen-word calibration split, never a test row.
     dev_preds = run(dev)
-    word_all = read_jsonl(DATA / "extract_test_word.jsonl")
-    cal, word_eval = word_all[0::2], word_all[1::2]
+    cal = read_jsonl(DATA / "extract_cal_word.jsonl")
     threshold = calibrate(run(cal), cal)
     print(f"calibrated threshold {threshold:.3f} (on {len(cal)} unseen-word rows)")
 
     results = {"threshold": threshold, "dev": score(dev_preds, dev, threshold)}
     for name in ("fam", "word", "both"):
-        rows = word_eval if name == "word" else read_jsonl(DATA / f"extract_test_{name}.jsonl")
+        rows = read_jsonl(DATA / f"extract_test_{name}.jsonl")
         preds = run(rows)
         results[f"test_{name}"] = score(preds, rows, threshold)
         results[f"test_{name}_uncalibrated"] = score(preds, rows, 0.0)

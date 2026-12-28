@@ -7,15 +7,14 @@ method-selector machinery.  Every source file is scored by a planner (and a
 selector) that never saw it, and the final checkpoint is trained on all of
 them for the runtime.
 
-BFCL is never a training source: the rows come from Savant/open multi-turn
-files and ``training.eval_guard`` removes any evaluated function identity.
+Savant is quarantined because its multi-turn schemas copy BFCL; clean rows come
+from ``training/rebuild_open_schema_rows.py``.  ``training.eval_guard`` removes
+any evaluated BFCL function name or schema match.
 
 Usage::
 
     .venv-cuda/bin/python training/train_mt_planner.py \\
-        --source /data/agent-work/tmp/savant_fc_ext/multiturn_a.jsonl \\
-        --source /data/agent-work/tmp/savant_fc_ext/multiturn_b.jsonl \\
-        --source /data/agent-work/tmp/savant_fc_10k/multi_turn.jsonl \\
+        --source /data/agent-work/open_schema_rows/open_schema_rows.jsonl \\
         --out /data/agent-work/tmp/mt_planner.pt --epochs 6
 """
 from __future__ import annotations
@@ -221,13 +220,9 @@ def main():
     args.use_amp = device.type == "cuda"
     tokenizer, encoder = load_encoder(device, torch.float32)
 
-    try:
-        from training.eval_guard import bfcl_eval_function_names
-        exclude = bfcl_eval_function_names()
-    except Exception as exc:
-        print("eval_guard unavailable (%s); no BFCL name filter" % exc,
-              flush=True)
-        exclude = set()
+    from training.eval_guard import bfcl_eval_function_names
+
+    exclude = bfcl_eval_function_names()
 
     sources = [Path(p) for p in args.source]
     selector_rows = load_selector_rows(sources)

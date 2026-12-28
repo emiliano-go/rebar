@@ -43,7 +43,7 @@ import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import ptr_memory as PM  # noqa: E402
 
 DATA = os.environ.get(
-    "REBAR_LME_DATA", "/data/longmemeval/data/longmemeval_oracle.json")
+    "REBAR_LME_DATA", "")
 WORK = (os.environ.get("REBAR_LME_WORK")
         or os.environ.get("LME_WORK")
         or os.path.join(tempfile.gettempdir(), "lme_rebar"))

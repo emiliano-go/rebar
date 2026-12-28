@@ -189,6 +189,10 @@
     "word": "seen phrasing families, unseen entity and attribute words",
     "both": "unseen families and unseen words"
   },
+  "calibration": {
+    "extract": "extract_cal_word.jsonl (separate unseen-word calibration split)",
+    "plan": "plan_cal_word.jsonl (separate unseen-word calibration split)"
+  },
   "outputs": {
     "extract_train": 12600,
     "extract_dev": 1400,
@@ -196,10 +200,11 @@
     "extract_test_word": 800,
     "extract_test_both": 800,
     "plan_train": 8100,
-    "plan_dev": 900,
     "plan_test_fam": 600,
     "plan_test_word": 600,
-    "plan_test_both": 600
+    "plan_test_both": 600,
+    "extract_cal_word": 400,
+    "plan_cal_word": 300
   },
   "data_dir": "models/reasoner_heads/data"
 }

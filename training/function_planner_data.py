@@ -113,13 +113,19 @@ def load_function_rows(
     exclude_function_names: set[str] | None = None,
 ) -> tuple[list[dict], dict[str, int]]:
     """Read jsonl rows, drop zero-tool/zero-call rows and eval identities."""
+    from training.eval_guard import (
+        benchmark_index, refuse_training_source, schema_hash,
+    )
+
+    benchmark_names, benchmark_hashes = benchmark_index()
     exclude = {str(n) for n in (exclude_function_names or set())}
+    exclude |= benchmark_names
     exclude |= {_sanitize(n) for n in list(exclude)}
     rows: list[dict] = []
     stats = {"files": 0, "read": 0, "no_calls": 0, "no_tools": 0,
-             "eval_overlap": 0, "kept": 0}
+             "eval_overlap": 0, "benchmark_schema": 0, "kept": 0}
     for path in paths:
-        path = Path(path)
+        path = Path(refuse_training_source(path))
         if not path.is_file():
             continue
         stats["files"] += 1
@@ -141,6 +147,12 @@ def load_function_rows(
                     continue
                 if not tools:
                     stats["no_tools"] += 1
+                    continue
+                if benchmark_hashes and any(
+                        isinstance(fn, dict)
+                        and schema_hash(fn) in benchmark_hashes
+                        for fn in tools):
+                    stats["benchmark_schema"] += 1
                     continue
                 names = {str(f["name"]) for f in tools}
                 names |= {_sanitize(n) for n in names}

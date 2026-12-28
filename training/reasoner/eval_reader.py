@@ -7,9 +7,9 @@ Modes:
     joint   one fine-tuned e5 + WordHeads from the --dir (default models/reasoner_heads/joint)
 
 Phases:
-    f1     thresholds calibrated on the even-indexed half of the unseen-word test set, F1 reported
-           on the odd-indexed half (`word`) and on the `fam` and `both` test sets, as in the
-           train_* scripts. --write-calibration writes <dir>/{extractor,planner}_calibration.json
+    f1     thresholds calibrated on the separate unseen-word calibration split, F1 reported
+           on the full `word`, `fam` and `both` test sets, as in the train_* scripts.
+           --write-calibration writes <dir>/{extractor,planner}_calibration.json
            so model/reader_heads.load() can read the joint directory.
     bench  CPU only, one sentence per call: resident memory after load and median latency of
            extract (extract_test_both sentences) and plan (plan_test_both questions).
@@ -120,13 +120,13 @@ class Runner:
 
 def f1_phase(runner: Runner, write_dir: Path | None) -> dict:
     res = {"mode": runner.mode}
-    ex_all = read_jsonl(DATA / "extract_test_word.jsonl")
-    ex_cal, ex_word = ex_all[0::2], ex_all[1::2]
+    ex_cal = read_jsonl(DATA / "extract_cal_word.jsonl")
+    ex_word = read_jsonl(DATA / "extract_test_word.jsonl")
     ex_cal_raw = runner.probs("extract", ex_cal)
     ex_thr = ex_mod.calibrate([ex_mod.decode(r["words"], tp, ty)
                                for r, (tp, ty) in zip(ex_cal, ex_cal_raw)], ex_cal)
-    pl_all = read_jsonl(DATA / "plan_test_word.jsonl")
-    pl_cal, pl_word = pl_all[0::2], pl_all[1::2]
+    pl_cal = read_jsonl(DATA / "plan_cal_word.jsonl")
+    pl_word = read_jsonl(DATA / "plan_test_word.jsonl")
     pl_thr = pl_mod.calibrate(
         [(tp, None) for tp, _ in runner.probs("plan", pl_cal)], pl_cal)
     res["extract_threshold"], res["plan_threshold"] = round(ex_thr, 3), round(pl_thr, 3)

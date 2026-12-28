@@ -689,6 +689,9 @@ def _select(q, ctx, result):
     _note("selector", mode=_as.mode(), candidates=len(cands),
           chosen=bool(chosen))
     if chosen is None:
+        if (_as.mode() == "on" and result[0] == "answer" and primary
+                and not _as.shape_ok(q, primary)):
+            return ("abstain", "primary answer has the wrong shape", span)
         return result
     return (result[0], chosen.value, span)
 

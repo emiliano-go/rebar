@@ -76,6 +76,9 @@ def _gold_names(row):
 
 
 def _load_open_rows(path, cap=None):
+    from training.eval_guard import refuse_benchmark
+
+    path = refuse_benchmark(path)
     rows = []
     if not os.path.exists(path):
         return rows
@@ -129,6 +132,9 @@ def _schema_query(spec):
 
 
 def _load_schema_docs(doc_dir):
+    from training.eval_guard import refuse_benchmark
+
+    doc_dir = refuse_benchmark(doc_dir)
     specs = []
     if not os.path.isdir(doc_dir):
         return specs
@@ -389,6 +395,7 @@ def main():
     # and statement rows are used; open "request" rows are not forced into
     # no-call.
     conv_rows = []
+    args.conversation = refuse_benchmark(args.conversation)
     if os.path.exists(args.conversation):
         with open(args.conversation, encoding="utf-8") as fh:
             for line in fh:

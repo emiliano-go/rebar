@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import random
 import re
 from typing import Any
@@ -15,8 +16,8 @@ from organ.internal.goals import split
 from organ.internal.next_step import (FINISH, Done, State, Value, fits, tool_text,
                                       value_candidates, value_text)
 
-PATH = "/data/agent-work/toolace/data.json"
-GLAIVE = "/data/agent-work/glaive/glaive-function-calling-v2.json"  # Apache-2.0
+PATH = os.environ.get("REBAR_TOOLACE_DATA", "")
+GLAIVE = os.environ.get("REBAR_GLAIVE_DATA", "")  # Apache-2.0
 HELD = 600
 
 

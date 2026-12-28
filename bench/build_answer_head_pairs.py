@@ -31,7 +31,7 @@ from organ.answer_packet import (  # noqa: E402
 )
 from organ.answer_verify import generated_ok  # noqa: E402
 
-BFCL_WEB = "/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_web_search.json"
+BFCL_WEB = os.environ.get("REBAR_BFCL_WEB", "")
 STYLE = "answer-long"
 LENGTH = "medium"
 
@@ -46,9 +46,14 @@ def qhash(q: str) -> str:
 
 def bfcl_hashes() -> set:
     out = set()
+    if not BFCL_WEB:
+        raise FileNotFoundError(
+            "Set REBAR_BFCL_WEB to BFCL_v4_web_search.json before building "
+            "answer-head training pairs (benchmark-exclusion check is required)")
     path = Path(BFCL_WEB)
     if not path.exists():
-        return out
+        raise FileNotFoundError(
+            "REBAR_BFCL_WEB does not exist: %s" % BFCL_WEB)
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
