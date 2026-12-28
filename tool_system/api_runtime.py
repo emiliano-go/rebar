@@ -500,9 +500,9 @@ def main():
         sys.stderr.write("rebar-api: %s\n" % problem)
         raise SystemExit(2)
     import api_graph_assistant
-    from organ.graph.assistant_turn import MODEL as intent_model
-    if api_graph_assistant.enabled() and not intent_model.is_file():
-        sys.stderr.write("rebar-api: missing %s (train it: python -m training.assistant.train, "
+    from organ.graph.assistant_turn import FOLDER as intent_model
+    if api_graph_assistant.enabled() and not (intent_model / "model.safetensors").is_file():
+        sys.stderr.write("rebar-api: missing %s (export it: python -m scripts.export_assistant_intent_rust, "
                          "or set REBAR_GRAPH_ASSISTANT=0)\n" % intent_model)
         raise SystemExit(2)
     import api_input_shadow
