@@ -538,6 +538,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         """Write what was not rolled back. Refused whole if a touched archive moved."""
         stage = self._parked_stage
         self._parked_stage = None
+        if not (stage.rows or stage.journal):
+            return
         with self._turn_lock():
             for tool, entry in stage.rows.items():
                 if sqlite_store.get_version(self.data, tool) != entry["version"]:

@@ -47,6 +47,6 @@ def test_a_write_from_elsewhere_stops_the_commit():
         txn = Txn(ctl, local)
         StagedCtl(ctl).do_create("meetings", fields("mine"))
         ctl.do_create("meetings", fields("theirs"))                       # not staged
-        with pytest.raises(Exception, match="(?i)meetings|changed"):
+        with pytest.raises(Exception, match="ChangedUnderneath"):
             txn.commit()
     assert titles(ctl) == ["theirs"]

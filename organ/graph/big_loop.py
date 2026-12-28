@@ -133,6 +133,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             obs = move.run(part, state)
             changes = txn.changes(point) if txn else []
             if obs is None:
+                for store, key, before, after in changes:      # saved by a move that then passed
+                    state.graph.stage(request, store, key, before, after, move.name, status="incidental")
                 if first:
                     state.steps.append(Step(state.part, move.name, "pass"))
                 continue
@@ -140,7 +142,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             if (move.name, obs.text) in seen:
                 continue
             seen.add((move.name, obs.text))
-            fresh = True
+            fresh = fresh or obs.status == "done"       # a round of misses teaches nothing
             state.moves += 1
             node = _commit(state, request, move.name, obs, parents)
             for store, key, before, after in changes:

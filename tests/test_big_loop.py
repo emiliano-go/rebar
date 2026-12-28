@@ -146,3 +146,10 @@ def test_a_chain_that_breaks_is_rolled_back_and_taken_whole():
     g = res.state.graph
     assert (res.text, res.status) == ("242", "done") and g.can_finish()
     assert len(g.requests()) == 1 and len([n for n in g.nodes(live_only=False).values() if n["kind"] == "request"]) == 3
+
+
+def test_a_round_of_misses_is_not_repeated():
+    seen = []
+    B.run("q", [move("a", lambda p: B.Obs("missing", "need x"), seen=seen),
+                move("b", lambda p: B.Obs("failed", "nothing"), seen=seen)])
+    assert [n for n, _ in seen] == ["a", "b"]

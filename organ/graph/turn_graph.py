@@ -51,8 +51,8 @@ class TurnGraph:
                         parents=parents)
 
     def stage(self, for_: str, store: str, key: str, before: Any, after: Any, move: str,
-              irreversible: bool = False, parents: tuple[str, ...] = ()) -> str:
-        data = {"status": "done", "store": store, "key": key, "before": before, "after": after,
+              irreversible: bool = False, parents: tuple[str, ...] = (), status: str = "done") -> str:
+        data = {"status": status, "store": store, "key": key, "before": before, "after": after,
                 "irreversible": irreversible}
         return self.add("change", data, move, for_=for_, parents=parents)
 

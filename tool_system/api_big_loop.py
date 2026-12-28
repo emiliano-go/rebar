@@ -212,7 +212,7 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     from api_text import extract_user_text
 
     request = extract_user_text(req.get("messages") or [{}])
-    with _LOCKS.setdefault(user, threading.Lock()), staging.staged() as local:
+    with _LOCKS.setdefault(str(ctl.data), threading.Lock()), staging.staged() as local:     # one workspace, one stage
         txn = Txn(ctl, local)
         staged = StagedCtl(ctl)
         run = None if engine is None else (lambda messages: engine(messages, staged))
