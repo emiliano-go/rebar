@@ -20,6 +20,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
+from core_py.loud import fell_back as _fell_back
+
 UA = "rebar-model/1.0 (local research engine)"
 MAX_BYTES = 512 * 1024
 
@@ -223,6 +225,7 @@ class SearchChain:
                     q, language=language, time_range=time_range,
                     timeout=timeout)
             except Exception as exc:
+                _fell_back("search provider %s" % provider.name)
                 errors.append("%s: %s" % (
                     provider.name, str(exc) or exc.__class__.__name__))
                 continue
