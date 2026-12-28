@@ -1,6 +1,6 @@
 """The reply in voice C: fixed, varied sentences around quoted source text.
 
-    respond(question, docs, names, reader, ranker) -> (text, status)
+    respond(question, docs, names, reader, ranker, verifier) -> (text, status)
 
 Everything factual is a slice of a source, or arithmetic shown in full over such slices.
 """
@@ -42,7 +42,7 @@ def _quoted(docs: list[str], lines: list[tuple[int, str]], names: list[str], r: 
     return "\n".join(out)
 
 
-def respond(question: str, docs: list[str], names: list[str], reader, ranker, lang: str = "en"):
+def respond(question: str, docs: list[str], names: list[str], reader, ranker, verifier, lang: str = "en"):
     r = {"ask": question}
     done = compute(question, docs)
     if done:
@@ -50,7 +50,7 @@ def respond(question: str, docs: list[str], names: list[str], reader, ranker, la
         head = say(r, "grounded.sum", lang=lang, expression=expression, result=str(result))
         return f"{head}\n\n{_quoted(docs, lines, names, r, lang)}", "computed"
     pool = spans(docs)
-    lines = answer(question, docs, chooser(docs, pool, reader, ranker)) if pool else []
+    lines = answer(question, docs, chooser(docs, pool, reader, ranker, verifier)) if pool else []
     if not lines:
         key = "grounded.none" if pool else "grounded.empty"
         return say(r, key, lang=lang), "declined"
