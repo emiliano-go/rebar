@@ -31,6 +31,7 @@ Neither auto choice can invent a window: only the trained set is selectable,
 and an extrapolated request is refused unless the operator says, in so many
 words, that the number is an experiment.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import sys
@@ -115,6 +116,7 @@ def settings(data_root=None):
         with open(settings_path(data_root)) as handle:
             data = json.load(handle)
     except Exception:
+        _fell_back()
         return {}
     return data if isinstance(data, dict) else {}
 

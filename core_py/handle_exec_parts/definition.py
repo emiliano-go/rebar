@@ -1,4 +1,5 @@
 """Definition half of HandleExecMixin."""
+from core_py.loud import fell_back as _fell_back
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
 
@@ -53,6 +54,7 @@ class DefinitionMixin:
             from organ.consumer.consumer_answer import (definition_answer,
                                                        definition_subject)
         except Exception:
+            _fell_back()
             return None
         subject = definition_subject(text)
         if subject is None:
@@ -61,6 +63,7 @@ class DefinitionMixin:
             try:
                 self._docs_reload()
             except Exception:
+                _fell_back()
                 return None
             if getattr(self, "docs", None) is None:
                 # The archive was not merely empty: it failed to open. Saying
@@ -86,6 +89,7 @@ class DefinitionMixin:
             from organ.consumer import structured_qa as _sqa
             _sq = _sqa.answer(text, self.docs.get("ctx") or {})
         except Exception:
+            _fell_back()
             _sq = None
         if _sq is not None:
             if _sq[0] == "abstain" and str(_sq[1]).startswith("not_answerable_from_archive"):
@@ -104,6 +108,7 @@ class DefinitionMixin:
                     elif _span:
                         _src = str(_span)
                 except Exception:
+                    _fell_back()
                     _src = None
                 self._docs_note = None
                 self._docs_last = text
@@ -112,6 +117,7 @@ class DefinitionMixin:
         try:
             got = definition_answer(text, self.docs.get("ctx") or {})
         except Exception:
+            _fell_back()
             return None
         if not got:
             # The archive has no heading naming the subject: this turn is not
@@ -133,6 +139,7 @@ class DefinitionMixin:
                   span[0] if span else "")],
                 [src] if src else [])
         except Exception:
+            _fell_back()
             pass
         self._docs_note = None
         self._docs_last = text
@@ -213,5 +220,6 @@ class DefinitionMixin:
         try:
             got = self.route(text or "")
         except Exception:                       # pragma: no cover - defensive
+            _fell_back()
             return None
         return got if isinstance(got, str) else None

@@ -27,6 +27,7 @@ Deterministic and offline: examples run in a subprocess against the
 archive on disk, with a timeout, and a missing archive or interpreter is
 reported as `na`, never as a pass.
 """
+from core_py.loud import fell_back as _fell_back
 import ast
 import os
 import re
@@ -622,5 +623,6 @@ def generate(files, text):
         import codegate
         base["verify_final"] = codegate.verify_python(chosen)
     except Exception:
+        _fell_back()
         base["verify_final"] = None
     return base

@@ -17,6 +17,7 @@ Library: ``REBAR_ORGAN_RS_LIB`` overrides the path, else the release/debug
 build of ``librebar_organ`` in this checkout is used.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import ctypes
 import io
@@ -120,6 +121,7 @@ def _rgb(image: ImagePayload) -> Optional[Tuple[int, int, bytes]]:
                 im = im.convert("RGB")
             return im.size[0], im.size[1], im.tobytes()
     except Exception:
+        _fell_back()
         return None
 
 

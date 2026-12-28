@@ -26,6 +26,7 @@ Doctrine unchanged: copy+substitute only (the test handler never invents
 assertions - the gate reports honestly what passes and what does not),
 engine-emitted findings only, honest abstain and na. git stays
 read-only; nothing here writes to the repository."""
+from core_py.loud import fell_back as _fell_back
 
 import ast
 import os
@@ -533,6 +534,7 @@ def merge_handler(files, text):
             new_code, stats = skeleton.rename_source(code, seg, everywhere)
             tree = ast.parse(new_code)
         except Exception:
+            _fell_back()
             return {"status": "abstain", "reason": "no_tool",
                     "detail": "%s does not parse after rename" %
                               os.path.basename(p)}
@@ -694,12 +696,14 @@ def debug_handler(text, source, files=None):
                     "--date=short", "--", rel)
                 lc = (gout or "").strip()[:120] if grc == 0 else ""
             except Exception:
+                _fell_back()
                 pass
             in_diff = False
             try:
                 ranges = rebar_pr._added_ranges(repo, "HEAD", rel)
                 in_diff = rebar_pr._in_ranges(ln, ranges)
             except Exception:
+                _fell_back()
                 pass
             frames.append({"file": rel, "line": ln, "code": code[:160],
                            "last_commit": lc, "in_uncommitted_diff": in_diff})

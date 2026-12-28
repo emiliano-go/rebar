@@ -16,6 +16,7 @@ a renderer (or the grounding check) can see the same provenance the text
 cites. An abstained card is not an answer: the caller keeps its own refusal.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -49,6 +50,7 @@ try:
     # the import cost belongs to loading the engine, not to one request.
     from organ import explain as _EXPLAIN
 except Exception:  # a checkout without the organ keeps its old behaviour
+    _fell_back()
     _EXPLAIN = None
 
 
@@ -127,6 +129,7 @@ def _render_card(card):
             if out.prose:
                 return out.prose
         except Exception:
+            _fell_back()
             pass
     return card.render()
 
@@ -141,6 +144,7 @@ def _web_consented(ctl):
     try:
         level = (ctl._surface("web") or {}).get("level")
     except Exception:
+        _fell_back()
         return False
     return level == "external" and bool(getattr(ctl, "_auto_web", False))
 
@@ -163,6 +167,7 @@ def _card_result(text, ctl, kinds=None):
             try:
                 got = docs_fn(concept)
             except Exception:
+                _fell_back()
                 got = None
             if (isinstance(got, dict) and got.get("status") == "done"
                     and str(got.get("value") or "").strip()
@@ -176,6 +181,7 @@ def _card_result(text, ctl, kinds=None):
                         if composed.prose:
                             value = composed.prose
                     except Exception:
+                        _fell_back()
                         pass
                 out = {
                     "status": "done", "tool": "explain", "action": "concept",

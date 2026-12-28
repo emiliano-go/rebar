@@ -28,6 +28,7 @@ AFTER, so it measures fix-of-known-gaps; a third archive (consumer_third.py) is 
 generalization check - authored with knowledge of the machinery, so it validates consistency
 and content transfer, not phrasing independence.
 """
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -213,6 +214,7 @@ def _conversational(ctx):
         head = doc[:6000] if isinstance(doc, str) else bytes(doc[:6000]).decode(
             "latin-1", "replace")
     except Exception:
+        _fell_back()
         return False
     return bool(_ROLE_HEAD_RE.search(str(head)))
 
@@ -245,6 +247,7 @@ def _event_checked(q, ctx, result):
     try:
         rep = rust.events("check", q, answer=value)
     except Exception:
+        _fell_back()
         return result
     if not isinstance(rep, dict):
         return result
@@ -319,6 +322,7 @@ def _abstain_evidence(ctx, span, limit=16000):
                 chunk = chunk.decode("latin-1")
             parts.append(str(chunk))
         except Exception:
+            _fell_back()
             break
     out, total = [], 0
     for text in parts:
@@ -345,6 +349,7 @@ def _abstain_archive_has(ctx):
         try:
             got = rust.has_terms(word)
         except Exception:
+            _fell_back()
             return None
         return got if isinstance(got, bool) else None
 
@@ -410,6 +415,7 @@ def answer(q, L, ctx, depth=False):
         base = _mv.maybe_answer(q, L, ctx, base, depth=depth)
         _note("multiview", changed=base != _before)
     except Exception:
+        _fell_back()
         pass
     res = _abstain_checked(q, ctx, _event_checked(q, ctx, base))
     out = _pcg_shadow(q, _controlled(q, L, ctx, _realized(q, res)))
@@ -483,6 +489,7 @@ def _realized(q, result):
         if new and new != value:
             return (result[0], new) + tuple(result[2:])
     except Exception:
+        _fell_back()
         return result
     return result
 
@@ -510,6 +517,7 @@ def _controlled(q, L, ctx, res):
         _note("step_controller", changed=out != res)
         return out
     except Exception:
+        _fell_back()
         return res
 
 
@@ -551,6 +559,7 @@ def _pcg_shadow(q, result):
             return (result[0], _strip_realization(got)) + tuple(result[2:])
         return result
     except Exception as e:
+        _fell_back()
         _note("pcg", outcome="error", error=str(e)[:200])
         return result
 
@@ -618,12 +627,14 @@ def _retry_reading(q, L, ctx):
     try:
         r = plan_answer(rq, L, ctx)[0]
     except Exception:
+        _fell_back()
         r = None
     if r is not None and r[0] == "answer":
         return r
     try:
         ep = answer_episodic(rq, L, ctx)
     except Exception:
+        _fell_back()
         ep = None
     if ep is not None and ep[0] == "answer":
         return ep
@@ -811,6 +822,7 @@ def _latent_direct(q, ctx):
         store = _latent.store_from_ctx(ctx)
         mount = _latent.mount_for_question(store, q, _latent.as_of())
     except Exception:
+        _fell_back()
         return None
     if mount is None:
         return None
@@ -857,6 +869,7 @@ def absent_code_symbol(q, ctx):
         try:
             present = rust.has_terms(word)
         except Exception:
+            _fell_back()
             present = None
         if present is False:
             return word
@@ -883,6 +896,7 @@ def _answer_planned(q, L, ctx):
     try:
         r = plan_answer(q, L, ctx)[0]
     except Exception:
+        _fell_back()
         r = None
     if r is not None and r[0] != "answer":
         r = None
@@ -1081,6 +1095,7 @@ def _multi_join_spans(mj, ctx):
                                     int(sp.get("start", 0)),
                                     int(sp.get("end", 0)))
         except Exception:
+            _fell_back()
             continue
         text = data.decode("latin-1") if isinstance(data, (bytes, bytearray)) else str(data)
         # Same header shape as ranked_spans: the file name, not the slug.
@@ -1229,4 +1244,5 @@ if __name__ == "__main__":
         try:
             ctx["rust"].close()
         except Exception:
+            _fell_back()
             pass

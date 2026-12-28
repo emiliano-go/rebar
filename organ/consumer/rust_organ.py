@@ -19,6 +19,7 @@ Archive: env REBAR_ORGAN_RS_ARCHIVE, else ~/.local/share/rebar/organ.
 Re-ingesting identical content is a no-op in the Rust store (fingerprint
 dedup), so repeated ingest_files calls do not pile up versions.
 """
+from core_py.loud import fell_back as _fell_back
 import base64
 import json
 import os
@@ -535,13 +536,16 @@ class RustOrgan:
             try:
                 self._caps = frozenset(json.loads(hello).get("ops") or ())
             except Exception:
+                _fell_back()
                 self._caps = frozenset()
             self._proc = p
             return p
         except Exception:
+            _fell_back()
             try:
                 p.kill()
             except Exception:
+                _fell_back()
                 pass
             self._daemon_failed = True
             return None
@@ -572,10 +576,12 @@ class RustOrgan:
             except OrganError:
                 raise
             except Exception:
+                _fell_back()
                 self._daemon_failed = True
                 try:
                     p.kill()
                 except Exception:
+                    _fell_back()
                     pass
                 self._proc = None
                 return None
@@ -740,6 +746,7 @@ class RustOrgan:
                 r = subprocess.run(cmd, check=True, capture_output=True, text=True)
                 resp = json.loads(r.stdout)
             except Exception:
+                _fell_back()
                 return None
         if not isinstance(resp, dict) or "evidence" not in resp:
             return None
@@ -1060,6 +1067,7 @@ class RustOrgan:
             self._join_cache.put(key, verdict)
             return verdict
         except Exception:
+            _fell_back()
             return None
 
     def close(self):
@@ -1070,15 +1078,18 @@ class RustOrgan:
                 proc.stdin.close()
                 proc.wait(timeout=5)
             except Exception:
+                _fell_back()
                 try:
                     proc.kill()
                 except Exception:
+                    _fell_back()
                     pass
         for cache in (self._fetch_cache, self._search_cache,
                       self._context_cache, self._join_cache):
             try:
                 cache.clear()
             except Exception:
+                _fell_back()
                 pass
 
     def cache_report(self):
@@ -1099,6 +1110,7 @@ class RustOrgan:
         try:
             self.close()
         except Exception:
+            _fell_back()
             pass
 
 
@@ -1136,5 +1148,6 @@ def attach_to_ctx(ctx, paths, strip=None):
     try:
         ctx["_stemvocab"] = organ.py_stems()
     except Exception:
+        _fell_back()
         pass
     return True

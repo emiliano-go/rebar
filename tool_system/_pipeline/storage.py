@@ -1,4 +1,5 @@
 """Pipeline persistence, locking, history and editor operations."""
+from core_py.loud import fell_back as _fell_back
 import datetime
 
 import html
@@ -73,6 +74,7 @@ def _backup_pipeline(ctl, name, path):
         if isinstance(parsed, dict) and parsed.get("version") is not None:
             version = "v%s" % parsed["version"]
     except Exception:
+        _fell_back()
         pass
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime(
         "%Y%m%dT%H%M%S%f")

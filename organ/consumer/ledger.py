@@ -36,6 +36,7 @@ shapes and the English calendar, the query side is stem matching against
 the question's own words. Nothing here knows a benchmark, a question id or
 an answer text; the archive is the only input.
 """
+from core_py.loud import fell_back as _fell_back
 import hashlib
 import re
 
@@ -767,6 +768,7 @@ def extract_claims(text, doc_id=""):
                 c.attrs["doc_id"] = doc_id
                 out.append(c)
     except Exception:
+        _fell_back()
         return out
     return out[:MAX_CLAIMS_PER_DOC]
 

@@ -4,6 +4,7 @@ The symbol half of the code lane, split from code_lang so each file stays
 under the repository's size invariant. Names and lines are what the parser or
 a masked-text pattern actually matched; 'regex' means nesting is not known.
 """
+from core_py.loud import fell_back as _fell_back
 import ast
 import json
 import re
@@ -209,6 +210,7 @@ def _html_facts(code):
         parser.feed(code)
         parser.close()
     except Exception as exc:
+        _fell_back()
         notes.append("parse stopped: %s" % exc)
     return defs, imports, notes
 
@@ -227,6 +229,7 @@ def _data_facts(code, lang):
         else:
             data = None
     except Exception as exc:
+        _fell_back()
         return defs, imports, ["does not parse: %s" % exc]
     if isinstance(data, dict):
         for key in list(data)[:40]:

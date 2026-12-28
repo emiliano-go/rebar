@@ -5,6 +5,7 @@ image header, the classifier, the OCR text or the concept bank; otherwise it
 abstains. The dispatcher keeps the original precedence between readers.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -438,6 +439,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                     matched_records=matched_records,
                 )
         except Exception:
+            _fell_back()
             pass
 
     spans = _ocr_spans(ocr, max_spans=60, rows=grouped_rows)
@@ -475,6 +477,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                     matched_records=matched_records,
                 )
         except Exception:
+            _fell_back()
             pass
 
     # Deterministic reader: rank OCR row windows by IDF-weighted question
@@ -523,6 +526,7 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
                         matched_records=matched_records,
                     )
         except Exception:
+            _fell_back()
             pass
 
     # Abstain honestly when nothing in OCR supports the question

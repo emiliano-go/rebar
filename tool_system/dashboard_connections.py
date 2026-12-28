@@ -5,6 +5,7 @@ and an optional field map. The organ discovers tools, calls them over stdio or
 streamable HTTP, normalises the result into dashboard items and keeps a small
 local cache so the dashboard opens instantly.
 """
+from core_py.loud import fell_back as _fell_back
 import datetime
 import ipaddress
 import json
@@ -397,6 +398,7 @@ class _HttpMcp:
             try:
                 detail = exc.read().decode("utf-8", "replace")[:200]
             except Exception:
+                _fell_back()
                 pass
             if exc.code == 401 and "oauth" in challenge.lower():
                 raise ValueError(
@@ -468,6 +470,7 @@ def _client_for(server):
         try:
             old.close()
         except Exception:
+            _fell_back()
             pass
     return client
 
@@ -480,6 +483,7 @@ def _drop_client(server):
         try:
             client.close()
         except Exception:
+            _fell_back()
             pass
 
 
@@ -499,6 +503,7 @@ def _prune_clients(store):
         try:
             client.close()
         except Exception:
+            _fell_back()
             pass
 
 
@@ -648,6 +653,7 @@ def _refresh_one(data_dir, connection, refresh=True):
             "fetchedAt": time.time(),
         }
     except Exception as exc:
+        _fell_back()
         previous = cache.get(key) or {}
         cache[key] = {
             "items": previous.get("items") or [],

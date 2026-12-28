@@ -26,6 +26,7 @@ This module adds one bounded, non-destructive step around that call:
 falls back to the exact production call.  Every query carries the caller's
 document scope, which is the workspace's isolation boundary.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import re
@@ -375,6 +376,7 @@ def _trace_line(stats, before, after, mode, trace=()):
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(line, sort_keys=True) + "\n")
     except Exception:
+        _fell_back()
         pass
 
 
@@ -524,12 +526,14 @@ def retrieve_multihop(organ, question, doc_ids=None, mode=None, budget=32768,
         return repair_package(organ, question, doc_ids=doc_ids, budget=budget,
                               k=k, base_pkg=base_pkg, config=cfg)
     except Exception:
+        _fell_back()
         pkg = base_pkg
         if pkg is None:
             try:
                 pkg = _query(organ, retrieval_query(question), k, doc_ids,
                              budget)
             except Exception:
+                _fell_back()
                 pkg = None
         return _result(pkg, [], {"queries": 0, "fallback": True}, None,
                        "fallback")

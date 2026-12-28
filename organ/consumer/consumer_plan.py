@@ -19,6 +19,7 @@ The executor and verifier that consume this IR live in
 ``consumer_plan_exec``.  Nothing here knows a dataset, a question id or a
 gold answer.
 """
+from core_py.loud import fell_back as _fell_back
 import re
 
 try:
@@ -262,6 +263,7 @@ def _window(q, qdate):
     try:
         w = _target_window(q, qdate)
     except Exception:
+        _fell_back()
         return None
     if not w:
         return None

@@ -1,4 +1,5 @@
 """memory submodule: memory_evidence (split of consumer_memory.py)."""
+from core_py.loud import fell_back as _fell_back
 import math
 import os
 import re
@@ -143,6 +144,7 @@ def _text(doc):
     try:
         return bytes(doc).decode("utf-8", "replace")
     except Exception:
+        _fell_back()
         return str(doc)
 
 def _toks(text):
@@ -218,6 +220,7 @@ def _mem_lib():
             _MEM_LIB = lib
             return lib
         except Exception:
+            _fell_back()
             continue
     return None
 
@@ -274,6 +277,7 @@ def _rs_stem_sets(texts):
             lib.rb_free_u32(oi, oil.value)
             lib.rb_free_u32(oio, len(texts) + 1)
     except Exception:
+        _fell_back()
         return None
 
 

@@ -1,4 +1,5 @@
 """People half of ExtractionMixin."""
+from core_py.loud import fell_back as _fell_back
 from core_py.extraction_parts.common import *  # noqa: F401,F403
 from core_py.extraction_parts.common import (_ALIAS_STOP, _ALNUM_RX, _AMOUNT, _FIGURE_RX, _NOT_A_PERSON, _NUMBER_RX, _UNIT_RE, _VALUE_STOP, _VALUE_STOP_START, _WORD_NUM_START, _measure_at, _noun_rx, _number_of, _one_slip, _target_unit, _title_tokens, _unit_factor)  # noqa: F401
 
@@ -17,6 +18,7 @@ class PeopleMixin:
             try:
                 recs = self._load(tool) or []
             except Exception:
+                _fell_back()
                 continue
             for rec in recs:
                 for k in person_fields:

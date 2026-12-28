@@ -1,4 +1,5 @@
 """episodic submodule: episodic_temporal (split of consumer_episodic.py)."""
+from core_py.loud import fell_back as _fell_back
 import math
 import re
 
@@ -549,6 +550,7 @@ def _all_turns(ctx):
     try:
         raw = doc[:total]
     except Exception:
+        _fell_back()
         return None
     text = (raw.decode("latin-1") if isinstance(raw, (bytes, bytearray))
             else str(raw))

@@ -50,6 +50,7 @@ Env knobs (read at call time):
     REBAR_FUSION_BUDGET       fused-field character budget (shared)
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -198,6 +199,7 @@ def _ledger(docs):
             raw = dict(raw, entries=[dict(e) for e in raw.get("entries") or []])
         return LedgerIndex.from_dict(raw)
     except Exception:
+        _fell_back()
         return None
 
 
@@ -229,6 +231,7 @@ def fields_for(query, docs=None, span_text="", budget_chars=None, user=None):
         try:
             entries = led.lookup(terms=set(terms))
         except Exception:
+            _fell_back()
             entries = []
         superseded = {e.get("supersedes") for e in led.entries
                       if e.get("supersedes")}
@@ -267,6 +270,7 @@ def fields_for(query, docs=None, span_text="", budget_chars=None, user=None):
         try:
             claims = led.evidence(query, limit=MAX_EVIDENCE_FIELDS)
         except Exception:
+            _fell_back()
             claims = []
         for row in claims:
             sentence = str(row.get("text") or "")
@@ -296,6 +300,7 @@ def fields_for(query, docs=None, span_text="", budget_chars=None, user=None):
         try:
             verification[f.source_id] = FC.verify_field(f, query)
         except Exception:
+            _fell_back()
             verification[f.source_id] = {"field": f.name, "source": f.source_id,
                                          "value": f.value, "ok": False,
                                          "reasons": ["verification failed"]}
@@ -554,6 +559,7 @@ def decide(query, status, value, docs=None, span_text="", user=None):
                 reason = ("the answer does not have the shape the question "
                           "asked (%s)" % _as.asked_kind(query))
         except Exception:
+            _fell_back()
             pass
     plan = None
     composed_error = ""
@@ -563,6 +569,7 @@ def decide(query, status, value, docs=None, span_text="", user=None):
             plan = answer_plan.compose(query, rendered, span_text=span_text,
                                        ledger=_ledger(docs))
         except Exception as why:
+            _fell_back()
             plan = None
             composed_error = str(why)[:120]
         if plan is not None:
@@ -610,6 +617,7 @@ def decide(query, status, value, docs=None, span_text="", user=None):
                 from . import fused_decode
                 fused_decode.note_proposal(rendered, ctx)
             except Exception:
+                _fell_back()
                 pass
     if reason:
         return Decision("abstain", reason, reason, trace)

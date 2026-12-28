@@ -4,6 +4,7 @@ Split out of rebar_api.py, which is the HTTP surface and had grown past the
 size a reader can hold; the bodies are unchanged and rebar_api re-exports
 these names, so no caller or test changes.
 """
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -34,6 +35,7 @@ def mcp_host_configured(controller):
     try:
         settings = controller._settings_load() or {}
     except Exception:
+        _fell_back()
         return False
     servers = settings.get("mcp_servers")
     return isinstance(servers, list) and bool(servers)
@@ -164,10 +166,12 @@ def _auto_web_on(controller):
         if isinstance(on, bool):
             return on
     except Exception:
+        _fell_back()
         pass
     try:
         return bool((controller._settings_load() or {}).get("auto_web"))
     except Exception:
+        _fell_back()
         return False
 
 
@@ -192,6 +196,7 @@ def _mcp_turn(controller, text, tools, messages, intent=None):
             import mcp_trace_writer as _mtw
             _mtw.trace_turn(controller, text, tools, messages)
         except Exception:
+            _fell_back()
             pass
     try:
         from organ import turn_intent
@@ -200,10 +205,12 @@ def _mcp_turn(controller, text, tools, messages, intent=None):
                 controller, text, tools, messages,
                 mcp_available=mcp_can_own_turn(controller))
     except Exception:
+        _fell_back()
         intent = intent or {}
     try:
         setattr(controller, "_turn_intent", intent)
     except Exception:
+        _fell_back()
         pass
     if not MCP_TOOLS or mcp_client is None:
         return None
@@ -232,14 +239,17 @@ def _mcp_turn(controller, text, tools, messages, intent=None):
     try:
         allow = mcp_client.read_allow(controller)
     except Exception:                           # pragma: no cover - defensive
+        _fell_back()
         allow = None
     try:
         declared = mcp_client.read_harmless(controller)
     except Exception:                           # pragma: no cover - defensive
+        _fell_back()
         declared = []
     try:
         permit, profile = mcp_client.profile_permit(controller)
     except Exception:                           # pragma: no cover - defensive
+        _fell_back()
         permit, profile = None, None
     # Model-side multi-step repo review: clone, list, read, then answer.
     # The central turn router selected this handler; the agent still uses
@@ -277,6 +287,7 @@ def _mcp_turn(controller, text, tools, messages, intent=None):
             else:
                 kept = len(mcp_client.allowed(tools, allow, declared))
         except Exception:                       # pragma: no cover - defensive
+            _fell_back()
             pass
         sys.stderr.write("mcp: %d harness tools offered, %d permitted by "
                          "policy profile=%s\n"
@@ -335,6 +346,7 @@ def _mcp_turn(controller, text, tools, messages, intent=None):
             if host is not None and tool_name in host.routes:
                 server = host.routes[tool_name][0]
         except Exception:                        # pragma: no cover - defensive
+            _fell_back()
             server = None
         if server:
             explicit = mcp_client.explicit_tool_context(

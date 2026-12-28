@@ -6,6 +6,7 @@ so the surface mixins (docs, plan, databases, research) can import them
 without a cycle; tool_ctl imports them back, so existing attribute paths
 (`tool_ctl.BUILTIN_SPECS`, `tool_ctl._ABSENT`, ...) are unchanged.
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import re
@@ -918,6 +919,7 @@ def session_title(text):
         texts = [str(e.get("text", "")).strip() for e in arr
                  if isinstance(e, dict)]
     except Exception:
+        _fell_back()
         texts = []
     src = texts[-1] if texts else ""
     words = [w.split("/")[-1] if "/" in w else w for w in src.split()]

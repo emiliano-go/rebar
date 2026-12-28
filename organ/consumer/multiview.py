@@ -54,6 +54,7 @@ measurement is fresh); ``only:<view>`` runs one view for an ablation and
 the whole pool and the selection reason.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import json
 import os
@@ -215,6 +216,7 @@ def ask_kind(question):
         try:
             return _plan_asked(question).kind
         except Exception:
+            _fell_back()
             pass
     q = str(question or "")
     for name, rx in _ASK_RX:
@@ -253,6 +255,7 @@ def demands(question):
     try:
         _unit, op, _head = _agg_demand(q)
     except Exception:
+        _fell_back()
         op = ""
     slots |= {"sum": {"sum"}, "diff": {"compare"},
               "avg": {"sum"}, "min": {"latest"}, "max": {"latest"},
@@ -406,12 +409,14 @@ def archive_turns(ctx):
         try:
             turns = _all_turns(ctx)
         except Exception:
+            _fell_back()
             turns = None
     if not turns:
         spans = None
         try:
             spans = archive_spans(ctx)
         except Exception:
+            _fell_back()
             spans = None
         if spans:
             turns = [{"rank": i, "file": fname, "session": "", "speaker": "",
@@ -425,6 +430,7 @@ def _today():
     try:
         return _cal_today()
     except Exception:
+        _fell_back()
         return None
 
 
@@ -589,6 +595,7 @@ def _aggregate_shape(q):
     try:
         _unit, op, _head = _agg_demand(q)
     except Exception:
+        _fell_back()
         op = ""
     if op in ("sum", "diff", "avg", "min", "max"):
         return True
@@ -617,6 +624,7 @@ def _view_aggregate(q, L, ctx, base):
     try:
         unit = meta.get("unit") or _agg_demand(q)[0]
     except Exception:
+        _fell_back()
         unit = ""
     slot = {"count": "count", "sum": "sum", "diff": "compare",
             "avg": "sum", "min": "latest", "max": "latest"}.get(op, "any")
@@ -662,6 +670,7 @@ def _aggregate_once(q, ctx):
         try:
             value = aggregate_answer(q, turns, today=_today(), meta=meta)
         except Exception:
+            _fell_back()
             value = None
     out = (turns, value, meta)
     if cache is not None:
@@ -684,12 +693,14 @@ def _view_synthesis(q, L, ctx, base):
         try:
             rows = synthesis.rows_from_turns(turns)
         except Exception:
+            _fell_back()
             rows = []
     if not rows:
         return []
     try:
         outcome = synthesis.execute(plan, rows, today=_today())
     except Exception:
+        _fell_back()
         return []
     if not outcome or not outcome.value or _refusal(outcome.value):
         return []
@@ -729,6 +740,7 @@ def _view_consensus(q, L, ctx, base):
     try:
         _unit, _op, head = _agg_demand(q)
     except Exception:
+        _fell_back()
         head = ""
     subject = (head if head and not re.match(
         r"^(?:did|do|does|have|has|had|is|are|was|were|i|my)\b", head)
@@ -736,6 +748,7 @@ def _view_consensus(q, L, ctx, base):
     try:
         entries = led.lookup(subject=subject, terms=_terms(q))
     except Exception:
+        _fell_back()
         return []
     if subject and entries:
         # lookup's subject filter is "shares any stem"; a consensus needs
@@ -771,6 +784,7 @@ def _view_consensus(q, L, ctx, base):
             got = led.sum(_same_dimension(entries, meta.get("unit")),
                           unit=meta.get("unit") or "")
         except Exception:
+            _fell_back()
             got = None
         if not got:
             return []
@@ -804,6 +818,7 @@ def _ledger_index(ctx):
         try:
             led = LedgerIndex.from_dict(led)
         except Exception:
+            _fell_back()
             return None
     return led
 
@@ -850,6 +865,7 @@ def _view_ledger(q, L, ctx, base):
     try:
         entries = led.lookup(terms=terms)
     except Exception:
+        _fell_back()
         return []
     if not entries:
         return []
@@ -858,6 +874,7 @@ def _view_ledger(q, L, ctx, base):
     try:
         unit, op, _head = _agg_demand(q)
     except Exception:
+        _fell_back()
         unit, op = "", ""
     # The op classifier returns "count" for almost any question, so it is a
     # fallback, not a demand: a slot is only emitted when the question's own
@@ -907,6 +924,7 @@ def _view_ledger(q, L, ctx, base):
         try:
             got = led.sum(_same_dimension(entries, unit), unit=unit)
         except Exception:
+            _fell_back()
             got = None
         if got:
             total, got_unit = got
@@ -918,6 +936,7 @@ def _view_ledger(q, L, ctx, base):
                                     q, re.I) else 0
             entry = led.latest(entries, offset=offset)
         except Exception:
+            _fell_back()
             entry = None
         if entry:
             add(entry.get("value"), "latest", entry, "latest state")
@@ -925,6 +944,7 @@ def _view_ledger(q, L, ctx, base):
         try:
             seq = led.order(entries)
         except Exception:
+            _fell_back()
             seq = []
         if len(seq) >= 2:
             add(seq[-1].get("value"), "order", seq[-1], "last of %d" % len(seq))
@@ -933,6 +953,7 @@ def _view_ledger(q, L, ctx, base):
         try:
             entry = led.latest(entries)
         except Exception:
+            _fell_back()
             entry = None
         if entry and (entry.get("valid_from") or entry.get("date")):
             add(entry.get("valid_from") or entry.get("date"), "date", entry,
@@ -940,6 +961,7 @@ def _view_ledger(q, L, ctx, base):
         try:
             days = led.interval(entries, unit="days")
         except Exception:
+            _fell_back()
             days = None
         if days is not None and want_interval:
             add("%d days" % int(round(days)), "temporal", None, "interval")
@@ -966,6 +988,7 @@ def _view_state(q, L, ctx, base):
             return []
         key = SK.key_stems(q)
     except Exception:
+        _fell_back()
         return []
     if not key:
         return []
@@ -995,6 +1018,7 @@ def _view_state(q, L, ctx, base):
                         else None) or "default",
             intent=SK.intent(q), as_of=SK.as_of_time(q) or str(_today() or ""))
     except Exception:
+        _fell_back()
         return []
     selected = (resolved or {}).get("selected")
     if not selected:
@@ -1065,6 +1089,7 @@ def _value_from_state(q, text, key, SK):
     try:
         span = minimal_span(q, sentence)
     except Exception:
+        _fell_back()
         span = None
     return span or _clean_value(sentence, 120)
 
@@ -1125,6 +1150,7 @@ def _view_role(q, L, ctx, base):
         try:
             span = minimal_span(q, sentence)
         except Exception:
+            _fell_back()
             span = None
         cand = _mk(span or sentence, "role", sentence[:200],
                    confidence=0.45, slots={"role", "any"},
@@ -1264,6 +1290,7 @@ def _view_span(q, L, ctx, base):
     try:
         span = minimal_span(q, best)
     except Exception:
+        _fell_back()
         span = None
     value = span or ""
     if not value or len(value.split()) > 10:
@@ -1362,6 +1389,7 @@ def verify(cand, q, ctx):
             cand.verdict = verdict.decision
             cand.checks = verdict.counts()
         except Exception:
+            _fell_back()
             cand.verdict = ""
     grounded = bool(cand.detail.get("verified_plan")
                     or (cand.view == "aggregate"
@@ -1573,6 +1601,7 @@ def build_pool(q, L, ctx, base=None):
             got = view(q, L, ctx, base) or []
             pool.views[name] = len(got)
         except Exception as why:  # one view never takes the answer path down
+            _fell_back()
             pool.views[name] = "error: %s" % (str(why)[:120])
             pool.timing[name] = round(
                 (time.perf_counter() - started) * 1000.0, 1)
@@ -1585,6 +1614,7 @@ def build_pool(q, L, ctx, base=None):
         try:
             verify(cand, q, ctx)
         except Exception:
+            _fell_back()
             cand.ok = bool(cand.support)
         # Confidence is re-calibrated on what verification found, instead of
         # staying the constant each view guessed for itself.
@@ -1608,6 +1638,7 @@ def _trace(pool, q):
             fh.write(json.dumps({"q": q, **pool.trace()},
                                 ensure_ascii=False, default=str) + "\n")
     except Exception:
+        _fell_back()
         pass
 
 
@@ -1652,5 +1683,6 @@ def maybe_answer(q, L, ctx, base, depth=False):
                     fh.write(json.dumps({"q": q, "error": str(why)[:300]},
                                         ensure_ascii=False) + "\n")
             except Exception:
+                _fell_back()
                 pass
         return base

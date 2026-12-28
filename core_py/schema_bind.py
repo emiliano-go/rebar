@@ -9,6 +9,7 @@ typed IR for a full schema.
 
 The caller decides what to merge. Nothing here mutates engine state.
 """
+from core_py.loud import fell_back as _fell_back
 import ctypes
 import datetime
 import json
@@ -50,6 +51,7 @@ def _lib():
             _LIB = lib
             return _LIB
         except Exception:
+            _fell_back()
             continue
     return None
 
@@ -102,6 +104,7 @@ def bind_ir(spec, text, previous_results=None, allow_defaults=False):
         lib.rb_free_u8(out_buf, out_len.value)
         return json.loads(data.decode("utf-8"))
     except Exception:
+        _fell_back()
         return None
 
 

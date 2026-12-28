@@ -20,6 +20,7 @@ Upgrades web search from single-snippet lookup to multi-page grounded research:
    immediately.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -42,6 +43,7 @@ try:
         synthesize_count_or_list,
     )
 except Exception:  # pragma: no cover - fallback when imported standalone
+    _fell_back()
     EvidenceSpan = None  # type: ignore
     NonGenerativePipeline = None  # type: ignore
     synthesize_count_or_list = None  # type: ignore
@@ -58,9 +60,11 @@ except Exception:  # pragma: no cover - fallback when imported standalone
 try:  # the shared search chain; absent only in a standalone import
     from tool_system import search_backend  # type: ignore
 except Exception:  # pragma: no cover - fallback for a flat import
+    _fell_back()
     try:
         import search_backend  # type: ignore
     except Exception:
+        _fell_back()
         search_backend = None  # type: ignore
 
 
@@ -381,6 +385,7 @@ def _rerank_chunks(
                             out.append((item, float(getattr(item, "retrieval_score", 0.5))))
                     return out
         except Exception:
+            _fell_back()
             pass
 
     scored.sort(key=lambda x: x[1], reverse=True)
@@ -408,6 +413,7 @@ def _try_pointer_copy_lead(query: str, best_sent: str, best_evidence: str) -> st
                 if realized and realized.strip():
                     return realized.strip()
         except Exception:
+            _fell_back()
             pass
     return best_sent.strip()
 
@@ -537,6 +543,7 @@ def run_grounded_research(
     try:
         results = _search(q, timeout_s)
     except Exception as exc:
+        _fell_back()
         return {
             "status": "abstain",
             "tool": "research",
@@ -568,6 +575,7 @@ def run_grounded_research(
                 if len(extracted) > len(cleaned):
                     cleaned = extracted
         except Exception:
+            _fell_back()
             cleaned = ""
         if not cleaned and snippet:
             cleaned = snippet
@@ -637,6 +645,7 @@ def run_grounded_research(
         try:
             syn_res = synthesize_count_or_list(q, [sp for sp, _ in ranked_spans[:12]])
         except Exception:
+            _fell_back()
             syn_res = None
 
     findings = _mmr_select_findings(q, ranked_spans, max_findings=5, max_per_source=2)
@@ -851,6 +860,7 @@ def _ingest_into_organ_rs(md_path: str, ctl: Any) -> bool:
                 rust.ingest([md_path])
                 return True
     except Exception:
+        _fell_back()
         pass
 
     try:
@@ -877,6 +887,7 @@ def _ingest_into_organ_rs(md_path: str, ctl: Any) -> bool:
         )
         return proc.returncode == 0
     except Exception:
+        _fell_back()
         return False
 
 

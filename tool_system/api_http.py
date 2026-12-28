@@ -1,4 +1,5 @@
 """Part of rebar_api: HttpRoutes."""
+from core_py.loud import fell_back as _fell_back
 from http.server import BaseHTTPRequestHandler
 from api_views import (_note_turn, ctl,
                        _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
@@ -431,6 +432,7 @@ class HttpRoutes(CqRoutes):
             req = json.loads(raw or b"{}",
                              parse_constant=reject_json_constant)
         except Exception as e:
+            _fell_back()
             METRICS.inc("rebar_rejected_total", {"why": "json"})
             return self._json(400, {"error": {"message": "bad request: %s" % e}})
         if not isinstance(req, dict):

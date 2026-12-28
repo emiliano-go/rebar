@@ -24,6 +24,7 @@ Without configuration the chain is FreeSearch on :8899 then SearXNG on
 :8888, so an existing SearXNG deployment keeps working unchanged.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import json
 import os
@@ -172,6 +173,7 @@ def search(query: str, *, language: str | None = None,
             if data["results"]:
                 return data
         except Exception as exc:  # one backend never breaks the chain
+            _fell_back()
             errors.append("%s: %s" % (
                 base, str(exc) or exc.__class__.__name__))
     if last is not None:
@@ -219,4 +221,5 @@ def extract(url: str, *, timeout: float | None = None) -> str:
         content = data.get("content") if isinstance(data, dict) else ""
         return (content or "").strip()
     except Exception:
+        _fell_back()
         return ""

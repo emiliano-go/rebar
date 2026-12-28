@@ -4,6 +4,7 @@ Split out of consumer_extract.py so each file stays reviewable; the
 extract module imports these names back, so `consumer_extract.X` paths
 used by benches and suites are unchanged.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 import sys
@@ -307,6 +308,7 @@ def _anchor_lib():
             _ANCHOR_LIB = lib
             return lib
         except Exception:
+            _fell_back()
             continue
     return None
 
@@ -350,6 +352,7 @@ def _rs_anchor_pairs(text, stems):
             lib.rb_free_u32(ptr, n.value)
         return [(flat[i], names[flat[i + 1]]) for i in range(0, len(flat), 2)]
     except Exception:
+        _fell_back()
         return None
 
 
@@ -379,6 +382,7 @@ def _rs_match_sel(positions, starts, radius, mode):
             return None
         return [out[i] for i in range(n.value)]
     except Exception:
+        _fell_back()
         return None
 
 
@@ -436,6 +440,7 @@ def _rs_stem_hits_many(texts, terms):
             lib.rb_free_u32(oi, oil.value)
             lib.rb_free_u32(oto, len(texts) + 1)
     except Exception:
+        _fell_back()
         return None
 
 
@@ -723,6 +728,7 @@ def doc_context_budget(ctx=None):
         from organ import window_profiles
         return int(window_profiles.document_profile()["bytes"])
     except Exception:
+        _fell_back()
         return _document_budget(ctx)
 
 
@@ -793,6 +799,7 @@ def ranked_spans(query, L, ctx, k=10):
                     config=_mh.multihop_config())
                 pkg = _res.get("package")
             except Exception:  # never lose retrieval to the planning layer
+                _fell_back()
                 pkg = rust.context_package(retrieval_query(query), k=k,
                                            doc_ids=doc_ids, budget=budget,
                                            intent="ranked_spans")
@@ -915,9 +922,11 @@ def ranked_spans(query, L, ctx, k=10):
                             "mount_id": mount.mount_id()}))
                     out.extend(extra)
             except Exception:
+                _fell_back()
                 pass
         return _neural_rerank(query, _engram_rerank(query, out, ctx), ctx)
     except Exception:
+        _fell_back()
         return []
 
 
@@ -958,6 +967,7 @@ def _neural_rerank(query, spans, ctx=None):
             from non_generative_pipeline import EvidenceSpan
         backend = get_cq_backend()
     except Exception as e:  # a missing model or lib is a reported no-op
+        _fell_back()
         _note_component("cq_rerank", outcome="error", error=str(e)[:200])
         return spans
     if backend is None:
@@ -978,6 +988,7 @@ def _neural_rerank(query, spans, ctx=None):
                         top=ranked[0].span.span_id if ranked else None)
         return [head[i] for i in order] + list(spans[len(head):])
     except Exception as e:
+        _fell_back()
         _note_component("cq_rerank", outcome="error", error=str(e)[:200])
         return spans
 
@@ -1011,6 +1022,7 @@ def _engram_rerank(query, spans, ctx=None):
         cache[key] = out
         return out
     except Exception as e:
+        _fell_back()
         _note_component("engram", outcome="error", error=str(e)[:200])
         return spans
 

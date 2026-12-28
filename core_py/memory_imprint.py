@@ -57,6 +57,7 @@ Env knobs (read at call time, so a deployment and a suite can differ):
     python core_py/memory_imprint.py forget  --user U wifi
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import argparse
 import contextlib
@@ -129,6 +130,7 @@ def _cap_value(name, fallback):
         from core_py import harness_caps
         return harness_caps.get(name)
     except Exception:
+        _fell_back()
         return fallback
 
 
@@ -249,6 +251,7 @@ def _load(path):
             _CACHE["data"] = data
             return copy.deepcopy(data)
         except Exception:
+            _fell_back()
             _CACHE["key"] = None
             _CACHE["data"] = None
             return _empty("default")
@@ -276,6 +279,7 @@ def _save(path, data):
             _CACHE["key"] = (path, st.st_ino, st.st_mtime_ns, st.st_size)
             _CACHE["data"] = copy.deepcopy(data)
         except Exception:
+            _fell_back()
             _CACHE["key"] = None
             _CACHE["data"] = None
 
@@ -323,6 +327,7 @@ def _file_lock(path):
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
             locked = True
         except Exception:
+            _fell_back()
             pass
         yield
     finally:
@@ -331,6 +336,7 @@ def _file_lock(path):
                 import fcntl
                 fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
             except Exception:
+                _fell_back()
                 pass
         handle.close()
 

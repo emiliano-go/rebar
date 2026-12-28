@@ -7,6 +7,7 @@ a concise 1-3 sentence answer with citations.  It never generates new facts:
 every answer sentence is a cleaned sentence from a cited source.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -121,6 +122,7 @@ def _proper_names(text: str) -> List[str]:
     try:
         names = _style._names(text, "", set(), set())
     except Exception:
+        _fell_back()
         names = []
     # translation/version acronyms (NKJV, ESV, ...) are also concrete claims
     for m in re.finditer(r"\b[A-Z]{2,5}\b", str(text or "")):

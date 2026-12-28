@@ -14,6 +14,7 @@ Two deterministic, model-free levers from the schema-surface finding:
 No tool names are special-cased; everything is derived from the spec.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import math
 import os
@@ -113,6 +114,7 @@ def _stopwords():
             words.update(_fold_word(str(w)) for w in pack.stopwords)
             words.update(_fold_word(str(w)) for w in pack.function_words)
     except Exception:
+        _fell_back()
         pass
     return words
 
@@ -546,6 +548,7 @@ def _shortlist_lib():
             _SHORTLIST_LIB = lib
             return lib
         except Exception:
+            _fell_back()
             continue
     return None
 
@@ -640,6 +643,7 @@ def _rust_shortlist_scores(fields, covers, phrases, q_ids):
             arr(phrase_off), len(phrase_off),
             out, hits)
     except Exception:
+        _fell_back()
         return None
     if rc != 0:
         return None

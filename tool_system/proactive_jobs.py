@@ -28,6 +28,7 @@ The JSON store in :mod:`proactive` stays the API/UX projection.  This store is
 the authority for what has run, what is running, and what may still run.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import contextlib
 import json
@@ -1197,6 +1198,7 @@ class DurableWorker:
         try:
             result = self.handler(job)
         except Exception as exc:  # noqa: BLE001 - the worker records it
+            _fell_back()
             out = self.store.fail(
                 job["id"], job["lease_token"], job["fence"],
                 "%s: %s" % (type(exc).__name__, exc), retryable=True, now=now)

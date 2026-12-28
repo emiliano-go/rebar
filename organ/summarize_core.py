@@ -9,6 +9,7 @@ This module is the lower half of :mod:`organ.summarize`; the public entry
 points and the summary modes live there.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import bisect
 import os
@@ -734,6 +735,7 @@ def _folder_order(path: str, limit: int) -> List[str]:
                 order.append(rel)
         return order[:limit]
     except Exception:
+        _fell_back()
         return walked
 
 

@@ -1,4 +1,5 @@
 """Part of rebar_api: GetRoutes."""
+from core_py.loud import fell_back as _fell_back
 from ui_page import ALIASES_PAGE, UI_PAGE  # noqa: E402,F401
 from api_views import (_cost_payload, ctl,
                        _learning_payload, _memory_export,
@@ -164,11 +165,13 @@ class GetRoutes:
                 from organ.visual_organ import visual_organ_status as _vis_status
                 _vis = _vis_status()
             except Exception:
+                _fell_back()
                 _vis = {"ready": False, "ocr_available": False}
             try:
                 from organ.pointer_copy_runtime import pointer_copy_status as _pc_status
                 _pc = _pc_status()
             except Exception:
+                _fell_back()
                 _pc = {"enabled": False, "ready": False, "loaded": False}
             return self._json(200, {
                 "ok": True, "model": MODEL_ID, "user": CHAT_USER,
@@ -318,6 +321,7 @@ class GetRoutes:
             except FileNotFoundError:
                 return self._json(404, {"error": "pipeline not found"})
             except Exception as exc:
+                _fell_back()
                 return self._json(400, {"error": str(exc)})
         if path in ("/v1/rebar/proactive", "/v1/rebar/proactive/"):
             if not self._authorized():
@@ -326,6 +330,7 @@ class GetRoutes:
                 can_manage, _note = self._admin_gate(
                     "admin", "proactive_tasks")
             except Exception:
+                _fell_back()
                 can_manage = True
             return self._json(200, _proactive_payload(
                 self._auth_user(), can_manage=can_manage))
@@ -506,6 +511,7 @@ class GetRoutes:
                               "to": str(r.get("value") or ""),
                               "kind": "fact"})
         except Exception:
+            _fell_back()
             pass
         learned = []
         try:
@@ -514,5 +520,6 @@ class GetRoutes:
                                 "to": r.get("to"), "kind": "learned",
                                 "created": r.get("created")})
         except Exception:
+            _fell_back()
             pass
         return {"facts": facts, "learned": learned}

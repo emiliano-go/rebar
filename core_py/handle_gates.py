@@ -1,5 +1,6 @@
 """Handle gates: machine requests, stock, pending confirm, ask-backs,
 rewrites, early commands and model layers (ToolCtl mixin)."""
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 
@@ -138,6 +139,7 @@ def _docs_yields_to_record(controller, text, answer):
     try:
         route = controller.route(text)
     except Exception:
+        _fell_back()
         route = None
     if not route or route in ("docs", "web"):
         return False
@@ -166,6 +168,7 @@ def _docs_first_open_answer(controller, text):
             controller._docs_reload()
             docs = getattr(controller, "docs", None)
         except Exception:
+            _fell_back()
             return None
     if not isinstance(docs, dict):
         return None
@@ -175,6 +178,7 @@ def _docs_first_open_answer(controller, text):
     try:
         ans = fn(text)
     except Exception:
+        _fell_back()
         return None
     if not isinstance(ans, dict):
         return None
@@ -193,6 +197,7 @@ def _docs_first_open_answer(controller, text):
         if _docs_yields_to_record(controller, text, ans):
             return None
     except Exception:
+        _fell_back()
         return None
     return ans
 
@@ -566,6 +571,7 @@ class HandleGatesMixin:
                         except AccessDenied:
                             raise
                         except Exception as e:
+                            _fell_back()
                             kept.append(rec)
                             why.append(str(e) or type(e).__name__)
                     out = {"tool": p["tool"], "action": "delete",
@@ -807,16 +813,19 @@ class HandleGatesMixin:
                 self._docs_note = None
                 return _docs_ans
         except Exception:
+            _fell_back()
             pass
         # 2. Only when source docs genuinely fail: bounded web fallback.
         try:
             from organ.consumer import open_qa as _oq
         except Exception:
+            _fell_back()
             return None
         try:
             if self._surface("web").get("level") != "external":
                 return None
         except Exception:
+            _fell_back()
             return None
         try:
             from core_py.shared import BUILTIN_SPECS
@@ -826,11 +835,13 @@ class HandleGatesMixin:
             if not ok:
                 return None
         except Exception:
+            _fell_back()
             pass
         from organ.web_research import run_grounded_research
         try:
             from organ.consumer import open_answer as _oa
         except Exception:
+            _fell_back()
             _oa = None
 
         def research(qv):
@@ -838,6 +849,7 @@ class HandleGatesMixin:
                 return run_grounded_research(qv, max_pages=3, timeout_s=6.0,
                                              user=self.user)
             except Exception:
+                _fell_back()
                 return None
 
         def call(mode, qv):
@@ -868,6 +880,7 @@ class HandleGatesMixin:
                 try:
                     sync = _oa.synthesize(text, candidates)
                 except Exception:
+                    _fell_back()
                     sync = None
             if sync is not None:
                 break
@@ -887,6 +900,7 @@ class HandleGatesMixin:
             try:
                 _fb = _oa.fallback_answer(text, candidates)
             except Exception:
+                _fell_back()
                 _fb = None
             if _fb is not None:
                 out = {"status": "done", "tool": _fb.get("tool") or "web",
@@ -932,6 +946,7 @@ class HandleGatesMixin:
                     self._docs_reload()
                     _docs = self.docs
             except Exception:
+                _fell_back()
                 _docs = None
         if isinstance(_docs, dict):
             _ctx = (_docs.get("ctx") or {})
@@ -940,12 +955,14 @@ class HandleGatesMixin:
                     from organ.consumer import structured_qa as _sqa
                     _sqa.answer("", _ctx)
                 except Exception:
+                    _fell_back()
                     pass
             if _ctx.get("_structured_qa_index"):
                 try:
                     from organ.consumer import structured_qa as _sqa
                     _sq = _sqa.answer(text, _ctx)
                 except Exception:
+                    _fell_back()
                     _sq = None
                 if _sq is not None:
                     if _sq[0] == "answer":
@@ -957,6 +974,7 @@ class HandleGatesMixin:
                             elif _span:
                                 _src = str(_span)
                         except Exception:
+                            _fell_back()
                             _src = None
                         self._docs_note = None
                         self._docs_last = text
@@ -1210,6 +1228,7 @@ class HandleGatesMixin:
             try:
                 direct = self._docs_answer(text)
             except Exception:
+                _fell_back()
                 direct = None
             if (memory_gate.acceptable_answer(direct)
                     and _docs_answer_relevant(text, direct)):
@@ -1244,6 +1263,7 @@ class HandleGatesMixin:
                 try:
                     self._docs_reload()
                 except Exception:
+                    _fell_back()
                     pass
             if self._docs_last is not None and _depth_followup(text):
                 # a bare depth request ("more in depth explanation?") refers
@@ -1284,6 +1304,7 @@ class HandleGatesMixin:
                         _sqa_res = _sqa.answer(text, _ctx)
                         _structured_ok = bool(_sqa_res and _sqa_res[0] == "answer")
                     except Exception:
+                        _fell_back()
                         _structured_ok = False
                 if d is not None and (_docs_answer_relevant(text, d) or _structured_ok) \
                         and not _docs_yields_to_record(self, text, d):

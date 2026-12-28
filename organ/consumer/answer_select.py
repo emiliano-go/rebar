@@ -29,6 +29,7 @@ The module never looks an answer up and never reads the gold: candidates
 come from mechanisms that already exist over the turn's own evidence, and
 the trace is an offline join with the benchmark.
 """
+from core_py.loud import fell_back as _fell_back
 import re
 
 MODES = ("off", "shadow", "on")
@@ -383,6 +384,7 @@ def _ledger_candidate(q, ctx):
     try:
         value = EP.ledger_answer(q, led)
     except Exception:
+        _fell_back()
         return None
     return Candidate("ledger", value) if value else None
 
@@ -401,6 +403,7 @@ def _aggregate_candidate(q, ctx, turns):
     try:
         value = AGG.aggregate_answer(q, evidence, meta=meta)
     except Exception:
+        _fell_back()
         return None
     if not value:
         return None
@@ -419,6 +422,7 @@ def _synthesis_candidate(q, ctx, turns):
     try:
         out = synthesis.attempt(q, ctx, turns=turns, stage="shadow")
     except Exception:
+        _fell_back()
         return None
     if out is None:
         return None
@@ -441,6 +445,7 @@ def _rust_candidate(q, ctx):
     try:
         rep = rust.events("aggregate", q)
     except Exception:
+        _fell_back()
         return None
     hint = (rep or {}).get("answer") if isinstance(rep, dict) else None
     if not isinstance(hint, dict) or not hint.get("value"):
@@ -462,6 +467,7 @@ def _state_candidate(q, ctx):
     try:
         row = SR.best_state(q, led)
     except Exception:
+        _fell_back()
         return None
     if not row or not row.get("value"):
         return None
@@ -486,6 +492,7 @@ def collect(q, ctx, turns, primary=None, primary_detail=None):
         try:
             got = make()
         except Exception:
+            _fell_back()
             got = None
         if got is not None and got.value:
             out.append(got)

@@ -42,6 +42,7 @@ Env knobs (read at call time):
     REBAR_FUSION_BUDGET  fused prefix characters (default 240)
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import hashlib
 import inspect
@@ -95,6 +96,7 @@ def budget():
         ceiling = max(0, int(harness_caps.document_window()))
         return min(value, ceiling) if ceiling else value
     except Exception:
+        _fell_back()
         return value
 
 
@@ -491,6 +493,7 @@ def from_envelope(envelope, user=None, query=None, budget_chars=None,
             text = str(getattr(item, "text", "") or "")
         except Exception:
             # One malformed item is one missing field, not a failed turn.
+            _fell_back()
             continue
         if _secret(key, value, text):
             continue

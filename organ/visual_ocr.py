@@ -4,6 +4,7 @@ Preprocesses an image for Tesseract, runs it with a timeout, parses word-level
 TSV into lines with confidence scores, and context-corrects receipt text.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import hashlib
 import io
@@ -130,6 +131,7 @@ def _prepare_ocr_image(image: ImagePayload, target_path: str) -> Optional[str]:
                 work.save(out_path, format="PNG")
                 return out_path
         except Exception:
+            _fell_back()
             pass
 
     magick = _magick_bin()
@@ -186,6 +188,7 @@ def _prepare_ocr_image(image: ImagePayload, target_path: str) -> Optional[str]:
         except OSError:
             pass
     except Exception:
+        _fell_back()
         pass
     return None
 
@@ -514,6 +517,7 @@ def _extract_ocr_uncached(
                 alt_words = [w for w in merged_words if w.line_index > len(lines)]
                 latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             except Exception:
+                _fell_back()
                 pass
 
         lines = _contextual_ocr_correct(lines)
@@ -522,6 +526,7 @@ def _extract_ocr_uncached(
                 from organ.ocr_self_train import apply_personal_ocr_model
                 lines = apply_personal_ocr_model(lines, user=user)
             except Exception:
+                _fell_back()
                 pass
         full_text = "\n".join(ln.text for ln in lines)
         word_count = sum(ln.word_count for ln in lines)

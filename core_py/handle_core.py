@@ -3,6 +3,7 @@
 Split out of learn_cmd (which held them by extraction history) so each
 file stays under the size cap; behaviour unchanged.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 import threading
@@ -274,6 +275,7 @@ class HandleCoreMixin:
         try:
             whole = self.route(text)
         except Exception:
+            _fell_back()
             return False
         if whole is None or isinstance(whole, dict):
             return False
@@ -285,6 +287,7 @@ class HandleCoreMixin:
             try:
                 routed = self.route(clause)
             except Exception:
+                _fell_back()
                 routed = None
             if routed is None:
                 continue
@@ -309,6 +312,7 @@ class HandleCoreMixin:
             from core_py.schema_surface import bounded_shortlist
             short = bounded_shortlist(text, tools, k=2, expand_to=4)
         except Exception:
+            _fell_back()
             return None
         if short.get("decision") != "ok":
             return None
@@ -444,6 +448,7 @@ class HandleCoreMixin:
             try:
                 routed = self.route(text or "")
             except Exception:
+                _fell_back()
                 routed = None
             if routed is None:
                 return {"status": "abstain", "reason": "unsupported",
@@ -583,6 +588,7 @@ class HandleCoreMixin:
             except Exception:
                 # An optimisation of the routing view must never cost the
                 # turn itself: without it the request is handled as before.
+                _fell_back()
                 _TURN_TLS.payload = None
             _TURN_TLS.checked_ctrl = text
             # whole-turn hostile screen BEFORE clause splitting: a hostile
@@ -680,6 +686,7 @@ class HandleCoreMixin:
                         r.setdefault("source_text", _ev[0].get("text"))
                         r.setdefault("evidence", _ev)
             except Exception:
+                _fell_back()
                 pass
             if isinstance(r, dict) and r.get("status") == "abstain":
                 # The refusal renderer needs to know what was asked. The text
@@ -786,6 +793,7 @@ class HandleCoreMixin:
                     if _ctx_answer is not None:
                         return _ctx_answer
                 except Exception:
+                    _fell_back()
                     pass
                 # a question-shaped turn is remembered so a bare pronoun
                 # can bind to it later: after "who won the world cup in
@@ -822,6 +830,7 @@ class HandleCoreMixin:
                             self._docs_reload()
                             _docs0 = self.docs
                     except Exception:
+                        _fell_back()
                         _docs0 = None
                 if isinstance(_docs0, dict):
                     _ctx0 = (_docs0.get("ctx") or {})
@@ -829,6 +838,7 @@ class HandleCoreMixin:
                         from organ.consumer import structured_qa as _sqa0
                         _sq0 = _sqa0.answer(text, _ctx0)
                     except Exception:
+                        _fell_back()
                         _sq0 = None
                     if _sq0 is not None:
                         if _sq0[0] == "answer":
@@ -840,6 +850,7 @@ class HandleCoreMixin:
                                 elif _span0:
                                     _src0 = str(_span0)
                             except Exception:
+                                _fell_back()
                                 _src0 = None
                             self._docs_note = None
                             self._docs_last = text
@@ -863,6 +874,7 @@ class HandleCoreMixin:
                         from organ import memory_recall as _memory_recall
                         r = _memory_recall.answer(self, text)
                     except Exception:
+                        _fell_back()
                         r = None
                 if r is None:
                     r = self._handle(text)
@@ -874,6 +886,7 @@ class HandleCoreMixin:
                         from organ import memory_recall as _memory_recall
                         _again = _memory_recall.answer(self, text, retry=True)
                     except Exception:
+                        _fell_back()
                         _again = None
                     if _again is not None:
                         r = _again
@@ -893,6 +906,7 @@ class HandleCoreMixin:
                         if _cv is not None:
                             r = _cv
                     except Exception:
+                        _fell_back()
                         pass
                 # personal-history questions with my/our skip the ordinary
                 # docs gate because the tool pipeline owns records; when
@@ -951,6 +965,7 @@ class HandleCoreMixin:
                                 "unresolved_referent", "not_answerable_from_archive"):
                             return _cq_res
                     except Exception:
+                        _fell_back()
                         pass
                 # last resort: with REBAR_AUTO_WEB=1 a question that neither
                 # routing nor the decoder could place leaves for the web
@@ -1200,6 +1215,7 @@ class HandleCoreMixin:
             if _wr is not None:
                 return _wr
         except Exception:
+            _fell_back()
             pass
 
         # 1a. reference carry-over: "at the same time", "with the same
@@ -1229,6 +1245,7 @@ class HandleCoreMixin:
                     from core_py.summarize_cmd import claims_payload
                     _claimed = claims_payload(text, self.turn_payload())
                 except Exception:
+                    _fell_back()
                     _claimed = False
                 if _claimed:
                     _ref_offer = None

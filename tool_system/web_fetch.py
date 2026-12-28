@@ -12,6 +12,7 @@ self-hosted services, not through a direct integration with any engine.
 When every backend is down, the model abstains honestly ("web unreachable")
 - it never guesses from thin air.
 """
+from core_py.loud import fell_back as _fell_back
 import math
 import os
 import re
@@ -842,6 +843,7 @@ def _page_text(row):
     try:
         raw = _fetch_page(url)
     except Exception:
+        _fell_back()
         raw = ""
     text = _main_text(raw) if raw else ""
     if raw and len(text) < EXTRACT_MIN_CHARS:
@@ -1662,6 +1664,7 @@ def condense(query, session=None):
         try:
             data = _fetch(attempt)
         except Exception as e:
+            _fell_back()
             failure = "web unreachable: %s" % (str(e) or e.__class__.__name__)
             continue
         new = _rows(data)

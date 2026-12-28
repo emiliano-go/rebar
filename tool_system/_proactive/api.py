@@ -1,4 +1,5 @@
 """Public task views, enablement, on-demand runs and feedback."""
+from core_py.loud import fell_back as _fell_back
 import datetime
 
 import json
@@ -94,6 +95,7 @@ def task_view(ctl, task, now=None):
             if nxt is not None:
                 nexts.append(nxt)
         except Exception:
+            _fell_back()
             pass
     if nexts:
         out["next_run"] = min(nexts).isoformat(timespec="seconds")

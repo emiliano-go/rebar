@@ -12,6 +12,7 @@ reports its error as a string, never takes the caller down with it. Nothing
 here writes except :func:`apply`, which delegates validation and the atomic
 save to the caps module.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 
 from core_py import harness_caps
@@ -23,6 +24,7 @@ def _safe(fn, fallback=None):
     try:
         return fn()
     except Exception as exc:  # a status view must still render
+        _fell_back()
         return {"error": "%s: %s" % (type(exc).__name__, exc)}
 
 
@@ -76,6 +78,7 @@ def apply_process_defaults():
                               "scale": cache["scale"],
                               "trimmed": cache["trimmed"]}
     except Exception as exc:
+        _fell_back()
         applied["organ"] = {"error": "%s: %s" % (type(exc).__name__, exc)}
     return applied
 

@@ -8,6 +8,7 @@ once per topic boundary to draft a merge paragraph, and hands the
 results back for grounded assembly. The Rust library is required:
 there is no Python composition path.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 from array import array
 
@@ -49,6 +50,7 @@ def _fastpath_lib():
             _LIB = lib
             return lib
         except Exception:
+            _fell_back()
             continue
     return None
 
@@ -140,6 +142,7 @@ def compose_sections(sections, generate=None):
             try:
                 merges.append(generate(prompt) or "")
             except Exception:
+                _fell_back()
                 merges.append("")
     m_cp, m_lens = _pack(merges)
     doc_buf = ctypes.POINTER(ctypes.c_uint32)()

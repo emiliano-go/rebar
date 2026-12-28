@@ -28,6 +28,7 @@ Environment:
                       layers are 'na'.
   REBAR_ENTRY          'app.main:app' style entry for L4 (default none).
 """
+from core_py.loud import fell_back as _fell_back
 import ast
 import re
 import os
@@ -55,6 +56,7 @@ def _pyflakes_cmd():
             if r.returncode == 0:
                 cmd = [interp, "-m", "pyflakes"]
         except Exception:
+            _fell_back()
             cmd = None
     if cmd is None:
         for exe in ("pyflakes", "python3 -m pyflakes"):
@@ -74,6 +76,7 @@ def _run(cmd, cwd=None, timeout=60):
         return r.returncode, (r.stdout + r.stderr).decode("utf-8",
                                                           "replace").strip()
     except Exception as e:
+        _fell_back()
         return 127, str(e)[:200]
 
 
@@ -119,6 +122,7 @@ def verify_js(code):
         return {"parse": (rc == 0),
                 "errors": [] if rc == 0 else [txt.splitlines()[0]][:1]}
     except Exception as e:
+        _fell_back()
         return {"parse": None, "errors": [str(e)[:120]]}
     finally:
         os.unlink(path)

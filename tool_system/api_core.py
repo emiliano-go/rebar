@@ -19,6 +19,7 @@ Env:
   REBAR_CHAT_USER          workspace user for chat turns (default "default")
   REBAR_DATA_ROOT          ToolCtl data root override (tests only)
 """
+from core_py.loud import fell_back as _fell_back
 
 import datetime
 from core_py.voice_lines import compose
@@ -417,6 +418,7 @@ def _pipeline_payload(user=None, name=None, controller=None, scope=None):
                         datetime.datetime.now(datetime.timezone.utc))
                     nxt = got.isoformat(timespec="seconds") if got else None
                 except Exception:
+                    _fell_back()
                     nxt = None
             items.append({
                 "name": pipe_name, "version": pipe.get("version"),
@@ -425,6 +427,7 @@ def _pipeline_payload(user=None, name=None, controller=None, scope=None):
                 "next_run": nxt,
                 "paused": bool(pipe.get("paused"))})
         except Exception as exc:
+            _fell_back()
             items.append({"name": pipe_name, "error": str(exc)})
     return {"pipelines": items,
             "templates": proactive_pipeline.templates(),
@@ -466,6 +469,7 @@ def _sync_pipeline_schedule(controller, pipeline, paused=None):
                 state[key] = entry
             proactive_mod._save_state(controller, state)
     except Exception as exc:  # noqa: BLE001 - the save is already durable
+        _fell_back()
         return {"registered": False, "error": str(exc)}
     return {"registered": entry is not None,
             "state": (entry or {}).get("state")}
@@ -654,6 +658,7 @@ def render(r):
         got = _mermaid.assist(out, ask or "")
         return _mermaid.attach(out, got)
     except Exception:
+        _fell_back()
         return out
 
 

@@ -30,6 +30,7 @@ The server's stderr is captured with bounded memory: the last
 error quotes the last `REBAR_CODE_STDERR_TAIL` lines (default 20) and says
 how many earlier lines were dropped instead of losing them silently.
 """
+from core_py.loud import fell_back as _fell_back
 import atexit
 import collections
 import json
@@ -396,17 +397,21 @@ class Client:
                 try:
                     proc.kill()
                 except Exception:
+                    _fell_back()
                     pass
             try:
                 proc.stdin.close()
             except Exception:
+                _fell_back()
                 pass
             try:
                 proc.wait(timeout=5)
             except Exception:
+                _fell_back()
                 try:
                     proc.kill()
                 except Exception:
+                    _fell_back()
                     pass
             self._join_stderr()
         if self._stderr is not None:
@@ -456,6 +461,7 @@ class Client:
                     try:
                         rc = self._proc.wait(timeout=2)
                     except Exception:
+                        _fell_back()
                         rc = self._proc.poll()
                 err = self._error(
                     "the rebar-code server exited (method %r, code %s)"

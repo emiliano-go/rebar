@@ -35,6 +35,7 @@ Nothing here allocates. The module decides *what the bound is*; the consumers
 (the organ caches, the session store, the imprint store, the consumer's span
 budget) apply it and report what they dropped.
 """
+from core_py.loud import fell_back as _fell_back
 
 import argparse
 import json
@@ -256,6 +257,7 @@ def load_settings(data_root=None):
         with open(settings_path(data_root)) as fh:
             data = json.load(fh)
     except Exception:
+        _fell_back()
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -366,6 +368,7 @@ def _attention_effective(data_root=None):
         # Never show 128 here: it is not what the deployment asked for, and a
         # status row that quietly names a different reach is the fallback the
         # owner forbade. The default is stated with the error beside it.
+        _fell_back()
         prof = {"window": win.DEFAULT, "profile": str(win.DEFAULT),
                 "source": "error", "trained": False, "extrapolated": False,
                 "available": False,
@@ -596,6 +599,7 @@ def set_caps(values, data_root=None):
     try:
         save_settings(settings, data_root)
     except Exception as exc:
+        _fell_back()
         return False, {"error": "could not save settings: %s" % exc}
     return True, {"saved": parsed,
                   "caps": {name: effective(name, data_root)
@@ -632,6 +636,7 @@ def reset_caps(names=None, data_root=None):
     try:
         save_settings(settings, data_root)
     except Exception as exc:
+        _fell_back()
         return False, {"error": "could not save settings: %s" % exc}
     return True, {"removed": removed,
                   "caps": {cap.name: effective(cap.name, data_root)

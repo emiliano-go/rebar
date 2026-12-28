@@ -7,6 +7,7 @@ Offline metrics (NLI, preference, quote rate) stay in bench/ and never run in
 the serving process.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -83,6 +84,7 @@ def generated_ok(text: str, packet: Any) -> Tuple[bool, str]:
     try:
         projected = project_short(text)
     except Exception:
+        _fell_back()
         return False, "projection failed"
     answer = str(getattr(packet, "answer", "") or "")
     if surface_loose(projected) != surface_loose(answer):

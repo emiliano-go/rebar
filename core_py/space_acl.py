@@ -39,6 +39,7 @@ The archive ACL index lives in each workspace's ``rebar.db`` (see
 principal may see *before* it loads or ranks anything.  Filtering after
 ranking is the mistake this module exists to make impossible.
 """
+from core_py.loud import fell_back as _fell_back
 import contextlib
 import json
 import os
@@ -1097,6 +1098,7 @@ class SpaceAclMixin:
             try:
                 recs = self._load_raw(tool)
             except Exception:  # noqa: BLE001 - a report must still answer
+                _fell_back()
                 continue
             owned = sum(1 for r in recs if r.get("owner"))
             for rec in recs:

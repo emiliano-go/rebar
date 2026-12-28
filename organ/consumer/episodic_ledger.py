@@ -1,4 +1,5 @@
 """episodic submodule: episodic_ledger (split of consumer_episodic.py)."""
+from core_py.loud import fell_back as _fell_back
 import re
 
 try:
@@ -95,6 +96,7 @@ def _archive_vocab(ctx, turns):
                     ctx["_archive_vocab_cache"] = (key, freq)
                 return freq
             except Exception:
+                _fell_back()
                 pass
     vocab = []
     for t in turns:
@@ -470,6 +472,7 @@ def ledger_answer(q, led, today=None):
     try:
         led = LED.LedgerIndex.from_dict(led)
     except Exception:
+        _fell_back()
         return None
     if not led:
         return None
@@ -512,6 +515,7 @@ def _claim_turns(q, led, turns):
             led = LED.LedgerIndex.from_dict(led)
         rows = led.evidence(q)
     except Exception:
+        _fell_back()
         return []
     if not rows:
         return []
@@ -671,6 +675,7 @@ def _synthesis_attempt(q, ctx, turns, stage):
         out = synthesis.attempt(q, ctx, turns=turns, today=CAL.today(),
                                 stage=stage)
     except Exception:
+        _fell_back()
         return None
     if out is None:
         return None
@@ -726,6 +731,7 @@ def _answer_from_turns(q, turns, terms, ctx=None, whole=None):
             try:
                 _composed = _fn(q, whole or turns)
             except Exception:
+                _fell_back()
                 _composed = None
             if _composed:
                 return ("answer", _composed, ("", ""))

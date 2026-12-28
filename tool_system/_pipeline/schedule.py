@@ -1,4 +1,5 @@
 """Cron arithmetic, due checks, templates and tool/field matching."""
+from core_py.loud import fell_back as _fell_back
 import datetime
 
 import json
@@ -59,6 +60,7 @@ def next_run(schedule, after):
     try:
         hh, mm = (int(x) for x in str(at).split(":")[:2])
     except Exception:
+        _fell_back()
         hh, mm = 0, 0
     if every == "day":
         return _next_wall(after, zone, hh, mm)
@@ -114,6 +116,7 @@ def is_due(pipeline, last_run_iso, now=None):
     try:
         nr = next_run(sched, last)
     except Exception:
+        _fell_back()
         return False
     return nr is not None and nr <= now
 

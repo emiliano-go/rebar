@@ -22,6 +22,7 @@ stack (lexical_index/tile_index monolith) was removed once the Rust organ
 replaced it; format decoders above remain because they are the input side,
 not retrieval. The model and every query stay format-blind.
 """
+from core_py.loud import fell_back as _fell_back
 import gzip
 import html
 import os
@@ -314,6 +315,7 @@ def _html_text(raw: bytes) -> bytes:
     except Exception:
         # html.parser is lenient by design; if a pathological document still
         # trips it, keep the text collected so far instead of failing ingest.
+        _fell_back()
         pass
     text = "".join(parser.parts)
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
@@ -606,6 +608,7 @@ def _xml_text(raw: bytes) -> bytes:
         parts = [t for t in root.itertext() if t and t.strip()]
         text = "\n".join(parts)
     except Exception:
+        _fell_back()
         text = _strip_tags(raw.decode("utf-8", "ignore"))
     text = re.sub(r"[ \t]+\n", "\n", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
@@ -818,6 +821,7 @@ def session_markdown(session_id: str, date: str, turns, *,
     try:
         return text.encode("utf-8").decode("utf-8").encode("latin-1", "replace")
     except Exception:
+        _fell_back()
         return text.encode("latin-1", "replace")
 
 
@@ -902,6 +906,7 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
         try:
             same = os.path.abspath(organ.archive) == os.path.abspath(default_archive())
         except Exception:
+            _fell_back()
             same = False
         if not same:
             # a different workspace archive: the old view is not this one

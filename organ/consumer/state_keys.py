@@ -45,6 +45,7 @@ reads the first span).  It never invents text: the injected evidence is an
 archive hit with its real doc_id/section/offsets, and it is a no-op when the
 question has no state shape or the chain has one mention.
 """
+from core_py.loud import fell_back as _fell_back
 import re
 
 try:  # package import (normal)
@@ -677,4 +678,5 @@ def rank_package(query, rust, pkg, doc_ids=None, doc_dates=None,
                   conflict=bool(res.get("conflict")))
         return out
     except Exception:
+        _fell_back()
         return pkg

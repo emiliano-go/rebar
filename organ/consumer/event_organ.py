@@ -19,6 +19,7 @@ that inventory once from the archive text:
 Nothing here reads a question id, a gold answer or a corpus table.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -107,10 +108,12 @@ def turns_from_doc(doc):
         try:
             doc = doc.decode("latin-1")
         except Exception:
+            _fell_back()
             return []
     try:
         segs = parse_archive(doc)
     except Exception:
+        _fell_back()
         return []
     turns = []
     for i, seg in enumerate(segs):
@@ -247,12 +250,14 @@ def aggregate_for_doc(q, doc, today=None):
     try:
         got = A.aggregate_answer(q, turns, today=today)
     except Exception:
+        _fell_back()
         got = None
     if got:
         return got
     try:
         _unit, _op, _head = A.demand(q)
     except Exception:
+        _fell_back()
         _unit, _op = "", ""
     # Spans composed from two stated durations (total career minus tenure,
     # booking lead time plus time since the trip) are typed arithmetic, not
@@ -263,6 +268,7 @@ def aggregate_for_doc(q, doc, today=None):
             try:
                 got = _fn(q, turns)
             except Exception:
+                _fell_back()
                 got = None
             if got:
                 return got
@@ -274,6 +280,7 @@ def aggregate_for_doc(q, doc, today=None):
         try:
             got = count_events(q, turns)
         except Exception:
+            _fell_back()
             got = None
         if got:
             return got
@@ -284,6 +291,7 @@ def aggregate_for_doc(q, doc, today=None):
         try:
             return EL.answer_count(q, EL.build_ledger(turns))
         except Exception:
+            _fell_back()
             return None
     return None
 

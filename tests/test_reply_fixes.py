@@ -39,13 +39,12 @@ def test_every_refusal_lane_renders_with_a_subject(lang):
         V.set_language("")
 
 
-def test_a_lane_missing_its_slot_is_traced_and_uses_the_slot_free_wording(monkeypatch):
+def test_a_refusal_with_no_subject_renders(monkeypatch):
     events = []
     monkeypatch.setattr(rebar_ops, "log", lambda **f: events.append(f))
     text = R._lane_say({"ask": "x"}, "refusal.unsupported")
-    assert text in V.variants("refusal.no_tool")
-    assert events and events[0]["event"] == "render_slot_missing"
-    assert events[0]["missing"] == ["subject"]
+    assert text in V.variants("refusal.unsupported")
+    assert events == []
 
 
 def test_a_lane_with_its_slots_is_not_traced(monkeypatch):

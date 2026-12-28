@@ -20,6 +20,7 @@ OCR reader and grounded answering). This module is the facade: it keeps the
 chat/analysis entry points and re-exports every moved name for compatibility.
 """
 from __future__ import annotations
+from core_py.loud import fell_back as _fell_back
 from core_py.voice_lines import say
 from model.detect import DetectorError
 import re
@@ -278,6 +279,7 @@ def handle_visual_chat_turn(
             from organ.cq_core_backend import get_cq_backend
             cq_backend = get_cq_backend()
         except Exception:
+            _fell_back()
             cq_backend = None
 
     if on_event is not None:
@@ -287,6 +289,7 @@ def handle_visual_chat_turn(
                 "verdict": f"analyzing {len(images)} attached image(s)",
             })
         except Exception:
+            _fell_back()
             pass
 
     results: List[Dict[str, Any]] = []
@@ -303,6 +306,7 @@ def handle_visual_chat_turn(
         except DetectorError:
             raise  # a detector that cannot run is an error, not an unreadable image
         except Exception as exc:
+            _fell_back()
             errors.append(f"Image {idx}: {exc}")
 
     if not results:
@@ -339,6 +343,7 @@ def handle_visual_chat_turn(
                 ),
             })
         except Exception:
+            _fell_back()
             pass
 
     ui_chips = _build_visual_action_chips(results)
