@@ -780,7 +780,7 @@ def run_grounded_research(
 
 
 def run_find_research(query: str, user: str = "default",
-                      timeout_s: Optional[float] = None) -> Dict[str, Any]:
+                      timeout_s: Optional[float] = None, found: Any = None) -> Dict[str, Any]:
     """The web lane: organ.web_find picks verbatim passages, organ.grounded quotes them.
 
     No generator writes a claim here. Each quoted line is a sentence of a fetched page, and the
@@ -795,7 +795,8 @@ def run_find_research(query: str, user: str = "default",
         return {"status": "abstain", "tool": "research", "reason": "empty_query",
                 "detail": "Please provide a topic to research."}
     try:
-        found = web_find.find(q, timeout=timeout_s)
+        if found is None:
+            found = web_find.find(q, timeout=timeout_s)
     except RuntimeError as exc:
         return {"status": "abstain", "tool": "research", "reason": "web_unreachable",
                 "detail": f"Web research unavailable right now ({exc})."}
