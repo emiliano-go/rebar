@@ -919,6 +919,19 @@ class DispatchRoutes:
                     {"content": reply["text"], "tool_calls": None,
                      "trace": "Input head: %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
+        import api_big_loop
+        if api_big_loop.enabled() and plain_user:  # the organs as moves of one loop
+            reply = api_big_loop.handle(req, self._turn_ctl(), self._auth_user(), gtrace)
+            if reply is not None:
+                asked = extract_user_text(messages)
+                gtrace.close(reply["move"], reply["content"])
+                api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+                _say("in", asked)
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model,
+                    {"content": reply["content"], "tool_calls": reply["tool_calls"], "trace": reply["trace"]},
+                    sse, stream, len(asked.encode("utf-8", "replace")))
+            plain_user = False  # the loop has offered it to every organ; skip the chain below
         import api_graph_reason
         if api_graph_reason.enabled() and plain_user:  # steps that build on each other come first
             asked = extract_user_text(messages)
@@ -1077,7 +1090,7 @@ class DispatchRoutes:
                      "trace": "Input head: %s" % reply["status"]},
                     sse, stream, len(asked.encode("utf-8", "replace")))
         planned_first = api_graph_planner.enabled() and bool(req.get("tools")) and plain_user
-        if api_graph_planner.enabled() and not planned_first:
+        if api_graph_planner.enabled() and not planned_first and not api_big_loop.enabled():
             planned = api_graph_planner.handle(req, gtrace)
             if planned is not None:
                 gtrace.close("planner", planned["content"])
