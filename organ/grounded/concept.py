@@ -107,6 +107,36 @@ def _key(path: str) -> str:
     return hashlib.sha1(f"{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()[:20]
 
 
+def _drop(d: dict, key: str) -> None:
+    for path in (os.path.join(d["vectors"], key + ".npz"), os.path.join(d["done"], key),
+                 os.path.join(d["jobs"], key + ".json"), os.path.join(d["failures"], key + ".json")):
+        if os.path.exists(path):
+            os.remove(path)
+
+
+def _known(d: dict) -> list[tuple[str, str]]:
+    """(key, source path) of every document indexed or waiting."""
+    out = []
+    for f in os.listdir(d["jobs"]):
+        if f.endswith(".json"):
+            with open(os.path.join(d["jobs"], f)) as fh:
+                out.append((f[:-5], json.load(fh)["path"]))
+    for key in os.listdir(d["done"]):
+        with open(os.path.join(d["done"], key)) as fh:
+            out.append((key, fh.read()))
+    return out
+
+
+def forget(root: str, name: str | None = None) -> int:
+    """Delete the vectors of a document (by file name), or of every document. Returns how many."""
+    d = _dirs(root)
+    keys = {key for key, path in _known(d) if name is None or os.path.basename(path) == name}
+    for key in keys:
+        _drop(d, key)
+    _CACHE.pop(root, None)
+    return len(keys)
+
+
 def enqueue(root: str, paths: list[str]) -> dict:
     """Write one job per document not yet embedded. Returns the counts; cheap enough for chat."""
     d = _dirs(root)
@@ -115,6 +145,9 @@ def enqueue(root: str, paths: list[str]) -> dict:
         if not os.path.isfile(path):
             continue
         key = _key(path)
+        for old, source in _known(d):           # an edited file: its earlier passages go
+            if old != key and source == os.path.abspath(path):
+                _drop(d, old)
         if os.path.exists(os.path.join(d["done"], key)):
             skipped += 1
             continue
@@ -125,6 +158,17 @@ def enqueue(root: str, paths: list[str]) -> dict:
         queued += 1
     start(root)
     return {"queued": queued, "already": skipped}
+
+
+def _in_context(name: str, pieces: list[str]) -> list[str]:
+    """What is embedded for each passage: "Her home port is Vigo" alone does not say whose. The
+    file name and the end of the passage before go into the vector; the stored text stays verbatim."""
+    title = re.sub(r"[_\-.]+", " ", os.path.splitext(name)[0])
+    out = []
+    for i, piece in enumerate(pieces):
+        before = re.split(r"(?<=[.!?])\s+", pieces[i - 1])[-1][-160:] if i else ""
+        out.append(" ".join(x for x in (title + ":", before, piece) if x))
+    return out
 
 
 def _run(root: str) -> None:
@@ -143,13 +187,18 @@ def _run(root: str) -> None:
                 if not pieces:
                     raise ConceptError("no text in " + spec["name"])
                 arrays = {"texts": np.array(pieces)}
+                seen = _in_context(spec["name"], pieces)
                 for name in ENABLED:
-                    arrays[name] = np.concatenate([embed(name, pieces[i:i + 32])
+                    arrays[name] = np.concatenate([embed(name, seen[i:i + 32])
                                                    for i in range(0, len(pieces), 32)])
                 tmp = os.path.join(d["vectors"], key + ".tmp.npz")
                 np.savez(tmp, name=np.array(spec["name"]), **arrays)
                 os.replace(tmp, os.path.join(d["vectors"], key + ".npz"))
-                open(os.path.join(d["done"], key), "w").close()
+                if not os.path.exists(os.path.join(d["jobs"], job)):
+                    _drop(d, key)           # forgotten while it was being embedded
+                    continue
+                with open(os.path.join(d["done"], key), "w") as fh:
+                    fh.write(spec["path"])
                 os.remove(os.path.join(d["jobs"], job))
                 fail = os.path.join(d["failures"], key + ".json")
                 if os.path.exists(fail):
