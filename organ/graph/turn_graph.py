@@ -118,6 +118,12 @@ class TurnGraph:
     def requests(self) -> dict[str, dict]:
         return {i: n for i, n in self.nodes().items() if n["kind"] == "request"}
 
+    def rejected(self, text: str) -> bool:
+        """Was an answer to the request reading `text` rolled back?"""
+        asked = {i for i, n in self.requests().items() if n["data"]["text"] == text}
+        gone = {op[0] for op in self._ops("revert")}
+        return any(i in gone and n["for"] in asked for i, n in self.nodes(live_only=False).items())
+
     def support(self, request_id: str) -> list[dict]:
         return [n for n in self.nodes().values() if n["for"] == request_id
                 and n["kind"] in SUPPORTS and n["data"].get("status") == "done"]

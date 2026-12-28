@@ -225,6 +225,10 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
 
     def web(part, state):
         query = wanted.pop(state.part, None)
+        # the pipeline answered a question but that did not fulfil it: search, if it may
+        if query is None and part.rstrip().endswith("?") and state.graph.rejected(part) \
+                and ctl.web_allowed(part):
+            query = part
         return None if query is None else web_answer(query)
 
     out = [Move("confirm", confirm, snapshot=lambda: api_input_act.snapshot(user)),

@@ -80,3 +80,14 @@ def test_waiting_and_save_load():
     assert again.status(a) == "fulfilled"
     with pytest.raises(GraphError):
         TurnGraph.from_jsonl("\n".join(g.to_jsonl().splitlines()[1:]))
+
+
+def test_a_rolled_back_answer_is_remembered_as_rejected():
+    from organ.graph.turn_graph import TurnGraph
+
+    g = TurnGraph()
+    request = g.request("how tall is it?")
+    node = g.add("evidence", {"status": "done", "text": "wrong", "move": "engine"}, "engine", for_=request)
+    assert not g.rejected("how tall is it?")
+    g.revert(node, "not it")
+    assert g.rejected("how tall is it?") and not g.rejected("something else")
