@@ -53,4 +53,6 @@ It saves every 1,000 steps and resumes from that file.
 | Clause scope | `train_clause_scope_head.py` | templates, method names | 5 epochs, seed 7 |
 | Reference source | `train_reference_source_head.py` | generated, 24,000 rows | 5 epochs, seed 7 |
 
-The last two read BFCL tool descriptions. See [known gaps](index.md#known-reproducibility-gaps).
+Actionability, clause scope and reference source read tool descriptions, now from
+ToolACE (`python -m training.open_tool_docs`). The current checkpoints predate this: see
+[known gaps](index.md#known-reproducibility-gaps).

@@ -13,7 +13,7 @@ itself before redistributing anything.
 | [SNLI](https://huggingface.co/datasets/stanfordnlp/snli) | Stanford NLP | CC BY-SA 4.0 | core entailment |
 | [MASSIVE 1.1](https://huggingface.co/datasets/AmazonScience/massive) | Amazon Science | CC BY 4.0 | input head, conversation type |
 | [xLAM function calling 60k](https://huggingface.co/datasets/Salesforce/xlam-function-calling-60k) | Salesforce | CC BY 4.0, gated | call head |
-| [ToolACE](https://huggingface.co/datasets/Team-ACE/ToolACE) | Team-ACE | Apache 2.0 | next step, assistant intent |
+| [ToolACE](https://huggingface.co/datasets/Team-ACE/ToolACE) | Team-ACE | Apache 2.0 | next step, assistant intent, tool descriptions |
 | [Glaive function calling v2](https://huggingface.co/datasets/glaiveai/glaive-function-calling-v2) | Glaive AI | Apache 2.0 | next step, tool choice |
 | [Hermes function calling](https://huggingface.co/datasets/NousResearch/hermes-function-calling-v1) | Nous Research | Apache 2.0 | tool choice, actionability |
 | [MCP-Atlas](https://huggingface.co/datasets/ScaleAI/MCP-Atlas) | Scale AI | CC BY 4.0 | tool set |
@@ -43,7 +43,7 @@ data to be shared under the same license.
 | [OWLv2](https://huggingface.co/google/owlv2-base-patch16-ensemble) | Apache 2.0 |
 | [D-FINE](https://huggingface.co/ustc-community/dfine-small-coco) | Apache 2.0 |
 | [TrOCR small handwritten](https://huggingface.co/microsoft/trocr-small-handwritten) | no tag |
-| [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) | Apache 2.0 |
+| [LFM2.5-1.2B-Instruct](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct) and its DSpark draft | LFM Open License 1.0 |
 
 ## Generated data
 
@@ -51,7 +51,7 @@ Several datasets are written or rephrased by a local model
 (NVIDIA Nemotron Dory 2.0 4B, run with llama.cpp). Before publishing them, check what
 that model's license says about its outputs. Upload links will be added here.
 
-## Not attributed yet
+## Savant data
 
-"Savant" function-calling rows are used by several scripts. Their source and license
-need to be recorded.
+The "Savant" function-calling rows are our own: they were generated with SubQ Savant 1.4
+through a paid subscription. They are not published yet. Upload links will be added here.

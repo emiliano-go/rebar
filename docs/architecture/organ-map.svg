@@ -798,7 +798,7 @@
 <text xml:space="preserve" text-anchor="start" x="562.75" y="-210.1" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="17.00">Text generator (planned)</text>
 <text xml:space="preserve" text-anchor="start" x="585.25" y="-198.8" font-family="Helvetica,sans-Serif" font-size="11.00">drafting and advice · 0/1 reachable</text>
 <polygon fill="#cfe2ff" stroke="none" points="559.75,-172.75 559.75,-192.25 803.5,-192.25 803.5,-172.75 559.75,-172.75"/>
-<text xml:space="preserve" text-anchor="start" x="562.75" y="-178.75" font-family="Helvetica,sans-Serif" font-size="11.00">SmolLM2&#45;360M, llama.cpp</text>
+<text xml:space="preserve" text-anchor="start" x="562.75" y="-178.75" font-family="Helvetica,sans-Serif" font-size="11.00">LFM2.5&#45;1.2B, llama.cpp</text>
 </g>
 </g>
 </svg>

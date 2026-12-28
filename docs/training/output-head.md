@@ -11,10 +11,11 @@
 
 ## Planned text generator
 
-`HuggingFaceTB/SmolLM2-360M-Instruct` (Apache-2.0) is used as downloaded, with no
-training. It is converted for llama.cpp and quantized:
+[LFM2.5-1.2B-Instruct](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct) (Liquid AI,
+LFM Open License 1.0) with its DSpark draft model, used as published with no training. Both
+run in llama.cpp on CPU; the 4-bit builds are Liquid AI's own GGUF files.
 
 ```bash
-python convert_hf_to_gguf.py SmolLM2-360M-Instruct --outtype f16 --outfile f16.gguf
-llama-quantize f16.gguf Q4_0.gguf Q4_0
+llama-server -m LFM2.5-1.2B-Instruct-Q4_0.gguf -md LFM2.5-1.2B-Instruct-DSpark-Q4_K_M.gguf \
+    --spec-type draft-dspark --spec-draft-n-max 3 -t 8
 ```

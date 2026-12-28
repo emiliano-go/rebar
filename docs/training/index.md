@@ -35,8 +35,9 @@ A trained checkpoint is not necessarily used by the engine.
 ## Data policy
 
 - Benchmark episodes and answers (BFCL, GAIA, LongMemEval) are never training data.
-- One exception to check: some scripts read **tool descriptions** from the BFCL
-  repository. See [known gaps](#known-reproducibility-gaps).
+- Tool descriptions for training come from [ToolACE](datasets.md), built with
+  `python -m training.open_tool_docs`. Older checkpoints differ: see
+  [known gaps](#known-reproducibility-gaps).
 - Generated data is produced locally and is not published yet.
 
 ## Status of each page
@@ -52,11 +53,10 @@ that made the current checkpoint was not logged.
 - **Unrecorded runs.** Most checkpoints have no saved command, seed or data hash.
 - **Unpublished data.** Generated files cannot be rebuilt bit for bit: the local model
   that phrases them is sampled.
-- **BFCL tool descriptions.** `train_method_choice_head.py`, `train_clause_scope_head.py`,
-  `train_reference_source_head.py` and `build_actionability_dataset.py` default to
-  `bfcl_eval/data/multi_turn_func_doc`. They use tool schemas, not episodes or gold calls,
-  but BFCL scores from anything that uses these heads are not clean. Several `mt_*`
-  scripts also default to the BFCL data folder; what they take from it is not verified.
+- **Older checkpoints read BFCL tool descriptions.** The method choice, clause scope,
+  reference source and actionability heads were trained from the tool schemas in
+  `bfcl_eval/data/multi_turn_func_doc` (no questions or gold calls). The scripts now use
+  open tool descriptions and refuse benchmark folders. Until those four heads are
+  replaced by retrained ones, scores that involve them are not clean. Several `mt_*`
+  scripts still default to the BFCL data folder; what they take from it is not verified.
 - **Unmerged code.** The call head scripts live on the branch `train/call-head`.
-- **Unknown source.** Several scripts use a corpus named "Savant". Its origin and
-  license are not recorded in the repository.

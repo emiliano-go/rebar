@@ -83,7 +83,7 @@ def main():
         name = next((n for n, _, pattern in GROUPS if re.search(pattern, module)), "Other")
         state = "off" if module in OFF else "live" if module in live else "unused"
         grouped[name].append((module.split("/", 1)[1].replace("graph/compose", "graph.compose").replace("graph/", "").replace("internal/", ""), state))
-    grouped["Text generator (planned)"] = [("SmolLM2-360M, llama.cpp", "new")]
+    grouped["Text generator (planned)"] = [("LFM2.5-1.2B, llama.cpp", "new")]
     notes = {n: t for n, t, _ in GROUPS} | {"Other": "", "Text generator (planned)": "drafting and advice"}
     order = {"live": 0, "off": 1, "new": 2, "unused": 3}
     out = ['digraph organs {', 'rankdir=TB; nodesep=0.25; ranksep=0.35; bgcolor=white;',
