@@ -199,6 +199,9 @@ def _repo_root():
     return os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
 
+_INGEST_CHUNK_BYTES = 16 << 20
+
+
 def find_binary():
     env = os.environ.get("REBAR_ORGAN_RS_BIN")
     if env:
@@ -906,7 +909,24 @@ class RustOrgan:
         return True if out == "true" else (False if out == "false" else None)
 
     def ingest_blobs(self, items):
-        """items: [(doc_id, data_bytes)] -> list of 'id@vN (...)' lines."""
+        """items: [(doc_id, data_bytes)] -> list of 'id@vN (...)' lines.
+
+        Sent in chunks of about _INGEST_CHUNK_BYTES raw: one request per
+        corpus would hold the whole corpus base64-encoded in memory at once.
+        """
+        out = []
+        chunk, size = [], 0
+        for doc_id, data in items:
+            chunk.append((doc_id, data))
+            size += len(data)
+            if size >= _INGEST_CHUNK_BYTES:
+                out.extend(self._ingest_chunk(chunk))
+                chunk, size = [], 0
+        if chunk:
+            out.extend(self._ingest_chunk(chunk))
+        return out
+
+    def _ingest_chunk(self, items):
         resp = self._call({"op": "ingest_blobs", "items": [
             {"doc_id": d, "content_b64": base64.b64encode(b).decode()}
             for d, b in items]})

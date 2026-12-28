@@ -41,6 +41,7 @@ import hashlib
 import multiprocessing
 import os
 import re
+import threading
 from concurrent.futures import ProcessPoolExecutor
 
 try:
@@ -1279,3 +1280,69 @@ class LedgerIndex:
         if u in ("hour", "min", "minute"):
             return days * 24.0, ("hours" if u == "hour" else "minutes")
         return float(days), "days"
+
+
+class DeferredLedger:
+    """A LedgerIndex built on a background thread, behind the same name.
+
+    An ingest used to spend most of its time (about 60% on a 97-file folder)
+    extracting claims before it could return, although the text archive was
+    already searchable. This object starts the extraction on a thread and
+    returns at once. Any use of it (attribute access, truthiness, iteration,
+    length, membership) waits for the build; a build error is raised there,
+    so a memory question never answers from a half-built ledger. Sequential
+    ingests chain: each new ledger waits for the previous one, then adds its
+    own documents, so the result equals one synchronous build over all of them.
+    """
+
+    def __init__(self, parent, items):
+        self._parent = parent
+        self._items = list(items)
+        self._done = threading.Event()
+        self._value = None
+        self._error = None
+        self._thread = threading.Thread(target=self._build, name="ledger-build",
+                                        daemon=True)
+        self._thread.start()
+
+    def _build(self):
+        try:
+            base = self._parent
+            if isinstance(base, DeferredLedger):
+                base = base.result()
+            led = LedgerIndex.from_dict(base)
+            led.add_documents([(d, b.decode("latin-1", "ignore"))
+                               for d, b in self._items])
+            self._value = led
+        except BaseException as exc:  # re-raised at every use, never dropped
+            self._error = exc
+        finally:
+            self._items = []
+            self._parent = None
+            self._done.set()
+
+    def result(self):
+        self._done.wait()
+        if self._error is not None:
+            raise RuntimeError("ledger build failed: %s" % self._error) from self._error
+        return self._value
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return getattr(self.result(), name)
+
+    def __bool__(self):
+        return bool(self.result())
+
+    def __len__(self):
+        return len(self.result())
+
+    def __iter__(self):
+        return iter(self.result())
+
+    def __contains__(self, item):
+        return item in self.result()
+
+    def __getitem__(self, key):
+        return self.result()[key]
