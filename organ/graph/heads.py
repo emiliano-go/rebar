@@ -31,12 +31,15 @@ class GraphView:
     observations: tuple[dict[str, Any], ...] = ()
     steps_left: int = 8
     reads_left: int = 16
+    open: tuple[str, ...] = ()      # the request in hand, while nothing supports it
+    passes: int = 1                 # how deep this review is
 
 
 @dataclass(frozen=True)
 class Decision:
     action: str
     loops: int = 1
+    reason: str = ""
 
     def __post_init__(self) -> None:
         if self.action not in ACTIONS:
@@ -65,7 +68,9 @@ class VisualHead(Protocol):
 
 
 def check_decision(decision: Decision, view: GraphView) -> Decision:
-    """Budgets belong to code: a head cannot spend what is not left."""
+    """Code keeps the limits: no spending what is not left, no finishing with nothing behind it."""
+    if decision.action == "finish" and view.open:
+        raise HeadError("unfinished", ", ".join(view.open))
     if decision.action in ("call", "continue", "repair"):
         if view.steps_left <= 0 or view.reads_left <= 0:
             raise HeadError("budget_exhausted", decision.action)

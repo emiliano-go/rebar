@@ -1,5 +1,8 @@
 """The big loop: reopening on a miss, figures passed on, and writes that are never retried."""
+import pytest
+
 from organ.graph import big_loop as B
+from organ.graph.heads import Decision, HeadError
 
 
 def move(name, answers, writes=False, seen=None):
@@ -60,7 +63,44 @@ def test_half_a_chain_is_not_answered_and_nothing_is_written():
     assert res.status == "pass" and res.text == "" and seen == []
 
 
-def test_the_judge_can_reopen_a_claimed_answer():
-    judge = lambda part, name, obs, state: B.CONTINUE if name == "a" else B.ANSWER
-    res = B.run("q", [move("a", lambda p: B.Obs("done", "weak")), move("b", lambda p: B.Obs("done", "B"))], judge)
+def test_the_head_can_revert_a_claimed_answer_and_it_stays_on_record():
+    class Head(B.RuleHead):
+        def decide(self, view):
+            if view.observations[-1]["move"] == "a":
+                return Decision("repair", reason="weak")
+            return super().decide(view)
+
+    res = B.run("q", [move("a", lambda p: B.Obs("done", "weak")), move("b", lambda p: B.Obs("done", "B"))], Head())
+    g = res.state.graph
+    assert res.text == "B" and g.can_finish()
+    assert any(n["data"].get("text") == "weak" for n in g.nodes(live_only=False).values())
+    assert all(n["data"].get("text") != "weak" for n in g.nodes().values())
+
+
+def test_code_refuses_a_finish_with_nothing_behind_it():
+    class Eager:
+        def decide(self, view):
+            return Decision("finish")
+
+    with pytest.raises(HeadError):
+        B.run("q", [move("a", lambda p: B.Obs("missing", "need x"))], Eager())
+
+
+def test_not_yet_keeps_going_and_uses_what_was_found():
+    class TwoSteps:
+        def decide(self, view):
+            found = [o for o in view.observations if o["status"] == "done"]
+            return Decision("finish" if any(o["move"] == "second" for o in found) else "continue")
+
+    def second(part, state):
+        known = [n for n in state.graph.nodes().values() if n["data"].get("text") == "Ana directed it"]
+        return B.Obs("done", "Ana was born in Lugo") if known else None
+
+    res = B.run("where was the director born", [B.Move("second", second),
+                B.Move("first", lambda p, s: B.Obs("done", "Ana directed it"))], TwoSteps())
+    assert res.text == "Ana was born in Lugo" and res.state.graph.can_finish()
+
+
+def test_a_move_that_passes_costs_nothing():
+    res = B.run("q", [move("p%d" % i, lambda p: None) for i in range(20)] + [move("b", lambda p: B.Obs("done", "B"))])
     assert res.text == "B"

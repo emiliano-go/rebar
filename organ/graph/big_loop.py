@@ -1,9 +1,10 @@
-"""The big loop: one state for a request, organs as moves, a judge after every move.
+"""The big loop: build the turn graph until the request is fulfilled.
 
-The request is read as parts (organ/graph/plan.parts). Each part is offered to the moves in order.
-The judge reads what a move returned together with the state and says whether to answer, to go on,
-to ask, or to decline. A miss reopens the part for the next move; a figure found by one organ feeds
-the part that points back at it.
+The request is read as parts (organ/graph/plan.parts), each a request node. A part is offered to the
+moves in order, and what a move returns is committed to the graph. Then the decision head answers one
+question, "did we fulfil the request?": finish, not yet (continue, or repair: revert that result and
+try another move), ask (clarify) or give up (abstain). Code refuses a finish while a request is open.
+A figure found by one organ feeds the part that points back at it.
 
 Writes are never retried. A move that can change something runs only while no other move has claimed
 the part, only for a request of one part, and whatever it returns ends the turn.
@@ -15,9 +16,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from organ.graph import plan
+from organ.graph.heads import Decision, DecisionHead, GraphView, check_decision
+from organ.graph.turn_graph import TurnGraph
 
-MAX_MOVES = 12
-ANSWER, CONTINUE, ASK, DECLINE = "answer", "continue", "ask", "decline"
+MAX_MOVES = 12      # moves that returned something, over the whole turn
 _NUMBER = re.compile(r"(?<![\w.,])[€$£]?\s?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.,])[€$£]?\s?\d+(?:\.\d+)?")
 
 
@@ -42,7 +44,7 @@ class Step:
     part: int
     move: str
     status: str                         # an Obs status, or "pass" / "closed"
-    verdict: str = ""
+    action: str = ""                    # what the decision head said
 
 
 @dataclass
@@ -53,6 +55,7 @@ class State:
     misses: list[tuple[str, Obs]] = field(default_factory=list)     # of the part in hand
     steps: list[Step] = field(default_factory=list)
     moves: int = 0
+    graph: TurnGraph = field(default_factory=TurnGraph)
 
     @property
     def part(self) -> int:
@@ -68,9 +71,12 @@ class Result:
     data: dict = field(default_factory=dict)
 
 
-def rule_judge(part: str, move: str, obs: Obs, state: State) -> str:
-    """The judge used until a trained one is loaded: what the organ said about itself."""
-    return {"done": ANSWER, "ambiguous": ASK}.get(obs.status, CONTINUE)
+class RuleHead:
+    """The decision head until a trained one is loaded: what the organ said about itself."""
+
+    def decide(self, view: GraphView) -> Decision:
+        status = view.observations[-1]["status"]
+        return Decision({"done": "finish", "ambiguous": "clarify"}.get(status, "continue"))
 
 
 def figure(obs: Obs) -> str:
@@ -87,53 +93,108 @@ def _split(request: str) -> list[str]:
     return [n.text for n in nodes] if any(n.needs is not None for n in nodes) else [request]
 
 
-def _try(part: str, moves: Sequence[Move], state: State, judge, several: bool):
-    """(move, obs, verdict) that ends this part, or None when no move could."""
+def _view(state: State, request: str) -> GraphView:
+    g = state.graph
+    seen = tuple({"move": n["data"]["move"], "status": n["data"]["status"], "text": n["data"]["text"]}
+                 for n in g.nodes().values() if n["for"] == request and "move" in n["data"])
+    return GraphView("turn", g.requests()[request]["data"]["text"], len(g.commits), seen,
+                     max(0, MAX_MOVES - state.moves), open=() if g.support(request) else (request,))
+
+
+def _commit(state: State, request: str, move: str, obs: Obs, parents: tuple[str, ...]) -> str:
+    kind = "miss" if obs.status != "done" else ("value" if obs.value else "evidence")
+    return state.graph.add(kind, {"status": obs.status, "text": obs.text, "value": obs.value,
+                                  "move": move}, move, for_=request, parents=parents)
+
+
+def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
+         head: DecisionHead, several: bool):
+    """(move, obs, action, node) that ends this part, or None when nothing did.
+
+    The moves are tried in order, and again while the last round turned up something new: what one
+    organ found can be what another needed.
+    """
     claimed = False
     state.misses = []
-    for move in moves:
-        if state.moves >= MAX_MOVES:
-            break
-        writing = move.writes(part)
-        if writing and (claimed or several):
-            state.steps.append(Step(state.part, move.name, "closed"))
-            continue
-        state.moves += 1
-        obs = move.run(part, state)
-        if obs is None:
-            state.steps.append(Step(state.part, move.name, "pass"))
-            continue
-        claimed = True
-        verdict = judge(part, move.name, obs, state)
-        state.steps.append(Step(state.part, move.name, obs.status, verdict))
-        if writing or verdict != CONTINUE:
-            return move.name, obs, ANSWER if writing else verdict
-        state.misses.append((move.name, obs))
+    seen: set[tuple[str, str]] = set()
+    fresh, first = True, True
+    while fresh and state.moves < MAX_MOVES:
+        fresh = False
+        for move in moves:
+            if state.moves >= MAX_MOVES:
+                break
+            writing = move.writes(part)
+            if writing and (claimed or several or not first):
+                if first:
+                    state.steps.append(Step(state.part, move.name, "closed"))
+                continue
+            obs = move.run(part, state)
+            if obs is None:
+                if first:
+                    state.steps.append(Step(state.part, move.name, "pass"))
+                continue
+            claimed = True
+            if (move.name, obs.text) in seen:
+                continue
+            seen.add((move.name, obs.text))
+            fresh = True
+            state.moves += 1
+            node = _commit(state, request, move.name, obs, parents)
+            view = _view(state, request)
+            said = head.decide(view)
+            # a write is never taken back, so the head has no say over how its turn ends
+            action = "finish" if writing else said.action
+            if not writing:
+                check_decision(said, view)
+            state.graph.commit("decision", [], decision=action, reason=said.reason)
+            state.steps.append(Step(state.part, move.name, obs.status, action))
+            if action == "finish":
+                if obs.status == "done":
+                    state.graph.mark(request, "fulfilled", said.reason)
+                return move.name, obs, action, node
+            if action in ("clarify", "abstain"):
+                state.graph.mark(request, "waiting" if action == "clarify" else "impossible",
+                                 said.reason or obs.text)
+                return move.name, obs, action, node
+            if action == "repair" and obs.status == "done":
+                state.graph.revert(node, said.reason or "did not help")
+            if obs.status != "done" or action == "repair":
+                state.misses.append((move.name, obs))
+        first = False
     return None
 
 
-def run(request: str, moves: Sequence[Move], judge=rule_judge) -> Result:
+def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None) -> Result:
+    head = head or RuleHead()
     state = State(request, _split(request))
     several = len(state.parts) > 1
+    ids: list[str] = []
+    for i, text in enumerate(state.parts):          # every part is on the graph before any runs
+        needs = ids[-1] if i and plan._BACK.search(text) else ""
+        ids.append(state.graph.request(text, needs=needs))
+    found: list[str] = []
     for i, part in enumerate(state.parts):
+        parents: tuple[str, ...] = ()
         if i and plan._BACK.search(part):
             value = figure(state.done[-1][1])
             if not value:
                 return Result("pass", "", "", state)
             part = plan._BACK.sub(lambda _m: value, part, count=1)
-        got = _try(part, moves, state, judge, several)
+            parents = (found[-1],)
+        got = _try(part, ids[i], parents, moves, state, head, several)
         if got is None:
             # nothing answered: the first miss says what is wanted, as the organ put it
             if state.misses and not several:
                 move, obs = state.misses[0]
                 return Result(obs.status, obs.text, move, state, obs.data)
             return Result("pass", "", "", state)
-        move, obs, verdict = got
-        if verdict == DECLINE:
+        move, obs, action, node = got
+        if action == "abstain":
             return Result("pass", "", move, state)
-        if verdict == ASK:
+        if action == "clarify":
             return Result("ambiguous", obs.text, move, state, obs.data)
         state.done.append((move, obs))
+        found.append(node)
     move, last = state.done[-1]
     text = "\n\n".join(obs.text for _, obs in state.done)
     return Result(last.status, text, move, state, last.data)

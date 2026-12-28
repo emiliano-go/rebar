@@ -7,11 +7,14 @@ may take that result from any organ, documents and records included.
 """
 from __future__ import annotations
 
+import json
 import os
+from pathlib import Path
 from typing import Any
 
 from organ.graph import big_loop
 from organ.graph.big_loop import Move, Obs
+from organ.graph.heads import ACTIONS
 
 
 def enabled() -> bool:
@@ -122,14 +125,27 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any) -> list[Move]:
             Move("records", records), Move("files", files)]
 
 
+def record(root: str, user: str, request: str, result: big_loop.Result) -> None:
+    """One line per turn: the request, how it ended and every commit, rolled-back ones included."""
+    if not user or user != os.path.basename(user) or user.startswith("."):
+        raise ValueError("bad user name")
+    path = Path(root) / "users" / user / "turn_graphs.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a") as out:
+        out.write(json.dumps({"request": request, "status": result.status,
+                              "commits": result.state.graph.commits}, ensure_ascii=False) + "\n")
+
+
 def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any) -> dict[str, Any] | None:
     """The reply for a plain user message, or None for the engine's own pipeline."""
     from api_text import extract_user_text
 
-    result = big_loop.run(extract_user_text(req.get("messages") or [{}]), moves(req, ctl, user, trace))
+    request = extract_user_text(req.get("messages") or [{}])
+    result = big_loop.run(request, moves(req, ctl, user, trace))
+    record(ctl.data, user, request, result)
     for step in result.state.steps:
-        trace.decision("big_loop", step.move, step.status, candidates=["answer", "continue", "ask", "decline"],
-                       reason="part %d %s" % (step.part, step.verdict))
+        trace.decision("big_loop", step.move, step.status, candidates=list(ACTIONS),
+                       reason="part %d %s" % (step.part, step.action))
     if result.status == "pass":
         return None
     return {"content": result.text, "tool_calls": result.data.get("tool_calls"), "move": result.move,
