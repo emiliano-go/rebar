@@ -66,8 +66,8 @@ def score_words(gold: List[str], hyp: List[Tuple[str, bool]]) -> dict:
     }
 
 
-def _ocr_hyp(path: str) -> List[Tuple[str, bool]]:
-    page = ocr_image(path)
+def _ocr_hyp(path: str, use_htr: bool = True) -> List[Tuple[str, bool]]:
+    page = ocr_image(path, use_htr=use_htr)
     out: List[Tuple[str, bool]] = []
     for ln in page.lines:
         for w in ln.words:
@@ -130,7 +130,7 @@ def build_cases(root: str, n_iam: int, n_pages: int) -> dict:
     return cases
 
 
-def run_ocr_cases(cases: dict) -> dict:
+def run_ocr_cases(cases: dict, use_htr: bool = True) -> dict:
     res: dict = {}
     for name in ("iam_lines", "iam_pages", "printed"):
         rows = []
@@ -138,7 +138,7 @@ def run_ocr_cases(cases: dict) -> dict:
         ref_chars = err_chars = 0
         for c in cases[name]:
             t0 = time.time()
-            hyp = _ocr_hyp(c["image"])
+            hyp = _ocr_hyp(c["image"], use_htr=use_htr)
             gold_words = c["gold"].split()
             s = score_words(gold_words, hyp)
             s["cer"] = round(_cer(c["gold"], " ".join(w for w, _ in hyp)), 3)
@@ -201,13 +201,15 @@ def main(argv=None) -> int:
     ap.add_argument("--iam", type=int, default=12)
     ap.add_argument("--pages", type=int, default=3)
     ap.add_argument("--skip-ocr", action="store_true")
+    ap.add_argument("--no-htr", action="store_true", help="Tesseract only (no HTR head)")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     report = {"tex": run_tex_cases(os.path.join(a.out, "tex")),
               "missing": run_missing_cases(os.path.join(a.out, "missing"))}
     if not a.skip_ocr:
         cases = build_cases(os.path.join(a.out, "ocr_inputs"), a.iam, a.pages)
-        report["ocr"] = run_ocr_cases(cases)
+        report["ocr"] = run_ocr_cases(cases, use_htr=not a.no_htr)
+        report["ocr_engines"] = "tesseract" if a.no_htr else "tesseract+htr"
     with open(os.path.join(a.out, "report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=1, ensure_ascii=False)
     summary = {k: {kk: vv for kk, vv in v.items() if kk != "rows"} if isinstance(v, dict) and "rows" in v

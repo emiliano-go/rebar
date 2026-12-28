@@ -345,7 +345,11 @@ def _summarise(items: List[dict], outdir: str, t0: float) -> dict:
         status = "missing"
     done = sum(1 for s in statuses if s == "done")
     flagged = sum(len(i.get("flagged", [])) for i in items)
-    text = f"{done}/{len(items)} compiled to .tex in {outdir}"
+    if status == "missing":
+        reasons = [str(i.get("reason")) for i in items if i.get("reason")]
+        text = "; ".join(reasons) or "no usable content"
+    else:
+        text = f"{done}/{len(items)} compiled to .tex in {outdir}"
     if flagged:
         text += f"; {flagged} word(s) flagged to check"
     log = "\n".join(i.get("compile_log", "") for i in items if i.get("status") == "failed")
