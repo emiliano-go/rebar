@@ -45,3 +45,40 @@ def test_the_web_run_is_made_by_the_tool_server_and_traced_when_asked(monkeypatc
     monkeypatch.setenv("REBAR_WEB_TRACE", str(tmp_path / "web.jsonl"))
     assert owner.web_look(None, "who?", 9.0) is got
     assert json.loads((tmp_path / "web.jsonl").read_text())["steps"][0]["rank"] == 0.1
+
+
+class _Ctl:
+    def __init__(self, got):
+        self.got, self.asked = got, []
+
+    def web_look(self, question, seconds):
+        self.asked.append(question)
+        return self.got
+
+    def web_allowed(self, question):
+        return True
+
+
+def test_one_web_run_for_one_question_in_a_turn():
+    from types import SimpleNamespace
+
+    from organ.graph.big_loop import State
+
+
+    ctl = _Ctl({"status": "abstain", "reason": "no_answer_in_sources"})
+    move = web.moves(SimpleNamespace(ctl=ctl))["web"]
+    state = State("How tall is it?", ["How tall is it?"])
+    state.wanted[0] = "how tall is it"
+    first = move.run("How tall is it?", state)
+    state.wanted[0] = "how tall is that tower"       # another wording for the same question
+    assert move.run("How tall is it?", state) is first
+    assert len(ctl.asked) == 1 and first.data["looked"]
+
+
+def test_once_the_web_looked_the_reply_is_not_worded_about_the_users_records():
+    from organ.graph import big_loop as B
+
+    records = B.Move("engine", lambda _p, _s: B.Obs("missing", "Nothing in your shopping list."))
+    looked = B.Move("web", lambda _p, _s: B.Obs("missing", "I found no page.", data={"looked": True}))
+    assert B.run("How do you cook rice?", [records, looked]).text == "I found no page."
+    assert B.run("How do you cook rice?", [records]).text == "Nothing in your shopping list."

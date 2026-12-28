@@ -633,6 +633,10 @@ ENV_MEANING = {
                        "`described` ranks described single-action tools by "
                        "BM25 over their specs and may override a keyword "
                        "pick, while `0` or `off` disables it.",
+    "REBAR_WARM": "1 (the default) loads the models before the server's port opens; 0 loads "
+                  "each on first use.",
+    "REBAR_WEB_TRACE": "A file that gets one JSON line per web run: the question and the "
+                       "seconds of each step. Unset: nothing is written.",
     "REBAR_TICK": "1 runs the scheduler on a one second tick; 0 stops it.",
     "REBAR_TICK_LEADER": "1 (the default) elects one tick loop per data root "
                         "through leader.lock, a follower retrying each round "

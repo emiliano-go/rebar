@@ -529,6 +529,20 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         from core_py.handle_gates import _docs_first_open_answer
         return _docs_first_open_answer(self, question)
 
+    def warm_models(self):
+        """Load what a web or document turn reads, with one small pass through each, so that
+        the first person to ask does not wait for it."""
+        from organ import web_passage_reranker
+        from organ.grounded import concept, engine
+        reader, ranker, verifier = engine._models()
+        reader.answer("warm", ["warm"])
+        ranker("warm", ["warm"])
+        verifier("warm", ["warm"])
+        for name in concept.ENABLED:
+            concept.embed(name, ["warm"])
+        if os.environ.get("REBAR_WEB_FIND_CE", "1") != "0":
+            web_passage_reranker.score_pairs("warm", ["warm"])
+
     def web_look(self, question, seconds):
         """The web run, here for the same reason: its reader, ranker and checker are the ones the
         decision head and the documents move already hold. Loaded twice, a web question took the
@@ -540,7 +554,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         if trace:           # off unless asked: seconds per step, for measuring speed
             steps = (got.get("diagnostics") or {}).get("web_loop") or []
             with open(trace, "a") as out:
-                out.write(json.dumps({"s": round(time.time() - started, 2), "steps": [
+                out.write(json.dumps({"q": question, "s": round(time.time() - started, 2), "steps": [
                     {k: x.get(k) for k in ("step", "took", "rank", "outcome")} for x in steps]}) + "\n")
         return got
 

@@ -15,7 +15,8 @@ def web_answer(query: str, ctl) -> Obs:
     from core_py.voice_lines import say
 
     got = ctl.web_look(query, WEB_BUDGET["seconds"])
-    data = {"trace": "Web: %s" % (got.get("reason") or got.get("status"))}
+    # "looked": the world was searched, so what it found or did not is what there is to say
+    data = {"trace": "Web: %s" % (got.get("reason") or got.get("status")), "looked": True}
     if got.get("status") != "done":
         key = "web.unreachable" if got.get("reason") == "web_unreachable" else "web.none"
         if str(got.get("reason", "")).startswith("weather_place"):      # say what is needed
@@ -23,6 +24,11 @@ def web_answer(query: str, ctl) -> Obs:
         return Obs("missing", say({"ask": query}, key), data=data)
     urls = [s["url"] for s in got.get("sources", []) if s.get("url")][:3]
     return Obs("done", "\n".join([str(got["value"]), *urls]), data={**data, "sources": urls})
+
+
+def _same(text: str) -> str:
+    """Two wordings that differ only in case, spacing or end marks are one question."""
+    return " ".join(text.lower().split()).strip(" ?!.")
 
 
 def may_leave(part: str) -> bool:
@@ -35,6 +41,8 @@ def may_leave(part: str) -> bool:
 
 
 def moves(turn: Turn) -> dict[str, Move]:
+    asked: dict[str, Obs] = {}      # this turn's searches: one web run for each question
+
     def web(part, state):
         query = state.wanted.pop(state.part, None)
         if not may_leave(part):
@@ -43,7 +51,12 @@ def moves(turn: Turn) -> dict[str, Move]:
         if query is None and part.rstrip().endswith("?") and (state.misses or state.graph.rejected(part)) \
                 and turn.ctl.web_allowed(part):
             query = part
-        return None if query is None else web_answer(query, turn.ctl)
+        if query is None:
+            return None
+        # under both names: what a move asked to have searched, and the question it was asked for
+        got = asked.get(_same(part)) or asked.get(_same(query)) or web_answer(query, turn.ctl)
+        asked[_same(part)] = asked[_same(query)] = got
+        return got
 
     def who(part, state):
         if not (context.unnamed(part) and state.misses):

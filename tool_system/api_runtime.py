@@ -488,12 +488,32 @@ def missing_models() -> list:
     from model.rust_encoder import LIBRARY, MODELS, ONNX_ROOT
     from organ.grounded.choose import VERIFIER
     from organ.grounded.concept import ENABLED, MODELS as MEANING
+    from organ import web_passage_reranker
+    import pathlib
 
     folders = [MODELS / "reader", MODELS / "ranker", VERIFIER, *(MEANING[n]() for n in ENABLED)]
     wanted = [LIBRARY]
     for folder in folders:
         wanted += [folder / "tokenizer.json", ONNX_ROOT / folder.name / "model.onnx"]
+    if os.environ.get("REBAR_WEB_FIND_CE", "1") != "0":
+        wanted.append(pathlib.Path(web_passage_reranker._ckpt_path()))
     return [p for p in wanted if not p.is_file()]
+
+
+def warm_models() -> None:
+    """Load the models before the port opens (REBAR_WARM=0: on first use instead). A model
+    that cannot load stops the start."""
+    if os.environ.get("REBAR_WARM", "1") == "0":
+        return
+    import api_graph_assistant
+    import api_graph_reason
+    from organ.graph import assistant_turn
+
+    if api_graph_assistant.enabled():
+        assistant_turn.classify("warm")
+    if api_graph_reason.enabled():
+        api_graph_reason.head()
+    _api.ctl().warm_models()
 
 
 def main():
@@ -527,6 +547,7 @@ def main():
     if absent:      # or every turn that needs one fails after the port is open
         sys.stderr.write("rebar-api: missing model files:\n  %s\n" % "\n  ".join(map(str, absent)))
         raise SystemExit(2)
+    warm_models()
     stop = threading.Event()
     ticker = None
     if os.environ.get("REBAR_TICK", "1") == "1":
