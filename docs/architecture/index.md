@@ -6,6 +6,9 @@ REBAR answers by working through explicit stages: route the request, gather
 evidence, let the learned parts judge it, apply the gates, and return a grounded
 answer or a named abstention.
 
+Every organ and organelle, with what the engine can actually load, is on the
+[organ map](organ-map.md).
+
 ## How a request flows
 
 ```mermaid
@@ -34,7 +37,7 @@ flowchart TB
         ROUTE["Router and policy<br/>tool choice · permission<br/>call / no call / missing"]
         PLAN["Plan layer<br/>several steps, one at a time"]
         BIND["Binding<br/>fills tool arguments"]
-        GPLAN["Graph planner<br/>goals · next step · preconditions<br/>call sets · pending calls<br/><i>not connected</i>"]:::off
+        GPLAN["Graph planner<br/>goals · next step · observe<br/><i>off by default</i>"]:::off
         ASK --> ROUTE
         ROUTE <--> PLAN
         ROUTE --> BIND
@@ -46,7 +49,7 @@ flowchart TB
         MEM["Memory<br/>save · recall · correct<br/>background review"]
         SCHED["Schedule<br/>meetings · reminders · dates"]
         REC["Records<br/>lists · money · contacts"]
-        REASON["Reasoner<br/>derives answers from facts<br/><i>not connected</i>"]:::off
+        REASON["Reasoner and maths<br/>derive and compute"]
         MEM -.-> REASON
     end
 
@@ -77,6 +80,8 @@ flowchart TB
         SHAPE["Answer shapes composer<br/><i>not connected</i>"]:::off
         SEG --> VOICE
         SHAPE -.-> SEG
+        GEN["Text generator<br/>drafting and advice<br/><i>planned</i>"]:::off
+        GEN -.-> VOICE
     end
 
     TRACE[("Trace and journal<br/>every decision and call")]
