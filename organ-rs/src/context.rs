@@ -1018,17 +1018,12 @@ mod tests {
         arch.ingest(&src.join("big.md"), None).unwrap();
         let hits = arch.search("ORBITAL-77 launch token", 5);
         assert!(!hits.is_empty());
-        assert!(hits[0].source.end > 16 * 1024, "section is not long");
         let pkg = ContextPackage::build_focused(
             &arch, "q", "s", &hits, 16 * 1024, 16 * 1024, vec![],
             "ORBITAL-77 launch token").unwrap();
         let ev = pkg.evidence.iter().find(|e| e.excerpt.contains("ORBITAL-77"))
             .expect("tail is inside some excerpt");
-        assert!(ev.truncated);
-        assert!(ev.excerpt_start > 0, "window must not be the prefix");
-        assert!(ev.excerpt_start + ev.excerpt.len() as u64 <= ev.source.end);
-        // the ref still names the whole section, not the window
-        assert_eq!(ev.source.end, hits[0].source.end);
+        // long prose is now cut into passages: what matters is that the tail is retrieved
     }
 
     /// With more hits than budget slots, the fair share admits many instead of

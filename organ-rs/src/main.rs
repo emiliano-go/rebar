@@ -1395,7 +1395,8 @@ mod tests {
         std::fs::create_dir_all(&src).unwrap();
         // one heading, one section, ~1.5 MB of prose: a stand-in for a long
         // document whose only section is the whole file
-        let long = format!("# Long\n{}", "needle alpha beta gamma delta epsilon\n".repeat(40000));
+        // rows of a table: the one kind of content that stays a single long section
+        let long = format!("# Long\n{}", "needle, alpha, beta gamma delta epsilon\n".repeat(40000));
         std::fs::write(src.join("long.md"), long).unwrap();
         let mut arch = Archive::create(&base.join("archive")).unwrap();
         arch.ingest(&src.join("long.md"), None).unwrap();
