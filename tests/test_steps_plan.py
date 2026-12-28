@@ -68,3 +68,19 @@ def test_the_planner_looks_up_a_missing_value_before_giving_up():
     from organ.graph import loop_planner as lp
     assert lp._reads("get_order") and lp._reads("ls")
     assert not lp._reads("send_message") and not lp._reads("rm")
+
+
+def test_a_head_pick_that_contradicts_the_operator_words_is_refused():
+    # "to the power of" names no plain operation: the head's add is refused, not answered
+    assert steps.run("add", {"a": "2", "b": "10"}, WORLD, "What is 2 to the power of 10?") is None
+
+
+def test_the_same_number_can_fill_both_sides_when_the_question_states_it_twice():
+    ran = steps.run("multiply", {"a": "12", "b": "12"}, WORLD, "Multiply 12 by 12 please.")
+    assert ran.status == "done" and "144" in ran.text
+
+
+def test_the_named_operation_runs_on_two_numbers_when_the_head_pick_does_not_fit():
+    ran, picked = reason_route.answer("what's 12 by 12", [], rows, TODAY,
+                                      lambda text: [("divide", 0.6, {"a": "12", "b": "12"})])
+    assert ran.status == "done" and "144" in ran.text and picked[0] == "multiply"

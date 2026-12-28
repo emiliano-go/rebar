@@ -10,7 +10,7 @@ import datetime
 from collections.abc import Callable, Sequence
 
 from organ.graph.operations import OPS
-from organ.internal import math_organ, steps, think
+from organ.internal import math_operators, math_organ, steps, think
 
 FLOOR = 0.3  # below this the head has no reading
 TRIES = 2  # operations tried when the first does not fit
@@ -55,9 +55,10 @@ def head_from(model) -> Head:
 
 
 def answer(question: str, statements: Sequence, rows: Callable[[str], list[dict]],
-           today: datetime.date, head: Head | None = None):
-    """(steps.Ran or None, (operation, slots) the head picked or None)."""
-    solved = math_organ.solve(question)
+           today: datetime.date, head: Head | None = None, last=None):
+    """(steps.Ran or None, (operation, slots) the head picked or None). `last` is the math
+    problem of the previous turn, so a follow-up such as "and what about 20 percent?" reuses it."""
+    solved = math_organ.solve(question, last)
     if solved is not None and solved.status == "done":
         money = next((n.money for n in math_organ._numbers(question) if n.money), "")
         value = steps._value(solved, 1 if isinstance(solved.problem, math_organ.AddTax) else 0)
@@ -81,4 +82,19 @@ def answer(question: str, statements: Sequence, rows: Callable[[str], list[dict]
         if ran is not None and ran.status == "done":
             return ran, (name, slots)
         missing = missing or ran
+    for name, slots in _named_pair(question):  # the head's pick did not fit the words
+        ran = steps.run(name, slots, world, question)
+        if ran is not None and ran.status == "done":
+            return ran, (name, slots)
     return missing, picked
+
+
+def _named_pair(question: str) -> list[tuple[str, dict[str, str]]]:
+    """The one plain operation the words name, on the question's two numbers. Only when the
+    question has exactly two numbers and names exactly one operation."""
+    names = [n for n in math_operators.named(question) if n in math_operators.PLAIN]
+    found = math_organ._numbers(question.lower())
+    if len(found) != 2 or len(names) != 1:
+        return []
+    a, b = (question[n.start:n.end] for n in found)
+    return [(names[0], {"a": a, "b": b})]
