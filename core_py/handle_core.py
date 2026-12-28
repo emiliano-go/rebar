@@ -866,30 +866,8 @@ class HandleCoreMixin:
                                 r = {"status": "abstain",
                                      "reason": "not_answerable_from_archive",
                                      "detail": "documents say: %s" % _sq0[1]}
-                if r is None and os.environ.get("REBAR_MEMORY_RECALL") == "1":
-                    # several candidates, code-side count/sum/date order, and
-                    # an answer only when the verifier accepted it; otherwise
-                    # the ordinary path below decides exactly as before
-                    try:
-                        from organ import memory_recall as _memory_recall
-                        r = _memory_recall.answer(self, text)
-                    except Exception:
-                        _fell_back()
-                        r = None
                 if r is None:
                     r = self._handle(text)
-                if (os.environ.get("REBAR_MEMORY_RECALL") == "1"
-                        and isinstance(r, dict) and r.get("status") == "abstain"):
-                    # second search with a reformulated query before
-                    # the abstention stands; verified or it does not count
-                    try:
-                        from organ import memory_recall as _memory_recall
-                        _again = _memory_recall.answer(self, text, retry=True)
-                    except Exception:
-                        _fell_back()
-                        _again = None
-                    if _again is not None:
-                        r = _again
                 r = self._intent_fallback(text, r)
                 rescued = self._definition_rescue(text, r)
                 if rescued is not None:

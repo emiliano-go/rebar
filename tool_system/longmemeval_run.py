@@ -1055,8 +1055,6 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("limit", nargs="?", type=int, default=0,
                     help="first N cases (0 = all)")
-    ap.add_argument("--offset", type=int, default=0,
-                    help="skip the first N cases of the split (chunked runs)")
     ap.add_argument("--work", default=None,
                     help="scratch root (default: a fresh temp dir)")
     ap.add_argument("--timeout", type=float, default=600,
@@ -1090,8 +1088,6 @@ def main(argv=None):
     if args.variant != "baseline":
         cases = [make_variant(q, args.variant, seed=args.seed + i)
                  for i, q in enumerate(cases)]
-    if args.offset:
-        cases = cases[args.offset:]
     if args.limit:
         cases = cases[:args.limit]
     work = args.work or tempfile.mkdtemp(
