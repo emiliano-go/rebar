@@ -41,7 +41,6 @@ CHUNK = 600           # characters per chunk: a sentence or two, well under the 
 _LOCK = threading.Lock()
 _WORKERS: dict = {}   # root -> thread
 _ENCODERS: dict = {}  # model name -> encoder
-_CACHE: dict = {}     # root -> (signature, matrix, texts, names)
 _LAST_ERROR: dict = {}
 
 
@@ -155,25 +154,31 @@ def forget(root: str, name: str | None = None) -> int:
              and (wanted is None or _name_of(d, f[:-4]).lower() == wanted)}
     for key in keys:
         _drop(d, key)
-    _CACHE.pop(root, None)
+    _INDEX.pop(root, None)
     return len(keys)
 
 
 def enqueue(root: str, paths: list[str]) -> dict:
-    """Write one job per document not yet embedded. Returns the counts; cheap enough for chat."""
+    """Write one job per document not yet embedded. Returns the counts; cheap enough for chat.
+
+    The known-document list is read once per call (it was read once per path: quadratic in the
+    number of documents on a large folder).
+    """
     d = _dirs(root)
+    known = _known(d)
     queued = skipped = 0
     for path in paths:
         if not os.path.isfile(path):
             continue
         key = _key(path)
         source_now = os.path.abspath(path)
-        for old, source in _known(d):
+        for old, source in list(known):
             # an edited file, or one indexed the old way: its earlier passages go
             stale = old != key and source == source_now
             unknown = not source and _name_of(d, old) == os.path.basename(path)
             if stale or unknown:
                 _drop(d, old)
+                known.remove((old, source))
         if os.path.exists(os.path.join(d["done"], key)):
             skipped += 1
             continue
@@ -181,6 +186,7 @@ def enqueue(root: str, paths: list[str]) -> dict:
         with open(tmp, "w") as fh:
             json.dump({"path": os.path.abspath(path), "name": os.path.basename(path)}, fh)
         os.replace(tmp, os.path.join(d["jobs"], key + ".json"))
+        known.append((key, os.path.abspath(path)))
         queued += 1
     start(root)
     return {"queued": queued, "already": skipped}
@@ -269,25 +275,90 @@ def drain(root: str, timeout: float = 3600.0) -> dict:
     return status(root)
 
 
+# ---- store: float32 vectors, incremental per-file buffer, texts read on demand -------------
+# Replaces _load / search from the big-loop version. Same on-disk npz per document (the queue's
+# durable record is unchanged); the in-memory index is one float32 matrix that grows by appending
+# the new documents' rows, with a row -> (file, row) map. Texts are read from the npz only for the
+# rows that make the answer. Search scores blocks of rows in float32 and takes the top k with
+# argpartition, so memory is O(rows * dim * 2 bytes), not a float32 copy of every document.
+
+BLOCK = 16384          # rows scored per block (float32 transient: BLOCK * dim * 4 bytes)
+
+
+class _Index:
+    def __init__(self):
+        self.sig = None          # tuple of loaded file names, in order
+        self.files = []          # file names
+        self.names = []          # document name per file
+        self.file_rows = []      # rows per file
+        self.mats = {}           # model -> float32 matrix, capacity-doubled
+        self.n = 0               # used rows
+        self.row_file = None     # int32 row -> file index
+        self.row_local = None    # int32 row -> row within its file
+        self.texts_cache = {}    # file -> texts array (small LRU)
+
+
+_INDEX: dict = {}   # root -> _Index
+
+
+def _grow(buf, need: int, dim: int, used: int):
+    if buf is not None and buf.shape[0] >= need:
+        return buf
+    cap = max(need, int(buf.shape[0] * 1.5) + 1024 if buf is not None else need + 1024)
+    out = np.empty((cap, dim), np.float32)
+    if buf is not None and used:
+        out[:used] = buf[:used]
+    return out
+
+
 def _load(root: str, allowed: set | None):
     d = _dirs(root)
     files = sorted(f for f in os.listdir(d["vectors"]) if f.endswith(".npz") and not f.endswith(".tmp.npz"))
-    sig = tuple(files)
-    cached = _CACHE.get(root)
-    if cached is None or cached[0] != sig:
-        mats = {n: [] for n in ENABLED}
-        texts, names = [], []
-        for f in files:
-            with np.load(os.path.join(d["vectors"], f)) as z:
-                name = str(z["name"])
-                for n in ENABLED:
-                    mats[n].append(z[n])
-                texts += [str(t) for t in z["texts"]]
-                names += [name] * len(z["texts"])
-        full = {n: np.concatenate(mats[n]) if mats[n] else np.empty((0, 0), np.float32) for n in ENABLED}
-        _CACHE[root] = (sig, full, texts, names)
-        cached = _CACHE[root]
-    return cached[1], cached[2], cached[3]
+    idx = _INDEX.get(root)
+    if idx is None:
+        idx = _INDEX[root] = _Index()
+    if idx.sig == tuple(files):
+        return idx
+    kept = set(files)
+    if idx.sig is None or any(f not in kept for f in idx.files):
+        # a document was removed or replaced: rebuild from the files (rare)
+        idx = _INDEX[root] = _Index()
+    have = set(idx.files)
+    for f in files:
+        if f in have:
+            continue
+        with np.load(os.path.join(d["vectors"], f)) as z:
+            name = str(z["name"])
+            rows = int(z[ENABLED[0]].shape[0]) if ENABLED else 0
+            if not ENABLED or rows == 0:
+                continue
+            fi = len(idx.files)
+            idx.files.append(f)
+            idx.names.append(name)
+            idx.file_rows.append(rows)
+            for m in ENABLED:
+                arr = np.asarray(z[m], dtype=np.float32)
+                idx.mats[m] = _grow(idx.mats.get(m), idx.n + rows, arr.shape[1], idx.n)
+                idx.mats[m][idx.n: idx.n + rows] = arr
+            rf = np.full(rows, fi, np.int32)
+            rl = np.arange(rows, dtype=np.int32)
+            idx.row_file = rf if idx.row_file is None else np.concatenate([idx.row_file, rf])
+            idx.row_local = rl if idx.row_local is None else np.concatenate([idx.row_local, rl])
+            idx.n += rows
+    idx.sig = tuple(files)
+    return idx
+
+
+def _text_at(root: str, idx: _Index, fi: int, local: int) -> str:
+    f = idx.files[fi]
+    arr = idx.texts_cache.get(f)
+    if arr is None:
+        if len(idx.texts_cache) > 64:
+            idx.texts_cache.pop(next(iter(idx.texts_cache)))
+        with np.load(os.path.join(_dirs(root)["vectors"], f)) as z:
+            arr = z["texts"]
+        idx.texts_cache[f] = arr
+    return str(arr[local])
 
 
 def search(root: str, query: str, k: int = 8, allowed: set | None = None, models=None) -> list:
@@ -296,22 +367,36 @@ def search(root: str, query: str, k: int = 8, allowed: set | None = None, models
     `allowed` limits the answer to documents of the current archive (basenames). Models that are
     not enabled are not searched: the caller sees fewer hits, never a made-up score.
     """
-    mats, texts, names = _load(root, allowed)
-    if not texts:
+    idx = _load(root, allowed)
+    if idx.n == 0:
         return []
-    use = [m for m in (models or ENABLED) if m in mats and mats[m].size]
+    use = [m for m in (models or ENABLED) if m in idx.mats]
     if not use:
         return []
-    score = np.zeros(len(texts), np.float32)
+    score = np.zeros(idx.n, np.float32)
     for m in use:
-        q = embed(m, [query], query=True)[0]
-        score += mats[m] @ q / len(use)
-    order = np.argsort(-score)
+        q = embed(m, [query], query=True)[0].astype(np.float32)
+        mat = idx.mats[m]
+        for s in range(0, idx.n, BLOCK):
+            e = min(idx.n, s + BLOCK)
+            score[s:e] += mat[s:e].astype(np.float32, copy=False) @ q / len(use)
+    if allowed is not None:
+        ok = np.array([n in allowed for n in idx.names], dtype=bool)
+        score = np.where(ok[idx.row_file], score, -np.inf)
+    take = min(k * 4 + 16, idx.n)
+    cand = np.argpartition(-score, take - 1)[:take]
+    cand = cand[np.argsort(-score[cand], kind="stable")]
     out = []
-    for i in order:
-        if allowed is not None and names[i] not in allowed:
+    seen = set()
+    for r in cand:
+        if not np.isfinite(score[r]):
             continue
-        out.append((texts[i], names[i]))
+        fi, local = int(idx.row_file[r]), int(idx.row_local[r])
+        text = _text_at(root, idx, fi, local)
+        if text in seen:
+            continue
+        seen.add(text)
+        out.append((text, idx.names[fi]))
         if len(out) >= k:
             break
     return out
