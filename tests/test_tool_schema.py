@@ -10,4 +10,4 @@ def test_foreign_type_names_become_standard():
     p = got["properties"]
     assert got["type"] == "object" and p["a"] == {"type": "string", "default": "x"}
     assert p["b"] == {"type": "array", "items": {"type": "integer"}}
-    assert p["c"] == {} and p["d"]["items"] == {"type": "number"} and p["e"]["items"] == {"type": "integer"}
+    assert p["c"] == {"type": "string"} and p["d"]["items"] == {"type": "number"} and p["e"]["items"] == {"type": "integer"}

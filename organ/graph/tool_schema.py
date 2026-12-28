@@ -45,7 +45,7 @@ def standard(schema: Any) -> dict[str, Any]:
             if item and "items" not in out:
                 out["items"] = {"type": item}
         else:
-            del out["type"]
+            out["type"] = "string"   # "any" or an unknown class: the request can name it
     if "properties" in out:
         out["properties"] = {k: standard(v) for k, v in (out["properties"] or {}).items()}
     if "items" in out:

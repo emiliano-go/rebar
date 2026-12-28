@@ -211,6 +211,8 @@ def run_turn(model: Ranker, state: State, request: str, tools: Sequence[dict[str
     offered = [t for t in tools if t["name"] != listing]  # code looks; the ranker need not ask
     state.seen, stale = None, bool(listing)
     parts = goals.split(request) if ledger else [""]
+    if len(parts) > 1 and not any(asks(model, request, part) for part in parts):
+        parts = [request]   # the split lost the question: read the request whole
     for part in parts:
         if len(parts) > 1 and not asks(model, request, part):
             trace.decision("decision", "skip", part, reason="asks for nothing")

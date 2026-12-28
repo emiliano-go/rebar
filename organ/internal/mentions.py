@@ -198,10 +198,13 @@ _ABS_PATH = re.compile(r"(?<![\w.~/%-])(?:~|\.{1,2})?(?:/[\w.@+~%-]+)+/?")
 _REL_PATH = re.compile(r"(?<![\w.~/%-])[\w.@+%-]+(?:/[\w.@+%-]+)+")
 _FILE = re.compile(
     r"(?<![\w./@%+-])[A-Za-z0-9_][\w-]*(?:\.[A-Za-z0-9_-]+)*\.[A-Za-z][A-Za-z0-9]+(?![\w/-])")
+# names as code writes them: camelCase, PascalCase with a second capital, snake_case
+_CODE_NAME = re.compile(r"(?<![\w.-])(?:[a-z]+(?:[A-Z][a-z0-9]*)+|[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+|[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+)(?![\w-])")
 _ID = re.compile(r"(?<![A-Za-z0-9_-])[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*(?![A-Za-z0-9_])")
 
 _RULES: tuple[tuple[re.Pattern[str], Callable[[re.Match[str]], Any]], ...] = (
     (_URL, _b_url),
+    (_CODE_NAME, _b_text("id")),
     (_EMAIL, _b_text("email")),
     (_QUOTED_DOUBLE, _b_quoted),
     (_QUOTED_BACKTICK, _b_quoted),
