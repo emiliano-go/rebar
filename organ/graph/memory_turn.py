@@ -124,6 +124,22 @@ def referent_words(text: str) -> set[str]:
             if len(w.strip("'")) > 1 and w.strip("'") not in _NO_REFERENT}
 
 
+#: The best statement is the referent when its cosine similarity reaches REFER_MIN and leads
+#: the next one by REFER_MARGIN. Chosen on 30 dev corrections (26 right); checked on 20
+#: held-out phrasings (17 right). Corrections that share no meaning with the fact (a bare
+#: value such as "teal") fall below REFER_MIN and are not claimed.
+REFER_MIN = 0.43
+REFER_MARGIN = 0.05
+
+
+def embedding_scores(text: str, statements: Sequence[str]) -> list[float]:
+    """Cosine similarity of the correction to each statement, from the frozen sentence embedder."""
+    from organ.mt_embed_rank import _encode  # local model files only
+    vectors = _encode([text, *statements])
+    query = vectors[0]
+    return [float(query @ vector) for vector in vectors[1:]]
+
+
 def _shares_words(correction: str, statements: Sequence[Statement]) -> bool:
     words = referent_words(correction)
     return any(words & referent_words(s.text) for s in statements)
@@ -186,9 +202,11 @@ class Reasoning:
 class MemoryTurn:
     """Memory for one user. `pending` holds a correction waiting for yes or no."""
 
-    def __init__(self, store: StatementStore, reasoning: Reasoning | None = None) -> None:
+    def __init__(self, store: StatementStore, reasoning: Reasoning | None = None,
+                 scorer: Callable[[str, Sequence[str]], list[float]] | None = None) -> None:
         self.memory = store
         self.reasoning = reasoning
+        self.scorer = scorer or embedding_scores
         self.pending: Proposal | None = None
         self._turn = 0
         self._trace: TurnTrace = NULL_TURN
@@ -256,9 +274,10 @@ class MemoryTurn:
         self.pending = None
         saved = self.memory.list_all()
         if is_correction(text) and saved and not record_like(text):
-            if _shares_words(text, saved):
-                self._choose("propose_correction", "correction names a saved statement")
-                return self._propose(text)
+            target, verdict = self._referee(text, saved)
+            if verdict != "none":
+                self._choose("propose_correction", f"referee: {verdict}")
+                return self._propose(text, target)
             if statement_of(_CORRECTION_LEAD.sub("", text, count=1)) is None:
                 # a rewrite or a value for another turn ("make it 9pm" after "what time?"):
                 # nothing saved is named, so memory leaves it to the other organs
@@ -399,19 +418,39 @@ class MemoryTurn:
         text = " ".join(sentences) or say(None, "memory.underivable")
         return {"text": text, "status": status, "sources": sources, "reasoning_content": lines}
 
-    def _propose(self, text: str) -> dict[str, Any]:
+    def _referee(self, text: str, saved: Sequence[Statement]) -> tuple[Statement | None, str]:
+        """The saved statement a correction is about: (statement, "one"), (None, "tie") when two
+        lead alike, or (None, "none") when nothing is close enough. Scored by the sentence
+        embedder; word overlap only when the embedder cannot load."""
+        body = _CORRECTION_LEAD.sub("", text, count=1) or text
+        try:
+            scores = self.scorer(body, [s.text for s in saved])
+        except (ImportError, OSError) as error:
+            self._trace.event("memory_turn", "referee_fallback", reason=type(error).__name__)
+            target = referents(text, saved)
+            if target:
+                return target[0], "one"
+            return (None, "tie") if _shares_words(text, saved) else (None, "none")
+        order = sorted(range(len(saved)), key=lambda i: scores[i], reverse=True)
+        top = scores[order[0]]
+        if top < REFER_MIN:
+            return None, "none"
+        if len(order) > 1 and top - scores[order[1]] < REFER_MARGIN:
+            return None, "tie"
+        return saved[order[0]], "one"
+
+    def _propose(self, text: str, target: Statement | None = None) -> dict[str, Any]:
         value = new_value_of(text)
         if not value:
             return {"text": say(None, "memory.no_value", _extra=(text,)),
                     "status": "missing", "sources": []}
         saved = self.memory.list_all()
-        target = referents(text, saved)
-        if not target:
-            # nothing saved, or more than one fact, bears on the correction: never guess one
+        if target is None:
+            # more than one fact bears on the correction equally: never guess one
             choices = "; ".join(f"\"{_capital(s.text)}\"" for s in saved)
             return {"text": say(None, "memory.which_fact", choices=choices),
                     "status": "missing", "sources": []}
-        old = target[0]
+        old = target
         self.pending = Proposal(statement_id=old.id, new_value=value)
         return {"text": say(None, "memory.propose", old=_capital(old.text),
                             new=_capital(replacement(old.text, value))),

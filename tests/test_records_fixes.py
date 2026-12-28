@@ -205,7 +205,7 @@ def test_correction_goes_to_the_statement_it_names():
 def test_a_correction_naming_nothing_saved_is_left_to_the_other_organs():
     t = memory_turn("My sister's name is Priya", "My timer is 10 minutes",
                     "My favorite color is green")
-    for text in ("Make it shorter", "Actually, make it blue", "Make that every evening instead",
+    for text in ("Make it shorter", "Make that every evening instead",
                  "Make it a bit more polite", "make it 9pm"):
         assert t.handle(text) is None, text
         assert t.pending is None, text
@@ -394,3 +394,10 @@ def test_a_person_named_in_a_calendar_question_does_not_send_it_to_contacts():
 def test_the_other_domain_comes_from_the_registry_nouns_not_a_fixed_list():
     assert {"shopping", "spent", "expense"} <= OTHER
     assert "lunch" not in OTHER and "meeting" not in OTHER and "reminder" not in OTHER
+
+
+def test_a_correction_about_a_colour_finds_the_colour_fact():
+    t = memory_turn("My sister's name is Priya", "My timer is 10 minutes",
+                    "My favorite color is green")
+    asked = t.handle("Actually, make it blue")
+    assert asked["status"] == "pending_confirm" and "color is blue" in asked["text"], asked
