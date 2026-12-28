@@ -61,17 +61,26 @@ def features(question: str, docs: list[str], pool, reader, ranker) -> list[list[
     short = shortlist(question, sentences)
     ranked = dict(zip(short, (float(x) for x in ranker(question, [sentences[i] for i in short]))))
     read = sorted(short, key=lambda i: -ranked[i])[:READ]
-    starts = []
-    for i in read:
+    # each candidate with the sentences before it; windows that touch become one passage, so a
+    # short document is read whole and a long one only around its candidates
+    regions: list[list[int]] = []   # [first sentence, last sentence], in order
+    for i in sorted(read):
         j = i
         while j > 0 and i - j < WINDOW and pool[j - 1].src == pool[i].src:
             j -= 1
-        starts.append(pool[j].start)
-    windows = [docs[pool[i].src][a:pool[i].start + pool[i].length] for i, a in zip(read, starts)]
+        if regions and pool[regions[-1][0]].src == pool[i].src and j <= regions[-1][1] + 1:
+            regions[-1][1] = i
+        else:
+            regions.append([j, i])
+    texts = [docs[pool[a].src][pool[a].start:pool[b].start + pool[b].length] for a, b in regions]
     margins = {}
-    for i, a, found in zip(read, starts, reader.answer(question, windows)):
-        if found is not None and a + found.start >= pool[i].start:   # the span is in this sentence
-            margins[i] = min(found.margin, 12.0) / 4
+    for (a, b), found in zip(regions, reader.answer(question, texts)):
+        if found is None:
+            continue
+        at = pool[a].start + found.start
+        for i in range(a, b + 1):
+            if pool[i].start <= at < pool[i].start + pool[i].length:
+                margins[i] = min(found.margin, 12.0) / 4
     return [[margins.get(i, -0.5),
              max(min(ranked.get(i, -12.0), 8.0), -12.0) / 4,
              wanted(question, sentences[i]) if i in ranked else -1.0,
