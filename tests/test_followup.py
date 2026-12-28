@@ -1,0 +1,46 @@
+"""A description inside a question is answered first, and the question is asked again."""
+import pytest
+
+from organ.graph import big_loop as B
+from organ.graph.followup import decompose
+
+
+@pytest.mark.parametrize("question, inner, outer", [
+    ("How tall is the tower that Gustave Eiffel built?",
+     "Which tower is the one that Gustave Eiffel built?", "How tall is {value}?"),
+    ("What is the population of the country where Marie Curie was born?",
+     "Which country is the one where Marie Curie was born?", "What is the population of {value}?"),
+    ("Who is the wife of the man who directed Jaws?",
+     "Which man is the one who directed Jaws?", "Who is the wife of {value}?"),
+])
+def test_a_description_becomes_an_inner_question(question, inner, outer):
+    assert decompose(question) == (inner, outer)
+
+
+@pytest.mark.parametrize("text", ["How tall is the Eiffel Tower?", "add the milk that I like",
+                                  "What did I do the same way that day?"])
+def test_plain_requests_are_left_whole(text):
+    assert decompose(text) is None
+
+
+def answers(table):
+    def run(part, state):
+        return B.Obs("done", table[part]) if part in table else B.Obs("missing", "nothing states it")
+    return B.Move("docs", run)
+
+
+QUESTION = "How tall is the tower that Gustave Eiffel built?"
+
+
+def test_the_value_takes_the_place_of_the_description():
+    move = answers({"Which tower is the one that Gustave Eiffel built?": "Gustave Eiffel built the Eiffel Tower.",
+                    "How tall is the Eiffel Tower?": "The Eiffel Tower is 330 metres tall."})
+    res = B.run(QUESTION, [move], value_of=lambda q, text: "the Eiffel Tower")
+    assert res.status == "done"
+    assert res.text == "Gustave Eiffel built the Eiffel Tower.\n\nThe Eiffel Tower is 330 metres tall."
+    assert res.state.graph.can_finish() or res.state.graph.open_requests() == []
+
+
+def test_without_a_value_the_first_miss_is_the_reply():
+    res = B.run(QUESTION, [answers({})], value_of=lambda q, text: "")
+    assert res.status == "missing" and res.text == "nothing states it"

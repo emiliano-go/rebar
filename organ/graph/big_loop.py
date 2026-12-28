@@ -16,7 +16,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
-from organ.graph import plan
+from organ.graph import followup, plan
 from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, check_decision
 from organ.graph.turn_graph import TurnGraph
 
@@ -208,11 +208,45 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     return best
 
 
-def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, txn=None) -> Result:
+MAX_DEPTH = 2          # descriptions inside descriptions
+
+
+def _answered(got) -> bool:
+    return bool(got) and got[2] == "finish" and got[1].status == "done"
+
+
+def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
+             head: DecisionHead, several: bool, txn, value_of, depth: int = 0):
+    """`_try`, and when the whole question is not answered, its inner question first and then the
+    question again with that value in place of the description."""
+    got = _try(part, request, parents, moves, state, head, several, txn)
+    split = None if value_of is None or _answered(got) or depth >= MAX_DEPTH else followup.decompose(part)
+    if split is None:
+        return got
+    inner, outer = split
+    misses = state.misses
+    child = state.graph.request(inner)
+    found = _through(inner, child, (), moves, state, head, several, txn, value_of, depth + 1)
+    value = value_of(inner, found[1].text) if _answered(found) else ""
+    if not value:
+        state.graph.mark(child, "impossible", "no value for the inner question")
+        state.misses = misses
+        return got
+    asked = _try(outer.replace("{value}", value), request, (found[3],), moves, state, head, several, txn)
+    if not _answered(asked):
+        state.misses = misses
+        return got
+    move, obs, action, node = asked             # the reply shows both steps, each with its source
+    return move, Obs(obs.status, "%s\n\n%s" % (found[1].text, obs.text), obs.value, obs.data), action, node
+
+
+def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, txn=None,
+        value_of: Callable[[str, str], str] | None = None) -> Result:
+    """`value_of(question, answer text)`: the span of the answer that is the value asked for."""
     head = head or RuleHead()
     state = State(request, _split(request))
     start = txn.savepoint() if txn else None
-    result = _run(request, moves, head, txn, state)
+    result = _run(request, moves, head, txn, state, value_of)
     if result.status != "pass" or len(state.parts) < 2:
         return result
     # half a chain is not answered: the split is rolled back, on record, and the request taken whole
@@ -221,10 +255,11 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     if txn:
         txn.rollback(start)
     whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph)
-    return _run(request, moves, head, txn, whole)
+    return _run(request, moves, head, txn, whole, value_of)
 
 
-def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State) -> Result:
+def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State,
+         value_of=None) -> Result:
     several = len(state.parts) > 1
     ids: list[str] = []
     for i, text in enumerate(state.parts):          # every part is on the graph before any runs
@@ -239,7 +274,7 @@ def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: St
                 return Result("pass", "", "", state)
             part = plan._BACK.sub(lambda _m: value, part, count=1)
             parents = (found[-1],)
-        got = _try(part, ids[i], parents, moves, state, head, several, txn)
+        got = _through(part, ids[i], parents, moves, state, head, several, txn, value_of)
         if got is None:
             # nothing answered: the first miss says what is wanted, as the organ put it
             if several:

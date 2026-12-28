@@ -522,6 +522,14 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             else:
                 self.__dict__.pop(a, None)
 
+    def answer_value(self, question, text):
+        """The words of `text` that answer `question`, verbatim; "" when the reader finds none."""
+        from organ.grounded.engine import _models
+        found = _models()[0].answer(question, [text])[0]
+        if found is None:
+            return ""
+        return text[found.start:found.end].strip(" .,;:\u201c\u201d\"")
+
     def stage_open(self):
         self._parked_stage = staging.Stage()
         self._turn_points = []

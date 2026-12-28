@@ -266,12 +266,14 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         run = None if engine is None else (lambda messages: engine(messages, staged))
         try:
             all_moves = moves(req, staged, user, trace, run)
-            result = big_loop.run(request, all_moves, txn=txn)
+            result = big_loop.run(request, all_moves, txn=txn, value_of=ctl.answer_value)
         except BaseException:
             txn.discard()
             raise
         content = result.text or ("" if result.data.get("tool_calls") else big_loop.CANNOT)
-        send = result.data.get("send") if len(result.state.done) <= 1 else None
+        send = result.data.get("send")
+        if send is not None and result.text != send.get("text"):
+            send = None             # the reply is more than the pipeline's own: a chain's steps
         try:
             txn.commit()
             result.state.graph.written()
