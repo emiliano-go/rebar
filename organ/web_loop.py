@@ -85,11 +85,7 @@ class _Run:
         self.searches += len(queries)
         diag: dict = {}
         timeout = float(os.environ.get("REBAR_SEARCH_TIMEOUT", "8"))
-        try:
-            rows = web_find.search_all(queries, timeout, diag)
-        except RuntimeError as exc:
-            self.note("search", reason, "failed", queries=queries, error=str(exc))
-            return False
+        rows = web_find.search_all(queries, timeout, diag)      # raises when no engine answers
         unread = [r for r in rows if web_find.registrable(r["url"]) not in self.domains]
         self.rows = unread + self.rows          # what was just asked for is read first
         self.note("search", reason, "ok", queries=queries, hits=len(rows), errors=diag.get("engine_errors"))
@@ -133,9 +129,17 @@ class _Run:
 def run(question: str, budget: Optional[dict] = None, journal: Optional[Callable[[dict], None]] = None,
         judge: Optional[Callable[[str, List], Optional[dict]]] = None) -> WebResult:
     state = _Run(question, {**DEFAULT_BUDGET, **(budget or {})}, journal)
-    judge = judge or _judge
+    try:
+        return _look(state, judge or _judge)
+    except web_find.Unreachable as exc:     # no engine answers: the run ends and says so
+        state.note("search", "no engine answered", "failed", error=str(exc))
+        return WebResult("failed", reason="web_unreachable", steps=state.steps)
+
+
+def _look(state: _Run, judge: Callable[[str, List], Optional[dict]]) -> WebResult:
+    question = state.question
     if not state.search(web_find.query_variants(question), "question"):
-        return WebResult("failed", reason="web_unreachable" if not state.rows else "no_results", steps=state.steps)
+        return WebResult("failed", reason="no_results", steps=state.steps)
     state.read("first sites", web_find.MAX_PAGES)
     asked: Optional[tuple] = None
     while True:

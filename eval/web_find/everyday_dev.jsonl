@@ -1,0 +1,37 @@
+{"id": "d01", "kind": "weather", "q": "What's the weather like in Lisbon today?", "gold": [], "answerable": true}
+{"id": "d02", "kind": "weather", "q": "Is it going to rain in Dublin tomorrow?", "gold": [], "answerable": true}
+{"id": "d03", "kind": "hours", "q": "What time does the Louvre open?", "gold": ["\\b9(:00)?\\s?(a\\.?m)?\\b", "\\b09[:h]00"], "answerable": true}
+{"id": "d04", "kind": "hours", "q": "Is the British Museum open on Sundays?", "gold": ["daily|every day|sunday|seven days|7 days"], "answerable": true}
+{"id": "d05", "kind": "price", "q": "How much does a Netflix standard plan cost in the US?", "gold": ["\\$\\s?\\d{1,2}\\.\\d{2}"], "answerable": true}
+{"id": "d06", "kind": "price", "q": "How much is a ticket to go up the Eiffel Tower?", "gold": ["(\u20ac|EUR|euro)\\s?\\d|\\d+([.,]\\d+)?\\s?(\u20ac|EUR|euro)"], "answerable": true}
+{"id": "d07", "kind": "howto", "q": "How long do you boil an egg to get it hard boiled?", "gold": ["\\b(9|1[0-5]|eight|nine|ten|twelve)\\b.{0,20}min"], "answerable": true}
+{"id": "d08", "kind": "howto", "q": "How do I get red wine out of a carpet?", "gold": ["blot|soda|vinegar|salt|peroxide|cold water|detergent"], "answerable": true}
+{"id": "d09", "kind": "howto", "q": "How do I restart a frozen iPhone?", "gold": ["volume"], "answerable": true}
+{"id": "d10", "kind": "definition", "q": "What does inflation mean?", "gold": ["price"], "answerable": true}
+{"id": "d11", "kind": "definition", "q": "What is a carbon footprint?", "gold": ["greenhouse|carbon dioxide|emission"], "answerable": true}
+{"id": "d12", "kind": "sports", "q": "Who won the 2022 FIFA World Cup?", "gold": ["argentina"], "answerable": true}
+{"id": "d13", "kind": "sports", "q": "Who won the men's singles at Wimbledon in 2023?", "gold": ["alcaraz"], "answerable": true}
+{"id": "d14", "kind": "news", "q": "What is the latest news about the James Webb Space Telescope?", "gold": [], "answerable": true}
+{"id": "d15", "kind": "compare", "q": "Which is taller, the Eiffel Tower or the Empire State Building?", "gold": ["empire state"], "answerable": true}
+{"id": "d16", "kind": "compare", "q": "What is the difference between a latte and a cappuccino?", "gold": ["foam|milk"], "answerable": true}
+{"id": "d17", "kind": "local", "q": "What is the emergency phone number in Japan?", "gold": ["\\b11[09]\\b"], "answerable": true}
+{"id": "d18", "kind": "local", "q": "What currency do they use in Switzerland?", "gold": ["franc|CHF"], "answerable": true}
+{"id": "d19", "kind": "local", "q": "Do you drive on the left or the right in Australia?", "gold": ["\\bleft\\b"], "answerable": true}
+{"id": "d20", "kind": "people", "q": "Who is the CEO of Microsoft?", "gold": ["nadella"], "answerable": true}
+{"id": "d21", "kind": "people", "q": "How old is Paul McCartney?", "gold": ["\\b84\\b|1942"], "answerable": true}
+{"id": "d22", "kind": "people", "q": "Who wrote Pride and Prejudice?", "gold": ["austen"], "answerable": true}
+{"id": "d23", "kind": "date", "q": "When is Easter in 2027?", "gold": ["march 28|28(th)? (of )?march"], "answerable": true}
+{"id": "d24", "kind": "date", "q": "When did the Berlin Wall fall?", "gold": ["1989"], "answerable": true}
+{"id": "d25", "kind": "convert", "q": "How many grams are in a pound?", "gold": ["453(\\.\\d+)?|454"], "answerable": true}
+{"id": "d26", "kind": "convert", "q": "What is 180 degrees Celsius in Fahrenheit?", "gold": ["356"], "answerable": true}
+{"id": "d27", "kind": "fact", "q": "How many calories are in a banana?", "gold": ["\\b(8\\d|9\\d|10\\d|11\\d|12\\d)\\b"], "answerable": true}
+{"id": "d28", "kind": "fact", "q": "Can dogs eat chocolate?", "gold": ["toxic|poison|not|no\\b|avoid|dangerous"], "answerable": true}
+{"id": "d29", "kind": "fact", "q": "What is the capital of Australia?", "gold": ["canberra"], "answerable": true}
+{"id": "d30", "kind": "fact", "q": "How long is a flight from London to New York?", "gold": ["\\b(7|8|seven|eight)\\b.{0,25}h"], "answerable": true}
+{"id": "d31", "kind": "fact", "q": "What vaccines do I need to travel to Thailand?", "gold": ["hepatitis|typhoid|tetanus"], "answerable": true}
+{"id": "d32", "kind": "news", "q": "Who won the most recent Nobel Peace Prize?", "gold": [], "answerable": true}
+{"id": "d33", "kind": "unanswerable", "q": "What did my neighbour Zorvath Quillby have for breakfast today?", "gold": [], "answerable": false}
+{"id": "d34", "kind": "unanswerable", "q": "Who won the 2038 FIFA World Cup?", "gold": [], "answerable": false}
+{"id": "d35", "kind": "unanswerable", "q": "What is the opening time of the Blimberton Museum of Invisible Spoons?", "gold": [], "answerable": false}
+{"id": "d36", "kind": "unanswerable", "q": "How much does the Vexil Qorn 9000 toaster cost?", "gold": [], "answerable": false}
+{"id": "d37", "kind": "unanswerable", "q": "What is the winning number of next week's lottery draw?", "gold": [], "answerable": false}

@@ -106,11 +106,7 @@ def build_candidate_pool(
             _add_support(rec, [passage])
 
     for kind in KINDINGS:
-        try:
-            found = candidates_for(
-                ranked, kind, question=question, target_hop=None)
-        except Exception:
-            found = []
+        found = candidates_for(ranked, kind, question=question, target_hop=None)
         for cand in found:
             value = str(getattr(cand, "value", "") or "").strip()
             if not value:
@@ -234,16 +230,13 @@ def load_selector(path: str | os.PathLike[str]) -> Optional[CandidateSelector]:
     p = Path(path)
     if not p.is_file():
         return None
-    try:
-        ck = torch.load(p, map_location="cpu", weights_only=False)
-        model = CandidateSelector(
-            int(ck.get("input_dim", len(FEATURE_NAMES))),
-            int(ck.get("hidden", 32)))
-        model.load_state_dict(ck.get("state_dict") or ck)
-        model.eval()
-        return model
-    except Exception:
-        return None
+    ck = torch.load(p, map_location="cpu", weights_only=False)
+    model = CandidateSelector(
+        int(ck.get("input_dim", len(FEATURE_NAMES))),
+        int(ck.get("hidden", 32)))
+    model.load_state_dict(ck.get("state_dict") or ck)
+    model.eval()
+    return model
 
 
 def enabled() -> bool:

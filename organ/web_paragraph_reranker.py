@@ -111,19 +111,13 @@ def rerank_passages(passages: Sequence[Any], query: str,
             groups[key] = []
             order.append(key)
         groups[key].append(p)
-    try:
-        scores = score(query, [_paragraph_text(k) for k in order])
-    except Exception:
-        return []
+    scores = score(query, [_paragraph_text(k) for k in order])
     by_key = {k: float(s) for k, s in zip(order, scores)}
     ranked_keys = sorted(order, key=lambda k: (-by_key[k], order.index(k)))
     out: List[Any] = []
     for key in ranked_keys:
         for p in groups[key]:
-            try:
-                p.score = by_key[key]
-            except Exception:
-                pass
+            p.score = by_key[key]
             out.append(p)
             if len(out) >= top_k:
                 return out

@@ -17,7 +17,8 @@ def web_answer(query: str) -> Obs:
     got = web_research.run_find_research(query, timeout_s=WEB_BUDGET["seconds"])
     data = {"trace": "Web: %s" % (got.get("reason") or got.get("status"))}
     if got.get("status") != "done":
-        return Obs("missing", say({"ask": query}, "grounded.none"), data=data)
+        key = "web.unreachable" if got.get("reason") == "web_unreachable" else "web.none"
+        return Obs("missing", say({"ask": query}, key), data=data)
     urls = [s["url"] for s in got.get("sources", []) if s.get("url")][:3]
     return Obs("done", "\n".join([str(got["value"]), *urls]), data={**data, "sources": urls})
 

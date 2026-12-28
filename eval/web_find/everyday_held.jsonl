@@ -1,0 +1,37 @@
+{"id": "h01", "kind": "weather", "q": "What's the temperature in Oslo right now?", "gold": [], "answerable": true}
+{"id": "h02", "kind": "weather", "q": "Will it be sunny in Madrid this weekend?", "gold": [], "answerable": true}
+{"id": "h03", "kind": "hours", "q": "What time does the Prado Museum close?", "gold": ["\\b(8|20)([:.h]00)?\\b"], "answerable": true}
+{"id": "h04", "kind": "hours", "q": "On which day of the week is the Louvre closed?", "gold": ["tuesday"], "answerable": true}
+{"id": "h05", "kind": "price", "q": "How much does Spotify Premium cost per month in the US?", "gold": ["\\$\\s?\\d{1,2}\\.\\d{2}"], "answerable": true}
+{"id": "h06", "kind": "price", "q": "How much does it cost to apply for a UK passport?", "gold": ["\u00a3\\s?\\d{2,3}"], "answerable": true}
+{"id": "h07", "kind": "howto", "q": "How do you cook white rice on the stove?", "gold": ["simmer|boil|water"], "answerable": true}
+{"id": "h08", "kind": "howto", "q": "How do I unclog a kitchen sink?", "gold": ["plunger|baking soda|boiling water|trap|snake|vinegar"], "answerable": true}
+{"id": "h09", "kind": "howto", "q": "How do you take a screenshot on a Windows computer?", "gold": ["prt ?sc|print screen|windows.{0,15}shift|snipping"], "answerable": true}
+{"id": "h10", "kind": "definition", "q": "What does GDP stand for?", "gold": ["gross domestic product"], "answerable": true}
+{"id": "h11", "kind": "definition", "q": "What is compound interest?", "gold": ["interest"], "answerable": true}
+{"id": "h12", "kind": "sports", "q": "Who won Super Bowl LVIII?", "gold": ["chiefs|kansas city"], "answerable": true}
+{"id": "h13", "kind": "sports", "q": "Who won the 2023 Tour de France?", "gold": ["vingegaard"], "answerable": true}
+{"id": "h14", "kind": "news", "q": "What has happened recently with the Artemis moon program?", "gold": [], "answerable": true}
+{"id": "h15", "kind": "compare", "q": "Which is bigger, Canada or the United States?", "gold": ["canada"], "answerable": true}
+{"id": "h16", "kind": "compare", "q": "What is the difference between a virus and a bacterium?", "gold": ["cell|antibiotic|living|host"], "answerable": true}
+{"id": "h17", "kind": "local", "q": "What is the emergency number in the European Union?", "gold": ["\\b112\\b"], "answerable": true}
+{"id": "h18", "kind": "local", "q": "What language do people speak in Brazil?", "gold": ["portuguese"], "answerable": true}
+{"id": "h19", "kind": "local", "q": "What type of power plug is used in the United Kingdom?", "gold": ["type g|\\bG\\b|three.{0,8}pin|BS ?1363"], "answerable": true}
+{"id": "h20", "kind": "people", "q": "Who is the president of France?", "gold": ["macron"], "answerable": true}
+{"id": "h21", "kind": "people", "q": "When was Albert Einstein born?", "gold": ["1879"], "answerable": true}
+{"id": "h22", "kind": "people", "q": "Who painted the Mona Lisa?", "gold": ["leonardo|da vinci"], "answerable": true}
+{"id": "h23", "kind": "date", "q": "What date is Thanksgiving in the US in 2027?", "gold": ["november 25|25(th)? (of )?november"], "answerable": true}
+{"id": "h24", "kind": "date", "q": "When did the first man walk on the moon?", "gold": ["1969"], "answerable": true}
+{"id": "h25", "kind": "convert", "q": "How many miles is a marathon?", "gold": ["26\\.2"], "answerable": true}
+{"id": "h26", "kind": "convert", "q": "How many cups are in a liter?", "gold": ["\\b4(\\.\\d+)?\\b"], "answerable": true}
+{"id": "h27", "kind": "fact", "q": "How much water should an adult drink per day?", "gold": ["lit(re|er)|cups|ounces"], "answerable": true}
+{"id": "h28", "kind": "fact", "q": "Are tomatoes a fruit or a vegetable?", "gold": ["fruit"], "answerable": true}
+{"id": "h29", "kind": "fact", "q": "What is the largest ocean on Earth?", "gold": ["pacific"], "answerable": true}
+{"id": "h30", "kind": "fact", "q": "How long can cooked chicken stay in the fridge?", "gold": ["\\b(3|4|three|four)\\b.{0,10}days"], "answerable": true}
+{"id": "h31", "kind": "fact", "q": "What is the boiling point of water at sea level?", "gold": ["\\b100\\b|212"], "answerable": true}
+{"id": "h32", "kind": "news", "q": "What is the current price of one bitcoin?", "gold": [], "answerable": true}
+{"id": "h33", "kind": "unanswerable", "q": "What is the phone number of Dr. Ambrose Fennelworth's dental clinic in Grubnoth?", "gold": [], "answerable": false}
+{"id": "h34", "kind": "unanswerable", "q": "Who won the 2041 Eurovision Song Contest?", "gold": [], "answerable": false}
+{"id": "h35", "kind": "unanswerable", "q": "What is my sister's favourite colour?", "gold": [], "answerable": false}
+{"id": "h36", "kind": "unanswerable", "q": "How much is a ticket to the Zantharian Floating Zoo?", "gold": [], "answerable": false}
+{"id": "h37", "kind": "unanswerable", "q": "What will the price of gold be on 3 March 2031?", "gold": [], "answerable": false}

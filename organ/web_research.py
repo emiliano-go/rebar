@@ -1,26 +1,10 @@
-"""Multi-page grounded web research, follow-ups, and archive persistence.
+"""Web answers, follow-ups on them, and saving a source to the archive.
 
-Upgrades web search from single-snippet lookup to multi-page grounded research:
-1. Queries local SearXNG (reusing ``tool_system/web_fetch.py`` and
-   ``REBAR_SEARX_LANG=en``) for top results.
-2. Fetches up to ``max_pages`` (default 4) top result pages cleanly, stripping
-   ``<script>``, ``<style>``, nav/footer boilerplate into clean text chunks
-   with exact source URL + title.
-3. Reranks chunks via ModernBERT CQ3 (when available) and runs MMR
-   cross-source synthesis (reusing ``organ/non_generative_pipeline.py``) to
-   produce a structured, natural, cited research brief:
-   - Concise lead answer (via ``PointerCopyGenHead`` v2 if ready, else clean
-     natural sentence),
-   - 3–5 non-redundant cited key findings across sources,
-   - Explicit conflict/date note if sources disagree,
-   - Clean numbered ``**Sources**`` list (``[1] Title — url``).
-4. Caches fetched pages per session (``_SESSION_WEB_CACHE[user]``) so
-   follow-ups (``summarize #1``, ``compare #1 and #2``,
-   ``what did #2 say about <topic>?``) and ``save #1 to archive`` work
-   immediately.
+organ.web_loop looks until the models accept page sentences as the answer (run_find_research).
+The pages of the last answer are kept per user, so ``summarize #1``, ``compare #1 and #2``,
+``what did #2 say about <topic>?`` and ``save #1 to archive`` work.
 """
 from __future__ import annotations
-from core_py.loud import fell_back as _fell_back
 
 import os
 import re
@@ -31,41 +15,22 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from html import unescape as _html_unescape
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-try:
-    from organ.non_generative_pipeline import (
-        EvidenceSpan,
-        NonGenerativePipeline,
-        _SENT_SPLIT_RE,
-        _jaccard,
-        _morph_stems,
-        synthesize_count_or_list,
-    )
-except Exception:  # pragma: no cover - fallback when imported standalone
-    _fell_back()
-    EvidenceSpan = None  # type: ignore
-    NonGenerativePipeline = None  # type: ignore
-    synthesize_count_or_list = None  # type: ignore
-    _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 
-    def _morph_stems(text: str) -> set[str]:
-        return {w for w in re.findall(r"[a-z0-9]{3,}", (text or "").lower())}
 
-    def _jaccard(a: set[str], b: set[str]) -> float:
-        if not a or not b:
-            return 0.0
-        return len(a & b) / len(a | b)
+def _jaccard(a: set, b: set) -> float:
+    from organ.non_generative_pipeline import _jaccard as jaccard
 
-try:  # the shared search chain; absent only in a standalone import
-    from tool_system import search_backend  # type: ignore
-except Exception:  # pragma: no cover - fallback for a flat import
-    _fell_back()
-    try:
-        import search_backend  # type: ignore
-    except Exception:
-        _fell_back()
-        search_backend = None  # type: ignore
+    return jaccard(a, b)
+
+
+def _morph_stems(text: str) -> set:
+    from organ.non_generative_pipeline import _morph_stems as stems
+
+    return stems(text)
+
 
 from betterhtmlchunking import chunk_html as _better_chunk_html  # type: ignore
 
@@ -277,208 +242,20 @@ def chunk_page_text(text: str, max_chars: int = 550) -> List[str]:
     return chunks
 
 
-def _extract_date_hint(text: str) -> Optional[str]:
-    m_iso = _ISO_DATE_RE.search(text or "")
-    if m_iso:
-        return m_iso.group(1)
-    years = _YEAR_RE.findall(text or "")
-    if years:
-        return max(years)
-    return None
-
-
-def _search_searx(query: str, timeout_s: float = 8.0) -> List[Dict[str, str]]:
-    """Query the local search chain (FreeSearch, then SearXNG)."""
-    os.environ.setdefault("REBAR_SEARX_LANG", "en")
-    try:
-        from tool_system import web_fetch  # type: ignore
-
-        old_timeout = getattr(web_fetch, "TIMEOUT", 8)
-        try:
-            web_fetch.TIMEOUT = timeout_s
-            data = web_fetch._fetch(query)
-        finally:
-            web_fetch.TIMEOUT = old_timeout
-    except Exception:
-        # Fallback direct call if web_fetch cannot be imported.
-        if search_backend is None:
-            raise
-        data = search_backend.search(query, timeout=timeout_s)
-
-    raw_results = (data or {}).get("results") or []
-    out: List[Dict[str, str]] = []
-    seen_urls: set[str] = set()
-    for item in raw_results:
-        if not isinstance(item, dict):
-            continue
-        url = (item.get("url") or "").strip()
-        if not url or not url.startswith(("http://", "https://")):
-            continue
-        if url in seen_urls:
-            continue
-        seen_urls.add(url)
-        title = re.sub(r"\s+", " ", (item.get("title") or url)).strip()
-        snippet = re.sub(r"\s+", " ", (item.get("content") or item.get("snippet") or "")).strip()
-        out.append({"title": title, "url": url, "snippet": snippet})
-    return out
-
-
 def _fetch_page_html(url: str, timeout_s: float = 8.0) -> str:
     """Fetch raw HTML for a single URL using ``net_guard`` when available."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    ctype = ""
-    try:
-        import net_guard  # type: ignore
+    from tool_system import net_guard
 
-        with net_guard.open_url(req, timeout=timeout_s) as resp:
-            ctype = (resp.headers.get("Content-Type") or "") if getattr(
-                resp, "headers", None) else ""
-            raw = resp.read(PAGE_MAX_BYTES)
-    except ImportError:
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            ctype = resp.headers.get("Content-Type") or ""
-            raw = resp.read(PAGE_MAX_BYTES)
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with net_guard.open_url(req, timeout=timeout_s) as resp:
+        ctype = (resp.headers.get("Content-Type") or "") if getattr(resp, "headers", None) else ""
+        raw = resp.read(PAGE_MAX_BYTES)
     if ctype and not re.match(
             r"(?:text/(?:html|plain)|application/xhtml\+xml)\b", ctype, re.I):
         # Binary bodies (PDF, images) are not readable prose; the caller
         # falls back to the search snippet or the extraction service.
         return ""
     return raw.decode("utf-8", "replace")
-
-
-def _span_page_index(sp: Any) -> int:
-    meta = getattr(sp, "metadata", None)
-    if isinstance(meta, dict) and "page_index" in meta:
-        return int(meta["page_index"])
-    src = str(getattr(sp, "source", "") or "")
-    m = re.match(r"^web-(\d+)$", src)
-    if m:
-        return int(m.group(1))
-    sid = str(getattr(sp, "span_id", "") or "")
-    m2 = re.match(r"^src-(\d+)-", sid)
-    if m2:
-        return int(m2.group(1))
-    return 1
-
-
-_PICK_STOP = {
-    "what", "which", "who", "whom", "whose", "when", "where", "why", "how",
-    "is", "are", "was", "were", "be", "do", "does", "did", "the", "a", "an",
-    "of", "in", "on", "at", "to", "for", "and", "or", "by", "with", "from",
-    "it", "its", "this", "that", "year", "name", "tell", "me", "about",
-}
-
-
-_YEAR_RE = re.compile(r"\b(?:1[0-9]{3}|20[0-9]{2})\b")
-_NUM_RE = re.compile(r"\b\d[\d,.]*\b")
-_CAP_RE = re.compile(r"\b[A-Z][a-z]+")
-
-
-def _answer_sentence_ok(query: str, sent: str) -> bool:
-    """A passage may answer only if it is a full sentence of the right shape.
-
-    Deterministic checks, no generation: reject questions and title echoes,
-    reject a sentence that only repeats the question, require a key term of
-    the question, and require the answer type the question asks for (a year
-    for "in what year", a number for "how many", a capitalised name for
-    "who", the word "capital" for capital questions).
-    """
-    t = (sent or "").strip()
-    if len(t) < 25 or t.endswith("?"):
-        return False
-    if not re.search(r"[.!]\s*$", t):
-        return False
-    q_stems = {w for w in _morph_stems(query) if w not in _PICK_STOP}
-    s_stems = _morph_stems(t)
-    if not (q_stems & s_stems):
-        return False
-    if not (s_stems - q_stems - _PICK_STOP):
-        return False
-    low = (query or "").lower()
-    if re.search(r"\bwhat year\b|\bin what year\b|\bwhen\b", low):
-        if not _YEAR_RE.search(t):
-            return False
-    if re.search(r"\bhow many\b|\bhow much\b", low):
-        if not _NUM_RE.search(t):
-            return False
-    if re.search(r"^\s*who\b", low):
-        if len(_CAP_RE.findall(t)) < 2:
-            return False
-    if re.search(r"\bcapital\b", low) and "capital" not in t.lower():
-        return False
-    return True
-
-
-def filter_answer_spans(query: str, spans: List[Any]) -> List[Any]:
-    return [sp for sp in spans if _answer_sentence_ok(query, sp.text)]
-
-
-def _rerank_chunks(
-    query: str,
-    spans: List[Any],
-    use_cq3: bool = True,
-) -> List[Tuple[Any, float]]:
-    """Rerank chunk spans via ModernBERT CQ3 when available, else lexical score."""
-    if not spans:
-        return []
-    # Question words carry no topic: "what is the capital of X" must not
-    # score a page about "what is a question" on "what" and "is".
-    q_stems = {w for w in _morph_stems(query) if w not in _PICK_STOP}
-
-    scored: List[Tuple[Any, float]] = []
-    for sp in spans:
-        s_stems = _morph_stems(sp.text)
-        ov = (len(q_stems & s_stems) / max(1, len(q_stems))) if q_stems else 0.5
-        base = float(getattr(sp, "retrieval_score", 0.0))
-        scored.append((sp, max(base, round(0.2 + 0.8 * ov, 4))))
-
-    if use_cq3 and os.environ.get("REBAR_WEB_RESEARCH_DISABLE_CQ3", "0") != "1":
-        try:
-            from organ.cq_core_backend import get_cq_backend  # type: ignore
-
-            cq = get_cq_backend()
-            if cq is not None:
-                reranked = cq.rerank(query, spans)
-                if reranked:
-                    out: List[Tuple[Any, float]] = []
-                    for item in reranked:
-                        if hasattr(item, "span") and hasattr(item, "rerank_score"):
-                            out.append((item.span, float(item.rerank_score)))
-                        else:
-                            out.append((item, float(getattr(item, "retrieval_score", 0.5))))
-                    return out
-        except Exception:
-            _fell_back()
-            pass
-
-    scored.sort(key=lambda x: x[1], reverse=True)
-    return scored
-
-
-def _try_pointer_copy_lead(query: str, best_sent: str, best_evidence: str) -> str:
-    """Realize lead answer via PointerCopyGenHead v2 if ready, else natural sentence."""
-    if os.environ.get("REBAR_WEB_RESEARCH_DISABLE_POINTER_COPY", "0") != "1":
-        try:
-            from organ.pointer_copy_runtime import (  # type: ignore
-                pointer_copy_status,
-                realize_with_pointer_copy,
-            )
-
-            st = pointer_copy_status()
-            if st.get("enabled") and st.get("checkpoint_exists"):
-                realized = realize_with_pointer_copy(
-                    query=query,
-                    verified_span=best_sent,
-                    evidence=best_evidence,
-                    task="research",
-                    max_new_tokens=48,
-                )
-                if realized and realized.strip():
-                    return realized.strip()
-        except Exception:
-            _fell_back()
-            pass
-    return best_sent.strip()
 
 
 def _detect_conflicts_or_dates(pages: Sequence[FetchedPage]) -> Optional[str]:
@@ -516,6 +293,29 @@ def _detect_conflicts_or_dates(pages: Sequence[FetchedPage]) -> Optional[str]:
             return f"Sources report differing figures ({desc})."
 
     return None
+
+
+_PICK_STOP = {
+    "what", "which", "who", "whom", "whose", "when", "where", "why", "how",
+    "is", "are", "was", "were", "be", "do", "does", "did", "the", "a", "an",
+    "of", "in", "on", "at", "to", "for", "and", "or", "by", "with", "from",
+    "it", "its", "this", "that", "year", "name", "tell", "me", "about",
+}
+
+
+def _span_page_index(sp: Any) -> int:
+    meta = getattr(sp, "metadata", None)
+    if isinstance(meta, dict) and "page_index" in meta:
+        return int(meta["page_index"])
+    src = str(getattr(sp, "source", "") or "")
+    m = re.match(r"^web-(\d+)$", src)
+    if m:
+        return int(m.group(1))
+    sid = str(getattr(sp, "span_id", "") or "")
+    m2 = re.match(r"^src-(\d+)-", sid)
+    if m2:
+        return int(m2.group(1))
+    return 1
 
 
 def _mmr_select_findings(
@@ -582,201 +382,19 @@ def _mmr_select_findings(
     return [(sent, page_idx, ev) for sent, _, _, page_idx, ev in selected]
 
 
-WEB_LANES = ("legacy", "find")
+def run_grounded_research(query: str, timeout_s: float = 8.0, user: str = "default") -> Dict[str, Any]:
+    """The web lane under the name the engine calls it by. There is one lane."""
+    return run_find_research(query, user=user, timeout_s=timeout_s)
 
 
-def web_lane() -> str:
-    """REBAR_WEB_LANE: "find" (default: organ.web_find passages quoted by organ.grounded) or
-    "legacy" (searx, page fetch, MMR findings). Any other value is an error, not a default.
-    Chosen on eval/web_lane, 84 live questions: find 58/74 correct with 4 wrong-or-false answers,
-    legacy 64/74 with 14."""
-    raw = os.environ.get("REBAR_WEB_LANE", "find").strip().lower()
-    if raw not in WEB_LANES:
-        raise ValueError("REBAR_WEB_LANE must be one of %s, got %r" % (WEB_LANES, raw))
-    return raw
-
-
-def run_grounded_research(
-    query: str,
-    max_pages: int = 4,
-    timeout_s: float = 8.0,
-    user: str = "default",
-    search_fn: Optional[Callable[[str, float], List[Dict[str, str]]]] = None,
-    fetch_fn: Optional[Callable[[str, float], str]] = None,
-) -> Dict[str, Any]:
-    """Execute multi-page grounded web research and return a structured result dict."""
-    q = (query or "").strip()
-    if not q:
-        return {
-            "status": "abstain",
-            "tool": "research",
-            "reason": "empty_query",
-            "detail": "Please provide a topic to research.",
-        }
-
-    if search_fn is None and fetch_fn is None and web_lane() == "find":
-        return run_find_research(q, user=user, timeout_s=timeout_s)
-    _search = search_fn or _search_searx
-    _fetch = fetch_fn or _fetch_page_html
-
-    try:
-        results = _search(q, timeout_s)
-    except Exception as exc:
-        _fell_back()
-        return {
-            "status": "abstain",
-            "tool": "research",
-            "reason": "web_unreachable",
-            "detail": f"Web research unavailable right now ({type(exc).__name__}).",
-        }
-
-    if not results:
-        return {
-            "status": "abstain",
-            "tool": "research",
-            "reason": "no_results",
-            "detail": f"No web results found for: {q}",
-        }
-
-    pages: List[FetchedPage] = []
-    for idx, item in enumerate(results[: max(1, int(max_pages))], start=1):
-        url = item["url"]
-        title = item.get("title") or url
-        snippet = item.get("snippet") or ""
-        cleaned = ""
-        chunks: List[str] = []
-        try:
-            html = _fetch(url, timeout_s)
-            if html:
-                chunks = clean_html_chunks(html)
-                cleaned = "\n".join(chunks) if chunks else clean_html_to_text(html)
-            if html and len(cleaned) < 200 and search_backend is not None:
-                # The page answered but its HTML is a shell: ask the
-                # extraction service for readable Markdown instead.
-                extracted = search_backend.extract(url, timeout=timeout_s)
-                if len(extracted) > len(cleaned):
-                    cleaned = extracted
-        except Exception:
-            _fell_back()
-            cleaned = ""
-        if not cleaned and snippet:
-            cleaned = snippet
-        if not cleaned:
-            continue
-        if not chunks:
-            chunks = chunk_page_text(cleaned)
-        if not chunks:
-            chunks = [cleaned[:550]]
-        pages.append(
-            FetchedPage(
-                index=len(pages) + 1,
-                title=title,
-                url=url,
-                text=cleaned,
-                chunks=chunks,
-                snippet=snippet,
-                published_date=_extract_date_hint(cleaned[:2500] + " " + snippet),
-            )
-        )
-
-    if not pages:
-        return {
-            "status": "abstain",
-            "tool": "research",
-            "reason": "fetch_failed",
-            "detail": f"Could not extract readable content from search results for: {q}",
-        }
-
-    # Build EvidenceSpans for reranking & MMR synthesis
-    spans: List[Any] = []
-    for page in pages:
-        for c_idx, chunk in enumerate(page.chunks[:6]):
-            if EvidenceSpan is not None:
-                sp = EvidenceSpan(
-                    span_id=f"src-{page.index}-{c_idx}",
-                    source=f"web-{page.index}",
-                    text=chunk,
-                    retrieval_score=0.5,
-                )
-            else:
-                sp = type(
-                    "_Span",
-                    (),
-                    {
-                        "span_id": f"src-{page.index}-{c_idx}",
-                        "source": f"web-{page.index}",
-                        "text": chunk,
-                        "retrieval_score": 0.5,
-                    },
-                )()
-            spans.append(sp)
-
-    spans = filter_answer_spans(q, spans)
-    if not spans:
-        return {
-            "status": "abstain",
-            "tool": "research",
-            "reason": "no_answer_in_sources",
-            "detail": f"The sources I read do not state an answer to: {q}",
-            "sources": [{"title": p.title, "url": p.url} for p in pages],
-        }
-    ranked_spans = _rerank_chunks(q, spans)
-
-    # Optionally check synthesize_count_or_list for explicit list/count queries
-    syn_res = None
-    if synthesize_count_or_list is not None and EvidenceSpan is not None:
-        try:
-            syn_res = synthesize_count_or_list(q, [sp for sp, _ in ranked_spans[:12]])
-        except Exception:
-            _fell_back()
-            syn_res = None
-
-    findings = _mmr_select_findings(q, ranked_spans, max_findings=5, max_per_source=2)
-    if not findings:
-        first_p = pages[0]
-        findings = [(first_p.chunks[0][:300], first_p.index, first_p.chunks[0])]
-
-    lead_sent, lead_idx, lead_ev = findings[0]
-    lead_text = _try_pointer_copy_lead(q, lead_sent, lead_ev)
-    if f"[{lead_idx}]" not in lead_text:
-        lead_text = f"{lead_text} [{lead_idx}]"
-
-    conflict_note = _detect_conflicts_or_dates(pages)
-
-    lines: List[str] = [lead_text, "", "**Key Findings**"]
-    for sent, p_idx, _ in findings:
-        lines.append(f"- {sent} [{p_idx}]")
-
-    if syn_res is not None and getattr(syn_res, "answer", ""):
-        # Append structured count/list synthesis if it produced extra value
-        pass
-
-    if conflict_note:
-        lines.extend(["", f"**Note**: {conflict_note}"])
-
-    lines.extend(["", "**Sources**"])
-    for p in pages:
-        lines.append(f"[{p.index}] {p.title} — {p.url}")
-
-    markdown = "\n".join(lines).strip()
-
-    with _CACHE_LOCK:
-        _SESSION_WEB_CACHE[user or "default"] = ResearchSessionEntry(
-            query=q,
-            pages=pages,
-            markdown=markdown,
-        )
-
-    return {
-        "status": "done",
-        "tool": "research",
-        "query": q,
-        "value": markdown,
-        "sources": [
-            {"index": p.index, "title": p.title, "url": p.url, "date": p.published_date}
-            for p in pages
-        ],
-    }
+def _answer_first(quoted: Sequence[Any]) -> str:
+    """Each quoted sentence on its own line, with the page's name, site and date under it."""
+    blocks = []
+    for p in quoted:
+        host = (urllib.parse.urlsplit(p.url).hostname or "").removeprefix("www.")
+        where = ", ".join(x for x in (host, p.date) if x)
+        blocks.append("\u201c%s\u201d\n\u2014 %s (%s)" % (p.text, p.title or host, where))
+    return "\n\n".join(dict.fromkeys(blocks))
 
 
 def run_find_research(query: str, user: str = "default",
@@ -811,8 +429,10 @@ def run_find_research(query: str, user: str = "default",
                           else f"The sources I read do not state an answer to: {q}",
                 "confidence": found.confidence, "diagnostics": found.diagnostics}
 
+    said = [e["text"] for e in out.get("evidence") or []]
+    quoted = [p for p in found.passages if p.text in said and p.text in out["value"]]
     by_url: Dict[str, FetchedPage] = {}
-    for p in found.passages:
+    for p in sorted(found.passages, key=lambda p: p not in quoted):     # quoted pages come first
         page = by_url.get(p.url)
         if page is None:
             page = by_url[p.url] = FetchedPage(index=len(by_url) + 1, title=p.title or p.url,
@@ -821,12 +441,15 @@ def run_find_research(query: str, user: str = "default",
     pages = list(by_url.values())
     for page in pages:
         page.text = "\n".join(page.chunks)
+    cited = {p.url for p in quoted} or set(by_url)
     sources = [{"index": pg.index, "title": pg.title, "url": pg.url, "date": pg.published_date}
-               for pg in pages]
+               for pg in pages if pg.url in cited]
+    # the sentences first, each with where it is from; a sum is shown as the judge laid it out
+    value = out["value"] if out.get("grounded") == "computed" or not quoted else _answer_first(quoted)
     with _CACHE_LOCK:
         _SESSION_WEB_CACHE[user or "default"] = ResearchSessionEntry(
-            query=q, pages=pages, markdown=out["value"])
-    return {"status": "done", "tool": "research", "query": q, "value": out["value"],
+            query=q, pages=pages, markdown=value)
+    return {"status": "done", "tool": "research", "query": q, "value": value,
             "sources": sources, "confidence": found.confidence,
             "diagnostics": found.diagnostics, "kept_texts": [p.text for p in found.passages]}
 
@@ -986,44 +609,23 @@ def _slugify(text: str, max_len: int = 48) -> str:
 
 
 def _ingest_into_organ_rs(md_path: str, ctl: Any) -> bool:
-    """Best-effort ingest of ``md_path`` into the user's ``organ-rs`` archive."""
-    try:
-        docs = getattr(ctl, "docs", None)
-        if isinstance(docs, dict) and docs.get("rust") is not None:
-            rust = docs["rust"]
-            if hasattr(rust, "ingest"):
-                rust.ingest([md_path])
-                return True
-    except Exception:
-        _fell_back()
-        pass
+    """Ingest ``md_path`` into the user's archive. False when none is configured; a failure raises."""
+    docs = getattr(ctl, "docs", None)
+    if isinstance(docs, dict) and hasattr(docs.get("rust"), "ingest"):
+        docs["rust"].ingest([md_path])
+        return True
+    from organ.consumer import rust_organ
 
-    try:
-        from organ.consumer import rust_organ  # type: ignore
-
-        binary = rust_organ.find_binary()
-        if not binary:
-            return False
-        data_dir = getattr(ctl, "data", None)
-        archive = None
-        if isinstance(data_dir, str) and data_dir:
-            archive = os.path.join(data_dir, "organ")
-        elif os.environ.get("REBAR_ORGAN_RS_ARCHIVE"):
-            archive = os.environ["REBAR_ORGAN_RS_ARCHIVE"].strip()
-        if not archive:
-            return False
-        os.makedirs(archive, exist_ok=True)
-        proc = subprocess.run(
-            [binary, "ingest", archive, md_path],
-            capture_output=True,
-            text=True,
-            timeout=15,
-            check=False,
-        )
-        return proc.returncode == 0
-    except Exception:
-        _fell_back()
+    binary = rust_organ.find_binary()
+    data_dir = getattr(ctl, "data", None)
+    archive = (os.path.join(data_dir, "organ") if isinstance(data_dir, str) and data_dir
+               else os.environ.get("REBAR_ORGAN_RS_ARCHIVE", "").strip())
+    if not binary or not archive:
         return False
+    os.makedirs(archive, exist_ok=True)
+    subprocess.run([binary, "ingest", archive, md_path], capture_output=True, text=True,
+                   timeout=15, check=True)
+    return True
 
 
 def save_web_result_to_archive(

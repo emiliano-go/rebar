@@ -37,10 +37,7 @@ def roi_flag() -> int:
 
 def roi_max_chars() -> int:
     raw = os.environ.get("REBAR_WEB_ROI_MAX", "").strip()
-    try:
-        return max(200, int(raw)) if raw else _ROI_MAX_DEFAULT
-    except ValueError:
-        return _ROI_MAX_DEFAULT
+    return max(200, int(raw)) if raw else _ROI_MAX_DEFAULT
 
 
 def build_page_rois(html: str, url: str = "", title: str = "",
@@ -48,15 +45,9 @@ def build_page_rois(html: str, url: str = "", title: str = "",
     """Coarse DOM regions for one fetched page (empty when unavailable)."""
     if not html or "<" not in html:
         return []
-    try:
-        from betterhtmlchunking import chunk_html
-    except Exception:
-        return []
-    try:
-        chunks = chunk_html(html, int(max_chars or roi_max_chars()),
-                            by="text")
-    except Exception:
-        return []
+    from betterhtmlchunking import chunk_html
+
+    chunks = chunk_html(html, int(max_chars or roi_max_chars()), by="text")
     rois: List[Dict[str, Any]] = []
     for chunk in chunks:
         text = re.sub(r"\s+", " ", str(getattr(chunk, "text", "") or "")).strip()
@@ -117,12 +108,9 @@ def attach_rois(children: List[Any], rois: List[Dict[str, Any]]) -> None:
                     roi, ratio, overlap, sub)
         # Require real token evidence, not one generic shared token.
         if (best is not None and best_ratio >= 0.5 and best_overlap >= 4):
-            try:
-                child.roi_index = int(best["index"])
-                child.roi_path = str(best["path"])
-                child.roi_text = str(best["text"])
-            except Exception:
-                pass
+            child.roi_index = int(best["index"])
+            child.roi_path = str(best["path"])
+            child.roi_text = str(best["text"])
 
 
 __all__ = ["attach_rois", "build_page_rois", "roi_flag", "roi_max_chars"]
