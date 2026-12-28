@@ -105,6 +105,13 @@ _HM_RE = re.compile(r"(\d{1,2}):(\d{2})")
 _FIRST_RE = re.compile(r"\b(first|earliest|earlier|oldest)\b")
 _ROLE_HEAD_RE = re.compile(r"(?m)^(?:User|Assistant|Human|System)\s*:\s")
 _IDENT_FOLD_RE = re.compile(r"\b([A-Z])[\s\-\.]{1,2}(\d{1,4})\b")
+# A "sealed record for sector X" question names a sealed needle by its exact
+# sector identifier (an uppercase word + a hyphenated number, e.g. "KESTREL-1500").
+# The answer is the one record whose sector matches byte for byte; a sector the
+# archive does not hold is an abstention, never the nearest other sector's code.
+_SEALED_RECORD_RE = re.compile(
+    r"\bsealed\s+record\b[^.?!]{0,80}?\bsector\s+([A-Z][A-Z0-9]{0,24}-[0-9]{2,})\b",
+    re.IGNORECASE)
 
 
 def _choice_candidates(q):
@@ -439,6 +446,14 @@ def _chain_override(q, ctx, result):
     except ImportError:
         import relation_chain as _rc
     if not _rc.enabled():
+        return result
+    # The chain walk is O(document): it decodes the whole archive and scans
+    # every statement for each hop. A sealed-record lookup is an exact needle
+    # read, never a relation chain, so skip the whole-document decode for it.
+    # Do not skip other shapes on a single segmenter predicate: possessive
+    # multi-hop questions ("Vega's launch window") are resolved by the chain
+    # even though they have no explicit "of" segment.
+    if _SEALED_RECORD_RE.search(q or ""):
         return result
     doc = ctx.get("doc")
     if doc is not None:
@@ -904,6 +919,54 @@ def _answer_planned(q, L, ctx):
     return r
 
 
+def _sealed_record_answer(q, ctx, spans):
+    """Answer a "sealed record for sector X" question from exact needle evidence.
+
+    A sealed record is a lookup keyed by an exact sector identifier. The only
+    admissible evidence is a statement whose sector matches the question byte
+    for byte: "The sealed record for sector KESTREL-1500 reads: VAULT-...".
+    When the archive holds no record for the asked sector, this abstains by
+    name. It never returns another sector's code, which the ordinary
+    word-anchor reader would do - "sealed", "record" and "sector" are shared
+    by every needle, so a missing sector would otherwise be answered with the
+    nearest sector's sentence.
+
+    Returns ``(status, value, span)`` or None when the question is not this
+    shape (so every other question keeps its existing path).
+    """
+    m = _SEALED_RECORD_RE.search(q or "")
+    if m is None:
+        return None
+    sector = m.group(1)
+    # The sector is the needle: require it verbatim (case-insensitive) in the
+    # retrieved material, followed by the record's own "reads:" statement.
+    line_re = re.compile(
+        r"(?i)\bthe\s+sealed\s+record\s+for\s+sector\s+"
+        + re.escape(sector) + r"\s+reads:\s*([A-Z][A-Z0-9-]{2,})\b")
+    for tx, hdr in spans:
+        text = tx
+        if isinstance(text, (bytes, bytearray)) or hasattr(text, "decode"):
+            try:
+                text = text.decode("latin-1")
+            except Exception:
+                text = str(tx)
+        else:
+            text = str(tx)
+        lm = line_re.search(text)
+        if lm is not None:
+            code = lm.group(1)
+            sentence = lm.group(0).strip()
+            return ("answer",
+                    "The sealed record for sector %s reads: %s."
+                    % (sector, code),
+                    (sentence, hdr))
+    # The sector is nowhere in the retrieved evidence: an explicit abstention,
+    # not a fall-through to the nearest matching record.
+    return ("abstain",
+            "not_answerable_from_archive: no sealed record for sector %s"
+            " in the archive" % sector, None)
+
+
 def _answer_prose(q, L, ctx, depth=False):
     q = " ".join(q.split())
     q = _fold(q)
@@ -961,6 +1024,13 @@ def _answer_prose(q, L, ctx, depth=False):
         # the extractive view (answer_span) arbitrates over the same evidence
         # this reader saw; a second retrieval would be a different decision.
         ctx["_prose_spans"] = spans
+    # A sealed-record question is an exact needle lookup: answer it here, from
+    # exact sector evidence, before the typed readers below can fall back to a
+    # nearest-sector sentence. This is the only path where an absent sector
+    # abstains instead of answering with another sector's code.
+    _sealed = _sealed_record_answer(q, ctx, spans)
+    if _sealed is not None:
+        return _sealed
     if t == "verify":
         return _answer_verify(q, ctx, depth, stems, spans)
     if t == "choice":
