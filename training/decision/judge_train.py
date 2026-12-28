@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import datetime
 import random
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -43,8 +45,9 @@ def pairs(examples, rng) -> list[tuple[list[float], int, int]]:
 
 # Real documents mostly name what they speak about ("The Amber Gull displaces ..."), and the wrong
 # answer that matters is the same fact about another subject.
-FIRST = ["Amber", "Silver", "Northern", "Quiet", "Red", "Iron", "Late", "Bright", "Grey", "Old"]
-SECOND = ["Gull", "Harbor", "Meridian", "Falcon", "Orchard", "Beacon", "Ridge", "Lantern", "Tern", "Summit"]
+# The names are made of random syllables, so none can be one a test uses.
+def _name(rng: random.Random) -> str:
+    return "".join(rng.choice("bdfgklmnprstvz") + rng.choice("aeiou") for _ in range(rng.choice((2, 3)))).title()
 
 
 def _named(sentence: str, subject: str, topic: str) -> str:
@@ -63,7 +66,7 @@ def named_pairs(split: str, n: int, seed: int) -> list[tuple[list[float], int, i
     for number in range(n):
         topic = rng.choice(sorted(topics))
         _, facts = topics[topic]
-        asked, other = rng.sample([f"{a} {b}" for a in FIRST for b in SECOND], 2)
+        asked, other = _name(rng), _name(rng)
         i, j = rng.sample(range(len(facts)), 2)
         question = rng.choice(facts[i][2]).format(id=asked)
 
@@ -119,6 +122,12 @@ def main() -> None:
     finish = next((t / 100 for t in range(5, 100) if measure(check, ps, t / 100)["wrong_accepted"] <= 0.02), 0.99)
     repair = finish / 5
     weights.update(finish=finish, repair=repair)
+    weights["provenance"] = {
+        "fitted": datetime.date.today().isoformat(), "examples": len(fitting), "checked_on": len(check),
+        "data": "generated record and named-subject examples; web find-train/dev (see --web)", "benchmark_data": False,
+        "commit": subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip(),
+        "finish": "lowest threshold with at most 2% wrong answers accepted on the check set",
+        "repair": "finish / 5, set by hand"}
     a.out.write_text(json.dumps(weights))
     report = {"finish": finish, "repair": repair, "fitted_on": len(fitting)}
     tests = {"unseen topics": pairs(make("test", 300, 21), rng), "unseen reworded": pairs(make("test", 250, 22, "en"), rng),

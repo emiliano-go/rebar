@@ -61,3 +61,9 @@ def test_the_value_takes_the_place_of_the_description():
 def test_without_a_value_the_first_miss_is_the_reply():
     res = B.run(QUESTION, [answers({})], value_of=lambda q, text: "")
     assert res.status == "missing" and res.text == "nothing states it"
+
+
+@pytest.mark.parametrize("title", ["Alien (1979)", "Ocean's Eleven (2001)", "Kill Bill: Volume 1 (2003)"])
+def test_a_description_hung_on_a_titled_work_is_its_own_question(title):
+    assert decompose("In what year was the composer of the film %s born?" % title) == (
+        "What is the composer of the film %s?" % title, "In what year was {value} born?")

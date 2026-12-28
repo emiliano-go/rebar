@@ -25,7 +25,9 @@ _DESCRIPTION = re.compile(
 # "the captain of the Blue Heron", "Ana Ruiz's ship": a description hung on a name. The noun is
 # written small ("the Tower of London" is itself a name), and the thing it hangs on is a name.
 _NAME = r"(?:[A-Z][\w-]*(?: (?:[A-Z][\w-]*|\d+))*)"
-_OF_NAME = re.compile(r"\b[Tt]he (?P<noun>[a-z][\w-]*(?: [a-z][\w-]*)?) of (?P<owner>(?:[Tt]he )?%s)(?!['\w])" % _NAME)
+# What it hangs on may say its kind ("the film ...") and a title may carry its year, which ends it.
+_OF_NAME = re.compile(r"\b[Tt]he (?P<noun>[a-z][\w-]*(?: [a-z][\w-]*)?) of "
+                      r"(?P<owner>(?:[Tt]he (?:[a-z][\w-]* )?)?(?:(?-i:[A-Z0-9])[^?()]*? \(\d{4}\)|%s(?!['\w])))" % _NAME)
 _OWNED = re.compile(r"\b(?P<owner>%s)['\u2019]s (?P<noun>[a-z][\w-]*(?: [a-z][\w-]*)?)(?=[?,;]| (?:is|are|was|were|born|weigh)\b|$)" % _NAME)
 
 
