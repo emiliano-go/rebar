@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import time
 import tempfile
 
 
@@ -527,6 +528,21 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         the big loop. Reads only."""
         from core_py.handle_gates import _docs_first_open_answer
         return _docs_first_open_answer(self, question)
+
+    def web_look(self, question, seconds):
+        """The web run, here for the same reason: its reader, ranker and checker are the ones the
+        decision head and the documents move already hold. Loaded twice, a web question took the
+        server past 4 GB."""
+        from organ import web_research
+        started = time.time()
+        got = web_research.run_find_research(question, timeout_s=seconds)
+        trace = os.environ.get("REBAR_WEB_TRACE")
+        if trace:           # off unless asked: seconds per step, for measuring speed
+            steps = (got.get("diagnostics") or {}).get("web_loop") or []
+            with open(trace, "a") as out:
+                out.write(json.dumps({"s": round(time.time() - started, 2), "steps": [
+                    {k: x.get(k) for k in ("step", "took", "rank", "outcome")} for x in steps]}) + "\n")
+        return got
 
     def judge_answer(self, question, reply):
         """The decision head's score for a quoted reply (None when nothing is quoted): run here,
