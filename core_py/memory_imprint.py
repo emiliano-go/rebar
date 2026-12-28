@@ -61,6 +61,7 @@ from core_py.loud import fell_back as _fell_back
 
 import argparse
 import contextlib
+import functools
 import copy
 import hashlib
 import json
@@ -354,6 +355,7 @@ would you your
 """.split())
 
 
+@functools.lru_cache(maxsize=1 << 18)
 def _stem(word):
     w = word.lower()
     if len(w) > 2 and w.endswith("'s"):
@@ -387,10 +389,20 @@ def _hit(token, vocabulary):
 
 
 def _norm(text):
-    return " ".join(str(text or "").lower().split())
+    return _norm_str(str(text or ""))
+
+
+@functools.lru_cache(maxsize=1 << 18)
+def _norm_str(text):
+    return " ".join(text.lower().split())
 
 
 def _key_norm(key):
+    return _key_norm_str(str(key or ""))
+
+
+@functools.lru_cache(maxsize=1 << 18)
+def _key_norm_str(key):
     """One attribute, one key: case, plurality and a trailing qualifier folded.
 
     "Wi-Fi network" and "wifi" ask about the same thing, so they must meet in
