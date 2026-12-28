@@ -25,10 +25,11 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
-from organ import web_find
+from organ import web_find, web_kind
 
-DEFAULT_BUDGET = {"searches": 8, "pages": 24, "seconds": 90.0}
+DEFAULT_BUDGET = {"searches": 8, "pages": 18, "seconds": 90.0}     # dev answers all came within 15 pages
 TOP = 5             # passages the judge sees
+LEADS = 12          # opening sentences of pages about the subject that are ranked whatever their words
 
 
 @dataclass
@@ -62,8 +63,10 @@ class _Run:
         self.searches = self.pages = 0
 
     def note(self, step: str, reason: str, outcome: str, **extra) -> None:
+        now = round(time.time() - self.t0, 2)
         record = {"step": step, "reason": reason, "outcome": outcome, "searches": self.searches,
-                  "pages": self.pages, "seconds": round(time.time() - self.t0, 2), **extra}
+                  "pages": self.pages, "seconds": now,
+                  "took": round(now - (self.steps[-1]["seconds"] if self.steps else 0.0), 2), **extra}
         self.steps.append(record)
         if self.journal:
             self.journal(record)
@@ -85,11 +88,7 @@ class _Run:
         self.searches += len(queries)
         diag: dict = {}
         timeout = float(os.environ.get("REBAR_SEARCH_TIMEOUT", "8"))
-        try:
-            rows = web_find.search_all(queries, timeout, diag)
-        except RuntimeError as exc:
-            self.note("search", reason, "failed", queries=queries, error=str(exc))
-            return False
+        rows = web_find.search_all(queries, timeout, diag)      # raises when no engine answers
         unread = [r for r in rows if web_find.registrable(r["url"]) not in self.domains]
         self.rows = unread + self.rows          # what was just asked for is read first
         self.note("search", reason, "ok", queries=queries, hits=len(rows), errors=diag.get("engine_errors"))
@@ -112,8 +111,17 @@ class _Run:
     def top(self) -> List:
         web_find.bm25_scores(self.passages, self.terms, self.terms, self.question)
         self.passages = web_find._dedupe(self.passages)
-        web_find._ce_rerank(self.passages, self.question, {})
-        return self.passages[:TOP]
+        able = [p for p in self.passages if web_kind.can_answer(self.question, p.text, p.title)]
+        # a page about the subject states the main facts first, often in other words than asked
+        # ("a novel by" for "who wrote"), so word overlap alone would not bring them forward
+        subject = [t for n in self.names or self.terms for t in web_find.TOKEN_RE.findall(n)]
+        leads = [p for p in able if p.lead and subject
+                 and set(subject) <= set(web_find.TOKEN_RE.findall(p.title.lower()))][:LEADS]
+        ranked = leads + [p for p in able if p not in leads]
+        web_find._ce_rerank(ranked, self.question, {}, web_find.CE_CANDIDATES + len(leads))
+        # kept in the judge's order: the second hop reads the best passages from the front
+        self.passages = ranked + [p for p in self.passages if p not in able]
+        return ranked[:TOP]
 
     def next_round(self) -> bool:
         """Get more material, chosen by what is missing. False when there is nowhere left to look."""
@@ -133,9 +141,17 @@ class _Run:
 def run(question: str, budget: Optional[dict] = None, journal: Optional[Callable[[dict], None]] = None,
         judge: Optional[Callable[[str, List], Optional[dict]]] = None) -> WebResult:
     state = _Run(question, {**DEFAULT_BUDGET, **(budget or {})}, journal)
-    judge = judge or _judge
+    try:
+        return _look(state, judge or _judge)
+    except web_find.Unreachable as exc:     # no engine answers: the run ends and says so
+        state.note("search", "no engine answered", "failed", error=str(exc))
+        return WebResult("failed", reason="web_unreachable", steps=state.steps)
+
+
+def _look(state: _Run, judge: Callable[[str, List], Optional[dict]]) -> WebResult:
+    question = state.question
     if not state.search(web_find.query_variants(question), "question"):
-        return WebResult("failed", reason="web_unreachable" if not state.rows else "no_results", steps=state.steps)
+        return WebResult("failed", reason="no_results", steps=state.steps)
     state.read("first sites", web_find.MAX_PAGES)
     asked: Optional[tuple] = None
     while True:

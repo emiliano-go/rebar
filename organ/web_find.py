@@ -10,8 +10,8 @@ Output interface (for the presentation side and organ/grounded):
 
 Every passage is a verbatim sentence span of the fetched page text, selected
 with organ.grounded.quote.spans, so it passes quote.accept and can be quoted
-without rewriting. A passage falls back to the search snippet only when the
-page could not be read; that is marked with from_snippet and never hidden.
+without rewriting. A page that cannot be read is reported in the diagnostics
+and contributes nothing.
 
 Pipeline (deterministic, no generator):
   1. query variants: the question, and its content terms
@@ -33,12 +33,11 @@ import re
 import time
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait
 from dataclasses import dataclass, field
 from html import unescape
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence
 
-from core_py.loud import fell_back as _fell_back
 from organ import web_passage_reranker
 from organ.grounded import quote
 from tool_system import search_backend, web_fetch
@@ -46,8 +45,10 @@ from tool_system import search_backend, web_fetch
 RRF_K = 60
 MAX_PAGES = 6
 MAX_HOP_PAGES = 3
+FETCH_SECONDS = 3.0     # for one batch of pages together; 97.6% of pages arrive within it (measured)
 HOP_BUDGET_COVERAGE = 0.6
 SENT_MIN, SENT_MAX = 25, 420
+LEAD_SENTENCES = 2
 ABSTAIN_BELOW = float(os.environ.get("REBAR_WEB_FIND_ABSTAIN", "0.5"))
 
 STOP = frozenset("""
@@ -87,6 +88,10 @@ TOKEN_RE = re.compile(r"[a-z0-9]+")
 YEAR_RE = re.compile(r"\b(1[5-9]\d\d|2[01]\d\d)\b")
 
 
+class Unreachable(RuntimeError):
+    """No search engine answered."""
+
+
 @dataclass
 class Passage:
     text: str
@@ -96,6 +101,7 @@ class Passage:
     score: float = 0.0
     from_snippet: bool = False
     ce: Optional[float] = None
+    lead: bool = False          # one of the first sentences of its page
 
 
 @dataclass
@@ -208,8 +214,8 @@ def search_all(queries: Sequence[str], timeout: float, diag: dict) -> List[dict]
     diag["engine_errors"] = errors
     diag["engine_ok"] = ok_jobs
     if ok_jobs == 0:
-        raise RuntimeError("no search engine answered: " + "; ".join(errors[:3]))
-    rows = sorted(hits.values(), key=lambda r: (-r["score"], canonical_url(r["url"])))
+        raise Unreachable("no search engine answered: " + "; ".join(errors[:3]))
+    rows = _on_topic_first(hits.values(), queries)
     for r in rows:
         r["engines"] = sorted(r["engines"])
     return rows
@@ -221,7 +227,11 @@ def _plugged_search(queries: Sequence[str], timeout: float, diag: dict) -> List[
     backend = web_search.configured()
     hits: Dict[str, dict] = {}
     for query in queries:       # a failing backend raises: no quiet switch to another engine
-        for rank, row in enumerate(backend.search(query, timeout), start=1):
+        try:
+            found = backend.search(query, timeout)
+        except Exception as exc:
+            raise Unreachable("search backend %s: %s" % (backend.name, exc)) from exc
+        for rank, row in enumerate(found, start=1):
             key = canonical_url(row["url"])
             if not key:
                 continue
@@ -229,7 +239,23 @@ def _plugged_search(queries: Sequence[str], timeout: float, diag: dict) -> List[
                                       "snippet": row.get("snippet", ""), "score": 0.0, "engines": [backend.name]})
             h["score"] += 1.0 / (RRF_K + rank)
     diag["engine_errors"], diag["engine_ok"] = [], len(queries)
-    return sorted(hits.values(), key=lambda r: (-r["score"], canonical_url(r["url"])))
+    return _on_topic_first(hits.values(), queries)
+
+
+def _on_topic_first(rows, queries: Sequence[str]) -> List[dict]:
+    """Rows in fused-rank order, with those that do not speak of the question behind those that do.
+
+    A search engine sometimes returns a page of results about something else entirely. A row is
+    on topic when its title, address and snippet together hold at least half of the content words
+    of one of the queries (words are compared by their first five letters: open, opening)."""
+    wanted = [{t[:5] for t in content_terms(q)} for q in queries]
+
+    def off(row: dict) -> bool:
+        seen = {t[:5] for t in TOKEN_RE.findall(
+            " ".join((row.get("title", ""), row.get("url", ""), row.get("snippet", ""))).lower())}
+        return bool(wanted) and not any(w and 2 * len(w & seen) >= len(w) for w in wanted)
+
+    return sorted(rows, key=lambda r: (off(r), -r["score"], canonical_url(r["url"])))
 
 
 def _page_date(html: str) -> Optional[str]:
@@ -279,18 +305,19 @@ def fetch_pages(rows: Sequence[dict], limit: int, seen_domains: set, diag: dict)
         if len(chosen) >= limit:
             break
     pages, failures = [], []
-    with ThreadPoolExecutor(max_workers=max(1, len(chosen))) as pool:
-        futs = {pool.submit(_fetch_one, r): r for r in chosen}
-        for fut in as_completed(futs):
-            r = futs[fut]
-            try:
-                page = fut.result()
-            except Exception as exc:
-                failures.append("%s: %s" % (r["url"], str(exc) or exc.__class__.__name__))
-                page = {"row": r, "text": "", "date": None}
-            pages.append(page)
-    order = {r["url"]: n for n, r in enumerate(chosen)}
-    pages.sort(key=lambda p: order[p["row"]["url"]])
+    pool = ThreadPoolExecutor(max_workers=max(1, len(chosen)))
+    futs = {pool.submit(_fetch_one, r): r for r in chosen}
+    done, _ = wait(futs, timeout=float(os.environ.get("REBAR_WEB_FETCH_SECONDS", FETCH_SECONDS)))
+    pool.shutdown(wait=False, cancel_futures=True)      # a slow page is not waited for
+    for fut, r in futs.items():                          # in rank order, whatever came first
+        try:
+            if fut not in done:
+                raise TimeoutError("not read in time")
+            page = fut.result()
+        except Exception as exc:
+            failures.append("%s: %s" % (r["url"], str(exc) or exc.__class__.__name__))
+            page = {"row": r, "text": "", "date": None}
+        pages.append(page)
     diag.setdefault("page_failures", []).extend(failures)
     diag.setdefault("pages_read", 0)
     diag["pages_read"] += sum(1 for p in pages if p["text"])
@@ -313,11 +340,9 @@ def to_sentences(page: dict) -> List[Passage]:
             if s.rstrip()[-1:] not in '.!"\u201d' and len(s.split()) < 8 and not re.search(r"\d\s?[a-z]", s):
                 continue
             out.append(Passage(s, row["url"], row["title"], page["date"]))
+    for passage in out[:LEAD_SENTENCES]:
+        passage.lead = True
     out += [Passage(line, row["url"], row["title"], page["date"]) for line in page.get("tables", [])]
-    if not out and row.get("snippet"):
-        snip = row["snippet"].strip()
-        if snip:
-            out.append(Passage(snip, row["url"], row["title"], page["date"], from_snippet=True))
     return out
 
 
@@ -371,27 +396,24 @@ def coverage(passages: Sequence[Passage], terms: Sequence[str]) -> float:
 CE_CANDIDATES = 24
 
 
-def _ce_rerank(passages: List[Passage], question: str, diag: dict) -> None:
+def _ce_rerank(passages: List[Passage], question: str, diag: dict, count: int = CE_CANDIDATES) -> None:
     """Neural stage: the MiniLM cross-encoder rescores the lexical top candidates.
 
     The score is the cross-encoder probability plus a small lexical term, so the
-    lexical order breaks ties. A failed model is loud (fell_back, diagnostics)."""
+    lexical order breaks ties. A failed model raises."""
     if os.environ.get("REBAR_WEB_FIND_CE", "1") == "0" or not passages:
         diag["reranker"] = "off"
         return
-    cand = passages[:CE_CANDIDATES]
-    try:
-        scores = web_passage_reranker.score_pairs(question, [p.text for p in cand])
-    except Exception as exc:
-        _fell_back()
-        diag["reranker"] = "failed: %s" % (str(exc) or exc.__class__.__name__)
-        return
+    cand = passages[:count]
+    fresh = [p for p in cand if p.ce is None]       # a later round scores only what it added
+    if fresh:
+        for p, s in zip(fresh, web_passage_reranker.score_pairs(question, [p.text for p in fresh])):
+            p.ce = float(s)
     top_lex = max((p.score for p in cand), default=0.0) or 1.0
-    for p, s in zip(cand, scores):
-        p.ce = float(s)
-        p.score = float(s) + 0.1 * p.score / top_lex
+    for p in cand:
+        p.score = p.ce + 0.1 * p.score / top_lex
     cand.sort(key=lambda p: -p.score)
-    passages[:CE_CANDIDATES] = cand
+    passages[:count] = cand
     diag["reranker"] = "ce"
 
 

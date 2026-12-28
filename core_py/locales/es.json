@@ -1948,6 +1948,14 @@
    "He leído lo que hay y nada responde a eso. Indícame otro documento y lo reviso.",
    "No lo encuentro en estas fuentes, así que prefiero no adivinar. ¿Tienes un documento que lo trate?"
   ],
+  "web.none": [
+     "He buscado en la web y ninguna página da la respuesta, así que no voy a adivinar.",
+     "He mirado en internet y no encuentro una fuente que lo responda. Prefiero no adivinar."
+  ],
+  "web.unreachable": [
+     "No he podido conectar con ningún buscador, así que no tengo de dónde responder. Inténtalo en un momento.",
+     "La búsqueda en la web no responde ahora mismo. Vuelve a intentarlo en breve."
+  ],
   "grounded.empty": [
    "Todavía no tengo ninguna fuente donde mirarlo. Añade un documento y vuelve a preguntarme."
   ]

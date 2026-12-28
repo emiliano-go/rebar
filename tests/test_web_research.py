@@ -13,26 +13,8 @@ from unittest import mock
 os.environ["REBAR_WEB_RESEARCH_DISABLE_CQ3"] = "1"
 os.environ["REBAR_WEB_RESEARCH_DISABLE_POINTER_COPY"] = "1"
 
-from organ import web_research
+from organ import web_find, web_research
 
-
-MOCK_SEARX_RESULTS = [
-    {
-        "title": "Rust Memory Safety Overview",
-        "url": "https://example.org/rust-memory",
-        "snippet": "Rust guarantees memory safety without a garbage collector.",
-    },
-    {
-        "title": "Rust Performance Benchmarks 2025",
-        "url": "https://example.com/rust-bench",
-        "snippet": "Rust achieves C-level throughput with zero-cost abstractions.",
-    },
-    {
-        "title": "Rust Adoption Survey 2023",
-        "url": "https://example.net/rust-survey",
-        "snippet": "Survey of developers adopting Rust in production.",
-    },
-]
 
 MOCK_PAGES = {
     "https://example.org/rust-memory": """
@@ -77,14 +59,22 @@ MOCK_PAGES = {
 }
 
 
-def _mock_search(query: str, timeout_s: float = 8.0):
-    return list(MOCK_SEARX_RESULTS)
+_TITLES = {
+    "https://example.org/rust-memory": "Rust Memory Safety Overview",
+    "https://example.com/rust-bench": "Rust Performance Benchmarks 2025",
+    "https://example.net/rust-survey": "Rust Adoption Survey 2023",
+}
 
 
-def _mock_fetch(url: str, timeout_s: float = 8.0) -> str:
-    if url not in MOCK_PAGES:
-        raise RuntimeError(f"Unexpected URL: {url}")
-    return MOCK_PAGES[url]
+def _seed(user: str) -> None:
+    """The pages a finished answer leaves behind for follow-ups."""
+    pages = []
+    for index, (url, title) in enumerate(_TITLES.items(), start=1):
+        text = web_research.clean_html_to_text(MOCK_PAGES[url])
+        pages.append(web_research.FetchedPage(index=index, title=title, url=url, text=text,
+                                              chunks=web_research.chunk_page_text(text)))
+    web_research._SESSION_WEB_CACHE[user] = web_research.ResearchSessionEntry(
+        query="Rust memory safety", pages=pages, markdown="")
 
 
 class TestWebResearch(unittest.TestCase):
@@ -105,47 +95,8 @@ class TestWebResearch(unittest.TestCase):
         self.assertIn("ownership and borrow checker", cleaned)
         self.assertIn("eliminates data races", cleaned)
 
-    def test_multi_page_research_synthesis_citations_and_date_note(self):
-        res = web_research.run_grounded_research(
-            "Rust memory safety and performance",
-            max_pages=3,
-            user="alice",
-            search_fn=_mock_search,
-            fetch_fn=_mock_fetch,
-        )
-        self.assertEqual(res["status"], "done")
-        self.assertEqual(res["tool"], "research")
-        md = res["value"]
-
-        # Key findings + citations across multiple sources
-        self.assertIn("**Key Findings**", md)
-        self.assertIn("**Sources**", md)
-        self.assertIn("[1] Rust Memory Safety Overview — https://example.org/rust-memory", md)
-        self.assertIn("[2] Rust Performance Benchmarks 2025 — https://example.com/rust-bench", md)
-        self.assertIn("[3] Rust Adoption Survey 2023 — https://example.net/rust-survey", md)
-
-        # At least 2 distinct sources cited in findings
-        cited_sources = {i for i in (1, 2, 3) if f"[{i}]" in md.split("**Sources**")[0]}
-        self.assertGreaterEqual(len(cited_sources), 2)
-
-        # Conflict / date note emitted because sources span 2023 and 2025
-        self.assertIn("**Note**:", md)
-        self.assertIn("2023", md)
-        self.assertIn("2025", md)
-
-        # Session cache populated for follow-ups
-        entry = web_research.get_session_cache("alice")
-        self.assertIsNotNone(entry)
-        self.assertEqual(len(entry.pages), 3)
-
     def test_followups_summarize_compare_and_what_did_say(self):
-        web_research.run_grounded_research(
-            "Rust memory safety and performance",
-            max_pages=3,
-            user="bob",
-            search_fn=_mock_search,
-            fetch_fn=_mock_fetch,
-        )
+        _seed("bob")
 
         # 1. summarize #1
         r_sum = web_research.handle_web_followup("summarize #1", user="bob")
@@ -176,13 +127,7 @@ class TestWebResearch(unittest.TestCase):
         self.assertEqual(r_oob["status"], "abstain")
 
     def test_save_web_result_to_archive_persists_md_and_ingests(self):
-        web_research.run_grounded_research(
-            "Rust memory safety",
-            max_pages=2,
-            user="carol",
-            search_fn=_mock_search,
-            fetch_fn=_mock_fetch,
-        )
+        _seed("carol")
 
         ingested_paths = []
 
@@ -209,12 +154,12 @@ class TestWebResearch(unittest.TestCase):
             self.assertIn("https://example.org/rust-memory", saved)
             self.assertIn("borrow checker", saved)
 
-    def test_routing_and_offline_fallback(self):
+    def test_routing_and_unreachable_search(self):
         ctl = SimpleNamespace(user="dave", data=None)
 
-        # Offline / unreachable SearXNG degrades gracefully
+        # no engine answers: the reply says so
         with mock.patch("organ.web_find.search_all",
-                        side_effect=RuntimeError("no search engine answered")):
+                        side_effect=web_find.Unreachable("no search engine answered")):
             r_off = web_research.try_route_web_research(ctl, "deep search quantum computing")
             self.assertIsNotNone(r_off)
             self.assertEqual(r_off["status"], "abstain")

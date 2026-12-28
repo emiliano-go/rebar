@@ -30,11 +30,8 @@ from organ.web_reasoning import (
 )
 
 def _roi_flag() -> int:
-    try:
-        from organ.web_roi import roi_flag
-        return roi_flag()
-    except Exception:
-        return 0
+    from organ.web_roi import roi_flag
+    return roi_flag()
 
 
 MAX_PROSE = 40        # prose children per page (matches the old sentence cap)
@@ -141,11 +138,8 @@ def build_page_children(html: str, url: str, title: str,
             text=line, parent_text=line[:PARENT_CAP], kind=kind,
             url=url, title=page_title, path=path))
     if _roi_flag() >= 1:
-        try:
-            from organ.web_roi import attach_rois, build_page_rois
-            attach_rois(children, build_page_rois(html, url, page_title))
-        except Exception:
-            pass
+        from organ.web_roi import attach_rois, build_page_rois
+        attach_rois(children, build_page_rois(html, url, page_title))
     return children[:max_children]
 
 

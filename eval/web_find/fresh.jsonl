@@ -1,0 +1,44 @@
+{"id": "f01", "kind": "author", "q": "Who wrote the book Dubliners?", "answerable": true, "gold": ["\\b(Joyce)\\b"]}
+{"id": "f02", "kind": "author", "q": "Who wrote the book Middlemarch?", "answerable": true, "gold": ["\\b(Eliot|Evans)\\b"]}
+{"id": "f03", "kind": "author", "q": "Who wrote the book The Leopard?", "answerable": true, "gold": ["\\b(Lampedusa|Tomasi)\\b"]}
+{"id": "f04", "kind": "author", "q": "Who wrote the book Stoner?", "answerable": true, "gold": ["\\b(Williams)\\b"]}
+{"id": "f05", "kind": "author", "q": "Who wrote the book Germinal?", "answerable": true, "gold": ["\\b(Zola)\\b"]}
+{"id": "f06", "kind": "author", "q": "Who wrote the book Oblomov?", "answerable": true, "gold": ["\\b(Goncharov)\\b"]}
+{"id": "f07", "kind": "author", "q": "Who wrote the book Kokoro?", "answerable": true, "gold": ["\\b(S[oō]seki|Natsume)\\b"]}
+{"id": "f08", "kind": "author", "q": "Who wrote the book Pedro Páramo?", "answerable": true, "gold": ["\\b(Rulfo)\\b"]}
+{"id": "f09", "kind": "painter", "q": "Who painted The Night Watch?", "answerable": true, "gold": ["\\b(Rembrandt)\\b"]}
+{"id": "f10", "kind": "painter", "q": "Who painted Guernica?", "answerable": true, "gold": ["\\b(Picasso)\\b"]}
+{"id": "f11", "kind": "painter", "q": "Who painted The Gleaners?", "answerable": true, "gold": ["\\b(Millet)\\b"]}
+{"id": "f12", "kind": "painter", "q": "Who painted The Hay Wain?", "answerable": true, "gold": ["\\b(Constable)\\b"]}
+{"id": "f13", "kind": "painter", "q": "Who painted The Kiss in 1908?", "answerable": true, "gold": ["\\b(Klimt)\\b"]}
+{"id": "f14", "kind": "director", "q": "Who directed the film Seven Samurai (1954)?", "answerable": true, "gold": ["\\b(Kurosawa)\\b"]}
+{"id": "f15", "kind": "director", "q": "Who directed the film Metropolis (1927)?", "answerable": true, "gold": ["\\b(Lang)\\b"]}
+{"id": "f16", "kind": "director", "q": "Who directed the film Amelie (2001)?", "answerable": true, "gold": ["\\b(Jeunet)\\b"]}
+{"id": "f17", "kind": "director", "q": "Who directed the film Vertigo (1958)?", "answerable": true, "gold": ["\\b(Hitchcock)\\b"]}
+{"id": "f18", "kind": "director", "q": "Who directed the film Spirited Away (2001)?", "answerable": true, "gold": ["\\b(Miyazaki)\\b"]}
+{"id": "f19", "kind": "fact", "q": "What is the capital of Mongolia?", "answerable": true, "gold": ["\\b(Ulaanbaatar|Ulan Bator)\\b"]}
+{"id": "f20", "kind": "fact", "q": "What is the capital of Bolivia?", "answerable": true, "gold": ["\\b(Sucre|La Paz)\\b"]}
+{"id": "f21", "kind": "fact", "q": "What is the capital of Slovenia?", "answerable": true, "gold": ["\\b(Ljubljana)\\b"]}
+{"id": "f22", "kind": "fact", "q": "What is the currency of Vietnam?", "answerable": true, "gold": ["\\b(dong|đồng)\\b"]}
+{"id": "f23", "kind": "fact", "q": "What is the currency of Poland?", "answerable": true, "gold": ["\\b(z[lł]oty)\\b"]}
+{"id": "f24", "kind": "fact", "q": "What is the atomic number of tin?", "answerable": true, "gold": ["\\b(50)\\b"]}
+{"id": "f25", "kind": "fact", "q": "What is the atomic number of iron?", "answerable": true, "gold": ["\\b(26)\\b"]}
+{"id": "f26", "kind": "fact", "q": "In what year was IKEA founded?", "answerable": true, "gold": ["\\b(1943)\\b"]}
+{"id": "f27", "kind": "fact", "q": "In what year was Nintendo founded?", "answerable": true, "gold": ["\\b(1889)\\b"]}
+{"id": "f28", "kind": "fact", "q": "In what year was Marie Curie born?", "answerable": true, "gold": ["\\b(1867)\\b"]}
+{"id": "f29", "kind": "fact", "q": "In what year was Isaac Newton born?", "answerable": true, "gold": ["\\b(1642|1643)\\b"]}
+{"id": "f30", "kind": "fact", "q": "In what year was the Sydney Opera House opened?", "answerable": true, "gold": ["\\b(1973)\\b"]}
+{"id": "f31", "kind": "fact", "q": "When did the Titanic sink?", "answerable": true, "gold": ["\\b(1912)\\b"]}
+{"id": "f32", "kind": "fact", "q": "How tall is Mount Kilimanjaro?", "answerable": true, "gold": ["\\b(5[,. ]?89\\d|19[,. ]?3\\d\\d)\\b"]}
+{"id": "f33", "kind": "fact", "q": "How many bones are in the adult human body?", "answerable": true, "gold": ["\\b(206)\\b"]}
+{"id": "f34", "kind": "fact", "q": "How long is the Great Barrier Reef?", "answerable": true, "gold": ["\\b(2[,. ]?300|1[,. ]?4\\d\\d)\\b"]}
+{"id": "f35", "kind": "fact", "q": "Who invented the telephone?", "answerable": true, "gold": ["\\b(Bell|Meucci)\\b"]}
+{"id": "f36", "kind": "fact", "q": "Who discovered penicillin?", "answerable": true, "gold": ["\\b(Fleming)\\b"]}
+{"id": "f37", "kind": "unanswerable", "q": "Who wrote the book The Glass Cartographers of Vellmar?", "answerable": false, "gold": []}
+{"id": "f38", "kind": "unanswerable", "q": "Who painted The Drowned Orchard of Quessing?", "answerable": false, "gold": []}
+{"id": "f39", "kind": "unanswerable", "q": "In what year was the Brannoch Tidewheel Company founded?", "answerable": false, "gold": []}
+{"id": "f40", "kind": "unanswerable", "q": "What is the capital of Zubrowkastan?", "answerable": false, "gold": []}
+{"id": "f41", "kind": "unanswerable", "q": "Who directed the film The Ninth Lantern of Osk (1961)?", "answerable": false, "gold": []}
+{"id": "f42", "kind": "unanswerable", "q": "What did my landlord say to me yesterday?", "answerable": false, "gold": []}
+{"id": "f43", "kind": "unanswerable", "q": "How much is a ticket to the Pellumbra Clockwork Aquarium?", "answerable": false, "gold": []}
+{"id": "f44", "kind": "unanswerable", "q": "Who will win the 2044 Olympic marathon?", "answerable": false, "gold": []}

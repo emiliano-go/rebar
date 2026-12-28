@@ -124,7 +124,7 @@ def test_a_refusal_sends_the_loop_to_read_further(monkeypatch):
     from organ import web_find
 
     rows = sites(web_find.MAX_PAGES + 1)
-    pages = {r["url"]: page("Ada Lovelace was born in London and studied mathematics there.") for r in rows}
+    pages = {r["url"]: page("Ada Lovelace was born in London in 1815 and studied mathematics there.") for r in rows}
     pages[rows[-1]["url"]] = page(TRUE)
     web(monkeypatch, pages, rows)
 
@@ -156,3 +156,18 @@ def test_web_loop_search_failure_is_a_recorded_failure(monkeypatch):
     res = web_loop.run("Who wrote Hamlet?")
     assert res.status == "failed" and res.reason == "web_unreachable"
     assert any(s.get("outcome") == "failed" and "engine down" in s.get("error", "") for s in res.steps)
+
+
+def test_the_second_hop_reads_passages_in_the_judges_order(monkeypatch):
+    from organ import web_loop
+    from organ import web_find
+
+    def rank(passages, question, diag, count=0):
+        passages.sort(key=lambda p: "Zed" not in p.text)
+
+    monkeypatch.setattr(web_find, "_ce_rerank", rank)
+    state = web_loop._Run("Who wrote Hamlet?", dict(web_loop.DEFAULT_BUDGET), None)
+    state.passages = [web_find.Passage(t, "https://a.com", "a", None) for t in
+                      ("Hamlet was written by Ann Other.", "Hamlet was staged by Zed Person.", "nothing named here")]
+    state.top()
+    assert "Zed" in state.passages[0].text and len(state.passages) == 3

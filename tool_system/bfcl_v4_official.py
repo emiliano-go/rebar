@@ -461,11 +461,6 @@ def answer_from_document(question, doc):
     return best_answer(qa, ranked, idf, segments)
 
 
-def _snippet_only_fetch(url, timeout_s):
-    """Force the official snippet mode: no page body is fetched."""
-    raise RuntimeError("snippet-only mode for %s" % url)
-
-
 def run_web_search(category, entries, possible, limit=0):
     """Official v4 web entries through Rebar's web-reasoning organ.
 
@@ -479,8 +474,7 @@ def run_web_search(category, entries, possible, limit=0):
     is the fetch condition: pages are fetched and read.  The reader takes
     that distinction as its fetch function.
 
-    ``REBAR_BFCL_WEB_READER=legacy`` restores the pre-reader research-brief
-    path; ``web_reasoning`` is the old static planner; ``ircot`` is the
+    ``REBAR_BFCL_WEB_READER=web_reasoning`` is the old static planner; ``ircot`` is the
     dynamic one-subquestion reader.  The default is ``ircot``.
     """
     agentic_checker = _official_agentic_checker()
@@ -523,35 +517,7 @@ def run_web_search(category, entries, possible, limit=0):
         backend, primary_answer = "none", ""
         started = time.time()
         try:
-            if reader == "legacy":
-                fetch_fn = _snippet_only_fetch if snippet_mode else None
-                search_hits = local_web_search(
-                    query, snippets=not snippet_mode)
-                backend = (search_hits[0].get("backend", "none")
-                           if search_hits else "none")
-                result = web_research.run_grounded_research(
-                    query, max_pages=max_pages, timeout_s=timeout_s,
-                    user="bfcl-v4-%s-%d" % (category, idx),
-                    search_fn=lambda q, t: local_web_search(
-                        q, timeout_s=t, snippets=not snippet_mode),
-                    fetch_fn=fetch_fn,
-                )
-                if result.get("status") == "done":
-                    answer = result.get("value") or ""
-                    sources = result.get("sources") or []
-                    cached = web_research.get_session_cache(
-                        "bfcl-v4-%s-%d" % (category, idx))
-                    if cached and cached.pages:
-                        doc = "\n".join(
-                            ["User: " + hit.get("snippet", "")
-                             for hit in search_hits if hit.get("snippet")]
-                            + ["User: " + page.text for page in cached.pages])
-                        extracted = answer_from_document(query, doc)
-                        if extracted:
-                            answer = extracted[0] + "\n" + answer
-                else:
-                    reason = result.get("reason") or result.get("detail")
-            elif reader == "web_reasoning":
+            if reader == "web_reasoning":
                 from organ import web_reasoning
                 result = web_reasoning.run_web_reasoning(
                     query, search_fn=_search,

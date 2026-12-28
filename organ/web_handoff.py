@@ -206,7 +206,7 @@ def _is_float(value: Any) -> bool:
     try:
         float(value)
         return True
-    except Exception:
+    except (TypeError, ValueError):
         return False
 
 
@@ -237,13 +237,8 @@ def attach_handoff(result: Dict[str, Any], *, answer_surface: str,
             alternatives.append(raw)
     evidence_texts = [str(ev.get("text") or "")
                       for ev in (result.get("evidence") or [])]
-    try:
-        from organ.web_answer_packet import _answer_in_text
-        grounded = bool(answer) and any(
-            _answer_in_text(answer, txt) for txt in evidence_texts)
-    except Exception:
-        grounded = bool(answer) and answer.lower() in " ".join(
-            evidence_texts).lower()
+    from organ.web_answer_packet import _answer_in_text
+    grounded = bool(answer) and any(_answer_in_text(answer, txt) for txt in evidence_texts)
     result["answer_raw"] = str(answer_surface or "")
     result["format_hint"] = str(format_hint or "")
     result["chunks"] = chunks
