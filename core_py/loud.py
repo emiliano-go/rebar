@@ -20,6 +20,10 @@ def fell_back(what: str = "") -> None:
     if error is not None and os.environ.get("REBAR_STRICT", "0") == "1":
         raise error
     counts[site] += 1
+    log = os.environ.get("REBAR_FALLBACK_LOG")
+    if log and counts[site] == 1:   # which places really fire: the list to work through
+        with open(log, "a") as fh:
+            fh.write(f"{site}\t{type(error).__name__ if error else '-'}\t{str(error)[:160]}\n")
     n = counts[site]
     if n != 10 ** (len(str(n)) - 1):
         return

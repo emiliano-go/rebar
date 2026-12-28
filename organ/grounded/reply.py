@@ -42,7 +42,7 @@ def _quoted(docs: list[str], lines: list[tuple[int, str]], names: list[str], r: 
     return "\n".join(out)
 
 
-def respond(question: str, docs: list[str], names: list[str], reader, ranker, verifier, lang: str = "en"):
+def respond(question: str, docs: list[str], names: list[str], reader, ranker, verifier, lang: str = "en", lead: bool = True):
     r = {"ask": question}
     done = compute(question, docs)
     if done:
@@ -54,5 +54,7 @@ def respond(question: str, docs: list[str], names: list[str], reader, ranker, ve
     if not lines:
         key = "grounded.none" if pool else "grounded.empty"
         return say(r, key, lang=lang), "declined"
-    lead = say(r, "grounded.lead", lang=lang)
-    return f"{lead}\n\n{_quoted(docs, lines, names, r, lang)}", "quoted"
+    body = _quoted(docs, lines, names, r, lang)
+    if not lead:   # the caller already introduces the answer
+        return body, "quoted"
+    return f"{say(r, 'grounded.lead', lang=lang)}\n\n{body}", "quoted"
