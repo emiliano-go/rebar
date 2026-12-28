@@ -883,7 +883,7 @@ def _archive_ctx(organ, filemap, kinds, order, page_idx, dialogue_by_doc=None,
 
 
 def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = True,
-                 strip=None, base_ctx=None):
+                 strip=None, base_ctx=None, preread=None):
     """-> (doc, L, ctx): an archive from mixed-format files, ready for
     consumer_extract.answer unchanged. The archive lives in the Rust
     organ (persistent, out-of-core); doc is a VirtualDoc over its
@@ -952,7 +952,10 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     except (ValueError, OSError):
         _root = ""
     for idx, pth in enumerate(paths, start=base_order):
-        blob, kind = read_file(pth)
+        if preread and pth in preread:
+            blob, kind = preread.pop(pth)
+        else:
+            blob, kind = read_file(pth)
         if strip is not None:
             blob = strip(blob)
         name = os.path.basename(pth)
@@ -1020,13 +1023,12 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     # memory question pays only the extraction, and the text view above is
     # unchanged.
     try:
-        from .ledger import LedgerIndex
+        from .ledger import DeferredLedger
     except ImportError:  # loaded flat (script/test path inserts)
-        from ledger import LedgerIndex
-    ledger = LedgerIndex.from_dict(base.get("ledger"))
-    ledger.add_documents([(doc_id, blob.decode("latin-1", "ignore"))
-                          for doc_id, blob in blobs])
-    ctx["ledger"] = ledger
+        from ledger import DeferredLedger
+    # Built on a background thread: the archive is searchable now, and the
+    # first use of the ledger waits for the build (see DeferredLedger).
+    ctx["ledger"] = DeferredLedger(base.get("ledger"), blobs)
     return vdoc, None, ctx
 
 
