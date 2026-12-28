@@ -105,8 +105,13 @@ def _docs_answer_relevant(text, answer):
         return True
     hay = " ".join(str(answer.get(k) or "") for k in
                    ("value", "source", "source_text")).lower()
-    return any(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), hay)
-               for w in terms)
+    # One shared word is not enough: "capital" appears in many manuals. Every
+    # content term of the question must appear, except that a long question
+    # may miss one term in four.
+    seen = [bool(re.search(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(w), hay))
+            for w in terms]
+    allowed_miss = len(terms) // 4
+    return sum(1 for ok in seen if not ok) <= allowed_miss
 
 
 _DOC_CONTEXT_RE = re.compile(
@@ -173,7 +178,10 @@ def _docs_first_open_answer(controller, text):
         return None
     if not isinstance(ans, dict):
         return None
-    if ans.get("status") not in ("done", "conflict"):
+    # Only a settled answer counts. A "conflict" means the documents disagree
+    # with each other, not that they answer the question ("answers don't
+    # agree" was returned for an unrelated capital question).
+    if ans.get("status") != "done":
         return None
     if not str(ans.get("value") or "").strip():
         return None
