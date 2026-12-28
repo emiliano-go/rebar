@@ -230,10 +230,21 @@ def _answered(got) -> bool:
     return bool(got) and got[2] == "finish" and got[1].status == "done"
 
 
+MAX_READINGS = 3
+
+
 def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
-             head: DecisionHead, several: bool, txn, value_of, depth: int = 0):
+             head: DecisionHead, several: bool, txn, value_of, depth: int = 0, readings=None):
     """`_try`, and when the whole question is not answered, its inner question first and then the
     question again with that value in place of the description."""
+    # a follow-up with an open reference: each thing it could mean, until one is answered
+    for reading in (readings(part)[:MAX_READINGS] if readings and not depth else []):
+        child = state.graph.request(reading)
+        got = _through(reading, child, (), moves, state, head, several, txn, value_of, depth + 1)
+        if _answered(got):
+            state.graph.mark(request, "fulfilled", "answered as: " + reading)
+            return got
+        state.graph.mark(child, "impossible", "that reading found nothing")
     got = _try(part, request, parents, moves, state, head, several, txn)
     if got and got[2] == "clarify":
         return got
@@ -260,12 +271,13 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
 
 
 def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, txn=None,
-        value_of: Callable[[str, str], str] | None = None) -> Result:
+        value_of: Callable[[str, str], str] | None = None,
+        readings: Callable[[str], list[str]] | None = None) -> Result:
     """`value_of(question, answer text)`: the span of the answer that is the value asked for."""
     head = head or RuleHead()
     state = State(request, _split(request))
     start = txn.savepoint() if txn else None
-    result = _run(request, moves, head, txn, state, value_of)
+    result = _run(request, moves, head, txn, state, value_of, readings)
     if result.status != "pass" or len(state.parts) < 2:
         return result
     # half a chain is not answered: the split is rolled back, on record, and the request taken whole
@@ -274,11 +286,11 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     if txn:
         txn.rollback(start)
     whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph)
-    return _run(request, moves, head, txn, whole, value_of)
+    return _run(request, moves, head, txn, whole, value_of, readings)
 
 
 def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State,
-         value_of=None) -> Result:
+         value_of=None, readings=None) -> Result:
     several = len(state.parts) > 1
     ids: list[str] = []
     for i, text in enumerate(state.parts):          # every part is on the graph before any runs
@@ -293,7 +305,7 @@ def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: St
                 return Result("pass", "", "", state)
             part = plan._BACK.sub(lambda _m: value, part, count=1)
             parents = (found[-1],)
-        got = _through(part, ids[i], parents, moves, state, head, several, txn, value_of)
+        got = _through(part, ids[i], parents, moves, state, head, several, txn, value_of, readings=readings)
         if got is None:
             # nothing answered: the first miss says what is wanted, as the organ put it
             if several:

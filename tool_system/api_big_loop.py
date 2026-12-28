@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from core_py import staging
-from organ.graph import big_loop
+from organ.graph import big_loop, context
 from organ.graph.big_loop import Move, Obs
 from organ.graph.heads import ACTIONS
 
@@ -258,6 +258,20 @@ def record(root: str, request: str, result: big_loop.Result, chat: str = "") -> 
                              default=str) + "\n")
 
 
+def _turns(messages: list) -> list[tuple[str, str]]:
+    """(question, reply) of each earlier turn the client sent."""
+    from api_text import extract_user_text
+
+    out, asked = [], ""
+    for message in messages[:-1]:
+        if message.get("role") == "user":
+            asked = extract_user_text([message]) or ""
+        elif message.get("role") == "assistant" and asked:
+            out.append((asked, str(message.get("content") or "")))
+            asked = ""
+    return out
+
+
 def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
            engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
     """One chat turn. `engine(messages, ctl)` runs the engine's pipeline and returns what it would
@@ -266,13 +280,25 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     from api_text import extract_user_text
 
     request = extract_user_text(req.get("messages") or [{}])
+    # how past turns are used (to be settled by measurement): "off", "before" the loop, or "loop"
+    mode, messages = os.environ.get("REBAR_CONTEXT", "off"), list(req.get("messages") or [])
+    earlier = _turns(messages)
+    readings = None
+    if mode == "before" and messages and messages[-1].get("role") == "user":
+        found = context.meanings(request, earlier)
+        if found:
+            request = found[0]
+            req = {**req, "messages": [*messages[:-1], {"role": "user", "content": request}]}
+    elif mode == "loop":
+        readings = lambda part: context.meanings(part, earlier)
     with _LOCKS.setdefault(str(ctl.data), threading.Lock()), staging.staged() as local:     # one workspace, one stage
         txn = Txn(ctl, local)
         staged = StagedCtl(ctl)
         run = None if engine is None else (lambda messages: engine(messages, staged))
         try:
             all_moves = moves(req, staged, user, trace, run)
-            result = big_loop.run(request, all_moves, txn=txn, value_of=ctl.answer_value)
+            result = big_loop.run(request, all_moves, txn=txn, value_of=ctl.answer_value,
+                                  readings=readings)
         except BaseException:
             txn.discard()
             raise
