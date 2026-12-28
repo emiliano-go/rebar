@@ -190,16 +190,19 @@ def answer(question: str, doc: str, reader, k: int = 6,
            abstain_margin: float = ABSTAIN_MARGIN, embed=None, ranker=None) -> Result:
     """Answer ``question`` from ``doc`` with a short cited span, or abstain."""
     stages: dict = {}
+    # what to find, without the instructions on how to write it: those go to answer_shape only
+    core = answer_shape.strip_format(question)
+    stages["question"] = core
     text = decode(doc or "")
     sentences = split_sentences(text)
     stages["sentences"] = len(sentences)
-    ranked = hybrid_rank(question, sentences, embed) if embed is not None \
-        else bm25_rank(question, sentences)
+    ranked = hybrid_rank(core, sentences, embed) if embed is not None \
+        else bm25_rank(core, sentences)
     logits: dict[int, float] = {}
     if ranker is not None and ranked:
         # cheap retrieval proposes, the cross-encoder orders
         pool = ranked[:POOL]
-        logits = dict(zip((i for _s, i in pool), ranker(question, [sentences[i] for _s, i in pool])))
+        logits = dict(zip((i for _s, i in pool), ranker(core, [sentences[i] for _s, i in pool])))
         ranked = sorted(pool, key=lambda t: -logits[t[1]])
     top = ranked[:k]
     stages["retrieved"] = [i for _s, i in top]
@@ -219,7 +222,7 @@ def answer(question: str, doc: str, reader, k: int = 6,
             best = Candidate(idx, sentences[idx], value, logits[idx], score)
             stages["reason"] = "shaped"
             return Result(f'{value}. Source: "{_quote(best.sentence)}"', False, best, [best], stages)
-    spans = reader(_third_person(question), [_third_person(c) for c in contexts])
+    spans = reader(_third_person(core), [_third_person(c) for c in contexts])
     cands = []
     for (score, idx), sent, got in zip(top, contexts, spans):
         if got is None or not got.text or got.text not in sentences[idx]:

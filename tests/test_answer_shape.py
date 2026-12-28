@@ -31,3 +31,30 @@ def test_kind_and_holds():
     assert A.kind("Who runs it?") is None
     assert not A.holds("number", "The room is booked.")
     assert A.holds(None, "anything")
+
+
+def test_format_instructions_are_stripped_from_what_is_searched():
+    q = "When will I pick up my bakery order? Return the time in the format HH:MM AM/PM (e.g. 01:30 AM)."
+    assert A.strip_format(q) == "When will I pick up my bakery order?"
+    q = "What three things matter most to me? List them in alphabetical order as 'a, b, c'."
+    assert A.strip_format(q) == "What three things matter most to me?"
+
+
+def test_a_question_with_nothing_but_a_format_keeps_its_text():
+    assert A.strip_format("HH:MM AM/PM") == "HH:MM AM/PM"
+    assert A.strip_format("Where is my passport?") == "Where is my passport?"
+
+
+def test_stripping_keeps_the_format_for_the_shaper():
+    q = "When do I run? Return the time in the format HH:MM AM/PM (e.g. 01:30 AM)."
+    assert A.kind(q) == "time"
+    assert A.shaped(q, "I run at 7 in the morning.") == "07:00 AM"
+
+
+def test_served_episodic_answer_is_written_in_the_named_form():
+    from organ.consumer import episodic_ledger as E
+    q = "When do I run? Return the time in the format HH:MM AM/PM (e.g. 01:30 AM)."
+    assert E._shape_value(q, "I run at 7 in the morning") == "07:00 AM"
+    assert E._shape_value(q, "no clock here") == "no clock here"
+    q = "What are my values? List them in alphabetical order as 'a, b, c'."
+    assert E._shape_value(q, "Honesty, Courage and Rigor") == "Courage, Honesty, Rigor"
