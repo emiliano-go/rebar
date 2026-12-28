@@ -5,7 +5,7 @@ from organ.graph.big_loop import Move, Obs
 
 from .base import Turn
 
-WEB_BUDGET = {"seconds": 45.0}
+WEB_BUDGET = {"seconds": 9.0}       # no new round after this long: an ordinary person is waiting
 
 
 def web_answer(query: str) -> Obs:

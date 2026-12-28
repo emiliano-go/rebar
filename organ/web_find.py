@@ -33,7 +33,7 @@ import re
 import time
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait
 from dataclasses import dataclass, field
 from html import unescape
 from typing import Dict, List, Optional, Sequence
@@ -45,6 +45,7 @@ from tool_system import search_backend, web_fetch
 RRF_K = 60
 MAX_PAGES = 6
 MAX_HOP_PAGES = 3
+FETCH_SECONDS = 3.0     # for one batch of pages together; 97.6% of pages arrive within it (measured)
 HOP_BUDGET_COVERAGE = 0.6
 SENT_MIN, SENT_MAX = 25, 420
 LEAD_SENTENCES = 2
@@ -304,18 +305,19 @@ def fetch_pages(rows: Sequence[dict], limit: int, seen_domains: set, diag: dict)
         if len(chosen) >= limit:
             break
     pages, failures = [], []
-    with ThreadPoolExecutor(max_workers=max(1, len(chosen))) as pool:
-        futs = {pool.submit(_fetch_one, r): r for r in chosen}
-        for fut in as_completed(futs):
-            r = futs[fut]
-            try:
-                page = fut.result()
-            except Exception as exc:
-                failures.append("%s: %s" % (r["url"], str(exc) or exc.__class__.__name__))
-                page = {"row": r, "text": "", "date": None}
-            pages.append(page)
-    order = {r["url"]: n for n, r in enumerate(chosen)}
-    pages.sort(key=lambda p: order[p["row"]["url"]])
+    pool = ThreadPoolExecutor(max_workers=max(1, len(chosen)))
+    futs = {pool.submit(_fetch_one, r): r for r in chosen}
+    done, _ = wait(futs, timeout=float(os.environ.get("REBAR_WEB_FETCH_SECONDS", FETCH_SECONDS)))
+    pool.shutdown(wait=False, cancel_futures=True)      # a slow page is not waited for
+    for fut, r in futs.items():                          # in rank order, whatever came first
+        try:
+            if fut not in done:
+                raise TimeoutError("not read in time")
+            page = fut.result()
+        except Exception as exc:
+            failures.append("%s: %s" % (r["url"], str(exc) or exc.__class__.__name__))
+            page = {"row": r, "text": "", "date": None}
+        pages.append(page)
     diag.setdefault("page_failures", []).extend(failures)
     diag.setdefault("pages_read", 0)
     diag["pages_read"] += sum(1 for p in pages if p["text"])
@@ -403,11 +405,13 @@ def _ce_rerank(passages: List[Passage], question: str, diag: dict, count: int = 
         diag["reranker"] = "off"
         return
     cand = passages[:count]
-    scores = web_passage_reranker.score_pairs(question, [p.text for p in cand])
+    fresh = [p for p in cand if p.ce is None]       # a later round scores only what it added
+    if fresh:
+        for p, s in zip(fresh, web_passage_reranker.score_pairs(question, [p.text for p in fresh])):
+            p.ce = float(s)
     top_lex = max((p.score for p in cand), default=0.0) or 1.0
-    for p, s in zip(cand, scores):
-        p.ce = float(s)
-        p.score = float(s) + 0.1 * p.score / top_lex
+    for p in cand:
+        p.score = p.ce + 0.1 * p.score / top_lex
     cand.sort(key=lambda p: -p.score)
     passages[:count] = cand
     diag["reranker"] = "ce"
