@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
+from organ.grounded import web_examples
 from organ.grounded.choose import VERIFIER, WEIGHTS, features, probability
 from organ.grounded.examples import make
 from organ.grounded.quote import spans
@@ -68,9 +70,14 @@ def main() -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=400)
-    n = ap.parse_args().n
+    ap.add_argument("--web", type=Path, help="eval/web_find/results: fit on find-dev too, test on find-test")
+    a = ap.parse_args()
+    n = a.n
     reader, ranker, verifier = Reader(MODELS / "reader"), Ranker(MODELS / "ranker"), Ranker(VERIFIER)
     dev = table(make("dev", n, 1), reader, ranker, verifier)
+    if a.web:   # real pages: repeated so that 48 of them weigh like the templates
+        web = table(web_examples.make(a.web / "find-dev.jsonl"), reader, ranker, verifier)
+        dev = dev + web * max(1, n // (2 * len(web)))
     weights = fit(dev)
     none = float("-inf")
     threshold = max((i / 100 for i in range(10, 96)), key=lambda t: worth(score(dev, weights, t, none)))
@@ -81,6 +88,10 @@ def main() -> None:
     print("threshold", threshold, "verify", verify)
     print("dev ", score(dev, weights, threshold, verify))
     print("TEST", score(test, weights, threshold, verify))
+    if a.web:
+        print("WEB dev ", score(web, weights, threshold, verify))
+        print("WEB TEST", score(table(web_examples.make(a.web / "find-test.jsonl"), reader, ranker, verifier),
+                                weights, threshold, verify))
 
 
 if __name__ == "__main__":
