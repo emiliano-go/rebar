@@ -143,13 +143,10 @@ def measure_vision_cq(
     """Export CQ2/CQ3 vision weights and measure footprint + embedding similarity."""
     from transformers import AutoModel
 
-    from organ.visual_organ import (
-        _detect_vision_backend,
-        _extract_pooler,
-        _image_to_pixel_values,
-        _read_preproc_config,
-        load_image_input,
-    )
+    from model.vision_torch import _extract_pooler, _image_to_pixel_values
+    from organ.visual_core import _detect_vision_backend
+    from organ.visual_encoding import _read_preproc_config
+    from organ.visual_image import load_image_input
 
     model = AutoModel.from_pretrained(str(model_dir), local_files_only=True).eval()
     backend = _detect_vision_backend(str(model_dir))

@@ -79,8 +79,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CLAUSE_TAGGER` | `0` | `organ/clause_tagger.py` | undescribed |
 | `REBAR_CLAUSE_TAGGER_CKPT` | `-` | `organ/clause_tagger.py` | undescribed |
 | `REBAR_CLAUSE_TAGGER_DEVICE` | `cpu` | `organ/clause_tagger.py` | undescribed |
-| `REBAR_CLIP_MODEL` | `-` | `organ/image_organ.py` | undescribed |
-| `REBAR_CLIP_PRETRAINED` | `-` | `organ/image_organ.py` | undescribed |
 | `REBAR_CODE` | `1` | `core_py/code_commands.py` | 0 disables code mode (scaffold/generate/review/outline handlers); default on. |
 | `REBAR_CODEGEN_EXAMPLE_TIMEOUT` | `30` | `tool_system/code_spec.py` | Seconds a generated-code `example:` subprocess may run during literal parameterization; default 30. |
 | `REBAR_CODE_CMD` | `-` | `core_py/rebar_code_client.py` | Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER. |
@@ -125,7 +123,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODER_MIN_CONFIDENCE` | `-` | `tool_system/semantic_contract_test.py` | Decode-score floor for decoder proposals: a proposal scoring below it is treated as no proposal. Default 0.98 (measured on intent val: catches 2/3 of wrong proposals at ~5% of right ones); 0 disables the floor. A malformed value falls back to the default floor. |
 | `REBAR_DECODER_SO` | `-` | `organ/vision_cq_runtime.py` | Path to the Rust decoder shared library; unset uses decoder-rs/target/release/librebar_decoder.so. |
 | `REBAR_DETECT` | `-` | `model/detect.py` | undescribed |
-| `REBAR_DETECTOR_DIR` | `-` | `model/detect.py` | undescribed |
 | `REBAR_DETECT_OPEN` | `-` | `model/detect.py` | undescribed |
 | `REBAR_DIAGRAM_ASSIST` | `1` | `tool_system/api_core.py` | 0 turns off appending a validated Mermaid diagram to multi-step answers at the chat render surface; unset leaves it on. |
 | `REBAR_DIALOGUE_RECALL` | `1` | `organ/consumer/dialogue_recall.py` | undescribed |
@@ -621,7 +618,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VISION_GRID` | `1` | `organ/visual_reader.py` | undescribed |
 | `REBAR_VISION_HEAD` | `auto` | `organ/visual_organ.py` | undescribed |
 | `REBAR_VISION_HEAD_PATH` | `-` | `organ/visual_organ.py` | undescribed |
-| `REBAR_VISION_MODEL` | `-` | `organ/visual_core.py` | Path to the local CLIP/SigLIP vision model directory. |
+| `REBAR_VISION_MODEL` | `-` | `organ/visual_core.py` | Tower export folder written by scripts/export_vision_tower.py. |
 | `REBAR_VISION_VQA` | `0` | `organ/visual_answer.py` | undescribed |
 | `REBAR_VQA_HEAD` | `-` | `organ/visual_vqa_head.py` | undescribed |
 | `REBAR_WATCH_` | `-` | `organ/consumer/folder_watch.py` | Common prefix for the folder watcher options: REBAR_WATCH_ROOTS, REBAR_WATCH_ARCHIVE, REBAR_WATCH_INTERVAL, REBAR_WATCH_DEBOUNCE, REBAR_WATCH_EXTS, REBAR_WATCH_MAX_MB, REBAR_WATCH_MAX_FILES, REBAR_WATCH_FOLLOW_SYMLINKS, REBAR_WATCH_ALLOW_UNSAFE_ROOT, and REBAR_WATCH_STATE. |
@@ -668,7 +665,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_WEB_PARAGRAPH_RERANK` | `0` | `organ/web_reasoning.py` | undescribed |
 | `REBAR_WEB_PARAGRAPH_RERANK_CKPT` | `models/web_paragraph_reranker/reranker.pt` | `organ/web_paragraph_reranker.py` | undescribed |
 | `REBAR_WEB_PASSAGE_RERANKER` | `0` | `organ/web_reasoning.py` | undescribed |
-| `REBAR_WEB_PASSAGE_RERANKER_CKPT` | `models/web_passage_reranker/reranker.pt` | `organ/web_passage_reranker.py` | undescribed |
 | `REBAR_WEB_PLANNER_CKPT` | `models/web_planner/t5_small_planner.pt` | `organ/web_learned_planner.py` | undescribed |
 | `REBAR_WEB_QA_LOCAL_ONLY` | `1` | `organ/web_ircot.py` | undescribed |
 | `REBAR_WEB_QA_MAX_LENGTH` | `384` | `organ/web_ircot.py` | undescribed |

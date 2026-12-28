@@ -132,11 +132,11 @@ def cmd_doctor(args):
 
     line(sys.version_info >= (3, 9), "python", sys.version.split()[0])
     try:
-        import torch  # noqa: F401
-        line(True, "torch", torch.__version__)
+        import onnxruntime
+        line(True, "onnxruntime", onnxruntime.__version__)
     except Exception as e:
-        line(False, "torch", "not importable (%s); rules-only is fine, the "
-             "decoder is not" % str(e)[:60], warn=True)
+        line(False, "onnxruntime", "not importable (%s); rules-only is fine, the "
+             "encoders are not" % str(e)[:60], warn=True)
 
     root = data_root()
     try:

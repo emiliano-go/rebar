@@ -59,7 +59,7 @@ def encode_images(images: Sequence[object], batch: int = 16,
                   progress: str = "") -> np.ndarray:
     """L2-normalized pooled SigLIP2 embedding per PIL image."""
     import torch
-    from organ.visual_encoding import _load_local_clip, _extract_pooler
+    from model.vision_torch import _load_local_clip, _extract_pooler
 
     backend, model, _tok, device, preproc = _load_local_clip()
     if backend is None or model is None or preproc is None:

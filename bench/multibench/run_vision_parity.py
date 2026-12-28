@@ -50,7 +50,7 @@ def main():
     args = ap.parse_args()
 
     from organ.vision_cq_runtime import encode_pixels, vision_cq_status
-    from organ.visual_encoding import _image_to_pixel_values, _load_local_clip
+    from model.vision_torch import _image_to_pixel_values, _load_local_clip
     from organ.visual_image import load_image_input
 
     status = vision_cq_status()

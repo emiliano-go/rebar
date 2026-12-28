@@ -1,7 +1,7 @@
 """Opt-in image organ: an image becomes a canonical command, or an abstention.
 
 The organ is **on by default**. ``REBAR_IMAGE_ORGAN=0`` turns it off; a missing
-CLIP stack or unreadable image degrades to an explicit abstention, never a
+vision tower or unreadable image degrades to an explicit abstention, never a
 fabricated command.
 
 One image goes through three stages:
@@ -29,8 +29,7 @@ Configuration (environment):
   REBAR_IMAGE_TOPK       shortlist size handed to the verifier (default 5)
   REBAR_IMAGE_MIN_CONF   top-1 probability floor (default 0.15)
   REBAR_IMAGE_MIN_MARGIN top-1 minus top-2 probability floor (default 0.03)
-  REBAR_CLIP_MODEL       open_clip model name (default ViT-B-32)
-  REBAR_CLIP_PRETRAINED  open_clip weights tag (default laion2b_s34b_b79k)
+  REBAR_VISION_MODEL     tower export folder (default <ONNX models>/vision_tower)
 
 CLI: ``python -m organ.image_organ --image shot.png [--text "..."] [--json]``.
 """
@@ -45,8 +44,6 @@ LABELS_ENV = "REBAR_IMAGE_LABELS"
 TOPK_ENV = "REBAR_IMAGE_TOPK"
 MIN_CONF_ENV = "REBAR_IMAGE_MIN_CONF"
 MIN_MARGIN_ENV = "REBAR_IMAGE_MIN_MARGIN"
-MODEL_ENV = "REBAR_CLIP_MODEL"
-PRETRAINED_ENV = "REBAR_CLIP_PRETRAINED"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_LABELS = os.path.join(HERE, "image_labels.json")
@@ -126,91 +123,25 @@ def _softmax(values):
     return [v / total for v in exps]
 
 
-class ClipBackend:
-    """Frozen CLIP image/text tower, imported only when the organ is used.
-
-    The heavy stack (torch, open_clip, PIL) is not a serving dependency: an
-    environment without it gets a clean ``backend_unavailable`` abstention.
-    Text embeddings are cached because the registry is fixed per process.
-    """
-
-    def __init__(self, model_name=None, pretrained=None):
-        import open_clip
-        import torch
-        self._torch = torch
-        self.model_name = model_name or os.environ.get(MODEL_ENV) or "ViT-B-32"
-        self.pretrained = pretrained or os.environ.get(PRETRAINED_ENV) or "laion2b_s34b_b79k"
-        self.model, _, self.preprocess = open_clip.create_model_and_transforms(
-            self.model_name, pretrained=self.pretrained, device="cpu")
-        self.model.eval()
-        self.tokenizer = open_clip.get_tokenizer(self.model_name)
-        self.name = "clip:%s/%s" % (self.model_name, self.pretrained)
-
-    def logit_scale(self):
-        try:
-            return float(self.model.logit_scale.exp().item())
-        except Exception:
-            return 100.0
-
-    def embed_image(self, path):
-        from PIL import Image
-        try:
-            stat = os.stat(path)
-            key = (self.name, os.path.abspath(path), stat.st_mtime_ns, stat.st_size)
-        except OSError:
-            key = None
-        if key is not None and key in _IMAGE_CACHE:
-            return _IMAGE_CACHE[key]
-        with Image.open(path) as im:
-            tensor = self.preprocess(im.convert("RGB")).unsqueeze(0)
-        with self._torch.no_grad():
-            vec = self.model.encode_image(tensor)
-            vec = vec / vec.norm(dim=-1, keepdim=True)
-        out = vec[0].float().numpy()
-        if key is not None:
-            if len(_IMAGE_CACHE) >= _IMAGE_CACHE_MAX:
-                _IMAGE_CACHE.clear()
-            _IMAGE_CACHE[key] = out
-        return out
-
-    def embed_texts(self, texts):
-        key = (self.name, tuple(texts))
-        hit = _TEXT_CACHE.get(key)
-        if hit is not None:
-            return hit
-        tokens = self.tokenizer(list(texts))
-        with self._torch.no_grad():
-            vec = self.model.encode_text(tokens)
-            vec = vec / vec.norm(dim=-1, keepdim=True)
-        out = vec.float().numpy()
-        if len(_TEXT_CACHE) >= _TEXT_CACHE_MAX:
-            _TEXT_CACHE.clear()
-        _TEXT_CACHE[key] = out
-        return out
-
-
 class LocalEncoderBackend:
-    """The visual organ's cached SigLIP2/CLIP encoder, without open_clip.
+    """The visual organ's exported SigLIP2/CLIP tower (model/vision_tower.py).
 
     Same frozen image/text tower the production visual path already loads, so
-    the image organ runs by default when that model is present. Text prompts
+    the image organ runs by default when that export is installed. Text prompts
     are L2-normalized exactly as in the zero-shot classifier.
     """
 
     def __init__(self):
-        from organ.visual_encoding import _load_local_clip
+        from organ.visual_encoding import _load_tower
 
-        backend, model, _tokenizer, _device, preproc = _load_local_clip()
-        if backend is None or model is None or preproc is None:
-            raise RuntimeError("no local CLIP/SigLIP model available")
-        self._model = model
-        self.name = "local:%s" % backend
+        tower = _load_tower()
+        if tower is None:
+            raise RuntimeError("no exported CLIP/SigLIP tower is installed")
+        self._tower = tower
+        self.name = "local:%s" % tower.backend
 
     def logit_scale(self):
-        try:
-            return float(self._model.logit_scale.exp().item())
-        except Exception:
-            return 100.0
+        return self._tower.logit_scale
 
     def embed_image(self, path):
         import numpy as np
@@ -226,15 +157,12 @@ class LocalEncoderBackend:
         return out / max(float(np.linalg.norm(out)), 1e-8)
 
     def embed_texts(self, texts):
-        import numpy as np
-
         from organ.visual_encoding import _encode_text_prompts
 
         feats = _encode_text_prompts(list(texts))
         if feats is None:
             raise RuntimeError("text encoder returned no features")
-        arr = feats.detach().cpu().numpy().astype(np.float32)
-        return arr / np.maximum(np.linalg.norm(arr, axis=-1, keepdims=True), 1e-8)
+        return feats
 
 
 def _result(image, **fields):
@@ -283,13 +211,10 @@ def describe(image, text="", *, label_set=None, backend=None, topk=None,
         try:
             backend = LocalEncoderBackend()
         except Exception as exc:
-            try:
-                backend = ClipBackend()
-            except Exception as exc2:
-                return _result(
-                    image, status="abstain",
-                    reason="backend_unavailable:%s" % str(exc)[:120],
-                    ms=round(1000 * (time.perf_counter() - started), 2))
+            return _result(
+                image, status="abstain",
+                reason="backend_unavailable:%s" % str(exc)[:120],
+                ms=round(1000 * (time.perf_counter() - started), 2))
     topk = int(topk if topk is not None else _number(env, TOPK_ENV, 5, int))
     topk = max(1, min(topk, len(registry)))
     min_conf = float(min_conf if min_conf is not None

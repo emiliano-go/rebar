@@ -7,7 +7,6 @@ backend probes live here and the facade re-exports them.
 from __future__ import annotations
 from core_py.loud import fell_back as _fell_back
 
-import importlib.util
 import json
 import os
 import re
@@ -112,12 +111,8 @@ _CACHED_STATUS: Optional[Dict[str, Any]] = None
 _CLIP_LOCK = threading.Lock()
 
 _CLIP_STATE: Dict[str, Any] = {
-    "checked": False,
-    "backend": None,
-    "model": None,
-    "tokenizer": None,
-    "device": "cpu",
-    "preproc": None,
+    "folder": None,
+    "tower": None,
     "text_cache": {},
     "img_cache": {},
     "concept_bank": None,
@@ -295,39 +290,20 @@ def _magick_bin() -> Optional[str]:
 def _tesseract_bin() -> Optional[str]:
     return shutil.which("tesseract")
 
-def _has_vision_runtime() -> bool:
-    return (
-        importlib.util.find_spec("torch") is not None
-        and importlib.util.find_spec("transformers") is not None
-        and importlib.util.find_spec("numpy") is not None
-    )
+def _probe_vision_tower() -> Optional[str]:
+    """The exported tower folder: REBAR_VISION_MODEL, else <ONNX models>/vision_tower.
 
-def _is_valid_vision_dir(path: Path) -> bool:
-    if not path.is_dir():
-        return False
-    if not (path / "config.json").is_file():
-        return False
-    return any(path.glob("*.safetensors")) or any(path.glob("*.bin"))
+    A folder named by REBAR_VISION_MODEL that holds no export is an error.
+    """
+    from model.rust_encoder import ONNX_ROOT
 
-def _probe_local_clip_model() -> Optional[str]:
-    """Return a locally cached CLIP/SigLIP/SigLIP2 model path if configured & offline-ready."""
-    env_model = (os.environ.get("REBAR_VISION_MODEL") or "").strip()
-    if env_model:
-        ep = Path(env_model)
-        if _is_valid_vision_dir(ep) or ep.exists():
-            return env_model
-    if _is_valid_vision_dir(_LOCAL_VISION_CACHE_DIR):
-        return str(_LOCAL_VISION_CACHE_DIR)
-    hf_hub = Path.home() / ".cache" / "huggingface" / "hub"
-    if hf_hub.is_dir():
-        for entry in sorted(hf_hub.iterdir()):
-            low = entry.name.lower()
-            if entry.is_dir() and any(k in low for k in ("clip", "siglip", "mirage")):
-                snaps = entry / "snapshots"
-                if snaps.is_dir():
-                    for snap in snaps.iterdir():
-                        if _is_valid_vision_dir(snap):
-                            return str(snap)
+    env = (os.environ.get("REBAR_VISION_MODEL") or "").strip()
+    folder = Path(env) if env else ONNX_ROOT / "vision_tower"
+    if (folder / "meta.json").is_file():
+        return str(folder)
+    if env:
+        raise FileNotFoundError(f"REBAR_VISION_MODEL={env} holds no tower export; "
+                                "run scripts/export_vision_tower.py")
     return None
 
 def _detect_vision_backend(model_path: str) -> str:
@@ -364,12 +340,13 @@ def visual_organ_status(force_refresh: bool = False) -> Dict[str, Any]:
         tess = _tesseract_bin()
         pil_ok = _has_pil()
         magick = _magick_bin()
-        clip_path = _probe_local_clip_model()
+        clip_path = _probe_vision_tower()
         can_decode_pixels = pil_ok or (magick is not None)
-        clip_cached = bool(clip_path and can_decode_pixels and _has_vision_runtime())
+        clip_cached = bool(clip_path and can_decode_pixels)
         pixel_backend = "pillow" if pil_ok else ("imagemagick" if magick else None)
         if clip_cached and clip_path:
-            encoder_backend = _detect_vision_backend(clip_path)
+            meta = json.loads((Path(clip_path) / "meta.json").read_text(encoding="utf-8"))
+            encoder_backend = str(meta["backend"])
         elif tess:
             encoder_backend = "tesseract+structural"
         else:

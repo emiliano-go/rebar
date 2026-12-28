@@ -49,7 +49,7 @@ def main():
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
 
-    from organ.visual_encoding import (_image_to_pixel_values,
+    from model.vision_torch import (_image_to_pixel_values,
                                        _load_local_clip, _read_preproc_config)
     from organ.visual_image import load_image_input
 

@@ -1,6 +1,6 @@
 """CLIP/SigLIP encoding helpers for the visual organ.
 
-Loads the local vision model, turns an image or text prompts into normalized
+Loads the exported vision tower (ONNX Runtime, no torch), turns an image or text prompts into normalized
 feature tensors, and crops spatial regions into one pixel batch.
 """
 from __future__ import annotations
@@ -17,11 +17,9 @@ from organ.visual_core import (
     ImagePayload,
     _CLIP_LOCK,
     _CLIP_STATE,
-    _detect_vision_backend,
     _has_pil,
-    _has_vision_runtime,
     _magick_bin,
-    _probe_local_clip_model,
+    _probe_vision_tower,
 )
 
 def _read_preproc_config(model_path: str, backend: str) -> Dict[str, Any]:
@@ -64,46 +62,23 @@ def _read_preproc_config(model_path: str, backend: str) -> Dict[str, Any]:
             pass
     return cfg
 
-def _load_local_clip() -> Tuple[Optional[str], Any, Any, str, Optional[Dict[str, Any]]]:
-    """Lazily load a locally cached CLIP/SigLIP/SigLIP2 encoder (zero-PIL compatible)."""
+def _load_tower() -> Optional[Any]:
+    """The exported tower (model/vision_tower.py), or None when none is installed."""
+    folder = _probe_vision_tower()
+    if folder is None:
+        return None
     with _CLIP_LOCK:
-        if _CLIP_STATE["checked"]:
-            return (
-                _CLIP_STATE["backend"],
-                _CLIP_STATE["model"],
-                _CLIP_STATE["tokenizer"],
-                _CLIP_STATE["device"],
-                _CLIP_STATE["preproc"],
-            )
-        _CLIP_STATE["checked"] = True
-        model_path = _probe_local_clip_model()
-        if not model_path or not (_has_pil() or _magick_bin()) or not _has_vision_runtime():
-            return None, None, None, "cpu", None
-        try:
-            import torch
-            from transformers import AutoModel, AutoTokenizer
+        if _CLIP_STATE.get("folder") != folder:
+            from model.vision_tower import Tower
 
-            backend = _detect_vision_backend(model_path)
-            preproc = _read_preproc_config(model_path, backend)
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-            tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
-            model = AutoModel.from_pretrained(model_path, local_files_only=True).to(device)
-            model.eval()
-            _CLIP_STATE.update(
-                backend=backend,
-                model=model,
-                tokenizer=tokenizer,
-                device=device,
-                preproc=preproc,
-            )
-            return backend, model, tokenizer, device, preproc
-        except Exception:
-            return None, None, None, "cpu", None
+            _CLIP_STATE.update(folder=folder, tower=Tower(Path(folder)),
+                               text_cache={}, img_cache={}, concept_bank=None)
+        return _CLIP_STATE["tower"]
 
-def _image_to_pixel_values(image: ImagePayload, preproc: Dict[str, Any], device: str) -> Any:
-    """Decode an `ImagePayload` to normalized `[1, 3, H, W]` float32 tensor (PIL or ImageMagick)."""
+
+def pixel_array(image: ImagePayload, preproc: Dict[str, Any]) -> Any:
+    """Decode an `ImagePayload` to normalized `[1, 3, H, W]` float32 (PIL or ImageMagick)."""
     import numpy as np
-    import torch
 
     w = int(preproc["width"])
     h = int(preproc["height"])
@@ -192,17 +167,16 @@ def _image_to_pixel_values(image: ImagePayload, preproc: Dict[str, Any], device:
         arr = np.frombuffer(raw_out, dtype=np.uint8).reshape(h, w, 3).astype(np.float32) * rescale
 
     normed = (arr - mean) / std
-    return torch.from_numpy(np.ascontiguousarray(normed)).permute(2, 0, 1).unsqueeze(0).to(device)
+    return np.ascontiguousarray(normed.transpose(2, 0, 1)[None], np.float32)
 
 def _crop_regions_to_pixel_batch(
     image: ImagePayload,
     boxes: Sequence[Tuple[int, int, int, int]],
     preproc: Dict[str, Any],
-    device: str,
+
 ) -> Any:
     """Decode & resize multiple `(x0, y0, cw, ch)` crops into one `[N, 3, H, W]` tensor."""
     import numpy as np
-    import torch
 
     w = int(preproc["width"])
     h = int(preproc["height"])
@@ -278,89 +252,45 @@ def _crop_regions_to_pixel_batch(
                     pass
 
     normed = (batch_arr - mean) / std
-    return torch.from_numpy(np.ascontiguousarray(normed)).permute(0, 3, 1, 2).to(device)
-
-def _extract_pooler(out: Any) -> Any:
-    if hasattr(out, "pooler_output") and out.pooler_output is not None:
-        return out.pooler_output
-    if isinstance(out, (tuple, list)):
-        return out[0]
-    return out
+    return np.ascontiguousarray(normed.transpose(0, 3, 1, 2), np.float32)
 
 def _encode_image_features(image: ImagePayload) -> Tuple[Optional[str], Any, Optional[List[float]]]:
-    """Encode an image into an L2-normalized vision embedding tensor + rounded float list."""
-    cq_mode = os.environ.get("REBAR_VISION_CQ", "1").strip().lower()
-    # Default "1" enables the CQ tower whenever the exact Python tower is not
-    # available (the zero-PyTorch serving path). When torch/transformers are
-    # present, prefer the exact F32 tower: the shipped CQ3 QAT export measured
-    # 0.8355 mean cosine / 40% answer agreement and changed real zero-shot
-    # decisions. "force" selects CQ even with the Python runtime present.
-    use_cq = cq_mode not in ("0", "false", "off", "no")
-    if use_cq and cq_mode != "force":
-        from organ.visual_core import _has_vision_runtime
+    """(backend, [1, D] unit features, rounded list), or Nones when no tower is installed.
 
-        use_cq = not _has_vision_runtime()
-    if use_cq:
-        try:
-            import numpy as np
+    ``REBAR_VISION_CQ=force`` runs the image through the CQ tower (decoder-rs) instead.
+    """
+    import numpy as np
 
+    tower = _load_tower()
+    if tower is None:
+        return None, None, None
+    cache_key = (image.sha256, tower.backend)
+    vec = _CLIP_STATE["img_cache"].get(cache_key)
+    if vec is None:
+        if os.environ.get("REBAR_VISION_CQ", "1").strip().lower() == "force":
             from organ.vision_cq_runtime import encode_image as _encode_image_cq
 
-            model_path = _probe_local_clip_model()
-            if model_path:
-                backend = _detect_vision_backend(model_path)
-                preproc = _read_preproc_config(model_path, backend)
-                vec = _encode_image_cq(image, preproc)
-                if vec:
-                    return backend, np.asarray(vec, dtype=np.float32).reshape(1, -1), vec
-        except Exception:
-            pass
-    backend, model, _tokenizer, device, preproc = _load_local_clip()
-    if backend is None or model is None or preproc is None:
-        return None, None, None
-    import torch
-
-    cache_key = (image.sha256, backend)
-    cached_vec = _CLIP_STATE["img_cache"].get(cache_key)
-    if cached_vec is not None:
-        t = torch.tensor(cached_vec, dtype=torch.float32, device=device).unsqueeze(0)
-        return backend, t, list(cached_vec)
-
-    px = _image_to_pixel_values(image, preproc, device)
-    with torch.no_grad():
-        feats = _extract_pooler(model.get_image_features(pixel_values=px))
-        feats = feats / feats.norm(dim=-1, keepdim=True).clamp(min=1e-8)
-    vec = [round(float(x), 6) for x in feats[0].detach().cpu().tolist()]
-    with _CLIP_LOCK:
-        cache = _CLIP_STATE["img_cache"]
-        if len(cache) >= 16:
-            cache.clear()
-        cache[cache_key] = vec
-    return backend, feats, vec
+            vec = list(_encode_image_cq(image, tower.meta))
+        else:
+            feats = tower.image(pixel_array(image, tower.meta))
+            vec = [round(float(x), 6) for x in feats[0]]
+        with _CLIP_LOCK:
+            cache = _CLIP_STATE["img_cache"]
+            if len(cache) >= 16:
+                cache.clear()
+            cache[cache_key] = vec
+    return tower.backend, np.asarray(vec, dtype=np.float32).reshape(1, -1), vec
 
 def _encode_text_prompts(prompts: Sequence[str]) -> Optional[Any]:
-    """Encode and cache L2-normalized text feature embeddings for zero-shot classification."""
-    backend, model, tokenizer, device, preproc = _load_local_clip()
-    if backend is None or model is None or tokenizer is None or preproc is None:
+    """Cached [N, D] unit text features, or None when no tower is installed."""
+    tower = _load_tower()
+    if tower is None:
         return None
-    import torch
-
-    key = (backend, device, tuple(prompts))
+    key = tuple(prompts)
     cached = _CLIP_STATE["text_cache"].get(key)
     if cached is not None:
         return cached
-
-    tok_kwargs: Dict[str, Any] = {
-        "padding": preproc["padding"],
-        "max_length": int(preproc["max_length"]),
-        "truncation": True,
-        "return_tensors": "pt",
-    }
-    inputs = tokenizer(list(prompts), **tok_kwargs)
-    inputs = {k: v.to(device) for k, v in inputs.items()}
-    with torch.no_grad():
-        feats = _extract_pooler(model.get_text_features(**inputs))
-        feats = feats / feats.norm(dim=-1, keepdim=True).clamp(min=1e-8)
+    feats = tower.text(list(prompts))
     with _CLIP_LOCK:
         cache = _CLIP_STATE["text_cache"]
         if len(cache) >= 64:

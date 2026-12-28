@@ -67,28 +67,34 @@ def test_htr_explicit_off_skips_head(monkeypatch):
     enhance.assert_not_called()
 
 
-def test_vision_cq_is_on_by_default(monkeypatch):
+def test_vision_cq_runs_only_when_forced(monkeypatch):
     import organ.visual_encoding as ve
 
-    calls = {}
+    calls = []
 
-    def fake_encode(image, preproc):
-        calls["cq"] = True
+    class Tower:
+        backend = "siglip2"
+        meta = {"width": 8, "height": 8, "mean": [0.5] * 3, "std": [0.5] * 3, "rescale": 1 / 255}
+
+        def image(self, pixels):
+            calls.append("onnx")
+            return [[1.0] + [0.0] * 767]
+
+    def fake_cq(image, preproc):
+        calls.append("cq")
         return [0.01] * 768
 
+    monkeypatch.setitem(ve._CLIP_STATE, "img_cache", {})
+    monkeypatch.setattr(ve, "_load_tower", lambda: Tower())
+    monkeypatch.setattr(ve, "pixel_array", lambda image, preproc: None)
+    monkeypatch.setattr("organ.vision_cq_runtime.encode_image", fake_cq)
     monkeypatch.delenv("REBAR_VISION_CQ", raising=False)
-    with mock.patch("organ.visual_encoding._probe_local_clip_model",
-                    return_value="/tmp/siglip2"), \
-            mock.patch("organ.visual_core._has_vision_runtime",
-                       return_value=False), \
-            mock.patch("organ.visual_encoding._detect_vision_backend",
-                       return_value="siglip2"), \
-            mock.patch("organ.visual_encoding._read_preproc_config",
-                       return_value={}), \
-            mock.patch("organ.vision_cq_runtime.encode_image", fake_encode):
-        backend, _feats, vec = ve._encode_image_features(_image())
-    assert calls.get("cq") is True
-    assert backend == "siglip2" and len(vec) == 768
+    backend, _feats, vec = ve._encode_image_features(_image())
+    assert calls == ["onnx"] and backend == "siglip2" and len(vec) == 768
+    ve._CLIP_STATE["img_cache"].clear()
+    monkeypatch.setenv("REBAR_VISION_CQ", "force")
+    ve._encode_image_features(_image())
+    assert calls == ["onnx", "cq"]
 
 
 def test_vqa_head_default_path(monkeypatch):

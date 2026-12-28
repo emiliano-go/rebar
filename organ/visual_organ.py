@@ -6,7 +6,7 @@ Provides real local visual capabilities with zero fabrication:
   2. Local OCR text & bounding-box extraction via Tesseract (`tesseract` TSV)
      with word-level confidence scores and line-level `EvidenceSpan`s.
   3. Visual embedding & zero-shot visual classification / routing:
-     - Uses a locally cached CLIP/SigLIP model via `open_clip` or `transformers`
+     - Uses a locally cached CLIP/SigLIP model as an ONNX export (model/vision_tower.py)
        if `REBAR_VISION_MODEL` (or a cached local snapshot) is available offline.
      - Falls back gracefully to a deterministic 64-dim visual+layout+OCR
        descriptor and hybrid structural + Rust Cactus CQ semantic router.
@@ -60,9 +60,7 @@ from organ.visual_core import (  # noqa: F401 - compatibility re-exports
     _has_pil,
     _magick_bin,
     _tesseract_bin,
-    _has_vision_runtime,
-    _is_valid_vision_dir,
-    _probe_local_clip_model,
+    _probe_vision_tower,
     _detect_vision_backend,
     visual_organ_status,
 )
@@ -71,10 +69,9 @@ from organ.visual_prompts import (  # noqa: F401 - compatibility re-exports
 )
 from organ.visual_encoding import (  # noqa: F401 - compatibility re-exports
     _read_preproc_config,
-    _load_local_clip,
-    _image_to_pixel_values,
+    _load_tower,
+    pixel_array,
     _crop_regions_to_pixel_batch,
-    _extract_pooler,
     _encode_image_features,
     _encode_text_prompts,
 )

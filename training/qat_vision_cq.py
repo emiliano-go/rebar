@@ -390,12 +390,10 @@ def main() -> None:
     args = ap.parse_args()
 
     from transformers import AutoModel
-    from organ.visual_organ import (
-        _detect_vision_backend,
-        _image_to_pixel_values,
-        _read_preproc_config,
-        load_image_input,
-    )
+    from model.vision_torch import _image_to_pixel_values
+    from organ.visual_core import _detect_vision_backend
+    from organ.visual_encoding import _read_preproc_config
+    from organ.visual_image import load_image_input
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Running Self-Distillation CQ QAT on {device} (model={args.model_dir})", flush=True)

@@ -64,7 +64,7 @@ def load_encoder():
     """The local SigLIP2 encoder through the visual organ's own loader."""
     if _STATE["model"] is not None:
         return _STATE
-    from organ.visual_organ import _load_local_clip
+    from model.vision_torch import _load_local_clip
 
     backend, model, _tok, _dev, preproc = _load_local_clip()
     if backend is None or model is None or preproc is None:
@@ -138,7 +138,7 @@ def encode_texts(texts, batch=32):
 
     st = load_encoder()
     model, preproc = st["model"], st["preproc"]
-    from organ.visual_organ import _load_local_clip
+    from model.vision_torch import _load_local_clip
 
     _b, _m, tokenizer, device, _p = _load_local_clip()
     out = []

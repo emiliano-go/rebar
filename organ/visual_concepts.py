@@ -1,6 +1,6 @@
 """Visual concept bank lookup and spatial region description.
 
-Matches an image against the prompt bank with the local CLIP/SigLIP model,
+Matches an image against the prompt bank with the exported CLIP/SigLIP tower,
 caches the encoded bank, and describes left/center/right crops.
 """
 from __future__ import annotations
@@ -22,8 +22,7 @@ from organ.visual_encoding import (
     _crop_regions_to_pixel_batch,
     _encode_image_features,
     _encode_text_prompts,
-    _extract_pooler,
-    _load_local_clip,
+    _load_tower,
 )
 from organ.visual_image import load_image_input
 from organ.visual_prompts import _CONCEPT_BANK
@@ -36,9 +35,10 @@ def _load_or_build_concept_bank() -> Optional[Dict[str, Any]]:
     """Load the cached float16 SigLIP/CLIP concept bank `.npz` or build it once."""
     import numpy as np
 
-    backend, model, tokenizer, device, preproc = _load_local_clip()
-    if backend is None or model is None or tokenizer is None or preproc is None:
+    tower = _load_tower()
+    if tower is None:
         return None
+    backend = tower.backend
 
     expected_hash = _concept_bank_hash(backend)
     with _CLIP_LOCK:
@@ -70,33 +70,10 @@ def _load_or_build_concept_bank() -> Optional[Dict[str, Any]]:
             pass
 
     # Build once by encoding all _CONCEPT_BANK prompts in batches
-    import torch
-
-    prompts = [row[3] for row in _CONCEPT_BANK]
-    tok_kwargs: Dict[str, Any] = {
-        "padding": preproc["padding"],
-        "max_length": int(preproc["max_length"]),
-        "truncation": True,
-        "return_tensors": "pt",
-    }
-    chunks: List[np.ndarray] = []
-    batch_size = 64
-    with torch.no_grad():
-        for start in range(0, len(prompts), batch_size):
-            batch_prompts = prompts[start:start + batch_size]
-            inputs = tokenizer(batch_prompts, **tok_kwargs)
-            inputs = {k: v.to(device) for k, v in inputs.items()}
-            feats = _extract_pooler(model.get_text_features(**inputs))
-            feats = feats / feats.norm(dim=-1, keepdim=True).clamp(min=1e-8)
-            chunks.append(feats.detach().cpu().numpy().astype(np.float32))
-
-    mat_f32 = np.vstack(chunks)
-    norms = np.linalg.norm(mat_f32, axis=1, keepdims=True)
-    mat_f32 = mat_f32 / np.clip(norms, 1e-8, None)
+    mat_f32 = tower.text([row[3] for row in _CONCEPT_BANK])
     mat_f16 = mat_f32.astype(np.float16)
 
-    scale = float(model.logit_scale.exp().item()) if hasattr(model, "logit_scale") else 1.0
-    bias = float(model.logit_bias.item()) if getattr(model, "logit_bias", None) is not None else 0.0
+    scale, bias = tower.logit_scale, tower.logit_bias
 
     buckets_arr = np.asarray([row[0] for row in _CONCEPT_BANK])
     groups_arr = np.asarray([row[1] for row in _CONCEPT_BANK])
@@ -310,11 +287,7 @@ def describe_spatial_regions(
     concepts: Optional[Sequence[str]] = None,
 ) -> Optional[Dict[str, Any]]:
     """Batch-encode left/center/right overlapping crops in one SigLIP 2 pass and score via concept bank."""
-    try:
-        import numpy as np
-        import torch
-    except Exception:
-        return None
+    import numpy as np
 
     if isinstance(image_path, ImagePayload):
         image = image_path
@@ -333,9 +306,10 @@ def describe_spatial_regions(
             "backend": "siglip2",
         }
 
-    backend, model, _tokenizer, device, preproc = _load_local_clip()
-    if backend is None or model is None or preproc is None:
+    tower = _load_tower()
+    if tower is None:
         return None
+    backend = tower.backend
 
     W, H = max(1, image.width), max(1, image.height)
     x_center_0 = int(round(W * 0.27))
@@ -353,11 +327,10 @@ def describe_spatial_regions(
         txt_feats = _encode_text_prompts(prompts)
         if txt_feats is None:
             return None
-        mat = txt_feats.detach().cpu().numpy().astype(np.float32)
+        mat = txt_feats
         labels = custom_list
         cand_indices = list(range(len(labels)))
-        scale = float(model.logit_scale.exp().item()) if hasattr(model, "logit_scale") else 1.0
-        bias = float(model.logit_bias.item()) if getattr(model, "logit_bias", None) is not None else 0.0
+        scale, bias = tower.logit_scale, tower.logit_bias
     else:
         bank = _load_or_build_concept_bank()
         if bank is None:
@@ -372,18 +345,12 @@ def describe_spatial_regions(
     batch_px = _crop_regions_to_pixel_batch(
         image,
         [spec[1] for spec in region_specs],
-        preproc,
-        device,
+        tower.meta,
     )
 
     t_fwd0 = time.perf_counter()
-    with torch.no_grad():
-        feats = _extract_pooler(model.get_image_features(pixel_values=batch_px))
-        feats = feats / feats.norm(dim=-1, keepdim=True).clamp(min=1e-8)
-    if device == "cuda":
-        torch.cuda.synchronize()
+    embs = tower.image(batch_px)
     forward_ms = round((time.perf_counter() - t_fwd0) * 1000.0, 2)
-    embs = np.ascontiguousarray(feats.detach().cpu().numpy(), dtype=np.float32)
 
     t_dot0 = time.perf_counter()
     sims = embs @ mat.T

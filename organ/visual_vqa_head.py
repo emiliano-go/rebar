@@ -219,7 +219,7 @@ def predict_vqa(image: Any, question: str, head_path: Optional[str] = None,
     if state is None:
         return None
     try:
-        from organ.visual_encoding import (_image_to_pixel_values,
+        from model.vision_torch import (_image_to_pixel_values,
                                            _load_local_clip)
     except Exception:
         _fell_back("VQA head: image/text helpers unavailable")

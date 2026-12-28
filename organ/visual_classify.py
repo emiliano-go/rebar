@@ -254,7 +254,6 @@ def classify_image(
     try:
         clip_backend, img_feats, _vec = _encode_image_features(image)
         if clip_backend is not None and img_feats is not None:
-            import torch
             import numpy as np
 
             # Prompt ensemble: one wording is a coin flip on a borderline
@@ -273,19 +272,15 @@ def classify_image(
                 for lbl in target_labels
             ]
             txt_feats = _encode_text_prompts(prompts)
-            model = _CLIP_STATE.get("model")
-            if txt_feats is not None and model is not None:
-                if not hasattr(img_feats, "t"):
-                    img_feats = torch.from_numpy(np.asarray(img_feats, dtype=np.float32))
+            tower = _CLIP_STATE.get("tower")
+            if txt_feats is not None and tower is not None:
                 if txt_feats.shape[0] == len(templates) * len(target_labels):
-                    txt_feats = txt_feats.view(len(templates), len(target_labels), -1).mean(dim=0)
-                    txt_feats = txt_feats / txt_feats.norm(dim=-1, keepdim=True).clamp(min=1e-8)
-                with torch.no_grad():
-                    scale = model.logit_scale.exp() if hasattr(model, "logit_scale") else 1.0
-                    logits = (img_feats @ txt_feats.t()) * scale
-                    if getattr(model, "logit_bias", None) is not None:
-                        logits = logits + model.logit_bias
-                    probs = logits.softmax(dim=-1)[0].detach().cpu().tolist()
+                    txt_feats = txt_feats.reshape(len(templates), len(target_labels), -1).mean(axis=0)
+                    txt_feats = txt_feats / np.clip(
+                        np.linalg.norm(txt_feats, axis=-1, keepdims=True), 1e-8, None)
+                logits = (img_feats @ txt_feats.T)[0] * tower.logit_scale + tower.logit_bias
+                exp = np.exp(logits - logits.max())
+                probs = (exp / exp.sum()).tolist()
                 cues = [f"zero_shot_{clip_backend}"]
                 if ocr.available and ocr.word_count == 0:
                     # Guard against sepia/grayscale photos being misclassified as prose/tables
