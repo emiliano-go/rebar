@@ -58,7 +58,7 @@ abbreviation list stays conservative.
    cd .. && python3 tool_system/language_packs_test.py
    python3 tool_system/claims_test.py
    python3 tool_system/locale_scope_test.py
-   python3 organ/consumer/multilingual_eval.py
+   python3 tool_system/multilingual_eval.py
    ```
 
 No engine file changes for a new language. A rebuild is needed for an embedded

@@ -88,6 +88,21 @@ def test_bfcl_adaptations_are_isolated_benchmark_only():
                 encoding="utf-8", errors="ignore"), path
 
 
+def test_remaining_benchmark_coupling_is_config_or_harness_only():
+    assert "BFCL" not in _text("organ/head_registry.py")
+    assert "squad2" not in _text("model/qa.py")
+    assert "squad2" not in _text("organ/web_ircot.py")
+    assert "squad2" not in _text("organ/consumer/memory_concise.py")
+    assert "control_args" not in _text("organ/consumer/step_controller.py")
+    assert "control_args" in _text("tool_system/bfcl_step_adapter.py")
+    assert "same_concept_min: float = 0.97" not in _text(
+        "organ/internal/concept_index.py")
+    assert "/data/" not in _text("model/detect.py")
+    assert "/data/" not in _text("organ/mt_retrieval_rank.py")
+    assert not (ROOT / "organ/consumer/bench_data.py").exists()
+    assert (ROOT / "tool_system/bench_data.py").exists()
+
+
 def test_hardcoded_external_data_paths_removed_from_entrypoints():
     for rel in (
         "tool_system/bfcl_run.py",

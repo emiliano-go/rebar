@@ -14,6 +14,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 
 from organ.consumer import step_controller as SC  # noqa: E402
+from tool_system import bfcl_step_adapter as BSA  # noqa: E402
 
 
 def schema(props, required=None):
@@ -465,25 +466,25 @@ class ArgsAdapterTest(unittest.TestCase):
 
     def test_off_is_identity(self):
         args = {"n": "5"}
-        self.assertEqual(SC.control_args("f", schema({}), args), args)
+        self.assertEqual(BSA.control_args("f", schema({}), args), args)
 
     def test_numeric_string_is_repaired(self):
         env(REBAR_STEP_CONTROLLER="1", REBAR_STEP_CONTROLLER_MODE="on")
-        got = SC.control_args("f", schema({"n": {"type": "integer"}}),
-                              {"n": "5"})
+        got = BSA.control_args("f", schema({"n": {"type": "integer"}}),
+                               {"n": "5"})
         self.assertEqual(got, {"n": 5})
 
     def test_clean_call_is_unchanged(self):
         env(REBAR_STEP_CONTROLLER="1", REBAR_STEP_CONTROLLER_MODE="on")
         args = {"n": 5}
-        self.assertEqual(SC.control_args("f", schema(
+        self.assertEqual(BSA.control_args("f", schema(
             {"n": {"type": "integer"}}), args), args)
 
     def test_veto_drops_an_invalid_call(self):
         env(REBAR_STEP_CONTROLLER="1", REBAR_STEP_CONTROLLER_MODE="on")
-        got = SC.control_args("f", schema({"city": {"type": "string",
-                                                    "enum": ["Paris"]}}),
-                              {"city": "Berlin"}, veto=True)
+        got = BSA.control_args("f", schema({"city": {"type": "string",
+                                                     "enum": ["Paris"]}}),
+                               {"city": "Berlin"}, veto=True)
         self.assertIsNone(got)
 
 

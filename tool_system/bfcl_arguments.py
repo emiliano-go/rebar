@@ -357,7 +357,10 @@ def _missing_required(calls, specs):
 
 
 def _argument_head_on():
-    return os.environ.get("BFCL_ARG_HEAD", "0").strip() not in (
+    raw = os.environ.get("REBAR_ARG_HEAD")
+    if raw is None:
+        raw = os.environ.get("BFCL_ARG_HEAD", "0")
+    return raw.strip() not in (
         "", "0", "off", "false", "no"
     )
 
