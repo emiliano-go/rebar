@@ -62,6 +62,17 @@ def handle(req: dict[str, Any], trace: Any) -> dict[str, Any] | None:
     state = _history(messages)
     if not state.requests:
         return None
+    # a new request goes to the trained call head; turns that follow tool results stay with the loop
+    if os.environ.get("REBAR_CALL_HEAD", "1") == "1" and messages[-1].get("role") == "user":
+        from organ.graph import call_head
+        chosen = call_head.calls(state.requests[-1], tools)
+        trace.decision("call_head", "calls", ",".join(n for n, _ in chosen) or "none",
+                       candidates=[t["name"] for t in tools], reason="call head")
+        if not chosen:
+            return None
+        made = [{"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
+                 "function": {"name": n, "arguments": json.dumps(a, ensure_ascii=False)}} for n, a in chosen]
+        return {"content": "", "tool_calls": made, "status": "call"}
     request = state.requests.pop()
     listing = observe.observer(tools)
     planned: list[tuple[str, dict[str, Any]]] = []
