@@ -31,8 +31,8 @@ def cached(cache, kind, fn):
         else:
             try:
                 hit = {"ok": fn(*args)}
-            except Exception as exc:  # a failed page stays failed in every later run
-                hit = {"error": "%s: %s" % (type(exc).__name__, exc)}
+            except Exception as exc:  # a failure is not cached: a transient error must not stick
+                raise OSError("%s: %s" % (type(exc).__name__, exc))
             with open(path, "w") as fh:
                 json.dump(hit, fh)
         if "error" in hit:
@@ -58,9 +58,13 @@ def main():
 
     web_find.to_sentences = to_sentences
     qs = []
-    for name in ("web_lane/questions", "web_find/measures"):  # the lane's set, and numbers and measures
-        with open(os.path.join(ROOT, "eval", name + ".jsonl")) as fh:
-            qs += [q for q in map(json.loads, fh) if q["split"] == split]
+    if split == "heldout":  # the Wikidata set (build_heldout.py): every row, never tuned on
+        with open(os.path.join(ROOT, "eval", "web_find", "heldout.jsonl")) as fh:
+            qs = [json.loads(l) for l in fh]
+    else:
+        for name in ("web_lane/questions", "web_find/measures"):  # the lane's set, and numbers and measures
+            with open(os.path.join(ROOT, "eval", name + ".jsonl")) as fh:
+                qs += [q for q in map(json.loads, fh) if q["split"] == split]
     qs = qs[:limit]
     rows = []
     for q in qs:
@@ -71,19 +75,29 @@ def main():
             return any(re.search(g, text, re.I) for g in q["gold"])
 
         try:
-            found = web_find.find(q["q"])
-            res = web_research.run_find_research(q["q"], user="eval", found=found)
+            if os.environ.get("REBAR_WEB_LOOP") == "1":  # the routed path: no pre-found passages
+                res = web_research.run_find_research(q["q"], user="eval")
+                kept_texts = res.get("kept_texts", [])
+                find_abstain = res.get("status") != "done" and not kept_texts
+            else:
+                found = web_find.find(q["q"])
+                res = web_research.run_find_research(q["q"], user="eval", found=found)
+                kept_texts = [p.text for p in found.passages]
+                find_abstain = found.abstain
         except RuntimeError as exc:
             rows.append({"id": q["id"], "answerable": q["answerable"], "error": str(exc)})
             continue
         body = (res.get("value") or "").split("**Sources**")[0]
         answered = res.get("status") == "done"
+        first = body.strip().split("\n")[0] if body.strip() else ""
         rows.append({
             "id": q["id"], "q": q["q"], "answerable": q["answerable"], "answered": answered,
             "page": q["answerable"] and has("\n".join(texts)),
-            "kept": q["answerable"] and has("\n".join(p.text for p in found.passages)),
+            "kept": q["answerable"] and has("\n".join(kept_texts)),
             "reply": q["answerable"] and answered and has(body),
-            "find_abstain": found.abstain, "value": body[:400], "s": round(time.time() - t0, 1),
+            "first": q["answerable"] and answered and has(first),
+            "find_abstain": find_abstain, "value": body[:400], "s": round(time.time() - t0, 1),
+            "kind": q.get("kind", q.get("cat")),
         })
         with open(out, "w") as fh:
             json.dump(rows, fh, indent=1)
