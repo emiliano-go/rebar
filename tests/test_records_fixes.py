@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from organ.graph.schedule_turn import ScheduleTurn
 from organ.internal.schedule import JOBS, MEETINGS
+from tool_system.api_graph_schedule import other_domain_words
 
 TZ = ZoneInfo("Europe/Madrid")
 NOW = datetime(2026, 12, 27, 10, 0, tzinfo=TZ)
@@ -34,8 +35,23 @@ def reminder(ref, note, hh=8):
             "schedule": {"kind": "daily", "hh": hh, "mm": 0}}
 
 
+SAMPLE_REGISTRY = {"tools": [
+    {"name": "meetings", "archive": "meetings.json", "keywords": ["meeting", "lunch", "call"],
+     "nouns": {"specific": ["lunch", "dentist"], "generic": ["meeting", "appointment"]}},
+    {"name": "shopping", "archive": "shopping.json", "keywords": ["shopping", "list", "milk"],
+     "nouns": {"specific": ["milk"], "generic": ["item"]}},
+    {"name": "expenses", "archive": "expenses.json", "keywords": ["spend", "spent", "paid"],
+     "nouns": {"specific": ["coffee", "lunch"], "generic": ["expense", "spending"]}},
+    {"name": "contacts", "archive": "contacts.json", "keywords": ["contact"],
+     "nouns": {"specific": ["ana"], "generic": ["contact"]}},
+]}
+OTHER = other_domain_words(SAMPLE_REGISTRY)
+
+
 def turn(store):
-    return ScheduleTurn(store, lambda: NOW, TZ)
+    t = ScheduleTurn(store, lambda: NOW, TZ)
+    t.other_domain = OTHER
+    return t
 
 
 # -- cancel -------------------------------------------------------------------
@@ -368,3 +384,13 @@ def test_an_unsupported_refusal_renders_without_a_subject():
             fields = {f for _, f, _, _ in string.Formatter().parse(frame) if f}
             if key == "refusal.unsupported":
                 assert not fields, (key, frame)
+
+
+def test_a_person_named_in_a_calendar_question_does_not_send_it_to_contacts():
+    reply = turn(Store()).handle("What's on my calendar with Ana today?")
+    assert reply is not None and reply["status"] in ("done", "missing"), reply
+
+
+def test_the_other_domain_comes_from_the_registry_nouns_not_a_fixed_list():
+    assert {"shopping", "spent", "expense"} <= OTHER
+    assert "lunch" not in OTHER and "meeting" not in OTHER and "reminder" not in OTHER

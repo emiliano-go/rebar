@@ -8,6 +8,7 @@ the controller's visible-rows load. Times use REBAR_TZ (an IANA name) or the hos
 from __future__ import annotations
 
 import json
+import re
 import os
 import threading
 import uuid
@@ -107,6 +108,48 @@ class ControllerStore:
         raise sched.ScheduleError("unknown_archive")
 
 
+_CALENDAR_ARCHIVES = ("meetings.json", "meetings")
+#: Function words and the schedule's own vocabulary: never evidence of another record kind.
+_NOT_A_KIND = frozenset("""
+a an the of and or to for on in at by with from off that this it its is are was be do does did
+have has had what whats what's when where which who how i me my we our you your am can will
+keep mind name sign up no yes so if then than too also just all any some one new
+schedule schedules scheduled agenda calendar meeting meetings appointment appointments event
+events remind reminder reminders today tomorrow tonight day days week weekend morning afternoon
+evening night monday tuesday wednesday thursday friday saturday sunday coming upcoming busy free
+planned anything book booked
+""".split())
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]+", str(text).casefold()))
+
+
+def other_domain_words(registry: dict[str, Any]) -> frozenset[str]:
+    """Words that name a record kind other than the calendar, from the tool registry.
+
+    Each non-calendar tool contributes the words of its keywords and declared nouns (a verb
+    such as "spent" is a keyword of the expenses tool). Words the calendar tool also owns
+    ("lunch", "call") and the schedule's own vocabulary are left out, so a calendar question
+    keeps its calendar reading.
+    """
+    calendar: set[str] = set(_NOT_A_KIND)
+    other: set[str] = set()
+    for tool in (registry or {}).get("tools") or []:
+        if not isinstance(tool, dict):
+            continue
+        nouns = tool.get("nouns") or {}
+        words: set[str] = set()
+        for entry in list(tool.get("keywords") or []) + list(nouns.get("specific") or []) \
+                + list(nouns.get("generic") or []):
+            words |= _words(entry)
+        if tool.get("archive") in _CALENDAR_ARCHIVES or tool.get("name") == "meetings":
+            calendar |= words
+        else:
+            other |= words
+    return frozenset(other - calendar)
+
+
 def offers_question(req: dict[str, Any]) -> bool:
     """Whether the request declares the user-question tool, so a card can be shown."""
     for tool in req.get("tools") or []:
@@ -148,6 +191,7 @@ def handle(text: str, ctl: Any, user: str, offers: bool,
         tz = _zone()
         turn = _turn_for(user, tz)
         turn.store = ControllerStore(ctl, tz)
+        turn.other_domain = other_domain_words(getattr(ctl, "registry", None) or {})
         reply = turn.handle(text, trace=trace)
     if reply is None:
         trace.decision("api_graph_schedule", "gate", "skip", candidates=["handle", "skip"],

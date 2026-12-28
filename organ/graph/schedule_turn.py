@@ -37,12 +37,9 @@ _CANCEL_FILLER = frozenset({
     "can", "you", "could", "would", "i", "want", "need", "like", "from", "in", "and", "with"})
 _WHEN_WORDS = frozenset({"today", "tomorrow", "tonight", "morning", "afternoon", "evening",
                          "night", "am", "pm", "noon", "midnight"})
+_WORD = re.compile(r"[a-z0-9'\-]+")
 _CLOCK_TOKEN = re.compile(r"\d{1,2}(?::\d{2})?(?:am|pm)?|\d{1,2}[ap]m")
 _BULK = re.compile(r"\b(?:all|everything|each)\b|\bevery (?:one|reminder|meeting)s?\b")
-# nouns that name a list or a ledger, not the calendar: a question about them is not ours
-_OTHER_DOMAIN = re.compile(
-    r"\b(shopping|grocer\w*|lists?|expenses?|spend\w*|spent|bills?|budgets?|books?|notes?|"
-    r"contacts?|tasks?|to-?dos?|receipts?|invoices?|inventory|stock)\b")
 _BOOK_VERB = re.compile(r"\b(?:schedule|book)\s+(.+)$")
 _TITLE_STOP = re.compile(r"\s+(?:with|at|on|by|for|from|tomorrow|today|tonight|every|next|this|"
                          r"in|until|till)\b")
@@ -178,6 +175,8 @@ class ScheduleTurn:
         self.tz = tz
         self.pending: Optional[dict[str, Any]] = None
         self.cancelling: Optional[sched.Entry] = None
+        # words that name another record kind (lists, expenses), from the registry
+        self.other_domain: frozenset[str] = frozenset()
         self.draft: Optional[Draft] = None
         self._turn = 0
         self._trace: TurnTrace = NULL_TURN
@@ -337,7 +336,8 @@ class ScheduleTurn:
             self._choose("route", "cancel_reminder", ROUTES, "cancel verb with a reminder or event")
             return self._cancel_reply(text)
         if _QUERY.search(low):
-            if _OTHER_DOMAIN.search(low):
+            # the "with <person>" part names an attendee, not a list: it never decides
+            if self.other_domain and set(_WORD.findall(_WITH.sub(" ", low))) & self.other_domain:
                 # "what's on my shopping list" asks a list, not the calendar
                 self._choose("route", "not_ours", ROUTES, "listing question names another list")
                 return None
