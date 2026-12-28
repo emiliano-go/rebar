@@ -39,7 +39,8 @@ class Move:
     name: str
     run: Callable[[str, "State"], "Obs | None"]     # None: not this organ's
     writes: Callable[[str], bool] = lambda _part: False
-    undo: Callable[[], None] = lambda: None          # drop what the organ holds in memory
+    # taken before the move runs; calling what it returns puts the organ's own memory back
+    snapshot: Callable[[], Callable[[], None]] = lambda: (lambda: None)
 
 
 @dataclass
@@ -126,6 +127,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     claimed = False
     state.misses = []
     strict = getattr(head, "strict_writes", False)
+    wrote = False                    # a write was kept for this part: no second one
     best = None                      # the last result that was kept but did not finish the request
     seen: set[tuple[str, str]] = set()
     fresh, first = True, True
@@ -136,11 +138,17 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 break
             owns = move.writes(part)
             writing = strict and owns
-            if writing and (claimed or several or not first):
+            if (writing and (claimed or several or not first)) or (owns and wrote):
                 if first:
                     state.steps.append(Step(state.part, move.name, "closed"))
                 continue
             point = txn.savepoint() if txn else None
+            restore = move.snapshot()
+
+            def undo():
+                if txn:
+                    txn.rollback(point)
+                restore()
             obs = move.run(part, state)
             changes = txn.changes(point) if txn else []
             if obs is None:
@@ -151,6 +159,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 continue
             claimed = True
             if (move.name, obs.text) in seen:
+                undo()                          # the same result again: its effects do not count twice
                 continue
             seen.add((move.name, obs.text))
             fresh = fresh or obs.status == "done"       # a round of misses teaches nothing
@@ -168,13 +177,15 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 except HeadError as err:        # the head asked for what code does not allow
                     action = "abstain" if not view.steps_left else "continue"
                     why = "refused %s: %s" % (said.action, err)
+            if action == "clarify" and obs.status == "done":    # an answer is not a question
+                action, why = "continue", "refused clarify: nothing was asked"
             state.graph.commit("decision", [], decision=action, reason=why)
             state.steps.append(Step(state.part, move.name, obs.status, action))
             if action in ("repair", "abstain") and (obs.status == "done" or changes):
                 state.graph.revert(node, why or "did not help")   # the changes go with it
-                if txn:
-                    txn.rollback(point)
-                move.undo()
+                undo()
+            elif changes:
+                wrote = True
             if action == "finish":
                 if obs.status == "done":
                     state.graph.mark(request, "fulfilled", why)

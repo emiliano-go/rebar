@@ -209,6 +209,21 @@ def handle(text: str, ctl: Any, user: str, offers: bool,
             "tool_calls": calls}
 
 
+def _turns(user: str) -> list:
+    return [_USERS[user]] if user in _USERS else []
+
+
+def snapshot(user: str):
+    """What each organ turn of this user holds now; the returned call puts it back."""
+    held = [(turn, dict(vars(turn))) for turn in _turns(user)]
+
+    def restore() -> None:
+        for turn, was in held:
+            turn.__dict__.clear()
+            turn.__dict__.update(was)
+    return restore
+
+
 def drop(user: str) -> None:
     if user in _USERS:
         _USERS[user].pending = None

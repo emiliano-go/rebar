@@ -43,3 +43,16 @@ def test_a_forgotten_file_leaves_no_vectors(tmp_path):
 def test_the_context_is_embedded_but_the_text_stays_verbatim():
     pieces = ["The Meridian Star is a ship.", "Her home port is Vigo."]
     assert concept._in_context("ship_notes.txt", pieces)[1] == "ship notes: The Meridian Star is a ship. Her home port is Vigo."
+
+
+def test_an_index_from_before_the_version_is_rebuilt_and_can_be_forgotten(tmp_path):
+    root = str(tmp_path / "index")
+    path = write(tmp_path, "Notes.txt", "old words")
+    concept.enqueue(root, [path]); concept.drain(root)
+    for key in os.listdir(os.path.join(root, "done")):
+        open(os.path.join(root, "done", key), "w").close()          # as the first version left it
+    assert concept.enqueue(root, [path]) == {"queued": 1, "already": 0}
+    concept.drain(root)
+    for key in os.listdir(os.path.join(root, "done")):
+        open(os.path.join(root, "done", key), "w").close()
+    assert concept.forget(root, "notes.txt") == 1 and found(root) == []

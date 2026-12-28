@@ -182,3 +182,59 @@ def test_a_round_of_misses_is_not_repeated():
     B.run("q", [move("a", lambda p: B.Obs("missing", "need x"), seen=seen),
                 move("b", lambda p: B.Obs("failed", "nothing"), seen=seen)])
     assert [n for n, _ in seen] == ["a", "b"]
+
+
+class Saver:
+    def __init__(self):
+        self.rows, self.held = [], []
+
+    def savepoint(self):
+        return len(self.rows)
+
+    def changes(self, point):
+        return [["notes", str(i), None, r] for i, r in enumerate(self.rows[point:], point)]
+
+    def rollback(self, point):
+        del self.rows[point:]
+
+    def move(self, name, text="saved"):
+        def run(part, state):
+            self.rows.append(name)
+            return B.Obs("done", text)
+
+        def snapshot():
+            was = list(self.held)
+            return lambda: self.held.__setitem__(slice(None), was)
+        return B.Move(name, run, lambda _p: True, snapshot)
+
+
+def test_a_head_that_keeps_going_never_saves_twice():
+    class Open:
+        def decide(self, view):
+            return Decision("continue")
+
+    txn = Saver()
+    B.run("save it", [txn.move("a"), txn.move("b"), B.Move("c", lambda p, s: B.Obs("done", "look"))], Open(), txn)
+    assert txn.rows == ["a"]
+
+
+def test_a_rollback_keeps_what_was_already_waiting():
+    class Head:
+        def decide(self, view):
+            return Decision("repair")
+
+    txn = Saver()
+    txn.held = ["a question from last turn"]
+
+    def run(part, state):
+        txn.held.clear()
+        return B.Obs("done", "x")
+
+    move_ = B.Move("m", run, snapshot=lambda: (lambda was=list(txn.held): txn.held.extend(was)))
+    B.run("q", [move_], Head(), txn)
+    assert txn.held == ["a question from last turn"]
+
+
+def test_an_answer_is_never_returned_as_a_question():
+    res = B.run("q", [move("a", lambda p: B.Obs("done", "the answer"))], Says("clarify"))
+    assert res.status == "partial"

@@ -60,6 +60,16 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
     return {"text": "\n\n".join(replies), "status": "act"}
 
 
+def snapshot(user: str):
+    """What is waiting on this user now; the returned call puts it back."""
+    held = {k: v for k, v in _PENDING.items() if k[0] == user}
+
+    def restore() -> None:
+        drop(user)
+        _PENDING.update(held)
+    return restore
+
+
 def drop(user: str) -> None:
     for key in [k for k in _PENDING if k[0] == user]:
         del _PENDING[key]

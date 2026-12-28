@@ -113,6 +113,21 @@ def _write(path: Path, rows: list) -> None:
     os.replace(part, path)
 
 
+def _turns(user: str) -> list:
+    return [turn for k, turn in _USERS.items() if Path(k).parent.name == user]
+
+
+def snapshot(user: str):
+    """What each organ turn of this user holds now; the returned call puts it back."""
+    held = [(turn, dict(vars(turn))) for turn in _turns(user)]
+
+    def restore() -> None:
+        for turn, was in held:
+            turn.__dict__.clear()
+            turn.__dict__.update(was)
+    return restore
+
+
 def drop(user: str) -> None:
     for key, turn in list(_USERS.items()):
         if Path(key).parent.name == user:

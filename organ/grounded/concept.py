@@ -107,6 +107,13 @@ def _key(path: str) -> str:
     return hashlib.sha1(f"{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()[:20]
 
 
+VERSION = "2"        # how a passage is embedded; an index built another way is rebuilt
+
+
+def _marker(path: str) -> str:
+    return VERSION + "\n" + path
+
+
 def _drop(d: dict, key: str) -> None:
     for path in (os.path.join(d["vectors"], key + ".npz"), os.path.join(d["done"], key),
                  os.path.join(d["jobs"], key + ".json"), os.path.join(d["failures"], key + ".json")):
@@ -123,14 +130,29 @@ def _known(d: dict) -> list[tuple[str, str]]:
                 out.append((f[:-5], json.load(fh)["path"]))
     for key in os.listdir(d["done"]):
         with open(os.path.join(d["done"], key)) as fh:
-            out.append((key, fh.read()))
+            version, _, path = fh.read().partition("\n")
+        out.append((key, path if version == VERSION else ""))
     return out
+
+
+def _name_of(d: dict, key: str) -> str:
+    """The document a vector file belongs to, also for indexes whose marker does not say."""
+    path = os.path.join(d["vectors"], key + ".npz")
+    if not os.path.exists(path):
+        return ""
+    with np.load(path) as z:
+        return str(z["name"])
 
 
 def forget(root: str, name: str | None = None) -> int:
     """Delete the vectors of a document (by file name), or of every document. Returns how many."""
     d = _dirs(root)
-    keys = {key for key, path in _known(d) if name is None or os.path.basename(path) == name}
+    wanted = None if name is None else name.lower()
+    keys = {key for key, path in _known(d)
+            if wanted is None or os.path.basename(path).lower() == wanted
+            or (not path and _name_of(d, key).lower() == wanted)}
+    keys |= {f[:-4] for f in os.listdir(d["vectors"]) if f.endswith(".npz")
+             and (wanted is None or _name_of(d, f[:-4]).lower() == wanted)}
     for key in keys:
         _drop(d, key)
     _CACHE.pop(root, None)
@@ -145,8 +167,12 @@ def enqueue(root: str, paths: list[str]) -> dict:
         if not os.path.isfile(path):
             continue
         key = _key(path)
-        for old, source in _known(d):           # an edited file: its earlier passages go
-            if old != key and source == os.path.abspath(path):
+        source_now = os.path.abspath(path)
+        for old, source in _known(d):
+            # an edited file, or one indexed the old way: its earlier passages go
+            stale = old != key and source == source_now
+            unknown = not source and _name_of(d, old) == os.path.basename(path)
+            if stale or unknown:
                 _drop(d, old)
         if os.path.exists(os.path.join(d["done"], key)):
             skipped += 1
@@ -198,7 +224,7 @@ def _run(root: str) -> None:
                     _drop(d, key)           # forgotten while it was being embedded
                     continue
                 with open(os.path.join(d["done"], key), "w") as fh:
-                    fh.write(spec["path"])
+                    fh.write(_marker(spec["path"]))
                 os.remove(os.path.join(d["jobs"], job))
                 fail = os.path.join(d["failures"], key + ".json")
                 if os.path.exists(fail):

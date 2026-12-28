@@ -507,8 +507,24 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
     # -- staged turns: see core_py/staging.py ------------------------------
     _STAGED_METHODS = ("handle", "do_create", "do_edit", "do_delete", "_read", "_load")
 
+    # what a turn leaves armed on the controller: a confirmation, a plan, "that one"
+    _TURN_ATTRS = ("pending", "plan", "_route_state", "_last_record", "_last_ask", "_last_code",
+                   "_last_create_duplicate", "_last_export", "_last_list", "_last_question",
+                   "_last_tool", "_pending_files", "_pending_cache", "_pending_seen", "_pending_seen_slot")
+
+    def _turn_memory(self):
+        return {a: copy.copy(self.__dict__[a]) for a in self._TURN_ATTRS if a in self.__dict__}
+
+    def _turn_restore(self, held):
+        for a in self._TURN_ATTRS:
+            if a in held:
+                self.__dict__[a] = copy.copy(held[a])
+            else:
+                self.__dict__.pop(a, None)
+
     def stage_open(self):
         self._parked_stage = staging.Stage()
+        self._turn_points = []
 
     def staged_call(self, method, args=(), kwargs=None):
         """One engine call with its writes held in the open stage."""
@@ -522,10 +538,12 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             self._turn_stage = previous
 
     def stage_savepoint(self):
+        self._turn_points.append(self._turn_memory())
         return self._parked_stage.savepoint()
 
     def stage_rollback(self, point):
         self._parked_stage.rollback(point)
+        self._turn_restore(self._turn_points[point])
 
     def stage_changes(self, point):
         return self._parked_stage.changes(point)

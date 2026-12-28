@@ -79,6 +79,7 @@ class Txn:
 _STATUS = {"done": "done", "smalltalk": "done", "applied": "done", "preview": "done", "active": "done",
            "ongoing": "done", "code_status": "done", "extracted": "done", "declined": "done",
            "rolled_back": "done", "act": "done",
+           "call": "ambiguous",          # a client tool call: waiting for its result
            "missing": "missing", "unresolved": "missing",
            "ambiguous": "ambiguous", "clarify": "ambiguous", "ask": "ambiguous", "confirm": "ambiguous",
            "pending": "ambiguous", "pending_confirm": "ambiguous", "plan_repair": "ambiguous",
@@ -189,15 +190,15 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         return Obs(got["status"], got["text"], data={"send": got, "tool_calls": got.get("tool_calls"),
                                                       "trace": "Engine"})
 
-    out = [Move("confirm", confirm, undo=lambda: api_input_act.drop(user)),
+    out = [Move("confirm", confirm, snapshot=lambda: api_input_act.snapshot(user)),
            Move("linked", linked),
-           Move("business", business, writes=lambda p: True, undo=lambda: api_graph_business.drop(user)),
+           Move("business", business, writes=lambda p: True, snapshot=lambda: api_graph_business.snapshot(user)),
            Move("planner", planner, writes=lambda p: bool(api_graph_planner.enabled() and req.get("tools"))),
            Move("math", math), Move("reason", reason), Move("assistant", assistant),
-           Move("memory", memory, writes=may_say, undo=lambda: api_graph_memory.drop(user)),
-           Move("schedule", schedule, writes=lambda p: True, undo=lambda: api_graph_schedule.drop(user)),
+           Move("memory", memory, writes=may_say, snapshot=lambda: api_graph_memory.snapshot(user)),
+           Move("schedule", schedule, writes=lambda p: True, snapshot=lambda: api_graph_schedule.snapshot(user)),
            Move("input", typed, writes=lambda p: bool(api_input_act.enabled() or record_like(p)),
-                undo=lambda: api_input_act.drop(user)),
+                snapshot=lambda: api_input_act.snapshot(user)),
            Move("records", records)] if plain else []
     if engine is not None:
         out.append(Move("engine", pipeline, writes=lambda p: plain and may_say(p)))
@@ -234,7 +235,7 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         except BaseException:
             txn.discard()
             raise
-        content = result.text or big_loop.CANNOT
+        content = result.text or ("" if result.data.get("tool_calls") else big_loop.CANNOT)
         send = result.data.get("send") if len(result.state.done) <= 1 else None
         try:
             txn.commit()
