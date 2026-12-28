@@ -222,29 +222,40 @@ def run_ocr_cases(cases: dict, use_htr: bool = True) -> dict:
     res: dict = {}
     for name in ("iam_lines", "iam_pages", "printed"):
         rows = []
-        agg_gold = agg_err = agg_unfl = agg_wf = agg_fl = agg_wrong_fl = 0
-        ref_chars = err_chars = 0
+        agg = {"gold": 0, "errors": 0, "dels": 0, "wrong": 0, "wrong_unfl": 0, "wrong_fl": 0,
+               "flagged": 0, "hyp": 0, "chars": 0, "char_err": 0}
         for c in cases[name]:
             t0 = time.time()
             hyp = _ocr_hyp(c["image"], use_htr=use_htr)
             gold_words = c["gold"].split()
             s = score_words(gold_words, hyp)
-            s["cer"] = round(_cer(c["gold"], " ".join(w for w, _ in hyp)), 3)
+            hyp_text = " ".join(w for w, _ in hyp)
+            s["cer"] = round(_cer(c["gold"], hyp_text), 3)
             s["seconds"] = round(time.time() - t0, 1)
             s["image"] = os.path.basename(c["image"])
             rows.append(s)
-            agg_gold += s["gold_words"]; agg_err += s["word_errors"]
-            agg_unfl += s["wrong_unflagged"]; agg_fl += s["flagged"]; agg_wrong_fl += s["wrong_flagged"]
-            ref_chars += len(c["gold"]); err_chars += round(s["cer"] * len(c["gold"]))
+            agg["gold"] += s["gold_words"]
+            agg["errors"] += s["substitutions"] + s["deletions"] + s["insertions"]
+            agg["dels"] += s["deletions"]
+            agg["wrong"] += s["wrong_flagged"] + s["wrong_unflagged"]
+            agg["wrong_unfl"] += s["wrong_unflagged"]
+            agg["wrong_fl"] += s["wrong_flagged"]
+            agg["flagged"] += s["flagged"]
+            agg["hyp"] += s["hyp_words"]
+            agg["chars"] += len(c["gold"])
+            agg["char_err"] += _edit_distance(c["gold"], hyp_text)
         res[name] = {
             "cases": len(rows),
-            "gold_words": agg_gold,
-            "word_error_rate": round(agg_err / max(1, agg_gold), 3),
-            "cer": round(err_chars / max(1, ref_chars), 3),
-            "wrong_unflagged": agg_unfl,
-            "flagged": agg_fl,
-            "flag_precision": round(agg_wrong_fl / agg_fl, 3) if agg_fl else None,
-            "flag_recall": round(agg_wrong_fl / max(1, agg_err), 3),
+            "gold_words": agg["gold"],
+            "word_error_rate": round(agg["errors"] / max(1, agg["gold"]), 3),
+            "deletion_rate": round(agg["dels"] / max(1, agg["gold"]), 3),
+            "cer": round(agg["char_err"] / max(1, agg["chars"]), 3),
+            "wrong_unflagged": agg["wrong_unfl"],
+            "wrong_unflagged_rate_of_output_words": round(agg["wrong_unfl"] / max(1, agg["hyp"]), 4),
+            "flagged": agg["flagged"],
+            "flag_rate": round(agg["flagged"] / max(1, agg["hyp"]), 3),
+            "flag_precision": round(agg["wrong_fl"] / agg["flagged"], 3) if agg["flagged"] else None,
+            "flag_recall": round(agg["wrong_fl"] / max(1, agg["wrong"]), 3),
             "rows": rows,
         }
     return res
