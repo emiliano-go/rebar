@@ -434,10 +434,10 @@ def _rerank_chunks(
 
     if use_cq3 and os.environ.get("REBAR_WEB_RESEARCH_DISABLE_CQ3", "0") != "1":
         try:
-            from organ.cq_core_backend import get_cq_core_backend  # type: ignore
+            from organ.cq_core_backend import get_cq_backend  # type: ignore
 
-            cq = get_cq_core_backend()
-            if cq is not None and getattr(cq, "ready", lambda: False)():
+            cq = get_cq_backend()
+            if cq is not None:
                 reranked = cq.rerank(query, spans)
                 if reranked:
                     out: List[Tuple[Any, float]] = []
@@ -582,6 +582,20 @@ def _mmr_select_findings(
     return [(sent, page_idx, ev) for sent, _, _, page_idx, ev in selected]
 
 
+WEB_LANES = ("legacy", "find")
+
+
+def web_lane() -> str:
+    """REBAR_WEB_LANE: "find" (default: organ.web_find passages quoted by organ.grounded) or
+    "legacy" (searx, page fetch, MMR findings). Any other value is an error, not a default.
+    Chosen on eval/web_lane, 84 live questions: find 58/74 correct with 4 wrong-or-false answers,
+    legacy 64/74 with 14."""
+    raw = os.environ.get("REBAR_WEB_LANE", "find").strip().lower()
+    if raw not in WEB_LANES:
+        raise ValueError("REBAR_WEB_LANE must be one of %s, got %r" % (WEB_LANES, raw))
+    return raw
+
+
 def run_grounded_research(
     query: str,
     max_pages: int = 4,
@@ -600,6 +614,8 @@ def run_grounded_research(
             "detail": "Please provide a topic to research.",
         }
 
+    if search_fn is None and fetch_fn is None and web_lane() == "find":
+        return run_find_research(q, user=user, timeout_s=timeout_s)
     _search = search_fn or _search_searx
     _fetch = fetch_fn or _fetch_page_html
 
@@ -761,6 +777,58 @@ def run_grounded_research(
             for p in pages
         ],
     }
+
+
+def run_find_research(query: str, user: str = "default",
+                      timeout_s: Optional[float] = None) -> Dict[str, Any]:
+    """The web lane: organ.web_find picks verbatim passages, organ.grounded quotes them.
+
+    No generator writes a claim here. Each quoted line is a sentence of a fetched page, and the
+    source is its page title and URL. A finder that cannot reach any engine is an abstention
+    with reason "web_unreachable"; it is never retried through the older searx path.
+    """
+    from organ import web_find
+    from organ.grounded import engine
+
+    q = (query or "").strip()
+    if not q:
+        return {"status": "abstain", "tool": "research", "reason": "empty_query",
+                "detail": "Please provide a topic to research."}
+    try:
+        found = web_find.find(q, timeout=timeout_s)
+    except RuntimeError as exc:
+        return {"status": "abstain", "tool": "research", "reason": "web_unreachable",
+                "detail": f"Web research unavailable right now ({exc})."}
+    if found.abstain or not found.passages:
+        return {"status": "abstain", "tool": "research",
+                "reason": "no_answer_in_sources" if found.passages else "no_results",
+                "detail": f"The sources I read do not state an answer to: {q}",
+                "confidence": found.confidence, "diagnostics": found.diagnostics}
+    spans = [(p.text, p.title or p.url) for p in found.passages]
+    out = engine.from_spans(q, spans)
+    if out["status"] != "done":
+        return {"status": "abstain", "tool": "research", "reason": "no_answer_in_sources",
+                "detail": f"The sources I read do not state an answer to: {q}",
+                "confidence": found.confidence, "diagnostics": found.diagnostics}
+
+    by_url: Dict[str, FetchedPage] = {}
+    for p in found.passages:
+        page = by_url.get(p.url)
+        if page is None:
+            page = by_url[p.url] = FetchedPage(index=len(by_url) + 1, title=p.title or p.url,
+                                               url=p.url, text="", published_date=p.date)
+        page.chunks.append(p.text)
+    pages = list(by_url.values())
+    for page in pages:
+        page.text = "\n".join(page.chunks)
+    sources = [{"index": pg.index, "title": pg.title, "url": pg.url, "date": pg.published_date}
+               for pg in pages]
+    with _CACHE_LOCK:
+        _SESSION_WEB_CACHE[user or "default"] = ResearchSessionEntry(
+            query=q, pages=pages, markdown=out["value"])
+    return {"status": "done", "tool": "research", "query": q, "value": out["value"],
+            "sources": sources, "confidence": found.confidence,
+            "diagnostics": found.diagnostics}
 
 
 def _find_page(entry: ResearchSessionEntry, index: int) -> Optional[FetchedPage]:
