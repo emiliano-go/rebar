@@ -11,111 +11,16 @@ Every organ and organelle, with what the engine can actually load, is on the
 
 ## How a request flows
 
-```mermaid
-flowchart TB
-    USER([You: text, files, pictures]) --> SRV["Server: HTTP API and MCP<br/>identity, limits, reply language"]
+![Architecture: heads and organs](architecture.svg)
 
-    subgraph INPUT["Input head"]
-        direction LR
-        UND["Understand<br/>tool, action, values, dates, 'it'<br/><i>off by default</i>"]:::off
-        ACT["Act<br/>guarded writes, asks first<br/><i>off by default</i>"]:::off
-        UND -.-> ACT
-    end
+The source is `architecture.dot`; rebuild with `dot -Tsvg architecture.dot -o architecture.svg`.
 
-    subgraph VISUAL["Visual head"]
-        direction LR
-        OCR["Text reading<br/>Tesseract · handwriting (Rust)<br/>personal corrections · layout"]
-        OBJ["Objects<br/>D-FINE · OWLv2 <i>(opt in)</i><br/>boxes, counts"]
-        CHART["Charts and tables<br/>geometry · table rows"]
-        REL["Spatial relations<br/>left · above · inside"]
-        OBJ --> REL
-    end
-
-    subgraph DECIDE["Deciding organs"]
-        direction LR
-        ASK["Assistant questions<br/>intent classifier · time · recap"]
-        ROUTE["Router and policy<br/>tool choice · permission<br/>call / no call / missing"]
-        PLAN["Plan layer<br/>several steps, one at a time"]
-        BIND["Binding<br/>fills tool arguments"]
-        GPLAN["Graph planner<br/>goals · next step · observe<br/><i>off by default</i>"]:::off
-        ASK --> ROUTE
-        ROUTE <--> PLAN
-        ROUTE --> BIND
-        GPLAN -.-> PLAN
-    end
-
-    subgraph STATE["Memory and records"]
-        direction LR
-        MEM["Memory<br/>save · recall · correct<br/>background review"]
-        SCHED["Schedule<br/>meetings · reminders · dates"]
-        REC["Records<br/>lists · money · contacts"]
-        REASON["Reasoner and maths<br/>derive and compute"]
-        MEM -.-> REASON
-    end
-
-    subgraph GATHER["Gathering organs"]
-        direction LR
-        DOC["Documents<br/>Rust archive · chunk retrieval"]
-        WEB["Web<br/>planner · search · ranker · reader"]
-        FILES["Files, code, shell<br/>sandboxed"]
-        CALC["Compute<br/>exact maths and dates"]
-        READ["Long-text reading<br/>looks · newest value · date maths<br/><i>not connected</i>"]:::off
-        SRC["Tool sources<br/>rebar.source/v1<br/><i>not connected</i>"]:::off
-        DOC -.-> READ
-    end
-
-    subgraph CHECK["Judging and checking"]
-        direction LR
-        JUDGE["Core model<br/>relevance · span · verify · abstain"]
-        RULES["Code checks<br/>grounding · types · confirmation"]
-        EXEC["Executor and evidence store<br/>used by memory and schedule"]
-        JUDGE --> RULES
-        EXEC --> RULES
-    end
-
-    subgraph OUTPUT["Output head"]
-        direction LR
-        SEG["Checked quoting<br/>evidence copied unchanged"]
-        VOICE["Voice<br/>phrase tables per language"]
-        SHAPE["Answer shapes composer<br/><i>not connected</i>"]:::off
-        SEG --> VOICE
-        SHAPE -.-> SEG
-        GEN["Text generator<br/>drafting and advice<br/><i>planned</i>"]:::off
-        GEN -.-> VOICE
-    end
-
-    TRACE[("Trace and journal<br/>every decision and call")]
-    OUT(["Answer with sources, a question, or a named abstention"])
-    KEY["Solid: runs in the server<br/>Dashed: off by default or not connected yet"]:::off
-    OUT ~~~ KEY
-
-    SRV -->|text| DECIDE
-    SRV -.->|text| INPUT
-    SRV -->|pictures| VISUAL
-    INPUT -.-> STATE
-    DECIDE --> STATE
-    DECIDE --> GATHER
-    VISUAL --> CHECK
-    STATE --> CHECK
-    GATHER --> CHECK
-    CHECK -.->|needs another step| DECIDE
-    CHECK --> OUTPUT --> OUT
-    CHECK -.-> TRACE
-
-    classDef default fill:#ffffff,stroke:#4a4a4a,color:#1a1a1a
-    classDef off fill:#ffffff,stroke:#8a8a8a,stroke-dasharray:5 4,color:#555555
-    classDef head fill:#eef1fb,stroke:#3f51b5,color:#1a1a1a
-    classDef organ fill:#fafafa,stroke:#b8b8b8,color:#1a1a1a
-    class INPUT,VISUAL,OUTPUT head
-    class DECIDE,STATE,GATHER,CHECK organ
-```
-
-Solid boxes run in the server. Dashed boxes are off by default or not connected yet.
+Green parts are loaded by the engine, amber parts are switched off, blue parts are in progress and grey parts are not connected. Each part's modules are on the [organ map](organ-map.md).
 
 | Stage | What happens |
 |---|---|
 | Server | Accepts the request, identifies the user and sets the reply language. |
-| Input head | Turns free phrasing into a typed request. Off by default. |
+| Input head | Turns free phrasing into a typed request. Request understanding and acting are switched off in the public setup. |
 | Visual head | Reads text, objects, charts and tables from pictures. |
 | Deciding organs | Answer questions about the assistant, pick the tool, check it may run, and run several steps one at a time. |
 | Gathering organs, memory and records | Gather the evidence or compute the value. |
