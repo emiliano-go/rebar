@@ -4,7 +4,6 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-import torch
 
 from organ.graph.trace import NULL_TURN, TurnTrace
 from organ.internal.mentions import Mention, scan
@@ -72,13 +71,11 @@ def _supplier(model: Ranker, state: State, ranked, by_name, wanted: str,
     return None
 
 
-@torch.inference_mode()
 def asks(model: Ranker, request: str, part: str) -> bool:
     """Is there anything to do in this part, or is it only context, thanks or a remark?"""
     return float(model(part, [request], "asks")[0]) > 0
 
 
-@torch.inference_mode()
 def choose_tool(model: Ranker, state: State, tools: Sequence[dict[str, Any]],
                 use_context: bool = True, made_in_part: int = 0) -> list[tuple[float, str]]:
     """Tools and finish, best first, decided in two steps.
@@ -133,7 +130,6 @@ def _spans(view: State) -> list[Mention]:
     return spans
 
 
-@torch.inference_mode()
 def bind(model: Ranker, state: State, tool: dict[str, Any],
          use_context: bool = True) -> tuple[dict[str, Any], str]:
     """Arguments for `tool`, or ({}, name of the first required argument nothing fits).

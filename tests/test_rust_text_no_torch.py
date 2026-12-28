@@ -51,3 +51,16 @@ def test_turn_intent_loads_no_torch():
            "from organ import turn_intent\n"
            "assert turn_intent._score_descriptions('x', ['y']) == []\n"
            "")
+
+
+def test_claim_judge_scores_without_torch():
+    # with the export present the judge runs; without it, score_batch returns []. Neither
+    # path may load torch or transformers.
+    _fresh("from organ import claim_nli\n"
+           "rows = claim_nli.score_batch([('The sky is blue.', 'The sky is blue.')])\n"
+           "assert isinstance(rows, list)\n")
+
+
+def test_loop_planner_loads_no_torch():
+    _fresh("from organ.graph import loop_planner  # noqa: F401\n"
+           "from organ.internal import next_step  # noqa: F401\n")
