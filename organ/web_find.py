@@ -47,6 +47,7 @@ MAX_PAGES = 6
 MAX_HOP_PAGES = 3
 HOP_BUDGET_COVERAGE = 0.6
 SENT_MIN, SENT_MAX = 25, 420
+LEAD_SENTENCES = 2
 ABSTAIN_BELOW = float(os.environ.get("REBAR_WEB_FIND_ABSTAIN", "0.5"))
 
 STOP = frozenset("""
@@ -99,6 +100,7 @@ class Passage:
     score: float = 0.0
     from_snippet: bool = False
     ce: Optional[float] = None
+    lead: bool = False          # one of the first sentences of its page
 
 
 @dataclass
@@ -336,6 +338,8 @@ def to_sentences(page: dict) -> List[Passage]:
             if s.rstrip()[-1:] not in '.!"\u201d' and len(s.split()) < 8 and not re.search(r"\d\s?[a-z]", s):
                 continue
             out.append(Passage(s, row["url"], row["title"], page["date"]))
+    for passage in out[:LEAD_SENTENCES]:
+        passage.lead = True
     out += [Passage(line, row["url"], row["title"], page["date"]) for line in page.get("tables", [])]
     return out
 
@@ -390,7 +394,7 @@ def coverage(passages: Sequence[Passage], terms: Sequence[str]) -> float:
 CE_CANDIDATES = 24
 
 
-def _ce_rerank(passages: List[Passage], question: str, diag: dict) -> None:
+def _ce_rerank(passages: List[Passage], question: str, diag: dict, count: int = CE_CANDIDATES) -> None:
     """Neural stage: the MiniLM cross-encoder rescores the lexical top candidates.
 
     The score is the cross-encoder probability plus a small lexical term, so the
@@ -398,14 +402,14 @@ def _ce_rerank(passages: List[Passage], question: str, diag: dict) -> None:
     if os.environ.get("REBAR_WEB_FIND_CE", "1") == "0" or not passages:
         diag["reranker"] = "off"
         return
-    cand = passages[:CE_CANDIDATES]
+    cand = passages[:count]
     scores = web_passage_reranker.score_pairs(question, [p.text for p in cand])
     top_lex = max((p.score for p in cand), default=0.0) or 1.0
     for p, s in zip(cand, scores):
         p.ce = float(s)
         p.score = float(s) + 0.1 * p.score / top_lex
     cand.sort(key=lambda p: -p.score)
-    passages[:CE_CANDIDATES] = cand
+    passages[:count] = cand
     diag["reranker"] = "ce"
 
 

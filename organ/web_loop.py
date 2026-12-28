@@ -25,10 +25,11 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
-from organ import web_find
+from organ import web_find, web_kind
 
-DEFAULT_BUDGET = {"searches": 8, "pages": 24, "seconds": 90.0}
+DEFAULT_BUDGET = {"searches": 8, "pages": 18, "seconds": 90.0}     # dev answers all came within 15 pages
 TOP = 5             # passages the judge sees
+LEADS = 12          # opening sentences of pages about the subject that are ranked whatever their words
 
 
 @dataclass
@@ -108,8 +109,15 @@ class _Run:
     def top(self) -> List:
         web_find.bm25_scores(self.passages, self.terms, self.terms, self.question)
         self.passages = web_find._dedupe(self.passages)
-        web_find._ce_rerank(self.passages, self.question, {})
-        return self.passages[:TOP]
+        able = [p for p in self.passages if web_kind.can_answer(self.question, p.text, p.title)]
+        # a page about the subject states the main facts first, often in other words than asked
+        # ("a novel by" for "who wrote"), so word overlap alone would not bring them forward
+        subject = [t for n in self.names or self.terms for t in web_find.TOKEN_RE.findall(n)]
+        leads = [p for p in able if p.lead and subject
+                 and set(subject) <= set(web_find.TOKEN_RE.findall(p.title.lower()))][:LEADS]
+        ranked = leads + [p for p in able if p not in leads]
+        web_find._ce_rerank(ranked, self.question, {}, web_find.CE_CANDIDATES + len(leads))
+        return ranked[:TOP]
 
     def next_round(self) -> bool:
         """Get more material, chosen by what is missing. False when there is nowhere left to look."""

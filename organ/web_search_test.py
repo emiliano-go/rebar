@@ -124,7 +124,7 @@ def test_a_refusal_sends_the_loop_to_read_further(monkeypatch):
     from organ import web_find
 
     rows = sites(web_find.MAX_PAGES + 1)
-    pages = {r["url"]: page("Ada Lovelace was born in London and studied mathematics there.") for r in rows}
+    pages = {r["url"]: page("Ada Lovelace was born in London in 1815 and studied mathematics there.") for r in rows}
     pages[rows[-1]["url"]] = page(TRUE)
     web(monkeypatch, pages, rows)
 
