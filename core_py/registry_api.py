@@ -565,6 +565,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         stage = self._parked_stage
         self._parked_stage = None
         if not (stage.rows or stage.journal):
+            stage.commit_other()
             return
         with self._turn_lock():
             for tool, entry in stage.rows.items():
@@ -575,6 +576,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                 self._save(tool, entry["rows"])
             for args in stage.journal:
                 self._journal(*args)
+        stage.commit_other()
 
     def _save(self, tool, records):
         """Write the archive to SQLite and refresh the load cache.

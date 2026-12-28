@@ -50,3 +50,18 @@ def test_a_write_from_elsewhere_stops_the_commit():
         with pytest.raises(Exception, match="ChangedUnderneath"):
             txn.commit()
     assert titles(ctl) == ["theirs"]
+
+
+def test_background_work_starts_only_when_the_turn_is_kept():
+    from core_py import staging
+
+    ran = []
+    staging.on_commit("now", None, lambda: ran.append("now"))
+    with staging.staged() as stage:
+        staging.on_commit("kept", None, lambda: ran.append("kept"))
+        point = stage.savepoint()
+        staging.on_commit("undone", None, lambda: ran.append("undone"))
+        stage.rollback(point)
+        assert ran == ["now"]
+        stage.commit_other()
+    assert ran == ["now", "kept"]

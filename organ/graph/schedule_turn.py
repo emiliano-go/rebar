@@ -61,7 +61,8 @@ ROUTES = ("not_ours", "days_reply", "query_reply", "new_item", "cancel_reminder"
 PENDING = ("confirm_reminder", "cancel", "dropped")
 CANCEL = ("confirm_cancel", "keep", "dropped")
 DRAFT = ("fill", "discard")
-_NOT_OURS = re.compile(r"\b(jobs?|digests?|standing orders?|applications?)\b")
+_NOT_OURS = re.compile(r"\b(jobs?|digests?|standing orders?|applications?)\b"
+                       r"|^\s*(?:add|take|make|write)(?: down)?(?: a| this)? note\b")
 _TITLE = {"stand-up": "Standup", "catchup": "Catch-up", "catch-up": "Catch-up"}
 
 

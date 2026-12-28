@@ -74,6 +74,16 @@ class Stage:
         self.rows, self.journal = {}, []
 
 
+def on_commit(label: str, detail, run) -> None:
+    """Background work a turn starts (indexing, mirroring): under a stage it starts only when the
+    turn is committed, and is dropped with a rolled-back step. Without a stage it starts now."""
+    stage = current()
+    if stage is None:
+        run()
+    else:
+        stage.defer("effect", label, None, detail, run, lambda: None)
+
+
 def current() -> Stage | None:
     return getattr(_LOCAL, "stage", None)
 
