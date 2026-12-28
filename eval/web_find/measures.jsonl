@@ -1,0 +1,20 @@
+{"id": "m00", "split": "dev", "answerable": true, "q": "How tall is the Eiffel Tower?", "gold": ["\\b(300|312|330)\\b|1,0[78]\\d|\\b1,?024\\b"]}
+{"id": "m01", "split": "test", "answerable": true, "q": "How high is Mount Everest?", "gold": ["8,?84[89]|29,0[23]\\d"]}
+{"id": "m02", "split": "dev", "answerable": true, "q": "How long is the Nile River?", "gold": ["6,?[6-8]\\d\\d|4,1[3-6]\\d"]}
+{"id": "m03", "split": "test", "answerable": true, "q": "How old is the universe?", "gold": ["13\\.[78]"]}
+{"id": "m04", "split": "dev", "answerable": true, "q": "How fast does light travel in a vacuum?", "gold": ["299,?792|186,?28\\d|300,?000"]}
+{"id": "m05", "split": "test", "answerable": true, "q": "How far is the Moon from the Earth?", "gold": ["38[4],?\\d{3}|238,?\\d{3}|384"]}
+{"id": "m06", "split": "dev", "answerable": true, "q": "How big is the Pacific Ocean?", "gold": ["16[0-9](\\.\\d)? million|6[0-9](\\.\\d)? million|155"]}
+{"id": "m07", "split": "test", "answerable": true, "q": "How many bones are in the adult human body?", "gold": ["\\b206\\b"]}
+{"id": "m08", "split": "dev", "answerable": true, "q": "What is the population of Iceland?", "gold": ["\\b3[6-9]\\d,?\\d{3}\\b|\\b4[01]\\d,?\\d{3}\\b|\\b(38\\d|39\\d),000\\b"]}
+{"id": "m09", "split": "test", "answerable": true, "q": "How deep is the Mariana Trench?", "gold": ["10,?9\\d\\d|11,?0\\d\\d|36,\\d{3}|\\b11 ?km|6\\.8 miles"]}
+{"id": "m10", "split": "dev", "answerable": true, "q": "How tall is the Burj Khalifa?", "gold": ["828|2,71\\d|829"]}
+{"id": "m11", "split": "test", "answerable": true, "q": "When was the Golden Gate Bridge opened?", "gold": ["1937"]}
+{"id": "m12", "split": "dev", "answerable": true, "q": "What is the melting point of iron?", "gold": ["1,?53\\d|2,800|1811"]}
+{"id": "m13", "split": "test", "answerable": true, "q": "How long is the Great Wall of China?", "gold": ["21,?196|13,171|21,000|13,000"]}
+{"id": "m14", "split": "dev", "answerable": true, "q": "Who discovered penicillin?", "gold": ["Fleming"]}
+{"id": "m15", "split": "test", "answerable": true, "q": "Who painted the Mona Lisa?", "gold": ["Leonardo|Vinci"]}
+{"id": "m16", "split": "dev", "answerable": true, "q": "What is the currency of Japan?", "gold": ["\\byen\\b"]}
+{"id": "m17", "split": "test", "answerable": true, "q": "How many moons does Mars have?", "gold": ["\\btwo\\b|\\b2 (natural )?(moons|satellites)|Phobos and Deimos"]}
+{"id": "m18", "split": "dev", "answerable": true, "q": "What is the speed of sound at sea level?", "gold": ["34[0-3]|761|1,23\\d"]}
+{"id": "m19", "split": "test", "answerable": true, "q": "How heavy is an adult blue whale?", "gold": ["\\b(1[0-9]0|200) ?(metric )?(tons|tonnes)|1[5-9]0,000|2\\d0,000|199"]}

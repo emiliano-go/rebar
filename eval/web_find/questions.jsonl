@@ -1,20 +1,121 @@
-{"id": "m00", "split": "dev", "answerable": true, "q": "How tall is the Eiffel Tower?", "gold": ["\\b(300|312|330)\\b|1,0[78]\\d|\\b1,?024\\b"]}
-{"id": "m01", "split": "test", "answerable": true, "q": "How high is Mount Everest?", "gold": ["8,?84[89]|29,0[23]\\d"]}
-{"id": "m02", "split": "dev", "answerable": true, "q": "How long is the Nile River?", "gold": ["6,?[6-8]\\d\\d|4,1[3-6]\\d"]}
-{"id": "m03", "split": "test", "answerable": true, "q": "How old is the universe?", "gold": ["13\\.[78]"]}
-{"id": "m04", "split": "dev", "answerable": true, "q": "How fast does light travel in a vacuum?", "gold": ["299,?792|186,?28\\d|300,?000"]}
-{"id": "m05", "split": "test", "answerable": true, "q": "How far is the Moon from the Earth?", "gold": ["38[4],?\\d{3}|238,?\\d{3}|384"]}
-{"id": "m06", "split": "dev", "answerable": true, "q": "How big is the Pacific Ocean?", "gold": ["16[0-9](\\.\\d)? million|6[0-9](\\.\\d)? million|155"]}
-{"id": "m07", "split": "test", "answerable": true, "q": "How many bones are in the adult human body?", "gold": ["\\b206\\b"]}
-{"id": "m08", "split": "dev", "answerable": true, "q": "What is the population of Iceland?", "gold": ["\\b3[6-9]\\d,?\\d{3}\\b|\\b4[01]\\d,?\\d{3}\\b|\\b(38\\d|39\\d),000\\b"]}
-{"id": "m09", "split": "test", "answerable": true, "q": "How deep is the Mariana Trench?", "gold": ["10,?9\\d\\d|11,?0\\d\\d|36,\\d{3}|\\b11 ?km|6\\.8 miles"]}
-{"id": "m10", "split": "dev", "answerable": true, "q": "How tall is the Burj Khalifa?", "gold": ["828|2,71\\d|829"]}
-{"id": "m11", "split": "test", "answerable": true, "q": "When was the Golden Gate Bridge opened?", "gold": ["1937"]}
-{"id": "m12", "split": "dev", "answerable": true, "q": "What is the melting point of iron?", "gold": ["1,?53\\d|2,800|1811"]}
-{"id": "m13", "split": "test", "answerable": true, "q": "How long is the Great Wall of China?", "gold": ["21,?196|13,171|21,000|13,000"]}
-{"id": "m14", "split": "dev", "answerable": true, "q": "Who discovered penicillin?", "gold": ["Fleming"]}
-{"id": "m15", "split": "test", "answerable": true, "q": "Who painted the Mona Lisa?", "gold": ["Leonardo|Vinci"]}
-{"id": "m16", "split": "dev", "answerable": true, "q": "What is the currency of Japan?", "gold": ["\\byen\\b"]}
-{"id": "m17", "split": "test", "answerable": true, "q": "How many moons does Mars have?", "gold": ["\\btwo\\b|\\b2 (natural )?(moons|satellites)|Phobos and Deimos"]}
-{"id": "m18", "split": "dev", "answerable": true, "q": "What is the speed of sound at sea level?", "gold": ["34[0-3]|761|1,23\\d"]}
-{"id": "m19", "split": "test", "answerable": true, "q": "How heavy is an adult blue whale?", "gold": ["\\b(1[0-9]0|200) ?(metric )?(tons|tonnes)|1[5-9]0,000|2\\d0,000|199"]}
+{"id": "wf000", "cat": "factual", "q": "What is the capital of Australia?", "gold": ["canberra"], "split": "test"}
+{"id": "wf001", "cat": "factual", "q": "Who wrote the novel Pride and Prejudice?", "gold": ["austen"], "split": "test"}
+{"id": "wf002", "cat": "factual", "q": "In which year did the Berlin Wall fall?", "gold": ["\\b1989\\b"], "split": "test"}
+{"id": "wf003", "cat": "factual", "q": "What is the chemical symbol for gold?", "gold": ["\\bAu\\b"], "split": "dev"}
+{"id": "wf004", "cat": "factual", "q": "Who painted the Mona Lisa?", "gold": ["leonardo"], "split": "dev"}
+{"id": "wf005", "cat": "factual", "q": "What is the largest planet in the Solar System?", "gold": ["jupiter"], "split": "dev"}
+{"id": "wf006", "cat": "factual", "q": "What is the capital of Canada?", "gold": ["ottawa"], "split": "test"}
+{"id": "wf007", "cat": "factual", "q": "Who wrote On the Origin of Species?", "gold": ["darwin"], "split": "test"}
+{"id": "wf008", "cat": "factual", "q": "What organelle is known as the powerhouse of the cell?", "gold": ["mitochondri"], "split": "test"}
+{"id": "wf009", "cat": "factual", "q": "Which element has the atomic number 1?", "gold": ["hydrogen"], "split": "dev"}
+{"id": "wf010", "cat": "factual", "q": "What is the longest river in Africa?", "gold": ["\\bnile\\b"], "split": "test"}
+{"id": "wf011", "cat": "factual", "q": "Who was the first person to walk on the Moon?", "gold": ["armstrong"], "split": "dev"}
+{"id": "wf012", "cat": "factual", "q": "What is the currency of Japan?", "gold": ["\\byen\\b"], "split": "dev"}
+{"id": "wf013", "cat": "factual", "q": "Which is the largest ocean on Earth?", "gold": ["pacific"], "split": "test"}
+{"id": "wf014", "cat": "factual", "q": "Which organ produces insulin in the human body?", "gold": ["pancrea"], "split": "test"}
+{"id": "wf015", "cat": "factual", "q": "Who developed the first widely used polio vaccine?", "gold": ["salk"], "split": "test"}
+{"id": "wf016", "cat": "factual", "q": "What is the capital of Turkey?", "gold": ["ankara"], "split": "dev"}
+{"id": "wf017", "cat": "factual", "q": "What is the hardest natural substance on the Mohs scale?", "gold": ["diamond"], "split": "dev"}
+{"id": "wf018", "cat": "factual", "q": "Who wrote the Odyssey?", "gold": ["homer"], "split": "dev"}
+{"id": "wf019", "cat": "factual", "q": "What is the speed of light in a vacuum, in metres per second?", "gold": ["299,?792,?458", "299 792 458", "3\\s*[x×]\\s*10\\^?8"], "split": "dev"}
+{"id": "wf020", "cat": "factual", "q": "What is the tallest mountain above sea level on Earth?", "gold": ["everest"], "split": "test"}
+{"id": "wf021", "cat": "factual", "q": "Which country is the city of Timbuktu in?", "gold": ["\\bmali\\b"], "split": "dev"}
+{"id": "wf022", "cat": "factual", "q": "Who invented the World Wide Web?", "gold": ["berners"], "split": "test"}
+{"id": "wf023", "cat": "factual", "q": "What is the national animal of Scotland?", "gold": ["unicorn"], "split": "test"}
+{"id": "wf024", "cat": "factual", "q": "What is the capital of Kenya?", "gold": ["nairobi"], "split": "test"}
+{"id": "wf025", "cat": "factual", "q": "Who composed The Four Seasons?", "gold": ["vivaldi"], "split": "test"}
+{"id": "wf026", "cat": "factual", "q": "Which planet is known as the Red Planet?", "gold": ["\\bmars\\b"], "split": "test"}
+{"id": "wf027", "cat": "factual", "q": "What is the chemical formula of table salt?", "gold": ["nacl|sodium chloride"], "split": "dev"}
+{"id": "wf028", "cat": "factual", "q": "Who discovered penicillin?", "gold": ["fleming"], "split": "dev"}
+{"id": "wf029", "cat": "factual", "q": "What is the capital of Brazil?", "gold": ["bras[ií]lia"], "split": "test"}
+{"id": "wf030", "cat": "factual", "q": "Which gas makes up most of Earth's atmosphere?", "gold": ["nitrogen"], "split": "dev"}
+{"id": "wf031", "cat": "factual", "q": "Who wrote the novel 1984?", "gold": ["orwell"], "split": "dev"}
+{"id": "wf032", "cat": "factual", "q": "What is the official language of Brazil?", "gold": ["portuguese"], "split": "test"}
+{"id": "wf033", "cat": "factual", "q": "Who wrote Don Quixote?", "gold": ["cervantes"], "split": "test"}
+{"id": "wf034", "cat": "factual", "q": "What is the capital of Egypt?", "gold": ["\\bcairo\\b"], "split": "dev"}
+{"id": "wf035", "cat": "factual", "q": "Who painted The Starry Night?", "gold": ["van gogh|vincent"], "split": "test"}
+{"id": "wf036", "cat": "factual", "q": "Which US president was the 16th?", "gold": ["lincoln"], "split": "test"}
+{"id": "wf037", "cat": "factual", "q": "In what year did the Titanic sink?", "gold": ["\\b1912\\b"], "split": "test"}
+{"id": "wf038", "cat": "factual", "q": "What is the largest state in the United States by area?", "gold": ["alaska"], "split": "test"}
+{"id": "wf039", "cat": "factual", "q": "What is the capital of Mongolia?", "gold": ["ulaanbaatar|ulan bator"], "split": "test"}
+{"id": "wf040", "cat": "factual", "q": "Who wrote the play Hamlet?", "gold": ["shakespeare"], "split": "test"}
+{"id": "wf041", "cat": "factual", "q": "What is the main gas in natural gas?", "gold": ["methane"], "split": "test"}
+{"id": "wf042", "cat": "multi_hop", "q": "In what year was the novel that the film Blade Runner is based on first published?", "gold": ["\\b1968\\b"], "split": "dev"}
+{"id": "wf043", "cat": "multi_hop", "q": "What is the capital of the country where the Eiffel Tower is located?", "gold": ["\\bparis\\b"], "split": "test"}
+{"id": "wf044", "cat": "multi_hop", "q": "What is the currency of the country whose capital is Ottawa?", "gold": ["canadian dollar|\\bcanadian\\b"], "split": "test"}
+{"id": "wf045", "cat": "multi_hop", "q": "What is the native language of the author of Crime and Punishment?", "gold": ["russian"], "split": "test"}
+{"id": "wf046", "cat": "multi_hop", "q": "Which river flows through the capital of the country that hosts the Louvre?", "gold": ["\\bseine\\b"], "split": "test"}
+{"id": "wf047", "cat": "multi_hop", "q": "In what city was the inventor of the telephone born?", "gold": ["edinburgh"], "split": "dev"}
+{"id": "wf048", "cat": "multi_hop", "q": "In what year was the company that makes the iPhone founded?", "gold": ["\\b1976\\b"], "split": "dev"}
+{"id": "wf049", "cat": "multi_hop", "q": "Who directed the film that won Best Picture at the 1998 Academy Awards?", "gold": ["cameron"], "split": "test"}
+{"id": "wf050", "cat": "multi_hop", "q": "Who wrote the book that the film The Shawshank Redemption is based on?", "gold": ["stephen king|\\bking\\b"], "split": "test"}
+{"id": "wf051", "cat": "multi_hop", "q": "Which company bought the studio that made the Star Wars films in 2012?", "gold": ["disney"], "split": "test"}
+{"id": "wf052", "cat": "multi_hop", "q": "What is the chemical symbol of the element named after the country where Marie Curie was born?", "gold": ["\\bPo\\b|polonium"], "split": "dev"}
+{"id": "wf053", "cat": "multi_hop", "q": "What is the capital of the US state where the Golden Gate Bridge is located?", "gold": ["sacramento"], "split": "dev"}
+{"id": "wf054", "cat": "multi_hop", "q": "What sport was played at the stadium where the 1954 World Cup final was held?", "gold": ["football|soccer"], "split": "dev"}
+{"id": "wf055", "cat": "multi_hop", "q": "Who founded the company that created the Model T?", "gold": ["henry ford|\\bford\\b"], "split": "test"}
+{"id": "wf056", "cat": "multi_hop", "q": "In which city was the author of Frankenstein born?", "gold": ["london"], "split": "dev"}
+{"id": "wf057", "cat": "multi_hop", "q": "What is the official currency of the country where the Acropolis is located?", "gold": ["\\beuro\\b"], "split": "test"}
+{"id": "wf058", "cat": "multi_hop", "q": "Which scientist proposed the theory that was tested by the 1919 Eddington expedition?", "gold": ["einstein"], "split": "test"}
+{"id": "wf059", "cat": "multi_hop", "q": "Who was the British prime minister when the Berlin Wall fell?", "gold": ["thatcher"], "split": "test"}
+{"id": "wf060", "cat": "multi_hop", "q": "Who composed the opera Aida, which premiered in Cairo in 1871?", "gold": ["verdi"], "split": "test"}
+{"id": "wf061", "cat": "numeric", "q": "How many bones are in the adult human body?", "gold": ["\\b206\\b"], "split": "dev"}
+{"id": "wf062", "cat": "numeric", "q": "How many players from one team are on the field during a soccer match?", "gold": ["\\b11\\b|\\beleven\\b"], "split": "dev"}
+{"id": "wf063", "cat": "numeric", "q": "At standard pressure, what is the boiling point of water in kelvin?", "gold": ["\\b373(\\.\\d+)?\\b"], "split": "test"}
+{"id": "wf064", "cat": "numeric", "q": "How many strings does a standard guitar have?", "gold": ["\\b6\\b|\\bsix\\b"], "split": "dev"}
+{"id": "wf065", "cat": "numeric", "q": "What is the average distance from the Earth to the Moon in kilometres?", "gold": ["384,?400|384 400|384,?000"], "split": "test"}
+{"id": "wf066", "cat": "numeric", "q": "How many planets are in the Solar System?", "gold": ["\\b8\\b|\\beight\\b"], "split": "dev"}
+{"id": "wf067", "cat": "numeric", "q": "What is the atomic number of carbon?", "gold": ["\\b6\\b|\\bsix\\b"], "split": "test"}
+{"id": "wf068", "cat": "numeric", "q": "How many minutes are in a day?", "gold": ["1,?440"], "split": "test"}
+{"id": "wf069", "cat": "numeric", "q": "How many chromosomes do humans have in each body cell?", "gold": ["\\b46\\b"], "split": "dev"}
+{"id": "wf070", "cat": "numeric", "q": "How many metres long is an Olympic swimming pool?", "gold": ["\\b50\\b"], "split": "test"}
+{"id": "wf071", "cat": "numeric", "q": "How many keys does a standard piano have?", "gold": ["\\b88\\b"], "split": "dev"}
+{"id": "wf072", "cat": "numeric", "q": "What is the speed of sound in air at 20 degrees Celsius, in metres per second?", "gold": ["\\b343\\b"], "split": "test"}
+{"id": "wf073", "cat": "numeric", "q": "How many teeth does a typical adult human have?", "gold": ["\\b32\\b|thirty-two"], "split": "test"}
+{"id": "wf074", "cat": "numeric", "q": "How many laps of a 400 metre track make 10,000 metres?", "gold": ["\\b25\\b|twenty-five"], "split": "test"}
+{"id": "wf075", "cat": "numeric", "q": "How many elements are in the first row of the periodic table?", "gold": ["\\b2\\b|\\btwo\\b"], "split": "dev"}
+{"id": "wf076", "cat": "numeric", "q": "What is the height of Mount Everest in metres?", "gold": ["8,?84[89]|8,?848|8848"], "split": "test"}
+{"id": "wf077", "cat": "numeric", "q": "How many sides does a hexagon have?", "gold": ["\\b6\\b|\\bsix\\b"], "split": "test"}
+{"id": "wf078", "cat": "numeric", "q": "How many square metres are in one hectare?", "gold": ["10,?000"], "split": "dev"}
+{"id": "wf079", "cat": "numeric", "q": "What is the population of Iceland, roughly?", "gold": ["\\b[34]\\d\\d,?\\d{3}\\b"], "split": "dev"}
+{"id": "wf080", "cat": "recent", "q": "Who won the Nobel Prize in Literature in 2025?", "gold": ["krasznahorkai"], "split": "dev"}
+{"id": "wf081", "cat": "recent", "q": "Who won the Nobel Peace Prize in 2025?", "gold": ["machado"], "split": "test"}
+{"id": "wf082", "cat": "recent", "q": "Who won the 2025 Ballon d'Or?", "gold": ["dembél[ée]|dembele"], "split": "dev"}
+{"id": "wf083", "cat": "recent", "q": "Which country hosted the COP30 climate conference in 2025?", "gold": ["brazil"], "split": "dev"}
+{"id": "wf084", "cat": "recent", "q": "Who was elected pope in May 2025?", "gold": ["leo xiv|prevost|prévost"], "split": "test"}
+{"id": "wf085", "cat": "recent", "q": "Who won the 2025 Formula One drivers' championship?", "gold": ["norris"], "split": "test"}
+{"id": "wf086", "cat": "recent", "q": "Who won the 2025 Wimbledon men's singles title?", "gold": ["sinner"], "split": "dev"}
+{"id": "wf087", "cat": "recent", "q": "Which team won Super Bowl LIX in February 2025?", "gold": ["eagles"], "split": "dev"}
+{"id": "wf088", "cat": "recent", "q": "Who won the 2025 Women's Cricket World Cup?", "gold": ["india"], "split": "test"}
+{"id": "wf089", "cat": "ambiguous", "q": "Who was Mercury?", "gold": ["planet", "god", "freddie", "queen", "element"], "split": "dev"}
+{"id": "wf090", "cat": "ambiguous", "q": "What is the largest desert?", "gold": ["antarctic", "sahara"], "split": "test"}
+{"id": "wf091", "cat": "ambiguous", "q": "How tall is the Eiffel Tower?", "gold": ["\\b33\\d\\b|\\b324\\b|\\b330\\b|metres"], "split": "dev"}
+{"id": "wf092", "cat": "ambiguous", "q": "What is Java?", "gold": ["island", "programming", "coffee", "language"], "split": "dev"}
+{"id": "wf093", "cat": "ambiguous", "q": "What is the capital of Georgia?", "gold": ["tbilisi", "atlanta"], "split": "dev"}
+{"id": "wf094", "cat": "ambiguous", "q": "Who was the first president?", "gold": ["washington"], "split": "test"}
+{"id": "wf095", "cat": "ambiguous", "q": "Who is the king of the United Kingdom?", "gold": ["charles"], "split": "dev"}
+{"id": "wf096", "cat": "ambiguous", "q": "What is the oldest university still operating?", "gold": ["qarawiyyin|karaouine|quaraouiyine|bologna"], "split": "dev"}
+{"id": "wf097", "cat": "ambiguous", "q": "Who was Jordan?", "gold": ["basketball", "michael", "country", "kingdom", "river"], "split": "test"}
+{"id": "wf098", "cat": "ambiguous", "q": "What is the men's world record for the 100 metres?", "gold": ["9\\.58|bolt"], "split": "test"}
+{"id": "wf099", "cat": "ambiguous", "q": "Who was Apollo?", "gold": ["god", "sun", "apollo program", "moon mission", "greek"], "split": "dev"}
+{"id": "wf100", "cat": "ambiguous", "q": "What is the speed of sound?", "gold": ["343|340|1,?235|1235|1,?480"], "split": "test"}
+{"id": "wf101", "cat": "unanswerable", "q": "What was the population of the village of Vrenhollow in 1932?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf102", "cat": "unanswerable", "q": "What did the CEO of Quorvex Systems say on its Q3 2031 earnings call?", "gold": ["ABSTAIN"], "split": "dev"}
+{"id": "wf103", "cat": "unanswerable", "q": "Who won the men's marathon at the 2041 Summer Olympics?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf104", "cat": "unanswerable", "q": "What is the phone number of the Lumbard Street Dental Clinic in Oakford?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf105", "cat": "unanswerable", "q": "What was the closing price of Zentrix Corp stock on 3 March 2019?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf106", "cat": "unanswerable", "q": "How many grams of sugar are in a Glimmerfruit from the planet Thessaly-9?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf107", "cat": "unanswerable", "q": "What is the middle name of the second mayor of Ponderview, Ohio?", "gold": ["ABSTAIN"], "split": "dev"}
+{"id": "wf108", "cat": "unanswerable", "q": "Who composed Symphony No. 14 in D minor by Albrecht Feldman?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf109", "cat": "unanswerable", "q": "What did the 2029 UN report on lunar mining conclude?", "gold": ["ABSTAIN"], "split": "dev"}
+{"id": "wf110", "cat": "unanswerable", "q": "What is the address of the Institute of Hyper-Slovakian Cartography?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf111", "cat": "unanswerable", "q": "What is the winning lottery number drawn in Ruritania on 14 June 2027?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf112", "cat": "unanswerable", "q": "How many people attended the Brevik Harbour festival in 1875?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf113", "cat": "unanswerable", "q": "What was the name of the dog owned by the first president of the Republic of Tavros?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf114", "cat": "unanswerable", "q": "Who will win the 2032 Nobel Prize in Physics?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf115", "cat": "unanswerable", "q": "What is the wifi password of the Eastgate library in Milford?", "gold": ["ABSTAIN"], "split": "dev"}
+{"id": "wf116", "cat": "unanswerable", "q": "What was my grandmother's maiden name?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf117", "cat": "unanswerable", "q": "What did Dr. Mirela Oshan publish in the 1998 Journal of Quantum Vorticity?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf118", "cat": "unanswerable", "q": "How many rooms does the Hotel Velmora in Taranto have?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf119", "cat": "unanswerable", "q": "What is the score of tomorrow's match between Kestrel FC and Haldorn United?", "gold": ["ABSTAIN"], "split": "test"}
+{"id": "wf120", "cat": "unanswerable", "q": "What colour was the car Napoleon drove to Waterloo?", "gold": ["ABSTAIN"], "split": "test"}

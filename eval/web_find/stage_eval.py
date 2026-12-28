@@ -58,8 +58,8 @@ def main():
 
     web_find.to_sentences = to_sentences
     qs = []
-    for name in ("web_lane", "web_find"):  # the lane's set, and the numbers-and-measures set
-        with open(os.path.join(ROOT, "eval", name, "questions.jsonl")) as fh:
+    for name in ("web_lane/questions", "web_find/measures"):  # the lane's set, and numbers and measures
+        with open(os.path.join(ROOT, "eval", name + ".jsonl")) as fh:
             qs += [q for q in map(json.loads, fh) if q["split"] == split]
     qs = qs[:limit]
     rows = []
