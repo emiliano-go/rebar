@@ -23,12 +23,14 @@ pub fn init(lib: &Path, threads: usize) -> Result<(), String> {
     ENVIRONMENT
         .get_or_init(|| {
             let builder = ort::init_from(lib).map_err(|e| format!("{}: {e}", lib.display()))?;
-            // Spinning workers would keep every core busy between calls, which starves the other
-            // thread pools in the process; the pool sleeps when idle instead.
+            // Workers spin briefly while a call's parallel sections are running. Without this, each
+            // of the ~90 parallel steps in a run waits for a futex wake-up (measured: 2.9 cores busy
+            // and ~700 context switches per run, against 7.3 cores and about one with spinning).
+            // Idle workers stop after a short bounded spin: measured 0 ms CPU in 2 s with no calls.
             let pool = ort::environment::GlobalThreadPoolOptions::default()
                 .with_intra_threads(threads)
                 .map_err(|e| e.to_string())?
-                .with_spin_control(false)
+                .with_spin_control(true)
                 .map_err(|e| e.to_string())?;
             builder
                 .with_global_thread_pool(pool)
