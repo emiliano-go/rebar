@@ -102,7 +102,10 @@ def _code_lines(text: str) -> List[str]:
 def _verbatim(text: str) -> str:
     lines = _code_lines(text)
     body = "\n".join(lines)
-    if r"\end{verbatim}" not in body:
+    # verbatim passes characters through untouched, so a non-ASCII character
+    # that the font lacks would be a missing glyph. Those blocks go through the
+    # escaper instead, which maps known symbols to TeX commands.
+    if body.isascii() and r"\end{verbatim}" not in body:
         return "{\\small\\begin{verbatim}\n" + body + "\n\\end{verbatim}}"
     # verbatim cannot contain its own end marker, so these lines are set as
     # escaped tt rows instead. The characters are unchanged.

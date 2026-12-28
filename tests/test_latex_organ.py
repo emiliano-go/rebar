@@ -135,3 +135,21 @@ def test_tex_repair_never_creates_accent_commands(tmp_path):
     out = open(r["items"][0]["tex"], encoding="utf-8").read()
     assert "\\^" not in out
     assert "\\textasciicircum{}" in out
+
+
+@pytest.mark.skipif(not HAS_PDFLATEX, reason="pdflatex not installed")
+def test_tex_input_resolves_files_next_to_source(tmp_path):
+    (tmp_path / "part.tex").write_text("Included text.\n", encoding="utf-8")
+    main = tmp_path / "main.tex"
+    main.write_text("\\documentclass{article}\n\\begin{document}\n\\input{part}\n\\end{document}\n",
+                    encoding="utf-8")
+    r = run(None, [str(main)], outdir=str(tmp_path / "o"))
+    assert r["status"] == "done", r["text"]
+
+
+@pytest.mark.skipif(not HAS_PDFLATEX, reason="pdflatex not installed")
+def test_unicode_in_code_block_compiles(tmp_path):
+    src = tmp_path / "c.md"
+    src.write_text("```\nx → y and θ\n```\n", encoding="utf-8")
+    r = run(None, [str(src)], outdir=str(tmp_path / "o"))
+    assert r["status"] == "done"

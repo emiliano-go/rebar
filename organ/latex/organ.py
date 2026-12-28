@@ -70,6 +70,19 @@ def _pdf_pages(path: str) -> int:
     return int(m.group(1)) if m else 0
 
 
+def _grouped(flagged: List[dict], where: str) -> List[str]:
+    """One list line per OCR line: 'line 3: word, word'. Page scans prefix the page."""
+    groups: dict = {}
+    for f in flagged:
+        key = (f.get("page", 0), f["line"])
+        groups.setdefault(key, []).append(f["word"])
+    out = []
+    for (page, line), words in groups.items():
+        head = f"page {page}, line {line}" if where == "page" else f"line {line}"
+        out.append(f"{head}: " + ", ".join(words))
+    return out
+
+
 def _ocr_document(path: str, flags_section: bool = True):
     """(Document, flagged list, notes) for one image."""
     from .ocr import ocr_image
@@ -99,7 +112,7 @@ def _ocr_document(path: str, flags_section: bool = True):
         doc.blocks.append(Lines(block_lines))
     if flagged and flags_section:
         doc.blocks.append(Heading(2, "Words to check"))
-        doc.blocks.append(Lines([f"line {f['line']}: {f['word']}" for f in flagged]))
+        doc.blocks.append(Lines(_grouped(flagged, "line")))
     return doc, flagged, notes
 
 
@@ -135,7 +148,7 @@ def _pdf_document(path: str, work: str):
         flagged.extend(dict(f, page=p) for f in fl)
     if flagged:
         doc.blocks.append(Heading(2, "Words to check"))
-        doc.blocks.append(Lines([f"page {f['page']}, line {f['line']}: {f['word']}" for f in flagged]))
+        doc.blocks.append(Lines(_grouped(flagged, "page")))
     return doc, flagged, notes
 
 

@@ -218,7 +218,7 @@ def ocr_image(path: str, psm: int = 6, use_htr: bool = True) -> OcrPage:
         return page
     page.engines.append("tesseract")
     lines = tesseract_lines(path, psm=psm)
-    use_htr = use_htr and htr_ready()
+    use_htr = use_htr and htr_ready() and not os.environ.get("REBAR_LATEX_NO_HTR")
     if use_htr and sum(len(l.words) for l in lines) < PAGE_WORD_FLOOR:
         whole = htr_page(path)
         if whole:
