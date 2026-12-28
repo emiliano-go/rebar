@@ -1042,7 +1042,8 @@ class HandleCoreMixin:
                             if isinstance(w, dict) \
                                     and (w.get("status") == "done"
                                          or w.get("reason") == "documents_only"):
-                                self._web_offer = None
+                                if w.get("status") == "done":   # else it is the offer just made
+                                    self._web_offer = None
                                 return w
                         elif not self._auto_web:
                             # asking is not consent: with auto-web off the

@@ -242,11 +242,9 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     return out
 
 
-def record(root: str, user: str, request: str, result: big_loop.Result) -> None:
+def record(root: str, request: str, result: big_loop.Result) -> None:
     """One line per turn: the request, how it ended and every commit, rolled-back ones included."""
-    if not user or user != os.path.basename(user) or user.startswith("."):
-        raise ValueError("bad user name")
-    path = Path(root) / "users" / user / "turn_graphs.jsonl"
+    path = Path(root) / "turn_graphs.jsonl"          # `root` is this user's own directory
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as out:
         out.write(json.dumps({"request": request, "status": result.status,
@@ -283,7 +281,7 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             local.discard()         # or a later save would write what was just refused
             content, send = NOT_SAVED, None
             result.data = {"trace": "Big loop: not saved"}
-    record(ctl.data, user, request, result)
+    record(ctl.data, request, result)
     for step in result.state.steps:
         trace.decision("big_loop", step.move, step.status, candidates=list(ACTIONS),
                        reason="part %d %s" % (step.part, step.action))
