@@ -119,6 +119,8 @@ class _Run:
                  and set(subject) <= set(web_find.TOKEN_RE.findall(p.title.lower()))][:LEADS]
         ranked = leads + [p for p in able if p not in leads]
         web_find._ce_rerank(ranked, self.question, {}, web_find.CE_CANDIDATES + len(leads))
+        # kept in the judge's order: the second hop reads the best passages from the front
+        self.passages = ranked + [p for p in self.passages if p not in able]
         return ranked[:TOP]
 
     def next_round(self) -> bool:
