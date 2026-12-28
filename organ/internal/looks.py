@@ -64,47 +64,25 @@ def _word_match(question: str, windows: list[str]) -> list[float]:
     return scores
 
 
-_MODEL: list = []
-
-
-def cross_encoder(question: str, texts: list[str]) -> list[float]:
-    import torch
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer
-    if not _MODEL:  # a model that cannot load is an error: there is no weaker substitute
-        _MODEL.append((AutoTokenizer.from_pretrained(RANKER, local_files_only=True),
-                       AutoModelForSequenceClassification.from_pretrained(
-                           RANKER, local_files_only=True).eval()))
-    tokenizer, model = _MODEL[0]
-    out: list[float] = []
-    with torch.inference_mode():
-        for at in range(0, len(texts), 16):
-            chunk = texts[at:at + 16]
-            batch = tokenizer([question] * len(chunk), chunk, truncation="only_second",
-                              max_length=384, padding=True, return_tensors="pt")
-            out += model(**batch).logits.squeeze(-1).tolist()
-    return out
-
-
+_RANKER: list = []
 _EMBEDDER: list = []
 _VECTORS: dict[str, object] = {}
 
 
+def cross_encoder(question: str, texts: list[str]) -> list[float]:
+    """Logit per text from the MS MARCO cross-encoder on the Rust encoder (models/rust/ranker)."""
+    if not _RANKER:  # a missing export raises: there is no weaker substitute
+        from model.rust_encoder import MODELS, Ranker
+        _RANKER.append(Ranker(MODELS / "ranker"))
+    return list(_RANKER[0](question, texts))
+
+
 def _embed(texts: list[str]):
-    import torch
-    from transformers import AutoModel, AutoTokenizer
+    """Unit vectors of e5 mean-pooled states (models/rust/embedder), one row per text."""
     if not _EMBEDDER:
-        _EMBEDDER.append((AutoTokenizer.from_pretrained(EMBEDDER, local_files_only=True),
-                          AutoModel.from_pretrained(EMBEDDER, local_files_only=True).eval()))
-    tokenizer, model = _EMBEDDER[0]
-    out = []
-    with torch.inference_mode():
-        for at in range(0, len(texts), 32):
-            batch = tokenizer(texts[at:at + 32], truncation=True, max_length=256, padding=True,
-                              return_tensors="pt")
-            mask = batch["attention_mask"].unsqueeze(-1)
-            mean = (model(**batch).last_hidden_state * mask).sum(1) / mask.sum(1)
-            out.append(torch.nn.functional.normalize(mean, dim=-1))
-    return torch.cat(out)
+        from model.rust_encoder import MODELS, Embedder
+        _EMBEDDER.append(Embedder(MODELS / "embedder"))
+    return _EMBEDDER[0](texts)
 
 
 def meaning_match(question: str, windows: list[str]) -> list[float]:

@@ -27,3 +27,13 @@ def test_qa_loader_has_no_torch_path():
         "    load_qa('bert-base-uncased/other')\n"
         "except QAError as error:\n"
         "    assert error.reason == 'not_rust', error.reason\n")
+
+
+def test_looks_reading_loop_loads_no_torch():
+    _fresh(
+        "from organ.internal import looks\n"
+        "text = ' '.join(f'Sentence number {i} says the code is {i * 7} today.' for i in range(60))\n"
+        "stub = lambda q, texts: [float(len(t) % 17) for t in texts]\n"
+        "found = looks.look('what is the code today?', text, scorer=stub, meaning=None)\n"
+        "assert found and found[0].text in text\n")
+    _fresh("from organ.internal import carry, when  # noqa: F401\n")
