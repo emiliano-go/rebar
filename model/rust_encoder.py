@@ -1,13 +1,19 @@
-"""BERT-family models on the Rust encoder: numpy and the tokenizer library, no torch.
+"""BERT-family models on ONNX Runtime (encoder-rs `rb_*` ABI): numpy and the tokenizer library.
 
-A model directory holds model.safetensors, config.json, tokenizer.json and, when the model
-has output layers, head.safetensors. `scripts/export_rust_models.py` writes one.
+A model folder holds config.json, tokenizer.json and, when the model has output layers,
+head.safetensors. The encoder graph is `ONNX_ROOT/<folder name>/model.onnx` with its
+`meta.json`, written by `scripts/export_onnx_encoders.py`. Nothing here imports torch.
+
+Every model is loaded from its own export. A missing export, a missing ONNX Runtime library
+or a failed run is an error (QAError), never a fallback to another path.
 """
 from __future__ import annotations
 
 import ctypes
+import glob
+import importlib.util
+import json
 import os
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -17,67 +23,121 @@ from tokenizers import Tokenizer
 from model.qa import MAX_ANSWER_TOKENS, QAError, SpanAnswer
 
 _ROOT = Path(__file__).resolve().parents[1]
+#: the encoder library (encoder-rs); its ONNX Runtime comes from REBAR_ORT_LIBRARY or the wheel
 LIBRARY = _ROOT / "encoder-rs" / "target" / "release" / "librebar_encoder.so"
 MODELS = Path(os.environ.get("REBAR_RUST_MODELS", _ROOT / "models" / "rust"))
-_U32 = ctypes.POINTER(ctypes.c_uint32)
+ONNX_ROOT = Path(os.environ.get("REBAR_ONNX_MODELS", _ROOT / "models_onnx"))
+BATCH = int(os.environ.get("REBAR_ENCODER_BATCH", "16"))
+_I64 = ctypes.POINTER(ctypes.c_int64)
+_F32 = ctypes.POINTER(ctypes.c_float)
 _lib: list = []
-# Whole sentences run side by side; ctypes lets go of the interpreter lock while they do.
-_POOL = ThreadPoolExecutor(int(os.environ.get("REBAR_ENCODER_PARALLEL", "6")))
+
+
+def _ort_library() -> Path:
+    """The ONNX Runtime shared library: REBAR_ORT_LIBRARY, else the onnxruntime wheel's."""
+    explicit = os.environ.get("REBAR_ORT_LIBRARY")
+    if explicit:
+        return Path(explicit)
+    spec = importlib.util.find_spec("onnxruntime")
+    if spec is None or not spec.submodule_search_locations:
+        raise QAError("ort_missing", "onnxruntime is not installed and REBAR_ORT_LIBRARY is unset")
+    found = sorted(glob.glob(str(Path(list(spec.submodule_search_locations)[0]) / "capi"
+                                 / "libonnxruntime.so*")))
+    if not found:
+        raise QAError("ort_missing", "no libonnxruntime.so in the onnxruntime package")
+    return Path(found[-1])
 
 
 def _library():
     if not _lib:
-        # more threads than this slows each sentence down; set before the pool starts
-        os.environ.setdefault("RAYON_NUM_THREADS", str(min(8, os.cpu_count() or 1)))
         lib = ctypes.CDLL(str(LIBRARY))  # a missing library is an error, not a fallback
-        lib.rb_load_as.restype = ctypes.c_void_p
-        lib.rb_load_as.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32]
-        lib.rb_hidden.restype = ctypes.c_size_t
-        lib.rb_hidden.argtypes = [ctypes.c_void_p]
-        lib.rb_forward.argtypes = [ctypes.c_void_p, _U32, _U32, ctypes.c_size_t,
-                                   ctypes.POINTER(ctypes.c_size_t), ctypes.c_size_t,
-                                   ctypes.POINTER(ctypes.c_float)]
+        lib.rb_init.restype = ctypes.c_int
+        lib.rb_init.argtypes = [ctypes.c_char_p, ctypes.c_uint32]
+        lib.rb_load_onnx.restype = ctypes.c_void_p
+        lib.rb_load_onnx.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
+        lib.rb_run.restype = ctypes.c_int
+        lib.rb_run.argtypes = [ctypes.c_void_p, _I64, _I64, _I64, ctypes.c_size_t,
+                               ctypes.c_size_t, _F32]
+        lib.rb_free_onnx.argtypes = [ctypes.c_void_p]
+        threads = int(os.environ.get("REBAR_ORT_THREADS", "8"))
+        if lib.rb_init(str(_ort_library()).encode(), threads):
+            raise QAError("ort_failed", "ONNX Runtime did not start (see stderr)")
         _lib.append(lib)
     return _lib[0]
 
 
-#: storage types of the weights; norms and biases are always f32
-DTYPES = {"f32": 0, "f16": 1, "bf16": 2}
+class _Encoding:
+    """The ids and type ids of one sequence, as a tokenizer encoding has them."""
+
+    def __init__(self, ids, types) -> None:
+        self.ids = list(ids)
+        self.type_ids = list(types)
 
 
 class Encoder:
     def __init__(self, folder: Path, max_length: int = 384, dtype: str = "f32") -> None:
         folder = Path(folder)
-        if dtype not in DTYPES:
-            raise QAError("bad_dtype", f"dtype must be one of {sorted(DTYPES)}, not {dtype!r}")
+        if dtype != "f32":
+            raise QAError("bad_dtype", f"the ONNX encoder runs f32 graphs, not {dtype!r}")
+        export = ONNX_ROOT / folder.name
+        model, meta_file = export / "model.onnx", export / "meta.json"
+        if not (model.is_file() and meta_file.is_file()):
+            raise QAError("not_cached", f"no ONNX export in {export}; run "
+                          f"scripts/export_onnx_encoders.py for {folder}")
+        meta = json.loads(meta_file.read_text())
+        self.layers = tuple(meta["layers"])
+        self.width = int(meta["width"])
         self.lib = _library()
-        self.dtype = dtype
-        self.handle = self.lib.rb_load_as(str(folder / "model.safetensors").encode(),
-                                          str(folder / "config.json").encode(), DTYPES[dtype])
+        self.handle = self.lib.rb_load_onnx(str(model).encode(), self.width)
         if not self.handle:
-            raise QAError("not_cached", f"cannot load the model in {folder}")
-        self.width = self.lib.rb_hidden(self.handle)
+            raise QAError("not_cached", f"cannot load the ONNX model {model}")
         self.tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
         self.tokenizer.no_padding()
         self.tokenizer.enable_truncation(max_length, strategy="only_second")
         head = folder / "head.safetensors"
         self.head = load_file(str(head)) if head.exists() else {}
 
+    def __del__(self) -> None:
+        handle, self.handle = getattr(self, "handle", None), None
+        if handle:
+            self.lib.rb_free_onnx(handle)
+
+    def _run(self, encs, layers: tuple[int, ...]) -> list[np.ndarray]:
+        """Padded batch of encodings; returns [tokens, width] per encoding."""
+        if tuple(layers) != self.layers:
+            raise QAError("bad_layers", f"this export outputs layers {self.layers}, "
+                          f"not {tuple(layers)}")
+        rows, cols = len(encs), max(len(e.ids) for e in encs)
+        ids = np.zeros((rows, cols), np.int64)
+        types = np.zeros((rows, cols), np.int64)
+        mask = np.zeros((rows, cols), np.int64)
+        for r, e in enumerate(encs):
+            n = len(e.ids)
+            ids[r, :n] = e.ids
+            types[r, :n] = e.type_ids
+            mask[r, :n] = 1
+        out = np.empty((rows, cols, self.width), np.float32)
+        code = self.lib.rb_run(self.handle, ids.ctypes.data_as(_I64), types.ctypes.data_as(_I64),
+                               mask.ctypes.data_as(_I64), rows, cols,
+                               out.ctypes.data_as(_F32))
+        if code:
+            raise QAError("forward_failed", "the encoder failed (see stderr)")
+        return [out[r, : len(e.ids)] for r, e in enumerate(encs)]
+
     def hidden(self, ids: list[int], types: list[int],
                layers: tuple[int, ...] = ()) -> np.ndarray:
         """Last layer, or the named layer outputs (1 to the last) joined."""
-        n = len(ids)
-        keep = (ctypes.c_size_t * len(layers))(*layers)
-        out = np.empty((n, self.width * max(len(layers), 1)), dtype=np.float32)
-        a, b = np.asarray(ids, np.uint32), np.asarray(types, np.uint32)
-        if self.lib.rb_forward(self.handle, a.ctypes.data_as(_U32), b.ctypes.data_as(_U32), n,
-                               keep, len(layers), out.ctypes.data_as(ctypes.POINTER(ctypes.c_float))):
-            raise QAError("forward_failed", "the encoder failed")
-        return out
+        return self._run([_Encoding(ids, types)], tuple(layers))[0]
 
     def states(self, encoded):
-        """Hidden states of several encodings, in order."""
-        return _POOL.map(lambda e: self.hidden(e.ids, e.type_ids), encoded)
+        """Hidden states of several encodings, in order. Batches are sorted by length."""
+        order = sorted(range(len(encoded)), key=lambda i: len(encoded[i].ids))
+        out: list = [None] * len(encoded)
+        for start in range(0, len(order), BATCH):
+            index = order[start:start + BATCH]
+            for i, state in zip(index, self._run([encoded[i] for i in index], self.layers)):
+                out[i] = state
+        return out
 
     def layer(self, name: str, x: np.ndarray) -> np.ndarray:
         return x @ self.head[name + ".weight"].T + self.head[name + ".bias"]
