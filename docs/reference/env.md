@@ -166,9 +166,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FUSION_BUDGET` | `-` | `organ/fused_answer.py` | Character budget for the fused field prefix; default 240. |
 | `REBAR_FUSION_STRICT` | `-` | `organ/fused_decode.py` | 1 (default) narrows templates only with grounded fused values; 0 keeps the generic form too. |
 | `REBAR_GEN_HEAD` | `-` | `tool_system/docs_env.py` | 0 disables the Pointer-Copy generative head; unset keeps it available. |
-| `REBAR_GEN_HEAD_BACKEND` | `-` | `tool_system/docs_env.py` | Pointer-Copy backend: auto tries the Rust CQ path before PyTorch, rust requires it, torch forces PyTorch. |
-| `REBAR_GEN_HEAD_CKPT` | `-` | `tool_system/docs_env.py` | Path to the PyTorch Pointer-Copy checkpoint used by the fallback backend. |
-| `REBAR_GEN_HEAD_DEVICE` | `-` | `tool_system/docs_env.py` | PyTorch device override for the fallback Pointer-Copy backend, for example cpu or cuda. |
 | `REBAR_GEN_HEAD_ENCODER_RBCQ` | `-` | `tool_system/docs_env.py` | Path to the CQ ModernBERT encoder used with the Rust Pointer-Copy generator. |
 | `REBAR_GEN_HEAD_RBCQ` | `-` | `tool_system/docs_env.py` | Path to the CQ Pointer-Copy generator file (default models/pointer_copy_gen_head/pointer_copy_head_v2_cq3.rbcq). |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |

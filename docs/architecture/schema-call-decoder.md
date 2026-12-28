@@ -55,7 +55,6 @@ Commands:
 REBAR_BFCL_SCHEMA_DECODER=1 \
 REBAR_BFCL_SCHEMA_DECODER_MODE=fallback \
 REBAR_SCHEMA_CALL_BACKEND=rust \
-REBAR_GEN_HEAD_BACKEND=rust \
 REBAR_GEN_HEAD_RBCQ=/data/agent-work/tmp/schema_call_head_cq_full.rbcq \
 REBAR_GEN_HEAD_ENCODER_RBCQ=/data/agent-work/tmp/modernbert_4head_cq4.rbcq \
 BFCL_OFFICIAL_CATEGORIES=simple \

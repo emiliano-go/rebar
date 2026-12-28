@@ -123,10 +123,9 @@ def artifact(kind: str) -> Path:
     return Path(os.environ.get(ENV_NAMES[kind], "") or DEFAULTS[kind])
 
 
-def prepare_env(backend: str) -> None:
+def prepare_env() -> None:
     os.environ.setdefault("REBAR_TOTEM", "0")
     os.environ["REBAR_GEN_HEAD"] = "1"
-    os.environ["REBAR_GEN_HEAD_BACKEND"] = backend
     for kind, env in ENV_NAMES.items():
         os.environ[env] = str(artifact(kind))
 
@@ -164,7 +163,7 @@ class RustRunner:
     backend = "rust"
 
     def __init__(self) -> None:
-        prepare_env("rust")
+        prepare_env()
         from organ.pointer_copy_runtime import _PointerCopyRuntime
 
         self.rt = _PointerCopyRuntime()
@@ -251,27 +250,43 @@ class TorchRunner:
     backend = "torch"
 
     def __init__(self) -> None:
-        prepare_env("torch")
-        from organ.pointer_copy_runtime import _PointerCopyRuntime
-
-        self.rt = _PointerCopyRuntime()
-        if not self.rt.ensure_loaded():
-            raise RuntimeError("torch pointer-copy runtime failed to load")
-        if self.rt._backend != "pytorch":
-            raise RuntimeError("expected pytorch backend, got %r" % self.rt._backend)
+        prepare_env()
         import torch
+        from transformers import AutoModel, AutoTokenizer
+
+        from model.pointer_copy_gen_head import (
+            PointerCopyConfig,
+            PointerCopyGenHead,
+            VocabNumericIndex,
+        )
 
         self.torch = torch
+        cache = str(artifact("cache"))
+        self.tok = AutoTokenizer.from_pretrained(cache)
+        self.enc = AutoModel.from_pretrained(cache, attn_implementation="sdpa", use_kernels=False)
+        four_head = ROOT / "models/modernbert_4head/modernbert_4head.pt"
+        if four_head.is_file():
+            ck4 = torch.load(str(four_head), map_location="cpu", weights_only=False)
+            sd4 = ck4.get("model_state_dict", ck4.get("state_dict", ck4))
+            enc_sd = {k[len("encoder."):]: v for k, v in sd4.items() if k.startswith("encoder.")}
+            if enc_sd:
+                self.enc.load_state_dict(enc_sd, strict=False)
+        self.enc.eval()
+        ck_head = torch.load(str(artifact("ckpt")), map_location="cpu", weights_only=False)
+        self.head = PointerCopyGenHead(PointerCopyConfig(**(ck_head.get("config") or {})))
+        self.head.load_state_dict(ck_head["state_dict"], strict=True)
+        self.head.eval()
+        self.numbers = VocabNumericIndex.from_tokenizer(self.tok)
 
     def generate(self, prompt: str, max_new: int, shortlist=None,
                  num_mask: bool = True) -> dict:
         from model.pointer_copy_gen_head import AllowedNumTrie
 
-        tok, enc, head = self.rt._tokenizer, self.rt._encoder, self.rt._head
-        device = self.torch.device(self.rt._device or "cpu")
+        tok, enc, head = self.tok, self.enc, self.head
+        device = self.torch.device("cpu")
         enc_in = tok(prompt, return_tensors="pt", truncation=True,
                      max_length=SOURCE_MAX).to(device)
-        trie = AllowedNumTrie(self.rt._vocab_num_idx, source_text=prompt) if num_mask else None
+        trie = AllowedNumTrie(self.numbers, source_text=prompt) if num_mask else None
         with self.torch.no_grad():
             t0 = time.perf_counter()
             hidden = enc(input_ids=enc_in["input_ids"],

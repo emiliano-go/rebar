@@ -20,11 +20,9 @@ from pathlib import Path
 from typing import Any, Optional
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CKPT_PATH = _REPO_ROOT / "models" / "pointer_copy_gen_head" / "pointer_copy_head_v2.pt"
 DEFAULT_RBCQ_PATH = _REPO_ROOT / "models" / "pointer_copy_gen_head" / "pointer_copy_head_v2_cq3.rbcq"
 DEFAULT_SO_PATH = _REPO_ROOT / "decoder-rs" / "target" / "release" / "librebar_decoder.so"
 DEFAULT_CACHE_DIR = _REPO_ROOT / ".cache" / "modernbert-base"
-DEFAULT_4HEAD_CKPT = _REPO_ROOT / "models" / "modernbert_4head" / "modernbert_4head.pt"
 DEFAULT_ENCODER_RBCQ = (
     _REPO_ROOT / "models" / "modernbert_4head" / "modernbert_4head_cq3.rbcq"
 )
@@ -56,11 +54,6 @@ def _env_enabled() -> bool:
     return raw not in ("0", "false", "off", "no")
 
 
-def _ckpt_path() -> Path:
-    override = os.environ.get("REBAR_GEN_HEAD_CKPT", "").strip()
-    return Path(override) if override else DEFAULT_CKPT_PATH
-
-
 def _rbcq_path() -> Path:
     override = os.environ.get("REBAR_GEN_HEAD_RBCQ", "").strip()
     return Path(override) if override else DEFAULT_RBCQ_PATH
@@ -74,11 +67,6 @@ def _so_path() -> Path:
 def _cache_dir() -> Path:
     override = os.environ.get("REBAR_MODERNBERT_CACHE", "").strip()
     return Path(override) if override else DEFAULT_CACHE_DIR
-
-
-def _four_head_ckpt() -> Path:
-    override = os.environ.get("REBAR_MODERNBERT_4HEAD_CKPT", "").strip()
-    return Path(override) if override else DEFAULT_4HEAD_CKPT
 
 
 def _encoder_rbcq_path() -> Path:
@@ -138,12 +126,7 @@ class _PointerCopyRuntime:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._loaded = False
-        self._failed = False
         self._device: Optional[str] = None
-        self._tokenizer: Any = None
-        self._encoder: Any = None
-        self._head: Any = None
-        self._vocab_num_idx: Any = None
         self._rust: Optional[dict[str, Any]] = None
         self._backend: str = "none"
         self._prompt_style: str = "task"
@@ -156,15 +139,16 @@ class _PointerCopyRuntime:
     def device(self) -> Optional[str]:
         return self._device
 
-    def _load_rust(self) -> bool:
-        """Load the CQ encoder + PCG generator without importing torch."""
+    def _load(self) -> None:
+        """Load the CQ encoder and the PCG generator (decoder-rs)."""
         tokenizer_path = _cache_dir() / "tokenizer.json"
         encoder_path = _encoder_rbcq_path()
-        if not tokenizer_path.is_file() or not encoder_path.is_file():
-            return False
+        so = _so_path()
+        for path in (tokenizer_path, encoder_path, _rbcq_path(), so):
+            if not path.is_file():
+                raise FileNotFoundError(f"pointer-copy head: {path} is missing")
         from organ.cq_core_backend import CqCoreBackend
 
-        so = _so_path()
         lib = ctypes.CDLL(str(so))
         lib.rb_pcg_load.argtypes = [ctypes.c_char_p]
         lib.rb_pcg_load.restype = ctypes.c_void_p
@@ -219,89 +203,18 @@ class _PointerCopyRuntime:
         self._backend = "rust_cq"
         self._prompt_style = _rbcq_prompt_style(_rbcq_path())
         self._device = "rust_cq"
-        return True
 
     def ensure_loaded(self) -> bool:
+        """False only when REBAR_GEN_HEAD turns the head off; a failed load raises."""
         if self._loaded:
             return True
-        if self._failed or not _env_enabled():
+        if not _env_enabled():
             return False
         with self._lock:
-            if self._loaded:
-                return True
-            if self._failed or not _env_enabled():
-                return False
-            ckpt = _ckpt_path()
-            cache = _cache_dir()
-            preferred = os.environ.get("REBAR_GEN_HEAD_BACKEND", "auto").strip().lower()
-            if preferred not in ("torch", "pytorch"):
-                try:
-                    if _rbcq_path().is_file() and _so_path().is_file():
-                        if self._load_rust():
-                            self._loaded = True
-                            return True
-                except Exception:
-                    self._rust = None
-                    self._backend = "none"
-                    self._device = None
-            if preferred in ("rust", "rust_cq"):
-                self._failed = True
-                return False
-            if not ckpt.is_file() or not cache.is_dir():
-                self._failed = True
-                return False
-            try:
-                import torch
-                from transformers import AutoModel, AutoTokenizer
-
-                from model.pointer_copy_gen_head import (
-                    PointerCopyConfig,
-                    PointerCopyGenHead,
-                    VocabNumericIndex,
-                )
-
-                dev_override = os.environ.get("REBAR_GEN_HEAD_DEVICE", "").strip()
-                if dev_override:
-                    device = torch.device(dev_override)
-                else:
-                    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-                tokenizer = AutoTokenizer.from_pretrained(str(cache))
-                encoder = AutoModel.from_pretrained(
-                    str(cache),
-                    attn_implementation="sdpa",
-                    use_kernels=False,
-                )
-                four_head = _four_head_ckpt()
-                if four_head.is_file():
-                    ck4 = torch.load(str(four_head), map_location="cpu", weights_only=False)
-                    sd4 = ck4.get("model_state_dict", ck4.get("state_dict", ck4)) if isinstance(ck4, dict) else ck4
-                    enc_sd = {k[len("encoder."):]: v for k, v in sd4.items() if k.startswith("encoder.")}
-                    if enc_sd:
-                        encoder.load_state_dict(enc_sd, strict=False)
-                encoder = encoder.to(device)
-                encoder.eval()
-
-                ck_head = torch.load(str(ckpt), map_location="cpu", weights_only=False)
-                cfg_dict = ck_head.get("config") or {}
-                cfg = PointerCopyConfig(**cfg_dict)
-                self._prompt_style = getattr(cfg, "prompt_style", "task")
-                head = PointerCopyGenHead(cfg)
-                head.load_state_dict(ck_head["state_dict"], strict=True)
-                head = head.to(device)
-                head.eval()
-
-                self._tokenizer = tokenizer
-                self._encoder = encoder
-                self._head = head
-                self._vocab_num_idx = VocabNumericIndex.from_tokenizer(tokenizer)
-                self._device = str(device)
-                self._backend = "pytorch"
+            if not self._loaded:
+                self._load()
                 self._loaded = True
-                return True
-            except Exception:
-                self._failed = True
-                return False
+        return True
 
     def _realize_rust(self, src: str, max_new_tokens: int,
                       max_src_tokens: int = 158) -> Optional[str]:
@@ -355,42 +268,6 @@ class _PointerCopyRuntime:
         tokens = [int(out_ids[i]) for i in range(out_len.value)]
         return tokenizer._tok.decode(tokens, skip_special_tokens=True).strip()
 
-    def _realize_torch(self, src: str, max_new_tokens: int,
-                       max_src_tokens: int = 160) -> Optional[str]:
-        import torch
-        from model.pointer_copy_gen_head import AllowedNumTrie
-
-        device = torch.device(self._device or "cpu")
-        enc_in = self._tokenizer(
-            src,
-            return_tensors="pt",
-            truncation=True,
-            max_length=max(8, int(max_src_tokens)),
-        ).to(device)
-        trie = AllowedNumTrie(self._vocab_num_idx, source_text=src)
-        use_amp = device.type == "cuda"
-        amp_dtype = torch.bfloat16 if (use_amp and torch.cuda.is_bf16_supported()) else torch.float16
-        with torch.no_grad(), torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
-            enc_hidden = self._encoder(
-                input_ids=enc_in["input_ids"],
-                attention_mask=enc_in["attention_mask"],
-            ).last_hidden_state
-            gen = self._head.generate(
-                enc_hidden=enc_hidden,
-                src_input_ids=enc_in["input_ids"],
-                src_attention_mask=enc_in["attention_mask"],
-                max_new_tokens=max(8, int(max_new_tokens)),
-                top_p=0.0,
-                allowed_num_trie=trie,
-                use_cache=True,
-                repetition_penalty=(
-                    1.2 if self._prompt_style == "style" else 1.0),
-                no_repeat_ngram_size=(
-                    3 if self._prompt_style == "style" else 0),
-            )
-        return self._tokenizer.decode(
-            gen["token_ids"][0].tolist(), skip_special_tokens=True).strip()
-
     def realize(
 
         self,
@@ -443,10 +320,7 @@ class _PointerCopyRuntime:
             if self._prompt_style == "style" and max_new_tokens <= 64:
                 max_new_tokens = 160
             src_tokens = 320 if self._prompt_style == "style" else 158
-            if self._backend == "rust_cq":
-                text = self._realize_rust(src, max_new_tokens, src_tokens)
-            else:
-                text = self._realize_torch(src, max_new_tokens, src_tokens)
+            text = self._realize_rust(src, max_new_tokens, src_tokens)
             if not text:
                 return None
 
@@ -468,9 +342,7 @@ class _PointerCopyRuntime:
         if not (src or "").strip() or not self.ensure_loaded():
             return None
         try:
-            if self._backend == "rust_cq":
-                return self._realize_rust(src, max_new_tokens, max_src_tokens)
-            return self._realize_torch(src, max_new_tokens, max_src_tokens)
+            return self._realize_rust(src, max_new_tokens, max_src_tokens)
         except Exception:
             return None
 
@@ -481,27 +353,18 @@ _RUNTIME = _PointerCopyRuntime()
 def pointer_copy_status() -> dict[str, Any]:
     """Non-loading readiness dict for `/health` and `/v1/rebar/capabilities`."""
     enabled = _env_enabled()
-    ckpt = _ckpt_path()
     rbcq = _rbcq_path()
-    so = _so_path()
     cache = _cache_dir()
-    ckpt_exists = ckpt.is_file()
-    rbcq_exists = rbcq.is_file()
-    so_exists = so.is_file()
-    cache_exists = cache.is_dir()
-    use_rust = bool(enabled and rbcq_exists and so_exists)
-    backend = _RUNTIME._backend if _RUNTIME.loaded else ("rust_cq" if use_rust else "pytorch")
+    ready = enabled and all(p.is_file() for p in
+                            (rbcq, _so_path(), _encoder_rbcq_path(), cache / "tokenizer.json"))
     return {
         "enabled": enabled,
-        "ready": bool(enabled and (use_rust or ckpt_exists) and cache_exists),
+        "ready": ready,
         "loaded": _RUNTIME.loaded,
-        "backend": backend,
-        "zero_pytorch": backend == "rust_cq",
+        "backend": "rust_cq",
         "rbcq_path": str(rbcq),
-        "rbcq_exists": rbcq_exists,
-        "checkpoint": str(ckpt),
-        "checkpoint_exists": ckpt_exists,
-        "encoder_cache_exists": cache_exists,
+        "rbcq_exists": rbcq.is_file(),
+        "encoder_cache_exists": cache.is_dir(),
         "device": _RUNTIME.device,
     }
 

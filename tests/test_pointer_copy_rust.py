@@ -1,7 +1,7 @@
 """End-to-end smoke for the zero-PyTorch pointer-copy path.
 
 Skipped when the exported CQ artifacts or the built decoder library are absent.
-The subprocess is intentional: it proves that `REBAR_GEN_HEAD_BACKEND=rust`
+The subprocess is intentional: it proves that the head
 can generate without importing torch in a fresh interpreter.
 """
 import os
@@ -41,7 +41,6 @@ print("OUT=%r" % out)
         env = dict(os.environ)
         env["PYTHONPATH"] = str(ROOT)
         env["REBAR_TOTEM"] = "0"
-        env["REBAR_GEN_HEAD_BACKEND"] = "rust"
         proc = subprocess.run(
             [sys.executable, "-c", code],
             cwd=ROOT,
