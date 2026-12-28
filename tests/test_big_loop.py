@@ -238,3 +238,21 @@ def test_a_rollback_keeps_what_was_already_waiting():
 def test_an_answer_is_never_returned_as_a_question():
     res = B.run("q", [move("a", lambda p: B.Obs("done", "the answer"))], Says("clarify"))
     assert res.status == "partial"
+
+
+def test_a_miss_that_wants_a_search_reaches_the_web_move_even_from_a_writing_move():
+    def engine(part, state):
+        return B.Obs("missing", "not in your documents", data={"wants": "web"})
+
+    web = B.Move("web", lambda part, state: B.Obs("done", "a quoted page sentence"))
+    res = B.run("look up the tallest tower", [B.Move("engine", engine, writes=lambda p: True), web])
+    assert res.status == "done" and res.text == "a quoted page sentence" and res.move == "web"
+
+
+def test_a_failed_search_leaves_the_document_miss_as_the_reply():
+    def engine(part, state):
+        return B.Obs("missing", "not in your documents", data={"wants": "web"})
+
+    web = B.Move("web", lambda part, state: B.Obs("missing", "the web did not say either"))
+    res = B.run("how tall is it?", [B.Move("engine", engine), web])
+    assert res.status == "missing" and res.text == "not in your documents"

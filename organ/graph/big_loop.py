@@ -83,7 +83,8 @@ class RuleHead:
     def decide(self, view: GraphView) -> Decision:
         last = view.observations[-1]
         # an organ that may write and could not finish is asking for something
-        asks = last["status"] == "ambiguous" or (last.get("owns") and last["status"] != "done")
+        asks = last["status"] == "ambiguous" or (
+            last.get("owns") and last["status"] != "done" and not last.get("wants"))
         return Decision("finish" if last["status"] == "done" else "clarify" if asks else "continue")
 
 
@@ -103,7 +104,8 @@ def _split(request: str) -> list[str]:
 
 def _view(state: State, request: str, owns: bool = False) -> GraphView:
     g = state.graph
-    seen = tuple({"move": n["data"]["move"], "status": n["data"]["status"], "text": n["data"]["text"]}
+    seen = tuple({"move": n["data"]["move"], "status": n["data"]["status"], "text": n["data"]["text"],
+                  **({"wants": n["data"]["wants"]} if n["data"].get("wants") else {})}
                  for n in g.nodes().values() if n["for"] == request and "move" in n["data"])
     if owns and seen:
         seen = (*seen[:-1], {**seen[-1], "owns": True})
@@ -114,7 +116,8 @@ def _view(state: State, request: str, owns: bool = False) -> GraphView:
 def _commit(state: State, request: str, move: str, obs: Obs, parents: tuple[str, ...]) -> str:
     kind = "miss" if obs.status != "done" else ("value" if obs.value else "evidence")
     return state.graph.add(kind, {"status": obs.status, "text": obs.text, "value": obs.value,
-                                  "move": move}, move, for_=request, parents=parents)
+                                  "move": move, **({"wants": obs.data["wants"]} if obs.data.get("wants") else {})},
+                           move, for_=request, parents=parents)
 
 
 def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
@@ -151,6 +154,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 restore()
             obs = move.run(part, state)
             changes = txn.changes(point) if txn else []
+            if obs is not None and obs.data.get("wants") and not changes:
+                writing = False             # a miss that only needs a search: the turn goes on
             if obs is None:
                 for store, key, before, after in changes:      # saved by a move that then passed
                     state.graph.stage(request, store, key, before, after, move.name, status="incidental")

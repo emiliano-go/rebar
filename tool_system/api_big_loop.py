@@ -99,6 +99,28 @@ def _said(reply: dict | None, label: str, key: str = "text") -> Obs | None:
         "tool_calls": reply.get("tool_calls"), "trace": "%s: %s" % (label, reply.get("status"))})
 
 
+WEB_BUDGET = {"seconds": 45.0}
+
+
+def web_answer(query: str) -> Obs:
+    """The web loop's finding as an observation: page sentences verbatim with their source, both
+    sides of a conflict, or a miss. Nothing is written by a model."""
+    from core_py.voice_lines import say
+    from organ import web_loop
+
+    steps: list = []
+    got = web_loop.run(query, budget=WEB_BUDGET, journal=steps.append)
+    data = {"trace": "Web: %s" % (got.reason or got.status), "web_steps": steps}
+    if got.status == "failed" or not got.facts:
+        return Obs("missing", say({"ask": query}, "grounded.none"), data=data)
+    lines = []
+    for fact in got.facts[:3]:
+        line = say({"ask": query}, "grounded.quote", source=fact.get("title") or fact["url"], text=fact["text"])
+        lines.append("%s%s\n%s" % (line[:1].upper(), line[1:], fact["url"]))
+    return Obs("done", "\n\n".join(lines),
+               data={**data, "sources": [f["url"] for f in got.facts[:3]]})
+
+
 def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
           engine: Callable[[list], dict] | None = None) -> list[Move]:
     import api_graph_assistant
@@ -185,10 +207,24 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         return None if got is None else Obs("done", got.text, value=str(got.value), data={"trace": "Records: done"})
 
     # documents, web, records, files, pictures, shell: the engine's own pipeline
+    wanted: dict[int, str] = {}     # part -> the search the engine allowed but left to the loop
+
     def pipeline(part, state):
-        got = engine(messages(part) if plain else original)
-        return Obs(got["status"], got["text"], data={"send": got, "tool_calls": got.get("tool_calls"),
-                                                      "trace": "Engine"})
+        ctl.web_turn_begin()
+        query = None
+        try:
+            got = engine(messages(part) if plain else original)
+        finally:
+            query = ctl.web_turn_end()
+        data = {"send": got, "tool_calls": got.get("tool_calls"), "trace": "Engine"}
+        if query and got["status"] != "done":
+            wanted[state.part] = query
+            return Obs("missing", got["text"], data={**data, "wants": "web"})
+        return Obs(got["status"], got["text"], data=data)
+
+    def web(part, state):
+        query = wanted.pop(state.part, None)
+        return None if query is None else web_answer(query)
 
     out = [Move("confirm", confirm, snapshot=lambda: api_input_act.snapshot(user)),
            Move("linked", linked),
@@ -202,6 +238,7 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
            Move("records", records)] if plain else []
     if engine is not None:
         out.append(Move("engine", pipeline, writes=lambda p: plain and may_say(p)))
+        out.append(Move("web", web))
     return out
 
 

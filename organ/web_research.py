@@ -1112,6 +1112,8 @@ def try_route_web_research(ctl: Any, text: str) -> Optional[Dict[str, Any]]:
     m_res = _RESEARCH_CMD_RE.match(raw)
     if m_res and not re.search(r"\breports?\b", raw, re.I):
         topic = m_res.group(1).strip()
+        if getattr(ctl, "_web_by_loop", False):
+            return ctl._web_later(topic)
         return run_grounded_research(topic, user=user)
 
     m_save = _SAVE_ARCHIVE_RE.match(raw)

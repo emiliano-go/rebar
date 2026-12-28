@@ -845,6 +845,8 @@ class HandleGatesMixin:
             _oa = None
 
         def research(qv):
+            if getattr(self, "_web_by_loop", False):
+                return self._web_later(qv)
             try:
                 return run_grounded_research(qv, max_pages=3, timeout_s=6.0,
                                              user=self.user)
