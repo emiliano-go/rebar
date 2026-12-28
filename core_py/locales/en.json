@@ -1100,8 +1100,11 @@
    "I couldn't derive that: {reason}."
   ],
   "memory.saved": [
-   "Got it, I saved this: {statement}.",
-   "Done. I saved this: {statement}."
+   "Got it, I noted this in what you've told me: {statement}.",
+   "Done. I noted this in what you've told me: {statement}."
+  ],
+  "memory.which_fact": [
+   "Which fact should I change? You have told me: {choices}."
   ],
   "memory.secret": [
    "I didn't save that, because it looks like a secret."
@@ -1476,9 +1479,9 @@
    "I can't tell what to do with that yet, so I've done nothing."
   ],
   "refusal.unsupported": [
-   "I can't do that with {subject}.",
-   "That isn't something I can do with {subject}.",
-   "I can't do that one with {subject}."
+   "I can't do that.",
+   "That isn't something I can do.",
+   "I can't do that one."
   ],
   "refusal.unsupported_can": [
    "With {subject} I can {actions}",
@@ -1584,8 +1587,26 @@
   "schedule.no_date": [
    "I have no date for {target}. Give me the date."
   ],
+  "schedule.cancel_one": [
+   "I can cancel one item at a time. Which one should I cancel?"
+  ],
   "schedule.no_repeat_meeting": [
    "I can book single meetings for now, so I haven't stored a repeating one."
+  ],
+  "schedule.cancel_ask": [
+   "Cancel \"{what}\" ({when})? Reply yes or no."
+  ],
+  "schedule.cancel_failed": [
+   "I wasn't able to cancel that."
+  ],
+  "schedule.cancel_none": [
+   "I couldn't find anything matching that to cancel."
+  ],
+  "schedule.cancelled": [
+   "Done. I cancelled \"{what}\"."
+  ],
+  "schedule.kept": [
+   "Okay, I kept it."
   ],
   "schedule.not_set": [
    "Okay, I won't set it."

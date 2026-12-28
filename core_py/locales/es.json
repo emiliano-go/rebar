@@ -1029,7 +1029,10 @@
    "No pude deducirlo: {reason}."
   ],
   "memory.saved": [
-   "Entendido, guardé esto: {statement}."
+   "Entendido, lo anoté en lo que me has contado: {statement}."
+  ],
+  "memory.which_fact": [
+   "¿Qué dato debo cambiar? Me has contado: {choices}."
   ],
   "memory.secret": [
    "No guardé eso, porque parece un secreto."
@@ -1315,7 +1318,7 @@
    "Todavía no sé qué hacer con eso, así que no he hecho nada."
   ],
   "refusal.unsupported": [
-   "No puedo hacer eso con {subject}."
+   "No puedo hacer eso."
   ],
   "refusal.unsupported_can": [
    "Con {subject} puedo {actions}"
@@ -1410,8 +1413,26 @@
   "schedule.no_date": [
    "No tengo fecha para {target}. Dime la fecha."
   ],
+  "schedule.cancel_one": [
+   "Puedo cancelar un elemento a la vez. ¿Cuál quieres cancelar?"
+  ],
   "schedule.no_repeat_meeting": [
    "Por ahora solo puedo agendar reuniones sueltas, así que no guardé una repetida."
+  ],
+  "schedule.cancel_ask": [
+   "¿Cancelo \"{what}\" ({when})? Responde sí o no."
+  ],
+  "schedule.cancel_failed": [
+   "No pude cancelarlo."
+  ],
+  "schedule.cancel_none": [
+   "No encontré nada que coincida para cancelar."
+  ],
+  "schedule.cancelled": [
+   "Listo. Cancelé \"{what}\"."
+  ],
+  "schedule.kept": [
+   "Vale, lo dejo como estaba."
   ],
   "schedule.not_set": [
    "Vale, no lo programo."

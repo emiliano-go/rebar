@@ -178,8 +178,38 @@ def _time_problem(candidates: list[time], token: str) -> Ambiguous:
     return Ambiguous("time_of_day", labels, labels, token)
 
 
-def _read_times(work: str, problems: list[Ambiguous]) -> tuple[Optional[time], Optional[time], str]:
+#: A part of the day ("in the morning", "this evening", "at night", "tonight"). It narrows
+#: a bare clock reading ("10 in the morning") to the hours it names.
+_PERIOD = re.compile(r"\b(?:in the |this |during the |at |early |late )?"
+                     r"(morning|afternoon|evening|night|tonight)\b")
+_PERIOD_HOURS = {
+    "morning": lambda h: 5 <= h < 12,
+    "afternoon": lambda h: 12 <= h < 17,
+    "evening": lambda h: 17 <= h < 24,
+    "night": lambda h: h >= 21 or h < 5,
+    "tonight": lambda h: h >= 17 or h < 5,
+}
+
+
+def _period_of(work: str) -> Optional[str]:
+    found = _PERIOD.search(work)
+    return found.group(1) if found else None
+
+
+def _in_period(candidates: list[time], period: Optional[str]) -> list[time]:
+    """The candidates inside the stated part of the day, or all of them when none is."""
+    if not period:
+        return candidates
+    fitting = [c for c in candidates if _PERIOD_HOURS[period](c.hour)]
+    return fitting or candidates
+
+
+def _read_times(work: str, problems: list[Ambiguous], period: Optional[str] = None
+                ) -> tuple[Optional[time], Optional[time], str]:
     """Find the first time or time range in `work`. Returns (start, end, work-with-span-blanked)."""
+    phrase = _PERIOD.search(work)
+    if phrase:
+        work = _blank(work, phrase)
     found = _TIME_RANGE.search(work)
     if found and (found.group(3) or found.group(6) or ":" in found.group(0) or found.group(0)):
         return _range(work, found, problems)
@@ -187,9 +217,12 @@ def _read_times(work: str, problems: list[Ambiguous]) -> tuple[Optional[time], O
         return time(12, 0) if m.group(1) == "noon" else time(0, 0), None, _blank(work, m)
     for m in _TIME_ONE.finditer(work):
         prefix, hour, minute, mer = m.group(1), m.group(2), m.group(3), m.group(4)
-        if not (prefix or minute or mer):
-            continue
         cands = _one_time(hour, minute, mer, prefix)
+        if not (prefix or minute or mer):
+            # a bare hour counts only when the stated part of the day settles it
+            if period is None or len(_in_period(cands, period)) != 1:
+                continue
+        cands = _in_period(cands, period) if len(cands) > 1 else cands
         if len(cands) == 1:
             return cands[0], None, _blank(work, m)
         if not cands:
@@ -265,6 +298,7 @@ def read_when(text: str, now: datetime) -> Reading:
     tz = now.tzinfo
     today = now.date()
     work = _norm(text)
+    period = _period_of(work)  # read before "tonight" is taken as a day below
     problems: list[Ambiguous] = []
     day: Optional[date] = None
     repeat: Optional[str] = None
@@ -362,7 +396,7 @@ def read_when(text: str, now: datetime) -> Reading:
             work = _blank(work, found)
 
     stated = day is not None
-    time_start, time_end, work = _read_times(work, problems)
+    time_start, time_end, work = _read_times(work, problems, period)
     if time_start is not None:
         start = time_start
     if start is not None and day is None and repeat is None:
