@@ -95,7 +95,8 @@ def run(root, budget_s=7200, now=None, capture=None, measured=None,
         offset_state = {}
         if os.path.exists(offset_path):
             try:
-                saved = read_json(offset_path)
+                with open(offset_path, encoding="utf-8") as fh:
+                    saved = json.load(fh)
                 offset_state = (saved.get("capture") or {}
                                 if isinstance(saved, dict) else {})
             except Exception:          # a torn offset file starts over
@@ -120,7 +121,7 @@ def run(root, budget_s=7200, now=None, capture=None, measured=None,
             write_json(offset_path, {"capture": observed["capture_cursor"]})
         report["phases"]["observe"] = {
             "events": len(fresh),
-            "events_already_recorded": len(observed["events"]) - len(fresh),
+            "events_already_recorded": len(known),
             "capture_offset": cursor,
             "sources": observed["sources"],
             "problems": len(observed["problems"]),

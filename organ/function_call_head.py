@@ -176,18 +176,22 @@ class SchemaFunctionCallHead:
         query: str, specs: Dict[str, Any]
     ) -> List[Tuple[float, str]]:
         """The model-free fallback: the schema surface's field evidence."""
-        from core_py.schema_surface import bounded_shortlist
+        from core_py.schema_surface import _spec_function, bounded_shortlist
 
         docs = []
-        doc_names: Dict[str, str] = {}
         for key, entry in specs.items():
-            doc = _spec_dict(entry)
-            doc_names[str(key)] = str(doc.get("name") or key)
-            docs.append(doc)
+            docs.append(_spec_dict(entry))
         short = bounded_shortlist(query, docs, k=len(docs), expand_to=len(docs))
-        scores = short.get("scores") or {}
-        return [(float(scores.get(doc_names[str(key)], 0.0)), str(key))
-                for key in specs]
+        score_list = short.get("score_list") or []
+        scores = []
+        index = 0
+        for doc in docs:
+            if not str(_spec_function(doc).get("name") or ""):
+                scores.append(0.0)
+                continue
+            scores.append(float(score_list[index]))
+            index += 1
+        return [(score, str(key)) for score, key in zip(scores, specs)]
 
     def shortlist(
         self,

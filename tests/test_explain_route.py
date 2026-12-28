@@ -171,3 +171,46 @@ def test_the_engine_answers_a_pasted_trace(tmp_path):
     assert out["tool"] == "explain", out
     assert out["status"] == "done", out
     assert "TypeError" in out["value"], out
+
+
+class DocsCtl(FakeCtl):
+    """A controller whose archive holds an ingested file (the docs lane)."""
+
+    def __init__(self, root, docs_value):
+        super().__init__(root)
+        self._docs_value = docs_value
+
+    def _docs_answer(self, text, **kwargs):
+        return {"status": "done", "tool": "docs", "value": self._docs_value,
+                "source": "graph.env"}
+
+
+def test_rescue_does_not_quote_an_archive_file_for_a_missing_path(tmp_path):
+    """A read of a missing file must never return another file's content.
+
+    Regression: the docs-concept branch answered "read <missing path>" with
+    the previously ingested graph.env, whose settings were then shown.
+    """
+    (tmp_path / "graph.env").write_text("REBAR_API_PORT=8831\n", encoding="utf-8")
+    missing = tmp_path / "does_not_exist.txt"
+    refused = {"status": "abstain", "reason": "nonexistent"}
+    ctl = DocsCtl(tmp_path, "REBAR_API_PORT=8831")
+    out = R.rescue(ctl, "read %s" % missing, refused)
+    assert out is not refused and out["status"] == "done"
+    assert "REBAR_API_PORT" not in out["value"]
+    assert "not found" in out["value"].lower()
+    assert str(missing) in out["value"]
+
+
+def test_rescue_reports_a_missing_path_without_web_lookup(tmp_path, monkeypatch):
+    from organ import explain_card, explain_web
+
+    def no_web(*args, **kwargs):
+        raise AssertionError("a missing local file must not reach the web lookup")
+
+    monkeypatch.setattr(explain_card, "_web_rows", no_web)
+    monkeypatch.setattr(explain_web, "_web_rows", no_web, raising=False)
+    missing = tmp_path / "gone.cfg"
+    refused = {"status": "abstain", "reason": "nonexistent"}
+    out = R.rescue(FakeCtl(tmp_path), "explain %s" % missing, refused)
+    assert out["status"] == "done" and "not found" in out["value"].lower()

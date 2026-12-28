@@ -50,6 +50,7 @@ import os
 import re
 import datetime
 from dataclasses import dataclass, field, replace
+from organ.call_binder_parts.lexicons import UNIT_FAMILIES
 
 ENV = "REBAR_FUSION"
 BUDGET_ENV = "REBAR_FUSION_BUDGET"
@@ -60,6 +61,19 @@ MAX_VALUE = 48
 
 KINDS = ("record", "imprint", "memory", "document", "organ", "computed",
          "evidence", "state", "tool")
+
+_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_UNIT_DIM = {}
+for _family, _words in UNIT_FAMILIES.items():
+    for _word in _words:
+        # The binder builds its family map first-wins; "degree" is a
+        # temperature word before it is an angle word.
+        _UNIT_DIM.setdefault(_word, _family)
+del _family, _words, _word
+# "in" is usually a preposition in a question ("how long in hours"), not a unit.
+_UNIT_DIM.pop("in", None)
+_UNIT_WORD_RE = re.compile(r"\b([A-Za-z]+)\b")
+_MEASURE_RE = re.compile(r"(-?\d+(?:[.,]\d+)?)\s*([A-Za-z%$€£]+)")
 
 #: A value that names a credential is never fused. The match is on the whole
 #: field (name and value), so a record about "my passport number" is dropped

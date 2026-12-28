@@ -21,9 +21,10 @@ for p in (HERE, REPO):
         sys.path.insert(0, p)
 
 from core_py import sqlite_store  # noqa: E402
+from core_py.paths import BUNDLED  # noqa: E402
 
 MIGRATOR = os.path.join(HERE, "migrate_to_sqlite.py")
-REGISTRY = os.path.join(HERE, "rebartools", "tools_registry.json")
+REGISTRY = BUNDLED
 
 
 def run(args, env=None):

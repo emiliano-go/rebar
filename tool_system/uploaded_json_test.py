@@ -24,6 +24,8 @@ ROOT = os.path.join(os.environ.get("TMPDIR") or tempfile.gettempdir(),
                     "rebar_uploaded_json_test")
 STAGE = os.path.join(ROOT, "stage")
 os.environ["TMPDIR"] = os.path.join(ROOT, "tmp")
+os.environ["REBAR_MCP_ALLOWED_ROOTS"] = os.pathsep.join(
+    p for p in (os.environ.get("REBAR_MCP_ALLOWED_ROOTS", ""), ROOT) if p)
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_api  # noqa: E402

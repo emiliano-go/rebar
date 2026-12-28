@@ -1189,7 +1189,15 @@ class HandleCoreMixin:
         #     values - nothing downstream learns a new concept. A pending
         #     gate is excluded: there, the sentence may be an answer to the
         #     question, and rewriting it would answer for the person.
+        _read_received = False
         if not getattr(self, "pending", None):
+            try:
+                _read_received = bool(
+                    getattr(self, "_docs_read_received_ready",
+                            lambda _text: False)(text))
+            except Exception:
+                _read_received = False
+        if not getattr(self, "pending", None) and not _read_received:
             text, _ref_steps = referents.expand(self, text)
             if _ref_steps:
                 self._ref_steps = _ref_steps
@@ -1227,6 +1235,11 @@ class HandleCoreMixin:
                     # A full self-contained question mentioning "the answer",
                     # "the text" or "this file" is not a missing-referent
                     # follow-up; let routing/search read the whole request.
+                    _ref_offer = None
+                elif getattr(self, "_pending_files", None):
+                    # The turn itself carried the file, so "that" has an
+                    # object even before a prior turn put one in the session
+                    # table: let the docs read-received lane handle it.
                     _ref_offer = None
                 else:
                     return {"status": "ask", "tool": "referents",

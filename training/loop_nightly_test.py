@@ -98,6 +98,22 @@ def main():
               report["phases"]["observe"]["events_already_recorded"] > 0,
               report["phases"]["observe"])
 
+        measured = write(os.path.join(root, "nightly-measured.json"), [
+            json.dumps({"suites": {
+                "a_test": {"status": "PASS", "rc": 0},
+                "b_test": {"status": "FAIL", "rc": 1}}})])
+        stable_root = os.path.join(root, "stable-count")
+        counts = []
+        for _ in range(3):
+            code, report = N.run(stable_root, 60, now=1000,
+                                 capture=capture, measured=measured)
+            counts.append(None if code != 0 else
+                          report["phases"]["observe"]
+                          ["events_already_recorded"])
+        check("already-recorded count does not grow on identical retries",
+              counts[0] == 0 and counts[1] and counts[1] == counts[2],
+              counts)
+
         # A production verifier is a backend, exactly as loop_mine takes one;
         # the driver used to have no way to pass it, so every real capture
         # row was quarantined for lacking an expected target.

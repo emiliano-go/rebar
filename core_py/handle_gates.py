@@ -967,10 +967,18 @@ class HandleGatesMixin:
         # the last bash output). It runs before the docs layer, whose
         # "summarize..." verb was only ever refused, and before web lookup,
         # so an explicit source is never searched for as a query.
-        from core_py.summarize_cmd import summarize_turn
-        r = summarize_turn(self, text, low)
-        if r is not None:
-            return r
+        _read_received = False
+        try:
+            _read_received = bool(
+                getattr(self, "_docs_read_received_ready",
+                        lambda _text: False)(text))
+        except Exception:
+            _read_received = False
+        if not _read_received:
+            from core_py.summarize_cmd import summarize_turn
+            r = summarize_turn(self, text, low)
+            if r is not None:
+                return r
         if HELP_RE.search(low):
             return self._help_card()
         if STATUS_RE.search(low):

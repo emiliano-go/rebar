@@ -36,6 +36,9 @@ ROOT = os.path.join(os.environ.get("TMPDIR") or tempfile.gettempdir(),
 STAGE = os.path.join(ROOT, "stage")
 os.environ.setdefault("REBAR_ORGAN_RS_ARCHIVE", os.path.join(ROOT, "organ"))
 os.environ["TMPDIR"] = os.path.join(ROOT, "tmp")
+REBAR_MCP = os.path.normpath(os.path.join(HERE, "..", "..", "rebar-mcp"))
+if os.path.isdir(REBAR_MCP) and REBAR_MCP not in sys.path:
+    sys.path.insert(0, REBAR_MCP)
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_api  # noqa: E402
@@ -134,7 +137,9 @@ gate("handle keeps name and path",
 clean = rebar_api.FILE_HANDLE_RE.sub("", HANDLE + "\nRead that").strip()
 gate("handle stripped leaves 'Read that'", clean == "Read that", repr(clean))
 
-ctl = tool_ctl.ToolCtl(user="alice", data=os.path.join(ROOT, "data"))
+from rebar_mcp_server import testing as engine_testing  # noqa: E402
+
+ctl = engine_testing.engine_ctl(user="alice", data=os.path.join(ROOT, "data"))
 inbox_dir = os.path.join(ctl.data, "documents", "inbox")
 
 # spies: a file-backed answer must never leave for a database or the web

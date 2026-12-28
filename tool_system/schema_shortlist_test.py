@@ -15,6 +15,7 @@ os.environ.setdefault("REBAR_TOTEM", "0")
 os.environ.setdefault("REBAR_DECODER", "0")
 
 from core_py import schema_surface as S  # noqa: E402
+from organ.function_call_head import SchemaFunctionCallHead  # noqa: E402
 
 fails = 0
 
@@ -139,9 +140,73 @@ gate("a plural request matches a singular schema word",
 gate("the exact token survives next to its fold",
      S.match_tokens("cities") == ["cities", "city"], S.match_tokens("cities"))
 
+# -- exact one-letter identifiers remain evidence -------------------------
+for name in ("x", "q"):
+    got, best = top(name, [fn(name)], k=1)
+    gate("an exact one-letter tool name selects its tool: " + name,
+         best == name and got["decision"] == "ok", got)
+gate("one-letter grammar words remain stopwords",
+     S._canonical_tokens("a i") == [], S._canonical_tokens("a i"))
+
+# -- every declared retrieval trigger survives canonicalization -----------
+intent_reg = [fn("search_notes"), fn("random_notes", "project guidance")]
+for trigger in "search look seek locate retrieve fetch discover".split():
+    got, best = top(trigger + " guidance about a project", intent_reg, k=1)
+    gate("retrieval intent expands for literal: " + trigger,
+         best == "search_notes", got)
+
+# -- generic search tools receive the open-domain knowledge prior ---------
+for name in ("search", "knowledge.search"):
+    got, best = top("what is the Imjin war",
+                    [fn(name), fn("weather.current")], k=2)
+    gate("knowledge prior reaches a bare search schema: " + name,
+         best == name, got)
+
+weather_only = fn("weather.current",
+                  "Fetches current weather information for a location.")
+got = S.bounded_shortlist("what is the Imjin war", [weather_only], k=1)
+gate("knowledge prior does not promote an unrelated domain tool",
+     got["decision"] == "no_tool_fits" and got["candidates"] == []
+     and got["score_list"] == [0.0], got)
+
+# -- non-ASCII names still provide their own strongest evidence ------------
+cjk_reg = [fn("天气查询"), fn("other", "天气")]
+got, best = top("天气", cjk_reg, k=1)
+gate("a CJK tool name outranks a description-only match",
+     best == "天气查询" and got["score_list"][0] > got["score_list"][1], got)
+
+# -- lexical fallback scores stay aligned with input documents ------------
+head = SchemaFunctionCallHead()
+
+
+def unavailable(_query):
+    raise RuntimeError("test: neural backend unavailable")
+
+
+head.embed_query = unavailable
+duplicate_specs = {
+    "a.same": fn("same_tool", "alpha beta"),
+    "b.same": fn("same_tool", "gamma delta"),
+}
+ranked = head.rank("gamma delta", duplicate_specs)
+gate("missing-backend ranking does not collapse duplicate names",
+     ranked[0][0] == "b.same" and ranked[0][1] > ranked[1][1], ranked)
+
+unnamed_specs = {
+    "a.unnamed": {"description": "alpha beta"},
+    "b.named": fn("named_tool", "gamma delta"),
+}
+aligned = {key: score for score, key in SchemaFunctionCallHead._lexical_ranking(
+    "gamma delta", unnamed_specs)}
+gate("lexical fallback keeps skipped unnamed documents at zero",
+     aligned["a.unnamed"] == 0.0 and aligned["b.named"] > 0.0, aligned)
+
 # -- Rust kernel and Python fallback agree --------------------------------
 cases = [
     ("what is the weather in Paris", reg),
+    ("x", [fn("x")]),
+    ("locate guidance about a project", intent_reg),
+    ("天气", cjk_reg),
     ("book hotel in Rome", [fn("book_hotel", "reserve a room",
                                {"city": {"type": "string"}})]),
     ("switch to turbo", [fn("set_mode", "choose a mode",

@@ -275,8 +275,13 @@ def _holiday_anchor(base, name):
     return anchor
 
 
-def _weekday(text, base):
-    """The day a weekday name names, read the way the week table reads it."""
+def _weekday(text, base, current_week=False):
+    """The day a weekday name names.
+
+    A bare weekday is the next upcoming occurrence (today included), so on a
+    Sunday "Friday" is the coming Friday, not one two days in the past. Range
+    endpoints marked ``current_week`` keep the old week-table reading.
+    """
     low = (text or "").strip().lower()
     if not low:
         return None
@@ -288,12 +293,15 @@ def _weekday(text, base):
     # the span on Wednesday, and the time is the action's, not the span's.
     m_any = _ANY_WEEKDAY_RE.search(low)
     if m_any:
-        monday = base - _dt.timedelta(days=base.weekday())
-        return monday + _dt.timedelta(days=_DAYS.index(m_any.group(1)))
+        if current_week:
+            monday = base - _dt.timedelta(days=base.weekday())
+            return monday + _dt.timedelta(days=_DAYS.index(m_any.group(1)))
+        delta = (_DAYS.index(m_any.group(1)) - base.weekday()) % 7
+        return base + _dt.timedelta(days=delta)
     return None
 
 
-def _endpoint(text, base):
+def _endpoint(text, base, current_week=False):
     """One endpoint of a span: an ISO date, a numeric date, a weekday, or a
     relative day."""
     text = (text or "").strip(" .,!?")
@@ -320,7 +328,7 @@ def _endpoint(text, base):
         return base - _dt.timedelta(days=1)
     if _TODAY_RE.search(low):
         return base
-    return _weekday(low, base)
+    return _weekday(low, base, current_week)
 
 
 def parse(text, base=None):
@@ -342,7 +350,9 @@ def parse(text, base=None):
         if m:
             a = m.group("a1") if m.group("a1") is not None else m.group("a2")
             b = m.group("b1") if m.group("b1") is not None else m.group("b2")
-            start, end = _endpoint(a, base), _endpoint(b, base)
+            current_week = m.group("a1") is None
+            start, end = (_endpoint(a, base, current_week),
+                          _endpoint(b, base, current_week))
             if start and end:
                 if end < start:
                     # a span that ends before it starts crossed a week boundary
@@ -410,7 +420,7 @@ def parse(text, base=None):
     if "from" in low and _DAY_TOKEN_RE.search(low):
         m = _FROM_WEEKDAY_RE.search(text)
         if m:
-            day = _weekday(m.group("day"), base)
+            day = _weekday(m.group("day"), base, current_week=True)
             n = _num(m.group("n"))
             if day and n:
                 unit = m.group("u").lower()

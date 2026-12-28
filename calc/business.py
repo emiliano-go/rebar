@@ -36,4 +36,4 @@ from business_cli import *  # noqa: F401,F403
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    _sys.exit(main())

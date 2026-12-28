@@ -89,6 +89,10 @@ gate("the asked unit inside a compound answer agrees",
      ())
 gate("a bare number has no unit to disagree",
      FA.unit_mismatch("How many hours did I drive?", "15") == ())
+unit_verdict = FC._unit_verdict("70 fahrenheit",
+                                "what is the temperature in degrees")
+gate("degrees means temperature, matching the binder unit family",
+     unit_verdict == (True, ""), unit_verdict)
 gate("a zero is unsupported with no zero field",
      FA.zero_unsupported("0 days", FC.FusedContext(query="q")))
 zero_ctx = FC.FusedContext(query="q", fields=(FC.FusedField(

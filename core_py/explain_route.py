@@ -85,6 +85,22 @@ def workspace_root(text, archive_root=None):
     return archive_root or os.getcwd()
 
 
+def missing_named_path(text):
+    """The first absolute file the request names that does not exist, or ""."""
+    for match in _ABS_PATH.finditer(str(text or "")):
+        if not os.path.exists(match.group(0)):
+            return match.group(0)
+    return ""
+
+
+def _not_found_result(path):
+    """An honest answer for a named file that is not there: nothing is quoted."""
+    return {"status": "done", "tool": "explain", "action": "not_found",
+            "value": "File not found: %s. I can't read it, so check the path "
+                     "and try again." % path,
+            "note": "no file at the named path"}
+
+
 def looks_like_error(text):
     """Whether the text carries (or names a file carrying) a real trace."""
     text = str(text or "")
@@ -141,7 +157,10 @@ def _card_result(text, ctl, kinds=None):
     # architecture" is grounded in the ingested manual; only fall through to
     # organ.explain/web when the archive has no answer for the concept.
     docs_fn = getattr(ctl, "_docs_answer", None)
-    if callable(docs_fn) and not _ERR_STRICT.search(str(text or "")):
+    # a request that names a file is about that file, never about whatever
+    # else the archive happens to hold: only a plain concept may use the docs
+    if callable(docs_fn) and not _ERR_STRICT.search(str(text or "")) \
+            and not _ABS_PATH.search(str(text or "")):
         concept = re.sub(r"^\s*(?:explain|outline|describe|what is|what are)\s+",
                          "", str(text or ""), flags=re.I).strip()
         concept = re.sub(r"[?.!]+\s*$", "", concept).strip()
@@ -245,5 +264,8 @@ def rescue(ctl, text, r):
     personal = getattr(ctl, "_personal_ask", None)
     if callable(personal) and personal(text):
         return r
+    missing = missing_named_path(text)
+    if missing:
+        return _not_found_result(missing)
     out = _card_result(text, ctl)
     return out if out is not None else r

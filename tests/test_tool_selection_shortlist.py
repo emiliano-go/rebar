@@ -191,6 +191,32 @@ class CanonicalEvidenceTest(unittest.TestCase):
                                       knowledge_prior=False)
         self.assertNotIn("qa.search", without["candidates"])
 
+    def test_phrase_bonus_survives_stopwords_in_tool_names(self):
+        specs = [
+            fn("search_for_notes", "notes"),
+            fn("notes", "notes"),
+        ]
+        got = S.bounded_shortlist("search for notes", specs, k=2)
+        self.assertEqual(got["candidates"][0], "search_for_notes")
+
+        specs = [
+            fn("search_for_notes", "notes"),
+            fn("search_more_notes", "notes"),
+        ]
+        got = S.bounded_shortlist("search for notes", specs, k=2)
+        self.assertEqual(got["candidates"][0], "search_for_notes")
+        self.assertEqual(got["decision"], "ok")
+
+    def test_other_language_stopwords_do_not_hide_english_evidence(self):
+        specs = [
+            fn("war_atlas", "battles and campaigns"),
+            fn("weather_forecast", "maps and weather forecast"),
+        ]
+        got = S.bounded_shortlist("what is the war map", specs, k=2)
+        self.assertEqual(got["candidates"][0], "war_atlas")
+        for word in ("war", "die", "den", "son"):
+            self.assertIn(word, S._canonical_tokens(f"what is the {word} map"))
+
 class HybridShortlistTest(unittest.TestCase):
     def setUp(self):
         B._reset_neural_shortlist_stats()

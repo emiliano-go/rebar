@@ -103,28 +103,54 @@ def _stem(token):
     return tok
 
 
-def _stopwords():
-    """Function words from the shipped language packs plus a compact English
-    list, used only to keep grammar out of the evidence."""
-    words = set(_EN_STOP)
+def _request_language(text):
+    """The best-matching shipped language pack for ``text``, or None.
+
+    Detection uses the pack's function words, not its stopwords: stopword
+    lists carry ordinary words from other languages (German "war", "die",
+    "den") that must never filter English evidence.  A tie or a single hit
+    is unresolved and falls back to the compact English list.
+    """
     try:
         from core_py import language_packs
-        for pack in language_packs.packs():
-            words.update(_fold_word(str(w)) for w in pack.stopwords)
-            words.update(_fold_word(str(w)) for w in pack.function_words)
     except Exception:
-        pass
+        return None
+    tokens = {_fold_word(t) for t in _WORD_RE.findall(str(text or ""))}
+    if not tokens:
+        return None
+    best = None
+    best_score = 0
+    tied = False
+    for pack in language_packs.languages():
+        words = {_fold_word(str(w)) for w in pack.function_words}
+        score = len(tokens & words)
+        if score > best_score:
+            best, best_score, tied = pack, score, False
+        elif score and score == best_score:
+            tied = True
+    if best_score < 2 or tied:
+        return None
+    return best
+
+
+def _stopwords(text=""):
+    """Function words for the request's language plus compact English grammar.
+
+    Only the detected pack contributes stopwords.  Unioning every language
+    pack globally would drop common English words that are function words
+    elsewhere ("war", "die", "den", "son") and turn an ordinary request into
+    a no-evidence one.
+    """
+    words = set(_EN_STOP)
+    pack = _request_language(text)
+    if pack is not None:
+        words.update(_fold_word(str(w)) for w in pack.stopwords)
+        words.update(_fold_word(str(w)) for w in pack.function_words)
     return words
 
 
-_STOPWORDS = None
-
-
-def _stop_set():
-    global _STOPWORDS
-    if _STOPWORDS is None:
-        _STOPWORDS = frozenset(_stopwords())
-    return _STOPWORDS
+def _stop_set(text=""):
+    return frozenset(_stopwords(text))
 
 
 #: Open-domain wh-questions are requests for information even when the
@@ -134,7 +160,7 @@ def _stop_set():
 #: weather tool through its own words.
 _QUESTION_RE = re.compile(
     r"^\s*(?:what|who|whom|whose|which|when|where|why|how)\b", re.I)
-_KNOWLEDGE_PRIOR = " information web answer question"
+_KNOWLEDGE_PRIOR = " information web search answer question"
 
 
 def _prose_tokens(text):
@@ -171,8 +197,17 @@ def _stems(word):
 #: family target but not a trigger: it is used by non-retrieval requests too
 #: ("find the intersection"), where blanket expansion adds false evidence.
 _INTENT_FAMILY = frozenset("search find look seek".split())
+# Stored in the same stemmed form as canonical query tokens.
 _INTENT_TRIGGERS = frozenset(
-    "search look seek locate retrieve fetch discover".split())
+    stem
+    for word in "search look seek locate retrieve fetch discover".split()
+    for stem in _stems(_fold_word(word))
+)
+_KNOWLEDGE_TOOL_WORDS = frozenset(
+    stem
+    for word in "information web search answer question knowledge".split()
+    for stem in _stems(_fold_word(word))
+)
 
 
 def _expand_intent(tokens):
@@ -184,7 +219,8 @@ def _expand_intent(tokens):
     return out
 
 
-def _canonical_tokens(text, drop_stopwords=True, expand_intent=False):
+def _canonical_tokens(text, drop_stopwords=True, expand_intent=False,
+                      stop=None):
     """Canonical evidence tokens for one text, preserving script.
 
     Latin words are accent-folded, lightly stemmed and (for a query)
@@ -197,7 +233,10 @@ def _canonical_tokens(text, drop_stopwords=True, expand_intent=False):
     if not text:
         return []
     text = _CAMEL.sub("_", text)
-    stop = _stop_set() if drop_stopwords else frozenset()
+    if drop_stopwords:
+        stop = _stop_set(text) if stop is None else stop
+    else:
+        stop = frozenset()
     out = []
     for chunk in _WORD_RE.findall(text):
         # Split a mixed script run (``mbox系统``) before folding.
@@ -218,8 +257,6 @@ def _canonical_tokens(text, drop_stopwords=True, expand_intent=False):
                 continue
             word = _fold_word(piece)
             if not word or word in stop:
-                continue
-            if len(word) == 1 and word.isalpha():
                 continue
             for stem in _stems(word):
                 if stem in stop:
@@ -419,11 +456,17 @@ def _spec_function(spec):
     return (spec or {}).get("function") or spec or {}
 
 
+def _knowledge_tool_name(name):
+    """Whether the tool's own name marks it as generic knowledge/search."""
+    return bool(_KNOWLEDGE_TOOL_WORDS.intersection(
+        _canonical_tokens(name, False)))
+
+
 def _evidence_fields(spec):
     """One tool's evidence as token sets per field plus its name phrase."""
     fn = _spec_function(spec)
     name = str(fn.get("name") or "")
-    name_words = set()
+    name_words = set(_canonical_tokens(name, False))
     for alias in alias_candidates(name):
         name_words |= set(_canonical_tokens(alias, False))
     params = fn.get("parameters") or {}
@@ -550,7 +593,8 @@ def _shortlist_lib():
     return None
 
 
-def _shortlist_arrays(items, text, query_stopwords=False):
+def _shortlist_arrays(items, text, query_stopwords=False,
+                      with_phrase_query=False):
     """Token-id arrays shared by the Rust kernel and the Python fallback.
 
     Schema evidence keeps its stopwords so a query retry can still use them
@@ -600,11 +644,25 @@ def _shortlist_arrays(items, text, query_stopwords=False):
                        for f in _EVIDENCE_FIELDS])
     query_toks = _canonical_tokens(text, not query_stopwords,
                                    expand_intent=True)
-    return fields, covers, phrases, ids(query_toks)
+    q_ids = ids(query_toks)
+    if with_phrase_query:
+        if query_stopwords:
+            phrase_q_ids = list(q_ids)
+        else:
+            phrase_q_ids = ids(_canonical_tokens(text, False,
+                                                  expand_intent=True))
+        return fields, covers, phrases, q_ids, phrase_q_ids
+    return fields, covers, phrases, q_ids
 
 
-def _rust_shortlist_scores(fields, covers, phrases, q_ids):
-    """Scores from the Rust kernel, or None when the library is absent."""
+def _rust_shortlist_scores(fields, covers, phrases, q_ids,
+                           phrase_q_ids=None):
+    """Scores from the Rust kernel, or None when the library is absent.
+
+    ``phrase_q_ids``, when given, carries the unfiltered query tokens for the
+    exact-name phrase test.  Field overlap still uses ``q_ids``; the phrase
+    bonus is added here after the kernel so the two streams stay separate.
+    """
     lib = _shortlist_lib()
     if lib is None or not fields:
         return None
@@ -626,7 +684,9 @@ def _rust_shortlist_scores(fields, covers, phrases, q_ids):
 
     field_tokens, field_off = flat([f for tool in fields for f in tool])
     cover_tokens, cover_off = flat(covers)
-    phrase_tokens, phrase_off = flat(phrases)
+    kernel_phrases = ([[] for _ in fields]
+                      if phrase_q_ids is not None else phrases)
+    phrase_tokens, phrase_off = flat(kernel_phrases)
     out = (ctypes.c_float * n)()
     hits = (ctypes.c_uint32 * n)()
     try:
@@ -643,15 +703,22 @@ def _rust_shortlist_scores(fields, covers, phrases, q_ids):
         return None
     if rc != 0:
         return None
-    return [out[i] for i in range(n)]
+    scores = [out[i] for i in range(n)]
+    if phrase_q_ids is not None:
+        for i, phrase in enumerate(phrases):
+            if _contains_phrase(phrase_q_ids, phrase):
+                scores[i] += _PHRASE_BONUS
+    return scores
 
 
-def _python_shortlist_scores(fields, covers, phrases, q_ids):
+def _python_shortlist_scores(fields, covers, phrases, q_ids,
+                             phrase_q_ids=None):
     """The parity fallback: the same weights and sums as the Rust kernel."""
     field_sets = [{f: set(vals) for f, vals in zip(_EVIDENCE_FIELDS, tool)}
                   for tool in fields]
     weights = _field_weights(field_sets)
     asked = set(q_ids)
+    phrase_asked = q_ids if phrase_q_ids is None else phrase_q_ids
     scores = []
     for tool, cover, phrase in zip(fields, covers, phrases):
         score = 0.0
@@ -663,7 +730,7 @@ def _python_shortlist_scores(fields, covers, phrases, q_ids):
         if cover:
             score += _NAME_COVERAGE * (
                 sum(1 for t in cover if t in asked) / len(cover))
-        if _contains_phrase(q_ids, phrase):
+        if _contains_phrase(phrase_asked, phrase):
             score += _PHRASE_BONUS
         scores.append(score)
     return scores
@@ -697,21 +764,32 @@ def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5,
         return {"candidates": [], "depth": 0, "decision": "no_tool_fits",
                 "reason": "empty_registry", "scores": {}, "score_list": [],
                 "weak": False}
-    fields, covers, phrases, q_ids = _shortlist_arrays(items, text)
-    raw = _rust_shortlist_scores(fields, covers, phrases, q_ids)
+    fields, covers, phrases, q_ids, phrase_q_ids = _shortlist_arrays(
+        items, text, with_phrase_query=True)
+    raw = _rust_shortlist_scores(fields, covers, phrases, q_ids,
+                                 phrase_q_ids=phrase_q_ids)
     if raw is None:
-        raw = _python_shortlist_scores(fields, covers, phrases, q_ids)
+        raw = _python_shortlist_scores(fields, covers, phrases, q_ids,
+                                       phrase_q_ids=phrase_q_ids)
     weak = False
     if knowledge_prior and (not raw or max(raw) <= 0.0) \
             and _QUESTION_RE.search(str(text or "")):
         # A wh-question with no evidence in the catalogue is asking for
         # knowledge; give generic information/search tools their own intent
-        # words before falling back to grammar-only matches.
-        fields, covers, phrases, q_ids = _shortlist_arrays(
-            items, str(text) + _KNOWLEDGE_PRIOR)
-        raw = _rust_shortlist_scores(fields, covers, phrases, q_ids)
-        if raw is None:
-            raw = _python_shortlist_scores(fields, covers, phrases, q_ids)
+        # words before falling back to grammar-only matches.  Domain tools
+        # keep their original scores instead of matching the injected words.
+        base_raw = raw
+        fields, covers, phrases, q_ids, prior_phrase_q_ids = _shortlist_arrays(
+            items, str(text) + _KNOWLEDGE_PRIOR, with_phrase_query=True)
+        prior_raw = _rust_shortlist_scores(
+            fields, covers, phrases, q_ids,
+            phrase_q_ids=prior_phrase_q_ids)
+        if prior_raw is None:
+            prior_raw = _python_shortlist_scores(
+                fields, covers, phrases, q_ids,
+                phrase_q_ids=prior_phrase_q_ids)
+        raw = [prior if _knowledge_tool_name(name) else base
+               for (name, _spec), prior, base in zip(items, prior_raw, base_raw)]
     if not raw or max(raw) <= 0.0:
         # The filtered query shares nothing with the catalogue (a short
         # factual request, for example).  Retry with the unfiltered query
@@ -719,11 +797,13 @@ def bounded_shortlist(text, specs, k=8, expand_to=20, floor=0.5,
         # still carries the only evidence there is.  The result is marked
         # weak so a neural ranker is not outvoted by grammar words.
         weak = True
-        fields, covers, phrases, q_ids = _shortlist_arrays(
-            items, text, query_stopwords=True)
-        raw = _rust_shortlist_scores(fields, covers, phrases, q_ids)
+        fields, covers, phrases, q_ids, phrase_q_ids = _shortlist_arrays(
+            items, text, query_stopwords=True, with_phrase_query=True)
+        raw = _rust_shortlist_scores(fields, covers, phrases, q_ids,
+                                     phrase_q_ids=phrase_q_ids)
         if raw is None:
-            raw = _python_shortlist_scores(fields, covers, phrases, q_ids)
+            raw = _python_shortlist_scores(fields, covers, phrases, q_ids,
+                                           phrase_q_ids=phrase_q_ids)
     score_list = [float(value) for value in raw]
     scores = {name: float(value)
               for (name, _spec), value in zip(items, score_list)}

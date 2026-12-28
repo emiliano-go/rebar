@@ -111,6 +111,10 @@ class DatesMixin:
             return (base + _dt.timedelta(days=delta)).isoformat()
         for w, d in week.items():
             if re.search(r"\b%s\b" % w, low):
+                if w in WEEKDAY_NAMES:
+                    import datetime as _dt
+                    delta = (WEEKDAY_NAMES.index(w) - base.weekday()) % 7
+                    return (base + _dt.timedelta(days=delta)).isoformat()
                 return d
         # a slipped weekday ("frday", "fridday") is still that day when
         # exactly one weekday name is one edit away
@@ -119,7 +123,9 @@ class DatesMixin:
                 near = [w for w in WEEKDAY_NAMES if w in week
                         and self._edit_le(tok, w, 1)]
                 if len(near) == 1:
-                    return week[near[0]]
+                    import datetime as _dt
+                    delta = (WEEKDAY_NAMES.index(near[0]) - base.weekday()) % 7
+                    return (base + _dt.timedelta(days=delta)).isoformat()
         return None
     def ex_date_range(self, text):
         """The span a sentence states, as (start, end), or None.

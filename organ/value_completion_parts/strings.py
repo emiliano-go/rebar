@@ -1,5 +1,6 @@
 """Generic string, format and default candidates."""
 import re
+from typing import Any
 
 from organ.call_binder import month_spans
 from organ.value_completion_parts.common import (Candidate, _anchor_positions,
