@@ -69,5 +69,10 @@ def _decline(question: str, lang: str) -> dict:
 
 
 def answer_question(question: str, search, concept=None, lang: str = "en") -> dict:
-    """The document answer for a question: retrieve by words and by meaning, then quote."""
+    """The document answer for a question: retrieve by words and by meaning, then quote.
+    REBAR_LOOP=1 answers with the looped graph (organ/grounded/loop.py) instead of one quote pass."""
+    import os
+    if os.environ.get("REBAR_LOOP", "0") == "1":
+        from organ.grounded.loop import docs_answer
+        return docs_answer(question, lambda q: retrieve(q, search, concept=concept), _models())
     return from_spans(question, retrieve(question, search, concept=concept), lang=lang)
