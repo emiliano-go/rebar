@@ -6,7 +6,7 @@
 # Steps, stopping at the first failure:
 #   1. check python 3.10 or newer
 #   2. create .venv next to this repo
-#   3. install torch, CPU build (the large download, about 200 MB)
+#   3. install the model libraries (numpy, tokenizers, safetensors, ONNX Runtime)
 #   4. install rebar-tools (the tool package + MCP server) from GitHub
 #   5. build the Rust organ and decoder (cargo, if present)
 #
@@ -54,23 +54,13 @@ else
 fi
 VPY="$VENV/bin/python"
 VPIP="$VENV/bin/pip"
-"$VPIP" install --quiet numpy   # torch warns loudly without it
+"$VPIP" install --quiet --upgrade pip
 "$VPIP" install --quiet scikit-learn   # document turns lazy-import it (docs layer)
 
-# ----------------------------------------------------------------- 3. torch
-say "torch, CPU build"
-if "$VPY" -c 'import torch' >/dev/null 2>&1 && [ "$FORCE" = 0 ]; then
-  ok "already installed: $("$VPY" -c 'import torch; print(torch.__version__)')"
-else
-  "$VPIP" install --quiet --upgrade pip
-  if [ "$(uname -s)" = "Darwin" ]; then
-    "$VPIP" install --quiet torch            # mac wheels are CPU anyway
-  else
-    "$VPIP" install --quiet --index-url https://download.pytorch.org/whl/cpu torch \
-      || "$VPIP" install --quiet torch
-  fi
-  ok "$("$VPY" -c 'import torch; print(torch.__version__)')"
-fi
+# --------------------------------------------------------------- 3. libraries
+say "model libraries (no torch: the models run on Rust and ONNX Runtime)"
+"$VPIP" install --quiet numpy tokenizers safetensors huggingface_hub onnxruntime
+ok "installed"
 
 # ------------------------------------------------------------- 4. rebartools
 say "rebar-tools, the record tools and their MCP server"
@@ -91,6 +81,9 @@ if command -v cargo >/dev/null 2>&1; then
   cargo build --release --quiet --manifest-path organ-rs/Cargo.toml \
     && ok "organ-rs built (required to serve documents)" \
     || die "organ-rs build failed"
+  cargo build --release --quiet --manifest-path encoder-rs/Cargo.toml \
+    && ok "encoder-rs built (runs every encoder model)" \
+    || die "encoder-rs build failed"
   cargo build --release --quiet --manifest-path decoder-rs/Cargo.toml \
     && ok "decoder-rs built (CQ, pointer-copy, vision and grammar ABI)" \
     || die "decoder-rs build failed"

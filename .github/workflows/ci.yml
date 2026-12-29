@@ -44,10 +44,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: CPU torch and optional document deps
-        run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install numpy scikit-learn
+      - name: Model libraries and optional document deps
+        run: pip install numpy scikit-learn tokenizers safetensors huggingface_hub onnxruntime
       - name: Fast suites (no network, no checkpoints)
         shell: bash
         run: |
