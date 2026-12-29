@@ -1,4 +1,5 @@
 from organ.grounded import compat, neural, span
+from organ.grounded import choose
 from organ.grounded.choose import select_candidates
 
 
@@ -37,7 +38,8 @@ def test_unknown_question_shape_uses_compatibility_and_leadin_cues():
     assert neural.wanted("Why did this happen?", "Because it rained.") == 0.0
 
 
-def test_compat_rerank_breaks_chooser_tie_without_changing_threshold():
+def test_compat_rerank_breaks_chooser_tie_without_changing_threshold(monkeypatch):
+    monkeypatch.setattr(choose, "same_answer", lambda q, a, b: True)
     rows = [[1.0, 1.0, 1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 1.0, 1.0]]
     sentences = ["sentence a", "sentence b"]
     policy = {"weights": [1.0, 0.5, 0.5, 0.5, 0.5], "threshold": 0.1,

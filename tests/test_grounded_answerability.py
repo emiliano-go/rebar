@@ -55,7 +55,7 @@ def test_strong_evidence_is_answerable_and_weak_evidence_is_not():
 def test_selection_uses_passage_gate_not_sentence_threshold_only():
     docs = ["Alice married Bob."]
     policy = {"weights": [1.0, 1.0, 0.0, 0.0, 1.0], "threshold": 0.99,
-              "conflict_margin": 0.5, "conflict_match": 0.5}
+              "conflict_margin": 0.5}
     selected, info = choose.selection(
         "Who married Alice?", docs, spans(docs), _Reader(2.0), _Ranker(2.0),
         _Verifier(1.0), weights=policy)
@@ -67,14 +67,3 @@ def test_selection_uses_passage_gate_not_sentence_threshold_only():
         _Verifier(0.0), weights=policy)
     assert selected == []
     assert info["decision"] == "passage_unanswerable"
-
-
-def test_deterministic_validated_fallback_recovers_low_nn_scores():
-    policy = {"weights": [1.0, 0.0, 0.0, 0.0, 0.0], "threshold": 0.1,
-              "conflict_margin": 0.5, "conflict_match": 0.5}
-    selected, info = choose.select_from_features(
-        "Who married Alice?", ["Alice married Bob."], [[-2.0, -10.0, -1.0, 1.0, 0.0]],
-        policy)
-    assert selected == [0]
-    assert info["decision"] == "deterministic_validated_fallback"
-    assert not info["answerability"]["answerable"]

@@ -4,7 +4,7 @@ A funnel: code shortlists, the ranker orders, the extractive reader reads the be
 sentences before them (so "It leaves at 10:30" keeps its subject). Features are those two scores,
 a learned answer-type match, verifier score, and bias. A small logistic combiner, fitted by
 organ/grounded/calibrate.py and stored as a versioned model artifact, decides. The answer-type,
-quantity, and conflict heads are small neural artifacts (organ/grounded/neural.py); this module
+quantity heads are small neural artifacts (organ/grounded/neural.py); this module
 uses no regular expressions.
 """
 from __future__ import annotations
@@ -14,16 +14,13 @@ from collections import Counter
 from pathlib import Path
 
 from organ.grounded.neural import (
-    conflict_probability,
     number_tokens,  # noqa: F401 - re-exported for tests/callers
     numbers,  # noqa: F401 - re-exported for tests/callers
-    question_kind,
     tokenize,
     wanted,
 )
 from organ.grounded.policy import (
     DEFAULT_CONFLICT_MARGIN,
-    DEFAULT_CONFLICT_MATCH,
     FEATURES,
     load_policy,
 )
@@ -169,14 +166,9 @@ def resolve_policy(weights=None) -> dict:
     margin = float(weights.get("conflict_margin", DEFAULT_CONFLICT_MARGIN))
     if not math.isfinite(margin) or margin < 0:
         raise ValueError(f"grounded policy conflict_margin invalid: {margin!r}")
-    match = float(weights.get("conflict_match", DEFAULT_CONFLICT_MATCH))
-    if not math.isfinite(match) or not 0.0 <= match <= 1.0:
-        raise ValueError(f"grounded policy conflict_match invalid: {match!r}")
     return {"weights": vector, "threshold": float(weights["threshold"]),
             "conflict_margin": margin,
             "conflict_margin_source": "calibrated" if "conflict_margin" in weights else "default",
-            "conflict_match": match,
-            "conflict_match_source": "calibrated" if "conflict_match" in weights else "default",
             "features": tuple(FEATURES)}
 
 
@@ -186,7 +178,6 @@ def _select_candidates_raw(question: str, rows: list[list[float]], sentences: li
     weight_vector = policy["weights"]
     threshold = float(policy["threshold"])
     margin = float(policy.get("conflict_margin", DEFAULT_CONFLICT_MARGIN))
-    match = float(policy.get("conflict_match", DEFAULT_CONFLICT_MATCH))
     scored = sorted(
         ((probability(r, weight_vector), i) for i, r in enumerate(rows)),
         key=lambda pair: -pair[0])
@@ -247,16 +238,14 @@ def _select_candidates_raw(question: str, rows: list[list[float]], sentences: li
                     "decision": "far_ahead",
                     "probability_candidates": (),
                     "tokens": (None, None),
-                    "conflict_score": None,
-                    "gap": None,
+                                        "gap": None,
                     "conflict_margin": margin,
                 })
         return [], with_scores({
             "decision": "none",
             "probability_candidates": (),
             "tokens": (None, None),
-            "conflict_score": None,
-            "gap": None,
+                        "gap": None,
             "conflict_margin": margin,
         })
     if len(ranked) == 1:
@@ -265,8 +254,7 @@ def _select_candidates_raw(question: str, rows: list[list[float]], sentences: li
             "decision": "single",
             "probability_candidates": probability_candidates,
             "tokens": (None, None),
-            "conflict_score": None,
-            "gap": None,
+                        "gap": None,
             "conflict_margin": margin,
         })
     (p1, i1), (p2, i2) = ranked
@@ -275,38 +263,39 @@ def _select_candidates_raw(question: str, rows: list[list[float]], sentences: li
         "decision": "",
         "probability_candidates": probability_candidates,
         "tokens": (None, None),
-        "conflict_score": None,
-        "gap": gap,
+                "gap": gap,
         "conflict_margin": margin,
     }
     with_scores(info)
-    if sentences and question_kind(question) is not None:
-        same = conflict_probability(question, sentences[i1], sentences[i2])
-        info["conflict_score"] = same
-        if same >= match:
-            info["decision"] = "agree"
-            return [i1, i2], info
-        if gap >= margin:
-            info["decision"] = "top_only_conflict"
-            return [i1], info
-        # The conflict model is uncertain between two close candidates. Let the
-        # verifier break the tie when it strongly supports the top sentence.
-        if verifier is not None and len(sentences) > i1:
-            try:
-                value = float(verifier(question, [sentences[i1]])[0])
-            except Exception:
-                value = 0.0
-            if value >= AGREED:
-                info["decision"] = "top_only_verifier"
-                return [i1], info
-        info["decision"] = "conflict_none"
-        return [], info
-    # Question type unavailable: fall through to the existing top-2 gap pruning.
-    if gap > margin:
-        info["decision"] = "top_only_gap"
+    if not sentences:
+        raise ValueError("two candidates can only be compared by their sentences")
+    if same_answer(question, sentences[i1], sentences[i2]):
+        info["decision"] = "agree"
+        return [i1, i2], info
+    if gap >= margin:
+        info["decision"] = "top_only_conflict"
         return [i1], info
-    info["decision"] = "both_no_tokens"
-    return [i1, i2], info
+    # Two close candidates that answer differently. The verifier breaks the tie only when it
+    # strongly supports the top sentence.
+    if verifier is not None and len(sentences) > i1:
+        if float(verifier(question, [sentences[i1]])[0]) >= AGREED:
+            info["decision"] = "top_only_verifier"
+            return [i1], info
+    info["decision"] = "conflict_none"
+    return [], info
+
+
+def same_answer(question: str, first: str, second: str) -> bool:
+    """Do two sentences answer alike? The reader marks the answer in each; one answer holding the
+    other's numbers, or else its words, is the same answer."""
+    from organ.grounded import engine, neural
+
+    found = engine._models()[0].answer(question, [first, second], emit_best=True)
+    if any(a is None for a in found):
+        return False
+    numbers = [set(neural.number_tokens(a.text)) for a in found]
+    one, two = numbers if all(numbers) else [set(neural.tokenize(a.text)) for a in found]
+    return bool(one and two) and (one <= two or two <= one)
 
 
 def select_candidates(question: str, rows: list[list[float]], sentences: list[str],
@@ -337,7 +326,6 @@ def judged(info: dict, selected: list[int], weights) -> dict:
         "decision": info.get("decision"),
         "picked": list(selected),
         "gate": info.get("answerability"),
-        "same_answer": info.get("conflict_score"),
         "gap": info.get("gap"),
         "sentences": [{"text": text, "p": round(float(probability(row, weights)), 4)}
                       for text, row in zip(sentences, rows)],
@@ -352,29 +340,11 @@ def select_from_features(question: str, sentences: list[str], rows, stored: dict
                          alt_rows=None):
     """Production selection decision given already-computed feature rows."""
     from organ.grounded import answerability as _answerability
-    from organ.grounded import evidence as _evidence
 
     gate = _answerability.assess(
         question, sentences, rows, stored["weights"], alt_rows=alt_rows)
     info_gate = gate
     if not gate.get("error") and not gate.get("answerable"):
-        fallback_selected, fallback_info = select_candidates(
-            question, rows, sentences, stored, verifier=verifier, compat=compat)
-        context = " ".join(sentences)
-        valid = [
-            i for i in fallback_selected
-            if 0 <= i < len(sentences)
-            and _evidence.deterministic_fallback_ok(
-                question, sentences[i], context, fallback_info.get("decision", ""))
-        ]
-        if valid:
-            selected = valid
-            info = fallback_info
-            info["answerability"] = info_gate
-            info["decision"] = "deterministic_validated_fallback"
-            info["sentences"] = sentences
-            info["rows"] = rows
-            return selected, info
         weight_vector = stored["weights"]
         scored = sorted(
             ((probability(row, weight_vector), i) for i, row in enumerate(rows)),
@@ -394,17 +364,6 @@ def select_from_features(question: str, sentences: list[str], rows, stored: dict
     selected, info = select_candidates(
         question, rows, sentences, select_policy, verifier=verifier,
         compat=compat)
-    if (not selected and info.get("decision") == "conflict_none"
-            and rows and sentences):
-        scored = sorted(
-            ((probability(row, stored["weights"]), i) for i, row in enumerate(rows)),
-            key=lambda pair: -pair[0])
-        if scored:
-            top_index = scored[0][1]
-            if _evidence.deterministic_answer_ok(
-                    question, sentences[top_index], " ".join(sentences)):
-                selected = [top_index]
-                info["decision"] = "deterministic_conflict_none_top"
     info["answerability"] = info_gate
     info["sentences"] = sentences
     info["rows"] = rows

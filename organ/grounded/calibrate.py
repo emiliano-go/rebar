@@ -33,7 +33,6 @@ from organ.grounded.choose import (
 from organ.grounded.examples import make
 from organ.grounded.policy import (
     DEFAULT_CONFLICT_MARGIN,
-    DEFAULT_CONFLICT_MATCH,
     write_policy,
 )
 from organ.grounded.quote import spans
@@ -90,12 +89,10 @@ def fit(data, steps=4000, rate=0.3, ridge=1e-3):
     return w
 
 
-def score(data, weights, threshold, conflict_margin=DEFAULT_CONFLICT_MARGIN,
-          conflict_match=DEFAULT_CONFLICT_MATCH):
+def score(data, weights, threshold, conflict_margin=DEFAULT_CONFLICT_MARGIN):
     right = wrong = declined = missed = answerable = unanswerable = 0
     policy = {"weights": weights, "threshold": threshold,
-              "conflict_margin": conflict_margin,
-              "conflict_match": conflict_match}
+              "conflict_margin": conflict_margin}
     for question, rows, stated, labels, sentences in data:
         picks, _ = select_candidates(
             question, rows, sentences, policy, verifier_scores=stated)
@@ -255,14 +252,11 @@ def main() -> None:
     conflict_margin = max(
         (i / 100 for i in range(2, 61)),
         key=lambda m: worth(score(cal, weights, threshold, m)))
-    conflict_match = max(
-        (i / 20 for i in range(1, 20)),
-        key=lambda m: worth(score(cal, weights, threshold, conflict_margin, m)))
-    cal_metrics = score(cal, weights, threshold, conflict_margin, conflict_match)
-    hold_metrics = score(hold, weights, threshold, conflict_margin, conflict_match)
+    cal_metrics = score(cal, weights, threshold, conflict_margin)
+    hold_metrics = score(hold, weights, threshold, conflict_margin)
     if web_info is not None:
         web_info["holdout"] = score(
-            web_hold, weights, threshold, conflict_margin, conflict_match)
+            web_hold, weights, threshold, conflict_margin)
     legacy_ab = _legacy_baseline(train, cal, hold, a.steps)
 
     provenance = {
@@ -283,7 +277,6 @@ def main() -> None:
         },
         "threshold_split": "calibration",
         "conflict_margin_split": "calibration",
-        "conflict_match_split": "calibration",
         "metrics": {"calibration": cal_metrics, "holdout": hold_metrics},
         "legacy_ab": legacy_ab,
         "neural_artifacts": neural.model_manifest(),
@@ -298,10 +291,9 @@ def main() -> None:
 
     manifest_path = write_policy(
         weights, threshold, provenance, out_dir=a.out,
-        conflict_margin=conflict_margin, conflict_match=conflict_match)
+        conflict_margin=conflict_margin)
     print("manifest", manifest_path)
-    print("threshold", threshold, "conflict_margin", conflict_margin,
-          "conflict_match", conflict_match)
+    print("threshold", threshold, "conflict_margin", conflict_margin)
     print("calibration", cal_metrics)
     print("holdout", hold_metrics)
     print("legacy A/B holdout", legacy_ab["holdout"])
