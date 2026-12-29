@@ -17,6 +17,7 @@ import json
 import os
 import random
 import sys
+import time
 import urllib.request
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
@@ -130,11 +131,12 @@ def main() -> None:
                         raise SpecError("duplicate text")
                     if any(sp["label"] not in LABELS for sp in rec["spans"]):
                         raise SpecError("bad label")
-                except TimeoutError:                # asked again as a new request; a dead server ends it
+                except OSError as exc:              # timeout or dropped connection; a dead server ends it
                     late += 1
-                    print(f"request timed out ({late} in a row)", file=sys.stderr, flush=True)
+                    print(f"request failed, {type(exc).__name__} ({late} in a row)", file=sys.stderr, flush=True)
                     if late >= 3 * args.workers:
                         raise SystemExit("Dory stopped answering")
+                    time.sleep(10)                  # a restarting server is back within this budget
                     continue
                 except (SpecError, ValueError, KeyError, TypeError) as exc:
                     rejected += 1
