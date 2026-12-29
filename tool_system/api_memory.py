@@ -143,23 +143,7 @@ def _memory_export_item(item):
     return out
 
 
-def _memory_owner(hit):
-    """Who a mirrored memory belongs to, as the mirror records it.
-
-    Every writer tags its rows with `user:<uid>` and repeats it in metadata;
-    a row written before that agreement has neither and is legacy, not
-    someone else's.
-    """
-    if not isinstance(hit, dict):
-        return None
-    meta = hit.get("metadata")
-    if isinstance(meta, dict) and meta.get("rebar_user"):
-        return str(meta["rebar_user"])
-    for tag in hit.get("tags") or []:
-        tag = str(tag)
-        if tag.startswith("user:") and len(tag) > 5:
-            return tag[5:]
-    return None
+_memory_owner = memory_ownership.owner_of
 
 
 def _memory_owned(hit, user, root=None):

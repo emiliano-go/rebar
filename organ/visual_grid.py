@@ -168,27 +168,7 @@ def _words_from_lines(lines: Sequence[OcrLine]) -> List[OcrWord]:
                     line_index=ln.line_index) for ln in lines if ln.text.strip()]
 
 
-def _group_word_rows(words: Sequence[OcrWord]) -> List[List[OcrWord]]:
-    """Cluster words into visual rows by their vertical centre."""
-    if not words:
-        return []
-    tol = max(4.0, 0.6 * _median([max(1, w.bbox[3]) for w in words]))
-    ordered = sorted(words, key=lambda w: (w.bbox[1] + w.bbox[3] / 2.0, w.bbox[0]))
-    rows: List[List[OcrWord]] = []
-    centres: List[float] = []
-    for w in ordered:
-        yc = w.bbox[1] + w.bbox[3] / 2.0
-        for i, cy in enumerate(centres):
-            if abs(yc - cy) <= tol:
-                rows[i].append(w)
-                centres[i] = (centres[i] * (len(rows[i]) - 1) + yc) / len(rows[i])
-                break
-        else:
-            rows.append([w])
-            centres.append(yc)
-    for row in rows:
-        row.sort(key=lambda w: w.bbox[0])
-    return rows
+from organ.visual_chart import _group_rows as _group_word_rows
 
 
 def _numeric_columns(num_words: Sequence[Tuple[int, OcrWord, float]]) -> List[Tuple[int, int]]:

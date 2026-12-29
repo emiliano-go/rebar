@@ -86,50 +86,9 @@ def _words(text):
     return [w for w in re.split(r"[^A-Za-z0-9]+", text.lower()) if w]
 
 
-def _has_vowel(s):
-    return any(c in "aeiou" for c in s)
 
 
-def _stem(w):
-    """Compact Porter-style suffix folding (deliberately not exact)."""
-    if len(w) <= 3:
-        return w
-    if w.endswith("ies") and len(w) > 4:
-        w = w[:-3] + "y"
-    elif w.endswith("sses"):
-        w = w[:-2]
-    elif w.endswith("es") and len(w) > 4 and _has_vowel(w[:-2]):
-        w = w[:-2]
-    elif w.endswith("s") and not w.endswith(("ss", "us", "is")) and len(w) > 3:
-        w = w[:-1]
-    for suf in ("ingly", "edly", "ing", "ed"):
-        if w.endswith(suf) and len(w) - len(suf) >= 3:
-            base = w[:-len(suf)]
-            if _has_vowel(base):
-                w = base
-                if w.endswith(("at", "bl", "iz")):
-                    w += "e"
-                elif len(w) >= 3 and w[-1] == w[-2] and w[-1] not in "lsz":
-                    w = w[:-1]
-            break
-    for _ in range(3):
-        for suf, rep in (
-                ("ational", "ate"), ("ization", "ize"), ("fulness", "ful"),
-                ("iveness", "ive"), ("ousness", "ous"), ("biliti", "ble"),
-                ("tional", "tion"), ("entli", "ent"), ("ation", "ate"),
-                ("alism", "al"), ("aliti", "al"), ("ousli", "ous"),
-                ("iviti", "ive"), ("izer", "ize"), ("ator", "ate"),
-                ("alli", "al"), ("ity", "it"), ("ment", ""), ("ness", ""),
-                ("ance", ""), ("ence", ""), ("able", ""), ("ible", ""),
-                ("ally", "al"), ("er", ""), ("ic", ""), ("ly", "")):
-            if w.endswith(suf) and len(w) - len(suf) >= 3:
-                w = w[:-len(suf)] + rep
-                break
-        else:
-            break
-    if w.endswith("e") and len(w) > 4:
-        w = w[:-1]
-    return w
+from core_py.relevance import _stem  # one stemmer for both gates
 
 
 def terms(text):
