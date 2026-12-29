@@ -6,6 +6,8 @@ written when the turn ends, before the reply is sent.
 """
 from __future__ import annotations
 
+import time
+import collections
 import json
 import threading
 from collections.abc import Callable
@@ -13,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from core_py import staging
+from core_py import observe
 from organ.graph import big_loop, context
 from organ.graph.big_loop import Move
 from organ.graph.heads import ACTIONS
@@ -78,14 +81,25 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     return loop_moves.build(Turn(req, ctl, user, trace, engine))
 
 
-def record(root: str, request: str, status: str, graph: Any, chat: str = "") -> None:
-    """One line per turn: the request, how it ended and every commit, rolled-back ones included."""
+def record(root: str, request: str, status: str, graph: Any, chat: str = "", loop: list = (),
+           turn: str = "", ms: float = 0.0) -> None:
+    """One line per turn: the request, how it ended, every move run with its time, and every
+    commit, rolled-back ones included. The same turn also says one line on stderr, with no text of
+    the user's, for whoever watches the server."""
     path = Path(root) / "turn_graphs.jsonl"          # `root` is this user's own directory
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as out:
-        out.write(json.dumps({"chat": chat, "request": request, "status": status,
+        out.write(json.dumps({"ts": round(time.time(), 3), "turn": turn, "ms": round(ms, 1),
+                              "loop": list(loop),
+                              "chat": chat, "request": request, "status": status,
                               "commits": graph.commits if graph is not None else []}, ensure_ascii=False,
                              default=str) + "\n")
+    runs = collections.Counter(e["move"] for e in loop if e.get("outcome") not in (None, "pass", "closed"))
+    stops = [e["stop"] for e in loop if "stop" in e]
+    crashed = [e["move"] for e in loop if e.get("outcome") == "crashed"]
+    observe.emit("info", "turn", text={"request": request}, turn=turn, status=status.split(":")[0],
+                 ms=round(ms), moves=",".join("%s:%d" % x for x in runs.items()),
+                 stop=",".join(stops), crashed=",".join(crashed))
 
 
 def _turns(messages: list) -> list[tuple[str, str]]:
@@ -117,6 +131,11 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         txn = Txn(ctl, local)
         staged = StagedCtl(ctl)
         run = None if engine is None else (lambda messages: engine(messages, staged))
+        started, turn_id = time.perf_counter(), getattr(trace, "turn_id", "")
+        observe.turn(turn_id)
+
+        def took() -> float:
+            return (time.perf_counter() - started) * 1000
         try:
             all_moves = moves(req, staged, user, trace, run)
             result = big_loop.run(request, all_moves, head=LearnedHead(ctl.judge_answer), txn=txn,
@@ -125,7 +144,7 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         except BaseException as exc:
             txn.discard()
             record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
-                   getattr(exc, "graph", None), chat)
+                   getattr(exc, "graph", None), chat, getattr(exc, "loop", ()), turn_id, took())
             raise
         content = result.text or ("" if result.data.get("tool_calls") else big_loop.CANNOT)
         send = result.data.get("send")
@@ -140,7 +159,8 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             local.discard()         # or a later save would write what was just refused
             content, send = NOT_SAVED, None
             result.data = {"trace": "Big loop: not saved"}
-    record(ctl.data, request, result.status, result.state.graph, chat)
+    record(ctl.data, request, result.status, result.state.graph, chat, result.state.log, turn_id,
+           took())
     for step in result.state.steps:
         trace.decision("big_loop", step.move, step.status, candidates=list(ACTIONS),
                        reason="part %d %s" % (step.part, step.action))

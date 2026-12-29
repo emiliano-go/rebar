@@ -25,6 +25,7 @@ import time
 from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, List, Optional
 
+from core_py import observe
 from organ import web_find, web_kind
 from organ.grounded.evidence import missing_anchors
 
@@ -71,6 +72,9 @@ class _Run:
                   "pages": self.pages, "seconds": now,
                   "took": round(now - (self.steps[-1]["seconds"] if self.steps else 0.0), 2), **extra}
         self.steps.append(record)
+        said = ("queries", "shown", "why", "error", "errors", "reason")     # words from outside
+        observe.emit("debug", "web", text={k: record[k] for k in said if k in record},
+                     **{k: v for k, v in record.items() if k not in said})
         if self.journal:
             self.journal(record)
 
