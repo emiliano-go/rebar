@@ -65,7 +65,7 @@ def _quoted(docs: list[str], lines: list[tuple[int, str]], names: list[str], r: 
                 start = source.find(text)
                 if start >= 0:
                     evidence_out.append(
-                        Citation(names[n], start, start + len(text), text))
+                        Citation(str(n), start, start + len(text), text))
             line = say(r, "grounded.quote", lang=lang, source=names[n], text=text)
             out.append(line[:1].upper() + line[1:])
     return "\n".join(out)
@@ -73,7 +73,8 @@ def _quoted(docs: list[str], lines: list[tuple[int, str]], names: list[str], r: 
 
 def respond(question: str, docs: list[str], names: list[str], reader, ranker, verifier, lang: str = "en", lead: bool = True, why: dict | None = None):
     r = {"ask": question}
-    sources = {name: doc for name, doc in zip(names, docs)}
+    # keyed by position: titles repeat (sentences of one page, chunks of one file)
+    sources = {str(n): doc for n, doc in enumerate(docs)}
     why = {} if why is None else why
     done = compute(question, docs)
     if done:
