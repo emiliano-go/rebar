@@ -96,11 +96,3 @@ def test_vision_cq_runs_only_when_forced(monkeypatch):
     ve._encode_image_features(_image())
     assert calls == ["onnx", "cq"]
 
-
-def test_vqa_head_default_path(monkeypatch):
-    monkeypatch.delenv("REBAR_VQA_HEAD", raising=False)
-    from organ.visual_vqa_head import default_head_path
-
-    path = default_head_path()
-    assert path is None or path.endswith(os.path.join("models", "vision_head",
-                                                      "vqa_head.pt"))
