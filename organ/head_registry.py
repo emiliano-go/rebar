@@ -98,39 +98,11 @@ HEADS: Dict[str, Dict[str, str]] = {
         "ckpt_env": "REBAR_MT_PLANNER_CKPT",
         "organ": "organ/mt_plan.py",
     },
-    "conversation_head": {
-        "default": "off",
-        "env": "REBAR_CONVERSATION_HEAD",
-        "path": "models/conversation_head/conversation_head.pt",
-        "ckpt_env": "REBAR_CONVERSATION_HEAD_CKPT",
-        "organ": "organ/conversation_head.py",
-    },
     "method_choice_head": {
         "env": "REBAR_METHOD_CHOICE_HEAD",
         "path": "models/method_choice_head/method_choice_head.npz",
         "ckpt_env": "REBAR_METHOD_CHOICE_HEAD_CKPT",
         "organ": "organ/method_choice_head.py",
-    },
-    "clause_scope_head": {
-        "default": "off",
-        "env": "REBAR_CLAUSE_SCOPE_HEAD",
-        "path": "models/clause_scope_head/clause_scope_head.pt",
-        "ckpt_env": "REBAR_CLAUSE_SCOPE_HEAD_CKPT",
-        "organ": "organ/clause_scope_head.py",
-    },
-    "reference_source_head": {
-        "default": "off",
-        "env": "REBAR_REFERENCE_SOURCE_HEAD",
-        "path": "models/reference_source_head/reference_source_head.pt",
-        "ckpt_env": "REBAR_REFERENCE_SOURCE_HEAD_CKPT",
-        "organ": "organ/reference_source_head.py",
-    },
-    "actionability_head": {
-        "default": "off",
-        "env": "REBAR_ACTIONABILITY_HEAD",
-        "path": "models/actionability_head/actionability_head.pt",
-        "ckpt_env": "REBAR_ACTIONABILITY_HEAD_CKPT",
-        "organ": "organ/actionability_head.py",
     },
 }
 

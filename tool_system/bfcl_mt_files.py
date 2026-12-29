@@ -194,20 +194,6 @@ def _primary_file(agent, inst, clause, positional=None):
                 if e.value not in names and _find(inst, e.value, want_dir=False):
                     names.append(str(e.value))
         names = sorted(set(names))
-        if names:
-            try:
-                from organ.reference_source_head import (
-                    resolve as _resolve_ref, threshold as _ref_threshold)
-                ref = _resolve_ref(
-                    clause, "file",
-                    [{"value": n, "source": "state"} for n in names])
-                if (ref.get("source") != "missing"
-                        and ref.get("value") in names
-                        and float(ref.get("confidence", 0.0))
-                        >= _ref_threshold()):
-                    return str(ref["value"])
-            except Exception:
-                pass
     # a file named earlier in this same turn is still the subject
     for lit in reversed(getattr(agent, "turn_literals", []) or []):
         if lit not in pool and _find(inst, lit, want_dir=False):

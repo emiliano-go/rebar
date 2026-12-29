@@ -286,28 +286,6 @@ _REQUEST_AUX = re.compile(
     r"i want|want|need|i'd like|i would like|make sure|ensure)\b", re.I)
 
 
-def is_statement(clause):
-    """Whether the learned conversation head sees context/social speech.
-
-    The head is trained on open multilingual dialogue data; no English
-    keyword patterns live in the production path.
-    """
-    try:
-        from organ.conversation_head import is_statement as _head
-        return bool(_head(clause))
-    except Exception:
-        return False
-
-
-def _looks_like_chatter(text):
-    """Conversation head decision for social/preference utterances."""
-    try:
-        from organ.conversation_head import is_nonaction as _head
-        return bool(_head(text))
-    except Exception:
-        return False
-
-
 _ENTITY_STOP = set("""i the a an my your our their this that these those it
 its he she they we you there here what how when where who which could can
 would will please kindly hey hi hello let lets after before once if then also
@@ -491,8 +469,6 @@ def _rule_clause_role(agent, clause):
     if not text:
         return "context"
     low = text.lower()
-    if is_statement(text) or _looks_like_chatter(text):
-        return "context"
     # A clause whose main predicate is a direct request is an action, even
     # when a subordinate verb happens to match a method family later on.
     first = (words(low)[:1] or [""])[0]
@@ -586,35 +562,6 @@ def merge_argument_clauses(agent, clauses):
                 buf = []
             out.append(clause); out_roles.append(role)
     out.extend(buf)
-    return out
-
-
-def _merge_tagger_clauses(clauses):
-    """Fold learned context/argument clauses into adjacent action clauses."""
-    try:
-        from organ import clause_tagger as T
-    except Exception:
-        return clauses
-    out = []
-    buf = []
-    for clause in clauses:
-        if not isinstance(clause, str):
-            out.append(clause)
-            continue
-        pred = T.predict(clause)
-        role = (pred or {}).get("role", "action")
-        if role in ("context", "argument"):
-            buf.append(clause)
-            continue
-        if buf:
-            clause = ", ".join(buf + [clause])
-            buf = []
-        out.append(clause)
-    if buf:
-        if out and isinstance(out[-1], str):
-            out[-1] = out[-1].rstrip(" .,?") + ", " + ", ".join(buf)
-        else:
-            out.extend(buf)
     return out
 
 
@@ -858,8 +805,6 @@ class Unresolved:
             if reason == "no_method":
                 text = str(self.text or "")
                 low = text
-                if is_statement(text):
-                    return False
                 words_ = words(text)
                 if words_ and words_[-1] in {
                         "a", "an", "the", "my", "your", "our", "their", "its",
@@ -870,7 +815,7 @@ class Unresolved:
                 # A context fragment ("tethering my budget", "Wanderlust
                 # is calling") can become actionable when a late function
                 # is offered later.  Keep it unless it is clearly not work.
-                return bool(words_) and not _looks_like_chatter(text)
+                return bool(words_)
             return False
         if reason.startswith(("plan_error", "no_fs_rule", "no_vehicle_rule",
                               "no_math_rule", "no_filesystem", "no_vehicle")):
@@ -1372,8 +1317,6 @@ class MultiTurnAgent:
                 if os.environ.get("REBAR_MT_DROP_CONTEXT", "0") == "1":
                     clauses = [c for c in clauses
                                if _rule_clause_role(self, c) != "context"]
-                if os.environ.get("REBAR_MT_TAGGER_MERGE", "0") == "1":
-                    clauses = _merge_tagger_clauses(clauses)
                 if os.environ.get("REBAR_MT_MERGE_CONTEXT", "0") == "1":
                     clauses = _merge_context_clauses(clauses)
                 if pending_missing:
@@ -1397,55 +1340,10 @@ class MultiTurnAgent:
                               and len(self.pending) < self.MAX_PENDING):
                             self._queue_pending(blocked_unit)
                         continue
-                verdict = self._actionability_verdict(unit_text)
-                if verdict is not None:
-                    action = verdict.get("action")
-                    capability = verdict.get("capability")
-                    ap = verdict.get("action_probs") or {}
-                    cp = verdict.get("capability_probs") or {}
-                    no_call_th = float(os.environ.get(
-                        "REBAR_ACTIONABILITY_NO_CALL_THRESHOLD", "0.75"))
-                    miss_th = float(os.environ.get(
-                        "REBAR_ACTIONABILITY_MISSING_THRESHOLD", "0.90"))
-                    if (action == "no_call"
-                            and ap.get("no_call", 0.0) >= no_call_th):
-                        continue
-                    if (capability == "missing_method"
-                            and cp.get("missing_method", 0.0) >= miss_th):
-                        pending = Unresolved(
-                            unit_text, "missing_function:semantic")
-                        if pending.carryable() and len(self.pending) < self.MAX_PENDING:
-                            self._queue_pending(pending)
-                        continue
-                    if (capability == "missing_param"
-                            and action == "clarify"
-                            and cp.get("missing_param", 0.0) >= miss_th):
-                        blocked = self._preflight_unit(unit_text, clauses)
-                        if blocked is not None:
-                            if blocked.carryable() and len(self.pending) < self.MAX_PENDING:
-                                self._queue_pending(blocked)
-                            continue
                 work.extend(clauses)
 
         if os.environ.get("REBAR_MT_MERGE_TURN", "0") == "1":
             work = _merge_context_clauses(work)
-        elif os.environ.get("REBAR_MT_TAGGER_MERGE_TURN", "0") == "1":
-            work = _merge_tagger_clauses(work)
-        if os.environ.get("REBAR_MT_TAGGER_DROP_TURN", "0") == "1":
-            try:
-                from organ import clause_tagger as _CT
-                kept = []
-                for item in work:
-                    if not isinstance(item, str):
-                        kept.append(item)
-                        continue
-                    pred = _CT.predict(item)
-                    role = (pred or {}).get("role", "action")
-                    if role == "action":
-                        kept.append(item)
-                work = kept
-            except Exception:
-                pass
         self._context_text = ""
         if os.environ.get("REBAR_MT_SEPARATE_CONTEXT", "0") == "1":
             context = []
@@ -2006,16 +1904,6 @@ class MultiTurnAgent:
             if re.search(r"\s", value) or value.lower() in _STOP:
                 return "missing:%s" % p
         return None
-
-    def _actionability_verdict(self, unit_text):
-        """Top-level schema-conditioned gate; disabled by default in tests."""
-        try:
-            from organ import actionability_head as AH
-            if not AH.enabled():
-                return None
-            return AH.classify(unit_text, list(self.catalogue.values()))
-        except Exception:
-            return None
 
     def _preflight_unit(self, unit_text, clauses):
         """Dry-run every action clause before committing any call.
@@ -4554,38 +4442,6 @@ class MultiTurnAgent:
         return []
 
     # -- clause planning ---------------------------------------------------
-    def _scope_blocks_clause(self, clause, method_name):
-        """Suppress a clause the learned clause-scope head says is context.
-
-        Quoted clauses are only suppressed when they also lack an imperative
-        opening or direct request marker, because a request can legitimately
-        contain a quoted argument.
-        """
-        try:
-            from organ import clause_scope_head as C
-            if not C.enabled():
-                return False
-            res = C.classify(clause, method_name)
-        except Exception:
-            return False
-        label = res.get("label")
-        if res.get("probability", 0.0) < C.threshold():
-            return False
-        if label in ("condition", "mode", "done"):
-            return True
-        if label != "quoted":
-            return False
-        low = str(clause or "").strip().lower()
-        if "?" in low or re.search(
-                r"\b(?:please|kindly|could you|can you|would you|will you|"
-                r"help me|i want|i need|i'd like|i would like|let's|let us|"
-                r"make sure|go ahead)\b", low):
-            return False
-        head = (words(low)[:1] or [""])[0]
-        if head in _VERB_FAMILY:
-            return False
-        return True
-
     def _build_method_plan(self, method, clause, force=False):
         """Build a plan for one method without recording a trace entry."""
         old_method = getattr(self.state, "method", None)
@@ -4642,10 +4498,6 @@ class MultiTurnAgent:
                                "ranked": [],
                                "plan": str(composed)[:300]})
             return composed
-        if is_statement(clause):
-            self.trace.append({"clause": clause, "method": None,
-                               "ranked": [], "plan": "chatter"})
-            return []
         if re.match(
                 r"^(?:i\s+(?:do not|don't|dont|will not|won't)\s+"
                 r"(?:need|want|require|have to)|no need to|"
@@ -4709,12 +4561,6 @@ class MultiTurnAgent:
             if plan is None:
                 plan = self._schema_plan(clause)
             if plan is None:
-                # A clause that names no request is conversation, not work:
-                # queueing it as pending would let a later turn replay a
-                # spurious call.  Drop it instead of inventing an action.
-                if _looks_like_chatter(clause):
-                    self.trace[-1]["plan"] = "chatter"
-                    return []
                 return Unresolved(clause, "no_method")
             self.trace[-1]["plan"] = str(plan)[:300]
             return plan
@@ -4740,10 +4586,6 @@ class MultiTurnAgent:
                 r"\bmy\s+(?:user\s*)?id\b.{0,24}\bUSR\d+\b", clause,
                 re.I):
             self.trace[-1]["plan"] = "message_login_context"
-            return []
-        if (os.environ.get("REBAR_MT_SCOPE_GATE", "0") == "1"
-                and self._scope_blocks_clause(clause, method.name)):
-            self.trace[-1]["plan"] = "scope_context"
             return []
         binding_clause = clause
         context_text = getattr(self, "_context_text", "")
@@ -4883,21 +4725,6 @@ class MultiTurnAgent:
         the parameter types.  A clause whose two best candidates are close
         is left unresolved instead of guessed.
         """
-        if os.environ.get("REBAR_MT_PAIR_RANK", "0") == "1":
-            try:
-                from organ.actionability_head import pair_scores
-
-                methods = list(self.catalogue.values())
-                if methods:
-                    scores = pair_scores(clause, methods)
-                    order = sorted(range(len(methods)),
-                                   key=lambda i: scores[i], reverse=True)
-                    self.last_ranked = [
-                        (round(float(scores[i]), 3),
-                         methods[i].name) for i in order[:6]]
-                    return methods[order[0]]
-            except Exception:
-                pass
         if os.environ.get("REBAR_MT_EMBED_RANK", "0") == "1":
             try:
                 from organ.mt_embed_rank import rank_methods

@@ -11,11 +11,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ABSTAIN_ORGAN` | `-` | `organ/abstain_organ.py` | 1 opts into the frozen deterministic abstention veto organ on consumer answers (can only withhold, never rewrite). |
 | `REBAR_ABSTAIN_ORGAN_DEBUG` | `-` | `organ/abstain_organ.py` | Directory for JSONL debug dumps from the frozen abstention organ. |
 | `REBAR_ACL` | `-` | `tool_system/prefilter_bench.py` | Space/record ACL mode: `enforce` (default) prefilters reads and enforces per-record writes; `compat` keeps legacy post-filtering; `off` disables the ACL layer. |
-| `REBAR_ACTIONABILITY_HEAD` | `-` | `organ/actionability_head.py` | undescribed |
-| `REBAR_ACTIONABILITY_HEAD_CKPT` | `-` | `organ/actionability_head.py` | undescribed |
 | `REBAR_ACTIONABILITY_MISSING_THRESHOLD` | `0.90` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_ACTIONABILITY_NO_CALL_THRESHOLD` | `0.75` | `tool_system/bfcl_mt_agent.py` | undescribed |
-| `REBAR_ACTIONABILITY_PAIR_CKPT` | `-` | `organ/actionability_head.py` | undescribed |
 | `REBAR_ADMIN_USERS` | `-` | `tool_system/api_core.py` | Comma-separated users allowed to configure MCP servers from the dashboard. Unset grants no operator in a multi-user deployment; only the single-user local install keeps REBAR_CHAT_USER, its workspace owner, as the operator. |
 | `REBAR_ALLOWED_ORIGINS` | `-` | `tool_system/server_mode.py` | Comma-separated exact browser origins allowed to read this API in server mode (scheme, host and port only). Ignored in local mode, which allows loopback only; wildcards are refused. |
 | `REBAR_ALLOWED_PRIVATE_HOSTS` | `-` | `tool_system/net_guard.py` | Comma-separated hosts exempt from the private-address refusal, for a local MCP or Canvas server a deployment means to reach. |
@@ -73,12 +70,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CLAIM_SUMMARY` | `-` | `tool_system/session_context.py` | 0 disables the rolling summary of evicted session turns; default keeps cited extractive claims so long sessions keep their earlier facts. |
 | `REBAR_CLAUSE_GUARD` | `0` | `tools/learn_cmd_reason.py` | 1 replaces the substring ' and ' compound check with the conservative filler-aware clause detector before single-clause repair; default 0 keeps the old substring check. |
 | `REBAR_CLAUSE_SCOPE_HEAD` | `-` | `organ/head_registry.py` | undescribed |
-| `REBAR_CLAUSE_SCOPE_HEAD_CKPT` | `-` | `organ/clause_scope_head.py` | undescribed |
-| `REBAR_CLAUSE_SCOPE_THRESHOLD` | `0.55` | `organ/clause_scope_head.py` | undescribed |
 | `REBAR_CLAUSE_SPLIT` | `0` | `tools/learn_cmd_split.py` | 1 chooses the first real request conjunction in _split_commands (skipping polite filler ' and ') and falls back to _reason_single when none; default 0 keeps substring splitting. |
-| `REBAR_CLAUSE_TAGGER` | `0` | `organ/clause_tagger.py` | undescribed |
-| `REBAR_CLAUSE_TAGGER_CKPT` | `-` | `organ/clause_tagger.py` | undescribed |
-| `REBAR_CLAUSE_TAGGER_DEVICE` | `cpu` | `organ/clause_tagger.py` | undescribed |
 | `REBAR_CODE` | `1` | `core_py/code_commands.py` | 0 disables code mode (scaffold/generate/review/outline handlers); default on. |
 | `REBAR_CODEGEN_EXAMPLE_TIMEOUT` | `30` | `tool_system/code_spec.py` | Seconds a generated-code `example:` subprocess may run during literal parameterization; default 30. |
 | `REBAR_CODE_CMD` | `-` | `core_py/rebar_code_client.py` | Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER. |
@@ -103,9 +95,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CONSUMER_PLAN_BUDGET_MS` | `-` | `organ/consumer/consumer_plan_exec.py` | Latency budget of one plan execution in milliseconds; 0 (the default) measures latency without capping it. |
 | `REBAR_CONSUMER_PLAN_KMAX` | `-` | `organ/consumer/consumer_plan_exec.py` | Highest k a lookup may grow to while its evidence is still truncated (default 40). |
 | `REBAR_CONSUMER_PLAN_MAX_LOOKUPS` | `-` | `organ/consumer/consumer_plan_exec.py` | Most subquery retrievals one plan execution may spend (default 32). |
-| `REBAR_CONVERSATION_HEAD` | `-` | `organ/conversation_head.py` | undescribed |
-| `REBAR_CONVERSATION_HEAD_CKPT` | `-` | `organ/conversation_head.py` | undescribed |
-| `REBAR_CONVERSATION_THRESHOLD` | `0.60` | `organ/conversation_head.py` | undescribed |
 | `REBAR_CORE_RS_LIB` | `-` | `organ/head_train.py` | Path to the core-rs shared library (default: `<repo>/core-rs/target/release/librebar_core.so`). The semantic head trainer uses its `rb_train_head` kernel when the library loads, and falls back to the torch path when it does not. |
 | `REBAR_COVERAGE_FIRST` | `all` | `organ/consumer/coverage_first.py` | Coverage-first evidence modes in the consumer: `order` interleaves retrieved turns by session, `evidence` keeps one span per retrieved session in the answer's evidence, `merge` unions this turn's context packages, `all` runs every part. Unset or `off` reproduces the old line exactly. |
 | `REBAR_COVERAGE_TRACE` | `-` | `organ/consumer/coverage_trace.py` | Path of a JSONL file where the consumer appends one line per answer stage (retrieval package, state-key repair, route, episodic/preference outcome). Diagnostic only; unset writes nothing. |
@@ -480,7 +469,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_REASON_TEMP` | `0.7` | `tools/learn_cmd_reason.py` | Sampling temperature for _reason_vote (default 0.7). |
 | `REBAR_REFERENCE_SOURCE_HEAD` | `-` | `organ/head_registry.py` | undescribed |
 | `REBAR_REFERENCE_SOURCE_HEAD_CKPT` | `-` | `organ/head_registry.py` | undescribed |
-| `REBAR_REFERENCE_SOURCE_THRESHOLD` | `0.80` | `organ/reference_source_head.py` | undescribed |
 | `REBAR_REFERENT_JOURNAL` | `-` | `core_py/session_referents.py` | Set to 0 to disable the referent journal; default writes it. |
 | `REBAR_REFERENT_JOURNAL_DIR` | `-` | `core_py/session_referents.py` | Directory for the session referent JSONL journal; unset places it beside the session store. |
 | `REBAR_REFERENT_TTL` | `-` | `core_py/session_referents.py` | How many turns a session referent stays live; default 8. |

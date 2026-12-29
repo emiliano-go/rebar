@@ -356,15 +356,6 @@ def synthesize_goals(agent: Any, clause: str, calls: list[Any]) -> list[Any]:
                 or (tokens & family and _primary_token(name) in tokens
                     and _primary_token(name) in family)):
             continue
-        # Only synthesize a candidate that the scope head sees as a
-        # requested action.  A condition/mode/quoted/already-done mention
-        # must not grow into extra calls.
-        try:
-            from organ.clause_scope_head import is_requested as _scope_requested
-            if not _scope_requested(clause, name):
-                continue
-        except Exception:
-            pass
         cls = str(getattr(method, "class_name", "") or "")
         expert = "Filesystem" if "filesystem" in cls.lower() else cls
         planner = getattr(agent, "_plan_" + expert, None)
