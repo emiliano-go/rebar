@@ -39,9 +39,9 @@ def retrieve(question: str, search, k: int = 8, concept=None) -> list:
 
 @lru_cache(maxsize=1)
 def _models():
-    from model.rust_encoder import MODELS, Ranker, Reader
+    from model.rust_encoder import MODELS, Ranker, Reader, shared
     from organ.grounded.choose import VERIFIER
-    return Reader(MODELS / "reader"), Ranker(MODELS / "ranker"), Ranker(VERIFIER)
+    return shared(Reader, MODELS / "reader"), shared(Ranker, MODELS / "ranker"), shared(Ranker, VERIFIER)
 
 
 def from_spans(question: str, spans: list[tuple[str, str]], lang: str = "en") -> dict:

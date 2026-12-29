@@ -63,9 +63,9 @@ def load_qa(name: str):
         raise QAError("bad_model_id", "model id must be 'owner/name'")
     if name not in RUST_READERS:
         raise QAError("not_rust", f"{name} has no Rust export (see RUST_READERS)")
-    from model.rust_encoder import MODELS, Reader
+    from model.rust_encoder import MODELS, Reader, shared
 
     folder = MODELS / RUST_READERS[name]
     if not (folder / "model.safetensors").is_file():
         raise QAError("not_cached", f"{folder} has no export; run scripts.export_rust_models")
-    return Reader(folder)
+    return shared(Reader, folder)

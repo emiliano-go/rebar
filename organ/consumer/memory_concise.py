@@ -235,8 +235,8 @@ def answer(question: str, doc: str, reader, k: int = 6,
 
 def load_ranker():
     """The cross-encoder the grounded chooser uses; a missing model raises."""
-    from model.rust_encoder import MODELS, Ranker
-    return Ranker(MODELS / "ranker")
+    from model.rust_encoder import MODELS, Ranker, shared
+    return shared(Ranker, MODELS / "ranker")
 
 
 def load_reader():

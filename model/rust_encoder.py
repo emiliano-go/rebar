@@ -195,6 +195,20 @@ class Ranker(Encoder):
         return out
 
 
+_SHARED: dict = {}
+_SHARED_LOCK = threading.Lock()
+
+
+def shared(cls, folder):
+    """One instance per process for a (class, folder): a model two call paths need is held once.
+    Each Encoder holds its own ONNX session and weights, so a second instance doubles the memory."""
+    key = (cls.__name__, str(Path(folder).resolve()))
+    with _SHARED_LOCK:
+        if key not in _SHARED:
+            _SHARED[key] = cls(folder)
+        return _SHARED[key]
+
+
 class Embedder(Encoder):
     """Mean of the token states, unit length (e5)."""
 
