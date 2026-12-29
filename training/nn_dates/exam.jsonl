@@ -1,0 +1,57 @@
+{"text": "We signed the lease on March 12, 2015.", "spans": [{"text": "March 12, 2015", "label": "DATE"}], "asked_unit": "none"}
+{"text": "Invoice dated 19 May 2021 was paid.", "spans": [{"text": "19 May 2021", "label": "DATE"}], "asked_unit": "none"}
+{"text": "The release is due March 2015 at the latest.", "spans": [{"text": "March 2015", "label": "DATE"}], "asked_unit": "none"}
+{"text": "It may rain tomorrow.", "spans": [{"text": "tomorrow", "label": "DATE"}], "asked_unit": "none"}
+{"text": "Mary and Jane walked to the market.", "spans": [], "asked_unit": "none"}
+{"text": "May I ask you a question?", "spans": [], "asked_unit": "none"}
+{"text": "Her birthday is on Friday.", "spans": [{"text": "Friday", "label": "DATE"}], "asked_unit": "none"}
+{"text": "Call me at 7 p.m. tonight.", "spans": [{"text": "7 p.m.", "label": "TIME"}, {"text": "tonight", "label": "DATE"}], "asked_unit": "none"}
+{"text": "Dinner is at 7 p. m. sharp.", "spans": [{"text": "7 p. m.", "label": "TIME"}], "asked_unit": "none"}
+{"text": "Dinner is at 7pm.", "spans": [{"text": "7pm", "label": "TIME"}], "asked_unit": "none"}
+{"text": "We need 4 people at 7pm.", "spans": [{"text": "4", "label": "NUM"}, {"text": "7pm", "label": "TIME"}], "asked_unit": "none"}
+{"text": "Meet every 2 weeks at 7pm.", "spans": [{"text": "2", "label": "NUM"}, {"text": "weeks", "label": "UNIT"}, {"text": "7pm", "label": "TIME"}], "asked_unit": "none"}
+{"text": "Let's meet at nine am.", "spans": [{"text": "nine am", "label": "TIME"}], "asked_unit": "none"}
+{"text": "Let's meet at noon.", "spans": [{"text": "noon", "label": "TIME"}], "asked_unit": "none"}
+{"text": "The train leaves at 07:30.", "spans": [{"text": "07:30", "label": "TIME"}], "asked_unit": "none"}
+{"text": "The clip is 7:30 long.", "spans": [{"text": "7:30", "label": "NUM"}], "asked_unit": "none"}
+{"text": "The price is $1,234.50.", "spans": [{"text": "$1,234.50", "label": "NUM"}], "asked_unit": "none"}
+{"text": "The wall is 5 m wide.", "spans": [{"text": "5", "label": "NUM"}, {"text": "m", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "The package weighs 5 kg.", "spans": [{"text": "5", "label": "NUM"}, {"text": "kg", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "The talk lasted five years.", "spans": [{"text": "five", "label": "NUM"}, {"text": "years", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "The tool has a 5yr warranty.", "spans": [{"text": "5", "label": "NUM"}, {"text": "yr", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "She waited twenty year for it.", "spans": [{"text": "twenty", "label": "NUM"}, {"text": "year", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "Let's do it in an hour.", "spans": [{"text": "hour", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "Call me in 2 hrs.", "spans": [{"text": "2", "label": "NUM"}, {"text": "hrs", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "Send it in half an hour.", "spans": [{"text": "half", "label": "NUM"}, {"text": "hour", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "How many minutes did the job take? It ran 22 minutes.", "spans": [{"text": "22", "label": "NUM"}, {"text": "minutes", "label": "UNIT"}], "asked_unit": "minute"}
+{"text": "How many days did it take last week?", "spans": [{"text": "last week", "label": "DATE"}, {"text": "days", "label": "UNIT"}], "asked_unit": "day"}
+{"text": "How many weeks until the deadline?", "spans": [{"text": "weeks", "label": "UNIT"}], "asked_unit": "week"}
+{"text": "How many months did the lease run?", "spans": [{"text": "months", "label": "UNIT"}], "asked_unit": "month"}
+{"text": "What year was the bridge built?", "spans": [{"text": "year", "label": "UNIT"}], "asked_unit": "year"}
+{"text": "How many seconds are in a minute?", "spans": [{"text": "seconds", "label": "UNIT"}, {"text": "minute", "label": "UNIT"}], "asked_unit": "second"}
+{"text": "Which second chapter was this?", "spans": [], "asked_unit": "none"}
+{"text": "Mondays are busy.", "spans": [{"text": "Mondays", "label": "DATE"}], "asked_unit": "none"}
+{"text": "The cat sat with the dog.", "spans": [], "asked_unit": "none"}
+{"text": "See you Mon at 9.", "spans": [{"text": "Mon", "label": "DATE"}, {"text": "9", "label": "TIME"}], "asked_unit": "none"}
+{"text": "Sept 5 is the deadline.", "spans": [{"text": "Sept 5", "label": "DATE"}], "asked_unit": "none"}
+{"text": "The deadline is 2024-09.", "spans": [{"text": "2024-09", "label": "DATE"}], "asked_unit": "none"}
+{"text": "The meeting is the day after tomorrow.", "spans": [{"text": "the day after tomorrow", "label": "DATE"}], "asked_unit": "day"}
+{"text": "The event was the day before yesterday.", "spans": [{"text": "the day before yesterday", "label": "DATE"}], "asked_unit": "none"}
+{"text": "I'll finish today.", "spans": [{"text": "today", "label": "DATE"}], "asked_unit": "none"}
+{"text": "On March 5 at 3pm we launch.", "spans": [{"text": "March 5", "label": "DATE"}, {"text": "3pm", "label": "TIME"}], "asked_unit": "none"}
+{"text": "Pick up the box on 5 March 2024 at 9am.", "spans": [{"text": "5 March 2024", "label": "DATE"}, {"text": "9am", "label": "TIME"}], "asked_unit": "none"}
+{"text": "She was born on May 3.", "spans": [{"text": "May 3", "label": "DATE"}], "asked_unit": "none"}
+{"text": "You may leave now.", "spans": [], "asked_unit": "none"}
+{"text": "The market opens at 9 am.", "spans": [{"text": "9 am", "label": "TIME"}], "asked_unit": "none"}
+{"text": "One of them stayed.", "spans": [], "asked_unit": "none"}
+{"text": "Ten people came.", "spans": [{"text": "Ten", "label": "NUM"}], "asked_unit": "none"}
+{"text": "Pick any one of the three books.", "spans": [{"text": "three", "label": "NUM"}], "asked_unit": "none"}
+{"text": "Twenty-three guests replied.", "spans": [{"text": "Twenty-three", "label": "NUM"}], "asked_unit": "none"}
+{"text": "I'd like a seat for the 3 o'clock.", "spans": [{"text": "3 o'clock", "label": "TIME"}], "asked_unit": "none"}
+{"text": "The hike is 12 km long.", "spans": [{"text": "12", "label": "NUM"}, {"text": "km", "label": "UNIT"}], "asked_unit": "other"}
+{"text": "Renew it in 6 months.", "spans": [{"text": "6", "label": "NUM"}, {"text": "months", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "Rent is due on the 1st.", "spans": [{"text": "1st", "label": "DATE"}], "asked_unit": "none"}
+{"text": "Set a timer for 90 seconds.", "spans": [{"text": "90", "label": "NUM"}, {"text": "seconds", "label": "UNIT"}], "asked_unit": "none"}
+{"text": "What's the time, 7:45?", "spans": [{"text": "7:45", "label": "TIME"}], "asked_unit": "none"}
+{"text": "Can you book it for 7 p.m. on Friday?", "spans": [{"text": "7 p.m.", "label": "TIME"}, {"text": "Friday", "label": "DATE"}], "asked_unit": "none"}
+{"text": "How many hours is 3 days?", "spans": [{"text": "hours", "label": "UNIT"}, {"text": "3", "label": "NUM"}, {"text": "days", "label": "UNIT"}], "asked_unit": "hour"}

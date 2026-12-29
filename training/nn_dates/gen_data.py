@@ -1,0 +1,124 @@
+"""Generate tagger training data with the local Dory 2.0 server (English only).
+
+Dory writes the sentence and its span labels as JSON. Nothing Dory says is trusted:
+every record goes through spec.check_record (span must occur in the text, no overlap,
+label and asked_unit from the fixed sets). Rejected rows are counted and the run aborts
+if too many are rejected. Wording styles are split: TRAIN_STYLES feed training, and
+HELD_STYLES only go to the dev/test split, so evaluation uses wording the head never saw.
+
+Usage: python3 gen_data.py --n 4000 --out data/nn_dates_train.jsonl --heldout-out data/nn_dates_heldout.jsonl
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from spec import LABELS, UNITS, SpecError, check_record  # noqa: E402
+
+DORY_URL = "http://127.0.0.1:8080/v1/chat/completions"
+
+TRAIN_STYLES = [
+    "casual text message", "work chat message", "customer support email",
+    "short voice-assistant request", "personal diary line", "project status update",
+    "forum question", "shopping list note",
+]
+HELD_STYLES = [
+    "calendar invite description", "travel itinerary line", "medical intake note",
+    "recipe step", "bug report sentence", "landlord letter",
+]
+SCENARIOS = [
+    "a month plus day date (sometimes with year, sometimes day-first)",
+    "a clock time (am/pm, bare hour, or 24h)",
+    "a count of people or items written as a digit or a word",
+    "a duration with a time unit (minutes, hours, days, weeks, months, years)",
+    "a weekday, relative day word (today, tomorrow, the day before yesterday)",
+    "a measurement with a non-time unit (km, kg, m, dollars)",
+    "a question asking how many of one time unit, with another unit mentioned",
+    "a sentence using the word may as a modal verb or the word market or a name",
+]
+
+PROMPT = """Write ONE English sentence in the style: {style}.
+It must contain {scenario}.
+Then label the spans. Labels: DATE (calendar dates, weekdays, relative day words incl. the whole expression),
+TIME (clock times), NUM (numbers and number words that are counts or amounts), UNIT (time or measure unit words).
+Spans must be exact copies of substrings of the sentence. Do not label words that are not dates/times/numbers/units.
+asked_unit: if the sentence is a question about how many of a unit, the unit asked for
+(one of: second, minute, hour, day, week, month, year, other); otherwise none.
+Answer with JSON only: {{"text": "...", "spans": [{{"text": "...", "label": "DATE|TIME|NUM|UNIT"}}], "asked_unit": "..."}}"""
+
+
+def ask_dory(prompt: str, url: str, seed: int) -> str:
+    body = json.dumps({
+        "model": "dory", "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": 200, "temperature": 0.9, "seed": seed,
+        "chat_template_kwargs": {"enable_thinking": False},
+    }).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        data = json.load(resp)
+    return str(data["choices"][0]["message"].get("content") or "")
+
+
+def parse_json_object(raw: str) -> dict:
+    start, end = raw.find("{"), raw.rfind("}")
+    if start < 0 or end < start:
+        raise SpecError("no JSON object in reply")
+    return json.loads(raw[start:end + 1])
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, default=4000, help="total records requested")
+    ap.add_argument("--heldout-frac", type=float, default=0.2, help="share written with HELD_STYLES")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--heldout-out", required=True)
+    ap.add_argument("--url", default=DORY_URL)
+    ap.add_argument("--max-reject", type=float, default=0.3)
+    ap.add_argument("--seed", type=int, default=7)
+    args = ap.parse_args()
+
+    # Fail loudly before doing any work if the Dory server is not up.
+    try:
+        urllib.request.urlopen(args.url.rsplit("/v1/", 1)[0] + "/health", timeout=5).close()
+    except OSError as exc:
+        raise SystemExit(f"Dory server not reachable at {args.url}: {exc}")
+
+    rng = random.Random(args.seed)
+    kept, rejected, tries = [], 0, 0
+    seen_text = set()
+    while len(kept) < args.n:
+        tries += 1
+        held = rng.random() < args.heldout_frac
+        style = rng.choice(HELD_STYLES if held else TRAIN_STYLES)
+        scenario = rng.choice(SCENARIOS)
+        try:
+            raw = ask_dory(PROMPT.format(style=style, scenario=scenario), args.url, rng.randrange(1 << 30))
+            rec = check_record(parse_json_object(raw))
+            if rec["text"] in seen_text:
+                raise SpecError("duplicate text")
+            if any(sp["label"] not in LABELS for sp in rec["spans"]):
+                raise SpecError("bad label")
+        except (SpecError, ValueError, KeyError, TypeError):
+            rejected += 1
+            if tries > 50 and rejected / tries > args.max_reject:
+                raise SystemExit(f"reject rate {rejected}/{tries} above {args.max_reject}; aborting")
+            continue
+        seen_text.add(rec["text"])
+        rec["style"] = style
+        rec["split"] = "heldout" if held else "train"
+        kept.append(rec)
+
+    with open(args.out, "w", encoding="utf-8") as tr, open(args.heldout_out, "w", encoding="utf-8") as ho:
+        for rec in kept:
+            (ho if rec["split"] == "heldout" else tr).write(json.dumps(rec, ensure_ascii=False) + "\n")
+    print(f"kept {len(kept)} rejected {rejected} of {tries} tries; units={UNITS}")
+
+
+if __name__ == "__main__":
+    main()
