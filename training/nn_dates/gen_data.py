@@ -101,7 +101,9 @@ def main() -> None:
         scenario = rng.choice(SCENARIOS)
         try:
             raw = ask_dory(PROMPT.format(style=style, scenario=scenario), args.url, rng.randrange(1 << 30))
-            rec = check_record(parse_json_object(raw))
+            reply = parse_json_object(raw)
+            reply["asked_unit"] = reply.get("asked_unit") or "none"  # Dory writes null or "" for none
+            rec = check_record(reply)
             if rec["text"] in seen_text:
                 raise SpecError("duplicate text")
             if any(sp["label"] not in LABELS for sp in rec["spans"]):
