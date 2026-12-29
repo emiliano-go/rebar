@@ -118,6 +118,16 @@ def _turns(messages: list) -> list[tuple[str, str]]:
 
 def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
            engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
+    """One chat turn, with every line logged during it named after it (see `_turn`)."""
+    token = observe.turn(getattr(trace, "turn_id", ""))
+    try:
+        return _turn(req, ctl, user, trace, engine, chat)
+    finally:
+        observe.done(token)         # a reused thread must not label later lines with this turn
+
+
+def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
+           engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
     """One chat turn. `engine(messages, ctl)` runs the engine's pipeline and returns what it would
     send ({"status", "text", ...}) without sending it. Returns {"content", "tool_calls", "move",
     "trace", "send"}; "send" is set when the pipeline's own reply is the whole answer."""
@@ -132,7 +142,6 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         staged = StagedCtl(ctl)
         run = None if engine is None else (lambda messages: engine(messages, staged))
         started, turn_id = time.perf_counter(), getattr(trace, "turn_id", "")
-        observe.turn(turn_id)
 
         def took() -> float:
             return (time.perf_counter() - started) * 1000
