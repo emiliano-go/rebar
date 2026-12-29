@@ -135,7 +135,8 @@ def samples(seed: int, count: int, policy: Ranker | None = None
                     picked = rng.sample(rest, min(len(rest), 11 - len(keep)))
                 else:  # hard negatives: what the current model would be tempted by
                     ranked = [n for _, n in choose_tool(policy, state, offered)]
-                    rest.sort(key=lambda t: ranked.index(t["name"]))
+                    # below the fit bar the list holds only finish; unlisted tools rank last
+                    rest.sort(key=lambda t: ranked.index(t["name"]) if t["name"] in ranked else len(ranked))
                     picked = rest[:6] + rng.sample(rest[6:], min(len(rest[6:]), max(0, 5 - len(keep))))
                 cands = keep + picked
                 if FINISH not in wanted:
