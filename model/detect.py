@@ -17,7 +17,7 @@ Environment:
   REBAR_DETECT_OPEN   "1" switches OWLv2 on (default off: does not fit the RAM budget)
 
 The models are the ONNX exports `dfine` and `owlv2` under REBAR_ONNX_MODELS
-(scripts/export_detectors.py), run by the Rust encoder library.
+(made once; the converter left with PyTorch), run by the Rust encoder library.
 """
 from __future__ import annotations
 
@@ -142,13 +142,13 @@ _LOADED: dict[str, Any] = {}
 
 
 def _session(name: str) -> Any:
-    """The exported detector `name` (scripts/export_detectors.py), loaded once."""
+    """The exported detector `name`, loaded once."""
     from model.rust_detector import Session
     from model.rust_encoder import ONNX_ROOT
 
     path = ONNX_ROOT / name / "model.onnx"
     if not path.is_file():
-        raise DetectorError(f"detector export not found: {path}; run scripts/export_detectors.py")
+        raise DetectorError(f"detector export not found: {path}; the converter left with PyTorch (git history: scripts/export_detectors.py)")
     with _LOCK:
         if name not in _LOADED:
             try:

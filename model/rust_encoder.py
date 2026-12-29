@@ -2,7 +2,8 @@
 
 A model folder holds config.json, tokenizer.json and, when the model has output layers,
 head.safetensors. The encoder graph is `ONNX_ROOT/<folder name>/model.onnx` with its
-`meta.json`, written by `scripts/export_onnx_encoders.py`. Nothing here imports torch.
+`meta.json`. Retraining writes new weights into it (scripts/onnx_weights.py); a new
+architecture needs a new export. Nothing here imports torch.
 
 Every model is loaded from its own export. A missing export, a missing ONNX Runtime library
 or a failed run is an error (QAError), never a fallback to another path.
@@ -103,7 +104,7 @@ class Encoder:
         model, meta_file = export / "model.onnx", export / "meta.json"
         if not (model.is_file() and meta_file.is_file()):
             raise QAError("not_cached", f"no ONNX export in {export}; run "
-                          f"scripts/export_onnx_encoders.py for {folder}")
+                          f"the converter left with PyTorch (git history: scripts/export_onnx_encoders.py)")
         meta = json.loads(meta_file.read_text())
         self.layers = tuple(meta["layers"])
         self.width = int(meta["width"])

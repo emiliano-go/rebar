@@ -1,6 +1,6 @@
 """A SigLIP or CLIP image and text tower on the Rust encoder (encoder-rs `rb_load_tower`).
 
-A tower folder is what scripts/export_vision_tower.py writes: image.onnx, text.onnx,
+A tower folder holds image.onnx, text.onnx,
 tokenizer.json and meta.json. Features come back unit length.
 """
 from __future__ import annotations

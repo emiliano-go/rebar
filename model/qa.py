@@ -55,8 +55,8 @@ def load_qa(name: str):
     """Load an extractive-QA model from the local Rust export. Nothing is downloaded.
 
     The caller names the model (an "owner/name" id). Only the models in RUST_READERS exist:
-    they run on model.rust_encoder.Reader from a folder written by
-    `python -m scripts.export_rust_models`. Any other name is an error, and a missing export
+    they run on model.rust_encoder.Reader from an exported folder.
+    Any other name is an error, and a missing export
     raises QAError("not_cached"). There is no torch or transformers path.
     """
     if not isinstance(name, str) or name.count("/") != 1 or not name.strip():
@@ -67,5 +67,5 @@ def load_qa(name: str):
 
     folder = MODELS / RUST_READERS[name]
     if not (folder / "model.safetensors").is_file():
-        raise QAError("not_cached", f"{folder} has no export; run scripts.export_rust_models")
+        raise QAError("not_cached", f"{folder} has no export; the converter left with PyTorch (git history: scripts/export_rust_models.py)")
     return shared(Reader, folder)

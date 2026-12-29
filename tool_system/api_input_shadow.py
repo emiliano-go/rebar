@@ -27,7 +27,7 @@ def enabled() -> bool:
 def missing() -> str:
     """Why shadow mode cannot start, or ""."""
     if not (input_rust.FOLDER / "model.safetensors").is_file():
-        return f"missing {input_rust.FOLDER} (scripts/export_rust_models.py writes it)"
+        return f"missing {input_rust.FOLDER}"
     if not Path(REGISTRY).is_file():
         return "REBAR_TOOL_REGISTRY must name the tool registry file"
     return ""

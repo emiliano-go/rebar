@@ -302,7 +302,7 @@ def _probe_vision_tower() -> str:
     folder = _vision_tower_folder()
     if not (folder / "meta.json").is_file():
         raise FileNotFoundError(f"no vision tower export in {folder}; "
-                                "run scripts/export_vision_tower.py")
+                                "the converter left with PyTorch (git history: scripts/export_vision_tower.py)")
     return str(folder)
 
 def _detect_vision_backend(model_path: str) -> str:

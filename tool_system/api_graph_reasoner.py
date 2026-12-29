@@ -1,6 +1,6 @@
 """The reasoner's heads for graph memory. REBAR_GRAPH_REASONER=0 turns it off.
 
-One set of heads serves every user. A missing export raises: scripts/export_rust_models.py.
+One set of heads serves every user. A missing export raises.
 """
 from __future__ import annotations
 

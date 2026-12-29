@@ -193,5 +193,5 @@ def evidence_value(item: dict) -> dict:
 
 
 def load(models_dir: Path | None = None) -> ReaderHeads:
-    """The exported heads. A missing export is an error: scripts/export_rust_models.py."""
+    """The exported heads (training/reasoner/train.py replaces them). A missing export is an error."""
     return ReaderHeads(Path(models_dir) if models_dir else MODELS / "reasoner")

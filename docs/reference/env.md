@@ -599,7 +599,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VISION_GRID` | `1` | `organ/visual_reader.py` | undescribed |
 | `REBAR_VISION_HEAD` | `auto` | `organ/visual_organ.py` | undescribed |
 | `REBAR_VISION_HEAD_PATH` | `-` | `organ/visual_organ.py` | undescribed |
-| `REBAR_VISION_MODEL` | `-` | `organ/visual_core.py` | Tower export folder written by scripts/export_vision_tower.py. |
+| `REBAR_VISION_MODEL` | `-` | `organ/visual_core.py` | Tower export folder. |
 | `REBAR_VISION_VQA` | `0` | `organ/visual_answer.py` | undescribed |
 | `REBAR_VQA_HEAD` | `-` | `organ/visual_vqa_head.py` | undescribed |
 | `REBAR_WATCH_` | `-` | `organ/consumer/folder_watch.py` | Common prefix for the folder watcher options: REBAR_WATCH_ROOTS, REBAR_WATCH_ARCHIVE, REBAR_WATCH_INTERVAL, REBAR_WATCH_DEBOUNCE, REBAR_WATCH_EXTS, REBAR_WATCH_MAX_MB, REBAR_WATCH_MAX_FILES, REBAR_WATCH_FOLLOW_SYMLINKS, REBAR_WATCH_ALLOW_UNSAFE_ROOT, and REBAR_WATCH_STATE. |
