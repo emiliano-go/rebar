@@ -1,0 +1,77 @@
+//! rebar-train input-grad  WEIGHTS PLAN BATCHES OUT   loss and gradients of the first step, no dropout
+//! rebar-train input-train WEIGHTS PLAN BATCHES OUT   train and save
+mod bert;
+mod input;
+mod optim;
+mod params;
+
+use candle_core::{Device, Result, Tensor};
+use input::Part;
+use params::Params;
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::io::BufRead;
+use std::path::Path;
+
+#[derive(Deserialize)]
+pub struct Plan {
+    /// Weight of each pass, unlooped first.
+    pub weights: Vec<f64>,
+    /// Every part's loss is divided by this.
+    pub divide: f64,
+    /// Largest global gradient norm; 0 means no limit.
+    pub clip: f64,
+    pub encoder_lr: f64,
+    pub head_lr: f64,
+    pub steps: usize,
+    pub warm: f64,
+}
+
+fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().collect();
+    let [_, command, weights, plan, batches, out] = args.as_slice() else {
+        return Err(candle_core::Error::Msg("usage: rebar-train input-grad|input-train WEIGHTS PLAN BATCHES OUT".into()));
+    };
+    let device = Device::new_cuda(0)?;
+    let params = Params::load(Path::new(weights), &device)?;
+    let plan: Plan = serde_json::from_str(&std::fs::read_to_string(plan)?).map_err(candle_core::Error::wrap)?;
+    let train = match command.as_str() {
+        "input-grad" => false,
+        "input-train" => true,
+        other => return Err(candle_core::Error::Msg(format!("unknown command {other}"))),
+    };
+    let lines = std::io::BufReader::new(std::fs::File::open(batches)?).lines();
+    let mut optim = optim::AdamW::new(&params)?;
+    let started = std::time::Instant::now();
+    let mut done = 0;
+    for line in lines {
+        let parts: Vec<Part> = serde_json::from_str(&line?).map_err(candle_core::Error::wrap)?;
+        let mut grads: HashMap<String, Tensor> = HashMap::new();
+        let mut total = 0f64;
+        for (part, share) in parts.into_iter().flat_map(input::split) {
+            let loss = (input::loss(&params, &part, &plan.weights, train, &device)? * (share / plan.divide))?;
+            total += loss.to_scalar::<f32>()? as f64;
+            let store = loss.backward()?;
+            for (name, var) in &params.0 {
+                if let Some(g) = store.get(var.as_tensor()) {
+                    let sum = match grads.remove(name) { Some(old) => (old + g)?, None => g.clone() };
+                    grads.insert(name.clone(), sum);
+                }
+            }
+        }
+        if !train {
+            println!("loss {total:.6}");
+            return candle_core::safetensors::save(&grads, out);
+        }
+        optim::clip(&mut grads, plan.clip)?;
+        optim.step(&params, &grads, &plan, done)?;
+        done += 1;
+        if done % 250 == 0 || done == 20 {
+            println!("== step {done} loss {total:.3} {}s", started.elapsed().as_secs());
+        }
+    }
+    if done != plan.steps {
+        return Err(candle_core::Error::Msg(format!("{done} batches for {} steps", plan.steps)));
+    }
+    params.save(Path::new(out))
+}
