@@ -26,6 +26,7 @@ journal of checked outcomes (never from gold answers).
 """
 from __future__ import annotations
 
+from core_py import observe
 import json
 import os
 import re
@@ -602,7 +603,7 @@ def docs_answer(question: str, retrieve_query, models, log_dir: str | None = Non
     picker = picker_from() if os.environ.get("REBAR_LOOP_PICKER") == "model" else None
     prior = loop_memory.prior(question) if os.environ.get("REBAR_LOOP_PLANS_USE", "1") == "1" else None
     res = run(question, retrieve_query, models, picker=picker, prior=prior, lang=lang,
-              log=_journal(log_dir or os.environ.get("REBAR_LOOP_LOG")))
+              log=_journal(log_dir) or (lambda row: observe.record("loop-steps", row, "docs")))
     # a checked success: the kinds of the moves that passed their check (a reopened, failed move
     # is not part of the plan that worked)
     if res.status == "done" and os.environ.get("REBAR_LOOP_PLANS_WRITE", "1") == "1":

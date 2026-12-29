@@ -28,6 +28,7 @@ model, and it is opt-in: the integrations read ``REBAR_VERIFIER=1`` (with
 / ``REBAR_VERIFIER_ABSTAIN`` as ablations), so the default pipeline is
 unchanged.
 """
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 import json
 import os
@@ -110,17 +111,9 @@ def abstain_enabled():
         "1", "true", "on", "yes")
 
 
-def trace(record, path=None):
-    """Append one JSONL provenance record when a trace path is configured."""
-    path = path or os.environ.get("REBAR_VERIFIER_TRACE")
-    if not path:
-        return
-    try:
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, default=str) + "\n")
-    except Exception:
-        _fell_back()
-        pass
+def trace(record):
+    """One provenance record."""
+    observe.record("verifier", record, "verify")
 
 
 # ------------------------------------------------------------ shared atoms

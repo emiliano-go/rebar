@@ -17,7 +17,6 @@ SCHEMA = "rebar.grounded_chooser"
 VERSION = 1
 FEATURES = ("reader_margin", "ranker", "wanted", "bias", "verifier")
 DEFAULT_CONFLICT_MARGIN = 0.15
-DEFAULT_CONFLICT_MATCH = 0.05
 WEIGHTS_FILE = "chooser.npz"
 WEIGHTS_KEY = "weights"
 ARTIFACT_DIR = (
@@ -75,19 +74,12 @@ def load_policy(path: str | Path | None = None) -> dict:
     if not isinstance(conflict_margin, (int, float)) or not math.isfinite(
             float(conflict_margin)) or float(conflict_margin) < 0:
         raise ValueError(f"grounded chooser conflict_margin invalid: {conflict_margin!r}")
-    conflict_match = manifest.get("conflict_match", DEFAULT_CONFLICT_MATCH)
-    if not isinstance(conflict_match, (int, float)) or not math.isfinite(
-            float(conflict_match)) or not 0.0 <= float(conflict_match) <= 1.0:
-        raise ValueError(f"grounded chooser conflict_match invalid: {conflict_match!r}")
     return {
         "weights": weights,
         "threshold": float(threshold),
         "conflict_margin": float(conflict_margin),
         "conflict_margin_source": (
             "calibrated" if "conflict_margin" in manifest else "default"),
-        "conflict_match": float(conflict_match),
-        "conflict_match_source": (
-            "calibrated" if "conflict_match" in manifest else "default"),
         "features": features,
         "manifest": manifest,
         "path": str(manifest_path),
@@ -96,8 +88,7 @@ def load_policy(path: str | Path | None = None) -> dict:
 
 def write_policy(weights, threshold: float, provenance: dict,
                  out_dir: str | Path | None = None,
-                 conflict_margin: float = DEFAULT_CONFLICT_MARGIN,
-                 conflict_match: float = DEFAULT_CONFLICT_MATCH) -> Path:
+                 conflict_margin: float = DEFAULT_CONFLICT_MARGIN) -> Path:
     """Write a validated policy artifact and return its manifest path."""
     vector = np.asarray(weights, dtype=np.float64).reshape(-1)
     if vector.size != len(FEATURES) or not np.isfinite(vector).all():
@@ -106,8 +97,6 @@ def write_policy(weights, threshold: float, provenance: dict,
         raise ValueError(f"grounded chooser threshold invalid: {threshold!r}")
     if not math.isfinite(float(conflict_margin)) or float(conflict_margin) < 0:
         raise ValueError(f"grounded chooser conflict_margin invalid: {conflict_margin!r}")
-    if not math.isfinite(float(conflict_match)) or not 0.0 <= float(conflict_match) <= 1.0:
-        raise ValueError(f"grounded chooser conflict_match invalid: {conflict_match!r}")
     if not isinstance(provenance, dict) or not provenance:
         raise ValueError("grounded chooser artifact requires provenance")
     out = Path(out_dir) if out_dir is not None else ARTIFACT_DIR
@@ -123,7 +112,6 @@ def write_policy(weights, threshold: float, provenance: dict,
         "file_sha256": hashlib.sha256(weight_path.read_bytes()).hexdigest(),
         "threshold": float(threshold),
         "conflict_margin": float(conflict_margin),
-        "conflict_match": float(conflict_match),
         "provenance": provenance,
     }
     manifest_path = out / "manifest.json"

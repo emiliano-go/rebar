@@ -119,37 +119,6 @@ def quote_valid(sentence: str, doc: str | None) -> bool:
     return doc is None or (bool(sentence) and sentence in doc)
 
 
-def conflict_among(question: str, sentences: list[str], indices: list[int]) -> dict:
-    """Group candidate answer values across candidate indices.
-
-    Returns ``conflict`` only when at least two candidate sentences yield
-    different normalized values for a supported answer type. Sentences that
-    yield no extractable value are ignored.
-    """
-    groups: dict[str, list[int]] = {}
-    per_index: dict[int, list[str]] = {}
-    for i in indices:
-        if not 0 <= i < len(sentences):
-            continue
-        vals = extract_answer_values(question, sentences[i])
-        if not vals:
-            continue
-        per_index[i] = vals
-        for value in vals:
-            groups.setdefault(value, []).append(i)
-    single = {
-        i: values[0] for i, values in per_index.items() if len(values) == 1
-    }
-    single_groups: dict[str, list[int]] = {}
-    for i, value in single.items():
-        single_groups.setdefault(value, []).append(i)
-    return {
-        "conflict": len(single_groups) > 1 and len(single) > 1,
-        "values": per_index,
-        "groups": single_groups,
-    }
-
-
 def missing_anchors(question: str, sentence: str) -> list[str]:
     """Named/numeric question anchors absent from a candidate quotation."""
     from organ.grounded.engine import anchors
@@ -160,51 +129,3 @@ def missing_anchors(question: str, sentence: str) -> list[str]:
     low = sentence.lower()
     return [word for word in raw.split()
             if word.lower() not in low]
-
-
-def deterministic_answer_ok(question: str, sentence: str,
-                            context: str | None = None) -> bool:
-    """Whether a sentence carries broad, type-compatible answer evidence.
-
-    This is a conservative fallback signal only: it requires an extracted
-    answer value, all question anchors, and some question-content overlap.
-    """
-    if not sentence or not extract_answer_values(question, sentence):
-        return False
-    scope = sentence if context is None else sentence + "\n" + context
-    if missing_anchors(question, scope):
-        return False
-    content = {
-        word for word in neural.tokenize(question)
-        if word not in _STOP_NAMES and len(word) > 2
-    }
-    if not content:
-        return True
-    sentence_words = set(neural.tokenize(sentence))
-    return len(content & sentence_words) >= max(1, (len(content) + 3) // 4)
-
-
-def deterministic_fallback_ok(question: str, sentence: str, context: str,
-                              legacy_decision: str) -> bool:
-    """Validated fallback for out-of-domain evidence.
-
-    Typed questions require answer evidence; untyped questions additionally
-    accept a single unambiguous legacy selection with contextual anchors and
-    question content overlap.
-    """
-    if deterministic_answer_ok(question, sentence, context):
-        return True
-    if neural._question_types(question) is not None:
-        return False
-    if legacy_decision != "single" or len(sentence) < 20:
-        return False
-    if missing_anchors(question, context):
-        return False
-    content = {
-        word for word in neural.tokenize(question)
-        if word not in _STOP_NAMES and len(word) > 2
-    }
-    if not content:
-        return True
-    sentence_words = set(neural.tokenize(sentence))
-    return len(content & sentence_words) >= max(1, (len(content) * 34 + 99) // 100)

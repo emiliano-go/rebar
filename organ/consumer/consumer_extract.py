@@ -28,6 +28,7 @@ AFTER, so it measures fix-of-known-gaps; a third archive (consumer_third.py) is 
 generalization check - authored with knowledge of the machinery, so it validates consistency
 and content transfer, not phrasing independence.
 """
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 
 import os
@@ -463,9 +464,7 @@ def _chain_override(q, ctx, result):
             return result
         text = "\n".join(str(t) for t, _f in spans)
     got = _rc.chain_answer_with_source(q, text)
-    if os.environ.get("REBAR_CHAIN_DEBUG"):
-        sys.stderr.write("chain: spans=%d text=%d got=%r\n"
-                         % (len(spans), len(text), got))
+    observe.emit("trace", "chain", part="consumer", spans=len(spans), chars=len(text), text={"got": got})
     if not got or not _rc.entity_like(got[0]):
         return result
     _note("relation_chain", value=str(got[0])[:80])

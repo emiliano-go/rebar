@@ -1,6 +1,6 @@
 """Log every call of this project's functions: name, arguments, result, time, and errors.
 
-On with REBAR_GRAPH_TRACE_CALLS=1 and REBAR_GRAPH_TRACE_DIR set. One file per process and day,
+On with REBAR_OBSERVE=info,calls=trace and REBAR_OBSERVE_DIR set. One file per process and day,
 ``calls-YYYY-MM-DD-<pid>.jsonl``: a "call" line when a function starts, a "return" or "error"
 line when it ends, joined by "id". "parent" rebuilds the tree and "turn" names the chat turn.
 Secrets are redacted as in the turn trace. Read it with scripts/trace_show.py.
@@ -19,7 +19,6 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-ENV_VAR = "REBAR_GRAPH_TRACE_CALLS"
 ROOT = str(Path(__file__).resolve().parents[2]) + os.sep
 # other checkouts to follow too, such as the record engine's server (":" separated)
 ROOTS = (ROOT, *(str(Path(p)) + os.sep for p in os.environ.get("REBAR_TRACE_ROOTS", "").split(":")
@@ -411,9 +410,10 @@ def _resumed(code, offset):
 def install() -> bool:
     """Start logging if asked to. Safe to call more than once."""
     global _folder, _FULL, _MAX_BYTES, _SEGMENT_BYTES, _WRITER, _LOCAL_EVENTS
-    target = os.environ.get("REBAR_GRAPH_TRACE_DIR")
-    raw = os.environ.get(ENV_VAR, "0").strip().lower()
-    if raw in ("", "0", "false", "off", "no") or not target:
+    from core_py import observe  # here: core_py's own import is what installs the tracer
+
+    target = observe.directory()
+    if not (target and observe.enabled("trace", "calls")):
         return False
     monitor = sys.monitoring
     if monitor.get_tool(monitor.PROFILER_ID) == "rebar-calls":
@@ -429,7 +429,7 @@ def install() -> bool:
     _folder = Path(target)
     _folder.mkdir(parents=True, exist_ok=True)
     _FULL = (os.environ.get("REBAR_GRAPH_TRACE_FULL", "0").strip().lower()
-             in ("1", "true", "yes", "on") or raw in ("full", "2"))
+             in ("1", "true", "yes", "on"))
     max_bytes = os.environ.get("REBAR_GRAPH_TRACE_MAX_BYTES")
     if max_bytes is not None:
         _MAX_BYTES = max(1, int(max_bytes))

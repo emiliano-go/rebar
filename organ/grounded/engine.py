@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
+from organ.grounded.evidence import missing_anchors
 from organ.grounded.reply import respond
 
 
@@ -163,9 +164,14 @@ def from_spans(question: str, spans: list[tuple[str, str]], lang: str = "en") ->
         if body.strip():
             docs.append(body)
             names.append(name)
-    reply, status = respond(question, docs, names, *_models(), lang=lang, lead=False) if docs else ("", "declined")
+    why: dict = {}
+    if docs:
+        reply, status = respond(question, docs, names, *_models(), lang=lang, lead=False, why=why)
+    else:
+        reply, status = "", "declined"
+        why["stage"] = "no_documents"
     used = [(d, n) for d, n in zip(docs, names) if n in reply or n[:1].upper() + n[1:] in reply]
-    out = {"tool": "docs", "action": "query", "grounded": status, "value": reply}
+    out = {"tool": "docs", "action": "query", "grounded": status, "value": reply, "why": why}
     if status == "declined":
         return out | {"status": "abstain"}
     return out | {"status": "done", "source": ", ".join(n for _, n in used), "source_text": used[0][0] if used else "",
@@ -191,15 +197,75 @@ def _decline(question: str, lang: str) -> dict:
             "value": say({"ask": question}, "grounded.none", lang=lang)}
 
 
-def answer_question(question: str, search, concept=None, lang: str = "en", expand=None) -> dict:
+KEEP = 3     # passages an unanswered round hands on to the next
+
+
+def _merged(windows):
+    """Windows of one file that share a paragraph, joined, so no line is judged twice."""
+    blocks = []                                     # [name, paragraphs]
+    for text, name in windows:
+        new = text.split("\n\n")
+        for block in [b for b in blocks if b[0] == name and set(b[1]) & set(new)]:
+            blocks.remove(block)
+            old = block[1]
+            # in file order: the one that starts first leads
+            first, second = (old, new) if new[0] in old else (new, old)
+            new = first + [p for p in second if p not in first]
+        blocks.append([name, new])
+    return [("\n\n".join(paragraphs), name) for name, paragraphs in blocks]
+
+
+def answer_question(question: str, search, concept=None, lang: str = "en", expand=None,
+                    reading: dict | None = None, widen=None) -> dict:
     """The document answer for a question: retrieve by words and by meaning, then quote.
-    REBAR_LOOP=1 enables the looped document graph (organ/grounded/loop.py); default is one pass."""
+    REBAR_LOOP=1 enables the looped document graph (organ/grounded/loop.py); default is one pass.
+
+    `reading` is the turn's record of rounds: {"judged": set of passage ids}. A round reads that many
+    passages deeper, judges only those not judged before, and writes back "new" (how many), "status"
+    and "why". Nothing new means retrieval has nothing more to offer."""
     import os
     if os.environ.get("REBAR_LOOP", "0") == "1":
         from organ.grounded.loop import docs_answer
         return docs_answer(question, lambda q: retrieve(q, search, concept=concept), _models(), lang=lang)
-    hits = retrieve_hits(question, search, concept=concept, expand=expand)
+    judged = reading["judged"] if reading is not None else set()
+    hits = retrieve_hits(question, search, k=8 + len(judged), concept=concept, expand=expand)
     from organ.grounded.evidence_graph import EvidenceGraph
     graph = EvidenceGraph.from_hits(hits)
-    spans = [(hit.text, hit.document_id) for hit in graph.expand(hits)]
-    return from_spans(question, spans, lang=lang)
+    fresh = [hit for hit in graph.expand(hits) if hit.passage_id not in judged]
+    spans = [(hit.text, hit.document_id) for hit in fresh]
+    if reading is None:
+        return from_spans(question, spans, lang=lang)
+    judged.update(hit.passage_id for hit in fresh)
+    reading["new"] = len(fresh)
+    if not fresh:
+        reading["status"], reading["why"] = "abstain", {"stage": "nothing_new"}
+        return _decline(question, lang)
+    # the inner loop: the same passages, read another way before the round is given up
+    pool = spans + [tuple(x) for x in reading.get("kept", ())]    # with the best of earlier rounds
+    tries, out, off = [], None, False
+
+    def attempt(way, read):
+        nonlocal out, off
+        read = list(dict.fromkeys(read))
+        out = from_spans(question, read, lang=lang)
+        tries.append({"way": way, "status": out["status"], "why": out.get("why")})
+        off = off or (out.get("why") or {}).get("stage") == "subject"
+        return out["status"] == "done"
+
+    def on_subject(read):
+        return [(t, n) for t, n in read if not missing_anchors(question, n + "\n" + t)]
+
+    done = attempt("alone", pool)
+    if not done and off and on_subject(pool):       # it quoted something else: without those
+        done = attempt("on subject", on_subject(pool))
+    if not done and widen is not None:
+        wide = _merged([(widen(text, name), name) for text, name in pool])
+        if wide := (on_subject(wide) if off else wide):
+            done = attempt("in context", wide)
+    # carried to the next round: what this one scored highest, about what was asked
+    scored = sorted((out.get("why") or {}).get("sentences", ()), key=lambda s: -s["p"])
+    carried = [next((t, n) for t, n in pool if s["text"] in t)
+               for s in scored if any(s["text"] in t for t, _ in pool)]
+    reading["kept"] = on_subject(list(dict.fromkeys(carried)))[:KEEP]
+    reading["status"], reading["why"] = out["status"], {"tries": tries}
+    return out

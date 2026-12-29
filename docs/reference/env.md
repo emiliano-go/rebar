@@ -480,7 +480,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_RESOLVE` | `-` | `core_py/handle_core.py` | 1 enables context resolution (aliases/possessive chains) before split/route, expanding them from the user's own facts and record vocabulary; unresolved aliases stay untouched. |
 | `REBAR_RETRIEVAL_K` | `-` | `core_py/harness_caps.py` | Sections retrieval may return before the document context window trims them; default 20. |
 | `REBAR_ROOT` | `-` | `tools/db_tool.py` | undescribed |
-| `REBAR_ROUTE_DEBUG` | `-` | `core_py/route_rs.py` | 1 re-raises Rust route-core load failures instead of falling back silently. |
 | `REBAR_RUST_BIND` | `-` | `tool_system/copygate_refusal_test.py` | 0 forces the Python argument extractor instead of the Rust binding kernel. |
 | `REBAR_RUST_MODELS` | `_ROOT / "models" / "rust"` | `model/rust_encoder.py` | undescribed |
 | `REBAR_SCHEDULE` | `-` | `tool_system/bash_composite_test.py` | 0 disables the standing job scheduler. |

@@ -840,18 +840,14 @@ def rank_passages(passages: Sequence[Passage], query: str,
             score += _table_rank_bonus()
         passage.score = score
     ranked = sorted(passages, key=lambda p: (-p.score, p.rank, p.text))
-    try:
-        import os
-        if os.environ.get(
-                "REBAR_WEB_PASSAGE_RERANKER", "0").strip().lower() not in (
-                    "0", "false", "off", "no"):
-            from organ.web_passage_reranker import rerank_passages
-            reranked = rerank_passages(
-                ranked, query, top_k=HOP_PASSAGES)
-            if reranked:
-                return reranked
-    except Exception:
-        pass
+    import os
+    if os.environ.get(
+            "REBAR_WEB_PASSAGE_RERANKER", "0").strip().lower() not in (
+                "0", "false", "off", "no"):
+        from organ.web_passage_reranker import rerank_passages
+        reranked = rerank_passages(ranked, query, top_k=HOP_PASSAGES)
+        if reranked:
+            return reranked
     return ranked[:HOP_PASSAGES]
 
 

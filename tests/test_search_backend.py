@@ -96,12 +96,12 @@ class TestTimeRange(unittest.TestCase):
 
 
 class TestBackendUrls(unittest.TestCase):
-    def test_default_chain_is_freesearch_then_searxng(self):
+    def test_default_chain_is_searxng_then_freesearch(self):
         with env(REBAR_SEARCH_URLS=None, REBAR_SEARX_URL=None,
                  REBAR_FREESEARCH_URL=None):
             self.assertEqual(search_backend.backend_urls(), [
-                "http://127.0.0.1:8899/searxng",
                 "http://localhost:8888",
+                "http://127.0.0.1:8899/searxng",
             ])
 
     def test_explicit_list_wins_and_deduplicates(self):

@@ -398,7 +398,8 @@ def _answer_first(quoted: Sequence[Any]) -> str:
 
 
 def run_find_research(query: str, user: str = "default",
-                      timeout_s: Optional[float] = None, found: Any = None) -> Dict[str, Any]:
+                      timeout_s: Optional[float] = None, found: Any = None,
+                      hold: Optional[dict] = None) -> Dict[str, Any]:
     """The web lane: organ.web_loop looks until the models accept sentences as the answer, and
     quotes them. `found` judges passages the caller already has (evaluation).
 
@@ -425,7 +426,18 @@ def run_find_research(query: str, user: str = "default",
                         "detail": f"Web research unavailable right now ({exc}).", "diagnostics": {}}
     reason = "no_answer_in_sources"
     if found is None:
-        got = web_loop.run(q, budget={"seconds": timeout_s} if timeout_s else None)
+        budget = {"seconds": timeout_s} if timeout_s else None
+        if hold is None:
+            got = web_loop.run(q, budget=budget)
+        else:               # one try: the caller keeps `hold` and asks again
+            run = hold.get("run") or web_loop.start(q, budget)
+            seen = len(run.steps)
+            got = web_loop.step(run)
+            got.steps = run.steps[seen:]
+            if got.status == "again":
+                hold["run"] = run
+                return {"status": "abstain", "tool": "research", "reason": "not_yet", "more": True,
+                        "diagnostics": {"web_loop": got.steps}}
         out, reason = got.answer or {"status": "abstain"}, got.reason or reason
         found = web_find.FindResult(passages=got.passages, confidence=1.0 if got.answer else 0.0,
                                     abstain=not got.answer, diagnostics={"web_loop": got.steps})

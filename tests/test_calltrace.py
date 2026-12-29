@@ -22,7 +22,7 @@ except KeyError:
     pass
 steps.run("add", {"a": "sk-abcdefghijklmnopqrstuvwx", "b": "2"}, steps.World())
 """
-    env = dict(os.environ, REBAR_GRAPH_TRACE_DIR=str(tmp_path), REBAR_GRAPH_TRACE_CALLS="1",
+    env = dict(os.environ, REBAR_OBSERVE_DIR=str(tmp_path), REBAR_OBSERVE="info,calls=trace",
                PYTHONPATH=str(ROOT))
     subprocess.run([sys.executable, "-c", code], check=True, env=env, cwd=ROOT)
     rows = [json.loads(x) for f in tmp_path.glob("calls-*.jsonl") for x in f.read_text().splitlines()]
@@ -44,7 +44,7 @@ calltrace.set_turn("t1")
 from organ.internal import steps
 steps.run("add", {"a": "21", "b": "2"}, steps.World())
 """
-    env = dict(os.environ, REBAR_GRAPH_TRACE_DIR=str(tmp_path), REBAR_GRAPH_TRACE_CALLS="1",
+    env = dict(os.environ, REBAR_OBSERVE_DIR=str(tmp_path), REBAR_OBSERVE="info,calls=trace",
                PYTHONPATH=str(ROOT))
     env.update(extra_env or {})
     subprocess.run([sys.executable, "-c", code], check=True, env=env, cwd=ROOT)
@@ -87,8 +87,8 @@ def load(name, path):
 load("extra_entry", %r).entry()
 load("outside", %r).outside()
 """ % (str(extra / "organ" / "extra_entry.py"), str(extra / "outside.py"))
-    env = dict(os.environ, REBAR_GRAPH_TRACE_DIR=str(tmp_path / "tout"),
-               REBAR_GRAPH_TRACE_CALLS="1", REBAR_TRACE_ROOTS=str(extra),
+    env = dict(os.environ, REBAR_OBSERVE_DIR=str(tmp_path / "tout"),
+               REBAR_OBSERVE="info,calls=trace", REBAR_TRACE_ROOTS=str(extra),
                PYTHONPATH=str(ROOT))
     subprocess.run([sys.executable, "-c", code], check=True, env=env, cwd=ROOT)
     calls = [json.loads(x)["fn"] for f in (tmp_path / "tout").glob("calls-*.jsonl")
@@ -114,7 +114,7 @@ from organ.internal import steps
 for i in range(40):
     steps.run("add", {"a": "1", "b": "2"}, steps.World())
 """
-    env = dict(os.environ, REBAR_GRAPH_TRACE_DIR=str(trace), REBAR_GRAPH_TRACE_CALLS="1",
+    env = dict(os.environ, REBAR_OBSERVE_DIR=str(trace), REBAR_OBSERVE="info,calls=trace",
                REBAR_GRAPH_TRACE_MAX_BYTES="1500", PYTHONPATH=str(ROOT))
     subprocess.run([sys.executable, "-c", code], check=True, env=env, cwd=ROOT)
     assert not old.exists()
@@ -137,7 +137,7 @@ assert calltrace._WRITER.daemon
 from organ.internal import steps
 steps.run("add", {"a": "1", "b": "2"}, steps.World())
 """
-    env = dict(os.environ, REBAR_GRAPH_TRACE_DIR=str(tmp_path),
-               REBAR_GRAPH_TRACE_CALLS="1", PYTHONPATH=str(ROOT))
+    env = dict(os.environ, REBAR_OBSERVE_DIR=str(tmp_path),
+               REBAR_OBSERVE="info,calls=trace", PYTHONPATH=str(ROOT))
     subprocess.run([sys.executable, "-c", code], check=True, env=env, cwd=ROOT)
     assert list(tmp_path.glob("calls-*.jsonl"))

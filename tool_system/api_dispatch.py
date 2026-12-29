@@ -879,7 +879,7 @@ class DispatchRoutes:
         # only a plain user message without images; everything else is unchanged.
         from api_text import extract_user_images
         from organ.graph.trace import TraceLog
-        # Route trace (REBAR_GRAPH_TRACE_DIR, off by default): one turn per chat request.
+        # Route trace (graph=trace, off by default): one turn per chat request.
         gtrace = TraceLog.from_env().turn(cid_holder[0], path=path, model=model, stream=stream)
         messages = req.get("messages") or [{}]
         plain_user = messages[-1].get("role") == "user" and not extract_user_images(messages)

@@ -24,6 +24,7 @@ grammar does not cover parse as no_action - the known tier-2 routing gap,
 measured here against an external benchmark.
 """
 # rebar layout: the network lives in model/
+from core_py import observe
 import os as _os
 import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
@@ -686,8 +687,7 @@ def _run_official(simple, irrel, gold):
         else:
             a = "%s/%s" % (r.get("tool"), r.get("action"))
             ir_viol[a] = ir_viol.get(a, 0) + 1
-            if os.environ.get("REBAR_DEBUG_IRREL"):
-                print("IRREL-VIOL [%s] %s" % (a, q[:110]))
+            observe.emit("trace", "irrelevant-violation", part="mt", text={"case": a, "q": q[:110]})
 
     print("PROTOCOL official (one provided function per instance)")
     print("LADDER route:    %d/%d = %.1f%%"
@@ -893,8 +893,7 @@ def main():
         else:
             a = "%s/%s" % (r.get("tool"), r.get("action"))
             ir_viol[a] = ir_viol.get(a, 0) + 1
-            if os.environ.get("REBAR_DEBUG_IRREL"):
-                print("IRREL-VIOL [%s] %s" % (a, q[:110]))
+            observe.emit("trace", "irrelevant-violation", part="mt", text={"case": a, "q": q[:110]})
 
     print("registered=%d (no-keyword skips=%d, refusals=%d) %s"
           % (len(spec_of), no_kw, refused, refuse_ex))

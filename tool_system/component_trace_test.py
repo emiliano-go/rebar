@@ -35,19 +35,17 @@ def check(name, got, want):
 check("the trace is off by default", CT.enabled(), False)
 CT.note("cq_rerank", outcome="ran")  # no env: must not raise
 
-fh = tempfile.NamedTemporaryFile("r+", suffix=".jsonl", delete=False)
-fh.close()
-os.environ["REBAR_COMPONENT_TRACE"] = fh.name
+out = tempfile.mkdtemp(prefix="component_")
+os.environ["REBAR_OBSERVE"], os.environ["REBAR_OBSERVE_DIR"] = "info,consumer=trace", out
 try:
-    check("the trace turns on with its path", CT.enabled(), True)
+    check("the trace turns on at consumer=trace", CT.enabled(), True)
     CT.note("cq_rerank", outcome="ran")
     CT.note("cq_rerank", outcome="ran")
     CT.note("engram", outcome="ran")
     check("activations aggregate per component",
-          CT.counts(fh.name), {"cq_rerank": 2, "engram": 1})
+          CT.counts(os.path.join(out, "component.jsonl")), {"cq_rerank": 2, "engram": 1})
 finally:
-    del os.environ["REBAR_COMPONENT_TRACE"]
-    os.unlink(fh.name)
+    del os.environ["REBAR_OBSERVE"], os.environ["REBAR_OBSERVE_DIR"]
 
 spans = [("alpha beta", "a.md"), ("beta gamma", "b.md")]
 for name in ("REBAR_CQ_RERANK", "REBAR_ENGRAM_ENABLE"):

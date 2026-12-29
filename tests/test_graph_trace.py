@@ -1,7 +1,7 @@
 """Tests for organ.graph.trace, the executor/turn instrumentation and scripts/trace_view.py.
 
 Tracing is off unless a test builds an enabled TraceLog itself; nothing here reads
-REBAR_GRAPH_TRACE_DIR except the explicit from_env checks.
+the environment except the explicit from_env checks.
 """
 
 import importlib.util
@@ -53,13 +53,14 @@ def test_disabled_log_writes_nothing_and_turns_are_noops(tmp_path):
     NULL_TURN.decision("o", "w", None)
 
 
-def test_from_env_is_disabled_unless_the_variable_is_set(monkeypatch, tmp_path):
-    monkeypatch.delenv(trace_mod.ENV_VAR, raising=False)
-    assert not TraceLog.from_env().enabled
-    monkeypatch.setenv(trace_mod.ENV_VAR, "")
-    assert not TraceLog.from_env().enabled
-    monkeypatch.setenv(trace_mod.ENV_VAR, str(tmp_path))
+def test_from_env_needs_the_part_switched_on_and_a_directory(monkeypatch, tmp_path):
+    monkeypatch.delenv("REBAR_OBSERVE", raising=False)
+    monkeypatch.setenv("REBAR_OBSERVE_DIR", str(tmp_path))
+    assert not TraceLog.from_env().enabled          # info does not write the graph trace
+    monkeypatch.setenv("REBAR_OBSERVE", "info,graph=trace")
     assert TraceLog.from_env().directory == tmp_path
+    monkeypatch.delenv("REBAR_OBSERVE_DIR")
+    assert not TraceLog.from_env().enabled
 
 
 def test_each_record_type_is_one_json_line_with_turn_and_ts(tmp_path):

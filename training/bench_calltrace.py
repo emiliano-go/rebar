@@ -20,12 +20,12 @@ QUESTION = "Who was Adam's wife?"
 
 def run_once(trace_dir: str | None) -> tuple[dict, float, int, int]:
     env = dict(os.environ, PYTHONPATH=str(ROOT))
-    env["REBAR_GRAPH_TRACE_CALLS"] = "0"
-    env.pop("REBAR_GRAPH_TRACE_DIR", None)
+    env["REBAR_OBSERVE"] = "info"
+    env.pop("REBAR_OBSERVE_DIR", None)
     if trace_dir:
         env.update({
-            "REBAR_GRAPH_TRACE_CALLS": "1",
-            "REBAR_GRAPH_TRACE_DIR": trace_dir,
+            "REBAR_OBSERVE": "info,calls=trace",
+            "REBAR_OBSERVE_DIR": trace_dir,
             "REBAR_GRAPH_TRACE_MAX_BYTES": "131072",
         })
     code = r'''

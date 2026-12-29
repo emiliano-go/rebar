@@ -1,42 +1,21 @@
-"""Write the served tool set for REBAR_MCP_TRACE sessions to bounded output.
+"""The served tool set, for sessions with mcp=debug (core_py.observe).
 
-Diagnostic only: off unless REBAR_MCP_TRACE=1, and every failure is swallowed
+Diagnostic only: off unless asked, and every failure is swallowed
 so a full disk, a closed stderr or a malformed tool entry can never change a
 turn's answer. The file carries tool names and policy facts, never the user's
 text or a record's contents, and stops growing at MAX_BYTES.
 """
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 import json
 import os
-import stat
-import sys
-import tempfile
 
 MAX_BYTES = 1_000_000
 MAX_TOOLS = 100
-DEFAULT_PATH = os.path.join(tempfile.gettempdir(), "rebar_mcp_trace.jsonl")
 
 
 def enabled():
-    """Whether tracing was asked for; only the exact value 1 turns it on."""
-    return os.environ.get("REBAR_MCP_TRACE") == "1"
-
-
-def trace_path():
-    """Where the bounded trace file goes; a test points this at its scratch."""
-    return os.environ.get("REBAR_MCP_TRACE_PATH") or DEFAULT_PATH
-
-
-def stderr(line):
-    """Write one trace line to stderr; closed or full stderr is not an error."""
-    if not enabled():
-        return
-    try:
-        sys.stderr.write(line)
-        sys.stderr.flush()
-    except Exception:
-        _fell_back()
-        pass
+    return observe.enabled("debug", "mcp")
 
 
 def trace_tools(tools, permit=None):
@@ -62,8 +41,8 @@ def trace_tools(tools, permit=None):
             except Exception:
                 _fell_back()
                 continue
-        stderr("mcp trace offered=%d names=%s permitted=%s\n"
-               % (len(offered), json.dumps(names), json.dumps(kept)))
+        observe.emit("debug", "mcp-tools", part="mcp", offered=len(offered), names=names,
+                     permitted=kept)
     except Exception:
         _fell_back()
         pass
@@ -100,21 +79,9 @@ def _row(mcp_client, tool, text, permit):
 
 
 def _append(row):
-    """Append one JSON row under the size bound; O_NOFOLLOW blocks a planted link."""
-    data = (json.dumps(row, default=str) + "\n").encode("utf-8", "replace")
-    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
-    flags |= getattr(os, "O_NONBLOCK", 0)
-    flags |= getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(trace_path(), flags, 0o600)
-    try:
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode):
-            return
-        if info.st_size + len(data) > MAX_BYTES:
-            return
-        os.write(fd, data)
-    finally:
-        os.close(fd)
+    """One bounded row in mcp.jsonl."""
+    if observe.directory():
+        observe.append("mcp.jsonl", json.dumps(row, default=str), MAX_BYTES)
 
 
 def dump(controller, text, tools, messages, permit, profile):

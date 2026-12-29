@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read graph trace files written under REBAR_GRAPH_TRACE_DIR.
+"""Read graph trace files written under REBAR_OBSERVE_DIR (with graph=trace).
 
   trace_view.py DIR --turn TURN_ID [--mermaid]   print one turn as a tree; with --mermaid,
                                                  also print its graph as a Mermaid flowchart
