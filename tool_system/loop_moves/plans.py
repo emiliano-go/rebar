@@ -20,6 +20,8 @@ def moves(turn: Turn) -> dict[str, Move]:
                 return said(got, "Math")
         if turn.plain:
             got = turn.ctl.loop_lane("currency", part)
+            if got is None:
+                got = turn.ctl.loop_lane("calculator", part)
             if got is not None:
                 from api_core import render
                 got.setdefault("ask", part)

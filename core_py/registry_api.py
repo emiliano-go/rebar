@@ -617,6 +617,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             if not conversion_candidate(text):
                 return None
             return self._currency_command(text, text.lower().strip())
+        if name == "calculator":
+            return self._calculator_command(text, text.lower().strip())
         if name == "code":
             return self._code_turn(text)
         if name == "conversation":
