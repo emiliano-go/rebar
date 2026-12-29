@@ -15,8 +15,7 @@ from organ.graph import plan, reason_route
 
 _HEAD: list = []
 # only a message that asks something or states a figure is worth the head's third of a second
-_ASKS = re.compile(r"\d|\?|^\s*(?:who|which|how|what|when|did|is|am|are|was|quién|cuál|cuánto|"
-                   r"cuándo|qué)\b", re.IGNORECASE)
+_ASKS = re.compile(r"\d|\?|^\s*(?:who|which|how|what|when|did|is|am|are|was)\b", re.IGNORECASE)
 
 
 def enabled() -> bool:

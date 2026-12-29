@@ -236,14 +236,8 @@ LANGUAGE_STOPWORDS = {
         then there these they this to was we were what when where which who
         why will with would you your
     """.split()),
-    "es": frozenset("""
-        a al algo como con de del el ella ellas ellos en es esa ese eso esta
-        está están este esto fue ha han hasta hay la las lo los más me mi muy
-        no o para pero por que qué se sin sobre son su sus también te tiene
-        tienen tu un una uno y ya
-    """.split()),
 }
-LANGUAGE_NAMES = {"en": "English", "es": "Spanish"}
+LANGUAGE_NAMES = {"en": "English"}
 _WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
 _DATE_LED = re.compile(
     r"^\s*(?:(?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2}"
@@ -261,13 +255,12 @@ _FINITE_VERB_WORDS = frozenset("""
     gives makes keeps holds starts ends comes goes says explains watches
     combine form played contested won released developed written based known
     called named implemented designed created built made found held given
-    taken run set cut es son era eran fue fueron está están tiene tienen puede
-    pueden hay ha han
+    taken run set cut
 """.split())
-_VERB_SUFFIX = re.compile(r"(?:ed|ó|aron|ieron|ió|aba|ían|ece|ecen)$", re.I)
+_VERB_SUFFIX = re.compile(r"ed$", re.I)
 _PREDICATE_START = frozenset("""
     is are was were am has have had do does did can could will would should
-    may might must es son era eran fue fueron está están
+    may might must
 """.split())
 
 

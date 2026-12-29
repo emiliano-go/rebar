@@ -9,12 +9,11 @@ import re
 
 from core_py.shared import DROP_PENDING, pure_confirm, pure_decline
 
-_SPANISH = re.compile(r"\s*(?:sí|si|claro|confirmo|dale|hazlo)\s*[.!]?\s*$", re.IGNORECASE)
 _ASIDE = re.compile(r"\s*(?:help|status|what(?:'s| is) pending|which one)\b", re.IGNORECASE)
 
 
 def is_answer(text: str) -> bool:
-    return bool(pure_confirm(text) or pure_decline(text) or _SPANISH.match(text))
+    return bool(pure_confirm(text) or pure_decline(text))
 
 
 def new_turn(user: str, text: str) -> None:
