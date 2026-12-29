@@ -25,10 +25,10 @@ def moves(turn: Turn) -> dict[str, Move]:
         past = readings.get(part, {"judged": [], "more": True})
         if not past["more"]:
             return None
-        got = turn.ctl.documents_answer(part, past["judged"])
+        got = turn.ctl.documents_answer(part, past["judged"], past.get("kept", []))
         # refused, with passages it had not judged before: there may be others further down
         refused = got["answer"] is None and got["status"] == "abstain" and got["new"] > 0
-        readings[part] = {"judged": got["judged"], "more": refused and number < ROUNDS}
+        readings[part] = {"judged": got["judged"], "kept": got["kept"], "more": refused and number < ROUNDS}
         if not got["answer"]:
             if state is not None and (had_documents or getattr(turn.ctl, "docs", None) is not None):
                 state.documents_failed = True

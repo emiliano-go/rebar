@@ -196,8 +196,11 @@ def _decline(question: str, lang: str) -> dict:
             "value": say({"ask": question}, "grounded.none", lang=lang)}
 
 
+KEEP = 3     # passages an unanswered round hands on to the next
+
+
 def answer_question(question: str, search, concept=None, lang: str = "en", expand=None,
-                    reading: dict | None = None) -> dict:
+                    reading: dict | None = None, widen=None) -> dict:
     """The document answer for a question: retrieve by words and by meaning, then quote.
     REBAR_LOOP=1 enables the looped document graph (organ/grounded/loop.py); default is one pass.
 
@@ -218,6 +221,23 @@ def answer_question(question: str, search, concept=None, lang: str = "en", expan
         return from_spans(question, spans, lang=lang)
     judged.update(hit.passage_id for hit in fresh)
     reading["new"] = len(fresh)
-    out = from_spans(question, spans, lang=lang) if fresh else _decline(question, lang)
-    reading["status"], reading["why"] = out["status"], out.get("why")
+    if not fresh:
+        reading["status"], reading["why"] = "abstain", {"stage": "nothing_new"}
+        return _decline(question, lang)
+    # the inner loop: the same passages, read another way before the round is given up
+    kept = [tuple(x) for x in reading.get("kept", ())]     # the best of the earlier rounds
+    ways = [("alone", spans + kept)]
+    if widen is not None:
+        ways.append(("in context", [(widen(text, name), name) for text, name in spans + kept]))
+    tries = []
+    for way, read in ways:
+        out = from_spans(question, list(dict.fromkeys(read)), lang=lang)
+        tries.append({"way": way, "status": out["status"], "why": out.get("why")})
+        if out["status"] == "done":
+            break
+    # carried to the next round: what this one scored highest
+    scored = sorted((out.get("why") or {}).get("sentences", ()), key=lambda s: -s["p"])[:KEEP]
+    reading["kept"] = [next([t, n] for t, n in spans + kept if s["text"] in t)
+                       for s in scored if any(s["text"] in t for t, _ in spans + kept)]
+    reading["status"], reading["why"] = out["status"], {"tries": tries}
     return out

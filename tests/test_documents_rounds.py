@@ -11,7 +11,7 @@ class Ctl:
     def __init__(self, batches, answer_in=None):
         self.batches, self.answer_in, self.seen = batches, answer_in, []
 
-    def documents_answer(self, q, judged=()):
+    def documents_answer(self, q, judged=(), kept=()):
         self.seen.append(list(judged))
         n = len(self.seen)
         new = 1 if n <= self.batches else 0
@@ -19,7 +19,7 @@ class Ctl:
         if n == self.answer_in:
             answer = {"tool": "docs", "action": "query", "status": "done",
                       "value": "It displaces 4,200 tonnes.", "source": "heron.txt"}
-        return {"answer": answer, "judged": [*judged, "p%d" % n] if new else list(judged), "new": new,
+        return {"answer": answer, "judged": [*judged, "p%d" % n] if new else list(judged), "new": new, "kept": [],
                 "status": "done" if answer else "abstain", "why": {"stage": "selection", "round": n}}
 
 

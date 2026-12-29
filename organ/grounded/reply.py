@@ -21,7 +21,7 @@ from organ.grounded.quote import answer, spans
 
 
 _REFERS = re.compile(r"(It|He|She|They|There|This|That|Its|His|Her|Their)\b")
-
+from organ.grounded.evidence import missing_anchors
 
 def with_referent(doc: str, sentences: list[str], doc_number: int) -> list[str]:
     """A sentence that starts by referring back is quoted with what it refers to: one unbroken
@@ -118,6 +118,12 @@ def respond(question: str, docs: list[str], names: list[str], reader, ranker, ve
     )
     if not decision.supported:
         why.update(stage="finalize", veto=str(decision))
+        return say(r, "grounded.none", lang=lang), "declined"
+    # a quote about something else is no answer: what the question names must stand in the
+    # quoted lines or in their source's title
+    absent = missing_anchors(question, body)
+    if absent:
+        why.update(stage="subject", missing=absent)
         return say(r, "grounded.none", lang=lang), "declined"
     why["stage"] = "quoted"
     if not lead:   # the caller already introduces the answer
