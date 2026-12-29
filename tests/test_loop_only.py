@@ -108,7 +108,6 @@ KNOWN = Counter({
     ('tool_system/bfcl_v4_official.py', 'organ.web_research'): 1,
     ('tool_system/calibration_report.py', 'organ.calibration'): 1,
     ('tool_system/calibration_report.py', 'organ.semantic_route'): 2,
-    ('tool_system/dense_route.py', 'organ.dense_route'): 1,
     ('tool_system/grammar.py', 'organ.grammar'): 1,
     ('tool_system/harness_status.py', 'organ.consumer'): 2,
     ('tool_system/longmemeval_run.py', 'organ.consumer.ingest'): 1,

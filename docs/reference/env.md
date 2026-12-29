@@ -313,7 +313,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MT_E5_FALLBACK` | `0` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_MT_EMBED_RANK` | `0` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_MT_EMPTY_PIPELINE` | `0` | `tool_system/mt_default_agent.py` | undescribed |
-| `REBAR_MT_EXPERT_` | `-` | `organ/mt_composed.py` | undescribed |
 | `REBAR_MT_FILE_LOOP` | `1` | `organ/mt_file_loop.py` | undescribed |
 | `REBAR_MT_GOAL` | `0` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_MT_HEAD_CONTEXT` | `1` | `tool_system/bfcl_mt_agent.py` | undescribed |
@@ -346,7 +345,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MT_RETRIEVE_RANK` | `0` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_MT_ROUTER_CKPT` | `models/mt_router/turn_router.pt` | `organ/mt_router.py` | undescribed |
 | `REBAR_MT_ROUTER_DEVICE` | `cuda` | `organ/mt_router.py` | undescribed |
-| `REBAR_MT_ROUTER_THRESHOLD` | `threshold` | `organ/mt_composed.py` | undescribed |
 | `REBAR_MT_SCHEMA_RESOLVER` | `1` | `tool_system/mt_default_agent.py` | undescribed |
 | `REBAR_MT_SCOPE_GATE` | `0` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_MT_SELECTOR_WEIGHTS` | `_default_selector()` | `organ/mt_plan.py` | undescribed |
@@ -366,7 +364,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MT_TAGGER_MERGE` | `0` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_MT_TAGGER_MERGE_TURN` | `0` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_MT_TOOL_RANK_W` | `1` | `model/function_planner.py` | undescribed |
-| `REBAR_MT_TOOL_ROUTER` | `1` | `organ/mt_composed.py` | undescribed |
 | `REBAR_MT_TOOL_ROUTER_CKPT` | `models/mt_router/tool_router2.pt` | `organ/mt_router.py` | undescribed |
 | `REBAR_MT_TURN_E5_BONUS` | `1` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_MT_TURN_RERANK_BONUS` | `0.3` | `tool_system/bfcl_mt_agent.py` | undescribed |
