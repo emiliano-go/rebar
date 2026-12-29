@@ -6,7 +6,7 @@ import numpy as np
 from model.rust_encoder import MODELS, Encoder
 from organ.graph.understand import MAX_LEN
 
-FOLDER = MODELS / "input"
+FOLDER = MODELS / "input_a"
 
 
 class RustInput(Encoder):
