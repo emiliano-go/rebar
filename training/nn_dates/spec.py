@@ -8,6 +8,7 @@ Spans may not overlap. Arithmetic and date resolution are NOT done here: the hea
 from __future__ import annotations
 
 import json
+import re
 
 LABELS = ("DATE", "TIME", "NUM", "UNIT")
 UNITS = ("none", "second", "minute", "hour", "day", "week", "month", "year", "other")
@@ -29,9 +30,15 @@ def resolve_spans(text: str, spans: list[dict]) -> list[tuple[int, int, str]]:
         surface = sp.get("text", "")
         if not surface:
             raise SpecError("empty span")
-        start = text.find(surface)
-        if start < 0:
-            raise SpecError(f"span {surface!r} not in text {text!r}")
+        # not cut out of a longer word or number ("day" in "Friday", "5" in "15"); "5" in "5yr" is fine
+        def guard(c, behind):
+            cls = r"[0-9]" if c.isdigit() else r"[A-Za-z]" if c.isalpha() else None
+            return "" if cls is None else ("(?<!%s)" if behind else "(?!%s)") % cls
+        left, right = guard(surface[0], True), guard(surface[-1], False)
+        found = [m.start() for m in re.finditer(left + re.escape(surface) + right, text)]
+        if len(found) != 1:
+            raise SpecError(f"span {surface!r} occurs {len(found)} times as a word in {text!r}")
+        start = found[0]
         out.append((start, start + len(surface), sp["label"]))
     out.sort()
     for (_, e1, _), (s2, _, _) in zip(out, out[1:]):
