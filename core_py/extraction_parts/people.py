@@ -128,14 +128,3 @@ class PeopleMixin:
             if word[:1].isupper() or word.lower() in known:
                 names.append(word)
         return [self._snap_person(n) for n in names]
-    def ex_place(self, text):
-        m = RE_PLACE.search(text)
-        if not m:
-            return None
-        p = (m.group(1) or m.group(2)).strip()
-        for stop in (" on ", " at ", " with ", " to ", " for ", " from "):
-            p = p.split(stop)[0].strip()
-        rm = re.match(r"room\s+([a-z])$", p.lower())
-        if rm:
-            p = "Room %s" % rm.group(1).upper()
-        return p

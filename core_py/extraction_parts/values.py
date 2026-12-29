@@ -62,30 +62,6 @@ class ValuesMixin:
                     or "no longer" in low:
                 return False
         return True
-    def ex_value(self, text):
-        # the fact's content: the text after the copula. The pattern runs on
-        # the original casing so values keep names capitalized.
-        # questions are not teachings: "what is my sister" must not extract
-        # "my sister" as a value (it would AND-filter the answer out)
-        if re.match(r"\s*(what|who|when|where|why|how|which)\b",
-                    text, re.IGNORECASE):
-            return None
-        m = re.search(r"\b(?:is|are|was|were)\s+(.+)$", text, re.IGNORECASE)
-        if not m:
-            return None
-        v = m.group(1).strip().strip(".,;:!?")
-        # trailing politeness is not part of the taught value
-        v = re.sub(r"[,\s]*(?:please|thanks|thank you|for me"
-                   r"|when you get a chance|when you can|when possible"
-                   r"|if you don't mind|if you dont mind)\s*$", "", v,
-                   flags=re.IGNORECASE).strip()
-        # A tail that asks for the remembering is an instruction, not the
-        # thing remembered: "my sister is Maria, remember that" taught the
-        # value "Maria, remember that", and a later lookup of Maria missed.
-        v = re.sub(r"[,\s]+(?:remember (?:that|it)|note that"
-                   r"|keep (?:that|it) in mind|save (?:that|it))\s*$", "",
-                   v, flags=re.IGNORECASE).strip()
-        return v or None
     def ex_source(self, text):
         # provenance for user-taught facts: this path only ever records
         # what the user personally stated

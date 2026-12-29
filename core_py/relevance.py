@@ -224,8 +224,6 @@ class SpecIndex:
 # Field types that accept a stated number / boolean / quoted word.  Used
 # only to answer "could this tool's schema consume something in the
 # request", never to name a dataset value.
-_NUM_HINT = re.compile(r"\b(?:number|int|float|integer|count|amount|score|"
-                       r"rating|price|year|distance|speed|time|duration)\b")
 _BOOL_WORDS = {"true", "false", "yes", "no", "on", "off", "enabled",
                "disabled", "include", "exclude", "avoid", "with", "without"}
 

@@ -34,10 +34,6 @@ _CUE_RE = re.compile(
 _ASK_RE = re.compile(
     r"\b(?:what is this|what's this|what is it|asking for|one (?:short )?"
     r"paragraph|in a few lines|what does this)\b", re.I)
-_TLDR_RE = re.compile(r"\btl;?dr\b|\bfew lines\b|\bshort paragraph\b|"
-                      r"\bone paragraph\b|\bin short\b|\bgist\b", re.I)
-_HIGHLIGHT_RE = re.compile(r"\bhighlights?\b|\bbullets?\b|\bkey points?\b",
-                           re.I)
 _ACTION_RE = re.compile(r"\baction items?\b|\btodos?\b|\btakeaways?\b|"
                         r"\bkey facts?\b", re.I)
 _TOTAL_RE = re.compile(r"\bwhat does .{0,80}?\bsay\b.{0,20}?\b(?:total|amount|"
