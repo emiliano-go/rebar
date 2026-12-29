@@ -10,10 +10,7 @@ and attribute words that training never sees.
 
 ```bash
 python training/reasoner/gen_data.py --seed 7 --n-extract 14000 --n-plan 9000
-python training/reasoner/train_extract.py        # 3 epochs, batch 32, head lr 3e-3
-python training/reasoner/train_plan.py           # 3 epochs, batch 32, head lr 3e-3
-python training/reasoner/train_joint.py --out models/reasoner_heads/joint     # encoder lr 5e-5
-python training/reasoner/eval_reader.py --mode joint --phase f1 --write-calibration
+python -m training.reasoner.train --data DIR     # both heads and the encoder, in train-rs; sets the thresholds
 ```
 
 Facts below a confidence threshold are dropped. The threshold is the smallest one with at

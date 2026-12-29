@@ -2,7 +2,7 @@
 import json
 import sys
 
-import torch
+import numpy as np
 
 sys.path.insert(0, "tool_system")
 
@@ -43,9 +43,9 @@ class FakeModel:
 
     def __call__(self, text, cands, head):
         if head == "asks":
-            return torch.ones(len(cands))
+            return np.ones(len(cands), np.float32)
         if head == "value":
-            return torch.zeros(len(cands)).index_fill_(0, torch.tensor([0]), 1.0)
+            return np.eye(len(cands), dtype=np.float32)[0]
         scores = []
         for c in cands:
             if c.startswith("finish"):
@@ -55,7 +55,7 @@ class FakeModel:
                 words = [w for w in wanted.split("_") if len(w) > 3]
                 named = any(w in text.lower() for w in words)
                 scores.append(5.0 if named and "already" not in c and self.fit else -6.0)
-        return torch.tensor(scores)
+        return np.array(scores, np.float32)
 
 
 def req_for(messages, tools=TOOLS):

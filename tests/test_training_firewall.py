@@ -102,9 +102,7 @@ def test_reasoner_generator_emits_disjoint_calibration_split(tmp_path):
 
 
 def test_reasoner_scripts_never_slice_test_sets_for_calibration():
-    for rel in ("training/reasoner/train_extract.py",
-                "training/reasoner/train_plan.py",
-                "training/reasoner/eval_reader.py"):
+    for rel in ("training/reasoner/train.py",):
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert "[0::2]" not in text and "[1::2]" not in text
         assert "cal_word" in text

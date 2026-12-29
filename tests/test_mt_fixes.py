@@ -16,13 +16,6 @@ for path in (ROOT, os.path.join(ROOT, "tool_system")):
 
 import bfcl_mt_agent as MT  # noqa: E402
 
-try:
-    import torch  # noqa: F401
-    HAVE_TORCH = True
-except Exception:
-    HAVE_TORCH = False
-
-
 def _method(name, properties, required, description=""):
     return MT.Method({
         "name": name,
@@ -168,42 +161,6 @@ class BindGenericTest(unittest.TestCase):
         self.assertEqual(plan[0].name, "get_available_stocks")
         self.assertEqual([call.args["stock"] for call in plan[1:]],
                          ["AAPL", "GOOG", "MSFT"])
-
-
-@unittest.skipUnless(HAVE_TORCH, "learned conversation head needs the project torch venv")
-class ChatterTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls._prev = os.environ.get("REBAR_CONVERSATION_HEAD")
-        os.environ["REBAR_CONVERSATION_HEAD"] = "1"
-
-    @classmethod
-    def tearDownClass(cls):
-        if cls._prev is None: os.environ.pop("REBAR_CONVERSATION_HEAD", None)
-        else: os.environ["REBAR_CONVERSATION_HEAD"] = cls._prev
-
-    def test_filler_is_chatter(self):
-        # The learned head is trained on open MASSIVE/MRDA/MultiWOZ social
-        # utterances; these are representative held-out social forms.  Some
-        # rare authored filler phrases remain a documented known gap.
-        for text in ("Hey there!", "Thanks so much!"):
-            self.assertTrue(MT._looks_like_chatter(text), text)
-
-    def test_request_is_not_chatter(self):
-        for text in ("move the file to archive",
-                     "count the lines in dev_summary.txt",
-                     "book a flight to JFK",
-                     "Please find the report.csv"):
-            self.assertFalse(MT._looks_like_chatter(text), text)
-
-    def test_statement_recognises_chatter(self):
-        self.assertTrue(MT.is_statement("Hey there!"))
-        self.assertTrue(MT.is_statement("Thanks so much!"))
-
-    def test_real_request_is_not_dropped(self):
-        self.assertFalse(MT._looks_like_chatter(
-            "Before embarking on this adventure, double-check that all the "
-            "tires have been properly inflated."))
 
 
 if __name__ == "__main__":

@@ -176,40 +176,31 @@ def _onehot(index: int, size: int) -> list[float]:
 
 
 def test_extractor_decode_maps_first_person_owner_to_user():
-    sys.path.insert(0, str(ROOT / "training" / "reasoner"))
-    sys.modules.pop("common", None)   # another folder has a module of the same name
-    import train_extract as ex
-    from common import EXTRACT_TAGS, VALUE_TYPES
+    from model.reasoner_text import EXTRACT_TAGS, VALUE_TYPES, decode_facts
     words = ["I", "think", "my", "salary", "is", "5"]
     tags = ["O", "O", "B-ENT", "B-ATTR", "O", "B-VAL"]
     tags_p = [_onehot(EXTRACT_TAGS.index(t), len(EXTRACT_TAGS)) for t in tags]
     types_p = [None] * 5 + [_onehot(VALUE_TYPES.index("number"), len(VALUE_TYPES))]
-    (fact_,) = ex.decode(words, tags_p, types_p)
+    (fact_,) = decode_facts(words, tags_p, types_p)
     assert fact_["entity"] == "user"
     assert fact_["attribute"] == "salary" and fact_["value"] == "5"
     assert fact_["vtype"] == "number"
 
 
 def test_planner_decode_gives_a_goal_for_a_first_person_question():
-    sys.path.insert(0, str(ROOT / "training" / "reasoner"))
-    sys.modules.pop("common", None)   # another folder has a module of the same name
-    import train_plan as pl
-    from common import PLAN_TAGS
+    from model.reasoner_text import PLAN_TAGS, decode_goals
     words = ["what", "is", "my", "salary"]
     tags = ["B-LOOKUP", "I-LOOKUP", "B-ENT", "B-ATTR"]
     probs = [_onehot(PLAN_TAGS.index(t), len(PLAN_TAGS)) for t in tags]
-    (goal,) = pl.decode(words, probs, 0.5)
+    (goal,) = decode_goals(words, probs, 0.5)
     assert goal["kind"] == "lookup" and goal["entity"] == "user"
     assert goal["attribute"] == "salary"
 
 
 def test_planner_decode_gives_a_first_person_age_goal():
-    sys.path.insert(0, str(ROOT / "training" / "reasoner"))
-    sys.modules.pop("common", None)   # another folder has a module of the same name
-    import train_plan as pl
-    from common import PLAN_TAGS
+    from model.reasoner_text import PLAN_TAGS, decode_goals
     words = ["how", "old", "am", "I"]
     tags = ["B-AGE", "I-AGE", "I-AGE", "B-ENT"]
     probs = [_onehot(PLAN_TAGS.index(t), len(PLAN_TAGS)) for t in tags]
-    (goal,) = pl.decode(words, probs, 0.5)
+    (goal,) = decode_goals(words, probs, 0.5)
     assert goal == {"kind": "age", "entity": "user", "attribute": None, "conf": 1.0}
