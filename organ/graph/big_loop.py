@@ -62,7 +62,9 @@ class State:
     graph: TurnGraph = field(default_factory=TurnGraph)
     unask: Callable[[], None] | None = None     # cancels what the last question armed
     wanted: dict = field(default_factory=dict)  # part -> a search a move left to the web move
-    documents_failed: bool = False              # a document question already had its one pass
+    documents_failed: bool = False              # a document question was refused by the documents
+    attempt: int = 1                            # which try this is, for the move now running
+    tries: dict = field(default_factory=dict)   # (part, move) -> tries that reported something
 
     @property
     def part(self) -> int:
@@ -129,6 +131,10 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
 
     The moves are tried in order, and again while the last round turned up something new: what one
     organ found can be what another needed.
+
+    A move that failed may ask for another round with data["more"]. It is then run again and told
+    which try this is (state.attempt), and it has to do something it has not done: read further,
+    ask otherwise. One with nothing different to try does not ask, or answers None.
     """
     claimed = False
     state.misses = []
@@ -154,7 +160,11 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 if txn:
                     txn.rollback(point)
                 restore()
+            key = (state.part, move.name)
+            state.attempt = state.tries.get(key, 0) + 1
             obs = move.run(part, state)
+            if obs is not None:
+                state.tries[key] = state.attempt
             changes = txn.changes(point) if txn else []
             if obs is None:
                 for store, key, before, after in changes:      # saved by a move that then passed
@@ -162,16 +172,23 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 if first:
                     state.steps.append(Step(state.part, move.name, "pass"))
                 continue
-            claimed = True
+            # refused: the organ read and would not answer. On record, never the reply.
+            quiet = bool(obs.data.get("refused"))
+            claimed = claimed or not (quiet or obs.data.get("more"))
             if (move.name, obs.text) in seen:
                 undo()                          # the same result again: its effects do not count twice
                 continue
             seen.add((move.name, obs.text))
             fresh = fresh or obs.status == "done"       # a round of misses teaches nothing
-            state.moves += 1
+            state.moves += not quiet                    # a refusal spends no other move's turn
             node = _commit(state, request, move.name, obs, parents)
             for store, key, before, after in changes:
                 state.graph.stage(request, store, key, before, after, move.name, parents=(node,))
+            if quiet or obs.data.get("more"):           # not an ending
+                state.graph.commit("decision", [], decision="continue", reason=obs.text)
+                state.steps.append(Step(state.part, move.name, obs.status, "continue"))
+                fresh = fresh or (bool(obs.data.get("more")) and state.attempt < MAX_MOVES)
+                continue
             known = _known(obs, owns, changes)
             if known:
                 action, why = known

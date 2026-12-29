@@ -523,11 +523,15 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             else:
                 self.__dict__.pop(a, None)
 
-    def documents_answer(self, question):
-        """The loaded documents' grounded answer to a question, or None: the documents move of
-        the big loop. Reads only."""
+    def documents_answer(self, question, judged=()):
+        """One round of reading the loaded documents for the documents move of the big loop. Reads
+        only. `judged` holds the passage ids of earlier rounds. Returns plain data, as it crosses to
+        a tool server: the answer or None, the ids now judged, how many were new, and why."""
         from core_py.handle_gates import _docs_first_open_answer
-        return _docs_first_open_answer(self, question)
+        reading = {"judged": set(judged), "new": 0}
+        answer = _docs_first_open_answer(self, question, reading)
+        return {"answer": answer, "judged": sorted(reading["judged"]), "new": reading["new"],
+                "status": reading.get("status"), "why": reading.get("why")}
 
     def warm_models(self):
         """Load what a web or document turn reads, with one small pass through each, so that

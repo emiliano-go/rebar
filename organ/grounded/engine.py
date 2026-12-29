@@ -196,15 +196,28 @@ def _decline(question: str, lang: str) -> dict:
             "value": say({"ask": question}, "grounded.none", lang=lang)}
 
 
-def answer_question(question: str, search, concept=None, lang: str = "en", expand=None) -> dict:
+def answer_question(question: str, search, concept=None, lang: str = "en", expand=None,
+                    reading: dict | None = None) -> dict:
     """The document answer for a question: retrieve by words and by meaning, then quote.
-    REBAR_LOOP=1 enables the looped document graph (organ/grounded/loop.py); default is one pass."""
+    REBAR_LOOP=1 enables the looped document graph (organ/grounded/loop.py); default is one pass.
+
+    `reading` is the turn's record of rounds: {"judged": set of passage ids}. A round reads that many
+    passages deeper, judges only those not judged before, and writes back "new" (how many), "status"
+    and "why". Nothing new means retrieval has nothing more to offer."""
     import os
     if os.environ.get("REBAR_LOOP", "0") == "1":
         from organ.grounded.loop import docs_answer
         return docs_answer(question, lambda q: retrieve(q, search, concept=concept), _models(), lang=lang)
-    hits = retrieve_hits(question, search, concept=concept, expand=expand)
+    judged = reading["judged"] if reading is not None else set()
+    hits = retrieve_hits(question, search, k=8 + len(judged), concept=concept, expand=expand)
     from organ.grounded.evidence_graph import EvidenceGraph
     graph = EvidenceGraph.from_hits(hits)
-    spans = [(hit.text, hit.document_id) for hit in graph.expand(hits)]
-    return from_spans(question, spans, lang=lang)
+    fresh = [hit for hit in graph.expand(hits) if hit.passage_id not in judged]
+    spans = [(hit.text, hit.document_id) for hit in fresh]
+    if reading is None:
+        return from_spans(question, spans, lang=lang)
+    judged.update(hit.passage_id for hit in fresh)
+    reading["new"] = len(fresh)
+    out = from_spans(question, spans, lang=lang) if fresh else _decline(question, lang)
+    reading["status"], reading["why"] = out["status"], out.get("why")
+    return out

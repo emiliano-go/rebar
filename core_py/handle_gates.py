@@ -150,7 +150,7 @@ def _docs_yields_to_record(controller, text, answer):
                           r"\bwhat\b.*\bdo\s+i\s+have\b|"
                           r"\bhow\s+much\s+did\s+i\s+spend\b", low, re.I))
 
-def _docs_first_open_answer(controller, text):
+def _docs_first_open_answer(controller, text, reading=None):
     """Try the loaded source-document archive before any web lookup.
 
     This is the ordinary docs pipeline (`_docs_answer`, which runs the
@@ -176,7 +176,7 @@ def _docs_first_open_answer(controller, text):
     if not callable(fn):
         return None
     try:
-        ans = fn(text)
+        ans = fn(text) if reading is None else fn(text, reading=reading)
     except Exception:
         _fell_back()
         return None
