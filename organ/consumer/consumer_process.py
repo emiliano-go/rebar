@@ -45,8 +45,6 @@ _STOP = {
     "diagram", "mermaid", "graph", "chart", "flowchart", "include", "including",
 }
 
-_WANTS_CODE_RE = re.compile(
-    r"\b(?:code|example|examples|snippet|sample|usage)\b", re.I)
 _FENCED_CODE_RE = re.compile(r"```([a-zA-Z0-9_-]*)\n(.*?)\n```", re.S)
 _PROSE_EXAMPLE_RE = re.compile(
     r"(?:\b(?:for example|for instance|e\.g\.|in practice|such as|"

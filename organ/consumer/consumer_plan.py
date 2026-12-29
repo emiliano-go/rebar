@@ -95,7 +95,6 @@ _MONEY_HINT = re.compile(
     r"\$|\b(?:spend|spent|pay|paid|cost|price|worth|dollars?|euros?|usd|eur)\b",
     re.I)
 _AVG_RX = re.compile(r"\b(?:average|mean)\b", re.I)
-_TOTAL_RX = re.compile(r"\b(?:total|altogether|combined|in all|overall)\b", re.I)
 _LATEST_RX = re.compile(
     r"\b(?:latest|most recent|current|currently|now|newest|last time|"
     r"as of now|at the moment)\b", re.I)

@@ -33,7 +33,6 @@ _SUM_RE = re.compile(r"\b(?:total|sum|combined|altogether)\b", re.I)
 _AVG_RE = re.compile(r"\b(?:average|mean)\b", re.I)
 _MEDIAN_RE = re.compile(r"\bmedian\b", re.I)
 _RATIO_RE = re.compile(r"\bratio\b|\bper\b|\bdivided by\b", re.I)
-_INCREASE_RE = re.compile(r"\b(?:increased?|decreased?|change)\b", re.I)
 
 
 @dataclass

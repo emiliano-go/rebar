@@ -628,7 +628,6 @@ _AGO_RE = re.compile(r"how many \w+ ago\s+(.+)", re.I)
 _QUOTED_RE = re.compile(r"['\"]([^'\"]{2,80})['\"]")
 _OR_RE = re.compile(r"\bthe\s+(.+?)\s+or\s+the\s+(.+?)(?:\?|$)", re.I)
 _ORDER_FIRST = re.compile(r"\b(first|earliest|oldest|before|sooner)\b", re.I)
-_ORDER_LAST = re.compile(r"\b(last|later|latest|newest|after|most recent)\b", re.I)
 _IN_MONTH_RE = re.compile(
     r"\bin\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
     r"(?:\s+(\d{4}))?\b", re.I)

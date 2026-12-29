@@ -30,8 +30,6 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from core_py.code_commands import GEN_RE, SCAF_RE  # noqa: E402
 
-REN_RE = re.compile(
-    r"\brenaming\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+([A-Za-z_][A-Za-z0-9_]*)", re.I)
 # the renaming clause carries MULTIPLE pairs: "renaming a to b and c to d"
 REN_TAIL_RE = re.compile(r"\brenaming\s+(.+)$", re.I | re.S)
 # identifier pairs go to the segment map; VALUE pairs (hex colors, numbers)

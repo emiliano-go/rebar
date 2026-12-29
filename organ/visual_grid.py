@@ -518,15 +518,3 @@ def query_grid(grid: Grid, question: str) -> Optional[Tuple[str, str, List[Dict[
         if label and fits(label, want) and 1 <= len(label.split()) <= 8:
             return label, "grid_row_label", [best.to_citation()]
     return best.value, "grid_cell", [best.to_citation()]
-
-
-def grid_summary(grid: Grid) -> Dict[str, Any]:
-    """Small structural digest for debugging and benchmark details."""
-    return {
-        "rows": len(grid.rows),
-        "cols": grid.n_cols,
-        "header_rows": grid.header_rows,
-        "data_rows": grid.data_rows,
-        "records": len(grid_records(grid)),
-        "sections": grid.sections[:8],
-    }
