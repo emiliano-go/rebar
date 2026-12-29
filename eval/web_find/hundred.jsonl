@@ -1,0 +1,102 @@
+{"id": "n001", "kind": "everyday", "q": "How tall is Mount Kilimanjaro?", "expect": "about 5,895 m / 19,341 ft", "answerable": true, "gold": []}
+{"id": "n002", "kind": "everyday", "q": "What is the capital of New Zealand?", "expect": "Wellington", "answerable": true, "gold": []}
+{"id": "n003", "kind": "everyday", "q": "Who painted The Starry Night?", "expect": "Vincent van Gogh", "answerable": true, "gold": []}
+{"id": "n004", "kind": "everyday", "q": "At what temperature does water boil on the Fahrenheit scale?", "expect": "212 F", "answerable": true, "gold": []}
+{"id": "n005", "kind": "everyday", "q": "How many bones does an adult human have?", "expect": "206", "answerable": true, "gold": []}
+{"id": "n006", "kind": "everyday", "q": "What year did the Berlin Wall fall?", "expect": "1989", "answerable": true, "gold": []}
+{"id": "n007", "kind": "everyday", "q": "Which planet in our solar system has the most moons?", "expect": "Saturn (as of 2025)", "answerable": true, "gold": []}
+{"id": "n008", "kind": "everyday", "q": "What language do people speak in Brazil?", "expect": "Portuguese", "answerable": true, "gold": []}
+{"id": "n009", "kind": "everyday", "q": "How long does it take light from the Sun to reach Earth?", "expect": "about 8 minutes 20 seconds", "answerable": true, "gold": []}
+{"id": "n010", "kind": "everyday", "q": "Who wrote Pride and Prejudice?", "expect": "Jane Austen", "answerable": true, "gold": []}
+{"id": "n011", "kind": "everyday", "q": "What is the longest river in South America?", "expect": "Amazon", "answerable": true, "gold": []}
+{"id": "n012", "kind": "everyday", "q": "How many players are on a volleyball team on the court?", "expect": "six", "answerable": true, "gold": []}
+{"id": "n013", "kind": "everyday", "q": "What is the chemical symbol for potassium?", "expect": "K", "answerable": true, "gold": []}
+{"id": "n014", "kind": "everyday", "q": "When did humans first land on the Moon?", "expect": "1969, July 20", "answerable": true, "gold": []}
+{"id": "n015", "kind": "everyday", "q": "What is the smallest country in the world?", "expect": "Vatican City", "answerable": true, "gold": []}
+{"id": "n016", "kind": "everyday", "q": "How fast can a cheetah run?", "expect": "roughly 100-120 km/h, 60-75 mph", "answerable": true, "gold": []}
+{"id": "n017", "kind": "everyday", "q": "Who discovered penicillin?", "expect": "Alexander Fleming", "answerable": true, "gold": []}
+{"id": "n018", "kind": "everyday", "q": "What currency is used in Switzerland?", "expect": "Swiss franc", "answerable": true, "gold": []}
+{"id": "n019", "kind": "everyday", "q": "How many hearts does an octopus have?", "expect": "three", "answerable": true, "gold": []}
+{"id": "n020", "kind": "everyday", "q": "What is the normal resting heart rate for adults?", "expect": "60-100 bpm", "answerable": true, "gold": []}
+{"id": "n021", "kind": "everyday", "q": "Which gas do plants take in from the air?", "expect": "carbon dioxide", "answerable": true, "gold": []}
+{"id": "n022", "kind": "everyday", "q": "How deep is the Mariana Trench?", "expect": "about 11 km / 36,000 ft", "answerable": true, "gold": []}
+{"id": "n023", "kind": "howto", "q": "How long can cooked rice stay in the fridge?", "expect": "a few days; typically 1 day (UK) to 4-6 days (US)", "answerable": true, "gold": []}
+{"id": "n024", "kind": "howto", "q": "How do I remove a red wine stain from a carpet?", "expect": "blot, cold water, detergent/vinegar/baking soda", "answerable": true, "gold": []}
+{"id": "n025", "kind": "howto", "q": "How long do hard boiled eggs last?", "expect": "about one week refrigerated", "answerable": true, "gold": []}
+{"id": "n026", "kind": "howto", "q": "What temperature should a fridge be set to?", "expect": "at or below 4 C / 40 F", "answerable": true, "gold": []}
+{"id": "n027", "kind": "howto", "q": "How do you descale a kettle?", "expect": "vinegar or citric acid with water, boil, rinse", "answerable": true, "gold": []}
+{"id": "n028", "kind": "howto", "q": "How much water should an adult drink per day?", "expect": "about 2-3.7 litres, depends", "answerable": true, "gold": []}
+{"id": "n029", "kind": "howto", "q": "How can I get rid of hiccups?", "expect": "hold breath, sip cold water etc.", "answerable": true, "gold": []}
+{"id": "n030", "kind": "howto", "q": "How often should you replace a toothbrush?", "expect": "every 3 to 4 months", "answerable": true, "gold": []}
+{"id": "n031", "kind": "howto", "q": "Can you freeze cheese?", "expect": "yes, texture may change", "answerable": true, "gold": []}
+{"id": "n032", "kind": "howto", "q": "How do I reset a tripped circuit breaker?", "expect": "turn fully off then on", "answerable": true, "gold": []}
+{"id": "n033", "kind": "howto", "q": "How long does it take to hard boil an egg?", "expect": "about 9-12 minutes", "answerable": true, "gold": []}
+{"id": "n034", "kind": "howto", "q": "What should I do for a minor burn?", "expect": "cool running water 10-20 min, no ice", "answerable": true, "gold": []}
+{"id": "n035", "kind": "howto", "q": "How do you keep bananas from going brown so fast?", "expect": "wrap stems, separate, away from other fruit, fridge", "answerable": true, "gold": []}
+{"id": "n036", "kind": "howto", "q": "Is it safe to eat potatoes that have sprouted?", "expect": "cut away sprouts if firm; discard if green/soft", "answerable": true, "gold": []}
+{"id": "n037", "kind": "howto", "q": "How much sleep does a teenager need?", "expect": "8-10 hours", "answerable": true, "gold": []}
+{"id": "n038", "kind": "howto", "q": "How do you jump start a car?", "expect": "red to dead positive, ... black to ground", "answerable": true, "gold": []}
+{"id": "n039", "kind": "howto", "q": "What tyre pressure should a bicycle road tyre have?", "expect": "roughly 80-130 psi / check sidewall", "answerable": true, "gold": []}
+{"id": "n040", "kind": "howto", "q": "How do I take a screenshot on a Windows computer?", "expect": "PrtScn or Win+Shift+S", "answerable": true, "gold": []}
+{"id": "n041", "kind": "howto", "q": "What can I use instead of buttermilk in a recipe?", "expect": "milk with lemon juice or vinegar", "answerable": true, "gold": []}
+{"id": "n042", "kind": "howto", "q": "How long should you wash your hands?", "expect": "at least 20 seconds", "answerable": true, "gold": []}
+{"id": "n043", "kind": "business", "q": "What does EBITDA stand for?", "expect": "earnings before interest, taxes, depreciation and amortization", "answerable": true, "gold": []}
+{"id": "n044", "kind": "business", "q": "What is the difference between gross profit and net profit?", "expect": "gross = revenue minus cost of goods; net = after all expenses", "answerable": true, "gold": []}
+{"id": "n045", "kind": "business", "q": "How do you calculate break-even point?", "expect": "fixed costs / (price - variable cost)", "answerable": true, "gold": []}
+{"id": "n046", "kind": "business", "q": "What is an invoice due date of net 30?", "expect": "payment due 30 days after invoice date", "answerable": true, "gold": []}
+{"id": "n047", "kind": "business", "q": "What is the VAT rate in Germany?", "expect": "19% standard, 7% reduced", "answerable": true, "gold": []}
+{"id": "n048", "kind": "business", "q": "What is the standard corporate tax rate in Ireland?", "expect": "12.5% trading (15% for large groups)", "answerable": true, "gold": []}
+{"id": "n049", "kind": "business", "q": "How long should a small business keep tax records in the United States?", "expect": "generally 3 years (up to 7)", "answerable": true, "gold": []}
+{"id": "n050", "kind": "business", "q": "What is an LLC?", "expect": "limited liability company", "answerable": true, "gold": []}
+{"id": "n051", "kind": "business", "q": "What is cash flow?", "expect": "money moving in and out of a business", "answerable": true, "gold": []}
+{"id": "n052", "kind": "business", "q": "What is the difference between a debit note and a credit note?", "expect": "credit note reduces what buyer owes; debit note requests/increases", "answerable": true, "gold": []}
+{"id": "n053", "kind": "business", "q": "How is gross margin percentage calculated?", "expect": "(revenue - COGS)/revenue x 100", "answerable": true, "gold": []}
+{"id": "n054", "kind": "business", "q": "What does B2B mean?", "expect": "business to business", "answerable": true, "gold": []}
+{"id": "n055", "kind": "business", "q": "What is the federal minimum wage in the United States?", "expect": "$7.25 an hour", "answerable": true, "gold": []}
+{"id": "n056", "kind": "business", "q": "What is depreciation in accounting?", "expect": "spreading an asset's cost over useful life", "answerable": true, "gold": []}
+{"id": "n057", "kind": "business", "q": "How do I register a trademark in the United Kingdom?", "expect": "apply to the IPO online", "answerable": true, "gold": []}
+{"id": "n058", "kind": "business", "q": "What is a purchase order?", "expect": "buyer's document ordering goods, with quantities and prices", "answerable": true, "gold": []}
+{"id": "n059", "kind": "business", "q": "What does FOB mean in shipping?", "expect": "free on board", "answerable": true, "gold": []}
+{"id": "n060", "kind": "business", "q": "What is working capital?", "expect": "current assets minus current liabilities", "answerable": true, "gold": []}
+{"id": "n061", "kind": "business", "q": "What is the difference between a contractor and an employee?", "expect": "control/independence, taxes, benefits", "answerable": true, "gold": []}
+{"id": "n062", "kind": "business", "q": "What is an accounts receivable aging report?", "expect": "unpaid invoices grouped by how long overdue", "answerable": true, "gold": []}
+{"id": "n063", "kind": "business", "q": "How does compound interest work?", "expect": "interest on principal plus earlier interest", "answerable": true, "gold": []}
+{"id": "n064", "kind": "business", "q": "What is a gross domestic product deflator?", "expect": "nominal/real GDP price index", "answerable": true, "gold": []}
+{"id": "n065", "kind": "explain", "q": "Why is the sky blue?", "expect": "Rayleigh scattering", "answerable": true, "gold": []}
+{"id": "n066", "kind": "explain", "q": "What causes the tides?", "expect": "Moon's (and Sun's) gravity", "answerable": true, "gold": []}
+{"id": "n067", "kind": "explain", "q": "What is the difference between a virus and bacteria?", "expect": "bacteria living cells; viruses need a host", "answerable": true, "gold": []}
+{"id": "n068", "kind": "explain", "q": "Why do leaves change colour in autumn?", "expect": "chlorophyll breaks down", "answerable": true, "gold": []}
+{"id": "n069", "kind": "explain", "q": "What are the symptoms of dehydration?", "expect": "thirst, dark urine, dizziness, fatigue", "answerable": true, "gold": []}
+{"id": "n070", "kind": "explain", "q": "What is the population of Iceland?", "expect": "about 390-400 thousand", "answerable": true, "gold": []}
+{"id": "n071", "kind": "explain", "q": "What is the capital of the country where the Pyramids of Giza are?", "expect": "Cairo", "answerable": true, "gold": []}
+{"id": "n072", "kind": "explain", "q": "In which year was the company that makes the iPhone founded?", "expect": "1976", "answerable": true, "gold": []}
+{"id": "n073", "kind": "explain", "q": "Who was the first president of the country that hosted the 2016 Summer Olympics?", "expect": "Deodoro da Fonseca", "answerable": true, "gold": []}
+{"id": "n074", "kind": "explain", "q": "What are the primary colours of light?", "expect": "red, green, blue", "answerable": true, "gold": []}
+{"id": "n075", "kind": "explain", "q": "How do vaccines work?", "expect": "train immune system", "answerable": true, "gold": []}
+{"id": "n076", "kind": "explain", "q": "What is inflation?", "expect": "general rise in prices", "answerable": true, "gold": []}
+{"id": "n077", "kind": "followup", "turns": ["Who wrote the novel Frankenstein?", "When was she born?"], "q": "When was she born?", "expect": "30 August 1797", "answerable": true, "gold": []}
+{"id": "n078", "kind": "followup", "turns": ["What is the capital of Australia?", "What is its population?"], "q": "What is its population?", "expect": "Canberra, about 450-480 thousand", "answerable": true, "gold": []}
+{"id": "n079", "kind": "followup", "turns": ["How tall is the Burj Khalifa?", "When was it completed?"], "q": "When was it completed?", "expect": "2009/2010", "answerable": true, "gold": []}
+{"id": "n080", "kind": "followup", "turns": ["Who directed the film Jaws?", "What else did he direct?"], "q": "What else did he direct?", "expect": "other Spielberg films", "answerable": true, "gold": []}
+{"id": "n081", "kind": "followup", "turns": ["What is the currency of Japan?", "And of South Korea?"], "q": "And of South Korea?", "expect": "won", "answerable": true, "gold": []}
+{"id": "n082", "kind": "followup", "turns": ["How long does cooked pasta last in the fridge?", "Can I freeze it?"], "q": "Can I freeze it?", "expect": "yes", "answerable": true, "gold": []}
+{"id": "n083", "kind": "followup", "turns": ["What is the boiling point of ethanol?", "And the freezing point?"], "q": "And the freezing point?", "expect": "about -114 C", "answerable": true, "gold": []}
+{"id": "n084", "kind": "followup", "turns": ["Who invented the telephone?", "Where was he born?"], "q": "Where was he born?", "expect": "Edinburgh", "answerable": true, "gold": []}
+{"id": "n085", "kind": "followup", "turns": ["What is the largest ocean?", "How deep is it on average?"], "q": "How deep is it on average?", "expect": "Pacific, about 4,000 m", "answerable": true, "gold": []}
+{"id": "n086", "kind": "followup", "turns": ["What is a sole proprietorship?", "What are its disadvantages?"], "q": "What are its disadvantages?", "expect": "unlimited liability etc.", "answerable": true, "gold": []}
+{"id": "n087", "kind": "followup", "turns": ["When was the Eiffel Tower built?", "Who designed it?"], "q": "Who designed it?", "expect": "Gustave Eiffel's company; Koechlin, Nouguier, Sauvestre", "answerable": true, "gold": []}
+{"id": "n088", "kind": "followup", "turns": ["What is the speed of sound in air?", "What about in water?"], "q": "What about in water?", "expect": "about 1,480 m/s", "answerable": true, "gold": []}
+{"id": "n089", "kind": "unanswerable", "q": "What is the phone number of the Quillfeather Bakery in Vostrel Falls?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n090", "kind": "unanswerable", "q": "Who won the 2041 football World Cup?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n091", "kind": "unanswerable", "q": "What did my neighbour have for breakfast this morning?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n092", "kind": "unanswerable", "q": "What is the population of the town of Zyrmont-under-Glass?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n093", "kind": "unanswerable", "q": "What are the opening hours of the Brindlewick Hardware shop on Osprey Lane in Tovmere?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n094", "kind": "unanswerable", "q": "How much does the Fenwright QX-9000 quantum toaster cost?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n095", "kind": "unanswerable", "q": "When did Professor Ilse Varnhagen-Quorra receive the Nobel Prize in Physics?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n096", "kind": "unanswerable", "q": "What is the exact number of grains of sand on Copacabana beach?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n097", "kind": "unanswerable", "q": "What will the price of bitcoin be on 3 March 2031?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n098", "kind": "unanswerable", "q": "What is the Wi-Fi password of the cafe on the corner?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n099", "kind": "unanswerable", "q": "Who is the mayor of the city of Lumbrequist?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n100", "kind": "unanswerable", "q": "What was the closing share price of Orrelund Dynamics AB yesterday?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n101", "kind": "unanswerable", "q": "How many employees does Pemberlake and Sons Plumbing of Hollow Vyre have?", "expect": "decline", "answerable": false, "gold": []}
+{"id": "n102", "kind": "unanswerable", "q": "What is the plot of the film The Glass Harbour of Nimue Tarrant?", "expect": "decline", "answerable": false, "gold": []}

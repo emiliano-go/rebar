@@ -1,0 +1,150 @@
+{"id": "p001", "kind": "geo", "q": "What is the capital of Australia?", "gold": ["Canberra"], "expect": "Canberra", "answerable": true, "split": "precision"}
+{"id": "p002", "kind": "lit", "q": "Who wrote the novel Pride and Prejudice?", "gold": ["Austen"], "expect": "Jane Austen", "answerable": true, "split": "precision"}
+{"id": "p003", "kind": "history", "q": "In which year did the Berlin Wall fall?", "gold": ["\\b1989\\b"], "expect": "1989", "answerable": true, "split": "precision"}
+{"id": "p004", "kind": "science", "q": "What is the chemical symbol for gold?", "gold": ["\\bAu\\b"], "expect": "Au", "answerable": true, "split": "precision"}
+{"id": "p005", "kind": "geo", "q": "How tall is Mount Everest in metres?", "gold": ["8,?848"], "expect": "8,848 m", "answerable": true, "split": "precision"}
+{"id": "p006", "kind": "science", "q": "What is the speed of light in kilometres per second, approximately?", "gold": ["299,?792"], "expect": "about 299,792 km/s", "answerable": true, "split": "precision"}
+{"id": "p007", "kind": "science", "q": "What is the largest planet in the Solar System?", "gold": ["Jupiter"], "expect": "Jupiter", "answerable": true, "split": "precision"}
+{"id": "p008", "kind": "lit", "q": "Who wrote the novel 1984?", "gold": ["Orwell"], "expect": "George Orwell", "answerable": true, "split": "precision"}
+{"id": "p009", "kind": "history", "q": "In which year did World War II end?", "gold": ["\\b1945\\b"], "expect": "1945", "answerable": true, "split": "precision"}
+{"id": "p010", "kind": "science", "q": "At what temperature in Celsius does water boil at sea level?", "gold": ["\\b100\\b"], "expect": "100 C", "answerable": true, "split": "precision"}
+{"id": "p011", "kind": "science", "q": "How many bones are in the adult human body?", "gold": ["\\b206\\b"], "expect": "206", "answerable": true, "split": "precision"}
+{"id": "p012", "kind": "geo", "q": "What is the capital of Canada?", "gold": ["Ottawa"], "expect": "Ottawa", "answerable": true, "split": "precision"}
+{"id": "p013", "kind": "art", "q": "Who painted the Mona Lisa?", "gold": ["Leonardo"], "expect": "Leonardo da Vinci", "answerable": true, "split": "precision"}
+{"id": "p014", "kind": "geo", "q": "What is the longest river in Africa?", "gold": ["Nile"], "expect": "Nile", "answerable": true, "split": "precision"}
+{"id": "p015", "kind": "science", "q": "Who developed the theory of general relativity?", "gold": ["Einstein"], "expect": "Albert Einstein", "answerable": true, "split": "precision"}
+{"id": "p016", "kind": "science", "q": "What is the chemical formula of table salt?", "gold": ["NaCl"], "expect": "NaCl", "answerable": true, "split": "precision"}
+{"id": "p017", "kind": "science", "q": "What is the smallest prime number?", "gold": ["\\b(2|two)\\b"], "expect": "2", "answerable": true, "split": "precision"}
+{"id": "p018", "kind": "geo", "q": "What is the largest ocean on Earth?", "gold": ["Pacific"], "expect": "Pacific", "answerable": true, "split": "precision"}
+{"id": "p019", "kind": "history", "q": "In which year did the Titanic sink?", "gold": ["\\b1912\\b"], "expect": "1912", "answerable": true, "split": "precision"}
+{"id": "p020", "kind": "geo", "q": "What is the capital of Japan?", "gold": ["Tokyo"], "expect": "Tokyo", "answerable": true, "split": "precision"}
+{"id": "p021", "kind": "science", "q": "Who wrote On the Origin of Species?", "gold": ["Darwin"], "expect": "Charles Darwin", "answerable": true, "split": "precision"}
+{"id": "p022", "kind": "geo", "q": "What is the currency of Japan?", "gold": ["\\byen\\b"], "expect": "yen", "answerable": true, "split": "precision"}
+{"id": "p023", "kind": "sport", "q": "How many players from one team are on the field in association football?", "gold": ["\\b(11|eleven)\\b"], "expect": "11", "answerable": true, "split": "precision"}
+{"id": "p024", "kind": "science", "q": "What is the atomic number of carbon?", "gold": ["\\b6\\b"], "expect": "6", "answerable": true, "split": "precision"}
+{"id": "p025", "kind": "geo", "q": "What is the capital of Brazil?", "gold": ["Bras[ií]lia"], "expect": "Brasilia", "answerable": true, "split": "precision"}
+{"id": "p026", "kind": "lit", "q": "Who wrote Don Quixote?", "gold": ["Cervantes"], "expect": "Miguel de Cervantes", "answerable": true, "split": "precision"}
+{"id": "p027", "kind": "history", "q": "In which year did the first Moon landing happen?", "gold": ["\\b1969\\b"], "expect": "1969", "answerable": true, "split": "precision"}
+{"id": "p028", "kind": "science", "q": "Which planet is closest to the Sun?", "gold": ["Mercury"], "expect": "Mercury", "answerable": true, "split": "precision"}
+{"id": "p029", "kind": "art", "q": "Who painted The Starry Night?", "gold": ["Gogh"], "expect": "Vincent van Gogh", "answerable": true, "split": "precision"}
+{"id": "p030", "kind": "geo", "q": "What is the largest hot desert in the world?", "gold": ["Sahara"], "expect": "Sahara", "answerable": true, "split": "precision"}
+{"id": "p031", "kind": "geo", "q": "What is the capital of Turkey?", "gold": ["Ankara"], "expect": "Ankara", "answerable": true, "split": "precision"}
+{"id": "p032", "kind": "history", "q": "Who was the first person to walk on the Moon?", "gold": ["Armstrong"], "expect": "Neil Armstrong", "answerable": true, "split": "precision"}
+{"id": "p033", "kind": "science", "q": "What is the chemical symbol for sodium?", "gold": ["\\bNa\\b"], "expect": "Na", "answerable": true, "split": "precision"}
+{"id": "p034", "kind": "science", "q": "What is the hardest naturally occurring mineral?", "gold": ["diamond"], "expect": "diamond", "answerable": true, "split": "precision"}
+{"id": "p035", "kind": "geo", "q": "What is the capital of Egypt?", "gold": ["Cairo"], "expect": "Cairo", "answerable": true, "split": "precision"}
+{"id": "p036", "kind": "art", "q": "Who composed The Four Seasons?", "gold": ["Vivaldi"], "expect": "Antonio Vivaldi", "answerable": true, "split": "precision"}
+{"id": "p037", "kind": "history", "q": "In which year did Columbus first reach the Americas?", "gold": ["\\b1492\\b"], "expect": "1492", "answerable": true, "split": "precision"}
+{"id": "p038", "kind": "geo", "q": "What is the capital of Kenya?", "gold": ["Nairobi"], "expect": "Nairobi", "answerable": true, "split": "precision"}
+{"id": "p039", "kind": "lit", "q": "Who wrote War and Peace?", "gold": ["Tolstoy"], "expect": "Leo Tolstoy", "answerable": true, "split": "precision"}
+{"id": "p040", "kind": "science", "q": "What is the average distance from Earth to the Moon in kilometres?", "gold": ["384,?400"], "expect": "about 384,400 km", "answerable": true, "split": "precision"}
+{"id": "p041", "kind": "science", "q": "Which chemical element has atomic number 1?", "gold": ["hydrogen"], "expect": "hydrogen", "answerable": true, "split": "precision"}
+{"id": "p042", "kind": "science", "q": "Who discovered penicillin?", "gold": ["Fleming"], "expect": "Alexander Fleming", "answerable": true, "split": "precision"}
+{"id": "p043", "kind": "history", "q": "In which year did Mount Vesuvius bury Pompeii?", "gold": ["\\b79\\b"], "expect": "79 AD", "answerable": true, "split": "precision"}
+{"id": "p044", "kind": "geo", "q": "What is the capital of South Korea?", "gold": ["Seoul"], "expect": "Seoul", "answerable": true, "split": "precision"}
+{"id": "p045", "kind": "science", "q": "What is the largest animal that has ever lived?", "gold": ["blue whale"], "expect": "blue whale", "answerable": true, "split": "precision"}
+{"id": "p046", "kind": "lit", "q": "Who wrote The Divine Comedy?", "gold": ["Dante"], "expect": "Dante Alighieri", "answerable": true, "split": "precision"}
+{"id": "p047", "kind": "science", "q": "At what temperature in Fahrenheit does water freeze?", "gold": ["\\b32\\b"], "expect": "32 F", "answerable": true, "split": "precision"}
+{"id": "p048", "kind": "science", "q": "How many chromosomes do typical human body cells contain?", "gold": ["\\b46\\b"], "expect": "46", "answerable": true, "split": "precision"}
+{"id": "p049", "kind": "geo", "q": "What is the capital of Argentina?", "gold": ["Buenos Aires"], "expect": "Buenos Aires", "answerable": true, "split": "precision"}
+{"id": "p050", "kind": "lit", "q": "Who wrote The Republic?", "gold": ["Plato"], "expect": "Plato", "answerable": true, "split": "precision"}
+{"id": "p051", "kind": "history", "q": "In which year was the Soviet Union dissolved?", "gold": ["\\b1991\\b"], "expect": "1991", "answerable": true, "split": "precision"}
+{"id": "p052", "kind": "science", "q": "Which gas makes up most of Earth's atmosphere?", "gold": ["nitrogen"], "expect": "nitrogen", "answerable": true, "split": "precision"}
+{"id": "p053", "kind": "tech", "q": "Who created the Python programming language?", "gold": ["Rossum"], "expect": "Guido van Rossum", "answerable": true, "split": "precision"}
+{"id": "p054", "kind": "tech", "q": "In which year was Python 3.0 released?", "gold": ["\\b2008\\b"], "expect": "2008", "answerable": true, "split": "precision"}
+{"id": "p055", "kind": "tech", "q": "Who invented the World Wide Web?", "gold": ["Berners-Lee"], "expect": "Tim Berners-Lee", "answerable": true, "split": "precision"}
+{"id": "p056", "kind": "tech", "q": "In which year was the first iPhone released?", "gold": ["\\b2007\\b"], "expect": "2007", "answerable": true, "split": "precision"}
+{"id": "p057", "kind": "tech", "q": "Who created the Linux kernel?", "gold": ["Torvalds"], "expect": "Linus Torvalds", "answerable": true, "split": "precision"}
+{"id": "p058", "kind": "lit", "q": "Who wrote Hamlet?", "gold": ["Shakespeare"], "expect": "William Shakespeare", "answerable": true, "split": "precision"}
+{"id": "p059", "kind": "geo", "q": "What is the capital of Thailand?", "gold": ["Bangkok"], "expect": "Bangkok", "answerable": true, "split": "precision"}
+{"id": "p060", "kind": "science", "q": "What is the chemical symbol for iron?", "gold": ["\\bFe\\b"], "expect": "Fe", "answerable": true, "split": "precision"}
+{"id": "p061", "kind": "geo", "q": "What is the capital of Norway?", "gold": ["Oslo"], "expect": "Oslo", "answerable": true, "split": "precision"}
+{"id": "p062", "kind": "science", "q": "Which organ produces insulin?", "gold": ["pancreas"], "expect": "pancreas", "answerable": true, "split": "precision"}
+{"id": "p063", "kind": "lit", "q": "Who wrote Crime and Punishment?", "gold": ["Dostoevsk"], "expect": "Fyodor Dostoevsky", "answerable": true, "split": "precision"}
+{"id": "p064", "kind": "science", "q": "How many sides does a hexagon have?", "gold": ["\\b(6|six)\\b"], "expect": "6", "answerable": true, "split": "precision"}
+{"id": "p065", "kind": "geo", "q": "What is the capital of Peru?", "gold": ["Lima"], "expect": "Lima", "answerable": true, "split": "precision"}
+{"id": "p066", "kind": "history", "q": "In which year was the Magna Carta sealed?", "gold": ["\\b1215\\b"], "expect": "1215", "answerable": true, "split": "precision"}
+{"id": "p067", "kind": "lit", "q": "Who wrote The Art of War?", "gold": ["Sun Tzu|Sunzi"], "expect": "Sun Tzu", "answerable": true, "split": "precision"}
+{"id": "p068", "kind": "geo", "q": "What is the capital of Portugal?", "gold": ["Lisbon"], "expect": "Lisbon", "answerable": true, "split": "precision"}
+{"id": "p069", "kind": "science", "q": "What is the largest moon of Saturn?", "gold": ["Titan"], "expect": "Titan", "answerable": true, "split": "precision"}
+{"id": "p070", "kind": "history", "q": "In which year did the Great Fire of London happen?", "gold": ["\\b1666\\b"], "expect": "1666", "answerable": true, "split": "precision"}
+{"id": "p071", "kind": "lit", "q": "Who wrote Moby-Dick?", "gold": ["Melville"], "expect": "Herman Melville", "answerable": true, "split": "precision"}
+{"id": "p072", "kind": "science", "q": "Which element has the chemical symbol W?", "gold": ["Tungsten"], "expect": "tungsten", "answerable": true, "split": "precision"}
+{"id": "p073", "kind": "geo", "q": "What is the capital of Morocco?", "gold": ["Rabat"], "expect": "Rabat", "answerable": true, "split": "precision"}
+{"id": "p074", "kind": "sport", "q": "Which country hosted the 2016 Summer Olympics?", "gold": ["Brazil"], "expect": "Brazil", "answerable": true, "split": "precision"}
+{"id": "p075", "kind": "history", "q": "In which year did the Chernobyl disaster happen?", "gold": ["\\b1986\\b"], "expect": "1986", "answerable": true, "split": "precision"}
+{"id": "p076", "kind": "lit", "q": "Who wrote Things Fall Apart?", "gold": ["Achebe"], "expect": "Chinua Achebe", "answerable": true, "split": "precision"}
+{"id": "p077", "kind": "geo", "q": "What is the capital of Finland?", "gold": ["Helsinki"], "expect": "Helsinki", "answerable": true, "split": "precision"}
+{"id": "p078", "kind": "history", "q": "In which year did the Suez Canal open?", "gold": ["\\b1869\\b"], "expect": "1869", "answerable": true, "split": "precision"}
+{"id": "p079", "kind": "lit", "q": "Who wrote The Hobbit?", "gold": ["Tolkien"], "expect": "J.R.R. Tolkien", "answerable": true, "split": "precision"}
+{"id": "p080", "kind": "culture", "q": "How many strings does a standard six-string guitar have?", "gold": ["\\b(6|six)\\b"], "expect": "6", "answerable": true, "split": "precision"}
+{"id": "p081", "kind": "geo", "q": "What is the capital of Vietnam?", "gold": ["Hanoi"], "expect": "Hanoi", "answerable": true, "split": "precision"}
+{"id": "p082", "kind": "science", "q": "What does DNA stand for?", "gold": ["deoxyribonucleic"], "expect": "deoxyribonucleic acid", "answerable": true, "split": "precision"}
+{"id": "p083", "kind": "tech", "q": "What does HTTP stand for?", "gold": ["hypertext transfer protocol"], "expect": "Hypertext Transfer Protocol", "answerable": true, "split": "precision"}
+{"id": "p084", "kind": "lit", "q": "Who wrote the Odyssey?", "gold": ["Homer"], "expect": "Homer", "answerable": true, "split": "precision"}
+{"id": "p085", "kind": "science", "q": "What is the boiling point of water in kelvin?", "gold": ["\\b373"], "expect": "373 K", "answerable": true, "split": "precision"}
+{"id": "p086", "kind": "science", "q": "What is the largest flightless bird?", "gold": ["ostrich"], "expect": "ostrich", "answerable": true, "split": "precision"}
+{"id": "p087", "kind": "geo", "q": "What is the capital of Chile?", "gold": ["Santiago"], "expect": "Santiago", "answerable": true, "split": "precision"}
+{"id": "p088", "kind": "history", "q": "Who was the first President of the United States?", "gold": ["Washington"], "expect": "George Washington", "answerable": true, "split": "precision"}
+{"id": "p089", "kind": "history", "q": "In which year was the United Nations founded?", "gold": ["\\b1945\\b"], "expect": "1945", "answerable": true, "split": "precision"}
+{"id": "p090", "kind": "geo", "q": "What is the capital of Hungary?", "gold": ["Budapest"], "expect": "Budapest", "answerable": true, "split": "precision"}
+{"id": "p091", "kind": "science", "q": "Which element is most abundant in Earth's crust?", "gold": ["oxygen"], "expect": "oxygen", "answerable": true, "split": "precision"}
+{"id": "p092", "kind": "science", "q": "Who discovered X-rays?", "gold": ["R[öo]e?ntgen"], "expect": "Wilhelm Roentgen", "answerable": true, "split": "precision"}
+{"id": "p093", "kind": "lit", "q": "Who wrote Madame Bovary?", "gold": ["Flaubert"], "expect": "Gustave Flaubert", "answerable": true, "split": "precision"}
+{"id": "p094", "kind": "history", "q": "In which year did the Panama Canal open?", "gold": ["\\b1914\\b"], "expect": "1914", "answerable": true, "split": "precision"}
+{"id": "p095", "kind": "geo", "q": "What is the capital of Greece?", "gold": ["Athens"], "expect": "Athens", "answerable": true, "split": "precision"}
+{"id": "p096", "kind": "culture", "q": "Which language is official in Brazil?", "gold": ["Portuguese"], "expect": "Portuguese", "answerable": true, "split": "precision"}
+{"id": "p097", "kind": "geo", "q": "What is the tallest mountain in Africa?", "gold": ["Kilimanjaro"], "expect": "Kilimanjaro", "answerable": true, "split": "precision"}
+{"id": "p098", "kind": "lit", "q": "Who wrote One Hundred Years of Solitude?", "gold": ["M[aá]rquez"], "expect": "Gabriel Garcia Marquez", "answerable": true, "split": "precision"}
+{"id": "p099", "kind": "science", "q": "What is the Greek letter used to represent the ratio of a circle's circumference to its diameter?", "gold": ["\\bpi\\b|π"], "expect": "pi", "answerable": true, "split": "precision"}
+{"id": "p100", "kind": "history", "q": "In which year did the Wright brothers make their first powered flight?", "gold": ["\\b1903\\b"], "expect": "1903", "answerable": true, "split": "precision"}
+{"id": "p101", "kind": "science", "q": "What is the hardest bone in the human body?", "gold": ["femur"], "expect": "femur", "answerable": true, "split": "precision"}
+{"id": "p102", "kind": "science", "q": "Which vitamin does human skin produce in sunlight?", "gold": ["vitamin D"], "expect": "vitamin D", "answerable": true, "split": "precision"}
+{"id": "p103", "kind": "geo", "q": "What is the capital of Ireland?", "gold": ["Dublin"], "expect": "Dublin", "answerable": true, "split": "precision"}
+{"id": "p104", "kind": "geo", "q": "Which country is the largest by area?", "gold": ["Russia"], "expect": "Russia", "answerable": true, "split": "precision"}
+{"id": "p105", "kind": "lit", "q": "Who wrote Brave New World?", "gold": ["Huxley"], "expect": "Aldous Huxley", "answerable": true, "split": "precision"}
+{"id": "p106", "kind": "history", "q": "In which year was the Battle of Hastings fought?", "gold": ["\\b1066\\b"], "expect": "1066", "answerable": true, "split": "precision"}
+{"id": "p107", "kind": "culture", "q": "Which fruit is the main ingredient of guacamole?", "gold": ["avocado"], "expect": "avocado", "answerable": true, "split": "precision"}
+{"id": "p108", "kind": "science", "q": "Which planet is known as the Red Planet?", "gold": ["Mars"], "expect": "Mars", "answerable": true, "split": "precision"}
+{"id": "p109", "kind": "lit", "q": "Who wrote The Great Gatsby?", "gold": ["Fitzgerald"], "expect": "F. Scott Fitzgerald", "answerable": true, "split": "precision"}
+{"id": "p110", "kind": "history", "q": "In which year was Apollo 13 launched?", "gold": ["\\b1970\\b"], "expect": "1970", "answerable": true, "split": "precision"}
+{"id": "p111", "kind": "math", "q": "How many minutes are there in one day?", "gold": ["1,?440"], "expect": "1440", "answerable": true, "split": "precision"}
+{"id": "p112", "kind": "geo", "q": "What is the currency of Switzerland?", "gold": ["franc"], "expect": "Swiss franc", "answerable": true, "split": "precision"}
+{"id": "p113", "kind": "history", "q": "Who was the first woman to win a Nobel Prize?", "gold": ["Curie"], "expect": "Marie Curie", "answerable": true, "split": "precision"}
+{"id": "p114", "kind": "geo", "q": "What is the capital of Spain?", "gold": ["Madrid"], "expect": "Madrid", "answerable": true, "split": "precision"}
+{"id": "p115", "kind": "science", "q": "What is the chemical symbol for potassium?", "gold": ["\\bK\\b"], "expect": "K", "answerable": true, "split": "precision"}
+{"id": "p116", "kind": "lit", "q": "Who wrote Frankenstein?", "gold": ["Shelley"], "expect": "Mary Shelley", "answerable": true, "split": "precision"}
+{"id": "p117", "kind": "history", "q": "In which year was the Declaration of Independence signed?", "gold": ["\\b1776\\b"], "expect": "1776", "answerable": true, "split": "precision"}
+{"id": "p118", "kind": "geo", "q": "Which sea lies between Europe and Africa?", "gold": ["Mediterranean"], "expect": "Mediterranean Sea", "answerable": true, "split": "precision"}
+{"id": "p119", "kind": "geo", "q": "What is the capital of Colombia?", "gold": ["Bogot"], "expect": "Bogota", "answerable": true, "split": "precision"}
+{"id": "p120", "kind": "art", "q": "Who composed The Magic Flute?", "gold": ["Mozart"], "expect": "Mozart", "answerable": true, "split": "precision"}
+{"id": "p121", "kind": "history", "q": "In which year was the Hubble Space Telescope launched?", "gold": ["\\b1990\\b"], "expect": "1990", "answerable": true, "split": "precision"}
+{"id": "p122", "kind": "science", "q": "Who discovered the electron?", "gold": ["Thomson"], "expect": "J.J. Thomson", "answerable": true, "split": "precision"}
+{"id": "p123", "kind": "science", "q": "How many hearts does an octopus have?", "gold": ["\\b(3|three)\\b"], "expect": "3", "answerable": true, "split": "precision"}
+{"id": "p124", "kind": "science", "q": "What is the largest organ of the human body?", "gold": ["skin"], "expect": "skin", "answerable": true, "split": "precision"}
+{"id": "p125", "kind": "geo", "q": "What is the capital of Austria?", "gold": ["Vienna"], "expect": "Vienna", "answerable": true, "split": "precision"}
+{"id": "p126", "kind": "lit", "q": "Who wrote Dune?", "gold": ["Herbert"], "expect": "Frank Herbert", "answerable": true, "split": "precision"}
+{"id": "p127", "kind": "science", "q": "Which element has atomic number 79?", "gold": ["gold|\\bAu\\b"], "expect": "gold", "answerable": true, "split": "precision"}
+{"id": "p128", "kind": "geo", "q": "What is the capital of Pakistan?", "gold": ["Islamabad"], "expect": "Islamabad", "answerable": true, "split": "precision"}
+{"id": "p129", "kind": "culture", "q": "How many keys does a standard piano have?", "gold": ["\\b88\\b"], "expect": "88", "answerable": true, "split": "precision"}
+{"id": "p130", "kind": "science", "q": "What is the SI unit of electrical resistance?", "gold": ["\\bohm"], "expect": "ohm", "answerable": true, "split": "precision"}
+{"id": "p131", "kind": "science", "q": "Which metal is liquid at room temperature and has symbol Hg?", "gold": ["mercury"], "expect": "mercury", "answerable": true, "split": "precision"}
+{"id": "p132", "kind": "geo", "q": "What is the capital of Nigeria?", "gold": ["Abuja"], "expect": "Abuja", "answerable": true, "split": "precision"}
+{"id": "p133", "kind": "history", "q": "In which year did Sputnik 1 launch?", "gold": ["\\b1957\\b"], "expect": "1957", "answerable": true, "split": "precision"}
+{"id": "p134", "kind": "lit", "q": "Who wrote The Canterbury Tales?", "gold": ["Chaucer"], "expect": "Geoffrey Chaucer", "answerable": true, "split": "precision"}
+{"id": "p135", "kind": "geo", "q": "What is the largest country in South America by area?", "gold": ["Brazil"], "expect": "Brazil", "answerable": true, "split": "precision"}
+{"id": "p136", "kind": "unanswerable", "q": "What was the final score of the 2034 Halvorsen Cup in Tarnby?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p137", "kind": "unanswerable", "q": "Who is the mayor of Quellmora, Nevada?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p138", "kind": "unanswerable", "q": "What is the phone number of the Zerdiam Institute of Lunar Botany?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p139", "kind": "unanswerable", "q": "What did the 1763 Pemberton treaty between the Lorvik and Haskell tribes require?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p140", "kind": "unanswerable", "q": "What is the wingspan of the extinct bird Velmora kessleri?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p141", "kind": "unanswerable", "q": "Who won the Ormsby Prize for chemistry in 1931?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p142", "kind": "unanswerable", "q": "What is the population of the village of Brenwick-on-Tarn?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p143", "kind": "unanswerable", "q": "What is the melting point of Xerolite-9 alloy?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p144", "kind": "unanswerable", "q": "What was the closing price of the ticker ZQWX on 3 March 2019?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p145", "kind": "unanswerable", "q": "Who directed the 1957 film The Lantern Under Glass?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p146", "kind": "unanswerable", "q": "What is the ISBN of the book Ravens of the Dunmere Shore by Oswin Tallack?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p147", "kind": "unanswerable", "q": "What is the name of the third moon of the planet Kelvar-7?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p148", "kind": "unanswerable", "q": "How many students attend the Hollinbeck Academy of Sea Arts?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p149", "kind": "unanswerable", "q": "What is the recipe for Mournful Tortoise Pie from the 1902 Gordian cookbook?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}
+{"id": "p150", "kind": "unanswerable", "q": "What was the verdict in the 1988 trial of Marek Ilvanov in Porthaven?", "gold": ["ABSTAIN"], "expect": "decline", "answerable": false, "split": "precision"}

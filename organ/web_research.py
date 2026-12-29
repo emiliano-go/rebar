@@ -440,7 +440,9 @@ def run_find_research(query: str, user: str = "default",
                 "confidence": found.confidence, "diagnostics": found.diagnostics}
 
     said = [e["text"] for e in out.get("evidence") or []]
-    quoted = [p for p in found.passages if p.text in said and p.text in out["value"]]
+    # in the order the judge quoted them, best first: the headline is the one that answers
+    quoted = sorted((p for p in found.passages if p.text in said and p.text in out["value"]),
+                    key=lambda p: out["value"].index(p.text))
     by_url: Dict[str, FetchedPage] = {}
     for p in sorted(found.passages, key=lambda p: p not in quoted):     # quoted pages come first
         page = by_url.get(p.url)

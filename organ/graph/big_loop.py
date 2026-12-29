@@ -325,11 +325,13 @@ def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: St
             parents = (found[-1],)
         got = _through(part, ids[i], parents, moves, state, head, several, txn, value_of, readings=readings)
         if got is None:
-            # nothing answered: the first miss says what is wanted, as the organ put it
+            # nothing answered: the first miss says what is wanted, as the organ put it. Once
+            # the question went outside, it was not about the user's own data, so a miss
+            # worded about that data is not the reply
             if several:
                 return Result("pass", "", "", state)
             if state.misses:
-                move, obs = state.misses[0]
+                move, obs = next((m for m in state.misses if m[1].data.get("looked")), state.misses[0])
                 return Result(obs.status, obs.text, move, state, obs.data)
             # everything that answered was rolled back: none of it is said
             return Result("failed" if state.moves else "pass", CANNOT if state.moves else "", "", state)
