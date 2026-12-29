@@ -300,9 +300,11 @@ def mentions(text, ref, prefer_past=True):
         d = _offset(ref, n, unit, sign=1)
         _emit(found, m.start(), m.end(), d, "day", "ahead", m.group(0))
 
-    for m in re.finditer(r"\b(yesterday|today|tonight|tomorrow)\b", text, re.I):
+    for m in re.finditer(r"\b((?:the\s+)?day\s+(?:after\s+tomorrow|before\s+yesterday)|"
+                         r"yesterday|today|tonight|tomorrow)\b", text, re.I):
         w = m.group(1).lower()
-        n = {"yesterday": -1, "today": 0, "tonight": 0, "tomorrow": 1}[w]
+        n = 2 if "after" in w else -2 if "before" in w else {
+            "yesterday": -1, "today": 0, "tonight": 0, "tomorrow": 1}[w]
         _emit(found, m.start(), m.end(), add_days(ref, n), "day", "dayword",
               m.group(0))
 

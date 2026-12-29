@@ -136,7 +136,7 @@ _DATE_RE = re.compile(
     r"\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b|"
     r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b|"
     r"\b(\d{1,2})/(\d{1,2})\b|"
-    r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})"
+    r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?!\d)"
     r"(?:st|nd|rd|th)?"
     r"(?:,?\s+(\d{4}))?\b", re.I)
 _MONTHS = {m: i for i, m in enumerate(
@@ -216,7 +216,7 @@ _REL_WEEKDAY_RE = re.compile(
     r"\b(last|this|next)?\s*(%s)\b" % "|".join(_WEEKDAYS), re.I)
 _REL_MONTH_DAY_RE = re.compile(
     r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+"
-    r"(\d{1,2})(?:st|nd|rd|th)?\b", re.I)
+    r"(\d{1,2})(?:st|nd|rd|th)?\b(?!\d)", re.I)
 _REL_MID_MONTH_RE = re.compile(
     r"\b(mid|early|late)[- ]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
     re.I)

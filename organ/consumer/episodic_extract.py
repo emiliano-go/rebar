@@ -565,7 +565,7 @@ def _mention_date(text, anchor):
     if re.search(r"\btoday\b", text, re.I):
         return anchor
     mon_names = "|".join(_MONTH_NUM)
-    m = (re.search(r"\b(" + mon_names + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?"
+    m = (re.search(r"\b(" + mon_names + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?!\d)"
                    r"(?:,?\s*(\d{4}))?", text, re.I)
          or re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(" + mon_names +
                       r")\.?(?:,?\s*(\d{4}))?", text, re.I))

@@ -50,13 +50,13 @@ _DATA_URI_RE = re.compile(
 _WORD_RE = re.compile(r"[a-z0-9]+", re.I)
 
 _CURRENCY_RE = re.compile(
-    r"(?:\$|USD|EUR|GBP|CAD|AUD|JPY|BRL)\s*\d+(?:[.,]\d{1,2})?"
+    r"(?:\$|USD|EUR|GBP|CAD|AUD|JPY|BRL)\s*(?:\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d)"
     r"|\b\d+(?:[.,]\d{2})\s*(?:USD|EUR|GBP)\b",
     re.I,
 )
 
 _AMOUNT_LINE_RE = re.compile(
-    r"(?:\$|USD|EUR|GBP)\s*(\d+(?:[.,]\d{1,2})?)|(\d+\.\d{2})\b",
+    r"(?:\$|USD|EUR|GBP)\s*((?:\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d))|(\d+\.\d{2})\b",
     re.I,
 )
 
