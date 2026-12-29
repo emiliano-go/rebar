@@ -1,4 +1,5 @@
 """Route half of HandleExecMixin."""
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 from core_py.handle_exec_parts.common import *  # noqa: F401,F403
 from core_py.handle_exec_parts.common import (_TURN_TLS, _date_words, _has_word, _noun_rx, _owned_lesson, _question_shape, _verb_hit, _verb_positions, _vocabulary, _without_date)  # noqa: F401
@@ -215,9 +216,7 @@ class RouteMixin:
         except Exception:
             _fell_back()
             return None
-        if os.environ.get("REBAR_CHAIN_DEBUG"):
-            import sys as _sys
-            _sys.stderr.write("chain_gate: %r\n" % (got,))
+        observe.emit("trace", "chain-gate", part="consumer", text={"got": got})
         if not memory_gate.acceptable_answer(got):
             return None
         return got

@@ -6,10 +6,13 @@ Tools are reached over MCP by tool_system/rebartools/tool_ctl.py
 usecase composes the same system core with different tools.
 """
 
-# call-by-call log for audits (REBAR_GRAPH_TRACE_CALLS=1), in every process that runs the engine
+# call-by-call log for audits (REBAR_OBSERVE=info,calls=trace), in every process that runs the engine
 import os as _os
 
-if _os.environ.get("REBAR_GRAPH_TRACE_CALLS") == "1":
+from core_py import observe as _observe
+
+_observe.check()        # a bad or retired setting is an error at start, not a silent nothing
+if _observe.directory() and _observe.enabled("trace", "calls"):
     from organ.graph import calltrace as _calltrace
 
     _calltrace.install()

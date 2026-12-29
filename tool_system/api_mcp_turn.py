@@ -4,6 +4,7 @@ Split out of rebar_api.py, which is the HTTP surface and had grown past the
 size a reader can hold; the bodies are unchanged and rebar_api re-exports
 these names, so no caller or test changes.
 """
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 
 import os
@@ -191,7 +192,7 @@ def _mcp_turn(controller, text, tools, messages, intent=None):
 
     Returns None to leave the turn to the record tools and the web, which is
     also what happens when the flag is off or the module is missing."""
-    if os.environ.get("REBAR_MCP_TRACE") == "1":
+    if observe.enabled("debug", "mcp"):
         try:
             import mcp_trace_writer as _mtw
             _mtw.trace_turn(controller, text, tools, messages)

@@ -1,4 +1,5 @@
 """Registry Api (ToolCtl mixin)."""
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 import copy
 
@@ -563,12 +564,12 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             while len(runs) > 4:
                 runs.pop(next(iter(runs)))
             got = {**got, "token": token}
-        trace = os.environ.get("REBAR_WEB_TRACE")
-        if trace:           # off unless asked: seconds per step, for measuring speed
-            steps = (got.get("diagnostics") or {}).get("web_loop") or []
-            with open(trace, "a") as out:
-                out.write(json.dumps({"q": question, "s": round(time.time() - started, 2), "steps": [
-                    {k: x.get(k) for k in ("step", "took", "rank", "outcome")} for x in steps]}) + "\n")
+        steps = (got.get("diagnostics") or {}).get("web_loop") or []       # for measuring speed
+        row = {"s": round(time.time() - started, 2), "steps": [
+            {k: x.get(k) for k in ("step", "took", "rank", "outcome")} for x in steps]}
+        if observe.enabled("trace", "web"):
+            row = {"q": question, **row}
+        observe.record("web", row, "web", level="debug")
         return got
 
     def judge_answer(self, question, reply):

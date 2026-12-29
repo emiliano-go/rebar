@@ -42,9 +42,11 @@ def test_the_web_run_is_made_by_the_tool_server_and_traced_when_asked(monkeypatc
     got = {"status": "abstain", "diagnostics": {"web_loop": [{"step": "judge", "took": 0.4, "rank": 0.1}]}}
     monkeypatch.setattr(web_research, "run_find_research", lambda q, **kw: got)
     owner = next(c for c in vars(registry_api).values() if isinstance(c, type) and "web_look" in vars(c))
-    monkeypatch.setenv("REBAR_WEB_TRACE", str(tmp_path / "web.jsonl"))
+    monkeypatch.setenv("REBAR_OBSERVE", "info,web=debug")
+    monkeypatch.setenv("REBAR_OBSERVE_DIR", str(tmp_path))
     assert owner.web_look(None, "who?", 9.0) is got
-    assert json.loads((tmp_path / "web.jsonl").read_text())["steps"][0]["rank"] == 0.1
+    row = json.loads((tmp_path / "web.jsonl").read_text())
+    assert row["steps"][0]["rank"] == 0.1 and "q" not in row       # the question only at trace
 
 
 class _Ctl:

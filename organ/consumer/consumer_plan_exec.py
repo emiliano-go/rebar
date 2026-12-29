@@ -20,6 +20,7 @@ consumer triple only when the whole plan verified, and ``None`` otherwise,
 so the existing rule path stays the fallback for every question PEV cannot
 settle.
 """
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 import datetime
 import json
@@ -1252,23 +1253,8 @@ def _retrieve_for(ctx, L):
 
 
 def _trace(event):
-    """Append one diagnostic event when REBAR_PLAN_TRACE names a directory.
-
-    Off by default and never part of an answer: it exists so a benchmark run
-    can report how often the plan layer fired and why it was rejected,
-    without turning on a log level in every process.
-    """
-    root = os.environ.get("REBAR_PLAN_TRACE")
-    if not root:
-        return
-    try:
-        os.makedirs(root, exist_ok=True)
-        with open(os.path.join(root, "plan-%d.jsonl" % os.getpid()), "a",
-                  encoding="utf-8") as fh:
-            fh.write(json.dumps(event, default=str) + "\n")
-    except Exception:
-        _fell_back()
-        pass
+    """One diagnostic event: how often the plan layer fired and why it was rejected."""
+    observe.record("plan", event, "plan")
 
 
 def plan_answer(q, L, ctx, qdate=None):

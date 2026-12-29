@@ -44,6 +44,7 @@ selects ``on`` / ``readonly`` (verify and trace, never change a result) /
 ``..._TRACE`` writes one JSONL record per decision.  With the switch off the
 integrations return their input unchanged.
 """
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 import json
 import os
@@ -112,17 +113,9 @@ def abstain_enabled():
     return _truthy(_flag("REBAR_STEP_CONTROLLER_ABSTAIN", "0"))
 
 
-def trace(record, path=None):
-    """Append one JSONL decision record when a trace path is configured."""
-    path = path or os.environ.get("REBAR_STEP_CONTROLLER_TRACE")
-    if not path:
-        return
-    try:
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, default=str) + "\n")
-    except Exception:
-        _fell_back()
-        pass
+def trace(record):
+    """One decision record."""
+    observe.record("step-controller", record, "plan")
 
 
 # ------------------------------------------------------------------ ledger

@@ -13,6 +13,7 @@ this request, and it is keyed by user id (``ctx["user"]`` when the caller
 carries one; the archive itself is per user in this deployment).
 """
 from __future__ import annotations
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 
 import json
@@ -216,19 +217,8 @@ def profile_for_ctx(ctx, user=None, miner=None):
 
 
 def _debug(record):
-    """Append one JSON line of pipeline detail when REBAR_PREF_DEBUG names a file.
-
-    Diagnostics only: unset (the default) does nothing, and a write failure
-    must never break an answer.
-    """
-    path = os.environ.get("REBAR_PREF_DEBUG")
-    if not path:
-        return
-    try:
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-    except OSError:
-        pass
+    """One line of pipeline detail."""
+    observe.record("preference", record, "consumer")
 
 
 def _evidence_span(items):

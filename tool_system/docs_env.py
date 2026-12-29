@@ -76,7 +76,8 @@ ENV_MEANING = {
     "REBAR_CODE_LOCAL": "0 refuses rebar's local compatibility copy of the code handlers when no external rebar-code server is configured or available; default 1 (fall back with an explicit note).",
     "REBAR_CODE_STDERR_LINES": "How many stderr lines from the rebar-code server are kept in memory for an error report (a ring buffer, oldest dropped first); default 200.",
     "REBAR_CODE_STDERR_TAIL": "How many of the kept stderr lines an error message quotes; default 20.",
-    "REBAR_CODE_STDERR_LOG": "Optional file that receives the rebar-code server's stderr as it arrives, so context beyond the in-memory ring survives; the file is capped and an error names it.",
+    "REBAR_OBSERVE": "What is reported: off, error, info (default), debug or trace, plus per-part levels such as `info,web=trace`. Parts: loop, web, docs, graph, plan, verify, consumer, mt, mcp, code, calls (calls only by name).",
+    "REBAR_OBSERVE_DIR": "Directory for trace and diagnostic files; unset writes none.",
     "REBAR_CODE_STDERR_LOG_MAX": "Byte cap for REBAR_CODE_STDERR_LOG; default 262144.",
     "REBAR_CONSTRAIN": "0 decodes free-form; anything else (default 1) decodes "
                                "under the grammar templates: every byte masked to "
@@ -112,7 +113,6 @@ ENV_MEANING = {
                                "when both are set.",
     "REBAR_DATA_ROOT": "Root of the workspace tree; archives, verdict files and "
                        "the journal all hang under it.",
-    "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_NARRATE": "1 records the last decoder decision trace (`trace`) on "
                      "the turn result; unset or 0 omits it.",
     "REBAR_REASON_SAMPLES": "Self-consistency budget for the reasoning "
@@ -297,10 +297,6 @@ ENV_MEANING = {
                       "configured search proxy and checks the answer contract, "
                       "and without it the suite reports SKIP. A network result "
                       "is not a gate, so it is never run by default.",
-    "REBAR_MCP_TRACE_PATH": "File the MCP trace writer appends one line per "
-                            "call to. Unset writes no trace, which is the "
-                            "serving default: the file is for diagnosing a "
-                            "client, not for reading in production.",
     "REBAR_LEDGER_ANSWER": "0 disables the ledger-backed plan answer (the "
                            "typed evidence ledger feeding the plan verifier); "
                            "on by default, and it only ever fills an "
@@ -358,10 +354,6 @@ ENV_MEANING = {
                        "disjoint from the reported benchmark slices). A "
                        "paired-measurement switch only: do not tune it on a "
                        "reported slice.",
-    "REBAR_COVERAGE_TRACE": "Path of a JSONL file where the consumer appends "
-                            "one line per answer stage (retrieval package, "
-                            "state-key repair, route, episodic/preference "
-                            "outcome). Diagnostic only; unset writes nothing.",
     "REBAR_MULTIHOP": "`1` enables conservative multi-hop retrieval repair in "
                       "ranked_spans; unset leaves the original retrieval line "
                       "unchanged.",
@@ -381,9 +373,6 @@ ENV_MEANING = {
                                    "only `repair` runs.",
     "REBAR_MULTIHOP_COVERAGE_FLOOR": "Coverage below which `auto` mode may "
                                      "attempt decomposition.",
-    "REBAR_MULTIHOP_TRACE": "`1` attaches numbers-only multi-hop diagnostics "
-                            "(coverage, appended bytes, query counts) to "
-                            "retrieval results.",
     "REBAR_FUSED_CORE": "Comma list of fused-core modes "
                         "`slots,grammar,select,verify,all`; unset or empty "
                         "keeps the shipped deterministic path (all modes opt-in).",
@@ -406,8 +395,6 @@ ENV_MEANING = {
                            "mandatory and always on: unset uses it, and "
                            "0/off or -verify cannot disable the policy. The "
                            "variable only adds the optional modes.",
-    "REBAR_PREF_DEBUG": "File path that receives one JSON line of preference "
-                        "pipeline detail per turn; unset disables.",
     "REBAR_PREFERENCE": "Preference-advice branch kill switch: unset or any "
                         "truthy value keeps it on; 0/off/false/no disables it "
                         "and the consumer falls through to its other answer "
@@ -529,9 +516,6 @@ ENV_MEANING = {
                            "is refused.",
     "REBAR_MCP_MAX_USERS": "Engine controllers the model-facing MCP server "
                            "keeps cached; older ones are closed.",
-    "REBAR_MCP_TRACE": "1 writes one stderr line per harness tool array "
-                       "offered, with the permitted subset, for debugging the "
-                       "MCP turn.",
     "REBAR_MCP_PROFILE": "MCP access profile: built-in read, write or danger, or a custom name under settings mcp_profiles. Unset defaults to read.",
     "REBAR_MEMORY_LEGACY_OWNER": "Workspace that owns memory rows written "
                                 "before ownership tags existed; it is an "
@@ -565,9 +549,6 @@ ENV_MEANING = {
                             "in catalogue ranking.",
     "REBAR_EXPANSIONS_FILE": "Path to expansions.json (default "
                              "tool_system/expansions.json).",
-    "REBAR_PLAN_TRACE": "Directory that receives one JSONL per process with "
-                        "each plan outcome (planned, ops, verifier reasons, "
-                        "budget); unset writes nothing.",
     "REBAR_MCP_PLAN": "0 disables multi-step plan decomposition in "
                       "harness-tool turns.",
     "REBAR_MCP_PARALLEL": "1 (the default) groups independent read-only "
@@ -635,8 +616,6 @@ ENV_MEANING = {
                        "pick, while `0` or `off` disables it.",
     "REBAR_WARM": "1 (the default) loads the models before the server's port opens; 0 loads "
                   "each on first use.",
-    "REBAR_WEB_TRACE": "A file that gets one JSON line per web run: the question and the "
-                       "seconds of each step. Unset: nothing is written.",
     "REBAR_TICK": "1 runs the scheduler on a one second tick; 0 stops it.",
     "REBAR_TICK_LEADER": "1 (the default) elects one tick loop per data root "
                         "through leader.lock, a follower retrying each round "
@@ -685,7 +664,6 @@ ENV_MEANING = {
     "REBAR_IMPRINT": "1 (the default) keeps the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. 0 turns it off, so nothing is written automatically.",
     "REBAR_IMPRINT_STORE": "Path of the imprint store: a file shared by owners (each entry is owner-tagged and filtered on read) or a directory for one file per owner. Unset uses the owner's workspace under the data root, then the checkout's .rebar/imprint/.",
     "REBAR_IMPRINT_RETENTION_DAYS": "How long a forgotten or superseded imprint is kept as a tombstone before pruning; default 180 days.",
-    "REBAR_VERBOSE_LOG": "Verbose request logging.",
     "REBAR_VERIFY_PYTHON": "Interpreter that has the target's dependencies, used "
                            "to verify a proposed change.",
     "REBAR_SUITE_MIN_FREE_MB": "Scratch space `run_suites.py` insists "
@@ -774,19 +752,15 @@ ENV_MEANING = {
     "REBAR_STEP_CONTROLLER_REPAIR": "1 allows one bounded repair attempt per semantic state (default 1).",
     "REBAR_STEP_CONTROLLER_RETRY": "1 allows retrying a failed BFCL call under a different call key (default 1).",
     "REBAR_STEP_CONTROLLER_RETRY_ANSWER": "1 allows retrying an LME answer in the step controller (default 0; measured null).",
-    "REBAR_STEP_CONTROLLER_TRACE": "Optional JSONL path for step-controller traces.",
     "REBAR_VERIFIER": "1 opts into the verifier bus / step controller (alias of REBAR_STEP_CONTROLLER).",
     "REBAR_VERIFIER_": "Prefix for per-scope verifier switches (ANSWER/ARGS/ABSTAIN/REPAIR/TRACE).",
     "REBAR_VERIFIER_ABSTAIN": "1 allows the verifier to abstain on FAIL checks.",
     "REBAR_VERIFIER_ANSWER": "Scope switch enabling the verifier on the answer path.",
     "REBAR_VERIFIER_ARGS": "Scope switch enabling the verifier on argument binding/tool calls.",
     "REBAR_VERIFIER_REPAIR": "1 allows the verifier to request a typed repair.",
-    "REBAR_VERIFIER_TRACE": "Optional JSONL path for verifier traces.",
     "REBAR_ANSWER_REALIZE": "1 enables the gold-blind semantic answer realizer for asked shape/units (default 1; 0 disables).",
     "REBAR_MULTIVIEW": "1 opts into the multi-view answer generator: independent views manufacture a candidate pool, which is verified and selected under a demand-typed gate (default 0). A comma list enables named views, -name removes one.",
-    "REBAR_MULTIVIEW_TRACE": "Optional JSONL path where the multi-view generator appends each question's candidate pool and selection reason.",
     "REBAR_ABSTAIN_ORGAN": "1 opts into the frozen deterministic abstention veto organ on consumer answers (can only withhold, never rewrite).",
-    "REBAR_ABSTAIN_ORGAN_DEBUG": "Directory for JSONL debug dumps from the frozen abstention organ.",
     "REBAR_AUDIT_LOG": "Scratch JSONL path used by the evaluation audit recorder; unset disables audit logging.",
     "REBAR_AUDIT_ANCHOR_HOOK": "module:function external WORM/anchor sink that "
                               "receives each organisation audit checkpoint.",

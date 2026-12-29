@@ -19,7 +19,7 @@ It is a policy, not an answer source and not a learned head:
 
 Opt-in: ``REBAR_ABSTAIN_ORGAN=1`` (``on``/``yes``/``veto`` also enable).  With it
 unset every entry point returns an allow decision and the caller's behaviour is
-unchanged.  ``REBAR_ABSTAIN_ORGAN_DEBUG`` names a directory for one JSONL file
+unchanged.  consumer=trace writes abstain.jsonl (core_py.observe), a JSONL file
 per process, written only when the organ runs, so a measurement can see the
 features without changing the decision.
 
@@ -29,6 +29,7 @@ entry gets the frozen default; nothing an owner decides is cached or reused for
 another owner.
 """
 from __future__ import annotations
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 
 import os
@@ -39,7 +40,6 @@ from dataclasses import dataclass, field
 ENV = "REBAR_ABSTAIN_ORGAN"
 TRUTHY = ("1", "on", "yes", "true", "veto")
 #: Debug dump directory (one <pid>.jsonl per process).
-DEBUG_ENV = "REBAR_ABSTAIN_ORGAN_DEBUG"
 
 try:
     from .policy_config import value as _policy_value
@@ -517,23 +517,6 @@ def decide_answer(question, answer, evidence_texts=(), archive_has=None,
 
 
 # ---------------------------------------------------------------- debug
-def debug_dump(kind, payload, environ=None):
-    """Append one JSON line to ``$REBAR_ABSTAIN_ORGAN_DEBUG/<pid>.jsonl``.
-
-    One file per process, opened append-only per call: concurrent workers
-    never share a handle and a short line is written atomically by the OS.
-    """
-    import json
-    root = (environ or os.environ).get(DEBUG_ENV)
-    if not root:
-        return
-    try:
-        os.makedirs(root, exist_ok=True)
-        line = json.dumps({"kind": kind, **payload}, ensure_ascii=False,
-                          sort_keys=True)
-        with open(os.path.join(root, "%d.jsonl" % os.getpid()), "a",
-                  encoding="utf-8") as fh:
-            fh.write(line[:20000] + "\n")
-    except Exception:
-        _fell_back()
-        pass  # a debug dump never changes a decision
+def debug_dump(kind, payload):
+    """One debug record; it never changes a decision."""
+    observe.record("abstain", {"kind": kind, **payload}, "consumer")

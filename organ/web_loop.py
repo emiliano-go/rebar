@@ -73,7 +73,7 @@ class _Run:
                   "took": round(now - (self.steps[-1]["seconds"] if self.steps else 0.0), 2), **extra}
         self.steps.append(record)
         said = ("queries", "shown", "why", "error", "errors", "reason")     # words from outside
-        observe.emit("debug", "web", text={k: record[k] for k in said if k in record},
+        observe.emit("debug", "web", part="web", text={k: record[k] for k in said if k in record},
                      **{k: v for k, v in record.items() if k not in said})
         if self.journal:
             self.journal(record)

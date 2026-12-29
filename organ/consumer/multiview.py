@@ -50,10 +50,11 @@ already right and the pool is the weak part:
 The organ never looks an answer up, never reads the gold, and never trains.
 It is opt-in with ``REBAR_MULTIVIEW=1`` (the default is off while the
 measurement is fresh); ``only:<view>`` runs one view for an ablation and
-``REBAR_MULTIVIEW_TRACE=<path>`` appends one JSONL record per question with
+``consumer=trace`` (core_py.observe) appends to multiview.jsonl one JSONL record per question with
 the whole pool and the selection reason.
 """
 from __future__ import annotations
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 
 import json
@@ -86,7 +87,6 @@ except ImportError:
         _plan_asked = None
 
 ENV = "REBAR_MULTIVIEW"
-TRACE_ENV = "REBAR_MULTIVIEW_TRACE"
 
 #: Every view this organ knows.  The order is the pool's provenance order and
 #: the order an ablation removes them in.
@@ -1630,16 +1630,7 @@ def build_pool(q, L, ctx, base=None):
 
 
 def _trace(pool, q):
-    path = os.environ.get(TRACE_ENV, "").strip()
-    if not path:
-        return
-    try:
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"q": q, **pool.trace()},
-                                ensure_ascii=False, default=str) + "\n")
-    except Exception:
-        _fell_back()
-        pass
+    observe.record("multiview", {"q": q, **pool.trace()}, "consumer")
 
 
 def maybe_answer(q, L, ctx, base, depth=False):
@@ -1676,13 +1667,5 @@ def maybe_answer(q, L, ctx, base, depth=False):
     except Exception as why:
         if isinstance(ctx, dict):
             ctx["_multiview_trace"] = {"error": str(why)[:300]}
-        path = os.environ.get(TRACE_ENV, "").strip()
-        if path:
-            try:
-                with open(path, "a", encoding="utf-8") as fh:
-                    fh.write(json.dumps({"q": q, "error": str(why)[:300]},
-                                        ensure_ascii=False) + "\n")
-            except Exception:
-                _fell_back()
-                pass
+        observe.record("multiview", {"q": q, "error": str(why)[:300]}, "consumer")
         return base

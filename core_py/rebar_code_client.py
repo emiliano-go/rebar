@@ -26,10 +26,11 @@ consulted.
 The server's stderr is captured with bounded memory: the last
 `REBAR_CODE_STDERR_LINES` lines (default 200) in a ring, one line capped at
 `STDERR_LINE_MAX` characters, and an optional spill file
-(`REBAR_CODE_STDERR_LOG`, capped at `REBAR_CODE_STDERR_LOG_MAX` bytes). An
+(code-stderr.log with code=trace, capped at `REBAR_CODE_STDERR_LOG_MAX` bytes). An
 error quotes the last `REBAR_CODE_STDERR_TAIL` lines (default 20) and says
 how many earlier lines were dropped instead of losing them silently.
 """
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 import atexit
 import collections
@@ -325,7 +326,8 @@ class Client:
             env.setdefault("REBAR_CODE_HOME", home)
         self._lines = queue.Queue()
         self._stderr = _StderrCapture(
-            spill=os.environ.get("REBAR_CODE_STDERR_LOG") or None)
+            spill=(os.path.join(observe.directory(), "code-stderr.log")
+                   if observe.directory() and observe.enabled("trace", "code") else None))
         try:
             self._proc = subprocess.Popen(
                 cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

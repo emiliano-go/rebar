@@ -7,6 +7,7 @@ fallback instead of blocking the turn.  Every intervention is logged.
 """
 from __future__ import annotations
 
+from core_py import observe
 import os
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Mapping, Optional
@@ -48,8 +49,8 @@ class MTController:
                 self.logger(text)
             except Exception:
                 pass
-        elif os.environ.get("REBAR_MT_CONTROLLER_LOG", "0") == "1":
-            print("[mt-controller] " + text, flush=True)
+        else:
+            observe.emit("debug", "mt-controller", part="mt", kind=text)
 
     @staticmethod
     def _normalize(calls: Iterable[Any] | None) -> list[tuple[str, dict]]:

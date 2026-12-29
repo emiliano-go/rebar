@@ -1,30 +1,21 @@
 """Component trace: which neural/optional arms ran on a turn, as JSONL.
 
-One line per activation, appended to ``REBAR_COMPONENT_TRACE``. Unset (the
-default) is a no-op, so production behaviour is unchanged. The trace is a
+One line per activation in component.jsonl (core_py.observe, consumer=trace). The trace is a
 diagnostic: an offline join aggregates it into per-component activation
 counts, it is never an input to an answer.
 """
+from core_py import observe
 import json
 import os
 
 
 def enabled():
-    return bool(os.environ.get("REBAR_COMPONENT_TRACE"))
+    return bool(observe.directory()) and observe.enabled("trace", "consumer")
 
 
 def note(name, **fields):
-    """Append one activation record; never raise into the answer path."""
-    path = os.environ.get("REBAR_COMPONENT_TRACE")
-    if not path:
-        return
-    row = {"component": str(name)}
-    row.update(fields)
-    try:
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
-    except OSError:
-        pass
+    """One activation record."""
+    observe.record("component", {"component": str(name), **fields}, "consumer")
 
 
 def counts(path):
