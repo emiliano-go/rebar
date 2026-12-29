@@ -1354,23 +1354,9 @@ class HandleCoreMixin:
             r = self._definition_turn(text)
             if r is not None:
                 return r
-        # Deterministic local clock/date for bare "what time is it?" / "what day is today?"
-        if re.match(
-            r"^\s*(?:what\s+time\s+is\s+it|what(?:'s| is)\s+the\s+(?:current\s+)?(?:time|date|day)|what\s+day\s+is\s+(?:it|today))\s*[?!.]*\s*$",
-            low,
-        ):
-            import datetime as _dt
-            _now = _dt.datetime.now().astimezone()
-            return {
-                "status": "done",
-                "tool": "clock",
-                "action": "now",
-                "value": say(None, "clock.now", time=_now.strftime("%H:%M"),
-                             weekday=weekday_name(_now.weekday()),
-                             month=month_name(_now.month),
-                             day=_now.strftime("%d"), year=_now.year,
-                             zone=_now.strftime("%Z")),
-            }
+        r = self._clock_turn(text, low)
+        if r is not None:
+            return r
         r = self._handle_early(text, low)
         if r is not None:
             return r

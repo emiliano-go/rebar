@@ -1024,30 +1024,20 @@ class HandleGatesMixin:
             r = summarize_turn(self, text, low)
             if r is not None:
                 return r
-        if HELP_RE.search(low):
-            return self._help_card()
-        if STATUS_RE.search(low):
-            return self._status_card()
+        r = self._help_status_turn(text, low)
+        if r is not None:
+            return r
 
         # 2. small talk: BARE greetings get a fixed steering reply.
-        #    Exact-match on the normalized input only - "hi, add milk to
-        #    the list" is a real request and routes normally. Responses are
-        #    fixed data (registry), never generated; no feelings, no
-        #    open-chat pretense - each reply steers to retrieval/tools.
-        st = small_talk.reply(text)
-        if st is None:
-            # phrases the engine's registry knows beyond this table (who are
-            # you, ...), where the composed engine class carries them
-            registry_talk = getattr(self, "_smalltalk", None)
-            st = registry_talk(low) if registry_talk else None
-        if st:
+        st = self._smalltalk_turn(text, low)
+        if st is not None:
             # "I can't check live weather" is only true where no forecast may be fetched
             if getattr(self, "_web_by_loop", False):
                 from organ import web_weather
 
                 if web_weather.asked(text) is not None and self.web_allowed(text):
                     return self._web_later(text)
-            return {"status": "smalltalk", "reply": st}
+            return st
 
         # 2.2 web lookup model: EXPLICIT web phrasing only ("search the
         #     web for X", "google X", "find X online"). A plain question

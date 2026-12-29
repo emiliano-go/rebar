@@ -24,6 +24,7 @@ from core_py import window_profiles
 from core_py import sqlite_store
 from core_py import space_acl
 from core_py.code_turn import CodeTurnMixin
+from core_py.conversation_turn import ConversationTurnMixin
 from core_py.shared import BASE_DATE, BUILTIN_SPECS
 from core_py.shared import validate_tool
 from core_py import shared as _shared
@@ -98,7 +99,7 @@ DOC_WINDOW_RE = re.compile(
     r"|context[\s-]+budget)[\s:=-]*(auto|\d+[kmg]?|status)?[.!]?\s*$", re.I)
 
 
-class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin):
+class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnMixin):
     def _settings_path(self):
         # workspace-scoped: a test instance (isolated data root) never
         # inherits the choices of the live model, and the switch travels
@@ -618,6 +619,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin):
             return self._currency_command(text, text.lower().strip())
         if name == "code":
             return self._code_turn(text)
+        if name == "conversation":
+            return self._conversation_turn(text, text.lower().strip())
         from core_py import explain_route
         missed = {"status": "abstain", "reason": "no_record"}
         if name == "explain":
