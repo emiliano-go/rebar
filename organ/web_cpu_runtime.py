@@ -184,7 +184,7 @@ def generate(source: str) -> str:
 def status() -> Dict[str, Any]:
     ok, reason = available()
     return {
-        "runtime": runtime(),
+        "runtime": "rust",
         "available": ok,
         "reason": reason,
         "running": bool(_PROC is not None and _PROC.poll() is None),
