@@ -114,6 +114,8 @@ class Client:
         self._proc = None
         self._lock = threading.RLock()
         self._next = 0
+        self._prewarm_error = None
+        self._prewarm_thread = None
         # Proves to the child that this process started it; a second client on
         # the same stdio pipe does not know it.
         self.caller_token = secrets.token_urlsafe(32)
@@ -152,22 +154,65 @@ class Client:
         return env, home
 
     def _start(self):
+        if self._prewarm_error is not None:
+            raise McpError("the REBAR tool server failed to start: %s"
+                           % self._prewarm_error)
         if self._proc is not None and self._proc.poll() is None:
             return
         env, _home = self._env()
-        self._proc = subprocess.Popen(
-            [sys.executable, "-m", "rebar_mcp_server.server"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            env=env, text=True, bufsize=1)
-        self._request("initialize", {
-            "protocolVersion": PROTOCOL,
-            "capabilities": {},
-            "clientInfo": {"name": "rebar", "version": "0.1.0"},
-        })
-        self._notify("notifications/initialized", {})
+        proc = None
+        try:
+            proc = subprocess.Popen(
+                [sys.executable, "-m", "rebar_mcp_server.server"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                env=env, text=True, bufsize=1)
+            self._proc = proc
+            self._request("initialize", {
+                "protocolVersion": PROTOCOL,
+                "capabilities": {},
+                "clientInfo": {"name": "rebar", "version": "0.1.0"},
+            })
+            self._notify("notifications/initialized", {})
+        except Exception as exc:
+            if proc is not None:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=5)
+                except Exception:
+                    _fell_back()
+                    pass
+            self._proc = None
+            self._prewarm_error = "%s: %s" % (type(exc).__name__, exc)
+            raise McpError("the REBAR tool server failed to start: %s"
+                           % self._prewarm_error) from exc
+
+    def prewarm(self):
+        """Start the subprocess in the background; do not block server startup."""
+        with self._lock:
+            if self._prewarm_error is not None:
+                return
+            if self._proc is not None and self._proc.poll() is None:
+                return
+            if self._prewarm_thread is not None and self._prewarm_thread.is_alive():
+                return
+
+            def run():
+                try:
+                    with self._lock:
+                        self._start()
+                except Exception as exc:
+                    sys.stderr.write(
+                        "rebar-api: tool server failed to start: %s\n" % exc)
+                    sys.stderr.flush()
+
+            self._prewarm_thread = threading.Thread(
+                target=run, name="rebar-tool-prewarm", daemon=True)
+            self._prewarm_thread.start()
 
     def close(self):
         proc, self._proc = self._proc, None
+        self._prewarm_error = None
+        self._prewarm_thread = None
         if proc is None:
             return
         try:

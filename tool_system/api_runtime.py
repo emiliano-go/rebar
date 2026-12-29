@@ -534,6 +534,12 @@ def main():
                                   name="rebar-tick", daemon=True)
         ticker.start()
     srv = Server((host, _api.PORT), _api.Handler)
+    try:
+        from rebartools import mcp_client as _mcp_warm
+        _mcp_warm.client().prewarm()
+    except Exception as exc:
+        sys.stderr.write("rebar-api: could not start tool server: %s\n" % exc)
+        raise SystemExit(2)
 
     def _drain(signum, frame):
         """Stop accepting, let running turns finish, exit non-zero never.
