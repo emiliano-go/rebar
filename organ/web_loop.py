@@ -45,7 +45,7 @@ def _judge(question: str, passages: List) -> Optional[dict]:
     from organ.grounded import engine
 
     out = engine.from_spans(question, [(p.text, p.title or p.url) for p in passages])
-    return out if out["status"] == "done" else None
+    return out
 
 
 class _Run:
@@ -162,9 +162,11 @@ def _look(state: _Run, judge: Callable[[str, List], Optional[dict]]) -> WebResul
         # sentences already refused are not asked about again; a name no page mentions is not answered
         if top and seen != asked and not state.missing():
             asked = seen
-            answer = judge(question, top)
+            verdict = judge(question, top) or {}
+            answer = verdict if verdict and verdict.get("status") != "abstain" else None
             state.note("judge", "%d passages" % len(top), "accepted" if answer else "refused",
-                       rank=state.rank_seconds)
+                       rank=state.rank_seconds, why=verdict.get("why"),
+                       shown=[{"text": p.text, "source": p.title or p.url, "url": p.url} for p in top])
             if answer:
                 return WebResult("answered", answer, top, "", state.steps)
         spent = state.spent()

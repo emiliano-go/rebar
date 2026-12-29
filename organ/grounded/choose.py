@@ -356,13 +356,30 @@ def select_candidates(question: str, rows: list[list[float]], sentences: list[st
     return kept, info
 
 
-def chooser(docs: list[str], pool, reader, ranker, verifier, weights=None):
-    """A `select` for quote.answer."""
+def chooser(docs: list[str], pool, reader, ranker, verifier, weights=None, why: dict | None = None):
+    """A `select` for quote.answer. `why` receives what was weighed and how it was decided."""
     def select(question: str, _listing: str, _grammar: str) -> str:
-        selected, _ = selection(question, docs, pool, reader, ranker, verifier,
-                                weights=weights)
+        selected, info = selection(question, docs, pool, reader, ranker, verifier,
+                                   weights=weights)
+        if why is not None:
+            why.update(judged(info, selected, resolve_policy(weights)["weights"]))
         return ",".join(str(i) for i in selected) or "NONE"
     return select
+
+
+def judged(info: dict, selected: list[int], weights) -> dict:
+    """The selection as a trace record: every sentence with its score, the gate, the conflict."""
+    sentences, rows = info.get("sentences"), info.get("rows")
+    if sentences is None:       # refused before the sentences were attached
+        sentences, rows = [], []
+    return {
+        "decision": info.get("decision"),
+        "picked": list(selected),
+        "gate": info.get("answerability"),
+        "conflict": info.get("evidence"),
+        "sentences": [{"text": text, "p": round(float(probability(row, weights)), 4)}
+                      for text, row in zip(sentences, rows)],
+    }
 
 
 ALT_MODELS = None

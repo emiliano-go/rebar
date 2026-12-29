@@ -163,9 +163,14 @@ def from_spans(question: str, spans: list[tuple[str, str]], lang: str = "en") ->
         if body.strip():
             docs.append(body)
             names.append(name)
-    reply, status = respond(question, docs, names, *_models(), lang=lang, lead=False) if docs else ("", "declined")
+    why: dict = {}
+    if docs:
+        reply, status = respond(question, docs, names, *_models(), lang=lang, lead=False, why=why)
+    else:
+        reply, status = "", "declined"
+        why["stage"] = "no_documents"
     used = [(d, n) for d, n in zip(docs, names) if n in reply or n[:1].upper() + n[1:] in reply]
-    out = {"tool": "docs", "action": "query", "grounded": status, "value": reply}
+    out = {"tool": "docs", "action": "query", "grounded": status, "value": reply, "why": why}
     if status == "declined":
         return out | {"status": "abstain"}
     return out | {"status": "done", "source": ", ".join(n for _, n in used), "source_text": used[0][0] if used else "",

@@ -16,7 +16,8 @@ def web_answer(query: str, ctl) -> Obs:
 
     got = ctl.web_look(query, WEB_BUDGET["seconds"])
     # "looked": the world was searched, so what it found or did not is what there is to say
-    data = {"trace": "Web: %s" % (got.get("reason") or got.get("status")), "looked": True}
+    data = {"trace": "Web: %s" % (got.get("reason") or got.get("status")), "looked": True,
+            "steps": (got.get("diagnostics") or {}).get("web_loop") or []}     # every search, read and judgement
     if got.get("status") != "done":
         key = "web.unreachable" if got.get("reason") == "web_unreachable" else "web.none"
         if str(got.get("reason", "")).startswith("weather_place"):      # say what is needed
