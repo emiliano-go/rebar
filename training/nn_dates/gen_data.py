@@ -14,9 +14,11 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import os
 import random
 import sys
 import urllib.request
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -82,6 +84,7 @@ def main() -> None:
     ap.add_argument("--url", default=DORY_URL)
     ap.add_argument("--max-reject", type=float, default=0.3)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
 
     # Fail loudly before doing any work if the Dory server is not up.
@@ -90,39 +93,65 @@ def main() -> None:
     except OSError as exc:
         raise SystemExit(f"Dory server not reachable at {args.url}: {exc}")
 
-    rng = random.Random(args.seed)
-    kept, rejected, tries = [], 0, 0
-    seen_text = set()
-    why = collections.Counter()
-    while len(kept) < args.n:
-        tries += 1
+    # rows go to disk as they are kept, so a run that dies keeps them and the next one adds to them
+    seen_text, have = set(), 0
+    for path in (args.out, args.heldout_out):
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as done:
+                for line in done:
+                    seen_text.add(json.loads(line)["text"])
+                    have += 1
+    rng = random.Random(args.seed + have)          # the same seed would ask the same prompts again
+
+    def one():
         held = rng.random() < args.heldout_frac
         style = rng.choice(HELD_STYLES if held else TRAIN_STYLES)
-        scenario = rng.choice(SCENARIOS)
-        try:
-            raw = ask_dory(PROMPT.format(style=style, scenario=scenario), args.url, rng.randrange(1 << 30))
-            reply = parse_json_object(raw)
-            reply["asked_unit"] = reply.get("asked_unit") or "none"  # Dory writes null or "" for none
-            rec = check_record(reply)
-            if rec["text"] in seen_text:
-                raise SpecError("duplicate text")
-            if any(sp["label"] not in LABELS for sp in rec["spans"]):
-                raise SpecError("bad label")
-        except (SpecError, ValueError, KeyError, TypeError) as exc:
-            rejected += 1
-            why[type(exc).__name__ + " " + str(exc).split(" in ")[0].split(" not ")[-1][:40]] += 1
-            if tries > 50 and rejected / tries > args.max_reject:
-                raise SystemExit(f"reject rate {rejected}/{tries} above {args.max_reject}; aborting {why.most_common(6)}")
-            continue
-        seen_text.add(rec["text"])
-        rec["style"] = style
-        rec["split"] = "heldout" if held else "train"
-        kept.append(rec)
+        prompt = PROMPT.format(style=style, scenario=rng.choice(SCENARIOS))
+        return held, style, prompt, rng.randrange(1 << 30)
 
-    with open(args.out, "w", encoding="utf-8") as tr, open(args.heldout_out, "w", encoding="utf-8") as ho:
-        for rec in kept:
-            (ho if rec["split"] == "heldout" else tr).write(json.dumps(rec, ensure_ascii=False) + "\n")
-    print(f"kept {len(kept)} rejected {rejected} of {tries} tries; units={UNITS}")
+    rejected, tries, late, start = 0, 0, 0, have
+    why = collections.Counter()
+    with open(args.out, "a", encoding="utf-8") as tr, open(args.heldout_out, "a", encoding="utf-8") as ho, \
+            ThreadPoolExecutor(args.workers) as pool:
+        running = {}
+        while have < args.n:
+            while len(running) < args.workers:
+                held, style, prompt, seed = one()
+                running[pool.submit(ask_dory, prompt, args.url, seed)] = (held, style)
+            for job in wait(running, return_when=FIRST_COMPLETED).done:
+                held, style = running.pop(job)
+                tries += 1
+                try:
+                    reply = parse_json_object(job.result())
+                    late = 0
+                    reply["asked_unit"] = reply.get("asked_unit") or "none"  # Dory writes null or "" for none
+                    rec = check_record(reply)
+                    if rec["text"] in seen_text:
+                        raise SpecError("duplicate text")
+                    if any(sp["label"] not in LABELS for sp in rec["spans"]):
+                        raise SpecError("bad label")
+                except TimeoutError:                # asked again as a new request; a dead server ends it
+                    late += 1
+                    print(f"request timed out ({late} in a row)", file=sys.stderr, flush=True)
+                    if late >= 3 * args.workers:
+                        raise SystemExit("Dory stopped answering")
+                    continue
+                except (SpecError, ValueError, KeyError, TypeError) as exc:
+                    rejected += 1
+                    why[type(exc).__name__ + " " + str(exc).split(" in ")[0].split(" not ")[-1][:40]] += 1
+                    if tries > 50 and rejected / tries > args.max_reject:
+                        raise SystemExit(f"reject rate {rejected}/{tries} above {args.max_reject}; aborting {why.most_common(6)}")
+                    continue
+                if have >= args.n:
+                    break
+                seen_text.add(rec["text"])
+                rec["style"] = style
+                rec["split"] = "heldout" if held else "train"
+                out = ho if held else tr
+                out.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                out.flush()
+                have += 1
+    print(f"kept {have - start} new, {have} in all, rejected {rejected} of {tries} tries; units={UNITS}")
 
 
 if __name__ == "__main__":
