@@ -63,7 +63,8 @@ _AMOUNT_LINE_RE = re.compile(
 _DATE_RE = re.compile(
     r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{2,4}\b"
     r"|\b\d{4}-\d{2}-\d{2}\b"
-    r"|\b\d{1,2}/\d{1,2}/\d{2,4}\b",
+    r"|\b\d{1,2}/\d{1,2}/\d{2,4}\b"
+    r"|\b\d{1,2}[-.]\d{1,2}[-.]\d{2,4}\b",
     re.I,
 )
 
@@ -363,3 +364,16 @@ def visual_organ_status(force_refresh: bool = False) -> Dict[str, Any]:
         }
         _CACHED_STATUS = status
         return dict(status)
+
+
+def _content_tokens(text: str) -> List[str]:
+    return [
+        m.group(0).lower()
+        for m in _WORD_RE.finditer(text or "")
+        if len(m.group(0)) > 1 and m.group(0).lower() not in _STOPWORDS
+    ]
+
+
+def _trim_span(span: str) -> str:
+    """A span without the OCR punctuation that is layout, not answer."""
+    return (span or "").strip(" \t.,;:|-_/\\'\"()[]{}")

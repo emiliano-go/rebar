@@ -14,21 +14,18 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from organ.non_generative_pipeline import EvidenceSpan
 from organ.visual_classify import wants_chart_reader
+from organ.visual_kie import _quoted_label_value_answer
 from organ.visual_core import (
     OcrLine,
     OcrResult,
+    _content_tokens,
+    _trim_span,
     _AMOUNT_LINE_RE,
     _DATE_RE,
     _STOPWORDS,
     _WORD_RE,
 )
 
-def _content_tokens(text: str) -> List[str]:
-    return [
-        m.group(0).lower()
-        for m in _WORD_RE.finditer(text or "")
-        if len(m.group(0)) > 1 and m.group(0).lower() not in _STOPWORDS
-    ]
 
 def _group_ocr_rows(lines: Sequence[OcrLine]) -> List[OcrLine]:
     """Group OcrLines sharing overlapping vertical Y-bands into logical horizontal rows sorted left-to-right."""
@@ -145,9 +142,6 @@ _ADDRESS_RE = re.compile(
 )
 _ZIP_RE = re.compile(r"\b[A-Z]\.?\s*(?:[A-Z]\.?\s*){0,3}\d{5}(?:-\d{4})?\b|\b\d{5}(?:-\d{4})?\b")
 
-def _trim_span(span: str) -> str:
-    """A span without the OCR punctuation that is layout, not answer."""
-    return (span or "").strip(" \t.,;:|-_/\\'\"()[]{}")
 
 def _strip_label(span: str, matched: Sequence[str]) -> str:
     """Drop a leading label the question already named: "Presiding: X" -> X.
@@ -390,6 +384,13 @@ def _answer_primary(
         except Exception:
             _fell_back()
             pass
+    quoted = _quoted_label_value_answer(rows, question)
+    if quoted is not None:
+        span, idx = quoted
+        return span, False, "ocr_quoted_label_value", [
+            {"source": f"image:ocr:L{rows[idx].line_index}",
+             "text": rows[idx].text}]
+
     q_toks: List[str] = []
     for tok in _content_tokens(question):
         if tok not in q_toks:

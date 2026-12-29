@@ -45,7 +45,10 @@ def _format_image_header(image: ImagePayload, classification: ClassificationResu
 def _answer_metadata_question(image, q_low, header, matched_records):
     # 1. Explicit metadata / resolution / format / color question
     if re.search(
-        r"\b(?:dimensions?|resolution|width|height|how big|file size|format|aspect ratio|orientation|dark mode|light mode|theme)\b",
+        r"\b(?:dimensions?|resolution|width|height|how big|file size|aspect ratio|"
+        r"orientation|dark mode|light mode|theme)\b"
+        r"|\b(?:image|file|picture|photo|screenshot)\s+(?:format)\b"
+        r"|\bwhat\s+(?:is\s+the\s+)?format\b",
         q_low,
     ):
         ans = (
