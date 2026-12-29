@@ -11,7 +11,6 @@ from core_py.voice_lines import say
 from organ.internal import business
 
 _WAITING: dict[str, business.Plan] = {}  # user -> the change that asked for a yes
-_YES = re.compile(r"\s*(?:sí|si|dale|hazlo)[.!]?\s*$", re.IGNORECASE)
 _NO = re.compile(r"\s*(?:nope|cancel|stop|don't)[.!]?\s*$", re.IGNORECASE)
 
 
@@ -24,7 +23,7 @@ def handle(text: str, user: str, ctl, said: str | None = None) -> dict | None:
     when the client sends the conversation. Called on every plain turn, so any other message
     drops a waiting plan."""
     if plan := _WAITING.pop(user, None):
-        if (_YES.match(text) or pure_confirm(text)) and (said is None or plan.intro in said):
+        if pure_confirm(text) and (said is None or plan.intro in said):
             return {"text": business.carry_out(plan, ctl.handle), "status": "done"}
         if _NO.match(text) or pure_decline(text):
             return {"text": say(None, "biz.cancelled"), "status": "done"}
