@@ -32,4 +32,13 @@ def moves(turn: Turn) -> dict[str, Move]:
     def reason(part, state):
         return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace), "Math")
 
-    return {"linked": Move("linked", linked), "math": Move("math", math), "reason": Move("reason", reason)}
+    def plan(part, state):
+        got = turn.ctl.loop_lane("plan", part)
+        if not got:
+            return None
+        from api_core import render
+        return Obs(status_of(got.get("status")), str(render(got)),
+                   data={"trace": "Plan: %s" % got.get("status")})
+
+    return {"linked": Move("linked", linked), "math": Move("math", math),
+            "reason": Move("reason", reason), "plan": Move("plan", plan, writes=lambda p: True)}

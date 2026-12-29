@@ -591,7 +591,24 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return None
         if name == "document_commands":
             return self._docs_command(text, text.lower().strip())
+        if name == "summarize":
+            read_received = False
+            try:
+                read_received = bool(
+                    getattr(self, "_docs_read_received_ready",
+                            lambda _text: False)(text))
+            except Exception:
+                read_received = False
+            if not read_received:
+                from core_py.summarize_cmd import summarize_turn
+                return summarize_turn(self, text, text.lower().strip())
+            return None
         if name == "research":
+            from core_py.handle_gates import WEB_RE
+            if WEB_RE.search(text):
+                r = self._web_answer(text)
+                if r is not None:
+                    return r
             from organ.web_research import try_route_web_research
             self.web_turn_begin()          # a search it asks for is noted, not made: the web move's
             try:
@@ -623,10 +640,70 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return self._code_turn(text)
         if name == "conversation":
             return self._conversation_turn(text, text.lower().strip())
+        if name == "compound":
+            if getattr(self, "pending", None):
+                return None
+            from core_py.handle_core import _one_conditional
+            if _one_conditional(text):
+                return None
+            clauses = self._split_commands(text)
+            if len(clauses) <= 1:
+                return None
+            if self._one_callable_whole(text, clauses):
+                return None
+            return self._handle_parts(clauses)
         if name == "learn":
             return self._learn_command(text, text.lower().strip())
+        if name == "plan":
+            if getattr(self, "_in_plan", False):
+                return None
+            return self._plan_turn(text, text.lower().strip())
         if name == "models":
             return self._handle_models_b(text, text.lower().strip(), text)
+        if name == "followup":
+            low = text.lower().strip()
+            if not getattr(self, "pending", None):
+                try:
+                    read_received = bool(
+                        getattr(self, "_docs_read_received_ready",
+                                lambda _text: False)(text))
+                except Exception:
+                    read_received = False
+                if not read_received:
+                    from core_py import referents
+                    expanded, steps = referents.expand(self, text)
+                    if steps:
+                        self._ref_steps = steps
+                        text = expanded
+                        low = text.lower().strip()
+                    offer = referents.take_offer(self)
+                    if offer:
+                        claimed = False
+                        try:
+                            from core_py.summarize_cmd import claims_payload
+                            claimed = claims_payload(text, self.turn_payload())
+                        except Exception:
+                            claimed = False
+                        if claimed:
+                            offer = None
+                            self._ref_steps = []
+                        if offer:
+                            self._ref_steps = []
+                            from core_py.handle_core import _shell_shaped
+                            if (not _shell_shaped(text, self.tools.values())
+                                    and self._declared_shortlist_leader(text)):
+                                offer = None
+                            elif len(re.findall(r"[A-Za-z0-9_]+", text)) >= 10:
+                                offer = None
+                            elif getattr(self, "_pending_files", None):
+                                offer = None
+                            else:
+                                return {"status": "ask", "tool": "referents",
+                                        "question": offer,
+                                        "note": "Reply with #n if I listed one, "
+                                                "or name what you mean.",
+                                        "resolved": list(steps)}
+            return self._elaboration_turn(text)
         if name == "route":
             return self._execute_route(text, text.lower().strip(), text)
         from core_py import explain_route

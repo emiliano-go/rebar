@@ -1,16 +1,16 @@
 """One module per job of the big loop. This file only says which take part and in what order."""
 from __future__ import annotations
 
-from . import (assistant, business, conversation, documents, engine_lanes, input_head, latex, learn, memory, planner, plans,
+from . import (assistant, business, compound, conversation, documents, engine_lanes, input_head, latex, learn, memory, planner, plans,
                records, schedule, vision, web)
 from .base import Turn
 
 # cheapest and surest first
-PLAIN = ("confirm", "latex", "linked", "business", "planner", "math", "reason", "conversation", "assistant", "records", "learn", "memory",
+PLAIN = ("compound", "confirm", "latex", "linked", "business", "planner", "math", "reason", "plan", "conversation", "assistant", "records", "learn", "memory",
          "schedule", "input", "figure")
-ENGINE_PLAIN = ("documents", "shell", "code", "document_commands", "research", "models", "route", "engine",
+ENGINE_PLAIN = ("documents", "shell", "code", "document_commands", "summarize", "research", "followup", "models", "route", "engine",
                 "claim", "evidence", "explain", "web", "who")      # the last five: what nothing answered
-_MODULES = (input_head, latex, plans, business, planner, conversation, assistant, memory, schedule, records, learn)
+_MODULES = (compound, input_head, latex, plans, business, planner, conversation, assistant, memory, schedule, records, learn)
 _ENGINE_MODULES = (documents, engine_lanes, web, vision)
 
 

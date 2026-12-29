@@ -29,6 +29,8 @@ def moves(turn: Turn) -> dict[str, Move]:
     return {"shell": _lane(turn, "shell", "Shell", writes=True), "code": _lane(turn, "code", "Code"),
             "document_commands": _lane(turn, "document_commands", "Documents", writes=True, rescue=True),
             "research": _lane(turn, "research", "Research"),
+            "summarize": _lane(turn, "summarize", "Summarize"),
+            "followup": _lane(turn, "followup", "Follow-up"),
             "models": _lane(turn, "models", "Models"),
             "route": _lane(turn, "route", "Route"),
             "claim": _lane(turn, "claim", "Claim check", True), "evidence": _lane(turn, "evidence", "Evidence", True),
