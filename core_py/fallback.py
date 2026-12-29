@@ -175,78 +175,9 @@ class FallbackMixin:
         # Recognition is core_py's grammar, never a local handler module's:
         # the external rebar-code server executes these, so deleting the
         # compatibility copy must not stop the command from being seen.
-        _gen = code_commands.generate_command(text)
-        _scaf = code_commands.scaffold_command(text)
-        if code_commands.code_mode_enabled() and (_gen or _scaf):
-            if self.docs is None:
-                self._docs_reload()
-            if self.docs is None:
-                return {"status": "abstain", "reason": "no_tool",
-                        "detail": "no document archive loaded - say "
-                                  "'read the documents in <folder>' first"}
-            _files = self.docs["files"]
-            _root = self._archive_root()
-            # The grammar is the same with or without a vocabulary; the
-            # archive's own file list only resolves a mis-copied path/name,
-            # so the second parse (now that _files is known) can only make
-            # an already-recognised command more faithful.
-            _vocab = code_ground.vocab_from_files(_files, root=_root)
-            _gen = code_commands.generate_command(text, vocab=_vocab) or _gen
-            _scaf = (code_commands.scaffold_command(text, vocab=_vocab)
-                     or _scaf)
-            _gen_text = (_gen or {}).get("command") or text
-            _scaf_text = (_scaf or {}).get("command") or text
-            # The external scaffold resolves template names under its own
-            # repository unless it is told the tree they really live in: the
-            # loaded archive's source. A source that is not one directory
-            # (several folders, a pasted text) has no single tree to name, so
-            # the server keeps its default.
-            _template_root = _root
-            if _scaf:
-                # rebar-code: CEGIS repair - when the tree gate names a
-                # renamed token, drop the offending segment and re-verify
-                # (terminates: each pass removes >= 1 segment); then L5 -
-                # run the tree's own tests when it carries any
-                def _local_scaffold():
-                    try:
-                        import rebar_code
-                    except ImportError:
-                        return None
-                    sk = rebar_code.scaffold_cegis(_files, _scaf_text)
-                    if (isinstance(sk, dict) and sk.get("status") == "done"
-                            and isinstance(sk.get("gate"), dict)
-                            and not sk["gate"].get("error")):
-                        tests = rebar_code.verify_tests(
-                            sk.get("output") or {})
-                        if tests == "na":
-                            # no tests in the tree: synthesize and run them
-                            # (bounded, characterization only)
-                            tests = rebar_code.verify_generated_tests(
-                                sk.get("output") or {})
-                        sk["gate"]["tests"] = tests
-                    return sk
-                sk = self._code_mode("scaffold", _scaf_text, files=_files,
-                                     template_root=_template_root,
-                                     local=_local_scaffold)
-            else:
-                def _local_generate():
-                    try:
-                        import skeleton
-                    except ImportError:
-                        return None
-                    return skeleton.generate(_files, _gen_text)
-                # code_generate in rebar-code discovers shapes in a tree and
-                # optionally fills their slots; it does not stamp one template
-                # file with a rename map. Sending this turn there would answer
-                # a different request, so the compatible executor runs even
-                # when a server is configured (and REBAR_CODE_LOCAL=0 can
-                # still refuse it).
-                sk = self._code_mode(
-                    "generate", _gen_text, files=_files,
-                    local=_local_generate,
-                    local_only=True)
-            if sk is not None:
-                return sk
+        sk = self._code_commands_a(text)
+        if sk is not None:
+            return sk
         # PR assistance and maintainer triage are handled by the doorman's
         # code gate (core_py/handle_gates.py), not by the fallback.
         return None

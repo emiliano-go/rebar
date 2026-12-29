@@ -23,6 +23,7 @@ from core_py import rebar_window# noqa: F401
 from core_py import window_profiles
 from core_py import sqlite_store
 from core_py import space_acl
+from core_py.code_turn import CodeTurnMixin
 from core_py.shared import BASE_DATE, BUILTIN_SPECS
 from core_py.shared import validate_tool
 from core_py import shared as _shared
@@ -97,7 +98,7 @@ DOC_WINDOW_RE = re.compile(
     r"|context[\s-]+budget)[\s:=-]*(auto|\d+[kmg]?|status)?[.!]?\s*$", re.I)
 
 
-class RegistryApiMixin(space_acl.SpaceAclMixin):
+class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin):
     def _settings_path(self):
         # workspace-scoped: a test instance (isolated data root) never
         # inherits the choices of the live model, and the switch travels
@@ -615,9 +616,9 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             if not conversion_candidate(text):
                 return None
             return self._currency_command(text, text.lower().strip())
-        from core_py import explain_route
         if name == "code":
-            return explain_route.early_turn(self, text)
+            return self._code_turn(text)
+        from core_py import explain_route
         missed = {"status": "abstain", "reason": "no_record"}
         if name == "explain":
             missed["reason"] = sorted(explain_route._RESCUE_REASONS)[0]
@@ -678,12 +679,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                 _learn.LEARN_LIST_RE, _learn.LEARN_FORGET_RE,
                 _learn.LEARN_SESSION_RE, _learn._LEARN_SESSION_GATE)):
             return None
-        from core_py import code_commands as _code
-        if _code.code_mode_enabled() and (
-                _code.outline_command(text) is not None
-                or _code.review_command(text) is not None
-                or _code.generate_command(text) is not None
-                or _code.scaffold_command(text) is not None):
+        if self._code_commands_look_like(text):
             return None
         r = self._database_command(text, low)
         if r is not None:
