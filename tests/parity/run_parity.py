@@ -24,6 +24,11 @@ os.environ.setdefault("REBAR_TOTEM", "0")
 os.environ.setdefault("REBAR_LEARN", "0")
 os.environ.setdefault("REBAR_SCHEDULE", "0")
 os.environ.setdefault("REBAR_AUTO_WEB", "0")
+# Parity is about the reply our own stages produce, not about what the live
+# web happens to return. Route search to a dead local port so the web paths
+# fail the same way on every run and do not add network flakiness.
+os.environ["REBAR_SEARCH_URLS"] = "http://127.0.0.1:9"
+os.environ["REBAR_SEARCH_TIMEOUT"] = "0.2"
 
 from loop_cases import GROUPS, total  # noqa: E402
 
