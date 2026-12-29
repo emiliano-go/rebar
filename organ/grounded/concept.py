@@ -16,13 +16,15 @@ caller (organ/grounded/engine.py, reciprocal rank fusion).
 """
 from __future__ import annotations
 
+import codecs
 import hashlib
+import io
 import json
 import os
-import re
 import sys
 import threading
 import time
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -55,33 +57,77 @@ def _dirs(root: str) -> dict:
     return out
 
 
-def chunks(text: str) -> list[str]:
-    """Paragraphs, and long paragraphs split at sentence ends into pieces of at most CHUNK characters.
+_SENTENCE_END = set(".!?。！？؟।…")
 
-    Every chunk is a verbatim slice of the text (newlines kept), so a table block stays a table and
-    a quote taken from a chunk is accepted by quote.accept, the same as one taken from the source.
-    """
+
+def _split_paragraph(para: str, final: bool):
     out: list[str] = []
-    for m in re.finditer(r"[^\n]+(?:\n(?!\s*\n)[^\n]*)*", text):   # blank-line separated paragraphs
-        para = m.group()
-        if len(para) <= CHUNK:
-            out.append(para)
-            continue
-        # greedy: cut at the last sentence end before the limit
-        pos = 0
-        while pos < len(para):
-            if len(para) - pos <= CHUNK:
-                out.append(para[pos:])
-                break
-            window = para[pos:pos + CHUNK]
-            cut = max((x.end() for x in re.finditer(r"[.!?](?=\s)", window)), default=0)
-            if cut == 0:
-                cut = window.rfind(" ")
-                cut = cut if cut > 0 else CHUNK
-            out.append(para[pos:pos + cut].strip())
-            pos += cut
-            while pos < len(para) and para[pos] in " \n":
-                pos += 1
+    while len(para) > CHUNK:
+        window = para[:CHUNK]
+        cut = 0
+        for i, ch in enumerate(window):
+            if ch in _SENTENCE_END and (i + 1 == len(window) or window[i + 1].isspace()):
+                cut = i + 1
+        if cut == 0:
+            cut = window.rfind(" ")
+            if cut <= 0:
+                cut = CHUNK
+        piece = para[:cut].strip()
+        if piece:
+            out.append(piece)
+        para = para[cut:]
+        while para and para[0] in " \n\t":
+            para = para[1:]
+    if final:
+        if para.strip():
+            out.append(para.strip())
+        para = ""
+    return out, para
+
+
+class _ChunkBuffer:
+    """Paragraph-aware streaming chunker; no regex and bounded pending text."""
+
+    def __init__(self):
+        self.line = ""
+        self.para = ""
+
+    def _flush(self):
+        pieces, self.para = _split_paragraph(self.para, True)
+        return pieces
+
+    def feed(self, text: str) -> list[str]:
+        out: list[str] = []
+        self.line += text
+        while "\n" in self.line:
+            line, self.line = self.line.split("\n", 1)
+            if not line.strip():
+                out.extend(self._flush())
+            else:
+                self.para += line + "\n"
+                pieces, self.para = _split_paragraph(self.para, False)
+                out.extend(pieces)
+        if len(self.line) > CHUNK * 2:
+            self.para += self.line
+            self.line = ""
+            pieces, self.para = _split_paragraph(self.para, False)
+            out.extend(pieces)
+        return out
+
+    def finish(self):
+        out: list[str] = []
+        if self.line:
+            self.para += self.line
+            self.line = ""
+        out.extend(self._flush())
+        return out
+
+
+def chunks(text: str) -> list[str]:
+    """Paragraphs and long paragraphs split at sentence ends, without regexes."""
+    buf = _ChunkBuffer()
+    out = buf.feed(text)
+    out.extend(buf.finish())
     return [c for c in out if c.strip()]
 
 
@@ -106,7 +152,7 @@ def _key(path: str) -> str:
     return hashlib.sha1(f"{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()[:20]
 
 
-VERSION = "2"        # how a passage is embedded; an index built another way is rebuilt
+VERSION = "4"        # normalized text + structure appendix; older indexes rebuild
 
 
 def _marker(path: str) -> str:
@@ -158,11 +204,12 @@ def forget(root: str, name: str | None = None) -> int:
     return len(keys)
 
 
-def enqueue(root: str, paths: list[str]) -> dict:
+def enqueue(root: str, paths: list[str], appendices: dict | None = None) -> dict:
     """Write one job per document not yet embedded. Returns the counts; cheap enough for chat.
 
     The known-document list is read once per call (it was read once per path: quadratic in the
-    number of documents on a large folder).
+    number of documents on a large folder). ``contents`` may supply the text to embed
+    for a path, so an archive's derived structure sections are indexed alongside the file.
     """
     d = _dirs(root)
     known = _known(d)
@@ -182,9 +229,12 @@ def enqueue(root: str, paths: list[str]) -> dict:
         if os.path.exists(os.path.join(d["done"], key)):
             skipped += 1
             continue
+        spec = {"path": os.path.abspath(path), "name": os.path.basename(path)}
+        if appendices and path in appendices:
+            spec["appendix"] = str(appendices[path])
         tmp = os.path.join(d["jobs"], key + ".tmp")
         with open(tmp, "w") as fh:
-            json.dump({"path": os.path.abspath(path), "name": os.path.basename(path)}, fh)
+            json.dump(spec, fh)
         os.replace(tmp, os.path.join(d["jobs"], key + ".json"))
         known.append((key, os.path.abspath(path)))
         queued += 1
@@ -192,15 +242,61 @@ def enqueue(root: str, paths: list[str]) -> dict:
     return {"queued": queued, "already": skipped}
 
 
-def _in_context(name: str, pieces: list[str]) -> list[str]:
+def _last_sentence(text: str) -> str:
+    cut = -1
+    for i, ch in enumerate(text):
+        if ch in _SENTENCE_END and i + 1 < len(text) and text[i + 1].isspace():
+            cut = i + 1
+    fragment = text[cut:] if cut >= 0 else text
+    return fragment[-160:]
+
+
+def _in_context(name: str, pieces: list[str], previous: str = "") -> list[str]:
     """What is embedded for each passage: "Her home port is Vigo" alone does not say whose. The
     file name and the end of the passage before go into the vector; the stored text stays verbatim."""
-    title = re.sub(r"[_\-.]+", " ", os.path.splitext(name)[0])
+    title = os.path.splitext(name)[0]
+    for ch in "_-.":
+        title = title.replace(ch, " ")
     out = []
     for i, piece in enumerate(pieces):
-        before = re.split(r"(?<=[.!?])\s+", pieces[i - 1])[-1][-160:] if i else ""
+        prev = pieces[i - 1] if i else previous
+        before = _last_sentence(prev) if prev else ""
         out.append(" ".join(x for x in (title + ":", before, piece) if x))
     return out
+
+
+def _iter_source_chunks(path: str, appendix: str | None = None):
+    """Stream every chunk of the source file, then any structure appendix."""
+    from organ.consumer.ingest import normalize_text
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="ignore")
+    buf = _ChunkBuffer()
+    with open(path, "rb") as handle:
+        while True:
+            block = handle.read(1 << 20)
+            if not block:
+                break
+            text = normalize_text(decoder.decode(block))
+            for piece in buf.feed(text):
+                if piece.strip():
+                    yield piece
+    tail = normalize_text(decoder.decode(b"", final=True))
+    if tail:
+        for piece in buf.feed(tail):
+            if piece.strip():
+                yield piece
+    if appendix:
+        for piece in buf.feed("\n\n" + normalize_text(appendix)):
+            if piece.strip():
+                yield piece
+    for piece in buf.finish():
+        if piece.strip():
+            yield piece
+
+
+def _npy_bytes(arr) -> bytes:
+    bio = io.BytesIO()
+    np.save(bio, arr, allow_pickle=False)
+    return bio.getvalue()
 
 
 def _run(root: str) -> None:
@@ -214,17 +310,39 @@ def _run(root: str) -> None:
             try:
                 with open(os.path.join(d["jobs"], job)) as fh:
                     spec = json.load(fh)
-                with open(spec["path"], errors="ignore") as fh:
-                    pieces = chunks(fh.read())
-                if not pieces:
-                    raise ConceptError("no text in " + spec["name"])
-                arrays = {"texts": np.array(pieces)}
-                seen = _in_context(spec["name"], pieces)
-                for name in ENABLED:
-                    arrays[name] = np.concatenate([embed(name, seen[i:i + 32])
-                                                   for i in range(0, len(pieces), 32)])
                 tmp = os.path.join(d["vectors"], key + ".tmp.npz")
-                np.savez(tmp, name=np.array(spec["name"]), **arrays)
+                batch = []
+                previous = ""
+                batch_sizes = []
+                batch_no = 0
+                with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_STORED) as zf:
+                    def flush_batch():
+                        nonlocal batch, previous, batch_no
+                        if not batch:
+                            return
+                        seen = _in_context(spec["name"], batch, previous)
+                        zf.writestr("texts_%05d.npy" % batch_no,
+                                    _npy_bytes(np.array(batch)))
+                        for name in ENABLED:
+                            vectors = np.concatenate(
+                                [embed(name, seen[i:i + 32])
+                                 for i in range(0, len(seen), 32)])
+                            zf.writestr("%s_%05d.npy" % (name, batch_no),
+                                        _npy_bytes(vectors))
+                        batch_sizes.append(len(batch))
+                        previous = batch[-1]
+                        batch = []
+                        batch_no += 1
+                    for piece in _iter_source_chunks(spec["path"], spec.get("appendix")):
+                        batch.append(piece)
+                        if len(batch) >= 32:
+                            flush_batch()
+                    flush_batch()
+                    if batch_no == 0:
+                        raise ConceptError("no text in " + spec["name"])
+                    zf.writestr("name.npy", _npy_bytes(np.array(spec["name"])))
+                    zf.writestr("batch_sizes.npy",
+                                _npy_bytes(np.array(batch_sizes, np.int64)))
                 os.replace(tmp, os.path.join(d["vectors"], key + ".npz"))
                 if not os.path.exists(os.path.join(d["jobs"], job)):
                     _drop(d, key)           # forgotten while it was being embedded
@@ -329,7 +447,14 @@ def _load(root: str, allowed: set | None):
             continue
         with np.load(os.path.join(d["vectors"], f)) as z:
             name = str(z["name"])
-            rows = int(z[ENABLED[0]].shape[0]) if ENABLED else 0
+            if "texts" in z.files:
+                rows = int(z[ENABLED[0]].shape[0]) if ENABLED else int(z["texts"].shape[0])
+            else:
+                ids = _batch_ids(z)
+                if "batch_sizes" in z.files:
+                    rows = int(np.sum(z["batch_sizes"]))
+                else:
+                    rows = int(sum(z["texts_" + b].shape[0] for b in ids))
             if not ENABLED or rows == 0:
                 continue
             fi = len(idx.files)
@@ -337,7 +462,13 @@ def _load(root: str, allowed: set | None):
             idx.names.append(name)
             idx.file_rows.append(rows)
             for m in ENABLED:
-                arr = np.asarray(z[m], dtype=np.float32)
+                if "texts" in z.files:
+                    arr = np.asarray(z[m], dtype=np.float32)
+                else:
+                    ids = _batch_ids(z)
+                    arr = np.concatenate([
+                        np.asarray(z["%s_%s" % (m, b)], dtype=np.float32)
+                        for b in ids], axis=0) if ids else np.empty((0, 0), np.float32)
                 idx.mats[m] = _grow(idx.mats.get(m), idx.n + rows, arr.shape[1], idx.n)
                 idx.mats[m][idx.n: idx.n + rows] = arr
             rf = np.full(rows, fi, np.int32)
@@ -349,16 +480,28 @@ def _load(root: str, allowed: set | None):
     return idx
 
 
+def _batch_ids(z) -> list[str]:
+    ids = set()
+    for key in z.files:
+        if key.startswith("texts_"):
+            ids.add(key.rpartition("_")[2])
+    return sorted(ids)
+
+
 def _text_at(root: str, idx: _Index, fi: int, local: int) -> str:
     f = idx.files[fi]
-    arr = idx.texts_cache.get(f)
-    if arr is None:
-        if len(idx.texts_cache) > 64:
-            idx.texts_cache.pop(next(iter(idx.texts_cache)))
-        with np.load(os.path.join(_dirs(root)["vectors"], f)) as z:
-            arr = z["texts"]
-        idx.texts_cache[f] = arr
-    return str(arr[local])
+    with np.load(os.path.join(_dirs(root)["vectors"], f)) as z:
+        if "texts" in z.files:
+            return str(z["texts"][local])
+        ids = _batch_ids(z)
+        sizes = z["batch_sizes"] if "batch_sizes" in z.files else None
+        offset = 0
+        for i, b in enumerate(ids):
+            size = int(sizes[i]) if sizes is not None else int(z["texts_" + b].shape[0])
+            if local < offset + size:
+                return str(z["texts_" + b][local - offset])
+            offset += size
+    return ""
 
 
 def search(root: str, query: str, k: int = 8, allowed: set | None = None, models=None) -> list:

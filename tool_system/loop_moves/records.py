@@ -8,6 +8,9 @@ from .base import Turn
 
 def moves(turn: Turn) -> dict[str, Move]:
     def pipeline(part, state):
+        if getattr(state, "documents_failed", False) and turn.plain:
+            return Obs("failed", "No accepted answer in the documents.",
+                       data={"trace": "Engine: skipped after documents miss"})
         turn.ctl.web_turn_begin()
         query = None
         try:

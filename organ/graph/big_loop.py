@@ -62,6 +62,7 @@ class State:
     graph: TurnGraph = field(default_factory=TurnGraph)
     unask: Callable[[], None] | None = None     # cancels what the last question armed
     wanted: dict = field(default_factory=dict)  # part -> a search a move left to the web move
+    documents_failed: bool = False              # a document question already had its one pass
 
     @property
     def part(self) -> int:

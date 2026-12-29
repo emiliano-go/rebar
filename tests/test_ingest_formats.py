@@ -191,3 +191,48 @@ def test_ingest_files_keeps_relative_provenance(tmp_path, monkeypatch):
         assert len(doc) > 0
     finally:
         ctx["rust"].close()
+
+
+def test_ingest_files_exposes_and_indexes_document_map(tmp_path, monkeypatch):
+    if not rust_organ.find_binary():
+        pytest.skip("organ-rs binary not built")
+    monkeypatch.setenv("REBAR_ORGAN_RS_ARCHIVE", str(tmp_path / "organ"))
+    note = tmp_path / "long.txt"
+    note.write_text("A plain sentence about documents.\n" * 300)
+    doc, L, ctx = ingest.ingest_files([str(note)])
+    try:
+        maps = ctx.get("document_maps") or {}
+        assert str(note) in maps
+        assert "Document scan:" in maps[str(note)]
+        hits = ctx["rust"].search_hits("document scan", k=10)
+        assert hits and any("Document scan:" in h["text"] for h in hits)
+        assert set(ctx["rust_filemap"].values()) == {"long.txt"}
+    finally:
+        ctx["rust"].close()
+
+
+def test_ingest_files_streams_large_text_archive_path(tmp_path, monkeypatch):
+    if not rust_organ.find_binary():
+        pytest.skip("organ-rs binary not built")
+    monkeypatch.setenv("REBAR_ORGAN_RS_ARCHIVE", str(tmp_path / "organ"))
+    monkeypatch.setattr(ingest, "_STREAM_TEXT_MIN", 0)
+    note = tmp_path / "stream.txt"
+    note.write_text("Stream line about a document.\n" * 500)
+    doc, L, ctx = ingest.ingest_files([str(note)])
+    try:
+        assert "Document scan:" in (ctx.get("document_maps") or {})[str(note)]
+        hits = ctx["rust"].search_hits("stream line", k=5)
+        assert hits
+        assert set(ctx["rust_filemap"].values()) == {"stream.txt"}
+    finally:
+        ctx["rust"].close()
+
+
+def test_stream_chunks_overlap_long_lines(tmp_path):
+    path = tmp_path / "one_line.txt"
+    body = b"A" * 26
+    path.write_bytes(body)
+    chunks = list(ingest._stream_text_chunks(str(path), chunk_size=8, overlap=3))
+    assert chunks[0] == b"A" * 8
+    assert all(len(chunk) <= 8 for chunk in chunks)
+    assert chunks[0] + b"".join(chunk[3:] for chunk in chunks[1:]) == body

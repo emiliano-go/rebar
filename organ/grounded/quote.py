@@ -42,17 +42,27 @@ def spans(sources: list[str]) -> list[Span]:
     out = []
     for n, source in enumerate(sources):
         start = 0
+        line_start = 0
         for i, char in enumerate(source + "\n"):
-            boundary = char == "\n" or (char in ENDS and (i + 1 >= len(source) or source[i + 1] in GAPS)
-                                        and not _ABBREVIATION.search(source[start:i + 1]))
+            if char == "\n":
+                # A soft line wrap inside a paragraph is one sentence. A blank line or a
+                # markdown heading starts a new unit; punctuation ends are handled below.
+                next_char = source[i + 1] if i + 1 < len(source) else ""
+                line = source[line_start:i]
+                boundary = next_char in ("", "\n") or next_char == "#" or line.startswith("#")
+            else:
+                boundary = (char in ENDS and (i + 1 >= len(source) or source[i + 1] in GAPS)
+                            and not _ABBREVIATION.search(source[start:i + 1]))
             if not boundary:
                 continue
             end = i if char == "\n" else i + 1
-            while start < end and source[start] == " ":
+            while start < end and source[start] in " \n":
                 start += 1
             if accept(source, start, end - start):
                 out.append(Span(n, start, end - start))
             start = i + 1
+            if char == "\n":
+                line_start = i + 1
     return out
 
 

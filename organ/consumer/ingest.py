@@ -162,8 +162,23 @@ def _as_latin1(raw: bytes) -> bytes:
     # The scan is a set lookup (the Cf characters are computed once) and the
     # rebuild runs only when one is present: joining every document would
     # double peak memory for nothing.
-    text = _strip_format(text)
-    return text.encode("latin-1", errors="replace")
+    return normalize_text(text).encode("latin-1")
+
+
+_PUNCT_MAP = str.maketrans({
+    "\u2018": "'", "\u2019": "'", "\u201a": "'", "\u201b": "'",
+    "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u201f": '"',
+    "\u2013": "-", "\u2014": "-", "\u2015": "-", "\u2212": "-",
+    "\u2026": "...", "\u00a0": " ", "\u2007": " ", "\u202f": " ",
+    "\u200b": "", "\u200c": "", "\u200d": "", "\ufeff": "",
+})
+
+
+def normalize_text(text: str) -> str:
+    """One archive form for archive and concept text: common typography to ASCII,
+    format characters removed, remaining characters safely inside latin-1."""
+    text = _strip_format(text).translate(_PUNCT_MAP)
+    return text.encode("latin-1", errors="replace").decode("latin-1")
 
 
 _PDF_TIMEOUT = 300
@@ -715,6 +730,9 @@ def _zip_container(path: str):
 
 
 _READ_CAP = 64 * 1024 * 1024
+_STREAM_TEXT_MIN = 8 * 1024 * 1024
+_STREAM_CHUNK = 8 * 1024 * 1024
+_STREAM_READ = 1 * 1024 * 1024
 
 
 def _read_capped(f, cap=_READ_CAP):
@@ -724,6 +742,55 @@ def _read_capped(f, cap=_READ_CAP):
                  else "%d bytes" % cap)
         raise RuntimeError("decompressed content exceeds %s cap" % label)
     return blob
+
+
+def is_large_text(path: str) -> bool:
+    """True for a large regular plain-text file that should stream, not pre-read."""
+    try:
+        if not stat.S_ISREG(os.stat(path).st_mode):
+            return False
+        if os.path.getsize(path) < _STREAM_TEXT_MIN:
+            return False
+        with open(path, "rb") as handle:
+            head = handle.read(1024)
+        return _sniff(head, path) == "text"
+    except OSError:
+        return False
+
+
+def _stream_text_chunks(path: str, chunk_size: int = _STREAM_CHUNK,
+                        overlap: int = 4096):
+    """Yield bounded plain-text byte chunks (line-aligned where possible).
+
+    A chunk that must split an overlong line keeps a small overlapping tail at
+    the start of the next chunk, so a sentence or answer crossing the split is
+    still wholly contained in one indexed chunk.
+    """
+    keep = max(0, min(int(overlap), int(chunk_size) - 1))
+    with open(path, "rb") as handle:
+        pending = b""
+        carry_only_overlap = False
+        while True:
+            block = handle.read(_STREAM_READ)
+            if not block:
+                if pending and not carry_only_overlap:
+                    yield pending
+                return
+            data = pending + block
+            carry_only_overlap = False
+            while len(data) >= chunk_size:
+                newline = data.rfind(b"\n", 0, chunk_size + 1)
+                if newline >= 0:
+                    cut = newline + 1
+                    yield data[:cut]
+                    data = data[cut:]
+                    carry_only_overlap = False
+                else:
+                    size_before = len(data)
+                    yield data[:chunk_size]
+                    data = data[chunk_size - keep:] if keep else b""
+                    carry_only_overlap = (size_before == chunk_size)
+            pending = data
 
 
 def read_file(path: str):
@@ -951,13 +1018,31 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
                 _root = os.path.dirname(_root)
     except (ValueError, OSError):
         _root = ""
+    document_maps = {}
+    map_blobs = []
+    stream_sources = []
     for idx, pth in enumerate(paths, start=base_order):
+        streamed = False
         if preread and pth in preread:
             blob, kind = preread.pop(pth)
+            if strip is not None:
+                blob = strip(blob)
+        elif strip is None and is_large_text(pth):
+            streamed = True
+            blob, kind = b"", "text"
         else:
             blob, kind = read_file(pth)
-        if strip is not None:
-            blob = strip(blob)
+            if strip is not None:
+                blob = strip(blob)
+        doc_map = b""
+        if streamed:
+            from organ.document_map import build_document_map_file
+            doc_map = build_document_map_file(pth)
+        elif kind == "text" and len(blob) >= 4096:
+            from organ.document_map import build_document_map
+            doc_map = build_document_map(blob)
+        if doc_map:
+            document_maps[pth] = doc_map.decode("latin-1")
         name = os.path.basename(pth)
         display = name
         if _root and _root not in ("/", os.sep):
@@ -988,19 +1073,25 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
                     order.setdefault(doc_id, idx)
                     page_idx[doc_id] = i
                 continue
-        blobs.append((base_id, blob))
-        kinds[base_id] = kind
-        filemap[base_id] = display
-        # A retrieved excerpt is a window of a document, not its heading:
-        # the session date written on line one is often outside the window.
-        # Keep it per document here, where the whole blob is in hand, so the
-        # span can carry it back to the answer path.
-        _first = blob.split(b"\n", 1)[0].decode("latin-1", "ignore")
-        _dm = re.search(r"-\s*(\d{4}/\d{2}/\d{2}[^-]*)$", _first)
-        if _dm:
-            doc_dates[base_id] = _dm.group(1).strip()
-        order.setdefault(base_id, idx)
-        page_idx.setdefault(base_id, 0)
+        if streamed:
+            stream_sources.append((base_id, display, kind, idx, pth))
+        else:
+            blobs.append((base_id, blob))
+            kinds[base_id] = kind
+            filemap[base_id] = display
+            _first = blob.split(b"\n", 1)[0].decode("latin-1", "ignore")
+            _dm = re.search(r"-\s*(\d{4}/\d{2}/\d{2}[^-]*)$", _first)
+            if _dm:
+                doc_dates[base_id] = _dm.group(1).strip()
+            order.setdefault(base_id, idx)
+            page_idx.setdefault(base_id, 0)
+        if doc_map:
+            map_id = base_id + "__map"
+            map_blobs.append((map_id, doc_map))
+            kinds[map_id] = kind
+            filemap[map_id] = display
+            order.setdefault(map_id, idx)
+            page_idx.setdefault(map_id, 0)
     # genre signal: a transcript-shaped archive (chat logs, support threads,
     # interview notes) is answered by a different path than prose - the
     # evidence is a speaker's turn, not a section about a topic. Count the
@@ -1010,7 +1101,21 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
         dialogue[_doc_id] = len(re.findall(
             r"(?m)^(?:##\s+\d+\s+)?(?:User|Assistant|System|Human|AI)\s*[:(]",
             _text))
-    organ.ingest_blobs(blobs)
+    def _archive_items():
+        for item in blobs:
+            yield item
+        for item in map_blobs:
+            yield item
+        for base_id, display, kind, idx, pth in stream_sources:
+            for n, data in enumerate(_stream_text_chunks(pth), 1):
+                doc_id = "%s-p%d" % (base_id, n)
+                kinds[doc_id] = kind
+                filemap[doc_id] = display
+                order.setdefault(doc_id, idx)
+                page_idx[doc_id] = n
+                yield doc_id, data
+
+    organ.ingest_blobs(_archive_items())
     vdoc, ctx = _archive_ctx(organ, filemap, kinds, order, page_idx, dialogue,
                              used_ids, tile, doc_dates)
     # The structured memory sidecar: the same documents read once into typed
@@ -1029,6 +1134,7 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     # Built on a background thread: the archive is searchable now, and the
     # first use of the ledger waits for the build (see DeferredLedger).
     ctx["ledger"] = DeferredLedger(base.get("ledger"), blobs)
+    ctx["document_maps"] = document_maps
     return vdoc, None, ctx
 
 

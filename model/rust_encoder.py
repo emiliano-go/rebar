@@ -159,7 +159,7 @@ class Encoder:
 class Reader(Encoder):
     """answer(question, contexts): one SpanAnswer or None per context, as model.qa.load_qa had."""
 
-    def answer(self, question: str, contexts: list[str]) -> list[SpanAnswer | None]:
+    def answer(self, question: str, contexts: list[str], emit_best: bool = False) -> list[SpanAnswer | None]:
         results: list[SpanAnswer | None] = []
         encoded = [self.tokenizer.encode(question, context) for context in contexts]
         for context, enc, state in zip(contexts, encoded, self.states(encoded)):
@@ -173,7 +173,10 @@ class Reader(Encoder):
             i, j = np.unravel_index(int(np.argmax(scores)), scores.shape)
             margin = float(scores[i, j] - (start[0] + end[0]))
             text = context[enc.offsets[i][0]:enc.offsets[j][1]] if np.isfinite(margin) else ""
-            if margin <= 0 or not text.strip():
+            if not text.strip() or not np.isfinite(margin):
+                results.append(None)
+                continue
+            if not emit_best and margin <= 0:
                 results.append(None)
                 continue
             # RoBERTa's tokens carry the space before a word

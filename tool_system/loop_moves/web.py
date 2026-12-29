@@ -44,6 +44,8 @@ def moves(turn: Turn) -> dict[str, Move]:
     asked: dict[str, Obs] = {}      # this turn's searches: one web run for each question
 
     def web(part, state):
+        if getattr(state, "documents_failed", False) and not scope.asked_out(part):
+            return None
         query = state.wanted.pop(state.part, None)
         if not may_leave(part):
             return None

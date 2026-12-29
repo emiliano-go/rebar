@@ -137,9 +137,17 @@ def main() -> None:
     for name, data in tests.items():
         ours = measure(data, [judge.score(d[0], weights) for d in data], finish)
         verifier = [d[0][0] for d in data]        # baseline: the checker alone, at its own threshold
-        stored = json.loads((Path(judge.__file__).parents[1] / "grounded" / "weights.json").read_text())["verify"]
-        report[name] = {"head": ours, "checker alone": measure(data, verifier, stored / 4),
+        report[name] = {"head": ours,
                         "accept all (rules)": {"right_accepted": 1.0, "wrong_accepted": 1.0}}
+        try:
+            from organ.grounded.choose import load_policy
+            legacy = (load_policy()["manifest"].get("provenance", {})
+                      .get("legacy_ab") or {})
+            if "verify" in legacy:
+                report[name]["checker alone"] = measure(
+                    data, verifier, float(legacy["verify"]) / 4)
+        except (OSError, ValueError):
+            pass
     print(json.dumps(report, indent=1))
 
 
