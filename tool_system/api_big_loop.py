@@ -78,13 +78,13 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     return loop_moves.build(Turn(req, ctl, user, trace, engine))
 
 
-def record(root: str, request: str, result: big_loop.Result, chat: str = "") -> None:
+def record(root: str, request: str, status: str, graph: Any, chat: str = "") -> None:
     """One line per turn: the request, how it ended and every commit, rolled-back ones included."""
     path = Path(root) / "turn_graphs.jsonl"          # `root` is this user's own directory
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as out:
-        out.write(json.dumps({"chat": chat, "request": request, "status": result.status,
-                              "commits": result.state.graph.commits}, ensure_ascii=False,
+        out.write(json.dumps({"chat": chat, "request": request, "status": status,
+                              "commits": graph.commits if graph is not None else []}, ensure_ascii=False,
                              default=str) + "\n")
 
 
@@ -122,8 +122,10 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             result = big_loop.run(request, all_moves, head=LearnedHead(ctl.judge_answer), txn=txn,
                                   value_of=ctl.answer_value,
                                   readings=lambda part: context.meanings(part, earlier))
-        except BaseException:
+        except BaseException as exc:
             txn.discard()
+            record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
+                   getattr(exc, "graph", None), chat)
             raise
         content = result.text or ("" if result.data.get("tool_calls") else big_loop.CANNOT)
         send = result.data.get("send")
@@ -138,7 +140,7 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             local.discard()         # or a later save would write what was just refused
             content, send = NOT_SAVED, None
             result.data = {"trace": "Big loop: not saved"}
-    record(ctl.data, request, result, chat)
+    record(ctl.data, request, result.status, result.state.graph, chat)
     for step in result.state.steps:
         trace.decision("big_loop", step.move, step.status, candidates=list(ACTIONS),
                        reason="part %d %s" % (step.part, step.action))

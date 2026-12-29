@@ -117,7 +117,9 @@ def _view(state: State, request: str, owns: bool = False) -> GraphView:
 def _commit(state: State, request: str, move: str, obs: Obs, parents: tuple[str, ...]) -> str:
     kind = "miss" if obs.status != "done" else ("value" if obs.value else "evidence")
     return state.graph.add(kind, {"status": obs.status, "text": obs.text, "value": obs.value,
-                                  "move": move, **({"wants": obs.data["wants"]} if obs.data.get("wants") else {})},
+                                  "move": move, **({"wants": obs.data["wants"]} if obs.data.get("wants") else {}),
+                                  # everything the move reported, so the graph says why, not only what
+                                  "data": dict(obs.data)},
                            move, for_=request, parents=parents)
 
 
@@ -300,7 +302,11 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     head = head or RuleHead()
     state = State(request, _split(request))
     start = txn.savepoint() if txn else None
-    result = _run(request, moves, head, txn, state, value_of, readings)
+    try:
+        result = _run(request, moves, head, txn, state, value_of, readings)
+    except BaseException as exc:
+        exc.graph = state.graph                 # a turn that dies still has what it did
+        raise
     if result.status != "pass" or len(state.parts) < 2:
         return result
     # half a chain is not answered: the split is rolled back, on record, and the request taken whole
@@ -309,7 +315,11 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     if txn:
         txn.rollback(start)
     whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph)
-    return _run(request, moves, head, txn, whole, value_of, readings)
+    try:
+        return _run(request, moves, head, txn, whole, value_of, readings)
+    except BaseException as exc:
+        exc.graph = whole.graph
+        raise
 
 
 def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State,
