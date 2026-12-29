@@ -142,9 +142,12 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     best = None                      # the last result that was kept but did not finish the request
     seen: set[tuple[str, str]] = set()
     fresh, first = True, True
+    only: set[str] | None = None        # a repeat that nothing new justifies is for who asked
     while fresh and state.moves < MAX_MOVES:
-        fresh = False
+        fresh, again = False, set()
         for move in moves:
+            if only is not None and move.name not in only:
+                continue
             if state.moves >= MAX_MOVES:
                 break
             owns = move.writes(part)
@@ -160,7 +163,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 if txn:
                     txn.rollback(point)
                 restore()
-            key = (state.part, move.name)
+            key = (part, move.name)         # an inner question starts at its own first try
             state.attempt = state.tries.get(key, 0) + 1
             obs = move.run(part, state)
             if obs is not None:
@@ -187,7 +190,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             if quiet or obs.data.get("more"):           # not an ending
                 state.graph.commit("decision", [], decision="continue", reason=obs.text)
                 state.steps.append(Step(state.part, move.name, obs.status, "continue"))
-                fresh = fresh or (bool(obs.data.get("more")) and state.attempt < MAX_MOVES)
+                if obs.data.get("more") and state.attempt < MAX_MOVES:
+                    again.add(move.name)
                 continue
             known = _known(obs, owns, changes)
             if known:
@@ -230,6 +234,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             elif action != "repair":
                 best = (move.name, obs, "partial", node)
         first = False
+        only = None if fresh else again
+        fresh = fresh or bool(again)
     return best
 
 

@@ -15,7 +15,7 @@ def finder():
         def __call__(self, got):
             self.install(got)
 
-        def web_look(self, question, seconds):
+        def web_look(self, question, seconds, token=None):
             return self.got
     return Ctl()
 
@@ -51,7 +51,7 @@ class _Ctl:
     def __init__(self, got):
         self.got, self.asked = got, []
 
-    def web_look(self, question, seconds):
+    def web_look(self, question, seconds, token=None):
         self.asked.append(question)
         return self.got
 
@@ -82,3 +82,28 @@ def test_once_the_web_looked_the_reply_is_not_worded_about_the_users_records():
     looked = B.Move("web", lambda _p, _s: B.Obs("missing", "I found no page.", data={"looked": True}))
     assert B.run("How do you cook rice?", [records, looked]).text == "I found no page."
     assert B.run("How do you cook rice?", [records]).text == "Nothing in your shopping list."
+
+
+def test_a_refused_search_is_taken_up_again_where_it_stopped(monkeypatch):
+    from organ.graph import big_loop
+    from tool_system.loop_moves import web
+
+    class Ctl(_Ctl):
+        def web_look(self, question, seconds, token=None):
+            self.asked.append(token)
+            if token is None:
+                return {"status": "abstain", "more": True, "token": "t1"}
+            return {"status": "done", "value": "It is 828 metres tall.", "sources": []}
+
+    other = []
+    ctl = Ctl(None)
+    turn = type("T", (), {"ctl": ctl})()
+
+    def wants(part, state):         # an organ that asks for the search, once
+        state.wanted[state.part] = part
+
+    result = big_loop.run("How tall is Burj Khalifa?", [
+        big_loop.Move("other", lambda p, s: other.append(1)), big_loop.Move("wants", wants),
+        web.moves(turn)["web"]])
+    assert ctl.asked == [None, "t1"] and "828" in result.text
+    assert len(other) == 1          # only the organ that asked for another try got one

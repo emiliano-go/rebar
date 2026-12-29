@@ -8,6 +8,7 @@ import os
 import re
 import sys
 import time
+import uuid
 import tempfile
 
 
@@ -547,13 +548,21 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         if os.environ.get("REBAR_WEB_FIND_CE", "1") != "0":
             web_passage_reranker.score_pairs("warm", ["warm"])
 
-    def web_look(self, question, seconds):
+    def web_look(self, question, seconds, token=None):
         """The web run, here for the same reason: its reader, ranker and checker are the ones the
         decision head and the documents move already hold. Loaded twice, a web question took the
         server past 4 GB."""
         from organ import web_research
         started = time.time()
-        got = web_research.run_find_research(question, timeout_s=seconds)
+        hold = self._web_runs.pop(token) if token else {}      # an unknown token is a bug: raise
+        got = web_research.run_find_research(question, timeout_s=seconds, hold=hold)
+        if got.get("more"):     # the run stays here: pages do not cross to the caller and back
+            token = token or uuid.uuid4().hex
+            runs = self.__dict__.setdefault("_web_runs", {})
+            runs[token] = hold
+            while len(runs) > 4:
+                runs.pop(next(iter(runs)))
+            got = {**got, "token": token}
         trace = os.environ.get("REBAR_WEB_TRACE")
         if trace:           # off unless asked: seconds per step, for measuring speed
             steps = (got.get("diagnostics") or {}).get("web_loop") or []

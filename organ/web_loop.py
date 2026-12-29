@@ -22,10 +22,11 @@ from __future__ import annotations
 
 import os
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, List, Optional
 
 from organ import web_find, web_kind
+from organ.grounded.evidence import missing_anchors
 
 DEFAULT_BUDGET = {"searches": 8, "pages": 18, "seconds": 90.0}     # dev answers all came within 15 pages
 TOP = 5             # passages the judge sees
@@ -61,6 +62,8 @@ class _Run:
         self.steps: List[dict] = []
         self.queries: set = set()
         self.searches = self.pages = 0
+        self.order: List = []               # every sentence, in the order its page states them
+        self.asked: Optional[tuple] = None  # the sentences last judged
 
     def note(self, step: str, reason: str, outcome: str, **extra) -> None:
         now = round(time.time() - self.t0, 2)
@@ -105,6 +108,7 @@ class _Run:
         for passage in new:
             self.words.update(web_find.TOKEN_RE.findall((passage.title + " " + passage.text).lower()))
         self.passages += new
+        self.order += new
         self.note("read", reason, "ok" if new else "nothing_read", sites=len(pages), sentences=len(new))
         return bool(new)
 
@@ -125,6 +129,48 @@ class _Run:
         self.rank_seconds = round(time.time() - started, 2)     # of the judge step's time
         return ranked[:TOP]
 
+    def around(self, passages: List) -> List:
+        """Each passage with the sentence before and after it on its page."""
+        out = []
+        for p in passages:
+            at = next((i for i, other in enumerate(self.order) if other is p), None)
+            if at is None:
+                out.append([p])
+                continue
+            out.append([o for o in self.order[max(0, at - 1):at + 2] if o.url == p.url])
+        return out
+
+    def judged(self, judge: Callable, top: List):
+        """The inner loop: the same sentences, read another way before the try is given up.
+        -> (the accepted answer or None, the sentences it was read from)."""
+        def way(name, passages, read):
+            verdict = judge(self.question, passages) or {}
+            answer = verdict if verdict and verdict.get("status") != "abstain" else None
+            self.note("judge", "%d passages" % len(passages), "accepted" if answer else "refused",
+                      way=name, rank=self.rank_seconds, why=verdict.get("why"),
+                      shown=[{"text": p.text, "source": p.title or p.url, "url": p.url} for p in passages])
+            return answer, (verdict.get("why") or {}).get("stage"), read
+
+        def on_subject(passages):
+            return [p for p in passages
+                    if not missing_anchors(self.question, (p.title or p.url) + "\n" + p.text)]
+
+        answer, stage, read = way("alone", top, top)
+        off = stage == "subject"
+        if not answer and off:                  # it quoted something else: without those
+            kept = on_subject(top)
+            if kept and len(kept) < len(top):
+                answer, stage, read = way("on subject", kept, kept)
+        if not answer:
+            near = self.around(top)
+            wide = [replace(p, text=" ".join(o.text for o in group)) for p, group in zip(top, near)]
+            keep = [i for i, p in enumerate(wide) if not off or p in on_subject(wide)]
+            if keep and any(len(near[i]) > 1 for i in keep):
+                # quoted sentences are matched to their page one by one, so hand those back
+                lines = list({id(o): o for i in keep for o in near[i]}.values())
+                answer, stage, read = way("in context", [wide[i] for i in keep], lines)
+        return answer, read
+
     def next_round(self) -> bool:
         """Get more material, chosen by what is missing. False when there is nowhere left to look."""
         missing = self.missing()
@@ -144,35 +190,54 @@ class _Run:
 
 def run(question: str, budget: Optional[dict] = None, journal: Optional[Callable[[dict], None]] = None,
         judge: Optional[Callable[[str, List], Optional[dict]]] = None) -> WebResult:
-    state = _Run(question, {**DEFAULT_BUDGET, **(budget or {})}, journal)
+    """Every try, one after another. The big loop makes them one at a time with `start` and `step`."""
+    state = start(question, budget, journal)
+    while True:
+        got = step(state, judge)
+        if got.status != "again":
+            return got
+
+
+def start(question: str, budget: Optional[dict] = None,
+          journal: Optional[Callable[[dict], None]] = None) -> _Run:
+    return _Run(question, {**DEFAULT_BUDGET, **(budget or {})}, journal)
+
+
+def step(state: _Run, judge: Optional[Callable] = None) -> WebResult:
+    """One try: gather until there is something new to judge, and judge it. "again" means the
+    answer was refused and there is still budget; the next try looks further."""
     try:
-        return _look(state, judge or _judge)
+        return _step(state, judge or _judge)
     except web_find.Unreachable as exc:     # no engine answers: the run ends and says so
         state.note("search", "no engine answered", "failed", error=str(exc))
         return WebResult("failed", reason="web_unreachable", steps=state.steps)
 
 
-def _look(state: _Run, judge: Callable[[str, List], Optional[dict]]) -> WebResult:
+def _step(state: _Run, judge: Callable) -> WebResult:
     question = state.question
-    if not state.search(web_find.query_variants(question), "question"):
-        return WebResult("failed", reason="no_results", steps=state.steps)
-    state.read("first sites", web_find.MAX_PAGES)
-    asked: Optional[tuple] = None
+    if not state.queries:
+        if not state.search(web_find.query_variants(question), "question"):
+            return WebResult("failed", reason="no_results", steps=state.steps)
+        state.read("first sites", web_find.MAX_PAGES)
+    elif not state.next_round():
+        return _end(state)
     while True:
         top = state.top()
         seen = tuple(p.text for p in top)
         # sentences already refused are not asked about again; a name no page mentions is not answered
-        if top and seen != asked and not state.missing():
-            asked = seen
-            verdict = judge(question, top) or {}
-            answer = verdict if verdict and verdict.get("status") != "abstain" else None
-            state.note("judge", "%d passages" % len(top), "accepted" if answer else "refused",
-                       rank=state.rank_seconds, why=verdict.get("why"),
-                       shown=[{"text": p.text, "source": p.title or p.url, "url": p.url} for p in top])
+        if top and seen != state.asked and not state.missing():
+            state.asked = seen
+            answer, read = state.judged(judge, top)
             if answer:
-                return WebResult("answered", answer, top, "", state.steps)
-        spent = state.spent()
-        if spent or not state.next_round():
-            break
+                return WebResult("answered", answer, read, "", state.steps)
+            if state.spent():
+                return _end(state)
+            return WebResult("again", steps=state.steps)
+        if state.spent() or not state.next_round():
+            return _end(state)
+
+
+def _end(state: _Run) -> WebResult:
+    spent = state.spent()
     reason = "budget_" + spent if spent else "entity_missing" if state.missing() else "no_answer_in_sources"
     return WebResult("failed", None, state.passages[:TOP], reason, state.steps)

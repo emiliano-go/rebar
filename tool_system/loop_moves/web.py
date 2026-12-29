@@ -9,15 +9,18 @@ from .base import Turn
 WEB_BUDGET = {"seconds": 9.0}       # no new round after this long: an ordinary person is waiting
 
 
-def web_answer(query: str, ctl) -> Obs:
+def web_answer(query: str, ctl, token=None, number=1) -> Obs:
     """The web finder's answer as an observation: page sentences verbatim with their source, or a
     miss. Nothing is written by a model. organ.web_research decides which finder runs."""
     from core_py.voice_lines import say
 
-    got = ctl.web_look(query, WEB_BUDGET["seconds"])
+    got = ctl.web_look(query, WEB_BUDGET["seconds"], token)
     # "looked": the world was searched, so what it found or did not is what there is to say
     data = {"trace": "Web: %s" % (got.get("reason") or got.get("status")), "looked": True,
             "steps": (got.get("diagnostics") or {}).get("web_loop") or []}     # every search, read and judgement
+    if got.get("more"):     # refused so far: on record, not said; the next try looks further
+        return Obs("missing", "Web: try %d, no answer yet" % number,
+                   data={**data, "refused": True, "more": True, "token": got["token"]})
     if got.get("status") != "done":
         key = "web.unreachable" if got.get("reason") == "web_unreachable" else "web.none"
         if str(got.get("reason", "")).startswith("weather_place"):      # say what is needed
@@ -44,7 +47,20 @@ def may_leave(part: str) -> bool:
 def moves(turn: Turn) -> dict[str, Move]:
     asked: dict[str, Obs] = {}      # this turn's searches: one web run for each question
 
+    pending: dict[str, tuple[str, str]] = {}    # part -> the run it is still waiting on
+
+    def look(part, query, state, token=None):
+        got = web_answer(query, turn.ctl, token, getattr(state, "attempt", 1))
+        if got.data.get("more"):
+            pending[part] = (query, got.data["token"])
+        else:           # only a finished search answers for a wording again
+            asked[_same(part)] = asked[_same(query)] = got
+        return got
+
     def web(part, state):
+        if part in pending:
+            query, token = pending.pop(part)
+            return look(part, query, state, token)
         if getattr(state, "documents_failed", False) and not scope.asked_out(part):
             return None
         query = state.wanted.pop(state.part, None)
@@ -57,9 +73,8 @@ def moves(turn: Turn) -> dict[str, Move]:
         if query is None:
             return None
         # under both names: what a move asked to have searched, and the question it was asked for
-        got = asked.get(_same(part)) or asked.get(_same(query)) or web_answer(query, turn.ctl)
-        asked[_same(part)] = asked[_same(query)] = got
-        return got
+        got = asked.get(_same(part)) or asked.get(_same(query))
+        return got or look(part, query, state)
 
     def who(part, state):
         if not (context.unnamed(part) and state.misses):
