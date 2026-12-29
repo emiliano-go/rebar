@@ -130,11 +130,13 @@ class _Run:
         missing = self.missing()
         if missing and self.search([" ".join(missing + self.terms)], "a named subject is in no page"):
             return self.read("pages about it", web_find.MAX_HOP_PAGES)
+        if self.read("next sites", web_find.MAX_PAGES):
+            return True
+        # a name taken from the passages can lead anywhere: only once the question's own results
+        # are all read
         entity = web_find.hop_entity(self.passages, self.terms)
         if entity and self.search(["%s %s" % (entity, " ".join(self.terms))], "second hop: " + entity):
             return self.read("second hop pages", web_find.MAX_HOP_PAGES)
-        if self.read("next sites", web_find.MAX_PAGES):
-            return True
         if self.search([" ".join(self.terms), " ".join(self.names)], "other words"):
             return self.read("after other words", web_find.MAX_PAGES)
         return False
