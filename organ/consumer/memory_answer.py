@@ -233,7 +233,7 @@ def parse_dates(text, base=None):
         if dt:
             out.append((m.start(), dt, m.group(0)))
     months = _MONTH_RE
-    for m in re.finditer(r"\b(%s)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?"
+    for m in re.finditer(r"\b(%s)\s+(\d{1,2})(?:st|nd|rd|th)?(?!\d)(?:,?\s+(\d{4}))?"
                          % months, text, re.I):
         mo = _MONTHS[m.group(1).lower()[:3]]
         y = int(m.group(3)) if m.group(3) else (bdt.year if bdt else None)
