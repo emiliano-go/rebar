@@ -214,13 +214,6 @@ FAMILIES = [
 # kind, so one family works for every script.
 _ML_VALUE = r"([^.;!?。！？]{1,80})"
 MULTILINGUAL_FAMILIES = [
-    # Spanish
-    Family("preference", +1, 0.7, re.compile(
-        r"\b(?:me encanta|me gustan?|amo|prefiero|disfruto|adoro)\b "
-        + _ML_VALUE, re.I)),
-    Family("dislike", -1, 0.7, re.compile(
-        r"\b(?:no me gusta|no soporto|odio|detesto|evito)\b " + _ML_VALUE,
-        re.I)),
     # French
     Family("preference", +1, 0.7, re.compile(
         r"\b(?:j'adore|j'aime|je pr[ée]f[èe]re)\b " + _ML_VALUE, re.I)),

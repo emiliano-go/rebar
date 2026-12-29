@@ -25,7 +25,7 @@ from training.reason.expr_data import CONSTANTS, OK, numbers
 
 SYSTEM = ("Turn the word problem into one arithmetic expression that computes the answer. "
           "Use only numbers that appear in the problem. Reply with the expression only.")
-_ASKS = re.compile(r"\bhow (?:many|much|long|far|old)\b|\btotal\b|\baltogether\b|\bcu[aá]nt[oa]s?\b", re.I)
+_ASKS = re.compile(r"\bhow (?:many|much|long|far|old)\b|\btotal\b|\baltogether\b", re.I)
 _LOCK = threading.Lock()
 _SERVER: list = []  # [process, port]
 

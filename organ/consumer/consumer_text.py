@@ -44,8 +44,7 @@ DATE = re.compile(r"\b(" + _DATE_CORE + r")\b", re.I)
 # Bare years only count as dates inside a year context ('proved by Cauchy in 1823',
 # 'edicion 2011'): math books are full of 4-digit numbers that are not years
 # (problem numbers, constants), so the context word is required, not optional.
-YEARCTX = re.compile(r"\b(?:in|en|el|a[nñ]o|year|since|edition|edici[oó]n|"
-                     r"published|publicado)\s+(1[5-9]\d{2}|20[0-2]\d)\b", re.I)
+YEARCTX = re.compile(r"\b(?:in|year|since|edition|published)\s+(1[5-9]\d{2}|20[0-2]\d)\b", re.I)
 TIME = re.compile(r"\bat (\d{2}:\d{2})")
 MONEY = re.compile(r"(\d[\d,]*) dollars")
 DUR = re.compile(r"(one|two|three|four|five|six|seven|eight|nine|ten|\d+)[- ]year")

@@ -13,7 +13,7 @@ from core_py import voice_lines as voice
 from organ.graph.understand import Request, Tool
 
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
-_YES = re.compile(r"^\s*(yes|y|yep|yeah|ok|okay|sure|do it|confirm|sí|si|vale)[\s.!]*$", re.I)
+_YES = re.compile(r"^\s*(yes|y|yep|yeah|ok|okay|sure|do it|confirm)[\s.!]*$", re.I)
 _NO = re.compile(r"^\s*(no|n|nope|cancel|stop|don't|dont)[\s.!]*$", re.I)
 
 
