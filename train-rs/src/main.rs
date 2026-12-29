@@ -1,5 +1,6 @@
 //! rebar-train input-grad  WEIGHTS PLAN BATCHES OUT   loss and gradients of the first step, no dropout
 //! rebar-train input-train WEIGHTS PLAN BATCHES OUT   train and save
+//! rebar-train predict     WEIGHTS ASK OUT            logits of one head, for the exam
 mod bert;
 mod input;
 mod optim;
@@ -29,6 +30,11 @@ pub struct Plan {
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
+    if let [_, command, weights, ask, out] = args.as_slice() {
+        if command == "predict" {
+            return predict(weights, ask, out);
+        }
+    }
     let [_, command, weights, plan, batches, out] = args.as_slice() else {
         return Err(candle_core::Error::Msg("usage: rebar-train input-grad|input-train WEIGHTS PLAN BATCHES OUT".into()));
     };
@@ -74,4 +80,22 @@ fn main() -> Result<()> {
         return Err(candle_core::Error::Msg(format!("{done} batches for {} steps", plan.steps)));
     }
     params.save(Path::new(out))
+}
+
+#[derive(Deserialize)]
+struct Ask {
+    rows: Vec<input::Row>,
+    head: String,
+    #[serde(default)]
+    first: bool,
+    #[serde(default)]
+    tokens: bool,
+}
+
+fn predict(weights: &str, ask: &str, out: &str) -> Result<()> {
+    let device = Device::new_cuda(0)?;
+    let params = Params::load(Path::new(weights), &device)?;
+    let ask: Ask = serde_json::from_str(&std::fs::read_to_string(ask)?).map_err(candle_core::Error::wrap)?;
+    let logits = input::predict(&params, &ask.rows, &ask.head, ask.first, ask.tokens, &device)?;
+    candle_core::safetensors::save(&HashMap::from([("logits".to_string(), logits)]), out)
 }

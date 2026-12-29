@@ -27,7 +27,27 @@ pub enum Part {
     /// `gold[r]` is the (start, end) token of row r.
     Spans { rows: Vec<Row>, gold: Vec<(u32, u32)> },
     /// A specialist head over the pooled text: linear layer `head`, one class per row.
-    Class { rows: Vec<Row>, head: String, gold: Vec<u32> },
+    Class {
+        rows: Vec<Row>,
+        head: String,
+        gold: Vec<u32>,
+        /// A weight per class; the loss is then the weighted mean, as torch computes it.
+        #[serde(default)]
+        classes: Vec<f32>,
+        /// Read the first token through the pooler instead of the mean of the tokens.
+        #[serde(default)]
+        first: bool,
+    },
+    /// One yes/no logit per row from linear layer `head`; `gold[r]` is 0 or 1.
+    Binary {
+        rows: Vec<Row>,
+        head: String,
+        gold: Vec<f32>,
+        #[serde(default)]
+        first: bool,
+    },
+    /// A class per token from linear layer `head`; -1 is not scored.
+    Tokens { rows: Vec<Row>, head: String, gold: Vec<Vec<i32>> },
 }
 
 struct Batch {
@@ -100,6 +120,32 @@ fn mean(hidden: &Tensor, b: &Batch) -> Result<Tensor> {
     hidden.broadcast_mul(&mask)?.sum(1)?.broadcast_div(&mask.sum(1)?)
 }
 
+/// What a row head reads: the mean of the tokens, or BERT's pooled first token.
+fn pool(p: &Params, hidden: &Tensor, b: &Batch, first: bool) -> Result<Tensor> {
+    if first {
+        bert::linear(p, "encoder.pooler.dense", &hidden.narrow(1, 0, 1)?.squeeze(1)?)?.tanh()
+    } else {
+        mean(hidden, b)
+    }
+}
+
+/// The logits of linear layer `head` for every row (`each_token`: for every token), no dropout.
+pub fn predict(p: &Params, rows: &[Row], head: &str, first: bool, each_token: bool, device: &Device) -> Result<Tensor> {
+    let mut out = Vec::new();
+    let len = rows.iter().map(|r| r.i.len()).max().unwrap_or(0);
+    for piece in rows.chunks(PIECE) {
+        let b = batch(piece, device)?;
+        let hidden = passes(p, &b, false)?.pop().ok_or_else(|| candle_core::Error::Msg("no pass".into()))?;
+        let x = if each_token { hidden } else { pool(p, &hidden, &b, first)? };
+        let mut y = bert::linear(p, head, &x)?.detach();
+        if each_token && b.len < len {
+            y = y.pad_with_zeros(1, 0, len - b.len)?;
+        }
+        out.push(y);
+    }
+    Tensor::cat(&out, 0)
+}
+
 fn pooled(p: &Params, hidden: &Tensor, b: &Batch) -> Result<Tensor> {
     bert::linear(p, "match", &mean(hidden, b)?)?.squeeze(1)
 }
@@ -151,14 +197,41 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             }
             out
         }
-        Part::Class { mut rows, head, mut gold } => {
-            let total = rows.len();
+        Part::Class { mut rows, head, mut gold, classes, first } => {
+            // With class weights the whole part is a weighted mean, so pieces count by weight.
+            let weigh = |g: &[u32]| g.iter().map(|&y| classes.get(y as usize).copied().unwrap_or(1.0) as f64).sum::<f64>();
+            let total = weigh(&gold);
             let mut out = Vec::new();
             while !rows.is_empty() {
                 let k = PIECE.min(rows.len());
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<u32> = gold.drain(..k).collect();
-                out.push((Part::Class { rows: piece, head: head.clone(), gold: wanted }, k as f64 / total as f64));
+                let share = weigh(&wanted) / total;
+                out.push((Part::Class { rows: piece, head: head.clone(), gold: wanted, classes: classes.clone(), first }, share));
+            }
+            out
+        }
+        Part::Binary { mut rows, head, mut gold, first } => {
+            let total = rows.len();
+            let mut out = Vec::new();
+            while !rows.is_empty() {
+                let k = PIECE.min(rows.len());
+                let piece: Vec<Row> = rows.drain(..k).collect();
+                let wanted: Vec<f32> = gold.drain(..k).collect();
+                out.push((Part::Binary { rows: piece, head: head.clone(), gold: wanted, first }, k as f64 / total as f64));
+            }
+            out
+        }
+        Part::Tokens { mut rows, head, mut gold } => {
+            let count = |g: &[Vec<i32>]| g.iter().flatten().filter(|&&y| y >= 0).count() as f64;
+            let total = count(&gold);
+            let mut out = Vec::new();
+            while !rows.is_empty() {
+                let k = PIECE.min(rows.len());
+                let piece: Vec<Row> = rows.drain(..k).collect();
+                let wanted: Vec<Vec<i32>> = gold.drain(..k).collect();
+                let share = count(&wanted) / total;
+                out.push((Part::Tokens { rows: piece, head: head.clone(), gold: wanted }, share));
             }
             out
         }
@@ -179,7 +252,12 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
 /// The loss of one part, summed over passes with `weights` (one per pass; 0 skips a pass).
 pub fn loss(p: &Params, part: &Part, weights: &[f64], train: bool, device: &Device) -> Result<Tensor> {
     let rows = match part {
-        Part::Choice { rows, .. } | Part::Groups { rows, .. } | Part::Spans { rows, .. } | Part::Class { rows, .. } => rows,
+        Part::Choice { rows, .. }
+        | Part::Groups { rows, .. }
+        | Part::Spans { rows, .. }
+        | Part::Class { rows, .. }
+        | Part::Binary { rows, .. }
+        | Part::Tokens { rows, .. } => rows,
     };
     let b = batch(rows, device)?;
     let states = passes(p, &b, train)?;
@@ -203,7 +281,45 @@ pub fn loss(p: &Params, part: &Part, weights: &[f64], train: bool, device: &Devi
                 }
                 (sum / sizes.len() as f64)?
             }
-            Part::Class { head, gold, .. } => cross_entropy(&bert::linear(p, head, &mean(hidden, &b)?)?, gold)?,
+            Part::Class { head, gold, classes, first, .. } => {
+                let logits = bert::linear(p, head, &pool(p, hidden, &b, *first)?)?;
+                if classes.is_empty() {
+                    cross_entropy(&logits, gold)?
+                } else {
+                    let at = Tensor::from_vec(gold.clone(), (gold.len(), 1), device)?;
+                    let picked = logits.contiguous()?.gather(&at, 1)?.squeeze(1)?;
+                    let weight: Vec<f32> = gold.iter().map(|&y| classes[y as usize]).collect();
+                    let sum: f32 = weight.iter().sum();
+                    let weight = Tensor::from_vec(weight, gold.len(), device)?;
+                    (((log_sum_exp(&logits)? - picked)? * weight)?.sum_all()? / sum as f64)?
+                }
+            }
+            Part::Binary { head, gold, first, .. } => {
+                let x = bert::linear(p, head, &pool(p, hidden, &b, *first)?)?.squeeze(1)?;
+                let y = Tensor::from_slice(gold, gold.len(), device)?;
+                // max(x, 0) - x*y + log(1 + exp(-|x|))
+                let tail = ((x.abs()?.neg()?.exp()? + 1.0)?.log())?;
+                ((x.relu()? - (&x * y)?)? + tail)?.mean_all()?
+            }
+            Part::Tokens { head, gold, .. } => {
+                let logits = bert::linear(p, head, hidden)?;
+                let (rows, len, classes) = logits.dims3()?;
+                let (mut at, mut seen) = (vec![0u32; rows * len], vec![0f32; rows * len]);
+                for (r, row) in gold.iter().enumerate() {
+                    for (c, &y) in row.iter().enumerate() {
+                        if y >= 0 {
+                            at[r * len + c] = y as u32;
+                            seen[r * len + c] = 1.0;
+                        }
+                    }
+                }
+                let count: f32 = seen.iter().sum();
+                let logits = logits.reshape((rows * len, classes))?;
+                let at = Tensor::from_vec(at, (rows * len, 1), device)?;
+                let picked = logits.gather(&at, 1)?.squeeze(1)?;
+                let seen = Tensor::from_vec(seen, rows * len, device)?;
+                (((log_sum_exp(&logits)? - picked)? * seen)?.sum_all()? / count.max(1.0) as f64)?
+            }
             Part::Spans { gold, .. } => {
                 let logits = bert::linear(p, "span", hidden)?;
                 let allowed = Tensor::from_slice(&b.allowed, (b.rows, b.len), device)?;
