@@ -56,9 +56,6 @@ PER_RESEARCH_ROUND_SECONDS = 45
 MAX_SUGGESTED_TASKS = 8
 MAX_SUGGESTED_CONCURRENCY = 4
 
-_SMALLTALK = re.compile(
-    r"^\s*(?:hi|hello|hey|thanks|thank\s+you|good\s+(?:morning|evening)|"
-    r"bye|ok(?:ay)?)\b[\s!.?]*$", re.I)
 #: A short wh-question with no other signal is one fact, answered in place.
 _FACT = re.compile(r"^\s*(?:what|who|when|where|which)\b", re.I)
 _RESEARCH = re.compile(
