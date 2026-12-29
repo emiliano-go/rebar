@@ -489,14 +489,13 @@ def missing_models() -> list:
     from organ.grounded.choose import VERIFIER
     from organ.grounded.concept import ENABLED, MODELS as MEANING
     from organ import web_passage_reranker
-    import pathlib
 
     folders = [MODELS / "reader", MODELS / "ranker", VERIFIER, *(MEANING[n]() for n in ENABLED)]
+    if os.environ.get("REBAR_WEB_FIND_CE", "1") != "0":
+        folders.append(MODELS / web_passage_reranker.MODEL_NAME)
     wanted = [LIBRARY]
     for folder in folders:
         wanted += [folder / "tokenizer.json", ONNX_ROOT / folder.name / "model.onnx"]
-    if os.environ.get("REBAR_WEB_FIND_CE", "1") != "0":
-        wanted.append(pathlib.Path(web_passage_reranker._ckpt_path()))
     return [p for p in wanted if not p.is_file()]
 
 
