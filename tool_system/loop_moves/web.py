@@ -61,14 +61,17 @@ def moves(turn: Turn) -> dict[str, Move]:
         if part in pending:
             query, token = pending.pop(part)
             return look(part, query, state, token)
-        if getattr(state, "documents_failed", False) and not scope.asked_out(part):
-            return None
+        if getattr(state, "documents_reading", False) and not scope.asked_out(part):
+            if not may_leave(part):
+                return None
+            text = "Web: waiting for the documents, round %d" % state.attempt
+            return Obs("missing", text, data={"trace": text, "refused": True, "more": True})
         query = state.wanted.pop(state.part, None)
         if not may_leave(part):
             return None
         # a question nothing answered, or whose answer was rolled back: search, if it may
-        if query is None and part.rstrip().endswith("?") and (state.misses or state.graph.rejected(part)) \
-                and turn.ctl.web_allowed(part):
+        if query is None and part.rstrip().endswith("?") and turn.ctl.web_allowed(part) \
+                and (state.misses or state.graph.rejected(part) or getattr(state, "documents_failed", False)):
             query = part
         if query is None:
             return None

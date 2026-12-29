@@ -1948,6 +1948,10 @@
    "He leído lo que hay y nada responde a eso. Indícame otro documento y lo reviso.",
    "No lo encuentro en estas fuentes, así que prefiero no adivinar. ¿Tienes un documento que lo trate?"
   ],
+  "web.after_documents": [
+     "Tus documentos no lo responden, así que he buscado en la web.",
+     "No está en tus documentos, así que lo he buscado en internet."
+  ],
   "web.none": [
      "He buscado en la web y ninguna página da la respuesta, así que no voy a adivinar.",
      "He mirado en internet y no encuentro una fuente que lo responda. Prefiero no adivinar."

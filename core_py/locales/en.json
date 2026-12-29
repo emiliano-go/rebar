@@ -2140,6 +2140,10 @@
    "I read through what's here, and none of it answers that. Point me to another document and I'll check it.",
    "I couldn't find that in these sources, so I'd rather not guess. Do you have a document that covers it?"
   ],
+  "web.after_documents": [
+     "Your documents don't answer this, so I searched the web.",
+     "I didn't find this in your documents, so I looked it up online."
+  ],
   "web.none": [
      "I searched the web and found no page that states the answer, so I won't guess.",
      "I looked online but couldn't find a source that answers that. I'd rather not guess."

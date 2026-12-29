@@ -255,6 +255,9 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             except Exception:
                 pass
         content = result.text or ("" if result.data.get("tool_calls") else big_loop.CANNOT)
+        if getattr(result.state, "documents_failed", False) and result.data.get("looked"):
+            from core_py.voice_lines import say
+            content = "%s\n\n%s" % (say({"ask": ask_request}, "web.after_documents"), content)
         send = result.data.get("send")
         if send is not None and result.text != send.get("text"):
             send = None             # the reply is more than the pipeline's own: a chain's steps

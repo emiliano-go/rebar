@@ -29,9 +29,12 @@ def moves(turn: Turn) -> dict[str, Move]:
         # refused, with passages it had not judged before: there may be others further down
         refused = got["answer"] is None and got["status"] == "abstain" and got["new"] > 0
         readings[part] = {"judged": got["judged"], "kept": got["kept"], "more": refused and number < ROUNDS}
+        if state is not None:      # web waits while passages are left to judge
+            state.documents_reading = not got["answer"] and readings[part]["more"]
         if not got["answer"]:
-            if state is not None and (had_documents or getattr(turn.ctl, "docs", None) is not None):
-                state.documents_failed = True
+            if state is not None and not readings[part]["more"] \
+                    and (had_documents or getattr(turn.ctl, "docs", None) is not None):
+                state.documents_failed = True    # read to the end: the reply says so
             if not refused:
                 return None
             text = "Documents: round %d, not stated in %d passages" % (number, got["new"])
