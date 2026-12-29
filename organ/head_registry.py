@@ -78,12 +78,6 @@ HEADS: Dict[str, Dict[str, str]] = {
         "ckpt_env": "REBAR_METHOD_SELECT_WEIGHTS",
         "organ": "organ/method_select.py",
     },
-    "mt_planner": {
-        "env": "REBAR_MT_PLANNER",
-        "path": "models/mt_planner/mt_planner.pt",
-        "ckpt_env": "REBAR_MT_PLANNER_CKPT",
-        "organ": "organ/mt_plan.py",
-    },
     "method_choice_head": {
         "env": "REBAR_METHOD_CHOICE_HEAD",
         "path": "models/method_choice_head/method_choice_head.npz",

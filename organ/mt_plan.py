@@ -18,16 +18,6 @@ This organ is the multi-turn adaptation of the existing machinery:
 * :class:`MTMethodSelector` wraps ``organ.method_select`` and ranks the
   turn's catalogue for the composed query (the selector is the same linear
   evidence model, trained on multi-turn rows);
-* :class:`MTPlanner` wraps ``model.function_planner.FunctionPlanner``: the
-  selector shortlists the catalogue (the head's ``max_tools`` budget), and
-  the head predicts the action, its multiplicity and the argument spans.
-
-Everything is lazy and optional: without torch or a checkpoint the organ
-abstains, and the agent keeps its symbolic plan.
-
-The organ only proposes.  Executing a proposal is the agent's decision, and
-the agent checks a proposal on an ``Env.snapshot`` replay before it touches
-the real mock APIs.
 """
 from __future__ import annotations
 
@@ -36,7 +26,7 @@ import json
 import os
 import re
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Iterable
 
 _HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -161,81 +151,6 @@ class MTMethodSelector:
         return ranked[0][0] if ranked else None
 
 
-class MTPlanner:
-    """Shortlist + schema-conditioned call head for multi-turn state."""
-
-    def __init__(
-        self,
-        ckpt: str | None = None,
-        selector_weights: str | None = None,
-        max_tools: int = 8,
-        max_length: int = 512,
-        call_threshold: float = 0.5,
-        presence_threshold: float = 0.5,
-    ) -> None:
-        self.ckpt = ckpt or os.environ.get("REBAR_MT_PLANNER_CKPT", DEFAULT_CKPT)
-        self.selector = MTMethodSelector(selector_weights)
-        self.max_tools = int(max_tools)
-        self.max_length = int(max_length)
-        self.call_threshold = float(call_threshold)
-        self.presence_threshold = float(presence_threshold)
-        self._planner = None
-        self._lock = threading.Lock()
-
-    def available(self) -> bool:
-        """Whether a checkpoint is present (torch is checked on first use)."""
-        return bool(self.ckpt) and os.path.isfile(self.ckpt)
-
-    def _get(self):
-        if self._planner is None:
-            with self._lock:
-                if self._planner is None:
-                    from model.function_planner import FunctionPlanner
-                    self._planner = FunctionPlanner(
-                        ckpt=self.ckpt, max_length=self.max_length,
-                        call_threshold=self.call_threshold,
-                        presence_threshold=self.presence_threshold)
-        return self._planner
-
-    def shortlist(self, query: str, specs: dict,
-                  prior: dict | None = None) -> list[str]:
-        names = [name for name, _score in self.selector.rank(
-            query, specs, prior=prior, top_k=self.max_tools)]
-        if not names:  # no selector: the catalogue order is the shortlist
-            names = list(specs)[: self.max_tools]
-        return names
-
-    def calls(self, query: str, specs: dict,
-              prior: dict | None = None) -> list[dict]:
-        """Predicted calls for one query, or [] when the organ abstains."""
-        if not self.available():
-            return []
-        shortlist = self.shortlist(query, specs, prior=prior)
-        offered = {name: specs[name] for name in shortlist if name in specs}
-        if not offered:
-            return []
-        try:
-            planner = self._get()
-            return planner.generate(query, offered)
-        except Exception:
-            return []
-
-    def plan(self, query: str, specs: dict,
-             prior: dict | None = None) -> dict:
-        """Return mode + calls for a state-conditioned planner checkpoint."""
-        if not self.available():
-            return {}
-        shortlist = self.shortlist(query, specs, prior=prior)
-        offered = {name: specs[name] for name in shortlist if name in specs}
-        if not offered:
-            return {}
-        try:
-            return self._get().plan(query, offered)
-        except Exception:
-            if os.environ.get("REBAR_MT_STATE_DEBUG", "0") == "1":
-                import traceback
-                traceback.print_exc()
-            return {}
 
 
 
@@ -330,64 +245,3 @@ def ordered_fragments(texts: Iterable[str]) -> list[str]:
         out.append(str(text))
     return out
 
-
-_SINGLETON: MTPlanner | None = None
-_SINGLETON_LOCK = threading.Lock()
-_STATE_SINGLETON: MTPlanner | None = None
-_STATE_LOCK = threading.Lock()
-
-
-def get_mt_planner() -> MTPlanner:
-    global _SINGLETON
-    if _SINGLETON is None:
-        with _SINGLETON_LOCK:
-            if _SINGLETON is None:
-                _SINGLETON = MTPlanner()
-    return _SINGLETON
-
-
-def reset_mt_planner() -> None:
-    global _SINGLETON
-    with _SINGLETON_LOCK:
-        _SINGLETON = None
-
-
-def get_mt_state_planner() -> MTPlanner:
-    """State-conditioned planner (separate checkpoint/env from fallback)."""
-    global _STATE_SINGLETON
-    if _STATE_SINGLETON is None:
-        with _STATE_LOCK:
-            if _STATE_SINGLETON is None:
-                ckpt = os.environ.get("REBAR_MT_STATE_PLANNER_CKPT", "")
-                if not ckpt:
-                    balanced = os.path.join(
-                        _HERE, "models", "mt_state_planner",
-                        "mt_state_planner_balanced.pt")
-                    legacy = os.path.join(
-                        _HERE, "models", "mt_state_planner",
-                        "mt_state_planner.pt")
-                    use_balanced = os.environ.get(
-                        "REBAR_MT_DECODER_PRIMARY", "0").strip() == "1" or \
-                        os.environ.get(
-                            "REBAR_MT_DECODER_FALLBACK_ONLY", "0").strip() == "1"
-                    ckpt = (balanced if use_balanced and os.path.isfile(balanced)
-                            else legacy)
-                max_tools = int(os.environ.get(
-                    "REBAR_MT_STATE_MAX_TOOLS", "16"))
-                call_threshold = float(os.environ.get(
-                    "REBAR_MT_STATE_CALL_CONF", "0.5"))
-                presence_threshold = float(os.environ.get(
-                    "REBAR_MT_STATE_PRESENCE_CONF", str(call_threshold)))
-                _STATE_SINGLETON = MTPlanner(
-                    ckpt=ckpt, max_tools=max_tools,
-                    max_length=int(os.environ.get(
-                        "REBAR_MT_STATE_MAX_LEN", "384")),
-                    call_threshold=call_threshold,
-                    presence_threshold=presence_threshold)
-    return _STATE_SINGLETON
-
-
-def reset_mt_state_planner() -> None:
-    global _STATE_SINGLETON
-    with _STATE_LOCK:
-        _STATE_SINGLETON = None

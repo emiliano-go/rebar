@@ -53,15 +53,6 @@ def test_refuse_benchmark_and_savant_paths(tmp_path):
     ok = tmp_path / "open_rows.jsonl"
     assert eval_guard.refuse_benchmark(ok) == ok
 
-    savant_dir = tmp_path / "savant_fc_10k"
-    savant_dir.mkdir()
-    savant_file = savant_dir / "rows.jsonl"
-    savant_file.write_text("", encoding="utf-8")
-    pytest.importorskip("torch")
-    from training.function_planner_data import load_function_rows
-    with pytest.raises(SystemExit):
-        load_function_rows([savant_file], exclude_function_names=set())
-
 
 def test_schema_overlap_is_rejected_against_explicit_bfcl_root(tmp_path):
     bfcl = tmp_path / "bfcl_eval" / "data"

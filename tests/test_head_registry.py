@@ -43,7 +43,6 @@ class RegistryContractTest(unittest.TestCase):
         self.assertIn("REBAR_NEURAL_ROUTE", envs)
         self.assertIn("REBAR_TOOLSET_SELECT", envs)
         self.assertIn("REBAR_METHOD_SELECT", envs)
-        self.assertIn("REBAR_MT_PLANNER", envs)
 
     def test_missing_checkpoint_keeps_a_head_off(self):
         with tempfile.TemporaryDirectory() as tmp, \
@@ -67,10 +66,10 @@ class RegistryContractTest(unittest.TestCase):
             with mock.patch.dict(os.environ, {}, clear=True):
                 self.assertTrue(H.head_enabled("toolset_selector", Path(tmp)))
         with mock.patch.dict(os.environ,
-                             {"REBAR_MT_PLANNER": "1"}, clear=True):
+                             {"REBAR_METHOD_SELECT": "1"}, clear=True):
             # Forcing on is the organ loader's fallback path; it must not be
             # rewritten to off just because no local artifact exists.
-            self.assertTrue(H.head_enabled("mt_planner", Path("/nonexistent")))
+            self.assertTrue(H.head_enabled("method_select", Path("/nonexistent")))
 
     def test_method_choice_head_defaults_on_when_shipped(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -101,12 +100,6 @@ class RegistryContractTest(unittest.TestCase):
             changed = H.apply_defaults(env, Path(tmp))
             self.assertEqual(env.get("BFCL_ARG_HEAD"), "1")
             self.assertEqual(changed["BFCL_ARG_HEAD"], "1")
-            self.assertNotIn("REBAR_MT_PLANNER", env)
-
-            env["REBAR_MT_PLANNER"] = "0"
-            _touch(Path(tmp), H.HEADS["mt_planner"]["path"])
-            H.apply_defaults(env, Path(tmp))
-            self.assertEqual(env["REBAR_MT_PLANNER"], "0")
 
     def test_apply_defaults_is_a_noop_without_artifacts(self):
         with tempfile.TemporaryDirectory() as tmp:
