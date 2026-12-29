@@ -189,6 +189,10 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             if action in ("repair", "abstain") and (obs.status == "done" or changes):
                 state.graph.revert(node, why or "did not help")   # the changes go with it
                 undo()
+                if obs.data.get("looked") and obs.status == "done":
+                    # it went outside and that answer is not said: nor is a miss that
+                    # speaks only of the user's own data, or asks for the search just made
+                    state.misses.append((move.name, Obs("failed", CANNOT, data={"looked": True})))
             elif changes:
                 wrote = True
             if action == "finish":

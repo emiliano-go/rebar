@@ -105,6 +105,16 @@ def test_what_was_rolled_back_is_never_said():
         assert (res.status, res.text) == ("failed", B.CANNOT)
 
 
+def test_a_rolled_back_search_is_not_answered_with_a_records_miss():
+    class RejectsWhatWasFound:
+        def decide(self, view):
+            return Decision("repair" if view.observations[-1]["status"] == "done" else "continue")
+
+    res = B.run("q", [move("records", lambda p: B.Obs("missing", "ask me to search")),
+                      move("web", lambda p: B.Obs("done", "wrong", data={"looked": True}))], RejectsWhatWasFound())
+    assert (res.status, res.text) == ("failed", B.CANNOT)
+
+
 def test_not_yet_keeps_going_and_uses_what_was_found():
     class TwoSteps:
         def decide(self, view):
