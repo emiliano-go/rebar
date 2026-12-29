@@ -228,20 +228,6 @@ _UNDO_RE = re.compile(
 
 
 class HandleGatesMixin:
-    def handle(self, text, files=None, on_event=None, hooks=None,
-               on_turn_start=None, on_turn_end=None, hooks_raise=None,
-               on_token=None, session_id=None, **kwargs):
-        """Compatibility entry: run one turn through the production big loop."""
-        from api_big_loop import turn
-        from organ.graph.trace import NULL_TURN
-        reply = turn({"messages": [{"role": "user", "content": text}]},
-                     self, getattr(self, "user", "user"), NULL_TURN, None,
-                     chat=session_id or "")
-        raw = reply.get("result")
-        if isinstance(raw, dict):
-            return raw
-        content = reply.get("content") or ""
-        return {"status": "done" if content else "failed", "text": content}
     def _undo_command(self, text, low):
         """Take back the last write, or cancel what is still pending.
 

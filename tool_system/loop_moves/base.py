@@ -36,11 +36,10 @@ def said(reply: dict | None, label: str, key: str = "text") -> Obs | None:
 class Turn:
     """One chat turn as the moves see it."""
 
-    def __init__(self, req: dict[str, Any], ctl: Any, user: str, trace: Any,
-                 engine: Callable[[list], dict] | None) -> None:
+    def __init__(self, req: dict[str, Any], ctl: Any, user: str, trace: Any) -> None:
         from api_text import extract_user_images, extract_user_text
 
-        self.req, self.ctl, self.user, self.trace, self.engine = req, ctl, user, trace, engine
+        self.req, self.ctl, self.user, self.trace = req, ctl, user, trace
         self.original = req.get("messages") or [{}]
         raw_asked = extract_user_text(self.original)
         self.raw_asked = raw_asked

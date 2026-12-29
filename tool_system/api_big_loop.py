@@ -1,6 +1,6 @@
 """The big loop: every chat turn goes in.
 
-Each organ's own `handle` is a move of organ/graph/big_loop.py, cheapest and surest first, and the engine's own pipeline is the last move. What a turn writes is
+Each organ's own handler is a move of organ/graph/big_loop.py, cheapest and surest first. What a turn writes is
 staged (core_py/staging.py): later moves see it, a rolled-back step drops it, and the rest is
 written when the turn ends, before the reply is sent.
 """
@@ -11,6 +11,7 @@ import collections
 import json
 import threading
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -55,30 +56,39 @@ class Txn:
 
     def __init__(self, ctl: Any, local: staging.Stage) -> None:
         self.ctl, self.local = ctl, local
-        ctl.stage_open()
+        self.nested = getattr(ctl, "_turn_stage", None) is not None
+        if not self.nested:
+            ctl.stage_open()
 
     def savepoint(self) -> tuple[int, int]:
-        return self.ctl.stage_savepoint(), self.local.savepoint()
+        return (self.ctl.stage_savepoint(),
+                None if self.local is None else self.local.savepoint())
 
     def changes(self, point: tuple[int, int]) -> list:
-        return list(self.ctl.stage_changes(point[0])) + self.local.changes(point[1])
+        local = [] if self.local is None else self.local.changes(point[1])
+        return list(self.ctl.stage_changes(point[0])) + local
 
     def rollback(self, point: tuple[int, int]) -> None:
         self.ctl.stage_rollback(point[0])
-        self.local.rollback(point[1])
+        if self.local is not None:
+            self.local.rollback(point[1])
 
     def commit(self) -> None:
+        if self.nested:
+            return
         self.ctl.stage_commit()
         self.local.commit_other()
 
     def discard(self) -> None:
-        self.ctl.stage_discard()
-        self.local.discard()
+        if not self.nested:
+            self.ctl.stage_discard()
+        if self.local is not None:
+            self.local.discard()
 
 
 def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
           engine: Callable[[list], dict] | None = None) -> list[Move]:
-    return loop_moves.build(Turn(req, ctl, user, trace, engine))
+    return loop_moves.build(Turn(req, ctl, user, trace))
 
 
 def record(root: str, request: str, status: str, graph: Any, chat: str = "", loop: list = (),
@@ -117,19 +127,19 @@ def _turns(messages: list) -> list[tuple[str, str]]:
 
 
 def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
-         engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
+         engine: Callable[[list, Any], dict] | None = None,
+         chat: str = "") -> dict[str, Any]:
     """Public single entry for one chat turn and its one output dict."""
     token = observe.turn(getattr(trace, "turn_id", ""))
     try:
-        return _turn(req, ctl, user, trace, engine, chat)
+        return _turn(req, ctl, user, trace, chat)
     finally:
         observe.done(token)         # a reused thread must not label later lines with this turn
 
 
 def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
-           engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
-    """One chat turn. `engine(messages, ctl)` runs the engine's pipeline and returns what it would
-    send ({"status", "text", ...}) without sending it. Returns {"content", "tool_calls", "move",
+           chat: str = "") -> dict[str, Any]:
+    """One chat turn. Returns {"content", "tool_calls", "move",
     "trace", "send"}; "send" is set when the pipeline's own reply is the whole answer."""
     from api_text import extract_user_text
 
@@ -141,18 +151,19 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     # past turns come in as readings inside the loop: each thing an open reference could mean is
     # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
     earlier = _turns(list(req.get("messages") or []))
-    with _LOCKS.setdefault(str(ctl.data), threading.Lock()), staging.staged() as local:     # one workspace, one stage
+    nested_stage = getattr(ctl, "_turn_stage", None) is not None
+    stage_cm = nullcontext(None) if nested_stage else staging.staged()
+    with _LOCKS.setdefault(str(ctl.data), threading.Lock()), stage_cm as local:     # one workspace, one stage
         txn = Txn(ctl, local)
         staged = StagedCtl(ctl)
         if hasattr(ctl, "_prepare_referents"):
             request = staged._prepare_referents(request)
-        run = None if engine is None else (lambda messages: engine(messages, staged))
         started, turn_id = time.perf_counter(), getattr(trace, "turn_id", "")
 
         def took() -> float:
             return (time.perf_counter() - started) * 1000
         try:
-            all_moves = moves(req, staged, user, trace, run)
+            all_moves = moves(req, staged, user, trace)
             result = big_loop.run(request, all_moves, head=LearnedHead(ctl.judge_answer), txn=txn,
                                   value_of=ctl.answer_value,
                                   readings=lambda part: context.meanings(part, earlier))

@@ -53,7 +53,7 @@ def run_all():
         for text in items:
             try:
                 reply = turn({"messages": [{"role": "user", "content": text}]},
-                             ctl, "parity", NULL_TURN, None, chat=group)
+                             ctl, "parity", NULL_TURN, chat=group)
                 rec = _clean(reply.get("result"))
             except Exception as exc:  # recorded as expected: extraction must keep it
                 rec = {"raised": type(exc).__name__, "message": str(exc)[:300]}

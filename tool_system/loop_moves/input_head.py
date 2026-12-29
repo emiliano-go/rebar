@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import api_input_act
+import api_input_shadow
 from organ.graph.memory_turn import record_like
 from organ.graph.big_loop import Move
 
@@ -13,6 +14,9 @@ def moves(turn: Turn) -> dict[str, Move]:
         return said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace, answer_only=True), "Input head")
 
     def typed(part, state):
+        if not api_input_act.enabled():
+            if not record_like(part) or api_input_shadow.missing():
+                return None
         if not (api_input_act.enabled() or record_like(part)):
             return None
         return said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace), "Input head")

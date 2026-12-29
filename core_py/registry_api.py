@@ -664,6 +664,21 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return self._handle_parts(clauses)
         if name == "referents":
             from core_py import referents
+            from core_py.handle_core import _shell_shaped
+            if _shell_shaped(text, self.tools.values()):
+                return None
+            low = text.lower().strip()
+            if (re.match(r"^(?:is port \d{1,5} \w+|which [\w.+-]+ is on the "
+                         r"path|where is [\w.+-]+|git (?:status|diff|log)\b)",
+                         low)
+                    or re.search(r"\s--help$|^man [\w.+-]+|"
+                                 r"^(?:show |list )?(?:the )?processes|^df\b",
+                                 low)):
+                try:
+                    if self._safe_bash_host_turn(text) is not None:
+                        return None
+                except Exception:
+                    pass
             offer = referents.take_offer(self)
             if not offer:
                 return None
@@ -676,7 +691,6 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             if claimed:
                 self._ref_steps = []
                 return None
-            from core_py.handle_core import _shell_shaped
             if (not _shell_shaped(text, self.tools.values())
                     and self._declared_shortlist_leader(text)):
                 return None
@@ -804,12 +818,13 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return None
         if self._plan_split(text):
             return None
-        from tools import plan_layer as _plan
+        import importlib as _importlib
+        _plan = _importlib.import_module("tools.plan_layer")
         if (_plan.PLAN_SPLIT_RE.search(text)
                 or any(rx.match(text.strip()) for rx in _plan.PLAN_IF_RES)
                 or _plan.PLAN_OFFSET_RE.search(text)):
             return None
-        from tools import learn_cmd_basics as _learn
+        _learn = _importlib.import_module("tools.learn_cmd_basics")
         if any(rx.match(text) for rx in (
                 _learn.LEARN_TEACH_QUOTED_RE, _learn.LEARN_MEANS_RE,
                 _learn.FORMAT_CODE_RE, _learn.LEARN_QUERY_RE,

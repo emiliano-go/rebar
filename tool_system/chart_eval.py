@@ -68,7 +68,8 @@ MCP_HOME = _mcp_home()
 if MCP_HOME not in sys.path:
     sys.path.insert(0, MCP_HOME)
 
-from tools import chart_tool as C  # noqa: E402
+import importlib as _importlib  # noqa: E402
+C = _importlib.import_module("tools.chart_tool")  # noqa: E402
 
 REGIONS = ["North", "South", "East", "West"]
 PRODUCTS = ["Widget", "Gadget", "Gizmo"]

@@ -892,14 +892,10 @@ class DispatchRoutes:
         if api_input_shadow.enabled() and plain_user:
             api_input_shadow.later(extract_user_text(messages), lambda: TraceLog.from_env().turn(
                 cid_holder[0] + ":shadow", path=path, model=model, stream=False))
-        # Every chat turn is one loop: the organs and the engine's pipeline are its moves.
+        # Every chat turn is one loop: the organs are its moves.
         import api_big_loop
-
-        def engine(part_messages, ctl):
-            return self._engine_move({**req, "messages": part_messages}, ctl, model, emit_reasoning,
-                                     emit_event, cid_holder, created_holder, live_parts)
         chat = self._loop_session(req)
-        reply = api_big_loop.turn(req, self._turn_ctl(), self._auth_user(), gtrace, engine, chat=chat)
+        reply = api_big_loop.turn(req, self._turn_ctl(), self._auth_user(), gtrace, chat=chat)
         asked = extract_user_text(messages)
         pipeline = (reply["send"] or {}).get("finish")
         self._record_loop_turn(req, chat, reply["content"], pipeline[1] if pipeline else None)
