@@ -11,7 +11,7 @@ from trace_render import (LAST_TRACE, TRACE_FOOTER,  # noqa: E402,F401
                           format_event_line, format_trace)
 from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
                           mcp_can_own_turn, mcp_client)
-from api_views import (_note_turn, _receipt, _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
+from api_views import (_note_turn, _usage_block, _receipt, _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
 from core_py.answer_render import (build_card, card_affordances,  # noqa: E402
                                    render_card)
 from core_py.voice_lines import say  # noqa: E402
@@ -419,15 +419,10 @@ class TurnRoutes:
                             break
         # The wire counts bytes. usage reports the bytes the model actually
         # processed this turn (the user's text and the reply), not the wire
-        # size of the re-sent conversation history.
-        ctok = len(out.encode("utf-8", "replace"))
-        # engine or decoder, decided by whether the decoder's counters moved;
-        # whether the answer was shaped by the decoder is a separate fact it
-        # carries itself
-        _note_turn(None, ptok, ctok, (time.time() - t0) * 1000.0,
-                   proposed=bool(isinstance(r, dict) and r.get("proposed_by")))
-        usage = {"prompt_tokens": ptok, "completion_tokens": ctok,
-                 "total_tokens": ptok + ctok}
+        # size of the re-sent conversation history. The reasoning this turn
+        # emits is part of its completion, so it is counted below, once the
+        # reasoning text exists; the wall time is taken here, before it.
+        wall_ms = (time.time() - t0) * 1000.0
         # The decision pipeline rides reasoning_content: readable text first
         # (any OpenAI consumer shows it as thinking), then a fenced
         # ```rebar-trace JSON block with the structured events and UI
@@ -451,6 +446,19 @@ class TurnRoutes:
         fence = ("\n```rebar-trace\n"
                  + json.dumps(payload, ensure_ascii=False) + "\n```")
         reasoning = format_trace(events, document) + fence
+        # The reasoning the response carries, counted as it leaves: a stream
+        # has already sent its live deltas (live_parts) and sends the footer
+        # and fence now; a non-stream reply carries the whole reasoning once.
+        if sse is not None and live_parts:
+            sent = "".join(live_parts) + "\n" + TRACE_FOOTER + fence
+        else:
+            sent = reasoning
+        # engine or decoder, decided by whether the decoder's counters moved;
+        # whether the answer was shaped by the decoder is a separate fact it
+        # carries itself
+        usage, ctok = _usage_block(ptok, out, sent)
+        _note_turn(None, ptok, ctok, wall_ms,
+                   proposed=bool(isinstance(r, dict) and r.get("proposed_by")))
         if sse is not None and live_parts:
             # the live deltas already carried the readable trace lines;
             # close the reasoning channel with the footer + the fence

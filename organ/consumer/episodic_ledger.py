@@ -24,6 +24,10 @@ except ImportError:  # loaded flat (script/test path)
     from episodic_extract import _DUR_Q, _absolute_date, _alternatives, _duration_anchors, _extract, _in_window, _plausible, _ranked_sentences, _stated_start, _sum_money, _target_window, _temporal_choice  # noqa: F401
     from episodic_scoring import _NOW_CUES, _PAST_CUES, _STOP, _STRICT_WANTS, _fits, _qterms, _qtype, _speaker_target, _stem_seq, _turns, _want  # noqa: F401
     from episodic_turns import _date_key, _sections_of  # noqa: F401
+try:
+    from . import answer_shape as _shape
+except ImportError:  # loaded flat (script/test path)
+    import answer_shape as _shape
 
 def _fmt_days(days, unit):
     if unit == "day":
@@ -545,7 +549,12 @@ def answer_episodic(q, L, ctx, k=None):
     if isinstance(ctx, dict):
         ctx.pop("_ep_spans", None)
         ctx.pop("_ep_turns", None)
-    result = _answer_episodic(q, L, ctx, k=k)
+    # the question's answer-format instructions are not searched or read; the form they name
+    # is applied to the value found, and only that value is written in that form
+    result = _answer_episodic(_shape.strip_format(q), L, ctx, k=k)
+    if result[0] == "answer" and _named_form(q):
+        value = _shape_value(q, result[1])
+        result = (result[0], value, result[2])
     try:
         from . import coverage_first as _cf
     except ImportError:
@@ -557,6 +566,20 @@ def answer_episodic(q, L, ctx, k=None):
         result = (result[0], result[1],
                   _cf.pack_evidence(spans, turns, result[2]))
     return result
+
+
+def _named_form(q):
+    """Whether the question names a written form answer_shape can write (a clock time, a sorted list)."""
+    return bool(re.search(r"\bHH:MM\b|\balphabetical order\b", q, re.I))
+
+
+def _shape_value(q, value):
+    """The answer in the written form the question names; the value unchanged when the form
+    cannot be written from it (the reader's own value is never replaced by a guess)."""
+    if not isinstance(value, str) or not value:
+        return value
+    got = _shape.shaped(q, value)
+    return got if got else value
 
 
 def _answer_episodic(q, L, ctx, k=None):
