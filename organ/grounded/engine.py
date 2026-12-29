@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
+from organ.grounded.evidence import missing_anchors
 from organ.grounded.reply import respond
 
 
@@ -199,6 +200,21 @@ def _decline(question: str, lang: str) -> dict:
 KEEP = 3     # passages an unanswered round hands on to the next
 
 
+def _merged(windows):
+    """Windows of one file that share a paragraph, joined, so no line is judged twice."""
+    blocks = []                                     # [name, paragraphs]
+    for text, name in windows:
+        new = text.split("\n\n")
+        for block in [b for b in blocks if b[0] == name and set(b[1]) & set(new)]:
+            blocks.remove(block)
+            old = block[1]
+            # in file order: the one that starts first leads
+            first, second = (old, new) if new[0] in old else (new, old)
+            new = first + [p for p in second if p not in first]
+        blocks.append([name, new])
+    return [("\n\n".join(paragraphs), name) for name, paragraphs in blocks]
+
+
 def answer_question(question: str, search, concept=None, lang: str = "en", expand=None,
                     reading: dict | None = None, widen=None) -> dict:
     """The document answer for a question: retrieve by words and by meaning, then quote.
@@ -225,19 +241,31 @@ def answer_question(question: str, search, concept=None, lang: str = "en", expan
         reading["status"], reading["why"] = "abstain", {"stage": "nothing_new"}
         return _decline(question, lang)
     # the inner loop: the same passages, read another way before the round is given up
-    kept = [tuple(x) for x in reading.get("kept", ())]     # the best of the earlier rounds
-    ways = [("alone", spans + kept)]
-    if widen is not None:
-        ways.append(("in context", [(widen(text, name), name) for text, name in spans + kept]))
-    tries = []
-    for way, read in ways:
-        out = from_spans(question, list(dict.fromkeys(read)), lang=lang)
+    pool = spans + [tuple(x) for x in reading.get("kept", ())]    # with the best of earlier rounds
+    tries, out, off = [], None, False
+
+    def attempt(way, read):
+        nonlocal out, off
+        read = list(dict.fromkeys(read))
+        out = from_spans(question, read, lang=lang)
         tries.append({"way": way, "status": out["status"], "why": out.get("why")})
-        if out["status"] == "done":
-            break
-    # carried to the next round: what this one scored highest
-    scored = sorted((out.get("why") or {}).get("sentences", ()), key=lambda s: -s["p"])[:KEEP]
-    reading["kept"] = [next([t, n] for t, n in spans + kept if s["text"] in t)
-                       for s in scored if any(s["text"] in t for t, _ in spans + kept)]
+        off = off or (out.get("why") or {}).get("stage") == "subject"
+        return out["status"] == "done"
+
+    def on_subject(read):
+        return [(t, n) for t, n in read if not missing_anchors(question, n + "\n" + t)]
+
+    done = attempt("alone", pool)
+    if not done and off and on_subject(pool):       # it quoted something else: without those
+        done = attempt("on subject", on_subject(pool))
+    if not done and widen is not None:
+        wide = _merged([(widen(text, name), name) for text, name in pool])
+        if wide := (on_subject(wide) if off else wide):
+            done = attempt("in context", wide)
+    # carried to the next round: what this one scored highest, about what was asked
+    scored = sorted((out.get("why") or {}).get("sentences", ()), key=lambda s: -s["p"])
+    carried = [next((t, n) for t, n in pool if s["text"] in t)
+               for s in scored if any(s["text"] in t for t, _ in pool)]
+    reading["kept"] = on_subject(list(dict.fromkeys(carried)))[:KEEP]
     reading["status"], reading["why"] = out["status"], {"tries": tries}
     return out

@@ -64,3 +64,30 @@ def test_every_move_is_told_which_try_it_is():
 
     big_loop.run("Do the thing.", [big_loop.Move("stubborn", stubborn)])
     assert told == [1, 2, 3]
+
+
+def test_an_off_subject_quote_is_retried_without_that_source():
+    from organ.grounded import engine
+    from organ.grounded.evidence_hit import make_hit
+
+    spans = [("She displaces 2700 tonnes and carries a crew of 10.", "blue_heron.txt"),
+             ("The Blue Heron is registered at the port of Leith.", "blue_heron.txt"),
+             ("The Blue Heron is a survey vessel built in 1970.", "blue_heron.txt"),
+             ("She displaces 8700 tonnes and carries a crew of 25.", "teal_wren.txt")]
+    reading = {"judged": set()}
+    hits = [make_hit(document_id=n, text=t, query="", channel="lexical", rank=i) for i, (t, n) in enumerate(spans)]
+    real = engine.retrieve_hits
+    engine.retrieve_hits = lambda *a, **k: hits
+    try:
+        out = engine.answer_question("How many crew does the Blue Heron carry?", lambda q, k: [], reading=reading)
+    finally:
+        engine.retrieve_hits = real
+    assert out["status"] == "done" and "crew of 10" in out["value"]
+    assert all(name == "blue_heron.txt" for _, name in reading["kept"])
+
+
+def test_overlapping_windows_are_judged_once():
+    from organ.grounded import engine
+
+    assert engine._merged([("A\n\nB\n\nC", "f"), ("B\n\nC\n\nD", "f"), ("B\n\nC\n\nD", "g")]) == [
+        ("A\n\nB\n\nC\n\nD", "f"), ("B\n\nC\n\nD", "g")]
