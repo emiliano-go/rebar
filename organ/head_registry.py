@@ -52,20 +52,6 @@ OFF = frozenset({"0", "false", "no", "off"})
 #: where the shipped artifact lives; ``ckpt_env`` is the path override read
 #: by the organ's loader ('' when the loader already uses the shipped path).
 HEADS: Dict[str, Dict[str, str]] = {
-    "function_planner": {
-        "env": _env_name("function_planner", "REBAR_FUNCTION_PLANNER"),
-        "legacy_env": _legacy_envs("function_planner"),
-        "path": "models/function_planner/function_planner.pt",
-        "ckpt_env": "REBAR_FUNCTION_PLANNER_CKPT",
-        "organ": "model/function_planner.py",
-    },
-    "schema_call_decoder": {
-        "env": _env_name("schema_call_decoder", "REBAR_SCHEMA_DECODER"),
-        "legacy_env": _legacy_envs("schema_call_decoder"),
-        "path": "models/schema_call_decoder/schema_call_head.pt",
-        "ckpt_env": "REBAR_SCHEMA_CALL_CKPT",
-        "organ": "model/schema_call_decoder.py",
-    },
     "argument_head": {
         "env": _env_name("argument_head", "REBAR_ARG_HEAD"),
         "legacy_env": _legacy_envs("argument_head"),
@@ -158,10 +144,7 @@ def apply_defaults(
     """Enable every shipped head the run did not explicitly configure.
 
     Returns the switches this call set.  Existing values (including an
-    explicit ``0``) are never overwritten.  When a planner head turns on,
-    the schema decoder mode defaults to ``fallback`` so a learned decoder
-    only fills turns or arguments the deterministic planner left incomplete
-    instead of replacing complete calls.
+    explicit ``0``) are never overwritten. 
     """
     env = os.environ if environ is None else environ
     changed: Dict[str, str] = {}
@@ -175,15 +158,6 @@ def apply_defaults(
             for key in names:
                 env[key] = "1"
                 changed[key] = "1"
-    planner_on = _switch("function_planner", env) is True
-    decoder_on = _switch("schema_call_decoder", env) is True
-    mode_cfg = _head_env("schema_decoder_mode")
-    mode_names = [str(mode_cfg.get("env") or "REBAR_SCHEMA_DECODER_MODE")]
-    mode_names += [str(key) for key in (mode_cfg.get("legacy") or ())]
-    if (planner_on or decoder_on) and not any(key in env for key in mode_names):
-        for key in mode_names:
-            env[key] = "fallback"
-            changed[key] = "fallback"
     return changed
 
 

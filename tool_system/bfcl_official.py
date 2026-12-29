@@ -95,7 +95,6 @@ split into cohesive modules:
 - :mod:`bfcl_arguments` - value rendering and argument helpers.
 - :mod:`bfcl_parallel` - request decomposition and call planning.
 - :mod:`bfcl_shortlist` - the neural tool shortlist.
-- :mod:`bfcl_fusion` - schema-decoder / planner fusion.
 - :mod:`bfcl_runner` - multi-turn episodes and official aggregation.
 """
 
@@ -136,11 +135,6 @@ from bfcl_shortlist import (
     _reset_neural_shortlist_stats,
 )
 from bfcl_toolset import _toolset_shortlist
-from bfcl_fusion import (
-    _DecoderCallView, _FUSION_CATEGORIES, _decoder_call_checks,
-    _decoder_fusion_on, _decoder_min_confidence, _fuse_decoder_with_planner,
-    _fusion_category, _name_key, _resolve_decoder_name, _value_grounded,
-)
 from bfcl_runner import (
     _calls_match, _canon_call, _decomposed_calls, _entry, _mt_agent_on,
     _multi_turn_functions, _multi_turn_with_agent, _plan_clauses, _plan_on,
@@ -148,8 +142,6 @@ from bfcl_runner import (
     aggregate, format_call, run_multi_turn, score_turns,
 )
 
-_SCHEMA_CALL_DECODER = None
-_FUNCTION_PLANNER = None
 _VALUE_GATE = None
 
 
@@ -158,34 +150,6 @@ def _env_value(primary, legacy, default=""):
     if raw is None:
         raw = os.environ.get(legacy)
     return default if raw is None else raw
-
-
-def _function_planner_on():
-    """The FunctionPlanner head; main() enables it for shipped artifacts."""
-    return _env_value(
-        "REBAR_FUNCTION_PLANNER", "REBAR_BFCL_FUNCTION_PLANNER", "").strip().lower() in (
-            "1", "true", "yes", "on")
-
-
-def _function_planner():
-    global _FUNCTION_PLANNER
-    if _FUNCTION_PLANNER is None:
-        from model.function_planner import FunctionPlanner
-        ckpt = os.environ.get(
-            "REBAR_FUNCTION_PLANNER_CKPT",
-            os.path.join(os.path.dirname(HERE), "models",
-                         "function_planner", "function_planner.pt"))
-        _FUNCTION_PLANNER = FunctionPlanner(
-            ckpt,
-            device=os.environ.get("REBAR_FUNCTION_PLANNER_DEVICE") or None,
-            max_length=int(os.environ.get(
-                "REBAR_FUNCTION_PLANNER_MAX_LEN", "512")),
-            call_threshold=float(os.environ.get(
-                "BFCL_PLANNER_CALL_THRESHOLD", "0.5")),
-            presence_threshold=float(os.environ.get(
-                "BFCL_PLANNER_PRESENCE_THRESHOLD", "0.5")),
-        )
-    return _FUNCTION_PLANNER
 
 
 def _value_completion_on():
@@ -226,114 +190,6 @@ def _apply_value_completion(query, calls, specs):
               % (type(exc).__name__, str(exc)[:200]))
         return list(calls), {"error": type(exc).__name__}
 
-
-def _schema_call_decoder_on():
-    if _function_planner_on():
-        return True
-    return _env_value(
-        "REBAR_SCHEMA_DECODER", "REBAR_BFCL_SCHEMA_DECODER", "").strip().lower() in (
-        "1", "true", "yes", "on",
-    )
-
-
-def _schema_call_decoder_mode():
-    raw = _env_value(
-        "REBAR_SCHEMA_DECODER_MODE", "REBAR_BFCL_SCHEMA_DECODER_MODE", None)
-    # Default to fallback even with a planner head on: the learned decoder
-    # may only fill a turn or argument the deterministic planner left
-    # incomplete, never replace a complete call.  `replace`/other values
-    # remain the explicit opt-in to the old direct behaviour.
-    return (raw or "fallback").strip().lower()
-
-
-def _schema_call_decoder():
-    global _SCHEMA_CALL_DECODER
-    if _SCHEMA_CALL_DECODER is None:
-        from model.schema_call_decoder import SchemaCallDecoder
-        ckpt = os.environ.get(
-            "REBAR_SCHEMA_CALL_CKPT",
-            os.path.join(os.path.dirname(HERE), "models",
-                         "schema_call_decoder", "schema_call_head.pt"))
-        _SCHEMA_CALL_DECODER = SchemaCallDecoder(ckpt)
-    return _SCHEMA_CALL_DECODER
-
-
-def _decoder_calls_complete(calls, specs):
-    if not calls:
-        return False
-    for call in calls:
-        if not isinstance(call, dict) or len(call) != 1:
-            return False
-        name, args = next(iter(call.items()))
-        if name not in specs or not isinstance(args, dict):
-            return False
-        spec = _spec_entry(specs[name])[0]
-        params = spec.get("parameters") or {}
-        required = params.get("required") or []
-        if any(k not in args for k in required):
-            return False
-    return True
-
-
-def _schema_decode(query, specs):
-    if _function_planner_on():
-        try:
-            calls = _function_planner().generate(query, specs)
-        except Exception as exc:  # a planner failure must not be silent
-            print("FUNCTION-PLANNER-ERROR %s: %s"
-                  % (type(exc).__name__, str(exc)[:200]), flush=True)
-            return []
-        # The planner speaks the offered tools' registry spelling; the
-        # catalogue keys stay the original BFCL names.  One adapter resolves
-        # both, and undeclared arguments are dropped rather than rendered.
-        out = []
-        for call in calls:
-            view = _DecoderCallView(call, specs)
-            if view.name not in specs or not isinstance(view.args, dict):
-                continue
-            fn = _spec_entry(specs[view.name])[0]
-            props = (fn.get("parameters") or {}).get("properties") or {}
-            out.append({view.name: {k: v for k, v in view.args.items()
-                                    if k in props}})
-        return out
-    try:
-        calls, text = _schema_call_decoder().generate_with_text(query, specs)
-    except Exception:
-        return []
-    if calls and _decoder_calls_complete(calls, specs):
-        return calls
-    # The decoder validates against the catalogue's original names, but it
-    # was trained on the registry's sanitized ones ("triangle_properties_get"
-    # for "triangle_properties.get").  Its own validation therefore returns
-    # nothing while the text is a usable call: re-read that text through the
-    # same name adapter the fusion uses, and keep only schema-complete calls.
-    return _decoder_reread(text, specs)
-
-
-def _decoder_reread(text, specs):
-    """Parse decoder text, resolve tool names, keep schema-complete calls."""
-    if not text:
-        return []
-    try:
-        from model.schema_call_decoder import parse_calls_text
-        parsed = parse_calls_text(text)
-    except Exception:
-        return []
-    out = []
-    for call in parsed:
-        view = _DecoderCallView(call, specs)
-        if view.name not in specs or not isinstance(view.args, dict):
-            continue
-        fn = _spec_entry(specs[view.name])[0]
-        params = fn.get("parameters") or {}
-        props = params.get("properties") or {}
-        required = [str(x) for x in (params.get("required") or [])]
-        if any(arg not in props for arg in view.args):
-            continue
-        if any(arg not in view.args for arg in required):
-            continue
-        out.append({view.name: view.args})
-    return out if _decoder_calls_complete(out, specs) else []
 
 def run_single_turn(category, instances, possible, data_dir, limit=0):
     """Official AST / relevance / irrelevance pass for one category."""
@@ -380,35 +236,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                 gate = RelevanceGate(specs)
                 gate_decision = gate.decide(query)
             result, raw_calls = None, []
-            decoded = []
-            fuse_decoder = (_decoder_fusion_on()
-                            and _fusion_category(category)
-                            and not _is_irrelevance(category)
-                            and not _is_relevance(category))
-            if _schema_call_decoder_on() \
-                    and (fuse_decoder
-                         or _schema_call_decoder_mode() != "fallback") \
-                    and not _is_irrelevance(category) \
-                    and not _is_relevance(category):
-                decoded = _schema_decode(query, specs)
-            planned = None
-            if decoded and fuse_decoder:
-                # Structure from the decoder, values from the binder.  The
-                # fusion refuses (returns the planner calls) unless the
-                # decoder call passes the schema, grounding and confidence
-                # checks, so a bad decode can never override the planner.
-                planned = planned_calls(ctl, query, specs, pair=False)
-                fused = _fuse_decoder_with_planner(
-                    planned, decoded, query, specs, category)
-                if fused != planned:
-                    raw_calls = fused
-                    result = {"status": "fused"}
-            if raw_calls:
-                pass
-            elif decoded and not fuse_decoder:
-                raw_calls = decoded
-                result = {"status": "decoded"}
-            elif _is_irrelevance(category) or _is_relevance(category):
+            if _is_irrelevance(category) or _is_relevance(category):
                 # The relevance gate owns the call/no-call edge.  On the
                 # irrelevance branch a call is the expensive error, so the
                 # gate abstains before anything executes and then judges
@@ -441,14 +269,12 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                             result = {"status": "gated",
                                       "tool": next(iter(proposal))}
             else:
-                if planned is None:
-                    planned = planned_calls(
+                raw_calls = planned_calls(
                         ctl, query, specs,
                         pair=("parallel" in category),
                         rebuild_sets=("parallel" in category),
                         sentences=("parallel" in category),
                         rebuild_repeat=("parallel_multiple" in category))
-                raw_calls = planned
                 if not _call_count_policy(
                         category, query, raw_calls)["collapse"] \
                         and "parallel" in category:
@@ -544,22 +370,6 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
                     and not _is_relevance(category):
                 raw_calls, vcmeta = _apply_value_completion(
                     query, raw_calls, specs)
-            if _schema_call_decoder_on() \
-                    and _schema_call_decoder_mode() == "fallback" \
-                    and not _is_irrelevance(category) \
-                    and not _is_relevance(category) \
-                    and (not raw_calls or _missing_required(raw_calls, specs)):
-                decoded = _schema_decode(query, specs)
-                if decoded:
-                    if fuse_decoder:
-                        fused = _fuse_decoder_with_planner(
-                            raw_calls, decoded, query, specs, category)
-                        if fused != raw_calls:
-                            raw_calls = fused
-                            result = {"status": "fused"}
-                    else:
-                        raw_calls = decoded
-                        result = {"status": "decoded"}
             if raw_calls and PM.enabled("REBAR_BFCL_PTRMEM"):
                 raw_calls, ptrmeta = _apply_ptrmem_calls(
                     raw_calls, query, specs)

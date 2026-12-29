@@ -1371,28 +1371,6 @@ class MultiTurnAgent:
         internal_lookups = {
             name for name in os.environ.get(
                 "REBAR_MT_INTERNAL_LOOKUPS", "").split(",") if name}
-        state_policy = os.environ.get(
-            "REBAR_MT_STATE_POLICY", "fallback").strip().lower()
-        decoder_primary = os.environ.get(
-            "REBAR_MT_DECODER_PRIMARY", "0").strip() == "1"
-        state_override = None
-        if (((os.environ.get("REBAR_MT_STATE_PLANNER", "0") == "1"
-              and state_policy == "primary") or decoder_primary) and text):
-            state_override = self._state_planner_turn(text)
-        if state_override is not None:
-            steps.extend(state_override)
-            planned.extend(c for step in state_override for c in step)
-            work = []
-        elif os.environ.get("REBAR_MT_LEARNED_FIRST", "0") == "1" and text:
-            initial_work = work
-            work = []
-            learned = self._mt_turn_plan(text)
-            if learned:
-                steps.append(learned)
-                planned.extend(c for step in learned
-                               for c in step)
-            else:
-                work = initial_work
         if (text and not any(isinstance(item, Unresolved) for item in work)
                 and self._sector_watchlist_plan(text)):
             work = [text]
@@ -1666,35 +1644,12 @@ class MultiTurnAgent:
                 if not (isinstance(item, Unresolved)
                         and item.method is not None
                         and item.method.name in executed_methods)]
-        if not steps and state_override is not None:
-            # A primary decoder's deliberate no-call decision must not be
-            # overwritten by a legacy fallback.
-            pass
-        elif not steps:
+        if not steps:
             # an empty turn against non-empty ground truth is an automatic
             # failure; finish a pending action the state now completes
             resumed = self._resume_state_action()
             if resumed:
                 steps.append(resumed)
-            elif not injected:
-                learned = None
-                if os.environ.get(
-                        "REBAR_MT_DECODER_FALLBACK_ONLY", "0").strip() == "1":
-                    learned = self._state_planner_turn(text)
-                if (not learned
-                        and os.environ.get("REBAR_MT_STATE_PLANNER", "0") == "1"
-                        and os.environ.get(
-                            "REBAR_MT_STATE_POLICY", "fallback").strip().lower()
-                        != "primary"):
-                    learned = self._state_planner_turn(text)
-                if not learned:
-                    learned = self._mt_turn_plan(text)
-                if learned:
-                    if (isinstance(learned, list) and learned
-                            and isinstance(learned[0], list)):
-                        steps.extend(learned)
-                    else:
-                        steps.append(learned)
         state.steps = steps
         state.pending_after = list(self.pending)
         self._refresh_state(state)
@@ -2849,9 +2804,6 @@ class MultiTurnAgent:
         return None
 
     # -- learned multi-turn fallback --------------------------------------
-    def _mt_planner_on(self):
-        return os.environ.get("REBAR_MT_PLANNER", "0").strip() == "1"
-
     def _mt_query(self, text):
         """The multi-turn prompt: state ledger, plan window, then the request.
 
@@ -2896,143 +2848,6 @@ class MultiTurnAgent:
             state_lines = state_lines + window.lines()
         return compose_query(text, previous=previous, pending=state.pending,
                              state_lines=state_lines)
-
-    def _mt_turn_plan(self, text):
-        """One learned call for a turn the symbolic planner left empty.
-
-        The organ proposes; this method decides.  A proposal is only kept
-        when every call names an offered method, the required arguments are
-        present, and a replay on a snapshot of the mock APIs runs cleanly -
-        the real instances are never touched by a rejected proposal.
-
-        It is deliberately conservative: it only runs when the turn planned
-        nothing, no request with a known method is pending (a pending
-        argument retry is the agent's own contract), and the flag is on.
-        Returns the rendered calls.
-        """
-        if not text or not self._mt_planner_on():
-            return None
-        try:
-            from organ.mt_plan import get_mt_planner, specs_from_catalogue
-
-            organ = get_mt_planner()
-            if not organ.available():
-                return None
-            query = self._mt_query(text)
-            calls = organ.calls(query, specs_from_catalogue(self.catalogue))
-            from organ.mt_state import OODAController
-
-            controller = OODAController()
-            decision = controller.decide(controller.observe(self), calls,
-                                         self.catalogue)
-            if decision.mode != "execute":
-                return None
-            calls = list(decision.calls)
-        except Exception:  # an unwired organ declines, never raises
-            return None
-        plan = []
-        for raw in calls:
-            if not isinstance(raw, dict) or len(raw) != 1:
-                continue
-            name, args = next(iter(raw.items()))
-            method = self.method(name)
-            if method is None:
-                continue
-            args = {key: value for key, value in (args or {}).items()
-                    if key in method.properties}
-            if any(param not in args for param in method.required):
-                continue
-            call = self._sanitize_planned_call(Call(name, args), text)
-            if call is None:
-                continue
-            plan.append(call)
-        if not plan:
-            return None
-        results, _digest = self.replay(plan)
-        if any(error_of(result) is not None for result in results):
-            return None
-        rendered = []
-        executed = []
-        for call in plan:
-            call = self._resolve_call(call, executed)
-            text_call = call.render()
-            if not queue_once(rendered, text_call):
-                continue
-            result = self.env.execute([text_call])[0]
-            executed.append(result)
-            self._note_execution(call, result)
-        return rendered or None
-
-    def _state_planner_turn(self, text):
-        """Primary state-conditioned planner turn.
-
-        Returns a list of steps (possibly empty for a confident no-call
-        mode), or None when the state planner abstains and the legacy path
-        should run.  Only schema-valid calls that replay cleanly are kept.
-        """
-        decoder_primary = os.environ.get(
-            "REBAR_MT_DECODER_PRIMARY", "0").strip() == "1"
-        fallback_only = os.environ.get(
-            "REBAR_MT_DECODER_FALLBACK_ONLY", "0").strip() == "1"
-        if not text or (not decoder_primary and not fallback_only
-                        and os.environ.get(
-                            "REBAR_MT_STATE_PLANNER", "0").strip() != "1"):
-            return None
-        try:
-            from organ.mt_plan import (get_mt_state_planner,
-                                       specs_from_catalogue)
-            organ = get_mt_state_planner()
-            if not organ.available():
-                return None
-            query = self._mt_query(text)
-            pred = organ.plan(query, specs_from_catalogue(self.catalogue))
-            if not pred:
-                return None
-            mode = str(pred.get("mode") or "")
-            conf = float(pred.get("mode_prob") or 0.0)
-            threshold = float(os.environ.get(
-                "REBAR_MT_STATE_NO_CALL_CONF",
-                "0.55" if decoder_primary else "2.00"))
-            if mode in ("direct", "clarify") and conf >= threshold:
-                return []
-            if mode != "call":
-                return None
-            raw_calls = list(pred.get("calls") or [])
-        except Exception:
-            return None
-        plan = []
-        for raw in raw_calls:
-            if not isinstance(raw, dict) or len(raw) != 1:
-                continue
-            name, args = next(iter(raw.items()))
-            method = self.method(name)
-            if method is None:
-                continue
-            args = self._state_bind_args(method, args or {})
-            args = {key: value for key, value in (args or {}).items()
-                    if key in method.properties}
-            if any(param not in args for param in method.required):
-                continue
-            call = self._sanitize_planned_call(Call(name, args), text)
-            if call is None:
-                continue
-            plan.append(call)
-        if not plan:
-            return None
-        results, _digest = self.replay(plan)
-        if any(error_of(result) is not None for result in results):
-            return None
-        rendered = []
-        executed = []
-        for call in plan:
-            call = self._resolve_call(call, executed)
-            text_call = call.render()
-            if not queue_once(rendered, text_call):
-                continue
-            result = self.env.execute([text_call])[0]
-            executed.append(result)
-            self._note_execution(call, result)
-        return [rendered] if rendered else None
 
     def _state_bind_args(self, method, args):
         """Fill missing required slots from the typed dialogue ledger."""
