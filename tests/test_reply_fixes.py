@@ -85,11 +85,11 @@ def test_record_statements_and_own_records_are_personal(text):
 
 
 @pytest.mark.parametrize("text", [
-    "hey", "Hi there!", "Good morning", "Hola", "buenas tardes",
-    "Thanks a lot, that helped!", "thank you so much", "gracias",
+    "hey", "Hi there!", "Good morning",
+    "Thanks a lot, that helped!", "thank you so much",
     "Goodnight, thanks for the help!", "how are you doing today?",
-    "How's it going?", "Hi, how are you?", "¿cómo estás?", "qué tal",
-    "bye", "see you later", "take care", "adiós", "hasta luego",
+    "How's it going?", "Hi, how are you?",
+    "bye", "see you later", "take care",
 ])
 def test_small_talk_is_recognised_by_class(text):
     from core_py import small_talk as S

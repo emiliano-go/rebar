@@ -2,7 +2,7 @@
 
 Only a short, whole message matches: a greeting, a thank-you, a how-are-you, a goodbye, a
 joke request, or a request for something this assistant cannot reach (live weather, live
-prices, sending email). English and Spanish. Anything else returns None and the normal
+prices, sending email). English only. Anything else returns None and the normal
 lanes handle it, so a real request is never answered with small talk.
 
 The limit replies say what cannot be done and where the person can get it; they never
@@ -30,9 +30,7 @@ _FILLER = (
     "help helped everything kind of i i'm im appreciate appreciated sure yes ok "
     "okay guys mate is was great nice perfect awesome lovely good morning "
     "afternoon evening night bye hi hello hey and have day thanks thank thx ty "
-    "cheers qué tal doing are going "
-    "gracias muchas mil muy mucho por la lo todo que te eso esto ayuda amable "
-    "hoy ahora buenos buenas dias tardes noches amigo bueno bien de un una"
+    "cheers doing are going"
 ).split()
 _FILL = r"(?:\s+(?:%s))" % "|".join(sorted(set(_FILLER), key=len, reverse=True))
 _FILLS = "(?:%s)*" % _FILL
@@ -44,29 +42,20 @@ def _cls(core: str) -> "re.Pattern[str]":
         "|".join(sorted(set(_FILLER), key=len, reverse=True)), core, _FILLS))
 
 
-_ES_GREET = _cls(r"hola|buenos dias|buenas tardes|buenas noches|buenas")
 _EN_GREET = _cls(r"hi|hello|hey|hiya|howdy|yo|good (?:morning|afternoon|evening)")
 _EN_WHATS_UP = _cls(r"(?:hey )?(?:what'?s up|whats up|wassup|sup|how'?s it going)")
-_ES_WHATS_UP = _cls(r"(?:hola )?qu[eé] tal")
 _EN_HOW = _cls(r"(?:hi |hey |hello )?(?:how are you|how'?re you|how are things|"
                r"how have you been|how do you do|are you (?:ok|okay|alright)|"
                r"how is your day|how was your day)")
-_ES_HOW = _cls(r"(?:hola )?(?:c[oó]mo est[aá]s|c[oó]mo andas|qu[eé] tal est[aá]s|"
-               r"c[oó]mo va todo|c[oó]mo te va)")
 _EN_THANKS = _cls(r"thanks|thank you|thx|ty|cheers|many thanks|much appreciated|"
                   r"appreciate it|i appreciate it|thanks a (?:lot|bunch)")
-_ES_THANKS = _cls(r"gracias|muchas gracias|mil gracias|te lo agradezco")
 _EN_BYE = _cls(r"bye|goodbye|good ?bye|good ?night|see (?:you|ya)(?: later| soon| tomorrow)?|"
                r"take care|later|cya|have a (?:good|great|nice) (?:day|night|one|evening|weekend)")
-_ES_BYE = _cls(r"adi[oó]s|chao|hasta luego|hasta ma[nñ]ana|nos vemos|que tengas (?:un )?buen d[ií]a")
 _EN_JOKE = re.compile(r"\b(?:tell me|say|give me|share) (?:a |an |one )?(?:joke|funny)\b")
-_ES_JOKE = re.compile(r"\b(?:cu[eé]ntame|dime|di) (?:un |una )?chiste\b")
 _EN_STOCK = re.compile(r"\b(?:stock price|share price|stock quote|stock value|"
                        r"(?:current|live) price|price of [a-z]+ (?:stock|share))\b")
-_ES_STOCK = re.compile(r"\b(?:precio de las acciones|precio de la acci[oó]n|cotizaci[oó]n)\b")
 _EN_EMAIL = re.compile(r"\bsend (?:an? |my |the )?(?:email|e-mail|mail)\b|\bemail (?:my|the|him|"
                        r"her|them|a)\b")
-_ES_EMAIL = re.compile(r"\b(?:env[ií]a|manda|mandar|enviar) (?:un |el |mi )?(?:correo|email)\b")
 
 
 def _normalize(text: str) -> str:
@@ -89,36 +78,20 @@ def reply(text: str) -> str | None:
     norm = _normalize(str(text or ""))
     if not norm or len(norm.split()) > MAX_WORDS:
         return None
-    if _ES_GREET.match(norm):
-        return _say("talk.greet", "es", norm, name=_name())
     if _EN_GREET.match(norm):
         return _say("talk.greet", "en", norm, name=_name())
-    if _ES_WHATS_UP.match(norm):
-        return _say("talk.whats_up", "es", norm)
     if _EN_WHATS_UP.match(norm):
         return _say("talk.whats_up", "en", norm)
-    if _ES_HOW.match(norm):
-        return _say("talk.how", "es", norm)
     if _EN_HOW.match(norm):
         return _say("talk.how", "en", norm)
-    if _ES_THANKS.match(norm):
-        return _say("talk.thanks", "es", norm)
     if _EN_THANKS.match(norm):
         return _say("talk.thanks", "en", norm)
-    if _ES_BYE.match(norm):
-        return _say("talk.bye", "es", norm)
     if _EN_BYE.match(norm):
         return _say("talk.bye", "en", norm)
-    if _ES_JOKE.search(norm):
-        return _say("talk.joke", "es", norm)
     if _EN_JOKE.search(norm):
         return _say("talk.joke", "en", norm)
     if _EN_STOCK.search(norm):
         return _say("limit.stock", "en", norm)
-    if _ES_STOCK.search(norm):
-        return _say("limit.stock", "es", norm)
     if _EN_EMAIL.search(norm):
         return _say("limit.email", "en", norm)
-    if _ES_EMAIL.search(norm):
-        return _say("limit.email", "es", norm)
     return None

@@ -1,4 +1,4 @@
-"""Small talk and honest limits: short whole messages only, English and Spanish."""
+"""Small talk and honest limits: short whole English messages only."""
 import pytest
 
 from core_py import small_talk as S
@@ -9,10 +9,6 @@ from core_py import small_talk as S
     ("how are you doing today?", "Doing well"),
     ("thanks a lot, that helped!", "You're welcome"),
     ("hi", "Hi, I'm"),
-    ("¿cómo estás?", "Bien"),
-    ("hola", "¡Hola! Soy"),
-    ("gracias", "¡De nada!"),
-    ("adiós", "¡Hasta luego!"),
 ])
 def test_small_talk_gets_a_natural_reply(text, starts):
     assert S.reply(text).startswith(starts)
@@ -20,13 +16,11 @@ def test_small_talk_gets_a_natural_reply(text, starts):
 
 def test_a_joke_request_gets_a_joke():
     assert "?" in S.reply("tell me a joke") or "." in S.reply("tell me a joke")
-    assert S.reply("cuéntame un chiste").startswith("¿")
 
 
 @pytest.mark.parametrize("text, must", [
     ("what's the stock price of AAPL right now?", "live market data"),
     ("email my boss that I'm running late", "nothing has been sent"),
-    ("envía un correo a mi jefe", "no he enviado nada"),
 ])
 def test_impossible_live_requests_are_refused_honestly(text, must):
     assert must in S.reply(text)
