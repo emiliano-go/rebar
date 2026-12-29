@@ -610,7 +610,7 @@ def cmd_image(args):
     second opt-in.
     """
     sys.path.insert(0, os.path.dirname(HERE))
-    from organ import image_organ
+    image_organ = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'image_organ')
     argv = ["--image", args.image]
     if args.text:
         argv += ["--text", args.text]

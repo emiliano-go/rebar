@@ -85,7 +85,7 @@ def answer_from_context(text: str) -> Optional[dict]:
     if not context:
         return None
     try:
-        from organ.consumer.consumer_span import minimal_span
+        minimal_span = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.consumer_span', 'minimal_span')
     except Exception:
         _fell_back()
         return None

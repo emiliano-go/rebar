@@ -201,7 +201,7 @@ class RouteMixin:
                 or os.path.exists(self._docs_manifest_path())):
             return None
         try:
-            from organ.consumer.relation_chain import chain_shape
+            chain_shape = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.relation_chain', 'chain_shape')
         except Exception:
             _fell_back()
             try:

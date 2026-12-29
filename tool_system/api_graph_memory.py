@@ -18,7 +18,9 @@ from core_py import staging
 from model.qa import load_qa
 from organ.graph.memory_turn import MemoryTurn, statement_of
 from organ.graph.trace import NULL_TURN, TurnTrace
-from organ.internal.fact_recall import Reading, Statement, StatementStore
+Reading = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.fact_recall', 'Reading')
+Statement = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.fact_recall', 'Statement')
+StatementStore = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.fact_recall', 'StatementStore')
 
 _LOCK = threading.Lock()
 _READER: Any = None

@@ -375,7 +375,7 @@ def _fill_missing_with_argument_head(query, raw_calls, specs):
         return raw_calls
     try:
         from core_py.extraction_bind import typed_candidates
-        from organ.function_call_head import get_argument_head
+        get_argument_head = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.function_call_head', 'get_argument_head')
 
         head = get_argument_head()
         candidates = typed_candidates(query)

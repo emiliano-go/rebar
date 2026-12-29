@@ -8,7 +8,7 @@ import re
 
 from core_py.shared import pure_confirm, pure_decline
 from core_py.voice_lines import say
-from organ.internal import business
+business = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'business')
 
 _WAITING: dict[str, business.Plan] = {}  # user -> the change that asked for a yes
 _NO = re.compile(r"\s*(?:nope|cancel|stop|don't)[.!]?\s*$", re.IGNORECASE)

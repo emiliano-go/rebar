@@ -38,7 +38,7 @@ def words(text):
 def _grounding():
     """The shared typo/edit-distance predicates (organ.grounding)."""
     try:
-        from organ import grounding
+        grounding = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'grounding')
     except ImportError:  # flat checkout
         import grounding
     return grounding

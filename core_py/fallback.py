@@ -110,7 +110,7 @@ class FallbackMixin:
                 if rebar_plan.is_plan(t):
                     return {"status": "abstain", "reason": "no_tool",
                             "detail": "plans cannot nest"}
-                return self.handle(t)
+                return self._handle_turn(t)
 
             class _Chain(object):
                 """Multi-step chaining: every accepted step output is

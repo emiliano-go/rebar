@@ -49,7 +49,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from organ import research_plan  # noqa: E402
+research_plan = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'research_plan')
 
 MAX_REPLY_BYTES = 4 << 20
 MAX_FILE_BYTES = 256 << 10

@@ -28,7 +28,9 @@ def said(reply: dict | None, label: str, key: str = "text") -> Obs | None:
         return None
     status = status_of(reply.get("status"))
     return Obs(status, str(reply.get(key) or ""), data={
-        "tool_calls": reply.get("tool_calls"), "trace": "%s: %s" % (label, reply.get("status"))})
+        "tool_calls": reply.get("tool_calls"),
+        "trace": "%s: %s" % (label, reply.get("status")),
+        "result": reply})
 
 
 class Turn:

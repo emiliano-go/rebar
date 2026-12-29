@@ -25,7 +25,7 @@ import os
 import re
 
 try:
-    from organ.consumer import plan_state as PS
+    PS = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'plan_state')
 except ImportError:  # flat deployment: the organ package is not on the path
     PS = None
 

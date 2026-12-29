@@ -13,6 +13,7 @@ def moves(turn: Turn) -> dict[str, Move]:
             return None
         from api_core import render
         return Obs(status_of(got.get("status")), str(render(got)),
-                   data={"trace": "Conversation: %s" % got.get("status")})
+                   data={"trace": "Conversation: %s" % got.get("status"),
+                         "result": got})
 
     return {"conversation": Move("conversation", conversation)}

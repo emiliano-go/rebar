@@ -356,7 +356,9 @@ _FIELD_STOP = {
 def _safe_binder_names():
     """Unit-family helpers from the call binder, or ``None`` without it."""
     try:
-        from organ.call_binder import field_family, unit_family, wants_fraction
+        field_family = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'field_family')
+        unit_family = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'unit_family')
+        wants_fraction = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'wants_fraction')
         return field_family, unit_family, wants_fraction
     except Exception:  # pragma: no cover - binder is part of the package
         return None, None, None
@@ -1850,7 +1852,7 @@ def _repair_numeric_roles(query, props, args, required=()):
 
 def _known_unit_words():
     try:
-        from organ.call_binder import UNIT_FAMILIES
+        UNIT_FAMILIES = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'UNIT_FAMILIES')
         out = set()
         for words in UNIT_FAMILIES.values():
             out.update(w.lower() for w in words)

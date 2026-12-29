@@ -68,8 +68,9 @@ for _path in (HERE, ROOT):
         sys.path.insert(0, _path)
 
 import crate  # noqa: E402
-from organ import research_plan, subagent_plan as planner  # noqa: E402
-from organ import subagent_route  # noqa: E402
+research_plan = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'research_plan')
+planner = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'subagent_plan')
+subagent_route = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'subagent_route')
 
 SCHEMA_VERSION = 1
 TOOL_NAME = "rebar_subagents"

@@ -199,7 +199,7 @@ class ModelAPI:
             return {"query": query, "spans": [],
                     "reason": "no_document_archive_loaded",
                     "hint": "call ingest(path) first"}
-        from organ.consumer import consumer_text
+        consumer_text = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'consumer_text')
         k = int(k) if k is not None else harness_caps.get(
             "retrieval_k", self._root())
         spans = consumer_text.ranked_spans(query, docs.get("L"), docs["ctx"],

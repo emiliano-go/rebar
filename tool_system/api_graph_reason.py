@@ -54,7 +54,7 @@ def handle(text: str, ctl: Any, user: str, trace: Any, linked_only: bool = False
 
     last = api_graph_math._LAST.get(user)
     if last is not None:  # a follow-up to the previous sum reuses its problem
-        from organ.internal import math_organ
+        math_organ = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'math_organ')
 
         follow = math_organ.solve(text, last)
         if follow is not None and follow.status == "done":

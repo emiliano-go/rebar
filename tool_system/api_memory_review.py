@@ -12,7 +12,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 import api_graph_memory as memory
-from organ.internal.memory_review import review
+review = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.memory_review', 'review')
 
 
 def enabled() -> bool:

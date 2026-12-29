@@ -39,6 +39,7 @@ def moves(turn: Turn) -> dict[str, Move]:
                                               "more": readings[part]["more"]})
         from api_core import render
         return Obs("done", str(render(got["answer"])),
-                   data={"trace": "Documents: done", "why": got["why"], "round": number})
+                   data={"trace": "Documents: done", "why": got["why"],
+                         "round": number, "result": got["answer"]})
 
     return {"documents": Move("documents", documents)}

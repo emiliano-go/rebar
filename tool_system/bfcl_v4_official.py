@@ -429,9 +429,16 @@ def answer_from_document(question, doc):
     evidence pipeline without that archive-specific precondition; it adds
     no benchmark-specific rules.
     """
-    from organ.consumer.memory_answer import (
-        analyze, best_answer, count_answer, parse_archive, preference_answer,
-        rank_evidence, temporal_answer, _idf, _sentence_segments, _stem_sets)
+    analyze = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', 'analyze')
+    best_answer = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', 'best_answer')
+    count_answer = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', 'count_answer')
+    parse_archive = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', 'parse_archive')
+    preference_answer = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', 'preference_answer')
+    rank_evidence = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', 'rank_evidence')
+    temporal_answer = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', 'temporal_answer')
+    _idf = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', '_idf')
+    _sentence_segments = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', '_sentence_segments')
+    _stem_sets = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', '_stem_sets')
     if not question or not doc:
         return None
     qa = analyze(question)
@@ -478,7 +485,7 @@ def run_web_search(category, entries, possible, limit=0):
     dynamic one-subquestion reader.  The default is ``ircot``.
     """
     agentic_checker = _official_agentic_checker()
-    from organ import web_research
+    web_research = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'web_research')
 
     if limit:
         entries = entries[:limit]
@@ -490,7 +497,7 @@ def run_web_search(category, entries, possible, limit=0):
     snippet_mode = category == "web_search_base"
     cache = None
     try:
-        from organ.web_cache import WebCache
+        WebCache = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.web_cache', 'WebCache')
         cache = WebCache.from_env()
     except Exception:
         cache = None
@@ -518,7 +525,7 @@ def run_web_search(category, entries, possible, limit=0):
         started = time.time()
         try:
             if reader == "web_reasoning":
-                from organ import web_reasoning
+                web_reasoning = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'web_reasoning')
                 result = web_reasoning.run_web_reasoning(
                     query, search_fn=_search,
                     fetch_fn=None if snippet_mode else _fetch,
@@ -537,7 +544,7 @@ def run_web_search(category, entries, possible, limit=0):
                 else:
                     reason = result.get("reason")
             else:
-                from organ import web_ircot
+                web_ircot = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'web_ircot')
                 result = web_ircot.run_web_reasoning_ircot(
                     query, search_fn=_search,
                     fetch_fn=None if snippet_mode else _fetch,
@@ -836,7 +843,7 @@ def _summarize_memory(messages, cap=10000):
     blocks = sorted(_fact_blocks(kept), key=lambda b: (-b[0], b[1][0]))
     ordered = [kept[i] for _score, idxs in blocks for i in idxs]
     try:
-        from organ.consumer.fact_payload import encode
+        encode = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.fact_payload', 'encode')
     except ImportError:
         from fact_payload import encode
     return encode(ordered, cap=cap, portable=False)
@@ -991,7 +998,7 @@ def run_memory(category, entries, possible, limit=0):
     agentic checker scores.
     """
     agentic_checker = _official_agentic_checker()
-    from organ.consumer.memory_answer import memory_evidence
+    memory_evidence = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.memory_answer', 'memory_evidence')
 
     if limit:
         entries = entries[:limit]
@@ -1011,7 +1018,7 @@ def run_memory(category, entries, possible, limit=0):
                     _memory_backend(category), category, scenario)
             doc = _retrieve_memory(backends[scenario], category, question)
             if mode == "concise":
-                from organ.consumer import memory_concise
+                memory_concise = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'memory_concise')
                 if reader is None:
                     reader = memory_concise.load_reader()
                     embed = (memory_concise.load_embedder()
@@ -1325,7 +1332,7 @@ def finalize_payload(payload):
 
 
 def main(argv=None):
-    from organ.head_registry import apply_defaults
+    apply_defaults = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.head_registry', 'apply_defaults')
     apply_defaults()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--categories", default=None,

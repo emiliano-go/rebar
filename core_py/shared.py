@@ -482,7 +482,7 @@ _RX_CACHE = {}
 
 def _one_slip(w, k):
     """One slip of the keyboard: a damerau edit or an adjacent transposition."""
-    from organ.grounding import swap_within
+    swap_within = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.grounding', 'swap_within')
     hit = _SLIP_CACHE.get(("s", w, k))
     if hit is None:
         hit = bool(_one_edit(w, k) or swap_within(w, k))

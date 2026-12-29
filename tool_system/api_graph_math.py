@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 
-from organ.internal import math_organ
+math_organ = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'math_organ')
 
 _LAST: dict[str, math_organ.Problem] = {}  # per user, so "what markup is that?" works
 

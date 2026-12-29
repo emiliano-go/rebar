@@ -4,9 +4,10 @@ import re
 
 from core_py.call_plan import typed_binder_on
 from core_py.extraction_values import word_number
-from organ.call_binder import (affinity as _field_affinity, bind_fields,
-                               measure_system as _measure_system,
-                               wants_fraction as _wants_fraction)
+_field_affinity = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'affinity')
+bind_fields = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'bind_fields')
+_measure_system = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'measure_system')
+_wants_fraction = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'wants_fraction')
 from core_py.extraction_bind_parts.common import _value_fits_base
 from core_py.extraction_bind_parts.spans import (_span_candidates,
                                                  typed_candidates)

@@ -486,9 +486,10 @@ class Server(ThreadingHTTPServer):
 def missing_models() -> list:
     """Every file the document, memory and web readers load, that is not on disk."""
     from model.rust_encoder import LIBRARY, MODELS, ONNX_ROOT
-    from organ.grounded.choose import VERIFIER
-    from organ.grounded.concept import ENABLED, MODELS as MEANING
-    from organ import web_passage_reranker
+    VERIFIER = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.grounded.choose', 'VERIFIER')
+    ENABLED = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.grounded.concept', 'ENABLED')
+    MEANING = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.grounded.concept', 'MODELS')
+    web_passage_reranker = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'web_passage_reranker')
 
     folders = [MODELS / "reader", MODELS / "ranker", VERIFIER, *(MEANING[n]() for n in ENABLED)]
     if os.environ.get("REBAR_WEB_FIND_CE", "1") != "0":

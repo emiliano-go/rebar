@@ -48,7 +48,7 @@ def _imprint_usage(user=None):
 
 
 def _organ_usage():
-    from organ.consumer import rust_organ
+    rust_organ = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'rust_organ')
     budgets = harness_caps.cache_budgets()
     return {
         "configured": budgets,
@@ -68,7 +68,7 @@ def apply_process_defaults():
     """
     applied = {}
     try:
-        from organ.consumer import rust_organ
+        rust_organ = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'rust_organ')
         cache = harness_caps.cache_budgets()
         entries = {cap.name: harness_caps.get(cap.name)
                    for cap in harness_caps.CAPS if cap.unit == "entries"}

@@ -71,7 +71,7 @@ class TurnRoutes:
         c = self._turn_ctl()
         images = extract_user_images(req.get("messages"))
         if images:
-            from organ.visual_organ import handle_visual_chat_turn
+            handle_visual_chat_turn = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.visual_organ', 'handle_visual_chat_turn')
             r = handle_visual_chat_turn(images, text, ctl=c, on_event=on_event)
         else:
             r = c.handle(text, on_event=on_event,
@@ -219,7 +219,7 @@ class TurnRoutes:
             # dispatched to the repo agent, harness tools, or the core lane.
             _intent = {}
             try:
-                from organ import turn_intent
+                turn_intent = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'turn_intent')
                 _ctl = self._turn_ctl()
                 _intent = turn_intent.route(
                     _ctl, text, req.get("tools") or [],
@@ -301,7 +301,7 @@ class TurnRoutes:
                 images = extract_user_images(req.get("messages"))
                 try:
                     if images:
-                        from organ.visual_organ import handle_visual_chat_turn
+                        handle_visual_chat_turn = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.visual_organ', 'handle_visual_chat_turn')
                         r = handle_visual_chat_turn(images, text, ctl=c,
                                                     on_event=on_event)
                     else:

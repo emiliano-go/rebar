@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from organ.graph.schedule_turn import ScheduleTurn
 from organ.graph.trace import NULL_TURN
-from organ.internal import schedule as sched
+sched = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'schedule')
 
 _LOCK = threading.Lock()
 _USERS: dict[str, ScheduleTurn] = {}

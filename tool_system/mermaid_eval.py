@@ -414,7 +414,8 @@ def run_engine(cases, tmp):
     os.environ["REBAR_DATA_ROOT"] = os.path.join(tmp, "data")
     try:
         sys.path.insert(0, ROOT)
-        from organ.consumer import consumer_extract, ingest
+        consumer_extract = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'consumer_extract')
+        ingest = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'ingest')
     except Exception as e:                              # pragma: no cover
         return {"skip": "consumer not importable: %s" % e}
     folder = os.path.join(tmp, "docs")

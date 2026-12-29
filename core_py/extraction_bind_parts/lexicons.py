@@ -1,7 +1,7 @@
 """General English and schema lexicons shared by the readers."""
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                             QUERY_VERBS, WEEKDAY_NAMES)
-from organ.call_binder import UNIT_FAMILIES
+UNIT_FAMILIES = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'UNIT_FAMILIES')
 
 
 MEDIA_HEADS = (
