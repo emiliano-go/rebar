@@ -1093,8 +1093,12 @@ class HandleGatesMixin:
         # ("1500 miles in a year"), and the grammar's honest refusal for an
         # unknown currency would otherwise answer a question about miles.
         from core_py.currency_words import conversion_candidate
+        # under the big loop currency conversion is the math move's own job
+        # (plan steps still run inside the engine and keep using this path)
         cc = (self._currency_command(text, low)
-              if conversion_candidate(text) else None)
+              if conversion_candidate(text)
+              and not (getattr(self, "_web_by_loop", False)
+                       and not getattr(self, "_in_plan", False)) else None)
         if cc is not None:
             return cc
         # under the big loop document commands are a move of their own

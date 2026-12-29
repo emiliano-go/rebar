@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import api_graph_math
 import api_graph_reason
-from organ.graph.big_loop import Move
+from organ.graph.big_loop import Move, Obs
 
-from .base import Turn, said
+from .base import Turn, said, status_of
 
 def moves(turn: Turn) -> dict[str, Move]:
     def linked(part, state):
@@ -14,7 +14,18 @@ def moves(turn: Turn) -> dict[str, Move]:
         return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace, linked_only=True), "Plan")
 
     def math(part, state):
-        return said(api_graph_math.handle(part, turn.user), "Math") if api_graph_math.enabled() else None
+        if api_graph_math.enabled():
+            got = api_graph_math.handle(part, turn.user)
+            if got is not None:
+                return said(got, "Math")
+        if turn.plain:
+            got = turn.ctl.loop_lane("currency", part)
+            if got is not None:
+                from api_core import render
+                got.setdefault("ask", part)
+                return Obs(status_of(got.get("status")), str(render(got)),
+                           data={"trace": "Math: %s" % got.get("status")})
+        return None
 
     def reason(part, state):
         return said(api_graph_reason.handle(part, turn.ctl, turn.user, turn.trace), "Math")
