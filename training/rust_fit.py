@@ -16,11 +16,13 @@ from huggingface_hub import hf_hub_download
 from safetensors.numpy import load_file, save_file
 from tokenizers import Tokenizer
 
+from model import rust_encoder
 from scripts.onnx_weights import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "train-rs" / "target" / "release" / "rebar-train"
 ENCODER = "intfloat/e5-small-v2"
+LOOP = ("gate.weight", "gate.bias", "step", "down", "up")
 
 
 def base_weights(repo: str = ENCODER) -> dict:
@@ -55,13 +57,13 @@ def _run(*args) -> None:
 
 
 def fit(state: dict, batches, *, encoder_lr: float, head_lr: float, steps: int,
-        warm: float = 0.1, clip: float = 0.0, divide: float = 1.0) -> dict:
+        warm: float = 0.1, clip: float = 0.0, divide: float = 1.0, weights: tuple = (1.0,)) -> dict:
     """Train `state` for `steps` batches (an iterable of lists of parts) with one-cycle AdamW."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         save_file(state, tmp / "in.safetensors")
         (tmp / "plan.json").write_text(json.dumps({
-            "weights": [1.0], "divide": divide, "clip": clip, "encoder_lr": encoder_lr,
+            "weights": list(weights), "divide": divide, "clip": clip, "encoder_lr": encoder_lr,
             "head_lr": head_lr, "steps": steps, "warm": warm}))
         with open(tmp / "batches.jsonl", "w") as handle:
             for parts in batches:
@@ -84,7 +86,8 @@ def predict(state: dict, rows: list, head: str, *, first: bool = False, tokens: 
 def from_serving(folder: Path) -> dict:
     """The weights of a saved model folder, as `fit` takes them."""
     encoder = load_file(folder / "model.safetensors")
-    return {**{"encoder." + k: v for k, v in encoder.items() if v.dtype == np.float32},
+    return {**{k.removeprefix("loop.") if k.startswith("loop.") else "encoder." + k: v
+               for k, v in encoder.items() if v.dtype == np.float32},
             **load_file(folder / "head.safetensors")}
 
 
@@ -99,7 +102,9 @@ def save_serving(state: dict, folder: Path, onnx: Path | None = None, head_names
     encoder = {k.removeprefix("encoder."): v for k, v in state.items() if k.startswith("encoder.")}
     head = {}
     for key, value in state.items():
-        if not key.startswith("encoder."):
+        if key in LOOP:  # the looped passes run inside the encoder graph
+            encoder["loop." + key] = value
+        elif not key.startswith("encoder."):
             name, _, part = key.rpartition(".")
             head[(head_names or {}).get(name, name) + "." + part] = value
     if onnx is not None:
@@ -111,3 +116,16 @@ def save_serving(state: dict, folder: Path, onnx: Path | None = None, head_names
     for name in ("config.json", "tokenizer.json"):
         if like is not None and not (folder / name).exists():
             shutil.copyfile(like / name, folder / name)
+
+
+def publish(state: dict, served: Path, scratch: Path | None = None, head_names: dict | None = None) -> Path:
+    """Put trained weights where serving reads them: the served folder and its export, or copies
+    of both under `scratch`, which this process then loads instead. Returns the model folder."""
+    folder, export = served, rust_encoder.ONNX_ROOT / served.name
+    if scratch is not None:
+        folder, export = scratch / "models" / served.name, scratch / "onnx" / served.name
+        shutil.copytree(served, folder, dirs_exist_ok=True)
+        shutil.copytree(rust_encoder.ONNX_ROOT / served.name, export, dirs_exist_ok=True)
+        rust_encoder.ONNX_ROOT = export.parent
+    save_serving(state, folder, onnx=export, head_names=head_names)
+    return folder

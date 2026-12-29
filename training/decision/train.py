@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 
-from model.rust_encoder import MODELS, ONNX_ROOT as ONNX
+from model import rust_encoder
 
 from organ.graph.loop_planner import asks, bind, choose_tool, look, run_turn
 from organ.internal import goals, observe
@@ -220,10 +220,7 @@ def train(steps: int, batch: int = 6, seed: int = 1, resume: bool = False,
 
     state = rust_fit.fit(state, batches(), encoder_lr=5e-5, head_lr=1e-3, steps=steps,
                          clip=1.0, divide=batch)
-    target = out_dir or FOLDER
-    rust_fit.save_serving(state, target, onnx=None if out_dir else ONNX / "next_step",
-                          like=MODELS / "embedder")
-    return target
+    return rust_fit.publish(state, FOLDER, out_dir)
 
 
 def evaluate(model: Ranker, domains: tuple[str, ...], count: int, seed: int,
@@ -256,9 +253,12 @@ def main() -> None:
     parser.add_argument("--eval-only", action="store_true")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--episodes", type=int, default=150)
-    parser.add_argument("--out", type=Path, help="scratch model folder (default: the served one)")
+    parser.add_argument("--out", type=Path, help="scratch directory (default: replace the served model)")
     args = parser.parse_args()
-    folder = args.out or FOLDER
+    folder = FOLDER
+    if args.eval_only and args.out:  # score an earlier scratch run
+        folder = args.out / "models" / FOLDER.name
+        rust_encoder.ONNX_ROOT = args.out / "onnx"
     if not args.eval_only:
         folder = train(args.steps, seed=2 if args.resume else 1, resume=args.resume, out_dir=args.out)
     model = Ranker(folder)

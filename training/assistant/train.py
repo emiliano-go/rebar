@@ -12,12 +12,10 @@ from pathlib import Path
 
 import numpy as np
 
-from model.rust_encoder import MODELS
 from organ.graph.assistant_turn import FOLDER as MODEL, INTENTS
 from training import rust_fit
 from training.decision import toolace
 
-ROOT = Path(__file__).resolve().parents[2]
 ENCODER = rust_fit.ENCODER
 PHRASES = Path(__file__).with_name("phrases.json")
 _SLANG = (("what", "wat"), ("you are", "ur"), ("your", "ur"), ("you", "u"), ("what's", "whats"),
@@ -39,7 +37,7 @@ def noisy(text: str, rng: random.Random) -> str:
 
 def main() -> None:
     args = argparse.ArgumentParser()
-    args.add_argument("--out", type=Path, help="scratch model folder (default: the served one, and its export)")
+    args.add_argument("--out", type=Path, help="scratch directory (default: replace the served model)")
     out = args.parse_args().out
     rng = random.Random(1)
     seed = np.random.default_rng(1)
@@ -70,10 +68,7 @@ def main() -> None:
         chances /= chances.sum(-1, keepdims=True)
         right = int(((chances.argmax(-1) == INTENTS.index(k)) & (chances.max(-1) >= 0.8)).sum())
         print(f"== {k} {right}/{len(items)}", flush=True)
-    served = out is None
-    rust_fit.save_serving(state, MODEL if served else out,
-                          onnx=ROOT / "models_onnx" / "assistant_intent" if served else None,
-                          like=MODELS / "embedder")
+    rust_fit.publish(state, MODEL, out)
     print(f"== DONE {len(train)} examples {time.time() - started:.0f}s", flush=True)
 
 
