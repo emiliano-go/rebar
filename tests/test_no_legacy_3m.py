@@ -40,6 +40,7 @@ ALLOWED_PREFIXES = (
 #: Individual recorded files outside those prefixes.
 ALLOWED_FILES = {
     "docs/changelog.md": "history of shipped releases",
+    "CHANGELOG.md": "history of shipped releases",
     "tool_system/eval_audit_report.md": "audit recorded before the retirement",
     "tool_system/eval_audit_results.json": "audit recorded before the retirement",
     "tests/test_no_legacy_3m.py": "this gate's own pattern list",
