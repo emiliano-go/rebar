@@ -36,10 +36,11 @@ def resolve_spans(text: str, spans: list[dict]) -> list[tuple[int, int, str]]:
             return "" if cls is None else ("(?<!%s)" if behind else "(?!%s)") % cls
         left, right = guard(surface[0], True), guard(surface[-1], False)
         found = [m.start() for m in re.finditer(left + re.escape(surface) + right, text)]
-        if len(found) != 1:
-            raise SpecError(f"span {surface!r} occurs {len(found)} times as a word in {text!r}")
-        start = found[0]
-        out.append((start, start + len(surface), sp["label"]))
+        if not found:
+            raise SpecError(f"span {surface!r} not a whole word in {text!r}")
+        # every occurrence is the same kind of thing: leaving one untagged teaches "not a date"
+        out += [(i, i + len(surface), sp["label"]) for i in found]
+    out = list(set(out))
     out.sort()
     for (_, e1, _), (s2, _, _) in zip(out, out[1:]):
         if s2 < e1:
