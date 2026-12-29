@@ -899,7 +899,7 @@ class DispatchRoutes:
             return self._engine_move({**req, "messages": part_messages}, ctl, model, emit_reasoning,
                                      emit_event, cid_holder, created_holder, live_parts)
         chat = self._loop_session(req)
-        reply = api_big_loop.handle(req, self._turn_ctl(), self._auth_user(), gtrace, engine, chat=chat)
+        reply = api_big_loop.turn(req, self._turn_ctl(), self._auth_user(), gtrace, engine, chat=chat)
         asked = extract_user_text(messages)
         pipeline = (reply["send"] or {}).get("finish")
         self._record_loop_turn(req, chat, reply["content"], pipeline[1] if pipeline else None)

@@ -126,6 +126,12 @@ def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         observe.done(token)         # a reused thread must not label later lines with this turn
 
 
+def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
+         engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
+    """Public single entry for one chat turn and its one output dict."""
+    return handle(req, ctl, user, trace, engine, chat)
+
+
 def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
            engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
     """One chat turn. `engine(messages, ctl)` runs the engine's pipeline and returns what it would
