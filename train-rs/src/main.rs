@@ -54,7 +54,7 @@ fn main() -> Result<()> {
         let parts: Vec<Part> = serde_json::from_str(&line?).map_err(candle_core::Error::wrap)?;
         let mut grads: HashMap<String, Tensor> = HashMap::new();
         let mut total = 0f64;
-        for (k, (part, share)) in parts.into_iter().flat_map(input::split).enumerate() {
+        for (k, (part, share)) in parts.into_iter().flat_map(|p| input::split(p, input::budget(&params))).enumerate() {
             let seed = (done as u64) << 24 | (k as u64) << 8;
             total += input::backprop(&params, &part, &plan.weights, share / plan.divide, train, seed, &mut grads, &device)?;
         }

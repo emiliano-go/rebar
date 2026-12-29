@@ -146,7 +146,7 @@ pub fn predict(p: &Params, rows: &[Row], head: &str, first: bool, each_token: bo
     let len = rows.iter().map(|r| r.i.len()).max().unwrap_or(0);
     let mut rest = rows;
     while !rest.is_empty() {
-        let (piece, after) = rest.split_at(leading(rest));
+        let (piece, after) = rest.split_at(leading(rest, TOKENS));
         rest = after;
         let b = batch(piece, device)?;
         let hidden = passes(p, &b, false)?.pop().ok_or_else(|| candle_core::Error::Msg("no pass".into()))?;
@@ -182,15 +182,21 @@ fn cross_entropy(logits: &Tensor, gold: &[u32]) -> Result<Tensor> {
 const PIECE: usize = 24;
 /// Tokens (rows times the longest of them) one piece may hold on an 8 GB card.
 const TOKENS: usize = 4608;
+
+/// Token budget of a piece. A looped head cannot be checkpointed (every pass needs every
+/// layer's values), so its pieces are much smaller.
+pub fn budget(p: &Params) -> usize {
+    if p.0.contains_key("step") { LAYER_TOKENS } else { TOKENS }
+}
 /// Tokens one layer is rebuilt for at a time: this sets the trainer's GPU memory.
 const LAYER_TOKENS: usize = 768;
 
 /// How many of the leading rows make one piece: at least one.
-fn leading(rows: &[Row]) -> usize {
+fn leading(rows: &[Row], budget: usize) -> usize {
     let (mut k, mut len) = (0, 0);
     while k < rows.len().min(PIECE) {
         len = len.max(rows[k].i.len());
-        if k > 0 && (k + 1) * len > TOKENS {
+        if k > 0 && (k + 1) * len > budget {
             break;
         }
         k += 1;
@@ -198,7 +204,7 @@ fn leading(rows: &[Row]) -> usize {
     k
 }
 
-pub fn split(part: Part) -> Vec<(Part, f64)> {
+pub fn split(part: Part, budget: usize) -> Vec<(Part, f64)> {
     match part {
         Part::Choice { mut rows, n } => {
             let groups = rows.len() / n;
@@ -234,7 +240,7 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             let total = weigh(&gold);
             let mut out = Vec::new();
             while !rows.is_empty() {
-                let k = leading(&rows);
+                let k = leading(&rows, budget);
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<u32> = gold.drain(..k).collect();
                 let share = weigh(&wanted) / total;
@@ -246,7 +252,7 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             let total = rows.len();
             let mut out = Vec::new();
             while !rows.is_empty() {
-                let k = leading(&rows);
+                let k = leading(&rows, budget);
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<f32> = gold.drain(..k).collect();
                 out.push((Part::Binary { rows: piece, head: head.clone(), gold: wanted, first }, k as f64 / total as f64));
@@ -263,7 +269,7 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
                 while end < sizes.len() {
                     let group = rows[taken..taken + sizes[end]].iter().map(|r| r.i.len()).max().unwrap_or(0);
                     let size = taken + sizes[end];
-                    if end > at && (size > PIECE || size * len.max(group) > TOKENS) {
+                    if end > at && (size > PIECE || size * len.max(group) > budget) {
                         break;
                     }
                     len = len.max(group);
@@ -288,7 +294,7 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             let total = count(&gold);
             let mut out = Vec::new();
             while !rows.is_empty() {
-                let k = leading(&rows);
+                let k = leading(&rows, budget);
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<Vec<i32>> = gold.drain(..k).collect();
                 let share = count(&wanted) / total;
@@ -300,7 +306,7 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             let total = rows.len();
             let mut out = Vec::new();
             while !rows.is_empty() {
-                let k = leading(&rows);
+                let k = leading(&rows, budget);
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<(u32, u32)> = gold.drain(..k).collect();
                 out.push((Part::Spans { rows: piece, gold: wanted }, k as f64 / total as f64));

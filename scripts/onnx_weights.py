@@ -86,6 +86,15 @@ def fused(state: dict) -> dict:
     return out
 
 
+def pieces(key: str, value: np.ndarray):
+    """A tensor as the graph may hold it: whole and, for the looped head's per-pass weights,
+    one slice per pass."""
+    yield None, value
+    if key in ("loop.step", "loop.down", "loop.up"):
+        for k in range(len(value)):
+            yield k, np.ascontiguousarray(value[k])
+
+
 def patch(old: dict, new: dict, folder: Path) -> int:
     """Replace `old` weights by `new` in `folder/model.onnx`; returns how many tensors changed."""
     old, new = fused(old), fused(new)
@@ -95,9 +104,10 @@ def patch(old: dict, new: dict, folder: Path) -> int:
         if value.shape != new[key].shape:
             raise ValueError("%s changed shape %s -> %s" % (key, value.shape, new[key].shape))
         value = value.astype(np.float32)
-        wanted[value.tobytes()] = (key, False)
-        if value.ndim == 2:
-            wanted.setdefault(np.ascontiguousarray(value.T).tobytes(), (key, True))
+        for at, part in pieces(key, value):
+            wanted[part.tobytes()] = (key, at, False)
+            if part.ndim == 2:
+                wanted.setdefault(np.ascontiguousarray(part.T).tobytes(), (key, at, True))
     writes, found = [], set()
     for _, path, offset, length in initializers(folder / "model.onnx"):
         with open(path, "rb") as handle:
@@ -105,10 +115,16 @@ def patch(old: dict, new: dict, folder: Path) -> int:
             hit = wanted.get(handle.read(length))
         if hit is None:
             continue
-        key, transposed = hit
+        key, at, transposed = hit
         value = new[key].astype(np.float32)
+        if at is not None:
+            value = value[at]
         writes.append((path, offset, np.ascontiguousarray(value.T if transposed else value).tobytes()))
-        found.add(key)
+        found.add((key, at))
+    # a tensor counts as found whole, or slice by slice
+    found = {key for key in changed if (key, None) in found
+             or len(list(pieces(key, changed[key]))) > 1
+             and all((key, k) in found for k, _ in pieces(key, changed[key]) if k is not None)}
     # query, key and value are in the graph either one by one or fused
     for key in [k for k in changed if ".attention.self.qkv." in k]:
         parts = [key.replace("qkv", kind) for kind in ("query", "key", "value")]
