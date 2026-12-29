@@ -208,13 +208,7 @@ def describe(image, text="", *, label_set=None, backend=None, topk=None,
         return _result(image, status="error", reason="bad_labels:%s" % exc,
                        ms=round(1000 * (time.perf_counter() - started), 2))
     if backend is None:
-        try:
-            backend = LocalEncoderBackend()
-        except Exception as exc:
-            return _result(
-                image, status="abstain",
-                reason="backend_unavailable:%s" % str(exc)[:120],
-                ms=round(1000 * (time.perf_counter() - started), 2))
+        backend = LocalEncoderBackend()
     topk = int(topk if topk is not None else _number(env, TOPK_ENV, 5, int))
     topk = max(1, min(topk, len(registry)))
     min_conf = float(min_conf if min_conf is not None
