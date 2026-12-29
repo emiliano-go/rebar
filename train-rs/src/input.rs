@@ -2,7 +2,8 @@
 //! layers run again `loops - 1` times, each pass moving the state by a gated step.
 use crate::bert;
 use crate::params::Params;
-use candle_core::{Device, Result, Tensor, D};
+use candle_core::{backprop::GradStore, Device, Result, Tensor, Var, D};
+use std::collections::HashMap;
 use serde::Deserialize;
 
 const HEADS: usize = 12;
@@ -46,6 +47,10 @@ pub enum Part {
         #[serde(default)]
         first: bool,
     },
+    /// Groups of candidate rows with one logit each and any number of right ones. Summed over
+    /// groups: the softmax loss of the right set (`softmax`), plus `bce` times the mean yes/no
+    /// loss over the group's candidates (0 leaves it out).
+    Sets { rows: Vec<Row>, head: String, sizes: Vec<usize>, right: Vec<Vec<usize>>, softmax: bool, bce: f64 },
     /// A class per token from linear layer `head`; -1 is not scored.
     Tokens { rows: Vec<Row>, head: String, gold: Vec<Vec<i32>> },
 }
@@ -120,6 +125,12 @@ fn mean(hidden: &Tensor, b: &Batch) -> Result<Tensor> {
     hidden.broadcast_mul(&mask)?.sum(1)?.broadcast_div(&mask.sum(1)?)
 }
 
+/// Mean binary cross entropy with logits: max(x, 0) - x*y + log(1 + exp(-|x|)).
+fn yes_no(x: &Tensor, y: &Tensor) -> Result<Tensor> {
+    let tail = (x.abs()?.neg()?.exp()? + 1.0)?.log()?;
+    ((x.relu()? - (x * y)?)? + tail)?.mean_all()
+}
+
 /// What a row head reads: the mean of the tokens, or BERT's pooled first token.
 fn pool(p: &Params, hidden: &Tensor, b: &Batch, first: bool) -> Result<Tensor> {
     if first {
@@ -133,7 +144,10 @@ fn pool(p: &Params, hidden: &Tensor, b: &Batch, first: bool) -> Result<Tensor> {
 pub fn predict(p: &Params, rows: &[Row], head: &str, first: bool, each_token: bool, device: &Device) -> Result<Tensor> {
     let mut out = Vec::new();
     let len = rows.iter().map(|r| r.i.len()).max().unwrap_or(0);
-    for piece in rows.chunks(PIECE) {
+    let mut rest = rows;
+    while !rest.is_empty() {
+        let (piece, after) = rest.split_at(leading(rest));
+        rest = after;
         let b = batch(piece, device)?;
         let hidden = passes(p, &b, false)?.pop().ok_or_else(|| candle_core::Error::Msg("no pass".into()))?;
         let x = if each_token { hidden } else { pool(p, &hidden, &b, first)? };
@@ -166,6 +180,23 @@ fn cross_entropy(logits: &Tensor, gold: &[u32]) -> Result<Tensor> {
 /// Candle keeps every intermediate for the backward pass, so a part is run in pieces. Each
 /// piece's loss is a mean, so it counts by its share of the part: the gradient is the same.
 const PIECE: usize = 24;
+/// Tokens (rows times the longest of them) one piece may hold on an 8 GB card.
+const TOKENS: usize = 4608;
+/// Tokens one layer is rebuilt for at a time: this sets the trainer's GPU memory.
+const LAYER_TOKENS: usize = 768;
+
+/// How many of the leading rows make one piece: at least one.
+fn leading(rows: &[Row]) -> usize {
+    let (mut k, mut len) = (0, 0);
+    while k < rows.len().min(PIECE) {
+        len = len.max(rows[k].i.len());
+        if k > 0 && (k + 1) * len > TOKENS {
+            break;
+        }
+        k += 1;
+    }
+    k
+}
 
 pub fn split(part: Part) -> Vec<(Part, f64)> {
     match part {
@@ -203,7 +234,7 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             let total = weigh(&gold);
             let mut out = Vec::new();
             while !rows.is_empty() {
-                let k = PIECE.min(rows.len());
+                let k = leading(&rows);
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<u32> = gold.drain(..k).collect();
                 let share = weigh(&wanted) / total;
@@ -215,10 +246,40 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             let total = rows.len();
             let mut out = Vec::new();
             while !rows.is_empty() {
-                let k = PIECE.min(rows.len());
+                let k = leading(&rows);
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<f32> = gold.drain(..k).collect();
                 out.push((Part::Binary { rows: piece, head: head.clone(), gold: wanted, first }, k as f64 / total as f64));
+            }
+            out
+        }
+        Part::Sets { mut rows, head, sizes, right, softmax, bce } => {
+            // a sum over groups, so every piece counts in full
+            let mut out = Vec::new();
+            let mut at = 0;
+            while at < sizes.len() {
+                // whole groups; the piece is padded to its longest row
+                let (mut end, mut taken, mut len) = (at, 0, 0);
+                while end < sizes.len() {
+                    let group = rows[taken..taken + sizes[end]].iter().map(|r| r.i.len()).max().unwrap_or(0);
+                    let size = taken + sizes[end];
+                    if end > at && (size > PIECE || size * len.max(group) > TOKENS) {
+                        break;
+                    }
+                    len = len.max(group);
+                    taken = size;
+                    end += 1;
+                }
+                let part = Part::Sets {
+                    rows: rows.drain(..taken).collect(),
+                    head: head.clone(),
+                    sizes: sizes[at..end].to_vec(),
+                    right: right[at..end].to_vec(),
+                    softmax,
+                    bce,
+                };
+                out.push((part, 1.0));
+                at = end;
             }
             out
         }
@@ -227,7 +288,7 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             let total = count(&gold);
             let mut out = Vec::new();
             while !rows.is_empty() {
-                let k = PIECE.min(rows.len());
+                let k = leading(&rows);
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<Vec<i32>> = gold.drain(..k).collect();
                 let share = count(&wanted) / total;
@@ -239,7 +300,7 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             let total = rows.len();
             let mut out = Vec::new();
             while !rows.is_empty() {
-                let k = PIECE.min(rows.len());
+                let k = leading(&rows);
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<(u32, u32)> = gold.drain(..k).collect();
                 out.push((Part::Spans { rows: piece, gold: wanted }, k as f64 / total as f64));
@@ -249,24 +310,9 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
     }
 }
 
-/// The loss of one part, summed over passes with `weights` (one per pass; 0 skips a pass).
-pub fn loss(p: &Params, part: &Part, weights: &[f64], train: bool, device: &Device) -> Result<Tensor> {
-    let rows = match part {
-        Part::Choice { rows, .. }
-        | Part::Groups { rows, .. }
-        | Part::Spans { rows, .. }
-        | Part::Class { rows, .. }
-        | Part::Binary { rows, .. }
-        | Part::Tokens { rows, .. } => rows,
-    };
-    let b = batch(rows, device)?;
-    let states = passes(p, &b, train)?;
-    let mut total: Option<Tensor> = None;
-    for (hidden, &weight) in states.iter().zip(weights) {
-        if weight == 0.0 {
-            continue;
-        }
-        let one = match part {
+/// What one part loses on the hidden states of one pass.
+fn head_loss(p: &Params, part: &Part, hidden: &Tensor, b: &Batch, device: &Device) -> Result<Tensor> {
+    let one = match part {
             Part::Choice { n, .. } => {
                 let scores = pooled(p, hidden, &b)?.reshape((b.rows / n, *n))?;
                 cross_entropy(&scores, &vec![0; b.rows / n])?
@@ -297,9 +343,30 @@ pub fn loss(p: &Params, part: &Part, weights: &[f64], train: bool, device: &Devi
             Part::Binary { head, gold, first, .. } => {
                 let x = bert::linear(p, head, &pool(p, hidden, &b, *first)?)?.squeeze(1)?;
                 let y = Tensor::from_slice(gold, gold.len(), device)?;
-                // max(x, 0) - x*y + log(1 + exp(-|x|))
-                let tail = ((x.abs()?.neg()?.exp()? + 1.0)?.log())?;
-                ((x.relu()? - (&x * y)?)? + tail)?.mean_all()?
+                yes_no(&x, &y)?
+            }
+            Part::Sets { head, sizes, right, softmax, bce, .. } => {
+                let scores = bert::linear(p, head, &mean(hidden, &b)?)?.squeeze(1)?;
+                let (mut at, mut sum) = (0, Tensor::new(0f32, device)?);
+                for (&size, good) in sizes.iter().zip(right) {
+                    let x = scores.narrow(0, at, size)?;
+                    at += size;
+                    if *softmax {
+                        let picks = Tensor::from_vec(good.iter().map(|&g| g as u32).collect::<Vec<_>>(), good.len(), device)?;
+                        let all = log_sum_exp(&x.unsqueeze(0)?)?.sum_all()?;
+                        let chosen = log_sum_exp(&x.index_select(&picks, 0)?.unsqueeze(0)?)?.sum_all()?;
+                        sum = (sum + (all - chosen)?)?;
+                    }
+                    if *bce > 0.0 {
+                        let mut truth = vec![0f32; size];
+                        for &g in good {
+                            truth[g] = 1.0;
+                        }
+                        let y = Tensor::from_vec(truth, size, device)?;
+                        sum = (sum + (yes_no(&x, &y)? * *bce)?)?;
+                    }
+                }
+                sum
             }
             Part::Tokens { head, gold, .. } => {
                 let logits = bert::linear(p, head, hidden)?;
@@ -331,9 +398,90 @@ pub fn loss(p: &Params, part: &Part, weights: &[f64], train: bool, device: &Devi
                 }
                 (sum * 0.5)?
             }
-        };
-        let one = (one * weight)?;
-        total = Some(match total { Some(t) => (t + one)?, None => one });
+    };
+    Ok(one)
+}
+
+fn rows_of(part: &Part) -> &[Row] {
+    match part {
+        Part::Choice { rows, .. }
+        | Part::Groups { rows, .. }
+        | Part::Spans { rows, .. }
+        | Part::Class { rows, .. }
+        | Part::Binary { rows, .. }
+        | Part::Tokens { rows, .. }
+        | Part::Sets { rows, .. } => rows,
     }
-    total.ok_or_else(|| candle_core::Error::Msg("every pass weight is zero".into()))
+}
+
+fn collect(store: &GradStore, p: &Params, grads: &mut HashMap<String, Tensor>) -> Result<()> {
+    for (name, var) in &p.0 {
+        if let Some(g) = store.get(var.as_tensor()) {
+            let sum = match grads.remove(name) { Some(old) => (old + g)?, None => g.clone() };
+            grads.insert(name.clone(), sum);
+        }
+    }
+    Ok(())
+}
+
+/// Adds the gradient of `scale` times the part's loss to `grads` and returns that loss. A looped
+/// head keeps every layer; a plain encoder is checkpointed: run forward keeping only the states
+/// between layers, then rebuild one layer at a time on the way back.
+#[allow(clippy::too_many_arguments)]
+pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: bool, seed: u64,
+                grads: &mut HashMap<String, Tensor>, device: &Device) -> Result<f64> {
+    let b = batch(rows_of(part), device)?;
+    if p.0.contains_key("step") {
+        let mut total: Option<Tensor> = None;
+        for (hidden, &weight) in passes(p, &b, train)?.iter().zip(weights) {
+            if weight == 0.0 {
+                continue;
+            }
+            let one = (head_loss(p, part, hidden, &b, device)? * weight)?;
+            total = Some(match total { Some(t) => (t + one)?, None => one });
+        }
+        let loss = (total.ok_or_else(|| candle_core::Error::Msg("every pass weight is zero".into()))? * scale)?;
+        collect(&loss.backward()?, p, grads)?;
+        return Ok(loss.to_scalar::<f32>()? as f64);
+    }
+    let blocked = bert::blocked(&b.mask)?;
+    let embedded = bert::embed(p, &b.ids, &b.types, train)?;
+    // Attention never crosses rows, so a layer runs a few rows at a time whatever the part's size.
+    let step = (LAYER_TOKENS / b.len.max(1)).max(1);
+    let pieces: Vec<(usize, usize)> = (0..b.rows).step_by(step).map(|at| (at, step.min(b.rows - at))).collect();
+    let seeded = |layer: usize, piece: usize| seed + (layer * 1000 + piece) as u64;
+    let mut states = vec![embedded.detach()];
+    for i in 0..LAYERS {
+        let mut next = Vec::with_capacity(pieces.len());
+        for (k, &(at, n)) in pieces.iter().enumerate() {
+            if train {
+                device.set_seed(seeded(i, k))?; // the way back must drop the same values
+            }
+            let x = states[i].narrow(0, at, n)?.contiguous()?;
+            next.push(bert::layer(p, i, HEADS, &x, &blocked.narrow(0, at, n)?, train)?.detach());
+        }
+        states.push(Tensor::cat(&next, 0)?);
+    }
+    let top = Var::from_tensor(&states[LAYERS])?;
+    let loss = (head_loss(p, part, top.as_tensor(), &b, device)? * (weights[0] * scale))?;
+    let value = loss.to_scalar::<f32>()? as f64;
+    let store = loss.backward()?;
+    collect(&store, p, grads)?;
+    let mut back = store.get(top.as_tensor()).ok_or_else(|| candle_core::Error::Msg("no gradient at the top".into()))?.clone();
+    for i in (0..LAYERS).rev() {
+        let mut below = Vec::with_capacity(pieces.len());
+        for (k, &(at, n)) in pieces.iter().enumerate() {
+            let input = Var::from_tensor(&states[i].narrow(0, at, n)?.contiguous()?)?;
+            if train {
+                device.set_seed(seeded(i, k))?;
+            }
+            let out = bert::layer(p, i, HEADS, input.as_tensor(), &blocked.narrow(0, at, n)?, train)?;
+            let store = (out * back.narrow(0, at, n)?.contiguous()?)?.sum_all()?.backward()?;
+            collect(&store, p, grads)?;
+            below.push(store.get(input.as_tensor()).ok_or_else(|| candle_core::Error::Msg("no gradient into a layer".into()))?.clone());
+        }
+        back = Tensor::cat(&below, 0)?;
+    }
+    collect(&(embedded * back)?.sum_all()?.backward()?, p, grads)?;
+    Ok(value)
 }

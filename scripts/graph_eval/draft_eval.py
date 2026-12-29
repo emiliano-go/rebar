@@ -9,7 +9,7 @@ import random
 from organ.graph.loop_planner import PER_PART, asks, choose_tool, run_turn
 from organ.internal import goals, observe
 from organ.internal.next_step import FINISH, Done, State
-from organ.internal.next_step_train import load
+from organ.internal.next_step import Ranker
 from training.decision.world import HELDOUT, TRAIN, episode, ops_episode
 
 
@@ -36,7 +36,7 @@ def draft(model, state: State, request: str, tools) -> list[str]:
 
 
 def main() -> None:
-    model = load("cpu")
+    model = Ranker()
     for label, domains in (("seen domains", TRAIN), ("unseen domains", HELDOUT), ("file tasks", "ops")):
         rng = random.Random(99)
         turns = same = accepted = steps = 0

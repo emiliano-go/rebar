@@ -54,16 +54,9 @@ fn main() -> Result<()> {
         let parts: Vec<Part> = serde_json::from_str(&line?).map_err(candle_core::Error::wrap)?;
         let mut grads: HashMap<String, Tensor> = HashMap::new();
         let mut total = 0f64;
-        for (part, share) in parts.into_iter().flat_map(input::split) {
-            let loss = (input::loss(&params, &part, &plan.weights, train, &device)? * (share / plan.divide))?;
-            total += loss.to_scalar::<f32>()? as f64;
-            let store = loss.backward()?;
-            for (name, var) in &params.0 {
-                if let Some(g) = store.get(var.as_tensor()) {
-                    let sum = match grads.remove(name) { Some(old) => (old + g)?, None => g.clone() };
-                    grads.insert(name.clone(), sum);
-                }
-            }
+        for (k, (part, share)) in parts.into_iter().flat_map(input::split).enumerate() {
+            let seed = (done as u64) << 24 | (k as u64) << 8;
+            total += input::backprop(&params, &part, &plan.weights, share / plan.divide, train, seed, &mut grads, &device)?;
         }
         if !train {
             println!("loss {total:.6}");

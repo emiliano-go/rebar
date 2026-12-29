@@ -55,13 +55,13 @@ def _run(*args) -> None:
 
 
 def fit(state: dict, batches, *, encoder_lr: float, head_lr: float, steps: int,
-        warm: float = 0.1, clip: float = 0.0) -> dict:
+        warm: float = 0.1, clip: float = 0.0, divide: float = 1.0) -> dict:
     """Train `state` for `steps` batches (an iterable of lists of parts) with one-cycle AdamW."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         save_file(state, tmp / "in.safetensors")
         (tmp / "plan.json").write_text(json.dumps({
-            "weights": [1.0], "divide": 1.0, "clip": clip, "encoder_lr": encoder_lr,
+            "weights": [1.0], "divide": divide, "clip": clip, "encoder_lr": encoder_lr,
             "head_lr": head_lr, "steps": steps, "warm": warm}))
         with open(tmp / "batches.jsonl", "w") as handle:
             for parts in batches:
@@ -79,6 +79,13 @@ def predict(state: dict, rows: list, head: str, *, first: bool = False, tokens: 
         (tmp / "ask.json").write_text(json.dumps({"rows": rows, "head": head, "first": first, "tokens": tokens}))
         _run("predict", tmp / "in.safetensors", tmp / "ask.json", tmp / "out.safetensors")
         return load_file(tmp / "out.safetensors")["logits"]
+
+
+def from_serving(folder: Path) -> dict:
+    """The weights of a saved model folder, as `fit` takes them."""
+    encoder = load_file(folder / "model.safetensors")
+    return {**{"encoder." + k: v for k, v in encoder.items() if v.dtype == np.float32},
+            **load_file(folder / "head.safetensors")}
 
 
 def save_serving(state: dict, folder: Path, onnx: Path | None = None, head_names: dict | None = None,

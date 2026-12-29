@@ -9,7 +9,7 @@ import random
 
 from organ.graph.loop_planner import run_turn
 from organ.internal.next_step import State
-from organ.internal.next_step_train import load
+from organ.internal.next_step import Ranker
 from training.decision.world import HELDOUT, TRAIN, episode
 
 BUDGETS = (1, 2, 4, 8, 12)
@@ -35,7 +35,7 @@ def solve_rate(model, domains, budget: int, flaky: float, episodes: int = 120) -
 
 
 def main() -> None:
-    model = load("cuda")
+    model = Ranker()
     for split, domains in (("seen", TRAIN), ("unseen", HELDOUT)):
         for flaky in (0.0, 0.2):
             row = "  ".join(f"{b}:{solve_rate(model, domains, b, flaky):.2f}" for b in BUDGETS)

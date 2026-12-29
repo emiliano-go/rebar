@@ -13,13 +13,15 @@ import time
 from pathlib import Path
 from typing import Any
 
-import torch
+import numpy as np
+
+from model.rust_encoder import MODELS, ONNX_ROOT as ONNX
 
 from organ.graph.loop_planner import asks, bind, choose_tool, look, run_turn
 from organ.internal import goals, observe
-from organ.internal.next_step import (FINISH, HEADS, MODEL_DIR, Done, State, Value, fits,
-                                      tool_text, value_candidates, value_text)
-from organ.internal.next_step_train import Ranker, load
+from organ.internal.next_step import (ENCODER, FINISH, FOLDER, HEADS, MAX_LEN, Done, Ranker, State,
+                                      Value, fits, tool_text, value_candidates, value_text)
+from training import rust_fit
 from training.decision import toolace
 from training.decision.world import HELDOUT, TRAIN, WORDING, episode, ops_episode
 
@@ -180,20 +182,12 @@ def samples(seed: int, count: int, policy: Ranker | None = None
     return out[:count]
 
 
-def train(steps: int, batch: int = 6, seed: int = 1, resume: bool = False) -> Ranker:
-    torch.manual_seed(seed)
-    device = "cuda"
-    model = Ranker().to(device)
-    if resume:  # earlier weights; only a head that did not exist then may start fresh
-        old = torch.load(MODEL_DIR / "ranker.pt", map_location="cpu", weights_only=True)
-        missing, unexpected = model.load_state_dict(old, strict=False)
-        if unexpected or any(not k.startswith("heads.asks.") for k in missing):
-            raise SystemExit(f"checkpoint does not match: {missing} {unexpected}")
+def train(steps: int, batch: int = 6, seed: int = 1, resume: bool = False,
+          out_dir: Path | None = None) -> Path:
+    """Train in `train-rs` and save the model folder (and its ONNX export unless `out_dir`)."""
     # DAgger: states visited by the current model, labelled by the expert
-    visited = samples(seed + 1000, steps * batch // 4, policy=model.eval()) if resume else []
+    visited = samples(seed + 1000, steps * batch // 4, policy=Ranker(FOLDER)) if resume else []
     print(f"== data own-rollouts {len(visited)}", flush=True)
-    model.train()
-    model.encoder.gradient_checkpointing_enable()
     real = toolace.samples(seed, steps * batch * 2 // 5)
     print(f"== data real conversations {len(real)}", flush=True)
     other = toolace.samples(seed, steps * batch // 8, source="glaive")
@@ -202,48 +196,34 @@ def train(steps: int, batch: int = 6, seed: int = 1, resume: bool = False) -> Ra
     used = visited + real + other + checks
     data = blur(used + samples(seed, steps * batch - len(used)), seed)
     random.Random(seed).shuffle(data)
-    optim = torch.optim.AdamW([
-        {"params": model.encoder.parameters(), "lr": 5e-5},
-        {"params": model.heads.parameters(), "lr": 1e-3}], weight_decay=0.01)
-    schedule = torch.optim.lr_scheduler.OneCycleLR(optim, [5e-5, 1e-3], total_steps=steps,
-                                                   pct_start=0.1, anneal_strategy="linear")
-    started, running = time.time(), 0.0
-    for step in range(steps):
-        chunk = data[step * batch:(step + 1) * batch]
-        total = 0.0
-        optim.zero_grad(set_to_none=True)
+    tokens = rust_fit.Tokens(MAX_LEN, truncation="only_first")
+    if resume:  # earlier weights
+        state = rust_fit.from_serving(FOLDER)
+    else:
+        rng = np.random.default_rng(seed)
+        state = rust_fit.base_weights(ENCODER)
         for head in HEADS:
-            rows = [r for r in chunk if r[3] == head]
-            if not rows:
-                continue
-            states = [r[0] for r in rows for _ in r[1]]
-            cands = [c for r in rows for c in r[1]]
-            with torch.autocast("cuda", dtype=torch.bfloat16):
-                scores = model.score_pairs(states, cands, head).float()
-            loss, at = 0.0, 0
-            for _, options, right, _ in rows:
-                part = scores[at:at + len(options)]
-                at += len(options)
-                if head != "asks":
-                    loss = loss + torch.logsumexp(part, 0) - torch.logsumexp(part[right], 0)
-                if head != "value":  # calibrate: above zero means "right to do now"
-                    truth = torch.zeros_like(part)
-                    truth[right] = 1.0
-                    loss = loss + torch.nn.functional.binary_cross_entropy_with_logits(
-                        part, truth) * 2.0
-            (loss / len(chunk)).backward()
-            total += float(loss.detach()) / len(chunk)
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        optim.step()
-        schedule.step()
-        running += total
-        if (step + 1) % 200 == 0:
-            print(f"== step {step + 1}/{steps} loss {running / 200:.4f} "
-                  f"{time.time() - started:.0f}s", flush=True)
-            running = 0.0
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    torch.save({k: v.cpu() for k, v in model.state_dict().items()}, MODEL_DIR / "ranker.pt")
-    return model
+            state.update(rust_fit.new_head(head, 384, 1, rng))
+
+    def batches():
+        for step in range(steps):
+            chunk = data[step * batch:(step + 1) * batch]
+            parts = []
+            for head in HEADS:
+                rows = [r for r in chunk if r[3] == head]
+                if rows:  # "value" scores are not calibrated; "asks" has no softmax
+                    parts.append({"kind": "sets", "head": head,
+                                  "rows": [tokens.row(r[0], c) for r in rows for c in r[1]],
+                                  "sizes": [len(r[1]) for r in rows], "right": [r[2] for r in rows],
+                                  "softmax": head != "asks", "bce": 2.0 if head != "value" else 0.0})
+            yield parts
+
+    state = rust_fit.fit(state, batches(), encoder_lr=5e-5, head_lr=1e-3, steps=steps,
+                         clip=1.0, divide=batch)
+    target = out_dir or FOLDER
+    rust_fit.save_serving(state, target, onnx=None if out_dir else ONNX / "next_step",
+                          like=MODELS / "embedder")
+    return target
 
 
 def evaluate(model: Ranker, domains: tuple[str, ...], count: int, seed: int,
@@ -276,17 +256,18 @@ def main() -> None:
     parser.add_argument("--eval-only", action="store_true")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--episodes", type=int, default=150)
+    parser.add_argument("--out", type=Path, help="scratch model folder (default: the served one)")
     args = parser.parse_args()
+    folder = args.out or FOLDER
     if not args.eval_only:
-        train(args.steps, seed=2 if args.resume else 1, resume=args.resume)
-    model = load("cuda" if torch.cuda.is_available() else "cpu")
+        folder = train(args.steps, seed=2 if args.resume else 1, resume=args.resume, out_dir=args.out)
+    model = Ranker(folder)
     report = {}
     held = toolace.samples(7, 2000, held=True)
     right = {"tool": [0, 0], "value": [0, 0]}
-    with torch.inference_mode():
-        for state_text, cands, good, head in held:
-            right[head][0] += int(model(state_text, cands, head).argmax()) in good
-            right[head][1] += 1
+    for state_text, cands, good, head in held:
+        right[head][0] += int(model(state_text, cands, head).argmax()) in good
+        right[head][1] += 1
     report["real_held_out"] = {k: v[0] / max(1, v[1]) for k, v in right.items()}
     checks = part_samples(12345, 2000)
     report["asks"] = sum(asks(model, c[0], s) == bool(g) for s, c, g, _ in checks) / len(checks)
@@ -300,7 +281,7 @@ def main() -> None:
             report[f"{split}/{name}"] = out = evaluate(model, domains, args.episodes, 99, **kwargs)
             print(f"== result {split} {name}: solved={out['solved']:.3f} "
                   f"multi={out['multi_step_solved']:.3f} turns={out['turns_right']:.3f}", flush=True)
-    (MODEL_DIR / "report.json").write_text(json.dumps(report, indent=1))
+    (folder / "report.json").write_text(json.dumps(report, indent=1))
     print("== DONE", flush=True)
 
 
