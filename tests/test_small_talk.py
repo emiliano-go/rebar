@@ -24,7 +24,6 @@ def test_a_joke_request_gets_a_joke():
 
 
 @pytest.mark.parametrize("text, must", [
-    ("what's the weather in Paris right now?", "can't check live weather"),
     ("what's the stock price of AAPL right now?", "live market data"),
     ("email my boss that I'm running late", "nothing has been sent"),
     ("envía un correo a mi jefe", "no he enviado nada"),

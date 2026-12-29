@@ -61,8 +61,6 @@ _EN_BYE = _cls(r"bye|goodbye|good ?bye|good ?night|see (?:you|ya)(?: later| soon
 _ES_BYE = _cls(r"adi[oó]s|chao|hasta luego|hasta ma[nñ]ana|nos vemos|que tengas (?:un )?buen d[ií]a")
 _EN_JOKE = re.compile(r"\b(?:tell me|say|give me|share) (?:a |an |one )?(?:joke|funny)\b")
 _ES_JOKE = re.compile(r"\b(?:cu[eé]ntame|dime|di) (?:un |una )?chiste\b")
-_EN_WEATHER = re.compile(r"\b(?:weather|forecast|temperature)\b")
-_ES_WEATHER = re.compile(r"\b(?:clima|pron[oó]stico|temperatura|tiempo (?:en|hace|de))\b")
 _EN_STOCK = re.compile(r"\b(?:stock price|share price|stock quote|stock value|"
                        r"(?:current|live) price|price of [a-z]+ (?:stock|share))\b")
 _ES_STOCK = re.compile(r"\b(?:precio de las acciones|precio de la acci[oó]n|cotizaci[oó]n)\b")
@@ -115,10 +113,6 @@ def reply(text: str) -> str | None:
         return _say("talk.joke", "es", norm)
     if _EN_JOKE.search(norm):
         return _say("talk.joke", "en", norm)
-    if _EN_WEATHER.search(norm):
-        return _say("limit.weather", "en", norm)
-    if _ES_WEATHER.search(norm):
-        return _say("limit.weather", "es", norm)
     if _EN_STOCK.search(norm):
         return _say("limit.stock", "en", norm)
     if _ES_STOCK.search(norm):
