@@ -25,6 +25,7 @@ if str(ROOT) not in sys.path:
 
 from organ.grounded import neural  # noqa: E402
 from organ.grounded.examples import CALIB, DEV, NAMES, PLACES, TEST  # noqa: E402
+from training import rust_fit  # noqa: E402
 
 OUT = neural.ARTIFACT_DIR
 SEED = 20261228
@@ -470,56 +471,20 @@ def build_line_arrays(rows):
 def train(name: str, x: np.ndarray, y: np.ndarray, *, hidden: int, labels: list[str] | None,
           binary: bool, epochs: int = 140, lr: float = 0.02, seed: int = SEED,
           batch: int = 256) -> dict:
-    import torch
-    from torch import nn
-
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(x))
     split = max(1, int(len(x) * 0.9))
     train_idx, val_idx = order[:split], order[split:]
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    xt = torch.tensor(x[train_idx], dtype=torch.float32, device=device)
-    xv = torch.tensor(x[val_idx], dtype=torch.float32, device=device)
-    if binary:
-        yt = torch.tensor(y[train_idx], dtype=torch.float32, device=device).unsqueeze(1)
-        yv = torch.tensor(y[val_idx], dtype=torch.float32, device=device).unsqueeze(1)
-        loss_fn = nn.BCEWithLogitsLoss()
-        out_dim = 1
-    else:
-        yt = torch.tensor(y[train_idx], dtype=torch.long, device=device)
-        yv = torch.tensor(y[val_idx], dtype=torch.long, device=device)
-        loss_fn = nn.CrossEntropyLoss()
-        out_dim = len(labels or [])
-    model = nn.Sequential(nn.Linear(x.shape[1], hidden), nn.Tanh(), nn.Linear(hidden, out_dim)).to(device)
-    opt = torch.optim.Adam(model.parameters(), lr=lr)
-    best_state = None
-    best_val = -1.0
-    for epoch in range(epochs):
-        model.train()
-        perm = torch.randperm(len(xt), device=device)
-        for start in range(0, len(xt), batch):
-            idx = perm[start:start + batch]
-            opt.zero_grad()
-            logits = model(xt[idx])
-            loss = loss_fn(logits, yt[idx])
-            loss.backward()
-            opt.step()
-        model.eval()
-        with torch.no_grad():
-            logits = model(xv)
-            if binary:
-                pred = (logits[:, 0] >= 0).float()
-                acc = float((pred == yv[:, 0]).float().mean().item())
-            else:
-                pred = logits.argmax(dim=1)
-                acc = float((pred == yv).float().mean().item())
-        if acc > best_val:
-            best_val = acc
-            best_state = {k: v.detach().cpu().numpy() for k, v in model.state_dict().items()}
-    w1 = best_state["0.weight"].astype(np.float32)
-    b1 = best_state["0.bias"].astype(np.float32)
-    w2 = best_state["2.weight"].astype(np.float32)
-    b2 = best_state["2.bias"].astype(np.float32)
+    out_dim = 1 if binary else len(labels or [])
+    kind = np.float32 if binary else np.uint32
+    start = {**rust_fit.new_head("0", x.shape[1], hidden, rng), **rust_fit.new_head("2", hidden, out_dim, rng)}
+    best = rust_fit.net(
+        {**start, "x": x[train_idx].astype(np.float32), "y": y[train_idx].astype(kind),
+         "xv": x[val_idx].astype(np.float32), "yv": y[val_idx].astype(kind),
+         "order": np.stack([rng.permutation(len(train_idx)) for _ in range(epochs)]).astype(np.uint32)},
+        lr=lr, batch=batch)
+    best_val = float(best["val_accuracy"][0])
+    w1, b1, w2, b2 = (best[k] for k in ("0.weight", "0.bias", "2.weight", "2.bias"))
     arrays = {"W1": w1, "b1": b1, "W2": w2, "b2": b2}
     if labels is not None:
         arrays["labels"] = np.array(labels)

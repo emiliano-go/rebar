@@ -1,8 +1,10 @@
 //! rebar-train input-grad  WEIGHTS PLAN BATCHES OUT   loss and gradients of the first step, no dropout
 //! rebar-train input-train WEIGHTS PLAN BATCHES OUT   train and save
 //! rebar-train predict     WEIGHTS ASK OUT            logits of one head, for the exam
+//! rebar-train net-train   DATA OUT LR BATCH DECAY    a small net over features (see nets.rs)
 mod bert;
 mod input;
+mod nets;
 mod optim;
 mod params;
 
@@ -33,6 +35,12 @@ fn main() -> Result<()> {
     if let [_, command, weights, ask, out] = args.as_slice() {
         if command == "predict" {
             return predict(weights, ask, out);
+        }
+    }
+    if let [_, command, data, out, lr, batch, decay] = args.as_slice() {
+        if command == "net-train" {
+            let number = |x: &String| x.parse::<f64>().map_err(candle_core::Error::wrap);
+            return nets::train(data, out, number(lr)?, number(batch)? as usize, number(decay)?, &Device::new_cuda(0)?);
         }
     }
     let [_, command, weights, plan, batches, out] = args.as_slice() else {

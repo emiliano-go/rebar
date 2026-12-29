@@ -24,11 +24,11 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Tuple
 
 import numpy as np
-import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from organ.method_choice_head import FEATURE_NAMES, MethodChoiceHead  # noqa: E402
+from training import rust_fit  # noqa: E402
 from training.open_tool_docs import OUT as OPEN_DOCS, refuse_benchmark  # noqa: E402
 
 
@@ -64,8 +64,6 @@ def _read_open(path: str, cap: int, seed: int) -> List[Tuple[str, Dict[str, Any]
 
     path = refuse_benchmark(path)
     rows: List[Tuple[str, Dict[str, Any], set]] = []
-    if not os.path.isfile(path):
-        return rows
     with open(path, encoding="utf-8") as fh:
         for line in fh:
             if not line.strip():
@@ -140,45 +138,22 @@ def standardize(train, dev):
     return mu, sd, out_train, out_dev
 
 
-def _pad_batch(batch):
-    k = max(x.shape[0] for x, _y in batch)
-    n = len(batch)
-    f = len(FEATURE_NAMES)
-    X = np.zeros((n, k, f), dtype=np.float32)
-    mask = np.zeros((n, k), dtype=np.bool_)
-    y = np.zeros((n, k), dtype=np.float32)
-    for i, (xi, yi) in enumerate(batch):
-        m = xi.shape[0]
-        X[i, :m] = xi
-        mask[i, :m] = True
-        y[i, :m] = yi / max(1e-9, yi.sum())
-    return (torch.as_tensor(X, device=DEVICE),
-            torch.as_tensor(mask, device=DEVICE),
-            torch.as_tensor(y, device=DEVICE))
-
-
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-
 def train(rows, epochs=80, lr=0.05, l2=1e-4, seed=0):
-    torch.manual_seed(seed)
-    w = torch.zeros(len(FEATURE_NAMES), device=DEVICE, dtype=torch.float32,
-                    requires_grad=True)
-    b = torch.zeros((), device=DEVICE, dtype=torch.float32, requires_grad=True)
-    opt = torch.optim.AdamW([w, b], lr=lr, weight_decay=l2)
-    rng = random.Random(seed)
-    order = list(range(len(rows)))
-    for _ in range(epochs):
-        rng.shuffle(order)
-        for start in range(0, len(order), 64):
-            batch = [rows[i] for i in order[start:start + 64]]
-            X, mask, y = _pad_batch(batch)
-            logits = X @ w + b
-            logits = logits.masked_fill(~mask, -1e9)
-            logp = torch.log_softmax(logits, dim=-1)
-            loss = -(y * logp).sum(dim=-1).mean()
-            opt.zero_grad(); loss.backward(); opt.step()
-    return w.detach().cpu().numpy().astype(np.float64), float(b.detach().cpu())
+    """A softmax over each row's catalogue, on linear scores of the features."""
+    k = max(x.shape[0] for x, _y in rows)
+    X = np.zeros((len(rows), k, len(FEATURE_NAMES)), dtype=np.float32)
+    mask = np.zeros((len(rows), k), dtype=np.float32)
+    y = np.zeros((len(rows), k), dtype=np.float32)
+    for i, (xi, yi) in enumerate(rows):
+        X[i, :len(xi)] = xi
+        mask[i, :len(xi)] = 1.0
+        y[i, :len(xi)] = yi / max(1e-9, yi.sum())
+    rng = np.random.default_rng(seed)
+    order = np.stack([rng.permutation(len(rows)) for _ in range(epochs)]).astype(np.uint32)
+    got = rust_fit.net({"x": X, "mask": mask, "y": y, "order": order,
+                        "w": np.zeros(len(FEATURE_NAMES), np.float32), "b": np.zeros(1, np.float32)},
+                       lr=lr, batch=64, decay=l2)
+    return got["w"].astype(np.float64), float(got["b"][0])
 
 
 def evaluate(rows):
@@ -234,7 +209,6 @@ def main():
     with open(args.report, "w") as fh:
         json.dump(report, fh, indent=2)
     print(json.dumps(report, indent=2))
-    print("device", DEVICE)
 
 
 if __name__ == "__main__":

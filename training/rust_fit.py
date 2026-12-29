@@ -73,6 +73,15 @@ def fit(state: dict, batches, *, encoder_lr: float, head_lr: float, steps: int,
         return load_file(tmp / "out.safetensors")
 
 
+def net(tensors: dict, *, lr: float, batch: int, decay: float = 0.0) -> dict:
+    """A small net over feature vectors, trained by train-rs; see train-rs/src/nets.rs."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        save_file({k: np.ascontiguousarray(v) for k, v in tensors.items()}, tmp / "data.safetensors")
+        _run("net-train", tmp / "data.safetensors", tmp / "out.safetensors", lr, batch, decay)
+        return load_file(tmp / "out.safetensors")
+
+
 def predict(state: dict, rows: list, head: str, *, first: bool = False, tokens: bool = False) -> np.ndarray:
     """Logits of linear layer `head`: (rows, outputs), or (rows, length, outputs) per token."""
     with tempfile.TemporaryDirectory() as tmp:
