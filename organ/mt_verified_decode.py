@@ -56,18 +56,10 @@ def has_evidence(text: str, method: Any) -> bool:
 
 
 def candidate_names(agent: Any, text: str, limit: int = 12) -> list[str]:
-    """Rank the offered catalogue with the learned retriever, else lexical."""
+    """Rank the offered catalogue lexically."""
     methods = list((getattr(agent, "catalogue", {}) or {}).values())
     if not methods:
         return []
-    try:
-        from organ.mt_retrieval_rank import rank_methods
-        names = [str(getattr(m, "name", "")) for m in methods]
-        scores = rank_methods(str(text or ""), methods)
-        order = sorted(range(len(names)), key=lambda i: (-float(scores[i]), i))
-        return [names[i] for i in order if names[i]][:max(1, int(limit))]
-    except Exception:
-        pass
     try:
         from organ.mt_retrieval import retrieve_specs
         specs = specs_from_catalogue(getattr(agent, "catalogue", {}) or {})

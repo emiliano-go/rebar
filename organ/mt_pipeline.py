@@ -54,9 +54,6 @@ class PipelineOrgan:
                     model.cfg.max_tools = max(int(model.cfg.max_tools), top_k)
                 names = sorted(scores, key=lambda n: (-scores[n], n))[:top_k]
                 chosen = {n: specs[n] for n in names}
-            elif os.environ.get("REBAR_MT_RERANKER", "") == "1":
-                from organ.mt_reranker import rerank
-                chosen = rerank(query, specs, top_k=top_k)
             else:
                 from organ.mt_retrieval import retrieve_specs
                 chosen = retrieve_specs(query, specs, top_k=top_k)

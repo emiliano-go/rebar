@@ -98,7 +98,6 @@ def test_remaining_benchmark_coupling_is_config_or_harness_only():
     assert "same_concept_min: float = 0.97" not in _text(
         "organ/internal/concept_index.py")
     assert "/data/" not in _text("model/detect.py")
-    assert "/data/" not in _text("organ/mt_retrieval_rank.py")
     assert not (ROOT / "organ/consumer/bench_data.py").exists()
     assert (ROOT / "tool_system/bench_data.py").exists()
 

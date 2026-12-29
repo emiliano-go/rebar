@@ -1160,8 +1160,6 @@ class MultiTurnAgent:
             "pending": list(self.pending),
             "state": copy.deepcopy(vars(self.state)),
             "turn_text": self.turn_text,
-            "turn_e5": self._turn_e5,
-            "turn_top": self._turn_top,
             "context_text": self._context_text,
             "last_message": self.last_message,
             "last_ranked": copy.deepcopy(getattr(self, "last_ranked", None)),
@@ -1172,8 +1170,6 @@ class MultiTurnAgent:
         }
         try:
             self.turn_text = ""
-            self._turn_e5 = {}
-            self._turn_top = []
             self._context_text = ""
             self.plan_window = None
             for item in saved["pending"]:
@@ -1191,8 +1187,6 @@ class MultiTurnAgent:
             self.state.__dict__.clear()
             self.state.__dict__.update(saved["state"])
             self.turn_text = saved["turn_text"]
-            self._turn_e5 = saved["turn_e5"]
-            self._turn_top = saved["turn_top"]
             self._context_text = saved["context_text"]
             self.last_message = saved["last_message"]
             self.last_ranked = saved["last_ranked"]
@@ -1360,40 +1354,6 @@ class MultiTurnAgent:
         else:
             work = list(self.pending)
         self.pending = []
-        self._turn_e5 = {}
-        turn_bonus = float(os.environ.get("REBAR_MT_TURN_E5_BONUS", "1") or 1)
-        if turn_bonus > 0 and text:
-            try:
-                from organ.mt_retrieval_rank import rank_methods as _e5_rank
-                methods = list(self.catalogue.values())
-                scores = _e5_rank(text, methods)
-                self._turn_e5 = {m.name: float(s)
-                                 for m, s in zip(methods, scores)}
-                rr_weight = float(os.environ.get(
-                    "REBAR_MT_TURN_RERANK_BONUS", "0.3") or 0)
-                if rr_weight > 0:
-                    try:
-                        from organ.mt_reranker import (
-                            blend_e5_rerank, score_methods)
-                        rr = score_methods(text, methods)
-                        self._turn_e5 = blend_e5_rerank(
-                            self._turn_e5, rr, rr_weight)
-                    except Exception:
-                        pass
-            except Exception:
-                self._turn_e5 = {}
-        self._turn_top = []
-        if os.environ.get("REBAR_MT_TURN_TOP", "0") == "1" and text:
-            try:
-                from organ.mt_retrieval_rank import rank_methods as _e5_rank
-                methods = list(self.catalogue.values())
-                scores = _e5_rank(text, methods)
-                k = max(1, int(os.environ.get("REBAR_MT_TURN_TOP_K", "5")))
-                order = sorted(range(len(methods)),
-                               key=lambda i: scores[i], reverse=True)[:k]
-                self._turn_top = [methods[i].name for i in order]
-            except Exception:
-                self._turn_top = []
         if text:
             pending_missing = any(
                 isinstance(p, Unresolved)
@@ -1510,7 +1470,6 @@ class MultiTurnAgent:
         turn_methods_with_args = set()
         planned = []
         owed = None
-        top_used = False
         internal_lookups = {
             name for name in os.environ.get(
                 "REBAR_MT_INTERNAL_LOOKUPS", "").split(",") if name}
@@ -1672,11 +1631,6 @@ class MultiTurnAgent:
                         calls = []
                 if not calls:
                     continue
-            if self._turn_top and not any(
-                    call.name in self._turn_top for call in calls):
-                continue
-            if self._turn_top:
-                top_used = True
             if clause_text and self._redundant_followup(
                     clause_text, calls, planned):
                 continue
@@ -1802,30 +1756,6 @@ class MultiTurnAgent:
                                             before_digest, after_digest)
                 except Exception:
                     pass
-        if self._turn_top and not top_used:
-            top_method = self.catalogue.get(self._turn_top[0])
-            if top_method is not None:
-                plan = self._plan_with_method(top_method, text)
-                if isinstance(plan, list) and plan:
-                    rendered, results = [], []
-                    for call in plan:
-                        if any(isinstance(value, Ref)
-                               and value.index >= len(results)
-                               for value in call.args.values()):
-                            continue
-                        call = self._resolve_call(call, results)
-                        call_text = call.render()
-                        if call_text in executed:
-                            results.append(executed[call_text])
-                            continue
-                        queue_once(rendered, call_text)
-                        result = self.env.execute([call_text])[0]
-                        executed[call_text] = result
-                        results.append(result)
-                        self._note_execution(call, result)
-                        self._refresh_state(self.state)
-                    if rendered:
-                        steps.append(rendered)
         if (owed is not None and owed.carryable()
                 and len(self.pending) < self.MAX_PENDING):
             self._queue_pending(owed)
@@ -3792,36 +3722,6 @@ class MultiTurnAgent:
                      for symbol in adds)
         return calls
 
-    def _learned_only_plan(self, clause):
-        """E5 + reranker method selection, with the normal argument binder."""
-        methods = list(self.catalogue.values())
-        if not methods:
-            return []
-        try:
-            from organ.mt_retrieval_rank import rank_methods
-            from organ.mt_reranker import blend_e5_rerank, score_methods
-
-            e5 = rank_methods(clause, methods)
-            scores = {method.name: float(score)
-                      for method, score in zip(methods, e5)}
-            weight = float(os.environ.get(
-                "REBAR_MT_TURN_RERANK_BONUS", "0.3") or 0)
-            if weight:
-                scores = blend_e5_rerank(
-                    scores, score_methods(clause, methods), weight)
-        except Exception:
-            return None
-        order = sorted(methods, key=lambda method: scores.get(
-            method.name, -1e9), reverse=True)
-        self.last_ranked = [
-            (round(float(scores.get(method.name, 0.0)), 3), method.name)
-            for method in order[:6]]
-        method = order[0]
-        self.trace.append({"clause": clause, "method": method.name,
-                           "ranked": list(self.last_ranked),
-                           "plan": "learned_only"})
-        return self._build_method_plan(method, clause, force=True)
-
     def _fs_navigation_plan(self, clause):
         """A clause that only points at a directory still navigates there."""
         if self._fs_instance() is None:
@@ -4754,10 +4654,6 @@ class MultiTurnAgent:
             self.trace.append({"clause": clause, "method": None,
                                "ranked": [], "plan": "negated"})
             return []
-        if os.environ.get("REBAR_MT_LEARNED_ONLY", "0").strip() == "1":
-            composed = self._learned_only_plan(clause)
-            if composed is not None:
-                return composed
         if re.match(
                 r"^(?:i'd prefer|i would prefer|i'll use|i will use|use|"
                 r"using|with|please use|pay with|charge)\b", clause,
@@ -4819,12 +4715,6 @@ class MultiTurnAgent:
                 if _looks_like_chatter(clause):
                     self.trace[-1]["plan"] = "chatter"
                     return []
-                if os.environ.get(
-                        "REBAR_MT_E5_FALLBACK", "0").strip() == "1":
-                    plan = self._learned_only_plan(clause)
-                    if plan is not None:
-                        self.trace[-1]["plan"] = str(plan)[:300]
-                        return plan
                 return Unresolved(clause, "no_method")
             self.trace[-1]["plan"] = str(plan)[:300]
             return plan
@@ -5038,21 +4928,6 @@ class MultiTurnAgent:
                     return methods[order[0]]
             except Exception:
                 pass
-        if os.environ.get("REBAR_MT_RETRIEVE_RANK", "0") == "1":
-            try:
-                from organ.mt_retrieval_rank import rank_methods
-
-                methods = list(self.catalogue.values())
-                if methods:
-                    scores = rank_methods(clause, methods)
-                    order = sorted(range(len(methods)),
-                                   key=lambda i: scores[i], reverse=True)
-                    self.last_ranked = [
-                        (round(float(scores[i]), 3),
-                         methods[i].name) for i in order[:6]]
-                    return methods[order[0]]
-            except Exception:
-                pass
         # Method names are evidence even when the prose stop list drops the
         # word (the filesystem method literally named `sort`).  Keep the
         # content stems and add every raw clause token for name matching.
@@ -5080,17 +4955,6 @@ class MultiTurnAgent:
         # slots the clause now supplies
         follow = is_continuation(clause)
         prior = self.state.pending_method if follow else ""
-        semantic = {}
-        blend = float(os.environ.get("REBAR_MT_E5_BLEND", "0") or 0)
-        if blend > 0:
-            try:
-                from organ.mt_retrieval_rank import rank_methods as _e5_rank
-                methods_for_e5 = list(self.catalogue.values())
-                e5_scores = _e5_rank(clause, methods_for_e5)
-                semantic = {m.name: float(s)
-                            for m, s in zip(methods_for_e5, e5_scores)}
-            except Exception:
-                semantic = {}
         ranked = []
         for method in self.catalogue.values():
             if only_class and method.class_name and _norm_class(
@@ -5107,13 +4971,6 @@ class MultiTurnAgent:
             score = (3.0 * len(toks & name_toks)
                      + 2.0 * len(desc_toks & toks)
                      + 0.75 * len(toks & param_toks))
-            if semantic:
-                score += blend * semantic.get(method.name, 0.0)
-            turn_e5 = getattr(self, "_turn_e5", None)
-            turn_bonus = float(
-                os.environ.get("REBAR_MT_TURN_E5_BONUS", "1") or 1)
-            if turn_e5 and turn_bonus:
-                score += turn_bonus * turn_e5.get(method.name, 0.0)
             if verb_hit:
                 score += 4.0
             score += _compat_bonus(ev, method)
@@ -5277,21 +5134,6 @@ class MultiTurnAgent:
         best_score, _phrase, best = ranked[0]
         min_score = float(os.environ.get("REBAR_MT_MATCH_MIN", "3.0") or 3.0)
         if best_score < min_score:
-            if (os.environ.get("REBAR_MT_E5_FALLBACK", "0") == "1"
-                    and _rule_clause_role(self, clause) == "action"):
-                try:
-                    from organ.mt_retrieval_rank import rank_methods as _e5_rank
-                    methods = list(self.catalogue.values())
-                    scores = _e5_rank(clause, methods)
-                    order = sorted(range(len(methods)),
-                                   key=lambda i: scores[i], reverse=True)
-                    if order and scores[order[0]] >= 0.20:
-                        self.last_ranked = [
-                            (round(float(scores[i]), 3), methods[i].name)
-                            for i in order[:6]]
-                        return methods[order[0]]
-                except Exception:
-                    pass
             return None
         if self.last_ranked and self.last_ranked[0][1] != best.name:
             alt = self.catalogue.get(self.last_ranked[0][1])

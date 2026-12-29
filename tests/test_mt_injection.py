@@ -30,8 +30,6 @@ class InjectionReplayTest(unittest.TestCase):
                 self.pending = [Unresolved("fragment", "no_method")]
                 self.state = SimpleNamespace(method="before", pending_method="")
                 self.turn_text = "old"
-                self._turn_e5 = {"old": 1.0}
-                self._turn_top = ["old"]
                 self._context_text = "ctx"
                 self.last_message = ""
                 self.last_ranked = ["rank"]

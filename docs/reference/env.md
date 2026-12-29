@@ -353,10 +353,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MT_PLANNER_CKPT` | `os.path.join(_HERE, "models", "mt_planner", "mt_planner.pt")` | `organ/mt_plan.py` | undescribed |
 | `REBAR_MT_PRECONDITION_ORGAN` | `1` | `organ/mt_precondition_organ.py` | undescribed |
 | `REBAR_MT_PROBE` | `1` | `organ/mt_probe.py` | undescribed |
-| `REBAR_MT_RERANKER` | `-` | `organ/mt_pipeline.py` | undescribed |
-| `REBAR_MT_RERANKER_CKPT` | `models/mt_reranker/tool_reranker3.pt` | `organ/mt_reranker.py` | undescribed |
-| `REBAR_MT_RERANKER_DEVICE` | `cuda` | `organ/mt_reranker.py` | undescribed |
-| `REBAR_MT_RETRIEVAL_CKPT` | `-` | `organ/mt_retrieval_rank.py` | undescribed |
 | `REBAR_MT_RETRIEVAL_ONLY` | `0` | `organ/mt_pipeline.py` | undescribed |
 | `REBAR_MT_RETRIEVE_RANK` | `0` | `tool_system/bfcl_mt_agent.py` | undescribed |
 | `REBAR_MT_ROUTER_CKPT` | `models/mt_router/turn_router.pt` | `organ/mt_router.py` | undescribed |
