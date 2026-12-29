@@ -16,7 +16,6 @@ import importlib.util
 import json
 import threading
 import os
-import threading
 from pathlib import Path
 
 import numpy as np
@@ -96,11 +95,13 @@ def _session(lib, model: Path, width: int):
 
 
 class Encoder:
-    def __init__(self, folder: Path, max_length: int = 384, dtype: str = "f32") -> None:
+    def __init__(self, folder: Path, max_length: int = 384, dtype: str = "f32",
+                 onnx_root: Path | None = None) -> None:
         folder = Path(folder)
+        self.max_length = max_length
         if dtype != "f32":
             raise QAError("bad_dtype", f"the ONNX encoder runs f32 graphs, not {dtype!r}")
-        export = ONNX_ROOT / folder.name
+        export = (Path(onnx_root) if onnx_root is not None else ONNX_ROOT) / folder.name
         model, meta_file = export / "model.onnx", export / "meta.json"
         if not (model.is_file() and meta_file.is_file()):
             raise QAError("not_cached", f"no ONNX export in {export}; run "
@@ -203,13 +204,15 @@ _SHARED: dict = {}
 _SHARED_LOCK = threading.Lock()
 
 
-def shared(cls, folder):
+def shared(cls, folder, onnx_root: Path | None = None):
     """One instance per process for a (class, folder): a model two call paths need is held once.
     Each Encoder holds its own ONNX session and weights, so a second instance doubles the memory."""
-    key = (cls.__name__, str(Path(folder).resolve()))
+    key = (cls.__name__, str(Path(folder).resolve()),
+           str(Path(onnx_root).resolve()) if onnx_root is not None else "")
     with _SHARED_LOCK:
         if key not in _SHARED:
-            _SHARED[key] = cls(folder)
+            _SHARED[key] = (cls(folder, onnx_root=onnx_root)
+                            if onnx_root is not None else cls(folder))
         return _SHARED[key]
 
 

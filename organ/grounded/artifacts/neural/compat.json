@@ -1,0 +1,65 @@
+{
+  "created_at": "2026-12-29T04:51:29+00:00",
+  "seed": 20261229,
+  "generator": "training/train_grounded_compat.py",
+  "runtime": "organ/grounded/compat.py",
+  "data": {
+    "train_rows": 4826,
+    "calib_rows": 2055,
+    "holdout_rows": 1400,
+    "prose_negatives": 720,
+    "domains_train": [
+      "archaic",
+      "definition",
+      "dory",
+      "literature",
+      "manual"
+    ],
+    "domains_holdout": [
+      "legal"
+    ],
+    "policy": "no Bible/benchmark text or questions; open legal domain held out"
+  },
+  "model": {
+    "train_n": 27978,
+    "val_n": 3109,
+    "val_accuracy": 0.9971,
+    "dim": 422,
+    "hidden": 64,
+    "out": 1,
+    "sha256": "fec6965fa248b5011e0552061c51b00b9693c5fa7c2d704d2919d28b00519867"
+  },
+  "metrics": {
+    "train": {
+      "train_n": 27978,
+      "val_n": 3109,
+      "val_accuracy": 0.9971,
+      "dim": 422,
+      "hidden": 64,
+      "out": 1,
+      "sha256": "fec6965fa248b5011e0552061c51b00b9693c5fa7c2d704d2919d28b00519867"
+    },
+    "calib": {
+      "label": "calib",
+      "n": 7102,
+      "accuracy": 0.9956,
+      "mean_pos": 0.9914,
+      "mean_neg": 0.0031
+    },
+    "holdout": {
+      "label": "holdout",
+      "n": 7200,
+      "accuracy": 0.826,
+      "mean_pos": 0.7213,
+      "mean_neg": 0.094
+    }
+  },
+  "thresholds": {
+    "compat": 0.59,
+    "span": 0.59,
+    "fallback": 0.75,
+    "source": "open calib split, balanced accuracy; no Bible data"
+  },
+  "sha256_data": "d27511f77dc0adbcfa631c75b81b2c943349bb1da7f2327b3c30be7a0fc518ab",
+  "sha256_model": "fec6965fa248b5011e0552061c51b00b9693c5fa7c2d704d2919d28b00519867"
+}

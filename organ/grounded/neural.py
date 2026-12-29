@@ -40,6 +40,54 @@ _TENS = {
 _MULT = {"hundred": 100, "thousand": 1000, "million": 1_000_000,
          "billion": 1_000_000_000}
 _ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100, "d": 500, "m": 1000}
+_MONTH_DAY = {
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december",
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+}
+_INITIAL_STOP = {
+    "the", "a", "an", "it", "he", "she", "they", "we", "you", "i", "this", "that",
+    "these", "those", "there", "here", "in", "on", "at", "by", "for", "from", "of",
+    "to", "with", "and", "but", "or", "so", "now", "then", "thus", "when", "if",
+    "as", "after", "before", "until", "while", "because", "though", "although",
+}
+_PRONOUNS = {
+    "i", "me", "my", "mine", "you", "your", "yours", "he", "him", "his", "she",
+    "her", "hers", "it", "its", "we", "us", "our", "ours", "they", "them", "their",
+    "theirs", "this", "that", "these", "those",
+}
+_MONEY_UNITS = {
+    "dollar", "dollars", "euro", "euros", "pound", "pounds", "cent", "cents",
+    "price", "cost", "costs", "paid", "fee", "fees", "salary", "wage", "amount",
+    "money", "budget", "balance", "payment", "payments", "tax", "taxes",
+    "shekel", "shekels", "talent", "talents", "denarius", "denarii", "pence",
+}
+_TIME_UNITS = {
+    "second", "seconds", "minute", "minutes", "hour", "hours", "day", "days",
+    "night", "nights", "week", "weeks", "month", "months", "year", "years",
+    "morning", "evening", "noon", "midnight", "today", "yesterday", "tomorrow",
+    "o'clock", "age", "ages", "century", "centuries",
+}
+_PLACE_NOUNS = {
+    "river", "city", "town", "village", "country", "land", "mountain", "mount",
+    "hill", "sea", "lake", "island", "region", "place", "nation", "kingdom",
+    "world", "house", "home", "road", "way", "path", "valley", "garden",
+    "wilderness", "desert", "field", "temple", "church", "tomb", "well",
+    "countryside", "province", "state", "park", "street", "address", "airline",
+    "company", "bank", "organization", "store", "school", "office",
+}
+_DATE_NOUNS = {"date", "year", "month", "day", "week", "time", "hour", "age", "when"}
+_MONEY_NOUNS = {
+    "price", "cost", "amount", "money", "salary", "wage", "fee", "tax", "balance",
+    "budget", "payment", "value", "total",
+}
+_PERSON_NOUNS = {
+    "man", "woman", "person", "people", "king", "queen", "father", "mother",
+    "brother", "sister", "son", "daughter", "child", "children", "prophet",
+    "disciple", "apostle", "leader", "owner", "president", "manager", "author",
+    "name", "husband", "wife", "friend", "enemy",
+}
+_COUNT_NOUNS = {"number", "count", "amount", "many", "much", "years", "days", "children", "sons"}
 
 
 def _bhash(text: str, dim: int) -> int:
@@ -151,7 +199,6 @@ def line_features(text: str) -> np.ndarray:
     if norm > 0:
         vec[:480] /= norm
     n = max(1, len(limit))
-    alnum = sum(ch.isalnum() for ch in limit)
     digits = sum(ch.isdigit() for ch in limit)
     alpha = sum(ch.isalpha() for ch in limit)
     upper = sum(ch.isupper() for ch in limit)
@@ -247,10 +294,59 @@ def _batched(model: _MLP, rows: list[np.ndarray], batch: int = 256) -> np.ndarra
 
 @lru_cache(maxsize=8192)
 def question_kind(question: str) -> str | None:
+    types = _question_types(question)
+    if types is not None:
+        return types[0] if types else None
     model = _model("question_type.npz")
     prob = model.probability(hash_features(question))
     label = model.labels[int(np.argmax(prob))] if model.labels else TYPE_LABELS[int(np.argmax(prob))]
     return None if label == "other" else label
+
+
+@lru_cache(maxsize=8192)
+def _question_types(question: str) -> tuple[str, ...] | None:
+    words = tokenize(question)
+    if not words:
+        return None
+    skip = {"in", "on", "at", "to", "for", "of", "from", "by", "with", "about",
+            "regarding", "according", "please", "can", "could", "would", "will",
+            "do", "does", "did", "is", "are", "was", "were", "tell", "give"}
+    pos = 0
+    while pos < len(words) - 1 and words[pos] in skip:
+        pos += 1
+    lead = words[pos]
+    rest = words[pos + 1:]
+    if lead in ("who", "whom", "whose"):
+        return ("person",)
+    if lead == "where":
+        return ("place",)
+    if lead == "when":
+        return ("date", "time")
+    if lead == "why":
+        return ()
+    if lead == "how":
+        second = rest[0] if rest else ""
+        if second == "much":
+            return ("money",)
+        if second in ("many", "old", "far", "often", "high", "wide", "deep", "tall"):
+            return ("count", "time")
+        if second == "long":
+            return ("time", "count", "date")
+        return None
+    if lead in ("what", "which"):
+        for word in rest[:4]:
+            if word in _PLACE_NOUNS:
+                return ("place",)
+            if word in _DATE_NOUNS:
+                return ("date", "time")
+            if word in _MONEY_NOUNS:
+                return ("money",)
+            if word in _PERSON_NOUNS:
+                return ("person",)
+            if word in _COUNT_NOUNS:
+                return ("count",)
+        return None
+    return None
 
 
 @lru_cache(maxsize=8192)
@@ -261,16 +357,75 @@ def sentence_kind(sentence: str) -> str | None:
     return None if label == "other" else label
 
 
+def _has_number(token: str) -> bool:
+    low = token.lower()
+    digits = any(ch.isdigit() for ch in token)
+    pure_number = digits and all(ch.isdigit() or ch in ",." for ch in token)
+    return pure_number or low in _UNITS or low in _TENS or low in _MULT
+
+
+@lru_cache(maxsize=8192)
+def _span_types(sentence: str) -> frozenset[str]:
+    tokens = tokens_with_spans(sentence)
+    if not tokens:
+        return frozenset()
+    types: set[str] = set()
+    words = [tok.lower() for tok, _, _ in tokens]
+    numeric = any(_has_number(tok) for tok in words)
+    if numeric:
+        types.add("count")
+        if any(tok.isdigit() and len(tok) == 4 and 1000 <= int(tok) <= 2100
+               for tok in words):
+            types.update(("date", "time"))
+        if any(word in _TIME_UNITS for word in words):
+            types.add("time")
+        if any(ch in sentence for ch in "$€£") or any(
+                word in _MONEY_UNITS for word in words):
+            types.add("money")
+    if any(word in _MONTH_DAY for word in words):
+        types.add("date")
+    if any(word in {"bc", "ad", "bce", "ce"} for word in words):
+        types.add("date")
+    if any(word in _TIME_UNITS for word in words) or any(
+            word in {"today", "yesterday", "tomorrow", "morning", "evening",
+                     "noon", "night", "midnight", "sabbath"} for word in words):
+        types.add("time")
+    for index, (raw, _, _) in enumerate(tokens):
+        if len(raw) <= 1 or not any(ch.isalpha() for ch in raw):
+            continue
+        low = raw.lower()
+        if low in _PRONOUNS or low in _MONTH_DAY:
+            continue
+        if index == 0:
+            proper = raw[:1].isupper() and low not in _INITIAL_STOP
+        else:
+            proper = raw[:1].isupper() or (raw.isupper() and len(raw) > 1)
+        if proper:
+            types.update(("person", "place"))
+    return frozenset(types)
+
+
 def wanted(question: str, sentence: str) -> float:
-    q = question_kind(question)
-    if q is None:
+    expected = _question_types(question)
+    if expected == ():
         return 0.0
-    s = sentence_kind(sentence)
-    if s is None:
-        return -0.5 if q in ("person", "place") else -1.0
-    if q == s:
+    if expected is None:
+        try:
+            from organ.grounded import span as _span
+            score = _span.sentence_score(question, sentence)
+        except Exception:
+            score = None
+        if score is None or not math.isfinite(float(score)):
+            return 0.0
+        # The compatibility head is not calibrated on every domain; weak scores
+        # mean "no evidence", not a hard negative that suppresses real prose.
+        return round(max(0.0, 2.0 * float(score) - 1.0), 6)
+    found = _span_types(sentence)
+    if not found:
+        return 0.0
+    if any(kind in found for kind in expected):
         return 1.0
-    if q in ("person", "place") and s not in ("person", "place"):
+    if set(expected) <= {"person", "place"}:
         return -0.5
     return -1.0
 

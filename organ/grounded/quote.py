@@ -58,6 +58,12 @@ def spans(sources: list[str]) -> list[Span]:
             end = i if char == "\n" else i + 1
             while start < end and source[start] in " \n":
                 start += 1
+            if (source[line_start:i].lstrip().startswith("#")
+                    or source[start:end].lstrip().startswith("#")):
+                start = i + 1
+                if char == "\n":
+                    line_start = i + 1
+                continue
             if accept(source, start, end - start):
                 out.append(Span(n, start, end - start))
             start = i + 1
@@ -83,7 +89,7 @@ def reply(sources: list[str], pool: list[Span], picks: list[int]) -> list[tuple[
 def grammar(count: int) -> str:
     """The only strings the selector can produce: NONE, or up to MAX_PICKS numbers below count."""
     ids = " | ".join(f'"{i}"' for i in range(count))
-    more = f' ("," id)?' * (MAX_PICKS - 1)
+    more = ' ("," id)?' * (MAX_PICKS - 1)
     return f'root ::= "NONE" | id{more}\nid ::= {ids}\n'
 
 

@@ -17,6 +17,14 @@ use std::collections::HashMap;
 use std::io::BufRead;
 use std::path::Path;
 
+fn device() -> Result<Device> {
+    if std::env::var_os("REBAR_TRAIN_CPU").is_some() {
+        Ok(Device::Cpu)
+    } else {
+        Device::new_cuda(0)
+    }
+}
+
 #[derive(Deserialize)]
 pub struct Plan {
     /// Weight of each pass, unlooped first.
@@ -41,13 +49,13 @@ fn main() -> Result<()> {
     if let [_, command, data, out, lr, batch, decay] = args.as_slice() {
         if command == "net-train" {
             let number = |x: &String| x.parse::<f64>().map_err(candle_core::Error::wrap);
-            return nets::train(data, out, number(lr)?, number(batch)? as usize, number(decay)?, &Device::new_cuda(0)?);
+            return nets::train(data, out, number(lr)?, number(batch)? as usize, number(decay)?, &device()?);
         }
     }
     let [_, command, weights, plan, batches, out] = args.as_slice() else {
         return Err(candle_core::Error::Msg("usage: rebar-train input-grad|input-train WEIGHTS PLAN BATCHES OUT".into()));
     };
-    let device = Device::new_cuda(0)?;
+    let device = device()?;
     let params = Params::load(Path::new(weights), &device)?;
     let plan: Plan = serde_json::from_str(&std::fs::read_to_string(plan)?).map_err(candle_core::Error::wrap)?;
     let train = match command.as_str() {
@@ -95,7 +103,7 @@ struct Ask {
 }
 
 fn predict(weights: &str, ask: &str, out: &str) -> Result<()> {
-    let device = Device::new_cuda(0)?;
+    let device = device()?;
     let params = Params::load(Path::new(weights), &device)?;
     let ask: Ask = serde_json::from_str(&std::fs::read_to_string(ask)?).map_err(candle_core::Error::wrap)?;
     let logits = input::predict(&params, &ask.rows, &ask.head, ask.first, ask.tokens, &device)?;

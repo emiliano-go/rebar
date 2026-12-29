@@ -43,6 +43,12 @@ def test_soft_wrapped_prose_is_one_sentence_but_paragraphs_are_split():
     assert "New paragraph." in found
 
 
+def test_markdown_headings_are_not_candidate_sentences():
+    source = "### Section\n#### 20:24\nBut Thomas was not with them.\n"
+    found = [source[s.start:s.start + s.length] for s in spans([source])]
+    assert found == ["But Thomas was not with them."]
+
+
 @pytest.mark.skipif(not Path(LEAN).is_file(), reason="Lean is not installed")
 def test_python_and_lean_checkers_agree():
     rng = random.Random(5)

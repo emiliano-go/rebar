@@ -198,7 +198,7 @@ def main() -> None:
     ap.add_argument("--web", type=Path,
                     help="eval/web_find/results: add find-dev to fit and report find-test")
     ap.add_argument("--out", type=Path, default=None,
-                    help="artifact directory (default organ/grounded/artifacts/v1)")
+                    help="artifact directory (default organ/grounded/artifacts/v3)")
     a = ap.parse_args()
 
     n_train = a.n

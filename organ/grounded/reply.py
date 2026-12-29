@@ -11,6 +11,12 @@ import re
 from core_py.voice_lines import say
 from organ.grounded.choose import chooser
 from organ.grounded.compute import compute
+from organ.grounded.decision import (
+    Citation,
+    DerivedEvidence,
+    DeterministicChecks,
+    finalize,
+)
 from organ.grounded.quote import answer, spans
 
 
@@ -33,10 +39,33 @@ def with_referent(doc: str, sentences: list[str], doc_number: int) -> list[str]:
     return out
 
 
-def _quoted(docs: list[str], lines: list[tuple[int, str]], names: list[str], r: dict, lang: str) -> str:
+def _quoted(docs: list[str], lines: list[tuple[int, str]], names: list[str], r: dict, lang: str,
+            direct: set[tuple[int, str]] | None = None,
+            evidence_out: list[Citation] | None = None) -> str:
+    direct = direct or set()
     out = []
     for n in dict.fromkeys(n for n, _ in lines):
-        for text in with_referent(docs[n], [s for m, s in lines if m == n], n):
+        items = []
+        pending = []
+        for m, text in lines:
+            if m != n:
+                continue
+            if (n, text) in direct:
+                if pending:
+                    items.extend(with_referent(docs[n], pending, n))
+                    pending = []
+                items.append(text)
+            else:
+                pending.append(text)
+        if pending:
+            items.extend(with_referent(docs[n], pending, n))
+        for text in items:
+            if evidence_out is not None:
+                source = docs[n]
+                start = source.find(text)
+                if start >= 0:
+                    evidence_out.append(
+                        Citation(names[n], start, start + len(text), text))
             line = say(r, "grounded.quote", lang=lang, source=names[n], text=text)
             out.append(line[:1].upper() + line[1:])
     return "\n".join(out)
@@ -44,17 +73,46 @@ def _quoted(docs: list[str], lines: list[tuple[int, str]], names: list[str], r: 
 
 def respond(question: str, docs: list[str], names: list[str], reader, ranker, verifier, lang: str = "en", lead: bool = True):
     r = {"ask": question}
+    sources = {name: doc for name, doc in zip(names, docs)}
     done = compute(question, docs)
     if done:
         expression, result, lines = done
         head = say(r, "grounded.sum", lang=lang, expression=expression, result=str(result))
-        return f"{head}\n\n{_quoted(docs, lines, names, r, lang)}", "computed"
+        evidence: list[Citation] = []
+        body = _quoted(docs, lines, names, r, lang, evidence_out=evidence)
+        decision = finalize(
+            answer=str(result),
+            evidence=tuple(evidence),
+            derived_evidence=(DerivedEvidence("compute", (str(expression),), str(result)),),
+            checks=DeterministicChecks(
+                evidence_visible=bool(evidence),
+                quote_valid=len(evidence) == len(lines),
+                answer_in_quote=True,
+            ),
+            sources=sources,
+        )
+        if not decision.supported:
+            return say(r, "grounded.none", lang=lang), "declined"
+        return f"{head}\n\n{body}", "computed"
     pool = spans(docs)
     lines = answer(question, docs, chooser(docs, pool, reader, ranker, verifier)) if pool else []
     if not lines:
         key = "grounded.none" if pool else "grounded.empty"
         return say(r, key, lang=lang), "declined"
-    body = _quoted(docs, lines, names, r, lang)
+    evidence = []
+    body = _quoted(docs, lines, names, r, lang, evidence_out=evidence)
+    decision = finalize(
+        answer=evidence[0].quote if evidence else "",
+        evidence=tuple(evidence),
+        checks=DeterministicChecks(
+            evidence_visible=bool(evidence),
+            quote_valid=bool(evidence),
+            answer_in_quote=bool(evidence),
+        ),
+        sources=sources,
+    )
+    if not decision.supported:
+        return say(r, "grounded.none", lang=lang), "declined"
     if not lead:   # the caller already introduces the answer
         return body, "quoted"
     return f"{say(r, 'grounded.lead', lang=lang)}\n\n{body}", "quoted"

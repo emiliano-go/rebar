@@ -1,0 +1,37 @@
+{
+  "baseline": "frozen original models + answerability/v1.json",
+  "candidate": "A-head-only-pass2",
+  "candidate_manifest": "/data/agent-work/grounded_training/candidate_a/manifest.json",
+  "candidate_manifest_sha256": "c663d9d70bdb6458984eb5fe5bcaa748cc69bad96bdebeed662f0ef98aff0724",
+  "data_sha256": "a4beb7a87dd30c657fb836616f121c046b17ed1ee9b2e19366b77e4e8fad11b4",
+  "final_answerable": 300,
+  "final_cross_context_negatives": 542,
+  "final_domains": [
+    "final_archaic",
+    "final_definition",
+    "final_literature",
+    "final_manual",
+    "legal",
+    "legal_unanswerable"
+  ],
+  "final_rows": 932,
+  "final_subset": "/data/agent-work/grounded_training/open_v3_final_eval.jsonl",
+  "final_subset_sha256": "85efb2212957c1eddd96fe828dde3db3a29cd4daa8e416b3d1e6127ac2501287",
+  "final_template_families": 397,
+  "final_unanswerable": 632,
+  "gate": {
+    "citation_validity": 1.0,
+    "max_unanswerable_false_delta": 0,
+    "max_wrong_delta": 0,
+    "min_right_delta": 3,
+    "silent_truncation": 0
+  },
+  "heads": {
+    "ranker": "34a63be6ae0d601389163c22d0d23c8e507732f5aa8e783d950c57997324e19c",
+    "reader": "6a0f4acb544edc489d2ba0cb5e35092ad7cb415d60ad408e7765cd852821800d",
+    "verifier": "1189ac4343754644100d5b67fc68466ae95f987d8b251d6cd1af4fbd3ad2736a"
+  },
+  "selector_artifact": "/home/eclipse/Documents/GitHub/rebar/organ/grounded/artifacts/answerability/v2_open_v3.json",
+  "selector_sha256": "56ab0a87c405a8bb0f9173d39bf26829a22292eb20a13ca01f44f151c58e156b",
+  "status": "frozen-before-final-eval"
+}

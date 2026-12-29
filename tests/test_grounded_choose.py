@@ -127,6 +127,17 @@ def test_wanted_generalizes_types_and_unknown_is_neutral():
     assert wanted("Why did this happen?", "Because it rained.") == 0.0
 
 
+def test_wanted_uses_answer_spans_not_whole_sentence_type():
+    assert wanted("Who created the heavens and the earth?",
+                  "In the beginning God created the heaven and the earth.") == 1.0
+    assert wanted("What river did Naaman wash in?",
+                  "And he went down, and dipped himself seven times in Jordan.") == 1.0
+    assert wanted("Where did Abraham go when he left Haran?",
+                  "And Abram was seventy and five years old when he departed out of Haran.") == 1.0
+    assert wanted("How many days did it rain?",
+                  "And the rain was upon the earth forty days and forty nights.") == 1.0
+
+
 def test_non_shortlisted_sentences_keep_type_feature():
     docs = [f"Document {i} is on {i} May." for i in range(1, 61)]
     pool = spans(docs)
@@ -147,6 +158,10 @@ def test_select_candidates_conflict_agreement_duplicates_and_fallback():
     selected, info = choose.select_candidates(
         "How many boxes?", rows, items, base | {"conflict_margin": 0.5})
     assert selected == [] and info["decision"] == "conflict_none"
+    selected, info = choose.select_candidates(
+        "How many boxes?", rows, items, base | {"conflict_margin": 0.5},
+        verifier=lambda q, ss: [6.0])
+    assert selected == [0] and info["decision"] == "top_only_verifier"
     selected, info = choose.select_candidates(
         "How many boxes?", rows, items, base | {"conflict_margin": 0.01})
     assert selected == [0] and info["decision"] == "top_only_conflict"

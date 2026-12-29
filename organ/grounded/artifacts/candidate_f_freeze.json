@@ -1,0 +1,35 @@
+{
+  "baseline": "frozen original models + answerability/v1.json",
+  "candidate": "F-baseline-plus-hardneg-ensemble",
+  "data_sha256": "30878559dd52c3a5695aeda50c4185892141e646218ecd281a4a8232c0b04118",
+  "final_answerable": 350,
+  "final_cross_context_negatives": 211,
+  "final_domains": [
+    "f_archaic",
+    "f_definition",
+    "f_legal",
+    "f_legal_unans",
+    "f_literature",
+    "f_manual"
+  ],
+  "final_rows": 641,
+  "final_subset": "/data/agent-work/grounded_training/open_v3_final_f_eval.jsonl",
+  "final_subset_sha256": "e89e425398eba2cbab5a1b6f22f6ec403f53580062b01916261c85098d9af993",
+  "final_template_families": 328,
+  "final_unanswerable": 291,
+  "gate": {
+    "citation_validity": 1.0,
+    "max_unanswerable_false_delta": 0,
+    "max_wrong_delta": 0,
+    "min_right_delta": 3,
+    "silent_truncation": 0
+  },
+  "heads": {
+    "ranker": "b4984ce32a7ccde7c604faed4c685059e3228e4a56f3c6fd2675a00c98b29184",
+    "reader": "a3a8c274a839ab6504d0e1c01e588f16677ca402b8e4072fa76d62087c9d1131",
+    "verifier": "799102df027c9e5fe93e139b3e8bab8e35079b57f926685c0cb8ce3dd21addd2"
+  },
+  "selector_artifact": "/home/eclipse/Documents/GitHub/rebar/organ/grounded/artifacts/answerability/ensemble_f.json",
+  "selector_sha256": "268612ec3412ebdca5ef2e1e024a5738b8a65221bf54ab935d12f3b46ac22fe2",
+  "status": "frozen-before-final-eval"
+}

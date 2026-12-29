@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from organ.consumer.memory_concise import tokens as content_tokens
-from organ.grounded.quote import accept, spans as quote_spans
+from organ.grounded.quote import spans as quote_spans
 
 MAX_MOVES = 8
 MAX_SEARCHES = 6
@@ -198,11 +198,11 @@ def _candidates(sentence: str, st: State) -> list[str]:
 
 # ---------- moves -------------------------------------------------------------------------------
 
-def _quote(query: str, docs: list[tuple[str, str]], models, need: list[str]) -> list[tuple[str, str, str]]:
+def _quote(query: str, docs: list[tuple[str, str]], models, need: list[str],
+           info_out: dict | None = None) -> list[tuple[str, str, str]]:
     """Accepted sentences the chooser picks for `query`, whose paragraph holds every name in `need`.
     Returns (sentence, doc file name, paragraph) triples. Names are matched as whole words."""
-    from organ.grounded.choose import chooser
-    from organ.grounded.quote import answer as quote_answer
+    from organ.grounded.choose import selection
     texts, files = [], []
     for text, name in docs:
         body = text.split("\n", 1)[1] if text.startswith("###") and "\n" in text else text
@@ -215,12 +215,17 @@ def _quote(query: str, docs: list[tuple[str, str]], models, need: list[str]) -> 
     pool = quote_spans(texts)
     if not pool:
         return []
-    lines = quote_answer(query, texts, chooser(texts, pool, reader, ranker, verifier))
+    selected, info = selection(query, texts, pool, reader, ranker, verifier)
+    if info_out is not None:
+        info_out.update({k: v for k, v in info.items()
+                         if k not in ("sentences", "rows")})
     out = []
-    for n, sentence in lines:
-        window = _paragraph(texts[n], texts[n].find(sentence))
+    for i in selected:
+        sentence = info["sentences"][i]
+        doc_index = pool[i].src
+        window = _paragraph(texts[doc_index], texts[doc_index].find(sentence))
         if all(_has(window, a) for a in need):
-            out.append((sentence, files[n], window))
+            out.append((sentence, files[doc_index], window))
     return out
 
 
@@ -270,12 +275,12 @@ def _cells(line: str) -> list[str]:
     return [c.strip() for c in (s.split("|") if "|" in line else s.split(","))]
 
 
-def _search(st: State, query: str, docs_fn, models, need):
+def _search(st: State, query: str, docs_fn, models, need, info_out: dict | None = None):
     if st.searches >= MAX_SEARCHES:
         return None
     st.searches += 1
     st.queries.add(query)
-    return _quote(query, docs_fn(query), models, need)
+    return _quote(query, docs_fn(query), models, need, info_out=info_out)
 
 
 def _do(st: State, move: Move, docs_fn, models) -> None:
@@ -285,14 +290,35 @@ def _do(st: State, move: Move, docs_fn, models) -> None:
         need = st.names if k == "search" else [n for n in st.names if _has(move.arg, n)]
         if k == "alt_search" and not need:
             need = st.names
-        got = _search(st, move.arg, docs_fn, models, need)
+        search_info: dict = {}
+        got = _search(st, move.arg, docs_fn, models, need, info_out=search_info)
         if got is None:
             move.outcome = "fail: search budget spent"
             return
         if docs_fn.last_tables:
             st.tables_seen = True
         if not got:
-            move.outcome = "fail: no quoted sentence holds the names of the question"
+            scored = search_info.get("scored") or ()
+            threshold = search_info.get("threshold")
+            if search_info.get("decision") == "ambiguous_candidates":
+                move.outcome = (
+                    "fail: conflicting candidate answers; "
+                    "the verifier did not separate them")
+            elif scored and threshold is not None and scored[0][0] < float(threshold):
+                move.outcome = (
+                    f"fail: best candidate probability {scored[0][0]:.3f} "
+                    f"below threshold {float(threshold):.3f}")
+            elif search_info.get("decision") == "passage_unanswerable":
+                answerability = search_info.get("answerability") or {}
+                move.outcome = (
+                    "fail: passage answerability "
+                    f"{float(answerability.get('probability', 0.0)):.3f} "
+                    f"below threshold {float(answerability.get('threshold', 0.0)):.3f}")
+            elif scored:
+                move.outcome = ("fail: accepted quote does not hold the names "
+                                "of the question")
+            else:
+                move.outcome = "fail: no quoted sentence holds the names of the question"
             if k == "search":
                 st.missing.append("a sentence stating " + " ".join(st.names))
             return
@@ -429,10 +455,13 @@ class _Docs:
         self.retrieve = retrieve
         self.last_tables = False
         self.all_docs: list[tuple[str, str]] = []
+        self.sources: dict[str, str] = {}
 
     def __call__(self, query):
         got = list(self.retrieve(query))
         self.all_docs = got
+        for text, name in got:
+            self.sources.setdefault(name, text)
         self.last_tables = bool(_tables(got))
         return got
 
@@ -472,7 +501,7 @@ def run(question: str, retrieve, models, picker=None, log=None, prior=None, lang
             break
         if move.outcome.startswith("fail") and len(st.moves) >= MAX_MOVES:
             break
-    result = _finish(st, lang)
+    result = _finish(st, lang, sources=docs.sources)
     if log is not None:
         log({"run": run_id, "question": question, "final": result.status, "value": result.value,
              "seconds": round(time.time() - t0, 3), "moves": len(st.moves), "searches": st.searches})
@@ -499,10 +528,25 @@ def _open(st: State) -> bool:
     return bool(_NESTED.search(st.question)) and not any(m.kind == "follow" and m.outcome == "ok" for m in st.moves)
 
 
-def _finish(st: State, lang: str = "en") -> Result:
+def _finish(st: State, lang: str = "en", sources: dict[str, str] | None = None) -> Result:
+    from organ.grounded.decision import (
+        Citation, DerivedEvidence, DeterministicChecks, finalize,
+    )
     if st.ambiguous and not st.answer:
         return Result("ask", "Which one do you mean? " + " / ".join(f"“{s}”" for s in st.ambiguous), st)
     if st.answer and not _open(st):
+        evidence = []
+        for f in st.facts:
+            source = (sources or {}).get(f.doc)
+            if source is not None:
+                start = source.find(f.text)
+                if start >= 0:
+                    evidence.append(
+                        Citation(f.doc, start, start + len(f.text), f.text))
+                else:
+                    evidence.append(Citation(f.doc, -1, -1, f.text))
+            else:
+                evidence.append(Citation(f.doc, -1, -1, f.text))
         lines = []
         seen = []
         for f in st.facts:
@@ -510,6 +554,26 @@ def _finish(st: State, lang: str = "en") -> Result:
                 seen.append(f.text)
                 lines.append(f"From {f.doc}: “{f.text}”")
         head = f"Answer: {st.headline}. " if st.headline else ""
+        answer = st.headline or (evidence[0].quote if evidence else "")
+        derived = (
+            (DerivedEvidence(st.moves[-1].kind, tuple(f.text for f in st.facts),
+                             st.headline),)
+            if st.headline else ())
+        decision = finalize(
+            answer=answer,
+            evidence=tuple(evidence),
+            derived_evidence=derived,
+            checks=DeterministicChecks(
+                evidence_visible=bool(evidence),
+                quote_valid=all(c.start >= 0 for c in evidence),
+                answer_in_quote=bool(derived) or any(answer in c.quote for c in evidence),
+            ),
+            sources=sources,
+            trace_id=f"loop:{len(st.moves)}",
+        )
+        if not decision.supported:
+            from core_py.voice_lines import say
+            return Result("decline", say({"ask": st.question}, "grounded.none", lang=lang), st)
         return Result("done", head + " ".join(lines), st)
     from core_py.voice_lines import say
     return Result("decline", say({"ask": st.question}, "grounded.none", lang=lang), st)

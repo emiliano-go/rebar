@@ -954,16 +954,19 @@ class HandleGatesMixin:
                 _docs = None
         if isinstance(_docs, dict):
             _ctx = (_docs.get("ctx") or {})
-            if _ctx.get("_structured_qa_index") is None:
+            try:
+                from organ.consumer import structured_qa as _sqa
+            except Exception:
+                _fell_back()
+                _sqa = None
+            if _sqa is not None and _ctx.get("_structured_qa_index") is None:
                 try:
-                    from organ.consumer import structured_qa as _sqa
                     _sqa.answer("", _ctx)
                 except Exception:
                     _fell_back()
                     pass
-            if _ctx.get("_structured_qa_index"):
+            if _sqa is not None and _ctx.get("_structured_qa_index"):
                 try:
-                    from organ.consumer import structured_qa as _sqa
                     _sq = _sqa.answer(text, _ctx)
                 except Exception:
                     _fell_back()
@@ -992,6 +995,18 @@ class HandleGatesMixin:
                         self._docs_note = _sq[1]
                         return {"status": "abstain", "reason": "not_answerable_from_archive",
                                 "detail": "documents say: %s" % _sq[1]}
+        # Generic document-structure route: counts/order/first-last/largest
+        # questions over headings in any loaded document, not only scripture.
+        if isinstance(_docs, dict) and _docs.get("doc"):
+            try:
+                _files = _docs.get("files") or []
+                _src = os.path.basename(_files[0]) if _files else "documents"
+                _gen = _sqa.answer_structure(text, _docs["doc"], _src) if _sqa is not None else None
+            except Exception:
+                _fell_back()
+                _gen = None
+            if _gen is not None:
+                return _gen
         # summarize: the universal extractive summarizer owns a turn that
         # names a source it can read (a paste, a file/folder, a URL, a diff,
         # the last bash output). It runs before the docs layer, whose

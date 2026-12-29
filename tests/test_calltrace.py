@@ -123,3 +123,21 @@ for i in range(40):
     assert files
     assert len(files) > 1
     assert sum(p.stat().st_size for p in files) <= 1500
+
+
+def test_writer_is_asynchronous_daemon_thread(tmp_path):
+    code = """
+import threading
+from organ.graph import calltrace
+assert calltrace.install()
+calltrace.set_turn("t1")
+assert calltrace._WRITER is not None
+assert calltrace._WRITER is not threading.current_thread()
+assert calltrace._WRITER.daemon
+from organ.internal import steps
+steps.run("add", {"a": "1", "b": "2"}, steps.World())
+"""
+    env = dict(os.environ, REBAR_GRAPH_TRACE_DIR=str(tmp_path),
+               REBAR_GRAPH_TRACE_CALLS="1", PYTHONPATH=str(ROOT))
+    subprocess.run([sys.executable, "-c", code], check=True, env=env, cwd=ROOT)
+    assert list(tmp_path.glob("calls-*.jsonl"))

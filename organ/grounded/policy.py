@@ -2,7 +2,7 @@
 
 Fitted weights are a model artifact, not source configuration: numeric weights
 live in ``chooser.npz`` and metadata/provenance live beside it in
-``manifest.json`` under ``organ/grounded/artifacts/v1/``.
+``manifest.json`` under ``organ/grounded/artifacts/v3/``.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ DEFAULT_CONFLICT_MATCH = 0.05
 WEIGHTS_FILE = "chooser.npz"
 WEIGHTS_KEY = "weights"
 ARTIFACT_DIR = (
-    Path(__file__).resolve().parent / "artifacts" / "v1"
+    Path(__file__).resolve().parent / "artifacts" / "v3"
 )
 MANIFEST = ARTIFACT_DIR / "manifest.json"
 

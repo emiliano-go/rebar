@@ -520,7 +520,7 @@ pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: boo
     for i in 0..layers {
         let mut next = Vec::with_capacity(pieces.len());
         for (k, &(at, n)) in pieces.iter().enumerate() {
-            if train {
+            if train && !matches!(device, Device::Cpu) {
                 device.set_seed(seeded(i, k))?; // the way back must drop the same values
             }
             let x = states[i].narrow(0, at, n)?.contiguous()?;
@@ -554,7 +554,7 @@ pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: boo
         let mut below = Vec::with_capacity(pieces.len());
         for (k, &(at, n)) in pieces.iter().enumerate() {
             let input = Var::from_tensor(&states[i].narrow(0, at, n)?.contiguous()?)?;
-            if train {
+            if train && !matches!(device, Device::Cpu) {
                 device.set_seed(seeded(i, k))?;
             }
             let out = bert::layer(p, i, HEADS, input.as_tensor(), &blocked.narrow(0, at, n)?, train)?;

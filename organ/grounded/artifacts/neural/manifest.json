@@ -1,26 +1,26 @@
 {
-  "created_at": "2026-12-29T00:22:02+00:00",
+  "created_at": "2026-12-29T04:05:32+00:00",
   "seed": 20261228,
-  "generator": "training/train_grounded_neural.py",
+  "generator": "training/train_grounded_prose.py",
   "runtime": "organ/grounded/neural.py",
   "models": {
     "question_type.npz": {
-      "train_n": 21408,
-      "val_n": 2379,
+      "train_n": 22758,
+      "val_n": 2529,
       "val_accuracy": 1.0,
       "dim": 1024,
       "hidden": 64,
       "out": 7,
-      "sha256": "90e0d1300541bee55dfdfa408fe84c2b55e6e09c951c41ef4c0e379d56395261"
+      "sha256": "5b94fec052bab3af74b6f555bff7255177c330979b64dae4054d43244b2302d7"
     },
     "sentence_type.npz": {
-      "train_n": 21394,
-      "val_n": 2378,
-      "val_accuracy": 1.0,
+      "train_n": 22347,
+      "val_n": 2484,
+      "val_accuracy": 0.996,
       "dim": 1024,
       "hidden": 64,
       "out": 7,
-      "sha256": "01a87e1e99ec90019e69372ce2312c2674899009c5aa7bc65b79edb96be32793"
+      "sha256": "abd951a920a4f0cb24ba600e08e9be2a94e9f93fd6acbf3d932c88dc23975928"
     },
     "conflict.npz": {
       "train_n": 4500,
@@ -64,5 +64,14 @@
     "list",
     "label"
   ],
-  "split_policy": "synthetic topic/template data only; deterministic 90/10 split; no benchmark questions, book text, or test sets loaded"
+  "split_policy": "synthetic topic/template data plus open Dory-generated grounded prose rows; deterministic 90/10 split; no benchmark questions, Bible text, or test sets loaded",
+  "prose": {
+    "source": "/data/agent-work/open_mt/natural_dev/dory/grounded_calib.jsonl",
+    "rows": 60,
+    "question_rows": 1500,
+    "sentence_rows": 1059,
+    "question_repeat": 25,
+    "sentence_repeat": 15,
+    "contains_benchmark_or_bible_text": false
+  }
 }

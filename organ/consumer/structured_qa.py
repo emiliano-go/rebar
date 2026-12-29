@@ -1309,3 +1309,10 @@ def solve_place(q: str, idx: Index, ctx: Dict[str, Any]) -> Optional[Tuple[str, 
             best = max(sea_counts, key=lambda c: sea_counts[c][0])
             return _answer(idx, best, sea_counts[best][1], ctx)
     return None
+
+
+def answer_structure(q: str, doc: str, source: str):
+    """Generic heading/structure questions over any loaded document."""
+    from organ.grounded.structure import answer_documents
+
+    return answer_documents(q, doc, source)

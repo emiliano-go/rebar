@@ -1,0 +1,10 @@
+{
+  "artifacts": {
+    "organ/grounded/artifacts/answerability/v1.json": "0a867041a938f4f4106f45302bcd157eafc65cf09b457a1ce1f5861233672070",
+    "organ/grounded/artifacts/v3/manifest.json": "86a2dfe1059e1ca35e40e6bc4eae17010d5f61078bdc2f44057dcb5810fcf92f"
+  },
+  "candidate": "v13",
+  "date": "2026-12-29",
+  "rules": "No tuning after freeze; diagnostic results read-only; next candidate uses new open data.",
+  "status": "frozen-experimental"
+}

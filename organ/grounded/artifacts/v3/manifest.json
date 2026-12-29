@@ -1,0 +1,95 @@
+{
+  "conflict_margin": 0.02,
+  "conflict_match": 0.05,
+  "features": [
+    "reader_margin",
+    "ranker",
+    "wanted",
+    "bias",
+    "verifier"
+  ],
+  "file_sha256": "e90964df566cf2344242cf5528151ee2c013c4ae122503eb22d3565cd7ac53d2",
+  "provenance": {
+    "caveat": "Open synthetic/Dory with valid missing-fact and near-miss negatives; SQuAD/Bible not used for fitting or selection.",
+    "conflict_margin_split": "calibration",
+    "conflict_match_split": "calibration",
+    "generator": "training/build_hard_chooser_features.py + training/train_hard_chooser_policy.py + training/promote_hard_chooser_policy.py",
+    "legacy_ab": {
+      "holdout": {
+        "answerable": 252,
+        "declined": 203,
+        "right": 241,
+        "unanswerable": 203,
+        "wrong_quote": 0,
+        "wrongly_declined": 11
+      },
+      "holdout_worth": 444,
+      "method": "v1 5-feature gate evaluated on same holdout rows for provenance A/B only"
+    },
+    "metrics": {
+      "calibration": {
+        "answerable": 152,
+        "declined": 223,
+        "right": 132,
+        "unanswerable": 225,
+        "wrong_quote": 0,
+        "wrongly_declined": 20
+      },
+      "holdout": {
+        "answerable": 252,
+        "declined": 203,
+        "right": 245,
+        "unanswerable": 203,
+        "wrong_quote": 0,
+        "wrongly_declined": 7
+      },
+      "train": {
+        "answerable": 260,
+        "declined": 361,
+        "right": 235,
+        "unanswerable": 364,
+        "wrong_quote": 3,
+        "wrongly_declined": 22
+      }
+    },
+    "model": {
+      "candidate": "raw_unweighted",
+      "features": [
+        "reader_margin",
+        "ranker",
+        "wanted",
+        "bias",
+        "verifier"
+      ],
+      "threshold": 0.7499999999999999,
+      "weights": [
+        0.42935185196992653,
+        0.5709262259867266,
+        0.13520020217574805,
+        -0.44001711716583153,
+        0.4521070143230308
+      ]
+    },
+    "split": {
+      "calibration": {
+        "n": 1244,
+        "sha256": "dceeaef8276ca958944c3b10709009686e1c03ea82057f8fef22b5baefd6608c"
+      },
+      "holdout": {
+        "n": 1388,
+        "sha256": "2d1469bb4f0a3d7ab9aa8f7ded5684872ff7749e24030e47479a4374cb844e4f"
+      },
+      "train": {
+        "n": 2131,
+        "sha256": "05f500e27460f39e6a46184d95c9c3b0ad7ad1b49460edef737d04b6f72abf6a"
+      }
+    },
+    "split_policy": "open synthetic + Dory train/calib; legal-domain holdout + valid hard negatives",
+    "threshold_split": "calibration"
+  },
+  "schema": "rebar.grounded_chooser",
+  "threshold": 0.7499999999999999,
+  "version": 1,
+  "weights_file": "chooser.npz",
+  "weights_key": "weights"
+}
