@@ -1,25 +1,30 @@
 """The call head: the input head's design, trained on function calls. One score per offered
 tool (does it fit this request, "none" being all below zero) and a span per value.
 
-    python -m training.understand.train_call --data DIR --rows 40000 --steps 12000 --out x.pt
+    python -m training.understand.train_call --data DIR --rows 40000 --steps 12000 [--out SCRATCH]
 
-Saves every 1000 steps and resumes from that file. Tested on tools never trained on.
+Trained by train-rs, scored through the serving path on tools never trained on. Without --out it
+replaces the served model.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import random
-import time
+import tempfile
 from pathlib import Path
 
-import torch
-from torch.nn import functional as F
+from safetensors.numpy import load_file
 
-from organ.graph import input_model as im
-from training.understand.train import token_span
+from model.input_rust import RustInput
+from organ.graph.call_head import FOLDER
+from training import rust_fit
+from training.understand import batches
+from training.understand.batches import token_span
 
 PER_ROW = 6
+LOOPS, RANK = 3, 16
+WEIGHTS = (0.3, 0.6, 1.0)  # every pass is graded, the last one most
 
 
 def tool_line(tool: dict) -> str:
@@ -48,8 +53,6 @@ def span_items(row: dict) -> list[tuple[str, str, int, int]]:
 def gap_rows(data: Path, tools: dict) -> list[dict]:
     """Dory's rows in the same shape: our record tools offered to the call head."""
     path = data / "gaps.jsonl"
-    if not path.is_file():
-        return []
     rng, out = random.Random(4), []
     cards = {n: {"name": n, "description": t.description,
                  "params": [{"name": f, "type": k.split("@")[0], "description": "",
@@ -73,8 +76,7 @@ def gap_rows(data: Path, tools: dict) -> list[dict]:
     return out
 
 
-@torch.inference_mode()
-def evaluate(model: im.InputModel, rows: list[dict]) -> dict:
+def evaluate(model: RustInput, rows: list[dict]) -> dict:
     tally = {k: [0, 0] for k in ("tool set", "no tool fits", "value", "not said", "whole call")}
 
     def count(key, ok):
@@ -93,7 +95,7 @@ def evaluate(model: im.InputModel, rows: list[dict]) -> dict:
         if items:
             start, end, offsets, sides = model.spans([i[0] for i in items], [i[1] for i in items])
             for k, (_, _, gold_start, gold_end) in enumerate(items):
-                gold = token_span(offsets[k].tolist(), sides[k], gold_start, gold_end)
+                gold = token_span(offsets[k], sides[k], gold_start, gold_end)
                 if gold_start >= 0 and gold == (0, 0):
                     continue  # cut off by the length limit
                 first = int(start[k].argmax())
@@ -111,11 +113,10 @@ def main() -> None:
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--rows", type=int, default=0)
     ap.add_argument("--steps", type=int, default=12000)
-    ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--start", type=Path, help="a trained input head to start from")
+    ap.add_argument("--out", type=Path, help="scratch directory (default: replace the served model)")
+    ap.add_argument("--start", type=Path, help="a model folder to start from")
     a = ap.parse_args()
     rng = random.Random(2)
-    torch.manual_seed(2)
     from training.understand.train import tools_by_name
     train, test = load_rows(a.data, a.rows)
     gaps = gap_rows(a.data, tools_by_name())
@@ -125,27 +126,14 @@ def main() -> None:
     gap_test = [g for g in gaps if g["job"] in exam_jobs]
     train = train + [g for g in gaps if g["job"] not in exam_jobs]
     print(f"== data train={len(train)} test={len(test)} gap_test={len(gap_test)}", flush=True)
-    model = im.InputModel(3, 16)
     if a.start:
-        model.load_state_dict(torch.load(a.start, map_location="cpu", weights_only=True))
-    model.to("cuda").train()
-    weights = (0.3, 0.6, 1.0)
-    optim = torch.optim.AdamW([
-        {"params": model.encoder.parameters(), "lr": 4e-5},
-        {"params": [p for n, p in model.named_parameters() if not n.startswith("encoder.")],
-         "lr": 1e-3}])
-    schedule = torch.optim.lr_scheduler.OneCycleLR(optim, [4e-5, 1e-3], total_steps=a.steps,
-                                                   pct_start=0.1, anneal_strategy="linear")
-    state_path, first_step = a.out.with_suffix(".ckpt"), 0
-    if state_path.is_file():
-        state = torch.load(state_path, map_location="cpu", weights_only=False)
-        model.load_state_dict(state["model"])
-        optim.load_state_dict(state["optim"])
-        schedule.load_state_dict(state["schedule"])
-        first_step = state["step"]
-        print(f"== resumed at step {first_step}", flush=True)
-    started = time.time()
-    for step in range(first_step, a.steps):
+        state = rust_fit.from_serving(a.start)
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            batches.start_weights(Path(tmp) / "start.safetensors", LOOPS, RANK, 2)
+            state = load_file(Path(tmp) / "start.safetensors")
+
+    def one_step():
         firsts, seconds, labels = [], [], []
         for row in rng.sample(train, 6):
             gold = [t for t in row["tools"] if t["name"] in row["called"]]
@@ -154,42 +142,17 @@ def main() -> None:
             firsts += [row["text"]] * len(offered)
             seconds += [tool_line(t) for t in offered]
             labels += [float(t["name"] in row["called"]) for t in offered]
-        enc, _, _ = model.batch(firsts, seconds)
-        target = torch.tensor(labels, device="cuda")
-        loss = sum(w * F.binary_cross_entropy_with_logits(model.pooled(h, enc), target)
-                   for w, h in zip(weights, model.passes(enc)))
         spans = []
         while len(spans) < 24:
             spans += span_items(rng.choice(train))
-        spans = rng.sample(spans, 24)
-        enc, offsets, sides = model.batch([s[0] for s in spans], [s[1] for s in spans],
-                                          offsets=True)
-        gold = [token_span(offsets[i].tolist(), sides[i], s[2], s[3]) for i, s in enumerate(spans)]
-        keep = torch.tensor([not (s[2] >= 0 and g == (0, 0)) for s, g in zip(spans, gold)],
-                            device="cuda")
-        for w, hidden in zip(weights, model.passes(enc)):
-            for logits, at in zip(model.bounds(hidden, sides), (0, 1)):
-                wanted = torch.tensor([g[at] for g in gold], device="cuda")
-                loss = loss + 0.5 * w * F.cross_entropy(logits[keep], wanted[keep])
-        loss = loss / sum(weights)
-        optim.zero_grad(set_to_none=True)
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        optim.step()
-        schedule.step()
-        if (step + 1) % 250 == 0 or step == first_step + 19:
-            print(f"== step {step + 1} loss {float(loss):.3f} {time.time() - started:.0f}s",
-                  flush=True)
-        if (step + 1) % 1000 == 0:
-            torch.save({"model": model.state_dict(), "optim": optim.state_dict(),
-                        "schedule": schedule.state_dict(), "step": step + 1}, state_path)
-    torch.save({k: v.cpu() for k, v in model.state_dict().items()}, a.out)
-    state_path.unlink(missing_ok=True)
-    model.eval()
-    sample = test[:2000]
-    print(f"== result unseen_tools {json.dumps(evaluate(model, sample))}", flush=True)
-    if gap_test:
-        print(f"== result our_tools {json.dumps(evaluate(model, gap_test[:2000]))}", flush=True)
+        return [{"kind": "binary", "head": "match", "gold": labels, "rows": batches.rows(firsts, seconds)},
+                batches.spans(rng.sample(spans, 24))]
+
+    state = rust_fit.fit(state, (one_step() for _ in range(a.steps)), encoder_lr=4e-5, head_lr=1e-3,
+                         steps=a.steps, clip=1.0, divide=sum(WEIGHTS), weights=WEIGHTS)
+    model = RustInput(rust_fit.publish(state, FOLDER, a.out))
+    print(f"== result unseen_tools {json.dumps(evaluate(model, test[:2000]))}", flush=True)
+    print(f"== result our_tools {json.dumps(evaluate(model, gap_test[:2000]))}", flush=True)
     print("== DONE", flush=True)
 
 

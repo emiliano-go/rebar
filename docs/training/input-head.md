@@ -39,7 +39,7 @@ One score per offered tool and a span per value. Trained on
 ```bash
 python -m training.understand.call_data --out DIR
 python -m training.understand.gaps_data --out DIR --hours 3.5        # local server on 8810
-python -m training.understand.train_call --data DIR --rows 40000 --steps 12000 --out call.pt
+python -m training.understand.train_call --data DIR --rows 40000 --steps 12000 --out SCRATCH_DIR  # no --out: replaces the served model
 ```
 
 It saves every 1,000 steps and resumes from that file.
