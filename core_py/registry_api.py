@@ -581,6 +581,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
     def loop_lane(self, name, text):
         """One of the engine's jobs as a move of the big loop, or None when it is not that job.
         The same screens the engine puts before them apply; a pending question is the engine's."""
+        if name == "records":
+            return self._records_lane(text)
         if getattr(self, "pending", None) or self._hostile_screen(text) is not None:
             return None
         if self._negation_screen(text, text.lower().strip())[0] is not None:
@@ -618,6 +620,66 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         else:
             raise ValueError("unknown lane %r" % name)
         return got if got.get("status") == "done" else None
+
+    def _records_lane(self, text):
+        """The records path: undo, a pending gate, connected databases, then a declared tool route."""
+        low = text.lower().strip()
+        r = self._undo_command(text, low)
+        if r is not None:
+            return r
+        r = self._pending_gate(text, low)
+        if r is not None:
+            return r
+        if self._hostile_screen(text) is not None:
+            return None
+        neg, text, low = self._negation_screen(text, low)
+        if neg is not None:
+            return None
+        if hasattr(self, "_strip_polite_wrapper"):
+            stripped = self._strip_polite_wrapper(text)
+            if stripped != text:
+                text = stripped
+                low = text.lower().strip()
+        from core_py.handle_core import _shell_shaped
+        from core_py.handle_gates import WEB_RE, HELP_RE, STATUS_RE
+        if _shell_shaped(text, self.tools.values()):
+            return None
+        if WEB_RE.search(text) or HELP_RE.search(low) or STATUS_RE.search(low):
+            return None
+        if getattr(self, "_asks_stock", lambda _t: False)(text):
+            return None
+        from core_py.small_talk import reply as _small_talk_reply
+        if _small_talk_reply(text) is not None:
+            return None
+        if len(self._split_commands(text)) > 1:
+            return None
+        if self._plan_split(text):
+            return None
+        from tools import plan_layer as _plan
+        if (_plan.PLAN_SPLIT_RE.search(text)
+                or any(rx.match(text.strip()) for rx in _plan.PLAN_IF_RES)
+                or _plan.PLAN_OFFSET_RE.search(text)):
+            return None
+        from tools import learn_cmd_basics as _learn
+        if any(rx.match(text) for rx in (
+                _learn.LEARN_TEACH_QUOTED_RE, _learn.LEARN_MEANS_RE,
+                _learn.FORMAT_CODE_RE, _learn.LEARN_QUERY_RE,
+                _learn.LEARN_LIST_RE, _learn.LEARN_FORGET_RE,
+                _learn.LEARN_SESSION_RE, _learn._LEARN_SESSION_GATE)):
+            return None
+        from core_py import code_commands as _code
+        if _code.code_mode_enabled() and (
+                _code.outline_command(text) is not None
+                or _code.review_command(text) is not None
+                or _code.generate_command(text) is not None
+                or _code.scaffold_command(text) is not None):
+            return None
+        r = self._database_command(text, low)
+        if r is not None:
+            return r
+        if not (self._declared_shortlist_leader(text) or self.route(text)):
+            return None
+        return self._execute_route(text, low, text)
 
     def answer_value(self, question, text):
         """The words of `text` that answer `question`, verbatim; "" when the reader finds none."""

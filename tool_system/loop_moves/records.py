@@ -4,9 +4,17 @@ from __future__ import annotations
 
 from organ.graph.big_loop import Move, Obs
 
-from .base import Turn
+from .base import Turn, status_of
 
 def moves(turn: Turn) -> dict[str, Move]:
+    def records(part, state):
+        got = turn.ctl.loop_lane("records", part)
+        if not got:
+            return None
+        from api_core import render
+        return Obs(status_of(got.get("status")), str(render(got)),
+                   data={"trace": "Records: %s" % got.get("status")})
+
     def pipeline(part, state):
         if getattr(state, "documents_failed", False) and turn.plain:
             return Obs("failed", "No accepted answer in the documents.",
@@ -23,4 +31,5 @@ def moves(turn: Turn) -> dict[str, Move]:
             return Obs("missing", got["text"], data={**data, "wants": "web"})
         return Obs(got["status"], got["text"], data=data)
 
-    return {"engine": Move("engine", pipeline, writes=lambda p: turn.plain and turn.may_say(p))}
+    return {"records": Move("records", records, writes=lambda p: True),
+            "engine": Move("engine", pipeline, writes=lambda p: turn.plain and turn.may_say(p))}

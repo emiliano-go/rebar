@@ -6,12 +6,12 @@ from . import (assistant, business, documents, engine_lanes, input_head, latex, 
 from .base import Turn
 
 # cheapest and surest first
-PLAIN = ("confirm", "latex", "linked", "business", "planner", "math", "reason", "assistant", "memory",
+PLAIN = ("confirm", "latex", "linked", "business", "planner", "math", "reason", "assistant", "records", "memory",
          "schedule", "input", "figure")
 ENGINE_PLAIN = ("documents", "shell", "code", "document_commands", "research", "engine",
                 "claim", "evidence", "explain", "web", "who")      # the last five: what nothing answered
-_MODULES = (input_head, latex, plans, business, planner, assistant, memory, schedule)
-_ENGINE_MODULES = (documents, engine_lanes, records, web, vision)
+_MODULES = (input_head, latex, plans, business, planner, assistant, memory, schedule, records)
+_ENGINE_MODULES = (documents, engine_lanes, web, vision)
 
 
 def build(turn: Turn) -> list:
