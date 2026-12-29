@@ -40,7 +40,9 @@ def resolve_spans(text: str, spans: list[dict]) -> list[tuple[int, int, str]]:
             raise SpecError(f"span {surface!r} not a whole word in {text!r}")
         # every occurrence is the same kind of thing: leaving one untagged teaches "not a date"
         out += [(i, i + len(surface), sp["label"]) for i in found]
-    out = list(set(out))
+    # a span wholly inside a longer one is the longer one's part ("day" in "the day before yesterday")
+    out = sorted(set(out), key=lambda x: x[0] - x[1])
+    out = [x for i, x in enumerate(out) if not any(a <= x[0] and x[1] <= b and b - a > x[1] - x[0] for a, b, _ in out[:i])]
     out.sort()
     for (_, e1, _), (s2, _, _) in zip(out, out[1:]):
         if s2 < e1:

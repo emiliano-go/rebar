@@ -12,6 +12,7 @@ Usage: python3 gen_data.py --n 4000 --out data/nn_dates_train.jsonl --heldout-ou
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import random
 import sys
@@ -92,6 +93,7 @@ def main() -> None:
     rng = random.Random(args.seed)
     kept, rejected, tries = [], 0, 0
     seen_text = set()
+    why = collections.Counter()
     while len(kept) < args.n:
         tries += 1
         held = rng.random() < args.heldout_frac
@@ -104,10 +106,11 @@ def main() -> None:
                 raise SpecError("duplicate text")
             if any(sp["label"] not in LABELS for sp in rec["spans"]):
                 raise SpecError("bad label")
-        except (SpecError, ValueError, KeyError, TypeError):
+        except (SpecError, ValueError, KeyError, TypeError) as exc:
             rejected += 1
+            why[type(exc).__name__ + " " + str(exc).split(" in ")[0].split(" not ")[-1][:40]] += 1
             if tries > 50 and rejected / tries > args.max_reject:
-                raise SystemExit(f"reject rate {rejected}/{tries} above {args.max_reject}; aborting")
+                raise SystemExit(f"reject rate {rejected}/{tries} above {args.max_reject}; aborting {why.most_common(6)}")
             continue
         seen_text.add(rec["text"])
         rec["style"] = style
