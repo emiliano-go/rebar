@@ -652,55 +652,35 @@ def _ensure_rank_bm25():
 
 
 def _ensure_vector_deps():
-    """Supply the two missing vector-backend dependencies faithfully.
+    """Supply the two vector-backend dependencies of the official MemoryAPI_vector.
 
-    ``sentence-transformers`` is replaced by the same published MiniLM
-    checkpoint through transformers, with mean pooling and L2
-    normalisation; FAISS's exact inner-product index is replaced by the
-    equivalent NumPy dot-product search.  The official MemoryAPI_vector code
-    is unchanged above these two small interfaces.
+    ``sentence-transformers`` is the same published MiniLM checkpoint on the Rust encoder, with
+    mean pooling and L2 normalisation (the real package would bring torch back); FAISS's exact
+    inner-product index, when faiss is absent, is the equivalent NumPy dot-product search. The
+    official code is unchanged above these two small interfaces.
     """
-    try:
-        import faiss  # noqa: F401
-        import sentence_transformers  # noqa: F401
-        return
-    except ImportError:
-        pass
-
     if "sentence_transformers" not in sys.modules:
-        from transformers import AutoModel, AutoTokenizer
+        import numpy as np
+
+        from model.rust_encoder import MODELS, Encoder
 
         class SentenceTransformer:
             def __init__(self, name, device="cpu"):
-                if "/" not in name:
-                    name = "sentence-transformers/" + name
-                import torch
-                # The 6-layer MiniLM runs on short strings; the default
-                # intra-op pool costs more in synchronization than it saves.
-                torch.set_num_threads(1)
-                self.tokenizer = AutoTokenizer.from_pretrained(name)
-                self.model = AutoModel.from_pretrained(name)
-                self.model.eval()
-                self.max_length = 256
+                if name.rsplit("/", 1)[-1] != "all-MiniLM-L6-v2":
+                    raise ValueError("only all-MiniLM-L6-v2 is exported, not %s" % name)
+                self.encoder = Encoder(MODELS / "minilm", max_length=256)
+                self.encoder.tokenizer.enable_truncation(256)
 
             def get_sentence_embedding_dimension(self):
-                return int(self.model.config.hidden_size)
+                return int(self.encoder.width)
 
             def encode(self, texts, normalize_embeddings=False, **kwargs):
-                import numpy as np
-                import torch
                 single = isinstance(texts, str)
                 batch = [texts] if single else list(texts)
-                encoded = self.tokenizer(
-                    batch, padding=True, truncation=True,
-                    max_length=self.max_length, return_tensors="pt")
-                with torch.no_grad():
-                    hidden = self.model(**encoded).last_hidden_state
-                mask = encoded["attention_mask"].unsqueeze(-1).float()
-                pooled = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1e-9)
+                states = self.encoder.states([self.encoder.tokenizer.encode(t) for t in batch])
+                out = np.stack([s.mean(axis=0) for s in states]).astype("float32")
                 if normalize_embeddings:
-                    pooled = torch.nn.functional.normalize(pooled, p=2, dim=1)
-                out = pooled.cpu().numpy().astype("float32")
+                    out /= np.linalg.norm(out, axis=1, keepdims=True)
                 return out[0] if single else out
 
         module = types.ModuleType("sentence_transformers")
