@@ -621,6 +621,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return self._code_turn(text)
         if name == "conversation":
             return self._conversation_turn(text, text.lower().strip())
+        if name == "learn":
+            return self._learn_command(text, text.lower().strip())
         from core_py import explain_route
         missed = {"status": "abstain", "reason": "no_record"}
         if name == "explain":
