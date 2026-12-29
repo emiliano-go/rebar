@@ -86,6 +86,35 @@ def reply(sources: list[str], pool: list[Span], picks: list[int]) -> list[tuple[
     return out[:MAX_PICKS]
 
 
+def _covers(question: str, text: str) -> set[str]:
+    """Which words of the question a sentence uses, compared by their first five letters."""
+    return _words(question) & _words(text)
+
+
+def _words(text: str) -> set[str]:
+    return {w[:5] for w in re.findall(r"\w+", text.lower()) if len(w) > 2}
+
+
+def distinct(question: str, lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """Drop a line another source makes redundant.
+
+    Redundant: it uses strictly fewer of the question's words (it goes off the question), or
+    every word it has is in the other line. Two sources that cover the question equally but
+    say different things are both kept, as they may disagree. Lines of one source are never
+    compared: one reads as the context of the other.
+    """
+    asked = [_covers(question, text) for _, text in lines]
+    said = [_words(text) for _, text in lines]
+    kept = []
+    for i, (source, _) in enumerate(lines):
+        others = [k for k, (other, _) in enumerate(lines) if other != source]
+        if any(asked[i] < asked[k] or said[i] < said[k] or (said[i] == said[k] and k < i)
+               for k in others):
+            continue
+        kept.append(lines[i])
+    return kept
+
+
 def grammar(count: int) -> str:
     """The only strings the selector can produce: NONE, or up to MAX_PICKS numbers below count."""
     ids = " | ".join(f'"{i}"' for i in range(count))
@@ -100,4 +129,4 @@ def answer(question: str, sources: list[str], select: Callable[[str, str, str], 
         return []
     listing = "\n".join(f"{i}. {sources[s.src][s.start:s.start + s.length]}" for i, s in enumerate(pool))
     said = select(question, listing, grammar(len(pool)))
-    return reply(sources, pool, [int(x) for x in re.findall(r"\d+", said)])
+    return distinct(question, reply(sources, pool, [int(x) for x in re.findall(r"\d+", said)]))
