@@ -436,7 +436,7 @@ def parse_date_text(text, ref=None):
         y = y + 2000 if y < 100 else y
         found.add((y, int(m.group(1)), int(m.group(2))))
     for m in re.finditer(
-            r"\b(%s)\w*\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?"
+            r"\b(%s)\w*\s+(\d{1,2})(?:st|nd|rd|th)?(?!\d)(?:,?\s+(\d{4}))?"
             % "|".join(_MONTHS), text, re.I):
         month = _MONTH_INDEX[m.group(1).lower()[:3]]
         day = int(m.group(2))

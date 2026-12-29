@@ -69,7 +69,7 @@ def _date_mentions(text: str) -> list[dict]:
             add(year, day.month, day.day, m.start(), m.end(), m.group(0))
     # month-name forms: "September 29, 2028", "29th of September, 2028"
     month_first = re.compile(
-        r"\b(?P<mon>%s)\.?\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?"
+        r"\b(?P<mon>%s)\.?\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?(?!\d)"
         r"(?:\s*,?\s*(?P<y>\d{4}))?" % _MONTH_RE, re.I)
     day_first = re.compile(
         r"\b(?P<d>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?P<mon>%s)\.?"
