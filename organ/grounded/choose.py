@@ -311,49 +311,10 @@ def _select_candidates_raw(question: str, rows: list[list[float]], sentences: li
 
 def select_candidates(question: str, rows: list[list[float]], sentences: list[str],
                       policy: dict, *, verifier=None, verifier_scores=None, compat=None):
-    """Deterministic eligibility/conflict vetoes over raw NN selection."""
-    selected, info = _select_candidates_raw(
+    """The models' selection over the scored sentences."""
+    return _select_candidates_raw(
         question, rows, sentences, policy, verifier=verifier,
         verifier_scores=verifier_scores, compat=compat)
-    from organ.grounded import validation as _validation
-    from organ.grounded.question import parse_question
-
-    plan = parse_question(question)
-    context = " ".join(sentences)
-    kept = []
-    vetoes = {}
-    for index in selected:
-        if not (0 <= index < len(sentences)):
-            continue
-        result = _validation.validate_candidate(question, sentences[index], context, plan)
-        if result.checks.all_passed():
-            kept.append(index)
-        else:
-            vetoes[str(index)] = list(result.reasons)
-    if vetoes:
-        info["deterministic_vetoes"] = vetoes
-    conflict_indices = list(kept)
-    if (plan.parse_status == "parsed"
-            and plan.answer_type in {"person", "place", "time", "quantity"}
-            and plan.constraints.completeness not in {"list", "all"}):
-        scored = sorted(
-            ((probability(row, policy["weights"]), i) for i, row in enumerate(rows)),
-            key=lambda pair: -pair[0])
-        for _, index in scored[:2]:
-            if index not in conflict_indices:
-                conflict_indices.append(index)
-    if conflict_indices:
-        conflict = _validation.relation_conflicts(
-            question, [sentences[index] for index in conflict_indices], plan)
-        if conflict["conflict"]:
-            info["decision"] = "unresolved_relation_conflict"
-            info["relation_conflict"] = conflict
-            kept = []
-    if selected and not kept:
-        if info.get("decision") != "unresolved_relation_conflict":
-            info["decision"] = "deterministic_veto"
-        return [], info
-    return kept, info
 
 
 def chooser(docs: list[str], pool, reader, ranker, verifier, weights=None, why: dict | None = None):
@@ -376,7 +337,8 @@ def judged(info: dict, selected: list[int], weights) -> dict:
         "decision": info.get("decision"),
         "picked": list(selected),
         "gate": info.get("answerability"),
-        "conflict": info.get("evidence"),
+        "same_answer": info.get("conflict_score"),
+        "gap": info.get("gap"),
         "sentences": [{"text": text, "p": round(float(probability(row, weights)), 4)}
                       for text, row in zip(sentences, rows)],
     }
@@ -410,49 +372,6 @@ def select_from_features(question: str, sentences: list[str], rows, stored: dict
             info = fallback_info
             info["answerability"] = info_gate
             info["decision"] = "deterministic_validated_fallback"
-            threshold = float(stored["threshold"])
-            weight_vector = stored["weights"]
-            scored = sorted(
-                ((probability(row, weight_vector), i) for i, row in enumerate(rows)),
-                key=lambda pair: -pair[0])
-            eligible = list(dict.fromkeys(
-                selected + [i for p, i in scored if p >= threshold][:2]))
-            conflict = _evidence.conflict_among(question, sentences, eligible)
-            info["evidence"] = {
-                "conflict": conflict["conflict"],
-                "values": conflict["values"],
-                "groups": conflict["groups"],
-                "quote_ok": all(
-                    _evidence.quote_valid(
-                        sentences[i],
-                        docs[pool[i].src] if docs is not None and pool is not None else None)
-                    for i in selected),
-                "missing_anchors": {
-                    i: _evidence.missing_anchors(question, sentences[i])
-                    for i in selected
-                },
-            }
-            if conflict["conflict"]:
-                ranked_values = []
-                for value, indices in conflict["groups"].items():
-                    best_index = max(
-                        indices,
-                        key=lambda i: (rows[i][4], probability(rows[i], weight_vector)))
-                    ranked_values.append(
-                        (rows[best_index][4], probability(rows[best_index], weight_vector),
-                         value, best_index))
-                ranked_values.sort(reverse=True)
-                if ranked_values and (
-                        len(ranked_values) == 1
-                        or (ranked_values[0][0] > ranked_values[1][0]
-                            and ranked_values[0][0] > 0.0
-                            and ranked_values[1][0] <= 0.0)):
-                    selected = [ranked_values[0][3]]
-                    info["decision"] = "top_only_verifier_evidence"
-                    info["evidence"]["resolved_value"] = ranked_values[0][2]
-                else:
-                    selected = []
-                    info["decision"] = "ambiguous_candidates"
             info["sentences"] = sentences
             info["rows"] = rows
             return selected, info
@@ -487,53 +406,6 @@ def select_from_features(question: str, sentences: list[str], rows, stored: dict
                 selected = [top_index]
                 info["decision"] = "deterministic_conflict_none_top"
     info["answerability"] = info_gate
-    threshold = float(stored["threshold"])
-    weight_vector = stored["weights"]
-    scored = sorted(
-        ((probability(row, weight_vector), i) for i, row in enumerate(rows)),
-        key=lambda pair: -pair[0])
-    eligible = list(dict.fromkeys(
-        selected + [i for p, i in scored if p >= threshold][:2]))
-    conflict = _evidence.conflict_among(
-        question, sentences, list(dict.fromkeys(selected + eligible)))
-    info["evidence"] = {
-        "conflict": conflict["conflict"],
-        "values": conflict["values"],
-        "groups": conflict["groups"],
-        "quote_ok": all(
-            _evidence.quote_valid(
-                sentences[i],
-                docs[pool[i].src] if docs is not None and pool is not None else None)
-            for i in selected),
-        "missing_anchors": {
-            i: _evidence.missing_anchors(question, sentences[i])
-            for i in selected
-        },
-    }
-    if conflict["conflict"]:
-        ranked_values = []
-        for value, indices in conflict["groups"].items():
-            best_index = max(
-                indices, key=lambda i: (rows[i][4], probability(rows[i], weight_vector)))
-            ranked_values.append(
-                (rows[best_index][4], probability(rows[best_index], weight_vector),
-                 value, best_index))
-        ranked_values.sort(reverse=True)
-        if ranked_values and (
-                len(ranked_values) == 1
-                or (ranked_values[0][0] > ranked_values[1][0]
-                    and ranked_values[0][0] > 0.0
-                    and ranked_values[1][0] <= 0.0)):
-            selected = [ranked_values[0][3]]
-            info["decision"] = "top_only_verifier_evidence"
-            info["evidence"]["resolved_value"] = ranked_values[0][2]
-        else:
-            selected = []
-            info["decision"] = "ambiguous_candidates"
-        info["evidence"]["candidate_values"] = [
-            {"value": value, "index": index, "verifier": round(float(ver), 4)}
-            for ver, _, value, index in ranked_values
-        ]
     info["sentences"] = sentences
     info["rows"] = rows
     return selected, info

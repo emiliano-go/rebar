@@ -119,37 +119,6 @@ def quote_valid(sentence: str, doc: str | None) -> bool:
     return doc is None or (bool(sentence) and sentence in doc)
 
 
-def conflict_among(question: str, sentences: list[str], indices: list[int]) -> dict:
-    """Group candidate answer values across candidate indices.
-
-    Returns ``conflict`` only when at least two candidate sentences yield
-    different normalized values for a supported answer type. Sentences that
-    yield no extractable value are ignored.
-    """
-    groups: dict[str, list[int]] = {}
-    per_index: dict[int, list[str]] = {}
-    for i in indices:
-        if not 0 <= i < len(sentences):
-            continue
-        vals = extract_answer_values(question, sentences[i])
-        if not vals:
-            continue
-        per_index[i] = vals
-        for value in vals:
-            groups.setdefault(value, []).append(i)
-    single = {
-        i: values[0] for i, values in per_index.items() if len(values) == 1
-    }
-    single_groups: dict[str, list[int]] = {}
-    for i, value in single.items():
-        single_groups.setdefault(value, []).append(i)
-    return {
-        "conflict": len(single_groups) > 1 and len(single) > 1,
-        "values": per_index,
-        "groups": single_groups,
-    }
-
-
 def missing_anchors(question: str, sentence: str) -> list[str]:
     """Named/numeric question anchors absent from a candidate quotation."""
     from organ.grounded.engine import anchors
