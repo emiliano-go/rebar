@@ -8,7 +8,6 @@ ALLOWED = {
     "REBAR_GRAPH_TRACE_FULL", "REBAR_GRAPH_TRACE_MAX_BYTES", "REBAR_GRAPH_TRACE_MAX_MB",
     "REBAR_TRACE_ROOTS", "REBAR_CODE_STDERR_LOG_MAX",     # sizes and scope, not on/off
     "REBAR_AUDIT_LOG", "REBAR_LME_TRACE_OUT",             # an output path handed to a child
-    "REBAR_ROUTE_DEBUG",                                  # changes behaviour: re-raises
     "REBAR_TICK_LOG_EVERY", "REBAR_TICK_STUCK_LOG",       # how often, in seconds
     "REBAR_DIALOGUE_RECALL", "REBAR_MT_DIALOGUE_MEMORY",  # features, not logs
 }

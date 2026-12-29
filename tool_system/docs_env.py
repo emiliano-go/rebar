@@ -168,8 +168,6 @@ ENV_MEANING = {
                                     "status, lock and rollback copies; unset "
                                     "uses the auto-train default under the "
                                     "workspace.",
-    "REBAR_ROUTE_DEBUG": "1 re-raises Rust route-core load failures "
-                         "instead of falling back silently.",
     "REBAR_HOOKS": "'module:factory' whose return value (one hook or a "
                     "sequence) is installed on the serving ToolCtl. Unset = "
                     "no hooks. A factory that fails to load refuses to boot.",
