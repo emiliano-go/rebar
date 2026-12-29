@@ -114,15 +114,7 @@ _AGGREGATES = {"total": "sum", "sum": "sum", "count": "count",
                "average": "avg", "avg": "avg", "mean": "avg"}
 
 
-def _number(value):
-    """A finite number, or None; bool is not a number here."""
-    if isinstance(value, bool):
-        return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
+from tool_system.verify import _number
 
 
 def _canonical(value):

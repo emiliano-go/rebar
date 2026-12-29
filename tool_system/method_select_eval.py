@@ -52,13 +52,7 @@ MT_CATEGORIES = ("multi_turn_base", "multi_turn_miss_func",
                  "multi_turn_miss_param", "multi_turn_long_context")
 
 
-def _data_dir():
-    env = os.environ.get("BFCL_OFFICIAL_DATA")
-    if env:
-        return env
-    import bfcl_eval
-    return os.path.join(os.path.dirname(os.path.abspath(bfcl_eval.__file__)),
-                        "data")
+from tool_system.bfcl_support import _data_dir
 
 
 def _load_jsonl(path):

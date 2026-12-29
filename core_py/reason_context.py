@@ -280,14 +280,7 @@ def _hit(token, vocabulary):
                for v in vocabulary)
 
 
-def _literal_hit(token, vocabulary):
-    """Exact stem or shared prefix, without the concept widening."""
-    if token in vocabulary:
-        return True
-    if len(token) < 4:
-        return False
-    return any(len(v) >= 4 and (v.startswith(token) or token.startswith(v))
-               for v in vocabulary)
+from core_py.memory_imprint import _hit as _literal_hit
 
 
 def _ts(value):

@@ -107,19 +107,7 @@ def _paths(data_dir):
             os.path.join(data_dir, "connections_cache.json"))
 
 
-def _atomic_write(path, obj, private=False):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w") as fh:
-        json.dump(obj, fh, indent=1)
-        fh.flush()
-        os.fsync(fh.fileno())
-    if private:
-        try:
-            os.chmod(tmp, 0o600)
-        except OSError:
-            pass
-    os.replace(tmp, path)
+from tool_system.canvas_integration import _atomic_write
 
 
 def _load(data_dir):

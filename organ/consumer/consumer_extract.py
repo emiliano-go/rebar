@@ -35,16 +35,7 @@ import re
 import sys
 
 
-def _note(name, **fields):
-    """Record an optional component's activation; never raise."""
-    try:
-        from ..component_trace import note
-    except ImportError:
-        try:
-            from component_trace import note
-        except ImportError:
-            return
-    note(name, **fields)
+from .consumer_text import _note_component as _note
 
 try:
     from .consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
