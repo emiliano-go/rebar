@@ -59,30 +59,6 @@ def enabled() -> bool:
     return raw.strip().lower() not in ("0", "false", "off", "no", "")
 
 
-def _load():
-    global _MODEL, _TOKENIZER, _DEVICE, _MAX_INPUT, _MAX_TARGET
-    global _STYLE_CONTROL
-    if _MODEL is not None:
-        return _MODEL, _TOKENIZER, _DEVICE
-    import torch
-    from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
-    path = _ckpt_path()
-    if not os.path.isfile(path):
-        raise FileNotFoundError(path)
-    ckpt = torch.load(path, map_location="cpu")
-    base = ckpt.get("base_model", "google-t5/t5-small")
-    _MAX_INPUT = int(ckpt.get("max_input", 512))
-    _MAX_TARGET = int(ckpt.get("max_target", 128))
-    _STYLE_CONTROL = bool(ckpt.get("style_control", False))
-    _TOKENIZER = AutoTokenizer.from_pretrained(base)
-    _MODEL = AutoModelForSeq2SeqLM.from_pretrained(base)
-    _MODEL.load_state_dict(ckpt["state_dict"], strict=True)
-    _DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _MODEL.to(_DEVICE)
-    _MODEL.eval()
-    return _MODEL, _TOKENIZER, _DEVICE
-
-
 def build_source(question: str, answer: str,
                  evidence: Sequence[Any], style: str = "") -> str:
     parts: List[str] = []
@@ -120,22 +96,9 @@ def _rust_meta() -> Dict[str, Any]:
 def generate(question: str, answer: str,
              evidence: Sequence[Any]) -> str:
     from organ import web_cpu_runtime as _rt
-    if _rt.runtime() == "rust":
-        meta = _rust_meta()
-        style = select_style(question, answer) if meta.get("style_control") else ""
-        src = build_source(question, answer, evidence, style=style)
-        return _rt.generate(src).strip()
-    model, tok, device = _load()
-    import torch
-    style = select_style(question, answer) if _STYLE_CONTROL else ""
-    src = build_source(question, answer, evidence, style=style)
-    enc = tok([src], return_tensors="pt", truncation=True,
-              max_length=_MAX_INPUT)
-    enc = {k: v.to(device) for k, v in enc.items()}
-    with torch.no_grad():
-        out = model.generate(**enc, max_new_tokens=_MAX_TARGET,
-                             num_beams=1, do_sample=False)
-    return tok.batch_decode(out, skip_special_tokens=True)[0].strip()
+    meta = _rust_meta()
+    style = select_style(question, answer) if meta.get("style_control") else ""
+    return _rt.generate(build_source(question, answer, evidence, style=style)).strip()
 
 
 def project_short(text: str) -> str:

@@ -47,6 +47,20 @@ pub struct OnnxEncoder {
     width: usize,
 }
 
+/// Turns off ONNX Runtime's CPU memory arena for a session.
+/// With prepacking off as well, anonymous memory fell by about 600 MB; prepacking off moves scores
+/// by up to 5e-5 (no reply or span changed on 300 synthetic questions).
+fn no_arena(builder: &ort::session::builder::SessionBuilder, model: &Path) -> Result<(), String> {
+    use ort::AsPointer;
+    let options = builder.ptr() as *mut ort::sys::OrtSessionOptions;
+    let status = unsafe { (ort::api().DisableCpuMemArena)(options) };
+    if status.0.is_null() {
+        Ok(())
+    } else {
+        Err(format!("{}: DisableCpuMemArena failed", model.display()))
+    }
+}
+
 /// A session of the model file on the shared pool.
 pub(crate) fn session(model: &Path) -> Result<Session, String> {
     let env = match ENVIRONMENT.get() {
@@ -194,6 +208,8 @@ impl OnnxTower {
             .with_optimization_level(GraphOptimizationLevel::Level3)
             .map_err(|e| e.to_string())?;
         let mut builder = builder.with_memory_pattern(false).map_err(|e| e.to_string())?;
+        let mut builder = builder.with_config_entry("session.disable_prepacking", "1").map_err(|e| e.to_string())?;
+        no_arena(&builder, model)?;
         let session = builder
             .commit_from_file(model)
             .map_err(|e| format!("{}: {e}", model.display()))?;
