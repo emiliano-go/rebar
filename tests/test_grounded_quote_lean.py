@@ -35,6 +35,14 @@ def test_hostile_spans_are_refused():
     assert reply([source], spans([source]), [99, -1]) == []
 
 
+def test_soft_wrapped_prose_is_one_sentence_but_paragraphs_are_split():
+    source = "The first sentence wraps across a soft\nline and ends here. The next stays whole.\n\nNew paragraph."
+    found = [source[s.start:s.start + s.length] for s in spans([source])]
+    assert "The first sentence wraps across a soft\nline and ends here." in found
+    assert "The next stays whole." in found
+    assert "New paragraph." in found
+
+
 @pytest.mark.skipif(not Path(LEAN).is_file(), reason="Lean is not installed")
 def test_python_and_lean_checkers_agree():
     rng = random.Random(5)

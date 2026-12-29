@@ -56,3 +56,29 @@ def test_an_index_from_before_the_version_is_rebuilt_and_can_be_forgotten(tmp_pa
     for key in os.listdir(os.path.join(root, "done")):
         open(os.path.join(root, "done", key), "w").close()
     assert concept.forget(root, "notes.txt") == 1 and found(root) == []
+
+
+def test_appendix_is_embedded_alongside_source_text(tmp_path):
+    root = str(tmp_path / "index")
+    path = write(tmp_path, "big.txt", "The source paragraph is here.")
+    concept.enqueue(
+        root, [path],
+        appendices={path: "Document map\n\nMap paragraph is here."})
+    concept.drain(root)
+    texts = found(root)
+    assert "The source paragraph is here." in texts
+    assert "Map paragraph is here." in texts
+
+
+def test_streaming_source_covers_the_whole_file_and_appendix(tmp_path):
+    path = write(
+        tmp_path, "big.txt",
+        ("Beginning paragraph. " + ("filler words " * 80) + "\n\n") * 12
+        + "Ending paragraph.\n")
+    pieces = list(concept._iter_source_chunks(path, "Map appendix paragraph."))
+    joined = " ".join(pieces)
+    assert "Beginning paragraph." in joined
+    assert "Ending paragraph." in joined
+    assert "Map appendix paragraph." in joined
+    assert len(pieces) > 2
+    assert all(len(piece) <= concept.CHUNK for piece in pieces)

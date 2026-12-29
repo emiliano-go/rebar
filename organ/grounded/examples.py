@@ -49,6 +49,32 @@ DEV = {
         ("name", "Repairs are handled by {v}.", ["Who repairs the {id} router?"]),
         ("time", "The help line closes at {v}.", ["What time does the help line for the {id} router close?"])]),
 }
+CALIB = {
+    "parcel": ("Parcel {id} is addressed to {name}.", [
+        ("count", "It contains {v} boxes.", ["How many boxes are in parcel {id}?", "How many boxes does parcel {id} contain?"]),
+        ("money", "The postage was {v}.", ["How much was the postage for parcel {id}?", "What did postage cost for {id}?"]),
+        ("date", "It arrived on {v}.", ["When did parcel {id} arrive?", "What day did {id} arrive?"]),
+        ("name", "It was sent by {v}.", ["Who sent parcel {id}?", "Who posted {id}?"]),
+        ("place", "It was posted from {v}.", ["Where was parcel {id} posted from?", "Which place did {id} come from?"])]),
+    "library": ("Library card {id} belongs to {name}.", [
+        ("count", "It allows {v} books.", ["How many books does card {id} allow?", "How many books can card {id} borrow?"]),
+        ("date", "It expires on {v}.", ["When does card {id} expire?", "What is the expiry date of card {id}?"]),
+        ("name", "It was issued by {v}.", ["Who issued card {id}?", "Which librarian issued card {id}?"]),
+        ("place", "It can be used at {v}.", ["Where can card {id} be used?", "Which library accepts card {id}?"]),
+        ("money", "The replacement fee is {v}.", ["How much is a replacement for card {id}?", "What does replacing card {id} cost?"])]),
+    "event": ("Event {id} is organised by {name}.", [
+        ("time", "It starts at {v}.", ["What time does event {id} start?", "When does event {id} begin?"]),
+        ("date", "It takes place on {v}.", ["When is event {id}?", "What day is event {id} held?"]),
+        ("place", "It is held in {v}.", ["Where is event {id} held?", "Which room is event {id} in?"]),
+        ("count", "It has {v} seats.", ["How many seats does event {id} have?", "How many people can attend event {id}?"]),
+        ("name", "The host is {v}.", ["Who hosts event {id}?", "Who is hosting event {id}?"])]),
+    "subscription": ("Subscription {id} is for {name}.", [
+        ("money", "It costs {v} each month.", ["How much does subscription {id} cost?", "What is the monthly price of {id}?"]),
+        ("date", "It renews on {v}.", ["When does subscription {id} renew?", "What is the renewal date for {id}?"]),
+        ("count", "It includes {v} devices.", ["How many devices does subscription {id} include?", "How many devices can use {id}?"]),
+        ("name", "It was started by {v}.", ["Who started subscription {id}?", "Who opened subscription {id}?"]),
+        ("place", "It is billed from {v}.", ["Where is subscription {id} billed from?", "Which place bills {id}?"])]),
+}
 TEST = {
     "delivery": ("Order {id} was placed by {name}.", [
         ("date", "It arrives on {v}.", ["When will order {id} arrive?", "What day is order {id} coming?"]),
@@ -82,7 +108,7 @@ def make(split: str, n: int, seed: int, asked: str = "", layout: str = " "):
 
     `asked`: "en" or "es" takes the question from paraphrases.json instead of the template
     (only templates that have one). `layout`: what separates the sentences of a document."""
-    topics = DEV if split == "dev" else TEST
+    topics = DEV if split == "dev" else CALIB if split == "calib" else TEST
     rng = random.Random(seed)
     reworded = json.loads(PARAPHRASES.read_text()) if asked else {}
 

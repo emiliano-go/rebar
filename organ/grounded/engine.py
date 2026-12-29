@@ -20,21 +20,41 @@ def anchors(question: str) -> str:
     return " ".join(dict.fromkeys(w for w in found if w.lower() not in _OPENERS))
 
 
-def retrieve(question: str, search, k: int = 8, concept=None) -> list:
+def _rrf(groups, k: int) -> list:
+    fused: dict = {}
+    for ranked in groups:
+        for rank, pair in enumerate(dict.fromkeys(ranked)):
+            fused[pair] = fused.get(pair, 0.0) + 1.0 / (60 + rank + 1)
+    return [pair for pair, _ in sorted(fused.items(), key=lambda kv: -kv[1])][:2 * k]
+
+
+def retrieve(question: str, search, k: int = 8, concept=None, expand=None) -> list:
     """`search(query, k)` for the question, and again for its anchors; anchored hits first.
 
     With `concept(query, k)` (organ/grounded/concept.py: nearest neighbours of the meaning), the
-    two channels are merged by reciprocal rank fusion: a passage ranked well by either one is kept.
+    channels are merged by reciprocal rank fusion: a passage ranked well by either one is kept.
+    `expand(question)` may return extra queries from a learned rewriter; every distinct query is
+    searched and fused by the same rule instead of adding a second answer path.
     """
     names = anchors(question)
-    spans = (search(names, k // 2) if names else []) + search(question, k)
-    if concept is None:
+    extra = []
+    if expand is not None:
+        for item in expand(question) or ():
+            query = str(item).strip()
+            if query and query not in (question, names) and query not in extra:
+                extra.append(query)
+    if concept is None and not extra:
+        spans = (search(names, k // 2) if names else []) + search(question, k)
         return list({text: (text, name) for text, name in spans}.values())
-    fused: dict = {}
-    for ranked in (list(dict.fromkeys(spans)), list(dict.fromkeys(concept(question, k)))):
-        for rank, pair in enumerate(ranked):
-            fused[pair] = fused.get(pair, 0.0) + 1.0 / (60 + rank + 1)
-    return [pair for pair, _ in sorted(fused.items(), key=lambda kv: -kv[1])][:2 * k]
+    groups = []
+    if names:
+        groups.append(search(names, k // 2))
+    groups.append(search(question, k))
+    for query in extra:
+        groups.append(search(query, k))
+    if concept is not None:
+        groups.append(concept(question, k))
+    return _rrf(groups, k)
 
 
 @lru_cache(maxsize=1)
@@ -68,11 +88,11 @@ def _decline(question: str, lang: str) -> dict:
             "value": say({"ask": question}, "grounded.none", lang=lang)}
 
 
-def answer_question(question: str, search, concept=None, lang: str = "en") -> dict:
+def answer_question(question: str, search, concept=None, lang: str = "en", expand=None) -> dict:
     """The document answer for a question: retrieve by words and by meaning, then quote.
-    REBAR_LOOP=1 answers with the looped graph (organ/grounded/loop.py) instead of one quote pass."""
+    REBAR_LOOP=1 enables the looped document graph (organ/grounded/loop.py); default is one pass."""
     import os
     if os.environ.get("REBAR_LOOP", "0") == "1":
         from organ.grounded.loop import docs_answer
         return docs_answer(question, lambda q: retrieve(q, search, concept=concept), _models(), lang=lang)
-    return from_spans(question, retrieve(question, search, concept=concept), lang=lang)
+    return from_spans(question, retrieve(question, search, concept=concept, expand=expand), lang=lang)

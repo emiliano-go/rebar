@@ -1,42 +1,38 @@
 """Which sentences answer a question. It returns sentence numbers and nothing else.
 
 A funnel: code shortlists, the ranker orders, the extractive reader reads the best few with the
-sentences before them (so "It leaves at 10:30" keeps its subject). Features are those two scores
-and whether the sentence holds the kind of thing asked for. A small logistic combiner, fitted by
-organ/grounded/calibrate.py and stored beside this file, decides.
+sentences before them (so "It leaves at 10:30" keeps its subject). Features are those two scores,
+a learned answer-type match, verifier score, and bias. A small logistic combiner, fitted by
+organ/grounded/calibrate.py and stored as a versioned model artifact, decides. The answer-type,
+quantity, and conflict heads are small neural artifacts (organ/grounded/neural.py); this module
+uses no regular expressions.
 """
 from __future__ import annotations
 
-import json
 import math
-import re
 from collections import Counter
 from pathlib import Path
 
-WEIGHTS = Path(__file__).with_name("weights.json")
-# scripts/export_verifier_rust.py writes it: "does this sentence answer this question?"
-VERIFIER = Path(__file__).resolve().parents[2] / "models_rust_new" / "verifier"
-# what a question word asks for, and how that looks in a sentence
-_WANTS = (
-    ("money", r"\bhow much\b|\b(cost|price|fee|rent|total|deposit)\b|\bcu[aá]nto cuesta\b",
-     r"[€$£]\s?\d|\d[\d.,]*\s?(euros?|dollars?|pounds?|€|\$)"),
-    ("time", r"\bwhat time\b|\ba qu[eé] hora\b", r"\b\d{1,2}[:h]\d{2}\b|\b\d{1,2}\s?(am|pm)\b|\bnoon\b|\bmidnight\b"),
-    ("count", r"\bhow many\b|\bcu[aá]nt[oa]s\b|\bgate\b|\bnumber\b", r"\b\d+\b|\b(one|two|three|four|five|six|seven|eight|nine|ten)\b"),
-    ("date", r"\bwhen\b|\bwhat day\b|\bdate\b|\bcu[aá]ndo\b",
-     r"\b\d{1,2}(:\d\d)?\b|\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(january|february|march|april|may|june|july|august|september|october|november|december)\b"),
+from organ.grounded.neural import (
+    conflict_probability,
+    number_tokens,
+    numbers,
+    question_kind,
+    tokenize,
+    wanted,
+)
+from organ.grounded.policy import (
+    DEFAULT_CONFLICT_MARGIN,
+    DEFAULT_CONFLICT_MATCH,
+    FEATURES,
+    load_policy,
 )
 
+# scripts/export_verifier_rust.py writes it: "does this sentence answer this question?"
+VERIFIER = Path(__file__).resolve().parents[2] / "models_rust_new" / "verifier"
 
-def wanted(question: str, sentence: str) -> float:
-    """1 the sentence holds the kind asked for, -1 it does not, 0 no particular kind."""
-    for _, asks, looks in _WANTS:
-        if re.search(asks, question, re.I):
-            return 1.0 if re.search(looks, sentence, re.I) else -1.0
-    return 0.0
-
-
-SHORTLIST, READ = 48, 10   # sentences the ranker sees, and the ones the reader then reads
-WINDOW = 3                 # sentences before a candidate that are read with it
+SHORTLIST, READ = 48, 32   # sentences the ranker sees, and the ones the reader then reads
+WINDOW = 3                 # sentences on each side of a candidate that are read with it
 # A reworded question shares no words with its sentence, so the reader often finds nothing there.
 # Then a sentence the ranker puts far ahead of every other, and the checker agrees on, is quoted.
 # Both set on dev questions as the loosest values adding no wrong quote there.
@@ -56,8 +52,8 @@ def shortlist(question: str, sentences: list[str], keep: int = SHORTLIST) -> lis
     that the ranker's time does not grow with the number of passages."""
     if len(sentences) <= keep:
         return list(range(len(sentences)))
-    bags = [Counter(w[:6] for w in re.findall(r"\w+", s.lower())) for s in sentences]
-    words = {w[:6] for w in re.findall(r"\w+", question.lower())}
+    bags = [Counter(w[:6] for w in tokenize(s)) for s in sentences]
+    words = {w[:6] for w in tokenize(question)}
     mean = sum(sum(b.values()) for b in bags) / len(bags)
     idf = {w: math.log(1 + len(bags) / (1 + sum(w in b for b in bags))) for w in words}
 
@@ -67,10 +63,11 @@ def shortlist(question: str, sentences: list[str], keep: int = SHORTLIST) -> lis
     return sorted(range(len(bags)), key=lambda i: -score(bags[i]))[:keep]
 
 
-def features(question: str, docs: list[str], pool, reader, ranker) -> list[list[float]]:
+def features(question: str, docs: list[str], pool, reader, ranker,
+             verifier=None, verifier_scores=None) -> list[list[float]]:
     """One row per sentence of `pool`. Sentences the funnel dropped get the lowest scores."""
     sentences = [docs[s.src][s.start:s.start + s.length] for s in pool]
-    short = shortlist(question, sentences)
+    short = list(range(len(sentences)))
     ranked = dict(zip(short, (float(x) for x in ranker(question, [sentences[i] for i in short]))))
     read = sorted(short, key=lambda i: -ranked[i])[:READ]
     # each candidate with the sentences before it; windows that touch become one passage, so a
@@ -80,49 +77,167 @@ def features(question: str, docs: list[str], pool, reader, ranker) -> list[list[
         j = i
         while j > 0 and i - j < WINDOW and pool[j - 1].src == pool[i].src:
             j -= 1
+        k = i
+        while k + 1 < len(pool) and k - i < WINDOW and pool[k + 1].src == pool[i].src:
+            k += 1
         if regions and pool[regions[-1][0]].src == pool[i].src and j <= regions[-1][1] + 1:
-            regions[-1][1] = i
+            regions[-1][1] = max(regions[-1][1], k)
         else:
-            regions.append([j, i])
+            regions.append([j, k])
     texts = [docs[pool[a].src][pool[a].start:pool[b].start + pool[b].length] for a, b in regions]
     margins = {}
-    for (a, b), found in zip(regions, reader.answer(question, texts)):
+    try:
+        answers = reader.answer(question, texts, emit_best=True)
+    except TypeError:              # simple/injected readers keep their two-argument API
+        answers = reader.answer(question, texts)
+    for (a, b), found in zip(regions, answers):
         if found is None:
             continue
         at = pool[a].start + found.start
         for i in range(a, b + 1):
             if pool[i].start <= at < pool[i].start + pool[i].length:
-                margins[i] = min(found.margin, 12.0) / 4
+                margins[i] = max(-2.0, min(found.margin, 12.0)) / 4
+    if verifier_scores is not None:
+        stated = [float(x) for x in verifier_scores]
+    elif verifier is not None:
+        stated = [float(x) for x in verifier(question, sentences)]
+    else:
+        stated = [0.0] * len(sentences)
+    if len(stated) != len(sentences):
+        raise ValueError("verifier score count does not match sentence count")
     return [[margins.get(i, -0.5),
              max(min(ranked.get(i, -12.0), 8.0), -12.0) / 4,
-             wanted(question, sentences[i]) if i in ranked else -1.0,
-             1.0] for i in range(len(pool))]
+             wanted(question, sentences[i]),
+             1.0,
+             max(-3.0, min(3.0, stated[i] / 4.0))]
+            for i in range(len(pool))]
 
 
 def probability(row: list[float], weights: list[float]) -> float:
     return 1 / (1 + math.exp(-sum(a * b for a, b in zip(row, weights))))
 
 
+def resolve_policy(weights=None) -> dict:
+    """Return a validated artifact policy or an injected policy dict."""
+    if weights is None:
+        return load_policy()
+    if not isinstance(weights, dict) or "weights" not in weights or "threshold" not in weights:
+        raise ValueError("grounded policy needs weights and threshold")
+    vector = [float(x) for x in weights["weights"]]
+    if len(vector) != len(FEATURES):
+        raise ValueError(
+            f"grounded policy needs {len(FEATURES)} weights, got {len(vector)}")
+    margin = float(weights.get("conflict_margin", DEFAULT_CONFLICT_MARGIN))
+    if not math.isfinite(margin) or margin < 0:
+        raise ValueError(f"grounded policy conflict_margin invalid: {margin!r}")
+    match = float(weights.get("conflict_match", DEFAULT_CONFLICT_MATCH))
+    if not math.isfinite(match) or not 0.0 <= match <= 1.0:
+        raise ValueError(f"grounded policy conflict_match invalid: {match!r}")
+    return {"weights": vector, "threshold": float(weights["threshold"]),
+            "conflict_margin": margin,
+            "conflict_margin_source": "calibrated" if "conflict_margin" in weights else "default",
+            "conflict_match": match,
+            "conflict_match_source": "calibrated" if "conflict_match" in weights else "default",
+            "features": tuple(FEATURES)}
+
+
+def select_candidates(question: str, rows: list[list[float]], sentences: list[str],
+                      policy: dict, *, verifier=None, verifier_scores=None):
+    """Shared top-2/conflict/fallback selection used by chooser, funnel and calibrate."""
+    weight_vector = policy["weights"]
+    threshold = float(policy["threshold"])
+    margin = float(policy.get("conflict_margin", DEFAULT_CONFLICT_MARGIN))
+    match = float(policy.get("conflict_match", DEFAULT_CONFLICT_MATCH))
+    scored = sorted(
+        ((probability(r, weight_vector), i) for i, r in enumerate(rows)),
+        key=lambda pair: -pair[0])
+    ranked: list[tuple[float, int]] = []
+    seen: set[str] = set()
+    for p, i in scored:
+        if p < threshold:
+            break
+        if sentences:
+            key = " ".join(sentences[i].lower().split())
+            if key in seen:
+                continue
+            seen.add(key)
+        ranked.append((p, i))
+        if len(ranked) == 2:
+            break
+    probability_candidates = tuple(i for _, i in ranked)
+    if not ranked:
+        top = far_ahead(rows)
+        if top is not None:
+            if verifier_scores is not None:
+                value = float(verifier_scores[top])
+            elif verifier is not None and sentences:
+                value = float(verifier(question, [sentences[top]])[0])
+            else:
+                value = 0.0
+            if value >= AGREED:
+                return [top], {
+                    "decision": "far_ahead",
+                    "probability_candidates": (),
+                    "tokens": (None, None),
+                    "conflict_score": None,
+                    "gap": None,
+                    "conflict_margin": margin,
+                }
+        return [], {
+            "decision": "none",
+            "probability_candidates": (),
+            "tokens": (None, None),
+            "conflict_score": None,
+            "gap": None,
+            "conflict_margin": margin,
+        }
+    if len(ranked) == 1:
+        index = ranked[0][1]
+        return [index], {
+            "decision": "single",
+            "probability_candidates": probability_candidates,
+            "tokens": (None, None),
+            "conflict_score": None,
+            "gap": None,
+            "conflict_margin": margin,
+        }
+    (p1, i1), (p2, i2) = ranked
+    gap = p1 - p2
+    info = {
+        "decision": "",
+        "probability_candidates": probability_candidates,
+        "tokens": (None, None),
+        "conflict_score": None,
+        "gap": gap,
+        "conflict_margin": margin,
+    }
+    if sentences and question_kind(question) is not None:
+        same = conflict_probability(question, sentences[i1], sentences[i2])
+        info["conflict_score"] = same
+        if same >= match:
+            info["decision"] = "agree"
+            return [i1, i2], info
+        if gap >= margin:
+            info["decision"] = "top_only_conflict"
+            return [i1], info
+        info["decision"] = "conflict_none"
+        return [], info
+    # Question type unavailable: fall through to the existing top-2 gap pruning.
+    if gap > margin:
+        info["decision"] = "top_only_gap"
+        return [i1], info
+    info["decision"] = "both_no_tokens"
+    return [i1, i2], info
+
+
 def chooser(docs: list[str], pool, reader, ranker, verifier, weights=None):
     """A `select` for quote.answer."""
-    stored = json.loads(WEIGHTS.read_text())
-    weights = weights or stored["weights"]
+    stored = resolve_policy(weights)
 
     def select(question: str, _listing: str, _grammar: str) -> str:
-        rows = features(question, docs, pool, reader, ranker)
-        scored = sorted(((probability(r, weights), i) for i, r in enumerate(rows)), reverse=True)
-        best = [(p, i) for p, i in scored[:2] if p >= stored["threshold"]]
-        if len(best) == 2 and best[1][0] < best[0][0] - 0.15:   # a clearly weaker second adds noise
-            best = best[:1]
-        if best:   # looking similar is not enough: the sentence has to state what was asked
-            stated = verifier(question, [docs[pool[i].src][pool[i].start:pool[i].start + pool[i].length]
-                                         for _, i in best])
-            best = [pair for pair, value in zip(best, stated) if value >= stored["verify"]]
-        if not best:
-            top = far_ahead(rows)
-            if top is not None:
-                sentence = docs[pool[top].src][pool[top].start:pool[top].start + pool[top].length]
-                if float(verifier(question, [sentence])[0]) >= AGREED:
-                    best = [(1.0, top)]
-        return ",".join(str(i) for _, i in best) or "NONE"
+        sentences = [docs[s.src][s.start:s.start + s.length] for s in pool]
+        rows = features(question, docs, pool, reader, ranker, verifier)
+        selected, _ = select_candidates(
+            question, rows, sentences, stored, verifier=verifier)
+        return ",".join(str(i) for i in selected) or "NONE"
     return select

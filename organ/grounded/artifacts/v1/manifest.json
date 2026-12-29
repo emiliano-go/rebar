@@ -1,0 +1,153 @@
+{
+  "conflict_margin": 0.02,
+  "conflict_match": 0.05,
+  "features": [
+    "reader_margin",
+    "ranker",
+    "wanted",
+    "bias",
+    "verifier"
+  ],
+  "file_sha256": "0e9a64d21e174446c1de447cf65131ed18178a78073eb4f99d8480ea98785a76",
+  "provenance": {
+    "caveat": "Synthetic holdout validates split/calibration hygiene only; it is not evidence of performance on real corpora.",
+    "code_commit": "0539f83e",
+    "conflict_margin_split": "calibration",
+    "conflict_match_split": "calibration",
+    "created_at": "2026-12-29T00:32:56+00:00",
+    "generator": "organ.grounded.examples:make",
+    "legacy_ab": {
+      "calibration": {
+        "answerable": 115,
+        "declined": 74,
+        "right": 102,
+        "unanswerable": 85,
+        "wrong_quote": 4,
+        "wrongly_declined": 9
+      },
+      "holdout": {
+        "answerable": 237,
+        "declined": 138,
+        "right": 231,
+        "unanswerable": 163,
+        "wrong_quote": 6,
+        "wrongly_declined": 0
+      },
+      "holdout_worth": 357,
+      "method": "legacy AND-gate baseline refit on current train rows; threshold and verify selected on current calibration rows",
+      "threshold": 0.49,
+      "verify": -8.0,
+      "weights_count": 4
+    },
+    "metrics": {
+      "calibration": {
+        "answerable": 115,
+        "declined": 74,
+        "right": 102,
+        "unanswerable": 85,
+        "wrong_quote": 4,
+        "wrongly_declined": 9
+      },
+      "holdout": {
+        "answerable": 237,
+        "declined": 138,
+        "right": 231,
+        "unanswerable": 163,
+        "wrong_quote": 6,
+        "wrongly_declined": 0
+      }
+    },
+    "neural_artifacts": {
+      "created_at": "2026-12-29T00:22:02+00:00",
+      "generator": "training/train_grounded_neural.py",
+      "line_labels": [
+        "prose",
+        "list",
+        "label"
+      ],
+      "models": {
+        "conflict.npz": {
+          "dim": 2560,
+          "hidden": 64,
+          "out": 1,
+          "sha256": "c66a49518c9662b3742e141a46ed4c4042676f1ec5dfdc69852c20d6742e2870",
+          "train_n": 4500,
+          "val_accuracy": 0.986,
+          "val_n": 500
+        },
+        "line_role.npz": {
+          "dim": 512,
+          "hidden": 56,
+          "out": 3,
+          "sha256": "2f79a8ca7ca4fcb7802d617b94abbd87c1ae5bdf06d447343004193f5102c40e",
+          "train_n": 2250,
+          "val_accuracy": 1.0,
+          "val_n": 250
+        },
+        "number_tag.npz": {
+          "dim": 384,
+          "hidden": 40,
+          "out": 1,
+          "sha256": "120ecfe080c8768aed547a2b08e8860ffadf300d9041c4928f2b6c4965dfc3b8",
+          "train_n": 12324,
+          "val_accuracy": 0.9978,
+          "val_n": 1370
+        },
+        "question_type.npz": {
+          "dim": 1024,
+          "hidden": 64,
+          "out": 7,
+          "sha256": "90e0d1300541bee55dfdfa408fe84c2b55e6e09c951c41ef4c0e379d56395261",
+          "train_n": 21408,
+          "val_accuracy": 1.0,
+          "val_n": 2379
+        },
+        "sentence_type.npz": {
+          "dim": 1024,
+          "hidden": 64,
+          "out": 7,
+          "sha256": "01a87e1e99ec90019e69372ce2312c2674899009c5aa7bc65b79edb96be32793",
+          "train_n": 21394,
+          "val_accuracy": 1.0,
+          "val_n": 2378
+        }
+      },
+      "runtime": "organ/grounded/neural.py",
+      "seed": 20261228,
+      "split_policy": "synthetic topic/template data only; deterministic 90/10 split; no benchmark questions, book text, or test sets loaded",
+      "types": [
+        "money",
+        "time",
+        "count",
+        "date",
+        "person",
+        "place",
+        "other"
+      ]
+    },
+    "split": {
+      "calibration": {
+        "n": 200,
+        "sha256": "5cb77d4dcf3968f2bf43360927df76c525a96915a4f5e1b379a645c83c1df7a3",
+        "topics": "CALIB"
+      },
+      "holdout": {
+        "n": 400,
+        "sha256": "3d1c39909ab5710b47f23fae8d3121e07a121baf689f2d1cf501e39ecca42d90",
+        "topics": "TEST"
+      },
+      "train": {
+        "n": 400,
+        "sha256": "566fdf734da39d370113853206b4a2e8ebc08fc2d5119179de34299594de4928",
+        "topics": "DEV"
+      }
+    },
+    "split_policy": "disjoint synthetic topic families: DEV=train, CALIB=calibration, TEST=holdout; threshold and conflict margin selected on calibration only",
+    "threshold_split": "calibration"
+  },
+  "schema": "rebar.grounded_chooser",
+  "threshold": 0.51,
+  "version": 1,
+  "weights_file": "chooser.npz",
+  "weights_key": "weights"
+}
