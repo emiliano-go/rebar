@@ -17,7 +17,7 @@ import bfcl_v4_official as V4
 from organ import web_ircot, web_reasoning, web_research
 from organ.web_cache import WebCache, _key
 from organ.web_hop_spec import parse_hop_specs, canonical_kind, validate_hop_answer
-from organ.web_ircot import ExtractiveQAReader, collect_pages_reranked, rank_passages, _reader_passages, plan_question
+from organ.web_ircot import ExtractiveQAReader, _collect_ircot, rank_passages, _reader_passages, plan_question
 
 
 class LayeredCache:
@@ -126,7 +126,7 @@ def main():
                 logs.append({"house": i, "error": "placeholder"}); row_strict = row_loose = False; continue
             kind = canonical_kind(spec.target_type, plan.final_kind if spec.final else "name")
             hits = search(query)[:10]
-            passages = collect_pages_reranked(query, hits, i + 1, max_pages, fetch, timeout)
+            passages = _collect_ircot(hits, i + 1, max_pages, fetch, timeout)
             ranked = rank_passages(passages, query, kind)[:hop_passages]
             got = reader.answer(ask, _reader_passages(ranked, passages))
             cands = []

@@ -945,22 +945,6 @@ def _slot_gate_enabled() -> bool:
     return raw.strip().lower() not in ("0", "false", "off", "no", "")
 
 
-def _original_query_ranker(ranker, question: str, k: int):
-    """REBAR_WEB_ORIG_QUERY_RANK: rank the whole pool by the original question.
-
-    Off by default, in which case the hop ranker is returned unchanged.  When
-    on, the hop ranker is not consulted: the pool is scored against the user's
-    question and the top ``k`` go to the reader.
-    """
-    from organ import web_orig_query_rerank as oqr
-    if oqr.mode() == "0":
-        return ranker
-
-    def ranked(pool):
-        return oqr.rerank(pool, question, k)
-    return ranked
-
-
 def _reader_passages(ranked: Sequence["Passage"],
                      pool: Sequence["Passage"]) -> List["Passage"]:
     """Reader view: ranked top-k plus full-pool table/dd rows when enabled."""
@@ -1132,33 +1116,6 @@ class ExtractiveQAReader:
                     "passage": passage,
                     "context": context,
                 }
-        if (best is None
-                and os.environ.get(
-                    "REBAR_WEB_LEARNED_READER", "0").strip().lower() not in (
-                        "0", "false", "off", "no")):
-            try:
-                from organ.web_learned_reader import answer as generated_answer
-                text = generated_answer(question, passages, max_chars=1800)
-                norm_text = norm_space(text).lower()
-                support = None
-                if norm_text:
-                    for passage in passages:
-                        haystack = norm_space(
-                            str(getattr(passage, "text", "") or "") + " "
-                            + str(getattr(passage, "title", "") or "")).lower()
-                        if norm_text in haystack:
-                            support = passage
-                            break
-                if support is not None:
-                    best = {
-                        "answer": norm_space(text),
-                        "score": 1.0,
-                        "passage": support,
-                        "context": getattr(support, "text", ""),
-                        "source": "t5_reader",
-                    }
-            except Exception:
-                pass
         return best
 
     def status(self) -> Dict[str, Any]:
@@ -1812,63 +1769,6 @@ def _page_rerank_enabled() -> bool:
         "0", "false", "off", "no", "")
 
 
-def collect_pages_reranked(query: str, hits: Sequence[Dict[str, Any]],
-                           hop: int, max_pages: int,
-                           fetch_fn: Optional[FetchFn],
-                           timeout_s: float) -> List[Passage]:
-    """Fetch-then-rank: fetch more hits, keep children of the best pages.
-
-    Pages are scored by the ROI decision model (max logit over the page's
-    ROI texts, or parent contexts when ROI metadata is absent).  Kept
-    pages' children stay in search order; the downstream ranker orders
-    them.  Falls back to the top max_pages hits when the model or extra
-    pages are unavailable.
-    """
-    if fetch_fn is None or not _page_rerank_enabled():
-        return _collect_ircot(hits, hop, max_pages, fetch_fn, timeout_s)
-    try:
-        max_fetch = int(os.environ.get("REBAR_WEB_PAGE_RERANK_FETCH", "8"))
-    except ValueError:
-        max_fetch = 8
-    max_fetch = max(max_pages, max_fetch)
-    pool = list(hits or [])[:max_fetch]
-    try:
-        passages = _collect_ircot(pool, hop, max_fetch, fetch_fn, timeout_s)
-    except Exception:
-        return _collect_ircot(hits, hop, max_pages, fetch_fn, timeout_s)
-    groups: Dict[str, List[Passage]] = {}
-    for p in passages:
-        groups.setdefault(p.url or "", []).append(p)
-    urls = [u for u in groups if u]
-    if len(urls) <= max_pages:
-        return passages
-    texts: List[List[str]] = []
-    for u in urls:
-        rois = []
-        for p in groups[u]:
-            if getattr(p, "roi_text", ""):
-                rois.append(p.roi_text)
-            elif (getattr(p, "parent_text", "")
-                  and getattr(p, "kind", "") not in ("title", "table", "dd")):
-                rois.append(p.parent_text)
-        if not rois:
-            rois = [p.text for p in groups[u][:3]]
-        texts.append(rois[:8])
-    try:
-        from organ.web_roi_ranker import score as roi_score
-        scored = []
-        for rois in texts:
-            vals = roi_score(query, rois)
-            scored.append(max(vals) if vals else -1e9)
-    except Exception:
-        keep = set(urls[:max_pages])
-        return [p for p in passages if p.url in keep]
-    order = sorted(range(len(urls)), key=lambda i: (-scored[i], i))
-    keep = {urls[i] for i in order[:max_pages]}
-    kept = [p for p in passages if p.url in keep]
-    return kept or passages
-
-
 _URL_RE = re.compile(r"https?://[^\s<>\"'\)\]]+", re.I)
 _SUMMARY_RE = re.compile(
     r"(?i)(?:^|[^a-z])(tl;?dr|tldr|summar(?:y|ize|ise)|key points?|"
@@ -2475,8 +2375,7 @@ def _direct_answers(question: str, search_fn: SearchFn,
         out["error"] = "%s: %s" % (type(exc).__name__, exc)
         out["value"] = ""
         return out
-    passages = collect_pages_reranked(
-        question, hits, 1, max_pages, fetch_fn, timeout_s)
+    passages = _collect_ircot(hits, 1, max_pages, fetch_fn, timeout_s)
     final_kind = "bool" if kind == "yesno" else "name"
     ranked = rank_passages(passages, query, final_kind)[:hop_passages]
     got = qa.answer(query, _reader_passages(ranked, passages))
@@ -2640,8 +2539,7 @@ def _hop_spec_run(
         if not hits:
             return None
         try:
-            passages = collect_pages_reranked(
-                query, hits, hi + 1, max_pages, fetch_fn, timeout_s)
+            passages = _collect_ircot(hits, hi + 1, max_pages, fetch_fn, timeout_s)
             ranked = rank_passages(passages, query, kind)[:hop_passages]
         except Exception:
             return None
@@ -2938,9 +2836,7 @@ def run_web_reasoning_ircot(
             subq: str, hits: Sequence[Dict[str, Any]], hop_no: int,
             ranker: Callable[[Sequence[Passage]], List[Passage]]
     ) -> Tuple[List[Passage], List[Passage], Optional[Dict[str, Any]]]:
-        ranker = _original_query_ranker(ranker, question, hop_passages)
-        passages = collect_pages_reranked(
-            subq, hits, hop_no, max_pages, fetch_fn, timeout_s)
+        passages = _collect_ircot(hits, hop_no, max_pages, fetch_fn, timeout_s)
         ranked = ranker(passages)
         got = qa_reader.answer(subq, _reader_passages(ranked, passages))
         if (got is None and fetch_fn is not None
@@ -2965,42 +2861,6 @@ def run_web_reasoning_ircot(
                     passages = list(passages) + list(aux)
                     ranked = list(ranked) + list(aux_ranked)
         return passages, ranked, got
-
-    def apply_selector(got: Optional[Dict[str, Any]],
-                       ranked: Sequence[Passage], question: str, kind: str,
-                       modifiers: Sequence[str]
-                       ) -> Optional[Dict[str, Any]]:
-        if os.environ.get("REBAR_WEB_SELECTOR", "0").strip().lower() in (
-                "0", "false", "no", "off", ""):
-            return got
-        try:
-            from organ.web_candidate_selector import (
-                build_candidate_pool, get_selector)
-            selector = get_selector()
-        except Exception:
-            return got
-        if selector is None:
-            return got
-        qa_candidates = list(
-            getattr(qa_reader, "last_candidates", []) or [])
-        pool = build_candidate_pool(
-            ranked, question, kind, qa_candidates, modifiers)
-        if not pool:
-            return got
-        chosen = selector.select(pool, question, kind, modifiers)
-        if not chosen:
-            return got
-        min_prob = float(os.environ.get(
-            "REBAR_WEB_SELECTOR_MIN_PROB", "0.0"))
-        if float(chosen.get("_prob", 1.0)) < min_prob:
-            return got
-        support = list(chosen.get("support") or [])
-        return {
-            "answer": str(chosen.get("value") or ""),
-            "score": float(chosen.get("_prob") or 0.0),
-            "passage": support[0] if support else None,
-            "source": "selector",
-        }
 
     main_text = plan.parts[main_index(plan)].text
     main_has_do = bool(re.search(r"\b(do|does|did)\b", main_text, re.I))
@@ -3043,8 +2903,6 @@ def run_web_reasoning_ircot(
                     ps, subject_query, "person")[:hop_passages])
             handoff_ranked.extend(list(subject_ranked or [])[:hop_passages])
             handoff_pool.extend(list(subject_passages or []))
-            subject_got = apply_selector(
-                subject_got, subject_ranked, subject_q, "person", [])
             subject_answer = ((subject_got or {}).get("answer") or "").strip()
             emit("subject", hop_no, idx, subject_q, subject_query, "person",
                  "subject", subject_passages, subject_ranked, subject_got,
@@ -3143,7 +3001,6 @@ def run_web_reasoning_ircot(
             else:
                 got = _prefer_grounded_candidate(
                     got, ranked, kind, subq or query, plan.modifiers)
-        got = apply_selector(got, ranked, subq, kind, plan.modifiers)
         answer = got["answer"] if got else ""
         if _hop_gate_enabled() and not _hop_answer_ok(answer, kind, subq):
             retry = _direct_answers(
@@ -3312,8 +3169,6 @@ def run_web_reasoning_ircot(
             subject_q, subject_hits, len(order) + 1,
             lambda ps: rank_passages(
                 ps, subject_query, "person")[:hop_passages])
-        subject_got = apply_selector(
-            subject_got, subject_ranked, subject_q, "person", [])
         final_subject_answer = ((subject_got or {}).get("answer") or "").strip()
         emit("final_subject", len(order) + 1, None, subject_q, subject_query,
              "person", "subject", subject_passages, subject_ranked,
@@ -3367,8 +3222,6 @@ def run_web_reasoning_ircot(
             city_passages, city_ranked, city_got = read_with_retry(
                 subq, city_hits, len(order) + 1,
                 lambda ps: rank_passages(ps, query, "place")[:hop_passages])
-            city_got = apply_selector(
-                city_got, city_ranked, subq, "place", [])
             city_answer = ((city_got or {}).get("answer") or "").strip()
             if city_answer:
                 final_question = final_question.replace(
@@ -3427,8 +3280,6 @@ def run_web_reasoning_ircot(
                    winner_hit, final_question, len(order) + 1)
                    or (got.get("passage") if got else None))}
     else:
-        got = apply_selector(
-            got, ranked, final_question, plan.final_kind, plan.modifiers)
         got = _prefer_grounded_candidate(
             got, passages, plan.final_kind, final_question, plan.modifiers)
     answer = got["answer"] if got else ""

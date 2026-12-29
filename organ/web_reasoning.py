@@ -811,38 +811,6 @@ def _collect_aux(hits: Sequence[Dict[str, Any]], hop: int, max_pages: int,
     return out
 
 
-def _roi_order(passages: Sequence[Passage], query: str) -> List[Passage]:
-    """Coarse->fine ordering: prose groups by DOM ROI score.
-
-    Children in the same (url, roi_index) group keep their existing fine
-    lexical order; groups are emitted in the ROI decision model's order;
-    non-prose and unattached children keep their relative order behind.
-    Falls back to the lexical list unchanged when the model is unavailable.
-    """
-    prose = [p for p in passages
-             if getattr(p, "kind", "") not in ("title", "table", "dd")
-             and getattr(p, "roi_index", -1) >= 0
-             and getattr(p, "roi_text", "")]
-    if len(prose) < 2:
-        return list(passages)
-    groups = {}
-    for p in prose:
-        groups.setdefault((p.url, p.roi_index), []).append(p)
-    keys = list(groups)
-    try:
-        from organ.web_roi_ranker import score as roi_score
-        scores = roi_score(query, [groups[k][0].roi_text for k in keys])
-    except Exception:
-        return list(passages)
-    order = sorted(range(len(keys)), key=lambda i: (-scores[i], i))
-    out: List[Passage] = []
-    for i in order:
-        out.extend(groups[keys[i]])
-    moved = {id(p) for p in prose}
-    out.extend(p for p in passages if id(p) not in moved)
-    return out
-
-
 def _table_rank_bonus() -> float:
     raw = os.environ.get("REBAR_WEB_TABLE_RANK", "0").strip().lower()
     if raw in ("0", "false", "off", "no", ""):
@@ -872,45 +840,6 @@ def rank_passages(passages: Sequence[Passage], query: str,
             score += _table_rank_bonus()
         passage.score = score
     ranked = sorted(passages, key=lambda p: (-p.score, p.rank, p.text))
-    try:
-        import os
-        raw = os.environ.get(
-            "REBAR_WEB_PARAGRAPH_RERANK", "0").strip().lower()
-        enabled = raw not in ("0", "false", "off", "no", "")
-        if enabled and (raw != "final" or final_stage):
-            from organ.web_paragraph_reranker import rerank_passages as \
-                paragraph_rerank
-            reranked = paragraph_rerank(
-                ranked, query, top_k=HOP_PASSAGES)
-            if reranked:
-                ranked = reranked
-    except Exception:
-        pass
-    try:
-        from organ.web_roi import roi_flag
-        if roi_flag() >= 2:
-            ranked = _roi_order(ranked, query)
-    except Exception:
-        pass
-    try:
-        import os
-        if os.environ.get(
-                "REBAR_WEB_CHUNK_RANKER", "0").strip().lower() not in (
-                    "0", "false", "off", "no"):
-            # Decision-1 chunk ranker: re-score the lexically top prose
-            # children (small chunks) with the cross-encoder; non-prose
-            # children keep their relative order behind the re-scored
-            # prose (the margin reader consumes prose only).
-            from organ.web_chunk_ranker import rerank as chunk_rerank
-            head = [p for p in ranked if p.kind not in ("title", "table",
-                                                       "dd")][:24]
-            head_ids = {id(p) for p in head}
-            tail = [p for p in ranked if id(p) not in head_ids]
-            reranked = chunk_rerank(query, head)
-            if reranked:
-                return (reranked + tail)[:HOP_PASSAGES]
-    except Exception:
-        pass
     try:
         import os
         if os.environ.get(

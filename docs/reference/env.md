@@ -623,7 +623,6 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_WEB_CHUNKS_PER_SOURCE` | `2` | `tool_system/web_fetch.py` | undescribed |
 | `REBAR_WEB_CHUNK_CHARS` | `4096` | `tool_system/web_fetch.py` | undescribed |
 | `REBAR_WEB_CHUNK_RANKER` | `0` | `organ/web_reasoning.py` | undescribed |
-| `REBAR_WEB_CHUNK_RANKER_CKPT` | `models/web_chunk_ranker/ranker.pt` | `organ/web_chunk_ranker.py` | undescribed |
 | `REBAR_WEB_CHUNK_STORE` | `1` | `organ/web_reasoning.py` | undescribed |
 | `REBAR_WEB_EMPTY_HOP` | `1` | `organ/web_ircot.py` | undescribed |
 | `REBAR_WEB_FINAL_QUAL` | `1` | `organ/web_ircot.py` | undescribed |
@@ -636,15 +635,11 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_WEB_HOP_SPEC` | `0` | `organ/web_ircot.py` | undescribed |
 | `REBAR_WEB_LANE` | `find` | `organ/web_research.py` | undescribed |
 | `REBAR_WEB_LEARNED_PLANNER` | `0` | `organ/web_learned_planner.py` | undescribed |
-| `REBAR_WEB_LEARNED_READER` | `0` | `organ/web_learned_reader.py` | undescribed |
 | `REBAR_WEB_MULTI_QUERY` | `0` | `organ/web_ircot.py` | undescribed |
-| `REBAR_WEB_ORIG_QUERY_CE` | `cross-encoder/ms-marco-MiniLM-L-6-v2` | `organ/web_orig_query_rerank.py` | undescribed |
-| `REBAR_WEB_ORIG_QUERY_RANK` | `0` | `organ/web_orig_query_rerank.py` | undescribed |
 | `REBAR_WEB_PAGE_FETCH` | `-` | `tool_system/daily100_bench.py` | 1/0 forces reading result pages on or off; unset reads them only when the search call is live (a test or offline replay that fakes the search never reaches the network through a page). |
 | `REBAR_WEB_PAGE_RERANK` | `0` | `organ/web_ircot.py` | undescribed |
 | `REBAR_WEB_PAGE_RERANK_FETCH` | `8` | `organ/web_ircot.py` | undescribed |
 | `REBAR_WEB_PARAGRAPH_RERANK` | `0` | `organ/web_reasoning.py` | undescribed |
-| `REBAR_WEB_PARAGRAPH_RERANK_CKPT` | `models/web_paragraph_reranker/reranker.pt` | `organ/web_paragraph_reranker.py` | undescribed |
 | `REBAR_WEB_PASSAGE_RERANKER` | `0` | `organ/web_reasoning.py` | undescribed |
 | `REBAR_WEB_PLANNER_CKPT` | `models/web_planner/t5_small_planner.pt` | `organ/web_learned_planner.py` | undescribed |
 | `REBAR_WEB_QA_LOCAL_ONLY` | `1` | `organ/web_ircot.py` | undescribed |
@@ -653,16 +648,12 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_WEB_QA_MODEL` | `deepset/minilm-uncased-squad2` | `organ/web_ircot.py` | undescribed |
 | `REBAR_WEB_QA_RUNTIME` | `-` | `organ/web_ircot.py` | undescribed |
 | `REBAR_WEB_QUERY_REWRITER` | `0` | `organ/web_query_rewriter.py` | undescribed |
-| `REBAR_WEB_READER_CKPT` | `models/web_reader/t5_small_reader.pt` | `organ/web_learned_reader.py` | undescribed |
 | `REBAR_WEB_RESEARCH_DISABLE_CQ3` | `0` | `organ/web_research.py` | 1 disables the ModernBERT CQ3 reranker in web research. |
 | `REBAR_WEB_RESEARCH_DISABLE_POINTER_COPY` | `0` | `organ/web_research.py` | 1 disables the Pointer-Copy lead generator in web research. |
 | `REBAR_WEB_REWRITER_CKPT` | `models/web_query_rewriter/t5_small_rewriter.pt` | `organ/web_query_rewriter.py` | undescribed |
-| `REBAR_WEB_ROI` | `0` | `organ/web_roi_ranker.py` | undescribed |
 | `REBAR_WEB_ROI_MAX` | `-` | `organ/web_roi.py` | undescribed |
-| `REBAR_WEB_ROI_RANKER_CKPT` | `models/web_roi_ranker/ranker.pt` | `organ/web_roi_ranker.py` | undescribed |
 | `REBAR_WEB_RUNTIME` | `rust` | `organ/web_cpu_runtime.py` | undescribed |
 | `REBAR_WEB_SELECTOR` | `0` | `organ/web_ircot.py` | undescribed |
-| `REBAR_WEB_SELECTOR_CKPT` | `str(_DEFAULT_CKPT)` | `organ/web_candidate_selector.py` | undescribed |
 | `REBAR_WEB_SELECTOR_MIN_PROB` | `0.0` | `organ/web_ircot.py` | undescribed |
 | `REBAR_WEB_SLOT_GATE` | `0` | `organ/web_ircot.py` | undescribed |
 | `REBAR_WEB_TABLE_CELLS` | `1` | `organ/web_ircot.py` | undescribed |
