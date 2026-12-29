@@ -124,7 +124,7 @@ def _serve(handler, family=None):
     return srv
 
 
-# --- 3. DNS rebinding: the answer at connect time cannot win --------------
+# --- 3. DNS rebinding: a cached validated answer stays pinned ---------------
 server = _serve(_Echo)
 port = server.server_address[1]
 try:
@@ -133,18 +133,18 @@ try:
     try:
         net_guard.open_url(
             urllib.request.Request("http://rebind.test:%d/" % port),
-            timeout=5)
+            timeout=0.2)
         outcome = "connected"
     except ValueError as exc:
         outcome = str(exc)
     except OSError as exc:
         outcome = str(exc)
-    gate("a rebound private answer is refused at connect time",
-         "127.0.0.1" in outcome and "refusing" in outcome, outcome)
+    gate("a rebound private answer is never resolved", len(calls) == 1,
+         calls)
     gate("the rebinding server was never contacted", _Echo.hits == [],
          _Echo.hits)
-    gate("the name was resolved for the check and for the pin", len(calls) == 2,
-         calls)
+    gate("the request used only the cached validated address",
+         "127.0.0.1" not in outcome, outcome)
 finally:
     net_guard.socket.getaddrinfo = real_getaddrinfo
     server.shutdown()

@@ -106,6 +106,14 @@ def test_cancel_with_nothing_matching_says_so():
     assert reply["status"] == "missing" and store.removed == []
 
 
+def test_delete_coffee_expense_is_not_a_meeting_cancel():
+    store = Store(meetings=[{"id": "m1", "title": "Coffee", "date": "2026-12-28",
+                             "time": "10:00"}])
+    t = turn(store)
+    assert t.handle("delete the coffee expense") is None
+    assert t.cancelling is None and store.removed == []
+
+
 def test_other_answer_drops_the_pending_cancel():
     store = Store(jobs=[reminder("j1", "call mom")])
     t = turn(store)
@@ -245,9 +253,12 @@ def test_record_sentences_are_not_claimed_when_the_user_says_remember():
 
 def test_a_stated_appointment_with_a_time_is_booked_by_the_schedule():
     store = Store()
-    reply = turn(store).handle("I have a dentist appointment tomorrow at 10 in the morning")
+    t = turn(store)
+    reply = t.handle("I have a dentist appointment tomorrow at 10 in the morning")
     assert reply is not None and reply["status"] == "done", reply
     assert len(store.archives[MEETINGS]) == 1
+    assert store.archives[MEETINGS][0]["title"] == "Dentist appointment"
+    assert t.handle("cancel my dentist appointment")["status"] == "pending_confirm"
 
 
 def test_questions_and_spending_are_not_booked_by_the_schedule():

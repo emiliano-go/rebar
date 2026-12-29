@@ -64,6 +64,8 @@ DRAFT = ("fill", "discard")
 _NOT_OURS = re.compile(r"\b(jobs?|digests?|standing orders?|applications?)\b"
                        r"|^\s*(?:add|take|make|write)(?: down)?(?: a| this)? note\b")
 _TITLE = {"stand-up": "Standup", "catchup": "Catch-up", "catch-up": "Catch-up"}
+_TITLE_SKIP = _CANCEL_FILLER | frozenset({
+    "have", "has", "had", "got", "gotten", "am", "is", "are", "was", "were", "be"})
 
 
 @dataclass
@@ -117,8 +119,10 @@ _CANCEL_LEAD = re.compile(
     r"(?:cancel|cancell|delete|remove|drop|unschedule|forget)\b")
 
 
-def _is_cancel(low: str) -> bool:
+def _is_cancel(low: str, other_domain: frozenset[str] = frozenset()) -> bool:
     """A cancel request about a reminder or an event (not about a list or a note)."""
+    if other_domain and set(_WORD.findall(low)) & other_domain and not _ITEM_NOUN.search(low):
+        return False
     return bool(_CANCEL_LEAD.search(low) and (_ITEM_NOUN.search(low) or _EVENT.search(low)))
 
 
@@ -140,7 +144,21 @@ def _event_title(text: str) -> str:
     low = _low(text)
     noun = _EVENT.search(low)
     if noun:
-        return _TITLE.get(noun.group(1), noun.group(1).capitalize())
+        plain = noun.group(1)
+        base = _TITLE.get(plain, plain.capitalize())
+        mods: list[str] = []
+        for word in reversed(_WORD.findall(low[:noun.start()])):
+            if word in _TITLE_SKIP or _ADD_VERB.search(word):
+                if mods:
+                    break
+                continue
+            mods.insert(0, word)
+            if len(mods) == 2:
+                break
+        if mods:
+            title_words = [w[:1].upper() + w[1:] for w in mods]
+            return " ".join(title_words + [_TITLE.get(plain, plain).lower()])
+        return base
     phrase = _BOOK_VERB.search(low).group(1)
     phrase = _TITLE_STOP.split(" " + phrase, maxsplit=1)[0].strip()
     phrase = _ARTICLE.sub("", phrase).strip()
@@ -323,7 +341,7 @@ class ScheduleTurn:
 
     def _is_new_request(self, low: str) -> bool:
         return bool(_DAYS.search(low) or _QUERY.search(low) or _REMIND.search(low)
-                    or _is_cancel(low))
+                    or _is_cancel(low, self.other_domain))
 
     def _route(self, text: str) -> Optional[dict[str, Any]]:
         low = _low(text)
@@ -335,7 +353,7 @@ class ScheduleTurn:
         if days:
             self._choose("route", "days_reply", ROUTES, "day-count question")
             return self._days_reply(days.group(1))
-        if _is_cancel(low):
+        if _is_cancel(low, self.other_domain):
             self._choose("route", "cancel_reminder", ROUTES, "cancel verb with a reminder or event")
             return self._cancel_reply(text)
         if _QUERY.search(low):
