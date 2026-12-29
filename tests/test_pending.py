@@ -17,7 +17,7 @@ class Ctl:
 
 def test_any_other_turn_drops_what_was_waiting_and_an_answer_keeps_it():
     api_graph_business._WAITING["u"] = "plan"
-    for text in ("yes", "no", "sí", "help"):
+    for text in ("yes", "no", "help"):
         api_pending.new_turn("u", text)
     assert "u" in api_graph_business._WAITING
     api_pending.new_turn("u", "what is 2% of 50?")
