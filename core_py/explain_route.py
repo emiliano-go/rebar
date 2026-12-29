@@ -48,7 +48,7 @@ _RESCUE_REASONS = frozenset((
 try:
     # imported once at engine startup, not on the first explanation turn:
     # the import cost belongs to loading the engine, not to one request.
-    from organ import explain as _EXPLAIN
+    _EXPLAIN = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'explain')
 except Exception:  # a checkout without the organ keeps its old behaviour
     _fell_back()
     _EXPLAIN = None
@@ -140,7 +140,7 @@ def _render_card(card):
     raw = os.environ.get("REBAR_ANSWER_HEAD", "1").strip().lower()
     if raw not in ("0", "false", "off", "no", ""):
         try:
-            from organ.answer_head import compose_explain_card
+            compose_explain_card = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.answer_head', 'compose_explain_card')
             out = compose_explain_card(card)
             if out.prose:
                 return out.prose
@@ -195,7 +195,7 @@ def _card_result(text, ctl, kinds=None):
                 raw_head = os.environ.get("REBAR_ANSWER_HEAD", "1").strip().lower()
                 if raw_head not in ("0", "false", "off", "no", ""):
                     try:
-                        from organ.answer_head import compose_result
+                        compose_result = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.answer_head', 'compose_result')
                         composed = compose_result("explain", got, style="explain")
                         if composed.prose:
                             value = composed.prose

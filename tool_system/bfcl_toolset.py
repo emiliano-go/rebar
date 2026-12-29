@@ -17,9 +17,10 @@ from __future__ import annotations
 import sys
 import threading
 
-from organ.toolset_select import (
-    enabled, from_env, spec_tokens, text_tokens,
-)
+enabled = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.toolset_select', 'enabled')
+from_env = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.toolset_select', 'from_env')
+spec_tokens = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.toolset_select', 'spec_tokens')
+text_tokens = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.toolset_select', 'text_tokens')
 
 _SELECTOR = None
 _TRIED = False

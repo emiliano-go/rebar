@@ -971,7 +971,7 @@ class Facts:
         flat = _flatten(data) if isinstance(data, dict) else {}
         for key, value in flat.items():
             if key == "sorted_content" and isinstance(value, str):
-                from organ.mt_plan import sort_fragments
+                sort_fragments = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_plan', 'sort_fragments')
                 value = sort_fragments(value)
             self.last[key] = value
             self.by_key.setdefault(key, []).append(value)
@@ -1054,9 +1054,9 @@ class MultiTurnAgent:
         self.last_result = {}    # method -> most recent result
         self.last_calls = []     # most recent executed calls
         self.facts = Facts()     # conversation state ledger
-        from organ.mt_values import ValueStore
+        ValueStore = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_values', 'ValueStore')
         self.values = ValueStore()
-        from organ.dialogue_state import DialogueState
+        DialogueState = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.dialogue_state', 'DialogueState')
         self.dialogue_state = DialogueState()
         self.turn_no = 0
         self.turn_text = ""      # the current user turn, for cross-clause context
@@ -1082,7 +1082,8 @@ class MultiTurnAgent:
         """Append a pending request and its typed fire-once record."""
         self.pending.append(item)
         try:
-            from organ.mt_pending import PendingGoal, enabled
+            PendingGoal = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_pending', 'PendingGoal')
+            enabled = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_pending', 'enabled')
             if enabled():
                 self.pending_goals.append(
                     PendingGoal.from_item(item, self.turn_no))
@@ -1246,13 +1247,14 @@ class MultiTurnAgent:
         self.trace = []
         self.last_message = ""
         try:
-            from organ.mt_dialogue import update as _dialogue_update
+            _dialogue_update = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_dialogue', 'update')
             _dialogue_update(self, text)
         except Exception:
             pass
         try:
-            from organ.mt_plan_score import PlanWindow, PlanWindowScorer
-            from organ.mt_case_memory import CaseMemory
+            PlanWindow = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_plan_score', 'PlanWindow')
+            PlanWindowScorer = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_plan_score', 'PlanWindowScorer')
+            CaseMemory = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_case_memory', 'CaseMemory')
             self.plan_window = PlanWindow()
             if self.plan_scorer is None:
                 self.plan_scorer = PlanWindowScorer()
@@ -1279,7 +1281,7 @@ class MultiTurnAgent:
         self.state = state
         self.values.record_environment(self, self.turn_no)
         try:
-            from organ.mt_dialogue import is_preference_statement
+            is_preference_statement = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_dialogue', 'is_preference_statement')
             if is_preference_statement(text) and not injected:
                 state.steps = []
                 state.pending_after = list(self.pending)
@@ -1517,7 +1519,7 @@ class MultiTurnAgent:
                 if not calls:
                     continue
             try:
-                from organ.mt_order_format import order_and_format
+                order_and_format = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_order_format', 'order_and_format')
                 calls = order_and_format(self, calls)
             except Exception:
                 pass
@@ -1657,7 +1659,8 @@ class MultiTurnAgent:
         self.states.append(state)
         if not steps:
             try:
-                from organ.mt_dialogue import no_tool_message, missing_param_message
+                no_tool_message = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_dialogue', 'no_tool_message')
+                missing_param_message = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_dialogue', 'missing_param_message')
                 self.last_message = (missing_param_message(self)
                                      or no_tool_message(self))
             except Exception:
@@ -1986,12 +1989,12 @@ class MultiTurnAgent:
     def _goal_plan_calls(self, clause_text, calls):
         """Run the goal/effect gate and plan-window scorer on one clause."""
         try:
-            from organ.mt_goal import plan_clause
+            plan_clause = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_goal', 'plan_clause')
             if self.plan_window is None:
-                from organ.mt_plan_score import PlanWindow
+                PlanWindow = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_plan_score', 'PlanWindow')
                 self.plan_window = PlanWindow()
             if self.plan_scorer is None:
-                from organ.mt_plan_score import PlanWindowScorer
+                PlanWindowScorer = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_plan_score', 'PlanWindowScorer')
                 self.plan_scorer = PlanWindowScorer()
             case_calls = None
             if (self.case_memory is not None
@@ -2161,7 +2164,7 @@ class MultiTurnAgent:
         It is opt-in so the legacy planner remains the default path while the
         controller is measured on dev.
         """
-        from organ.mt_controller import MTController
+        MTController = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_controller', 'MTController')
         controller = getattr(self, "_mt_controller", None)
         if controller is None:
             def _log(kind):
@@ -2185,7 +2188,7 @@ class MultiTurnAgent:
             pass
         if os.environ.get("REBAR_MT_MISSING_ARG_POLICY", "0").strip() == "1":
             try:
-                from organ.mt_verified_decode import drop_unbound_required
+                drop_unbound_required = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_verified_decode', 'drop_unbound_required')
                 calls, missing_report = drop_unbound_required(self, calls)
                 if missing_report.get("dropped"):
                     self.missing_arg_drops = getattr(
@@ -2225,7 +2228,7 @@ class MultiTurnAgent:
 
     def _mt_dry_run_filter(self, calls, clause_text=""):
         """Drop calls that fail schema validation or mock-executor replay."""
-        from organ.mt_dry_run import filter_calls
+        filter_calls = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_dry_run', 'filter_calls')
         kept, report = filter_calls(self, calls)
         if report.get("dropped_schema") or report.get("dropped_exec"):
             self.dry_run_interventions = getattr(
@@ -2245,7 +2248,7 @@ class MultiTurnAgent:
         text, and the first candidate accepted by both the offered schema and
         a deep-copied mock replay becomes the call for this turn.
         """
-        from organ.mt_verified_decode import verified_calls
+        verified_calls = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_verified_decode', 'verified_calls')
         chosen, report = verified_calls(self, str(text or ""),
                                         limit=max(1, int(limit)))
         self.verified_decode_interventions = getattr(
@@ -2262,8 +2265,8 @@ class MultiTurnAgent:
 
     def _mt_bind_state_refs(self, calls, text):
         """Resolve generic state references before verification/execution."""
-        from organ.dialogue_state import _entity_kind
-        from organ.mt_schema_world import SchemaWorld
+        _entity_kind = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.dialogue_state', '_entity_kind')
+        SchemaWorld = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_schema_world', 'SchemaWorld')
         world = SchemaWorld.from_offered(self.catalogue)
         low_text = str(text or "").lower()
         out = []
@@ -2398,8 +2401,8 @@ class MultiTurnAgent:
 
     def _mt_empty_turn_calls(self, text):
         """Typed ledger fallback for an otherwise-empty content request."""
-        from organ.dialogue_state import _entity_kind
-        from organ.mt_schema_world import SchemaWorld
+        _entity_kind = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.dialogue_state', '_entity_kind')
+        SchemaWorld = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_schema_world', 'SchemaWorld')
         words = set(re.findall(r"[a-z0-9_]+", str(text or "").lower()))
         synonyms = {
             "inside": ("content", "contents", "read", "display"),
@@ -2494,8 +2497,8 @@ class MultiTurnAgent:
 
     def _mt_repair_calls(self, calls, text):
         """Schema-only repair: coerce scalar types, drop duplicates/invalid."""
-        from organ.dialogue_state import _entity_kind
-        from organ.mt_schema_world import SchemaWorld
+        _entity_kind = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.dialogue_state', '_entity_kind')
+        SchemaWorld = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_schema_world', 'SchemaWorld')
         world = SchemaWorld.from_offered(self.catalogue)
         fixed = []
         for call in calls:
@@ -2580,8 +2583,8 @@ class MultiTurnAgent:
 
     def _mt_schema_fallback(self, state, text):
         """Retrieval fallback: rank offered schemas, bind grounded slots."""
-        from organ.dialogue_state import _entity_kind
-        from organ.mt_schema_world import SchemaWorld
+        _entity_kind = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.dialogue_state', '_entity_kind')
+        SchemaWorld = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_schema_world', 'SchemaWorld')
         world = SchemaWorld.from_offered(self.catalogue)
         words = set(re.findall(r"[a-z0-9_]+", str(text or "").lower()))
         best = None
@@ -2805,12 +2808,13 @@ class MultiTurnAgent:
         did.  No benchmark field is read here: the lines come only from the
         live agent state.
         """
-        from organ.mt_plan import compose_query
-        from organ.mt_state import compile_state
+        compose_query = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_plan', 'compose_query')
+        compile_state = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_state', 'compile_state')
 
         previous = []
         try:
-            from organ.mt_turn_retrieval import enabled, select_previous
+            enabled = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_turn_retrieval', 'enabled')
+            select_previous = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_turn_retrieval', 'select_previous')
             if enabled():
                 previous = select_previous(text, self.dialogue_state)
         except Exception:
@@ -2875,7 +2879,7 @@ class MultiTurnAgent:
         """
         partial = dict(partial or {})
         try:
-            from organ.call_binder import bind_arguments
+            bind_arguments = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'bind_arguments')
         except Exception:  # the agent still works without the organ
             return partial
         params = {"type": "dict",
@@ -2889,7 +2893,7 @@ class MultiTurnAgent:
         if not isinstance(bound, dict):
             bound = partial
         try:
-            from organ.mt_dialogue import fill_missing_args
+            fill_missing_args = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_dialogue', 'fill_missing_args')
             bound = fill_missing_args(self, method, bound, str(text or ""))
         except Exception:
             pass
@@ -3011,7 +3015,7 @@ class MultiTurnAgent:
                 self._note_execution(call, result)
             if rendered:
                 try:
-                    from organ.mt_pending import enabled
+                    enabled = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_pending', 'enabled')
                     if enabled():
                         for goal in self.pending_goals:
                             if goal.payload is item and goal.fire():
@@ -3683,7 +3687,7 @@ class MultiTurnAgent:
         """The last result as text a follow-up request can reuse."""
         sorted_text = self.facts.get("sorted_content")
         if sorted_text is not None:
-            from organ.mt_plan import sort_fragments
+            sort_fragments = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_plan', 'sort_fragments')
             return _content_text(sort_fragments(sorted_text))
         return _content_text((self.state.last_result or {}).get("result"))
 
@@ -4466,7 +4470,7 @@ class MultiTurnAgent:
                 and self.turn_text):
             missing = unresolved.reason.split(":", 1)[-1].split(",")
             try:
-                from organ.mt_dialogue import pending_args
+                pending_args = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_dialogue', 'pending_args')
                 filled = pending_args(self, unresolved)
             except Exception:
                 filled = None
@@ -4533,7 +4537,7 @@ class MultiTurnAgent:
         """
         if os.environ.get("REBAR_MT_EMBED_RANK", "0") == "1":
             try:
-                from organ.mt_embed_rank import rank_methods
+                rank_methods = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_embed_rank', 'rank_methods')
 
                 methods = list(self.catalogue.values())
                 if methods:
@@ -4548,7 +4552,7 @@ class MultiTurnAgent:
                 pass
         if os.environ.get("REBAR_MT_BM25_RANK", "0") == "1":
             try:
-                from organ.mt_method_rank import rank_bm25
+                rank_bm25 = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_method_rank', 'rank_bm25')
 
                 methods = list(self.catalogue.values())
                 if methods:
@@ -4790,7 +4794,7 @@ class MultiTurnAgent:
         # generic (no verb-family edit) and fixes display/cat vs tail/object
         # ambiguity while leaving clear hand matches alone.
         try:
-            from organ.method_choice_head import get_method_choice_head
+            get_method_choice_head = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.method_choice_head', 'get_method_choice_head')
             head = get_method_choice_head()
             all_clauses = os.environ.get(
                 "REBAR_MT_METHOD_HEAD_ALL", "0") == "1"
@@ -4992,7 +4996,7 @@ class MultiTurnAgent:
         """
         args = bind_generic(method, clause, self)
         try:
-            from organ.mt_dialogue import fill_missing_args
+            fill_missing_args = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_dialogue', 'fill_missing_args')
             args = fill_missing_args(self, method, args, self.turn_text or clause)
         except Exception:
             pass

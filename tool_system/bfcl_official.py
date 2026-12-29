@@ -162,7 +162,8 @@ def _value_completion_on():
 def _value_gate():
     global _VALUE_GATE
     if _VALUE_GATE is None:
-        from organ.value_completion import ValueGate, gate_from_env
+        ValueGate = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.value_completion', 'ValueGate')
+        gate_from_env = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.value_completion', 'gate_from_env')
         gate = gate_from_env()
         for name, attr in (("REBAR_VALUE_COMPLETION_ADD", "add_threshold"),
                            ("REBAR_VALUE_COMPLETION_REPLACE",
@@ -182,7 +183,7 @@ def _apply_value_completion(query, calls, specs):
     call and never changes the call count; it only adds an absent argument or
     replaces a weakly-bound one when its gate clears the threshold.
     """
-    from organ.value_completion import complete_calls
+    complete_calls = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.value_completion', 'complete_calls')
     try:
         return complete_calls(query, calls, specs, gate=_value_gate())
     except Exception as exc:  # a broken value must not break the row
@@ -426,7 +427,7 @@ def run_single_turn(category, instances, possible, data_dir, limit=0):
             "rows": rows}
 
 def main():
-    from organ.head_registry import apply_defaults
+    apply_defaults = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.head_registry', 'apply_defaults')
     apply_defaults()
     _prepare_bfcl()
     _setup_work()

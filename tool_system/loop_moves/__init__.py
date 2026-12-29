@@ -1,27 +1,30 @@
 """One module per job of the big loop. This file only says which take part and in what order."""
 from __future__ import annotations
 
-from . import (assistant, business, compound, conversation, documents, engine_lanes, input_head, latex, learn, memory, planner, plans,
+from . import (assistant, business, compound, conversation, documents, engine_lanes, input_head, latex, learn, memory, planner, plans, pre, referents,
                records, schedule, vision, web)
 from .base import Turn
 
 # cheapest and surest first
-PLAIN = ("compound", "confirm", "latex", "linked", "business", "planner", "math", "reason", "plan", "conversation", "assistant", "records", "learn", "memory",
+PLAIN = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound",
+         "confirm", "explain_early", "latex", "linked", "business", "planner", "math", "reason", "plan",
+         "web_offer", "stock", "askback", "definition",
+         "conversation", "assistant", "records", "learn", "memory",
          "schedule", "input", "figure")
-ENGINE_PLAIN = ("documents", "shell", "code", "document_commands", "summarize", "research", "followup", "models", "route",
+ENGINE_PLAIN = ("documents", "shell", "code", "document_commands", "summarize", "research", "followup", "models_a", "models", "route",
                 "claim", "evidence", "explain", "web", "who")      # the last five: what nothing answered
-_MODULES = (compound, input_head, latex, plans, business, planner, conversation, assistant, memory, schedule, records, learn)
+_MODULES = (referents, pre, compound, input_head, latex, plans, business, planner, conversation, assistant, memory, schedule, records, learn)
 _ENGINE_MODULES = (documents, engine_lanes, web, vision)
 
 
 def build(turn: Turn) -> list:
     found: dict = {}
-    for module in _MODULES + (_ENGINE_MODULES if turn.engine is not None else ()):
+    for module in _MODULES + _ENGINE_MODULES:
         found.update(module.moves(turn))
     if turn.plain:
-        order = PLAIN + (ENGINE_PLAIN if turn.engine is not None else ())
+        order = PLAIN + ENGINE_PLAIN
     elif turn.images:
         order = ("latex", "vision", "web")
     else:                               # a tool's result coming back
-        order = ("planner", "latex", "engine", "web")
+        order = ("planner", "latex", "models_a", "models", "route", "web")
     return [found[name] for name in order if name in found]

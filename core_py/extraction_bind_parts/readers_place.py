@@ -4,7 +4,7 @@ import re
 from core_py.shared import WEEKDAY_NAMES
 from core_py.shared_words import DATE_WORDS
 from core_py.extraction_values import _cap_spans, _unit_factor
-from organ.call_binder import unit_family as _unit_family
+_unit_family = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'unit_family')
 from core_py.extraction_bind_parts.common import (_clean, _number_at,
                                                   _np_before, _strip_det)
 from core_py.extraction_bind_parts.lexicons import (MEDIA_HEADS, SHAPE_HEADS,

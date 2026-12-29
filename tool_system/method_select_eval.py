@@ -40,13 +40,11 @@ os.environ.setdefault("REBAR_DECODER", "0")
 
 import numpy as np  # noqa: E402
 
-from organ.method_select import (  # noqa: E402
-    MethodSelector,
-    _BM25,
-    _method_fields,
-    _normalise,
-    _text_tokens,
-)
+MethodSelector = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.method_select', 'MethodSelector')
+_BM25 = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.method_select', '_BM25')
+_method_fields = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.method_select', '_method_fields')
+_normalise = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.method_select', '_normalise')
+_text_tokens = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.method_select', '_text_tokens')
 
 MT_CATEGORIES = ("multi_turn_base", "multi_turn_miss_func",
                  "multi_turn_miss_param", "multi_turn_long_context")
@@ -136,7 +134,7 @@ def _orders(selector, query, specs, agent, with_cq=True):
     bm25 = sorted(names, key=lambda n: (-bm_scores[n], n))
 
     from core_py.schema_surface import bounded_shortlist
-    from organ.function_call_head import _schema_text
+    _schema_text = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.function_call_head', '_schema_text')
     lex = bounded_shortlist(query, list(specs.values()),
                             k=len(specs), expand_to=len(specs))
     lex_scores = lex.get("scores") or {}
@@ -366,7 +364,7 @@ def _cache_embeddings(selector, path):
     if path.is_file():
         data = np.load(path, allow_pickle=True)
         cache = {k: data[k] for k in data.files}
-    from organ.function_call_head import _schema_text
+    _schema_text = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.function_call_head', '_schema_text')
 
     def key(kind, text):
         return hashlib.sha1((kind + text).encode("utf-8")).hexdigest()

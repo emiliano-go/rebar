@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 
-from organ.consumer import step_controller as SC
+SC = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'step_controller')
 
 
 def control_args(name, parameters, args, *, bus=None, state=None,

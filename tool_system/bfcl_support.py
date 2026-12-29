@@ -25,13 +25,13 @@ MODEL_NAME = "rebar"
 #: Hierarchical plan state for multi-turn episodes.  Opt-in
 #: (``REBAR_BFCL_PLAN_STATE=1``): the default run is the baseline adapter.
 try:
-    from organ.consumer import plan_state as PS
+    PS = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'plan_state')
 except ImportError:
     PS = None
 #: Relevance/irrelevance gate: decides whether a request reaches a tool at
 #: all.  Optional so the runner still starts from a checkout without organ/.
 try:
-    from organ.relevance_gate import RelevanceGate
+    RelevanceGate = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.relevance_gate', 'RelevanceGate')
 except ImportError:  # pragma: no cover - organ/ is part of this checkout
     RelevanceGate = None
 WORK = os.path.join(tempfile.gettempdir(), "bfcl_official_rebar")

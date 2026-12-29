@@ -91,7 +91,7 @@ def check_file(worktree, path):
 
 def check_evidence(worktree, files):
     """Reasons a research lane did not leave one valid evidence document."""
-    from organ import research_plan
+    research_plan = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'research_plan')
 
     reasons = []
     evidence_files = [path for path in files

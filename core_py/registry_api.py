@@ -540,8 +540,9 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
     def warm_models(self):
         """Load what a web or document turn reads, with one small pass through each, so that
         the first person to ask does not wait for it."""
-        from organ import web_passage_reranker
-        from organ.grounded import concept, engine
+        web_passage_reranker = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'web_passage_reranker')
+        concept = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.grounded', 'concept')
+        engine = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.grounded', 'engine')
         reader, ranker, verifier = engine._models()
         reader.answer("warm", ["warm"])
         ranker("warm", ["warm"])
@@ -555,7 +556,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         """The web run, here for the same reason: its reader, ranker and checker are the ones the
         decision head and the documents move already hold. Loaded twice, a web question took the
         server past 4 GB."""
-        from organ import web_research
+        web_research = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'web_research')
         started = time.time()
         hold = self._web_runs.pop(token) if token else {}      # an unknown token is a bug: raise
         got = web_research.run_find_research(question, timeout_s=seconds, hold=hold)
@@ -585,10 +586,17 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         The same screens the engine puts before them apply; a pending question is the engine's."""
         if name == "records":
             return self._records_lane(text)
-        if getattr(self, "pending", None) or self._hostile_screen(text) is not None:
+        if getattr(self, "pending", None) and name != "compound":
             return None
-        if self._negation_screen(text, text.lower().strip())[0] is not None:
-            return None
+        hostile = self._hostile_screen(text)
+        if hostile is not None:
+            return hostile
+        checked = self._negation_screen(text, text.lower().strip())
+        neg = checked[0]
+        if neg is not None:
+            return neg
+        if len(checked) > 2 and checked[1]:
+            text = checked[1]
         if name == "document_commands":
             return self._docs_command(text, text.lower().strip())
         if name == "summarize":
@@ -609,7 +617,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
                 r = self._web_answer(text)
                 if r is not None:
                     return r
-            from organ.web_research import try_route_web_research
+            try_route_web_research = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.web_research', 'try_route_web_research')
             self.web_turn_begin()          # a search it asks for is noted, not made: the web move's
             try:
                 got = try_route_web_research(self, text)
@@ -623,10 +631,14 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             r = self._safe_bash_request(text, text.lower().strip())
             if r is not None:
                 from core_py import explain_route
-                if explain_route.rescue(self, text, r) != r:
-                    return None
-                if (isinstance(r, dict) and r.get("status") == "abstain"
-                        and self._docs_command(text, text.lower().strip()) is not None):
+                rescued = explain_route.rescue(self, text, r)
+                if rescued != r:
+                    return rescued
+                docs_result = self._docs_command(text, text.lower().strip())
+                if docs_result is not None:
+                    docs_rescued = explain_route.rescue(self, text, docs_result)
+                    if docs_rescued != docs_result:
+                        return docs_rescued
                     return None
             return r
         if name == "currency":
@@ -641,8 +653,6 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         if name == "conversation":
             return self._conversation_turn(text, text.lower().strip())
         if name == "compound":
-            if getattr(self, "pending", None):
-                return None
             from core_py.handle_core import _one_conditional
             if _one_conditional(text):
                 return None
@@ -652,74 +662,107 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             if self._one_callable_whole(text, clauses):
                 return None
             return self._handle_parts(clauses)
+        if name == "referents":
+            from core_py import referents
+            offer = referents.take_offer(self)
+            if not offer:
+                return None
+            from core_py.summarize_cmd import claims_payload
+            claimed = False
+            try:
+                claimed = claims_payload(text, self.turn_payload())
+            except Exception:
+                claimed = False
+            if claimed:
+                self._ref_steps = []
+                return None
+            from core_py.handle_core import _shell_shaped
+            if (not _shell_shaped(text, self.tools.values())
+                    and self._declared_shortlist_leader(text)):
+                return None
+            if len(re.findall(r"[A-Za-z0-9_]+", text)) >= 10:
+                return None
+            if getattr(self, "_pending_files", None):
+                return None
+            steps = list(getattr(self, "_ref_steps", []))
+            self._ref_steps = []
+            return {"status": "ask", "tool": "referents",
+                    "question": offer,
+                    "note": "Reply with #n if I listed one, or name what you mean.",
+                    "resolved": steps}
         if name == "learn":
             return self._learn_command(text, text.lower().strip())
         if name == "plan":
             if getattr(self, "_in_plan", False):
                 return None
             return self._plan_turn(text, text.lower().strip())
+        if name == "machine":
+            return self._handle_machine(text, text.lower().strip())
+        if name == "autoweb":
+            return self._autoweb_cmd(text)
+        if name == "window":
+            return self._window_cmd(text)
+        if name == "doc_window":
+            return self._doc_window_cmd(text)
+        if name == "docwindow":
+            return self._docwindow_cmd(text)
+        if name == "web_offer":
+            low = text.lower().strip()
+            r = self._web_offer_gate(text, low)
+            if r is not None:
+                return r
+            from core_py.offers import typed_command
+            offer = typed_command(text)
+            if offer == "web":
+                ask = getattr(self, "_last_ask", None)
+                if ask:
+                    self._web_accepted = True
+                    w = self._web_lookup(ask, resort=True)
+                    if isinstance(w, dict) and w.get("status") == "done":
+                        return w
+                    return {"status": "abstain", "reason": "no_tool",
+                            "detail": "no web answer for: %s" % ask}
+            elif offer == "mistake":
+                from core_py.voice_lines import say
+                return {"status": "smalltalk",
+                        "reply": say(None, "gate.rephrase")}
+            return None
+        if name == "askback":
+            return self._askback_gate(text, text.lower().strip())
+        if name == "stock":
+            return self._handle_stock(text, text.lower().strip())
+        if name == "definition":
+            return self._definition_turn(text)
+        if name == "explain_early":
+            from core_py import explain_route
+            return explain_route.early_turn(self, text)
+        if name == "models_a":
+            return self._handle_models_a(text, text.lower().strip(), text)
         if name == "models":
             return self._handle_models_b(text, text.lower().strip(), text)
         if name == "followup":
-            low = text.lower().strip()
-            if not getattr(self, "pending", None):
-                try:
-                    read_received = bool(
-                        getattr(self, "_docs_read_received_ready",
-                                lambda _text: False)(text))
-                except Exception:
-                    read_received = False
-                if not read_received:
-                    from core_py import referents
-                    expanded, steps = referents.expand(self, text)
-                    if steps:
-                        self._ref_steps = steps
-                        text = expanded
-                        low = text.lower().strip()
-                    offer = referents.take_offer(self)
-                    if offer:
-                        claimed = False
-                        try:
-                            from core_py.summarize_cmd import claims_payload
-                            claimed = claims_payload(text, self.turn_payload())
-                        except Exception:
-                            claimed = False
-                        if claimed:
-                            offer = None
-                            self._ref_steps = []
-                        if offer:
-                            self._ref_steps = []
-                            from core_py.handle_core import _shell_shaped
-                            if (not _shell_shaped(text, self.tools.values())
-                                    and self._declared_shortlist_leader(text)):
-                                offer = None
-                            elif len(re.findall(r"[A-Za-z0-9_]+", text)) >= 10:
-                                offer = None
-                            elif getattr(self, "_pending_files", None):
-                                offer = None
-                            else:
-                                return {"status": "ask", "tool": "referents",
-                                        "question": offer,
-                                        "note": "Reply with #n if I listed one, "
-                                                "or name what you mean.",
-                                        "resolved": list(steps)}
             return self._elaboration_turn(text)
         if name == "route":
             return self._execute_route(text, text.lower().strip(), text)
+        if name == "claim":
+            claim_verify = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'claim_verify')
+            return claim_verify.verify(self, text)
         from core_py import explain_route
         missed = {"status": "abstain", "reason": "no_record"}
         if name == "explain":
             missed["reason"] = sorted(explain_route._RESCUE_REASONS)[0]
             got = explain_route.rescue(self, text, missed)
-        elif name == "claim":
-            from organ import claim_verify
-            return claim_verify.verify(self, text)
         elif name == "evidence":
-            from organ.cq_chat_fallback import try_cq_semantic_fallback
+            try_cq_semantic_fallback = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_chat_fallback', 'try_cq_semantic_fallback')
             got = try_cq_semantic_fallback(self, text, missed)
         else:
             raise ValueError("unknown lane %r" % name)
-        return got if got.get("status") == "done" else None
+        if got.get("status") == "done":
+            return got
+        if name == "evidence" and got.get("reason") in (
+                "unresolved_referent", "not_answerable_from_archive"):
+            return got
+        return None
 
     def _records_lane(self, text):
         """The records path: undo, a pending gate, connected databases, then a declared tool route."""
@@ -730,11 +773,17 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         r = self._pending_gate(text, low)
         if r is not None:
             return r
-        if self._hostile_screen(text) is not None:
-            return None
-        neg, text, low = self._negation_screen(text, low)
+        hostile = self._hostile_screen(text)
+        if hostile is not None:
+            return hostile
+        checked = self._negation_screen(text, low)
+        neg = checked[0]
         if neg is not None:
-            return None
+            return neg
+        if len(checked) > 2:
+            text = checked[1]
+        if len(checked) > 2:
+            low = checked[2]
         if hasattr(self, "_strip_polite_wrapper"):
             stripped = self._strip_polite_wrapper(text)
             if stripped != text:
@@ -778,11 +827,33 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
 
     def answer_value(self, question, text):
         """The words of `text` that answer `question`, verbatim; "" when the reader finds none."""
-        from organ.grounded.engine import _models
+        _models = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.grounded.engine', '_models')
         found = _models()[0].answer(question, [text])[0]
         if found is None:
             return ""
         return text[found.start:found.end].strip(" .,;:\u201c\u201d\"")
+
+    def _prepare_referents(self, text):
+        """Expand a pronoun/reference before any move reads the sentence."""
+        if getattr(self, "pending", None):
+            return text
+        read_received = False
+        try:
+            read_received = bool(
+                getattr(self, "_docs_read_received_ready",
+                        lambda _text: False)(text))
+        except Exception:
+            read_received = False
+        if read_received:
+            return text
+        from core_py import referents
+        expanded, steps = referents.expand(self, text)
+        self._ref_steps = steps or []
+        if hasattr(self, "_handle_rewrites"):
+            rewrites = self._handle_rewrites(expanded, expanded.lower().strip())
+            if isinstance(rewrites, tuple) and rewrites:
+                expanded = rewrites[0]
+        return expanded
 
     def stage_open(self):
         self._parked_stage = staging.Stage()

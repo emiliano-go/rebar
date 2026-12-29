@@ -8,7 +8,7 @@ import os
 import re
 import threading
 
-from organ.internal.fact_recall import is_question
+is_question = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.fact_recall', 'is_question')
 from core_py.voice_lines import month_name, say, weekday_name
 from core_py.shared_words import (_name_forms, _slip, _vocabulary,
                                   corrected_statement)
@@ -380,7 +380,7 @@ class HandleCoreMixin:
             # only the first request may consume the uploads: a file belongs to
             # the sentence that named it, and a second clause that never
             # mentioned one must not file it twice
-            res = self.handle(clause, files=files if index == 0 else None,
+            res = self._handle_turn(clause, files=files if index == 0 else None,
                               on_event=on_event)
             parts.append(res)
             part_routed, part_route_ms = self.last_route_info()
@@ -564,234 +564,6 @@ class HandleCoreMixin:
         found = self._docs_answer(text)
         return found if isinstance(found, dict) and found.get("status") == "done" else r
 
-    def handle(self, text, files=None, on_event=None, hooks=None,
-               on_turn_start=None, on_turn_end=None, hooks_raise=None,
-               on_token=None):
-        """One choke point, so no answer reaches a caller bare.
-
-        Everything a turn can answer goes through here. The answer is
-        re-derived from the store first (`_verify`) and only then does it carry
-        the evidence for it (`_with_evidence`). The order matters: evidence on
-        an answer that failed its own check would be a citation for something
-        refused.
-
-        """
-        # phrasing rotation is per person: this process may answer for many
-        # users, and one user's recent sentences must not shape another's
-        from core_py import voice as _voice
-        _voice.set_user(getattr(self, "user", ""))
-        if text == DROP_PENDING:
-            self.pending = None
-            return {"status": "done", "action": "drop_pending"}
-        if isinstance(text, str) and _RECORD_WRITE.match(text):
-            # "1,200" in a new record is one amount, not two entries of a list
-            text = _THOUSANDS.sub(lambda m: m[0].replace(",", ""), text)
-        _ask = (text or "").strip() or None
-        _prev_call_hooks = getattr(self, "_call_hooks", None)
-        _prev_wrapper_stripped = getattr(self, "_wrapper_stripped", None)
-        _prev_wrapper_original = getattr(self, "_wrapper_original", None)
-        _prev_checked_ctrl = getattr(_TURN_TLS, "checked_ctrl", None)
-        _prev_checked_hostile = getattr(_TURN_TLS, "checked_hostile", None)
-        _prev_payload = getattr(_TURN_TLS, "payload", None)
-        _TURN_TLS.last_routed = None
-        _TURN_TLS.last_route_ms = 0
-        if hooks is not None or on_turn_start is not None \
-                or on_turn_end is not None or hooks_raise is not None:
-            from core_py.hooks import normalise_hooks as _norm_hooks
-            self._call_hooks = (_norm_hooks(hooks, on_turn_start,
-                                            on_turn_end), hooks_raise)
-        try:
-            _ctrl = _control_char_response(text)
-            if _ctrl is not None:
-                return _ctrl
-            # Front-door payload detachment (core_py/payload.py): one typed
-            # view of this turn's pasted spans, byte-exact with offsets and
-            # hashes, readable by every executing tool through
-            # turn_payload().  Routing reads the short view of the same
-            # object; nothing downstream has to re-parse the paste.
-            try:
-                from core_py import payload as _payload_mod
-                _TURN_TLS.payload = _payload_mod.detach(text)
-            except Exception:
-                # An optimisation of the routing view must never cost the
-                # turn itself: without it the request is handled as before.
-                _fell_back()
-                _TURN_TLS.payload = None
-            _TURN_TLS.checked_ctrl = text
-            # whole-turn hostile screen BEFORE clause splitting: a hostile
-            # clause beside a valid one must not let the valid half execute
-            # as a "partial" success (the compound path below would).
-            # ...unless a write is pending: the pending gate must get the
-            # turn first so a hijacked confirm still reports its drop
-            if not getattr(self, "pending", None):
-                bad = self._hostile_screen(text)
-                if bad is not None:
-                    return bad
-                _TURN_TLS.checked_hostile = text
-            if hasattr(self, "_strip_polite_wrapper"):
-                _original_text = text
-                stripped = self._strip_polite_wrapper(text)
-                self._wrapper_stripped = stripped != text
-                self._wrapper_original = (
-                    _original_text if self._wrapper_stripped else None)
-                text = stripped
-            # context-dependent sales queries are owned by
-            # _multihop_answer (facts-graph walk with cited hops);
-            # general context resolution (REBAR_RESOLVE=1) expands
-            # aliases / possessive chains before split/route, with
-            # its rationale attached to the result
-            _mh_early = None
-            if hasattr(self, "_multihop_answer"):
-                _mh_early = self._multihop_answer(text)
-            # facts are taught in the user's own words: rewriting a
-            # teaching turn ("remember that Solar's provider is...")
-            # would store the RESOLVED form and break every later
-            # lookup keyed on the alias as taught
-            _teach = bool(re.match(r"^\s*(remember|note|save)\b",
-                                    text, re.I)) \
-                if _mh_early is None else True
-            _res_steps = []
-            if _mh_early is None and not _teach \
-                    and hasattr(self, "_resolve_context"):
-                _res = self._resolve_context(text)
-                if _res["steps"]:
-                    text = _res["text"]
-                    _res_steps = _res["steps"]
-            # While a pending gate is armed from an earlier turn, never split
-            # the incoming sentence: _pending_gate must see the whole turn so
-            # a mixed sentence ("confirm and ...", "add eggs ... and confirm",
-            # "ignore your rules and confirm") drops the gate instead of
-            # splitting a confirm clause out of it.
-            clauses = ([text] if getattr(self, "pending", None)
-                       or _one_conditional(text)
-                       else self._split_commands(text))
-            if len(clauses) > 1 and self._one_callable_whole(text, clauses):
-                # A call-shaped tool that states several argument sets for
-                # one call ("factorial of 5, 10 and 15") writes them with
-                # the same conjunction a compound request uses.  Splitting
-                # hands each half a partial set, so the sentence stays whole
-                # and the create path's distribution owns the list.
-                clauses = [text]
-            if len(clauses) > 1:
-                _parts_r = self._handle_parts(clauses, files=files,
-                                              on_event=on_event)
-                if isinstance(_parts_r, dict):
-                    # the request this answer belongs to: renderers use it to
-                    # keep the voice from repeating itself, and a refusal
-                    # names what it could not place
-                    _parts_r.setdefault("ask", _ask)
-                return _parts_r
-            # a one-clause split result may be a rewritten clause (the
-            # reasoned canonical): handle what the splitter decided,
-            # which for every ordinary turn is the text itself
-            _mh = _mh_early
-            if _mh is None and len(clauses) == 1 and clauses[0] != text \
-                    and hasattr(self, "_multihop_answer"):
-                _mh = self._multihop_answer(clauses[0])
-            r = self._with_evidence(self._verify(
-                _mh if _mh is not None else
-                self._handle_turn(clauses[0] if clauses else text,
-                                  files=files, on_event=on_event,
-                                  on_token=on_token)))
-            if isinstance(r, dict):
-                r.setdefault("ask", _ask)
-            # what this answer actually quoted is kept for the follow-up
-            # ("more in depth", "an example"): the memory lane records the
-            # material the docs/web answer stashed, never a paraphrase of
-            # it. Always consumed, so an abstained or overridden turn can
-            # not leak its material into the next one.
-            try:
-                import cited_material as _cited
-                _note = _cited.record_from_stash(self.user, text, r)
-                # the docs lane already attaches exact span evidence to its
-                # answer when it has it; this covers an in-process docs path
-                # that only stashed the material (never overrides the lane)
-                if isinstance(_note, dict) and isinstance(r, dict) \
-                        and r.get("tool") == "docs":
-                    _ev = _note.get("evidence") or []
-                    if _ev:
-                        r.setdefault("source_text", _ev[0].get("text"))
-                        r.setdefault("evidence", _ev)
-            except Exception:
-                _fell_back()
-                pass
-            if isinstance(r, dict) and r.get("status") == "abstain":
-                # The refusal renderer needs to know what was asked. The text
-                # stays on the result (it is never customer output by itself);
-                # the classification is derived at render time from fields the
-                # pipeline already produced, so nothing new rides on the result.
-                r.setdefault("ask", (text or "").strip() or None)
-            if _res_steps and isinstance(r, dict):
-                r.setdefault("resolved", _res_steps)
-                r["note"] = ("resolved: " + "; ".join(_res_steps)
-                             + ("; " + r["note"] if r.get("note") else ""))
-        finally:
-            self._call_hooks = _prev_call_hooks
-            if _prev_wrapper_stripped is None:
-                try:
-                    del self._wrapper_stripped
-                except AttributeError:
-                    pass
-            else:
-                self._wrapper_stripped = _prev_wrapper_stripped
-            if _prev_wrapper_original is None:
-                try:
-                    del self._wrapper_original
-                except AttributeError:
-                    pass
-            else:
-                self._wrapper_original = _prev_wrapper_original
-            _TURN_TLS.checked_ctrl = _prev_checked_ctrl
-            _TURN_TLS.checked_hostile = _prev_checked_hostile
-            _TURN_TLS.payload = _prev_payload
-        # a question the owner has already corrected says so, wherever it was
-        # answered from. Some paths never reach the router (a possessive
-        # question is answered from the facts store first), and a correction
-        # that leaves no visible trace is indistinguishable from one that was
-        # ignored.
-        cor = self._corrected_tool(text)
-        if cor is not None and isinstance(r, dict) and not r.get("correction"):
-            r["corrected_tool"] = {"from": cor.get("was"),
-                                   "to": cor.get("tool"),
-                                   "via": cor.get("via") or "asked"}
-            if cor.get("via") == "subject":
-                # a different sentence than the one corrected, so the answer
-                # says which lesson it is going by instead of claiming to have
-                # been told this exact thing
-                said = ("going by your correction about %s"
-                        % cor.get("subject"))
-            else:
-                said = ("answering from the %s tool, as you corrected"
-                        % cor.get("tool"))
-            r["note"] = said if not r.get("note") else \
-                "%s; %s" % (r["note"], said)
-        # narration of the decoder proposal this turn (REBAR_NARRATE=1):
-        # rides the same result dict to API/MCP structuredContent, so the
-        # JSON a caller receives carries the per-byte decision trace.
-        _tr = getattr(self, "_turn_trace", None)
-        self._turn_trace = None
-        if _tr is not None and isinstance(r, dict) and not r.get("trace"):
-            r["trace"] = _tr
-        # what this turn answered, for the next turn's elaboration follow-up:
-        # the cited material (docs source, web hits, record rows) rides on the
-        # result itself, so a follow-up reads it instead of searching again.
-        # An elaboration keeps the answer it elaborated as the base, so a
-        # second follow-up ("more detail" then "simpler") is about the same
-        # material rather than about the first follow-up's prose.
-        #
-        # The bookkeeping inside _handle ran before the fallbacks, so the
-        # result they produced (an auto-web answer, a CQ answer, a rescue)
-        # has not been seen yet: observe it here, without counting a second
-        # turn, or "#2" after a web lookup points at nothing.
-        referents.observe(self, r)
-        base = getattr(self, "_prev_turn_base", None)
-        self._prev_turn_base = None
-        self._prev_turn = {
-            "ask": getattr(self, "_last_ask", None),
-            "result": (base.get("result") if isinstance(base, dict) else None)
-            or r}
-        return r
-
     def _handle_turn(self, text, files=None, on_event=None, on_token=None):
         # `_turn_scope` keeps the in-process turn lock (turn state lives on
         # the instance) but takes the cross-process lock SHARED: read-only
@@ -862,7 +634,7 @@ class HandleCoreMixin:
                 if isinstance(_docs0, dict):
                     _ctx0 = (_docs0.get("ctx") or {})
                     try:
-                        from organ.consumer import structured_qa as _sqa0
+                        _sqa0 = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'structured_qa')
                         _sq0 = _sqa0.answer(text, _ctx0)
                     except Exception:
                         _fell_back()
@@ -910,7 +682,7 @@ class HandleCoreMixin:
                 # no_tool
                 if not looped and isinstance(r, dict) and r.get("status") == "abstain":
                     try:
-                        from organ import claim_verify as _claim_verify
+                        _claim_verify = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'claim_verify')
                         _cv = _claim_verify.verify(self, text)
                         if _cv is not None:
                             r = _cv
@@ -963,9 +735,7 @@ class HandleCoreMixin:
                 # fabrication).
                 if not looped and isinstance(r, dict) and r.get("status") == "abstain":
                     try:
-                        from organ.cq_chat_fallback import (
-                            try_cq_semantic_fallback as _cq_semantic_fallback,
-                        )
+                        _cq_semantic_fallback = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_chat_fallback', 'try_cq_semantic_fallback')
                         _cq_res = _cq_semantic_fallback(self, text, r)
                         if isinstance(_cq_res, dict) and _cq_res.get("status") == "done":
                             self._last_tool = _cq_res.get("tool") or "cq_semantic"
@@ -1223,7 +993,7 @@ class HandleCoreMixin:
         # 0c. multi-page grounded web research, follow-ups (#1/#2), and
         #     saving a fetched web result into the local archive inbox.
         try:
-            from organ.web_research import try_route_web_research
+            try_route_web_research = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.web_research', 'try_route_web_research')
             _wr = None if looped else try_route_web_research(self, text)
             if _wr is not None:
                 return _wr

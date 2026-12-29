@@ -21,7 +21,7 @@ import os
 import re
 import sys
 
-from organ.turn_intent import extract_target
+extract_target = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.turn_intent', 'extract_target')
 
 # Compatibility alias for callers that still import the old private helper.
 _target_from_text = extract_target
@@ -1086,7 +1086,7 @@ def turn(ctl, text, tools, messages, intent=None):
     """Advance one step of a repo-review task, or return None to fall through."""
     if intent is None:
         try:
-            from organ import turn_intent
+            turn_intent = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'turn_intent')
             intent = turn_intent.route(
                 ctl, text, tools, messages,
                 mcp_available=bool(tools))

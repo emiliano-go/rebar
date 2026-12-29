@@ -15,7 +15,7 @@ class MTDefaultAgent(MultiTurnAgent):
         if os.environ.get("REBAR_MT_SCHEMA_RESOLVER", "1").strip() != "0" \
                 and not injected:
             try:
-                from organ.mt_schema_resolver import plan_turn
+                plan_turn = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_schema_resolver', 'plan_turn')
                 plan = plan_turn(self, str(user_text or ""))
             except Exception:
                 plan = None
@@ -26,7 +26,7 @@ class MTDefaultAgent(MultiTurnAgent):
 
 def _execute_schema_plan(agent, user_text, calls):
     """Execute a high-confidence schema plan through the production path."""
-    from organ.dialogue_state import DialogueState  # noqa: F401
+    DialogueState = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.dialogue_state', 'DialogueState')
     agent.turn_no += 1
     agent.turn_text = user_text
     try:
@@ -34,7 +34,7 @@ def _execute_schema_plan(agent, user_text, calls):
     except Exception:
         pass
     try:
-        from organ.mt_dialogue import update as _dialogue_update
+        _dialogue_update = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.mt_dialogue', 'update')
         _dialogue_update(agent, user_text)
     except Exception:
         pass

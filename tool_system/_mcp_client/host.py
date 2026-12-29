@@ -296,7 +296,7 @@ def request_semantic_update(ctl):
     if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") != "1":
         return None
     try:
-        from organ import semantic_autotrain as _at
+        _at = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'semantic_autotrain')
     except Exception as exc:                     # pragma: no cover - optional
         _fell_back()
         return {"scheduled": False,

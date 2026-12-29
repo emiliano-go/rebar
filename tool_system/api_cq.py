@@ -26,21 +26,17 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from organ.cq_core_backend import (  # noqa: E402
-    get_cq_backend,
-    load_default_cq_backend,
-    reset_cq_backend,
-    set_cq_backend,
-)
-from organ.non_generative_pipeline import (  # noqa: E402
-    CopyGroundingVerifier,
-    EvidenceSpan,
-    ExtractiveSentenceSpanExtractor,
-    LexicalReranker,
-    NonGenerativePipeline,
-    RankedSpan,
-    verify_nli_deterministic_override,
-)
+get_cq_backend = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_core_backend', 'get_cq_backend')
+load_default_cq_backend = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_core_backend', 'load_default_cq_backend')
+reset_cq_backend = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_core_backend', 'reset_cq_backend')
+set_cq_backend = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_core_backend', 'set_cq_backend')
+CopyGroundingVerifier = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'CopyGroundingVerifier')
+EvidenceSpan = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'EvidenceSpan')
+ExtractiveSentenceSpanExtractor = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'ExtractiveSentenceSpanExtractor')
+LexicalReranker = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'LexicalReranker')
+NonGenerativePipeline = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'NonGenerativePipeline')
+RankedSpan = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'RankedSpan')
+verify_nli_deterministic_override = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.non_generative_pipeline', 'verify_nli_deterministic_override')
 
 SUPPORTED_FLOWS: Tuple[str, ...] = (
     "semantic_rerank",
@@ -209,13 +205,13 @@ def _lexical_route_tool(query: str, tools: Sequence[Dict[str, str]]) -> Tuple[in
 def build_capabilities_payload(backend: Any) -> Dict[str, Any]:
     threads = int(os.environ.get("RAYON_NUM_THREADS") or os.cpu_count() or 1)
     try:
-        from organ.visual_organ import visual_organ_status
+        visual_organ_status = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.visual_organ', 'visual_organ_status')
         vis_status = visual_organ_status()
     except Exception:
         _fell_back()
         vis_status = {"ready": False, "ocr_available": False}
     try:
-        from organ.pointer_copy_runtime import pointer_copy_status
+        pointer_copy_status = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.pointer_copy_runtime', 'pointer_copy_status')
         pc_status = pointer_copy_status()
     except Exception:
         _fell_back()
@@ -564,7 +560,7 @@ def run_cq_vision(
 
     include_embedding = bool(body.get("include_embedding", False))
 
-    from organ.visual_organ import analyze_image
+    analyze_image = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.visual_organ', 'analyze_image')
 
     try:
         result = analyze_image(
@@ -617,7 +613,7 @@ def run_cq_ocr_train(
     if not isinstance(lang, str):
         return 400, {"error": {"message": "lang must be a string"}}
 
-    from organ.ocr_self_train import add_ocr_training_sample
+    add_ocr_training_sample = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.ocr_self_train', 'add_ocr_training_sample')
 
     try:
         result = add_ocr_training_sample(
@@ -636,7 +632,7 @@ def run_cq_ocr_train(
 
 
 def run_cq_ocr_status(user: str = "default") -> Tuple[int, Dict[str, Any]]:
-    from organ.ocr_self_train import get_ocr_trainer_status
+    get_ocr_trainer_status = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.ocr_self_train', 'get_ocr_trainer_status')
 
     try:
         result = get_ocr_trainer_status(user=user)

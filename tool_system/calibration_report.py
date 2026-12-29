@@ -18,7 +18,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 
-from organ import calibration  # noqa: E402
+calibration = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'calibration')
 
 DEFAULT_VAL = os.path.join(ROOT, "bench", "calibration", "val.jsonl")
 
@@ -37,7 +37,7 @@ def build_report(rows, router=None, limit=0, batch_size=32):
     if limit and limit > 0:
         rows = rows[:int(limit)]
     if router is None:
-        import organ.semantic_route as router
+        router = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.semantic_route')
     if not getattr(router, "available", lambda: False)():
         return {"status": "INVALID", "reason": "semantic router unavailable",
                 "rows": len(rows)}
@@ -107,7 +107,7 @@ def main(argv=None):
                           "reason": "validation data missing: %s" % args.val},
                          indent=2))
         return 2
-    import organ.semantic_route as router
+    router = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.semantic_route')
     report = build_report(rows, router=router, limit=args.limit,
                           batch_size=args.batch_size)
     report["dataset"] = dataset

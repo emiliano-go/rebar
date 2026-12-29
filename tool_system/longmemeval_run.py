@@ -505,7 +505,7 @@ def question_date(q):
 
 def session_docs(q):
     """One turn-level transcript document per session, in haystack order."""
-    from organ.consumer.ingest import session_markdown
+    session_markdown = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.ingest', 'session_markdown')
     dates = q.get("haystack_dates") or []
     ids = q.get("haystack_session_ids") or []
     docs = []

@@ -22,14 +22,15 @@ def enabled() -> bool:
 
 def _model():
     if not _MODEL:
-        from organ.internal.next_step import load
+        load = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.next_step', 'load')
         _MODEL.append(load("cpu"))
     return _MODEL[0]
 
 
 def _history(messages: list[dict[str, Any]]):
     """The requests and finished calls so far, and where the current request's calls start."""
-    from organ.internal.next_step import Done, State
+    Done = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.next_step', 'Done')
+    State = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.next_step', 'State')
 
     state, waiting = State(), {}
     for message in messages:
@@ -58,7 +59,7 @@ def handle(req: dict[str, Any], trace: Any, always: bool = False) -> dict[str, A
     if not (enabled() or always) or not tools or not messages or messages[-1].get("role") not in ("user", "tool"):
         return None
     from organ.graph.loop_planner import run_turn
-    from organ.internal import observe
+    observe = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal', 'observe')
 
     state = _history(messages)
     if not state.requests:

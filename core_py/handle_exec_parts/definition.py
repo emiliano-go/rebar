@@ -51,8 +51,8 @@ class DefinitionMixin:
         fallback - for a subject the archive genuinely does not cover.
         """
         try:
-            from organ.consumer.consumer_answer import (definition_answer,
-                                                       definition_subject)
+            definition_answer = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.consumer_answer', 'definition_answer')
+            definition_subject = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer.consumer_answer', 'definition_subject')
         except Exception:
             _fell_back()
             return None
@@ -86,7 +86,7 @@ class DefinitionMixin:
         # is already typed and cited; take it before the generic heading
         # definition path, which can otherwise land on a weaker passage.
         try:
-            from organ.consumer import structured_qa as _sqa
+            _sqa = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'structured_qa')
             _sq = _sqa.answer(text, self.docs.get("ctx") or {})
         except Exception:
             _fell_back()

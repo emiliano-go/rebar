@@ -228,6 +228,20 @@ _UNDO_RE = re.compile(
 
 
 class HandleGatesMixin:
+    def handle(self, text, files=None, on_event=None, hooks=None,
+               on_turn_start=None, on_turn_end=None, hooks_raise=None,
+               on_token=None, session_id=None, **kwargs):
+        """Compatibility entry: run one turn through the production big loop."""
+        from api_big_loop import turn
+        from organ.graph.trace import NULL_TURN
+        reply = turn({"messages": [{"role": "user", "content": text}]},
+                     self, getattr(self, "user", "user"), NULL_TURN, None,
+                     chat=session_id or "")
+        raw = reply.get("result")
+        if isinstance(raw, dict):
+            return raw
+        content = reply.get("content") or ""
+        return {"status": "done" if content else "failed", "text": content}
     def _undo_command(self, text, low):
         """Take back the last write, or cancel what is still pending.
 
@@ -690,7 +704,7 @@ class HandleGatesMixin:
                 _saved_replay = getattr(self, "_in_gate_replay", False)
                 self._in_gate_replay = True
                 try:
-                    out = self.handle(text)
+                    out = self._handle_turn(text)
                 finally:
                     self._in_gate_replay = _saved_replay
                 if isinstance(out, dict) and "dropped" not in out:
@@ -818,7 +832,7 @@ class HandleGatesMixin:
             pass
         # 2. Only when source docs genuinely fail: bounded web fallback.
         try:
-            from organ.consumer import open_qa as _oq
+            _oq = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'open_qa')
         except Exception:
             _fell_back()
             return None
@@ -839,9 +853,9 @@ class HandleGatesMixin:
             return None
         if not ok:
             return None
-        from organ.web_research import run_grounded_research
+        run_grounded_research = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.web_research', 'run_grounded_research')
         try:
-            from organ.consumer import open_answer as _oa
+            _oa = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'open_answer')
         except Exception:
             _fell_back()
             _oa = None
@@ -955,7 +969,7 @@ class HandleGatesMixin:
         if isinstance(_docs, dict):
             _ctx = (_docs.get("ctx") or {})
             try:
-                from organ.consumer import structured_qa as _sqa
+                _sqa = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'structured_qa')
             except Exception:
                 _fell_back()
                 _sqa = None
@@ -1033,7 +1047,7 @@ class HandleGatesMixin:
         if st is not None:
             # "I can't check live weather" is only true where no forecast may be fetched
             if getattr(self, "_web_by_loop", False):
-                from organ import web_weather
+                web_weather = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'web_weather')
 
                 if web_weather.asked(text) is not None and self.web_allowed(text):
                     return self._web_later(text)
@@ -1198,7 +1212,7 @@ class HandleGatesMixin:
                 _structured_ok = False
                 if d is not None and not _docs_answer_relevant(text, d):
                     try:
-                        from organ.consumer import structured_qa as _sqa
+                        _sqa = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.consumer', 'structured_qa')
                         _ctx = (self.docs or {}).get("ctx") or {}
                         _sqa_res = _sqa.answer(text, _ctx)
                         _structured_ok = bool(_sqa_res and _sqa_res[0] == "answer")

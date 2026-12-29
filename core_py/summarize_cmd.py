@@ -78,7 +78,7 @@ def summarize_turn(ctl, text: str, low: str = "") -> "dict | None":
         rows, why = _web_rows(ctl, url)
         if rows is None:
             return _abstain("web_unreachable", why or "the web layer failed")
-        from organ import summarize as _sum
+        _sum = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'summarize')
         return _answer(text, _sum.summarize(_sum.from_web(url, rows),
                                            mode="auto", query=text))
     if path is not None:
@@ -92,7 +92,7 @@ def summarize_turn(ctl, text: str, low: str = "") -> "dict | None":
                 "I could not find %s. Check the path, or paste the text and "
                 "I will summarize that." % name,
                 offers=["paste the text", "name another file"])
-        from organ import summarize as _sum
+        _sum = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'summarize')
         return _answer(text, _sum.summarize_path(path, root=os.getcwd(),
                                                  query=text))
     if not paste and not bash:
@@ -101,7 +101,7 @@ def summarize_turn(ctl, text: str, low: str = "") -> "dict | None":
         ref = _referent_source(ctl, text)
         if ref is not None:
             kind, value = ref
-            from organ import summarize as _sum
+            _sum = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'summarize')
             if kind == "url":
                 rows, why = _web_rows(ctl, value)
                 if rows is None:
@@ -112,7 +112,7 @@ def summarize_turn(ctl, text: str, low: str = "") -> "dict | None":
                 return _answer(text, _sum.summarize_path(
                     value, root=os.getcwd(), query=text))
     if paste:
-        from organ import summarize as _sum
+        _sum = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'summarize')
         slot = paste[0][0]
         body = "\n\n".join(piece for _slot, piece in paste)
         source = _sum.from_text(body, slot=slot)
@@ -123,7 +123,7 @@ def summarize_turn(ctl, text: str, low: str = "") -> "dict | None":
             mode = "auto"
         return _answer(text, _sum.summarize(source, mode=mode, query=text))
     if bash is not None:
-        from organ import summarize as _sum
+        _sum = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'summarize')
         return _answer(text, _sum.summarize(_sum.from_bash(bash),
                                             mode="auto", query=text))
     if cue:
@@ -197,7 +197,7 @@ def _diff_input(text: str, payload):
 
 def _summarize_diff(diff):
     body, path = diff
-    from organ import summarize as _sum
+    _sum = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'summarize')
     if path:
         return _sum.summarize_path(path, query="diff summary")
     return _sum.summarize(_sum.from_diff(body), mode="diff_summary",
@@ -389,7 +389,7 @@ def _web_rows(ctl, url: str):
 # ---------------------------------------------------------------------------
 
 def _answer(text: str, summary, mode: str = "") -> dict:
-    from organ import summarize as _sum
+    _sum = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'summarize')
     mode = mode or summary.mode
     grounding = _sum.verify(summary)
     out = {"status": "done", "tool": "summarize", "action": mode,

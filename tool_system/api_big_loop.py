@@ -116,20 +116,14 @@ def _turns(messages: list) -> list[tuple[str, str]]:
     return out
 
 
-def handle(req: dict[str, Any], ctl: Any, user: str, trace: Any,
-           engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
-    """One chat turn, with every line logged during it named after it (see `_turn`)."""
+def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
+         engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
+    """Public single entry for one chat turn and its one output dict."""
     token = observe.turn(getattr(trace, "turn_id", ""))
     try:
         return _turn(req, ctl, user, trace, engine, chat)
     finally:
         observe.done(token)         # a reused thread must not label later lines with this turn
-
-
-def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
-         engine: Callable[[list, Any], dict] | None = None, chat: str = "") -> dict[str, Any]:
-    """Public single entry for one chat turn and its one output dict."""
-    return handle(req, ctl, user, trace, engine, chat)
 
 
 def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
@@ -139,15 +133,19 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     "trace", "send"}; "send" is set when the pipeline's own reply is the whole answer."""
     from api_text import extract_user_text
 
-    request = extract_user_text(req.get("messages") or [{}])
+    original_request = extract_user_text(req.get("messages") or [{}])
+    request = original_request
     if hasattr(ctl, "_strip_polite_wrapper"):
         request = ctl._strip_polite_wrapper(request)
+    ask_request = request
     # past turns come in as readings inside the loop: each thing an open reference could mean is
     # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
     earlier = _turns(list(req.get("messages") or []))
     with _LOCKS.setdefault(str(ctl.data), threading.Lock()), staging.staged() as local:     # one workspace, one stage
         txn = Txn(ctl, local)
         staged = StagedCtl(ctl)
+        if hasattr(ctl, "_prepare_referents"):
+            request = staged._prepare_referents(request)
         run = None if engine is None else (lambda messages: engine(messages, staged))
         started, turn_id = time.perf_counter(), getattr(trace, "turn_id", "")
 
@@ -158,11 +156,93 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             result = big_loop.run(request, all_moves, head=LearnedHead(ctl.judge_answer), txn=txn,
                                   value_of=ctl.answer_value,
                                   readings=lambda part: context.meanings(part, earlier))
+        except Exception as exc:
+            from core_py import rebar_access
+            if not isinstance(exc, rebar_access.AccessDenied):
+                txn.discard()
+                record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
+                       getattr(exc, "graph", None), chat,
+                       getattr(exc, "loop", ()), turn_id, took())
+                raise
+            txn.discard()
+            raw = {"status": "abstain", "reason": "access_denied",
+                   "tool": exc.tool, "action": exc.action, "note": exc.note}
+            from api_core import render
+            content = str(render(raw))
+            record(ctl.data, request, "abstain", getattr(exc, "graph", None),
+                   chat, getattr(exc, "loop", ()), turn_id, took())
+            return {"content": content, "tool_calls": None, "move": "policy",
+                    "trace": "access_denied", "send": None, "result": raw}
         except BaseException as exc:
             txn.discard()
             record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
                    getattr(exc, "graph", None), chat, getattr(exc, "loop", ()), turn_id, took())
             raise
+        raw = result.data.get("result")
+        if isinstance(raw, dict):
+            before_raw = raw
+            if raw.get("status") == "abstain":
+                try:
+                    claim_verify = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'claim_verify')
+                    checked = claim_verify.verify(ctl, ask_request)
+                    if checked is not None:
+                        raw = checked
+                except Exception:
+                    pass
+                try:
+                    try_cq_semantic_fallback = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.cq_chat_fallback', 'try_cq_semantic_fallback')
+                    relaxed = try_cq_semantic_fallback(ctl, ask_request, raw)
+                    if relaxed is not None and relaxed is not raw:
+                        if (relaxed.get("status") == "done"
+                                or relaxed.get("reason") in (
+                                    "unresolved_referent",
+                                    "not_answerable_from_archive")):
+                            raw = relaxed
+                except Exception:
+                    pass
+            try:
+                from core_py.handle_core import _store_could_hold
+                if (raw.get("status") == "abstain"
+                        and raw.get("reason") == "no_tool"
+                        and ctl._personal_ask(request)
+                        and ctl._surface("web").get(
+                            "may_answer_personal") is not True):
+                    if _store_could_hold(request, ctl.tools):
+                        raw = dict(raw)
+                        raw.setdefault(
+                            "note",
+                            "asks about your own records, so it is not "
+                            "answered from the web")
+                    else:
+                        raw = {"status": "abstain", "reason": "no_record",
+                               "detail": ("nothing in your records mentions "
+                                          "that"),
+                               "note": ("asks about your own records, so it "
+                                        "is not answered from the web")}
+            except Exception:
+                pass
+            raw.setdefault("ask", original_request.strip() or None)
+            result.data["result"] = raw
+            if raw != before_raw:
+                from api_core import render
+                from organ.graph.big_loop import Result
+                result = Result(result.status, str(render(raw)), result.move,
+                                result.state, result.data)
+            try:
+                from core_py import referents
+                referents.observe(ctl, raw)
+            except Exception:
+                pass
+            try:
+                ctl._last_ask = original_request.strip() or None
+                base = getattr(ctl, "_prev_turn_base", None)
+                ctl._prev_turn_base = None
+                ctl._prev_turn = {
+                    "ask": getattr(ctl, "_last_ask", None),
+                    "result": (base.get("result")
+                               if isinstance(base, dict) else None) or raw}
+            except Exception:
+                pass
         content = result.text or ("" if result.data.get("tool_calls") else big_loop.CANNOT)
         send = result.data.get("send")
         if send is not None and result.text != send.get("text"):
@@ -176,10 +256,25 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             local.discard()         # or a later save would write what was just refused
             content, send = NOT_SAVED, None
             result.data = {"trace": "Big loop: not saved"}
+        raw = result.data.get("result")
+        if isinstance(raw, dict) and hasattr(ctl, "_verify") \
+                and result.move != "compound" and "parts" not in raw:
+            try:
+                verified = ctl._with_evidence(ctl._verify(raw))
+            except Exception:
+                verified = raw
+            if verified != raw:
+                result.data["result"] = verified
+                from api_core import render
+                from organ.graph.big_loop import Result
+                result = Result(result.status, str(render(verified)),
+                                result.move, result.state, result.data)
+                content = result.text
     record(ctl.data, request, result.status, result.state.graph, chat, result.state.log, turn_id,
            took())
     for step in result.state.steps:
         trace.decision("big_loop", step.move, step.status, candidates=list(ACTIONS),
                        reason="part %d %s" % (step.part, step.action))
     return {"content": content, "tool_calls": result.data.get("tool_calls"), "move": result.move,
-            "trace": result.data.get("trace") or result.move, "send": send}
+            "trace": result.data.get("trace") or result.move, "send": send,
+            "result": result.data.get("result")}

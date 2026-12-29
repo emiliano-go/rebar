@@ -14,6 +14,7 @@ def moves(turn: Turn) -> dict[str, Move]:
 
         got = handle_visual_chat_turn(turn.images, part, ctl=turn.ctl, on_event=None)
         status = got.get("status") if isinstance(got, dict) else None
-        return Obs(status_of(status), str(render(got)), data={"trace": "Vision: %s" % status})
+        return Obs(status_of(status), str(render(got)),
+                   data={"trace": "Vision: %s" % status, "result": got})
 
     return {"vision": Move("vision", vision)}

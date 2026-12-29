@@ -1,4 +1,4 @@
-"""Run the loop parity cases through the in-process engine and record or check replies.
+"""Run the loop parity cases through the production big-loop turn and record or check replies.
 
     python tests/parity/run_parity.py --write OUT.json   # record expected replies
     python tests/parity/run_parity.py --check EXPECTED.json  # compare, exit 1 on any diff
@@ -42,7 +42,9 @@ def _clean(result):
 
 
 def run_all():
+    from api_big_loop import turn
     from engine_inproc import ToolCtl
+    from organ.graph.trace import NULL_TURN
     out = []
     for group, items in GROUPS:
         data = tempfile.mkdtemp(prefix="parity-%s-" % group)
@@ -50,7 +52,9 @@ def run_all():
         ctl = ToolCtl(user="parity", data=data)
         for text in items:
             try:
-                rec = _clean(ctl.handle(text, session_id=group))
+                reply = turn({"messages": [{"role": "user", "content": text}]},
+                             ctl, "parity", NULL_TURN, None, chat=group)
+                rec = _clean(reply.get("result"))
             except Exception as exc:  # recorded as expected: extraction must keep it
                 rec = {"raised": type(exc).__name__, "message": str(exc)[:300]}
             out.append({"group": group, "text": text, **rec})

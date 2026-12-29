@@ -200,7 +200,7 @@ def _mcp_turn(controller, text, tools, messages, intent=None):
             _fell_back()
             pass
     try:
-        from organ import turn_intent
+        turn_intent = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", 'turn_intent')
         if intent is None:
             intent = turn_intent.route(
                 controller, text, tools, messages,

@@ -111,7 +111,7 @@ def _neural_tool_shortlist(query, specs, category):
         return names
     _NEURAL_SHORTLIST["attempts"] += 1
     try:
-        from organ.function_call_head import get_function_call_head
+        get_function_call_head = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.function_call_head', 'get_function_call_head')
         from core_py.schema_surface import bounded_shortlist
 
         # Normalise before the head sees the catalogue: a raw function dict

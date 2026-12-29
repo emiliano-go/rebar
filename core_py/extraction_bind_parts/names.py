@@ -3,7 +3,7 @@ import re
 
 from core_py.shared import NUM_WORDS
 from core_py.shared_words import DATE_WORDS
-from organ.call_binder import unit_family as _unit_family
+_unit_family = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'unit_family')
 from core_py.extraction_bind_parts.common import _clean
 from core_py.extraction_bind_parts.lexicons import (MEDIA_HEADS, VENUE_HEADS,
                                                     WEATHER_WORDS, _MONTH_RE,

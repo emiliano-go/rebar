@@ -2,8 +2,9 @@
 import re
 
 from core_py.extraction_values import _unit_factor
-from organ.call_binder import (EXTRA_READERS, _scaled_number,
-                               unit_family as _unit_family)
+EXTRA_READERS = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'EXTRA_READERS')
+_scaled_number = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', '_scaled_number')
+_unit_family = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'unit_family')
 from core_py.extraction_bind_parts.common import _clean
 from core_py.extraction_bind_parts.names import _title_spans
 from core_py.extraction_bind_parts.lexicons import (SUPERLATIVES,

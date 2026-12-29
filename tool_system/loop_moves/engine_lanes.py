@@ -20,7 +20,9 @@ def _lane(turn: Turn, name: str, label: str, after_a_miss: bool = False,
             state.wanted[state.part] = got["wants"]
             return Obs("missing", "", data={"trace": "%s: search" % label, "wants": "web"})
         from api_core import render
-        return Obs(status_of(got.get("status")), str(render(got)), data={"trace": "%s: %s" % (label, got.get("status"))})
+        return Obs(status_of(got.get("status")), str(render(got)),
+                   data={"trace": "%s: %s" % (label, got.get("status")),
+                         "result": got})
 
     return Move(name, run, writes=(lambda p: True) if writes else (lambda p: False))
 
@@ -31,6 +33,7 @@ def moves(turn: Turn) -> dict[str, Move]:
             "research": _lane(turn, "research", "Research"),
             "summarize": _lane(turn, "summarize", "Summarize"),
             "followup": _lane(turn, "followup", "Follow-up"),
+            "models_a": _lane(turn, "models_a", "Models"),
             "models": _lane(turn, "models", "Models"),
             "route": _lane(turn, "route", "Route"),
             "claim": _lane(turn, "claim", "Claim check", True), "evidence": _lane(turn, "evidence", "Evidence", True),

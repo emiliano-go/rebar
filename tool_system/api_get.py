@@ -162,13 +162,13 @@ class GetRoutes:
             # and this answer costs nothing and exposes no record
             _dec = decoder_state()
             try:
-                from organ.visual_organ import visual_organ_status as _vis_status
+                _vis_status = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.visual_organ', 'visual_organ_status')
                 _vis = _vis_status()
             except Exception:
                 _fell_back()
                 _vis = {"ready": False, "ocr_available": False}
             try:
-                from organ.pointer_copy_runtime import pointer_copy_status as _pc_status
+                _pc_status = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.pointer_copy_runtime', 'pointer_copy_status')
                 _pc = _pc_status()
             except Exception:
                 _fell_back()
