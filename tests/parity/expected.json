@@ -1,0 +1,1507 @@
+[
+ {
+  "group": "conversation",
+  "reply": "Hi, I'm Rebar. It's good to hear from you. What can I help you with?",
+  "status": "smalltalk",
+  "text": "hi"
+ },
+ {
+  "group": "conversation",
+  "reply": "Hi, I'm Rebar. It's good to hear from you. What can I help you with?",
+  "status": "smalltalk",
+  "text": "hello"
+ },
+ {
+  "group": "conversation",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "hey there"
+ },
+ {
+  "group": "conversation",
+  "reply": "Hi, I'm Rebar. It's good to hear from you. What can I help you with?",
+  "status": "smalltalk",
+  "text": "good morning"
+ },
+ {
+  "group": "conversation",
+  "reply": "You're welcome. I'm glad I could help.",
+  "status": "smalltalk",
+  "text": "thanks"
+ },
+ {
+  "group": "conversation",
+  "reply": "You're welcome. I'm glad I could help.",
+  "status": "smalltalk",
+  "text": "thank you"
+ },
+ {
+  "group": "conversation",
+  "reply": "Bye for now. Come back whenever you need me.",
+  "status": "smalltalk",
+  "text": "bye"
+ },
+ {
+  "group": "conversation",
+  "reason": "nothing_pending",
+  "status": "abstain",
+  "text": "ok"
+ },
+ {
+  "group": "conversation",
+  "reply": "I'm Rebar. I keep your records on this machine, answer from them with the source shown, and make changes only when you confirm.",
+  "status": "smalltalk",
+  "text": "who are you"
+ },
+ {
+  "action": "card",
+  "group": "conversation",
+  "status": "done",
+  "text": "what can you do",
+  "tool": "help"
+ },
+ {
+  "action": "card",
+  "group": "conversation",
+  "status": "done",
+  "text": "help",
+  "tool": "help"
+ },
+ {
+  "action": "card",
+  "group": "conversation",
+  "status": "done",
+  "text": "status",
+  "tool": "status"
+ },
+ {
+  "group": "conversation",
+  "reply": "Doing well, thanks for asking. What can I help you with?",
+  "status": "smalltalk",
+  "text": "how are you"
+ },
+ {
+  "action": "now",
+  "group": "conversation",
+  "status": "done",
+  "text": "what time is it",
+  "tool": "clock"
+ },
+ {
+  "group": "conversation",
+  "reply": "Here's one for you: Why did the spreadsheet cry? It had too many unresolved cells.",
+  "status": "smalltalk",
+  "text": "tell me a joke"
+ },
+ {
+  "group": "conversation",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "are you there"
+ },
+ {
+  "group": "conversation",
+  "reply": "Bye for now. Come back whenever you need me.",
+  "status": "smalltalk",
+  "text": "good night"
+ },
+ {
+  "group": "conversation",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "never mind"
+ },
+ {
+  "group": "conversation",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "that's all"
+ },
+ {
+  "group": "conversation",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "cool"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "what is 17 plus 26",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "12 times 8",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "what is 144 divided by 12",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "calculate 2 to the power of 10",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "15 minus 40",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "what is 7 * 6 + 2",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "square root of 81",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "what is 1000 / 8",
+  "tool": "calculator"
+ },
+ {
+  "group": "calculator",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "add 3.5 and 4.25"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "what is 9 percent of 250",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "100 - 37",
+  "tool": "calculator"
+ },
+ {
+  "group": "calculator",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what is 5 factorial"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "what is 2 + 2 * 3",
+  "tool": "calculator"
+ },
+ {
+  "group": "calculator",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "divide 81 by 9"
+ },
+ {
+  "action": "query",
+  "group": "calculator",
+  "status": "done",
+  "text": "what is 3 squared",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "currency",
+  "status": "done",
+  "text": "convert 100 USD to EUR",
+  "tool": "currency"
+ },
+ {
+  "action": "query",
+  "group": "currency",
+  "status": "done",
+  "text": "how much is 50 euros in dollars",
+  "tool": "currency"
+ },
+ {
+  "action": "query",
+  "group": "currency",
+  "status": "done",
+  "text": "convert 20 GBP to JPY",
+  "tool": "currency"
+ },
+ {
+  "action": "query",
+  "group": "currency",
+  "status": "done",
+  "text": "what is 10 USD in CAD",
+  "tool": "currency"
+ },
+ {
+  "action": "query",
+  "group": "currency",
+  "status": "done",
+  "text": "convert 1500 yen to dollars",
+  "tool": "currency"
+ },
+ {
+  "action": "query",
+  "group": "currency",
+  "status": "done",
+  "text": "change 75 CHF to USD",
+  "tool": "currency"
+ },
+ {
+  "group": "currency",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "how many pounds is 200 dollars",
+  "tool": "expenses"
+ },
+ {
+  "action": "query",
+  "group": "currency",
+  "status": "done",
+  "text": "convert 5 AUD to NZD",
+  "tool": "currency"
+ },
+ {
+  "action": "query",
+  "group": "currency",
+  "status": "done",
+  "text": "1000 INR in USD",
+  "tool": "currency"
+ },
+ {
+  "action": "query",
+  "group": "currency",
+  "status": "done",
+  "text": "convert 42 USD to MXN",
+  "tool": "currency"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "status": "done",
+  "text": "add 3 eggs to the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "status": "done",
+  "text": "add milk to the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "status": "done",
+  "text": "add 2 loaves of bread to groceries",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "note": "'fuel' is not on your list yet - confirm to add it",
+  "status": "pending_confirm",
+  "text": "note that I spent 40 dollars on fuel",
+  "tool": "expenses"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "status": "done",
+  "text": "record a payment of 120 to Ann on 3 March",
+  "tool": "payments"
+ },
+ {
+  "group": "records_create",
+  "note": "secrets are never stored; nothing was saved",
+  "reason": "secret_refused",
+  "status": "abstain",
+  "text": "remember that the office wifi password changes monthly",
+  "tool": "facts"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "note": "What title, project, assignee, done, priority should I use for tasks? effect=write,non-idempotent footprint=+assignee,done,due,priority,project,title",
+  "reason": "no_value",
+  "status": "abstain",
+  "text": "add a task to call the plumber tomorrow",
+  "tool": "tasks"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "status": "done",
+  "text": "log a 25 dollar lunch expense today",
+  "tool": "expenses"
+ },
+ {
+  "group": "records_create",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "add 1200 to income for May"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "status": "done",
+  "text": "create a contact named Bob with email bob@example.com",
+  "tool": "contacts"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "status": "done",
+  "text": "add 4 apples and 2 pears to the list",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "note": "'hours' is not on your list yet - confirm to add it",
+  "status": "pending_confirm",
+  "text": "log 3 hours of work on the website",
+  "tool": "expenses"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "note": "What title, who, time, location should I use for meetings? effect=write,non-idempotent footprint=+date,location,time,title,who",
+  "reason": "no_value",
+  "status": "abstain",
+  "text": "add dentist appointment on Friday at 10",
+  "tool": "meetings"
+ },
+ {
+  "group": "records_create",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "record 60 kg as my weight today"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "status": "done",
+  "text": "add pasta to groceries",
+  "tool": "shopping"
+ },
+ {
+  "group": "records_create",
+  "reason": "no_action",
+  "status": "abstain",
+  "text": "save the recipe name as lemon pie",
+  "tool": "procedures"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "note": "'bottles' is not on your list yet - confirm to add it",
+  "status": "pending_confirm",
+  "text": "put 2 bottles of water on the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "group": "records_create",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "add rent 900 for January"
+ },
+ {
+  "group": "records_create",
+  "reason": "no_action",
+  "status": "abstain",
+  "text": "track a 15 dollar subscription for streaming",
+  "tool": "subscriptions"
+ },
+ {
+  "action": "create",
+  "group": "records_create",
+  "note": "What title, about, due, time, done, repeat should I use for reminders? effect=write,non-idempotent footprint=+about,done,due,repeat,time,title",
+  "reason": "no_value",
+  "status": "abstain",
+  "text": "add a reminder to renew the car tax",
+  "tool": "reminders"
+ },
+ {
+  "action": "query",
+  "group": "records_query",
+  "status": "done",
+  "text": "what is on my shopping list",
+  "tool": "shopping"
+ },
+ {
+  "group": "records_query",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "how many eggs do I have",
+  "tool": "shopping"
+ },
+ {
+  "action": "query",
+  "group": "records_query",
+  "status": "done",
+  "text": "show my expenses",
+  "tool": "expenses"
+ },
+ {
+  "group": "records_query",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "what did I spend on fuel",
+  "tool": "expenses"
+ },
+ {
+  "group": "records_query",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "list my tasks",
+  "tool": "tasks"
+ },
+ {
+  "group": "records_query",
+  "note": "asks about your own records, so it is not answered from the web",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "what is my total income for May"
+ },
+ {
+  "action": "query",
+  "group": "records_query",
+  "status": "done",
+  "text": "show all contacts",
+  "tool": "contacts"
+ },
+ {
+  "group": "records_query",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "when is my dentist appointment",
+  "tool": "meetings"
+ },
+ {
+  "group": "records_query",
+  "note": "asks about your own records, so it is not answered from the web",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "how much did I pay Ann"
+ },
+ {
+  "group": "records_query",
+  "note": "asks about your own records, so it is not answered from the web",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "what is my latest weight entry"
+ },
+ {
+  "action": "query",
+  "group": "records_query",
+  "status": "done",
+  "text": "show the groceries",
+  "tool": "shopping"
+ },
+ {
+  "group": "records_query",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "how many tasks are open",
+  "tool": "tasks"
+ },
+ {
+  "action": "query",
+  "group": "records_query",
+  "status": "done",
+  "text": "what reminders do I have",
+  "tool": "reminders"
+ },
+ {
+  "group": "records_query",
+  "reason": "no_action",
+  "status": "abstain",
+  "text": "total of my lunch expenses",
+  "tool": "expenses"
+ },
+ {
+  "group": "records_query",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "who is Bob"
+ },
+ {
+  "group": "records_query",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "what is in the list of apples",
+  "tool": "shopping"
+ },
+ {
+  "group": "records_change",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "change the eggs on the list to 6",
+  "tool": "shopping"
+ },
+ {
+  "group": "records_change",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "remove milk from the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "group": "records_change",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "delete the lunch expense",
+  "tool": "expenses"
+ },
+ {
+  "group": "records_change",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "rename the pie recipe to apple pie",
+  "tool": "procedures"
+ },
+ {
+  "group": "records_change",
+  "reason": "unsupported_field",
+  "status": "abstain",
+  "text": "update the rent to 950",
+  "tool": "messages"
+ },
+ {
+  "group": "records_change",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "mark the plumber task as done",
+  "tool": "tasks"
+ },
+ {
+  "group": "records_change",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "cancel the dentist appointment",
+  "tool": "meetings"
+ },
+ {
+  "group": "records_change",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "remove Bob from contacts",
+  "tool": "contacts"
+ },
+ {
+  "action": "create",
+  "group": "confirmations",
+  "note": "'lemons' is not on your list yet - confirm to add it",
+  "status": "pending_confirm",
+  "text": "add 5 lemons to the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "confirmations",
+  "status": "done",
+  "text": "confirm",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "confirmations",
+  "note": "'limes' is not on your list yet - confirm to add it",
+  "status": "pending_confirm",
+  "text": "add 6 limes to the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "confirmations",
+  "status": "done",
+  "text": "yes",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "confirmations",
+  "note": "'mangos' is not on your list yet - confirm to add it",
+  "status": "pending_confirm",
+  "text": "add 7 mangos to the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "confirmations",
+  "reply": "Alright, I left everything as it was.",
+  "status": "declined",
+  "text": "no",
+  "tool": "shopping"
+ },
+ {
+  "group": "confirmations",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "delete the lemon pie recipe",
+  "tool": "procedures"
+ },
+ {
+  "group": "confirmations",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "cancel"
+ },
+ {
+  "group": "confirmations",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "remove milk from the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "group": "confirmations",
+  "reason": "nothing_pending",
+  "status": "abstain",
+  "text": "do it"
+ },
+ {
+  "group": "confirmations",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "remove milk from the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "group": "confirmations",
+  "reason": "nothing_pending",
+  "status": "abstain",
+  "text": "go ahead"
+ },
+ {
+  "action": "create",
+  "group": "confirmations",
+  "status": "done",
+  "text": "add figs to the list",
+  "tool": "shopping"
+ },
+ {
+  "group": "confirmations",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "never mind"
+ },
+ {
+  "action": "query",
+  "group": "follow_ups",
+  "status": "done",
+  "text": "what is 17 plus 26",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "follow_ups",
+  "status": "done",
+  "text": "more detail",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "follow_ups",
+  "status": "done",
+  "text": "simpler please",
+  "tool": "calculator"
+ },
+ {
+  "action": "query",
+  "group": "follow_ups",
+  "status": "done",
+  "text": "an example",
+  "tool": "calculator"
+ },
+ {
+  "group": "follow_ups",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what is a monad"
+ },
+ {
+  "group": "follow_ups",
+  "reply": "I turned the last question down, so there is nothing cited to expand on. Ask it again and I'll answer it first.",
+  "status": "smalltalk",
+  "text": "more in depth"
+ },
+ {
+  "group": "follow_ups",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "say that again"
+ },
+ {
+  "group": "follow_ups",
+  "reply": "I turned the last question down, so there is nothing cited to expand on. Ask it again and I'll answer it first.",
+  "status": "smalltalk",
+  "text": "shorter"
+ },
+ {
+  "group": "follow_ups",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "and in euros"
+ },
+ {
+  "group": "follow_ups",
+  "note": "Reply with #n if I listed one, or name what you mean.",
+  "question": "I don't have search results in this session yet, so #2 doesn't name anything. Search first, or paste the link.",
+  "status": "ask",
+  "text": "what about the second one",
+  "tool": "referents"
+ },
+ {
+  "group": "follow_ups",
+  "note": "Reply with #n if I listed one, or name what you mean.",
+  "question": "I don't have search results in this session yet, so #1 doesn't name anything. Search first, or paste the link.",
+  "status": "ask",
+  "text": "the first one",
+  "tool": "referents"
+ },
+ {
+  "action": "create",
+  "group": "undo",
+  "note": "'cherries' is not on your list yet - confirm to add it",
+  "status": "pending_confirm",
+  "text": "add 8 cherries to the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "undo",
+  "reply": "Okay, I dropped it and nothing was changed.",
+  "status": "declined",
+  "text": "undo",
+  "tool": "shopping"
+ },
+ {
+  "action": "undo",
+  "group": "undo",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "undo that",
+  "tool": "undo"
+ },
+ {
+  "action": "create",
+  "group": "undo",
+  "note": "'melons' is not on your list yet - confirm to add it",
+  "status": "pending_confirm",
+  "text": "add 9 melons to the list",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "undo",
+  "reply": "Alright, I left everything as it was.",
+  "status": "declined",
+  "text": "undo the last change",
+  "tool": "shopping"
+ },
+ {
+  "action": "undo",
+  "group": "undo",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "revert the last change",
+  "tool": "undo"
+ },
+ {
+  "action": "undo",
+  "group": "undo",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "undo",
+  "tool": "undo"
+ },
+ {
+  "group": "undo",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "undo again"
+ },
+ {
+  "group": "docs_commands",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "ingest /nonexistent/parity/archive"
+ },
+ {
+  "action": "forget",
+  "group": "docs_commands",
+  "status": "done",
+  "text": "forget the archive",
+  "tool": "docs"
+ },
+ {
+  "group": "docs_commands",
+  "reason": "no_action",
+  "status": "abstain",
+  "text": "load the documents folder",
+  "tool": "documents"
+ },
+ {
+  "group": "docs_commands",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "index /nonexistent/parity/docs"
+ },
+ {
+  "action": "query",
+  "group": "docs_commands",
+  "status": "done",
+  "text": "list my documents",
+  "tool": "documents"
+ },
+ {
+  "group": "docs_commands",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "what documents do you have loaded",
+  "tool": "documents"
+ },
+ {
+  "group": "docs_commands",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "forget everything I uploaded"
+ },
+ {
+  "action": "forget",
+  "group": "docs_commands",
+  "status": "done",
+  "text": "unload the archive",
+  "tool": "docs"
+ },
+ {
+  "group": "shell",
+  "reason": "outside_workspace",
+  "status": "abstain",
+  "text": "show me /nonexistent/parity/notes.txt",
+  "tool": "bash"
+ },
+ {
+  "group": "shell",
+  "reason": "outside_workspace",
+  "status": "abstain",
+  "text": "cat /nonexistent/parity/log",
+  "tool": "bash"
+ },
+ {
+  "group": "shell",
+  "reason": "outside_workspace",
+  "status": "abstain",
+  "text": "list files in /nonexistent/parity",
+  "tool": "bash"
+ },
+ {
+  "action": "not_found",
+  "group": "shell",
+  "note": "no file at the named path",
+  "status": "done",
+  "text": "read /nonexistent/parity/todo.md",
+  "tool": "explain"
+ },
+ {
+  "group": "shell",
+  "note": "Reply with #n if I listed one, or name what you mean.",
+  "question": "I don't have command output in this session yet. Run a command first, or ask for something else.",
+  "status": "ask",
+  "text": "show the last bash output",
+  "tool": "referents"
+ },
+ {
+  "group": "shell",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "run ls -la"
+ },
+ {
+  "group": "shell",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "run pwd"
+ },
+ {
+  "group": "shell",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "run df -h"
+ },
+ {
+  "group": "shell",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "print the contents of /nonexistent/parity/data.csv"
+ },
+ {
+  "group": "shell",
+  "reason": "missing_input",
+  "status": "abstain",
+  "text": "summarize /nonexistent/parity/report.txt",
+  "tool": "summarize"
+ },
+ {
+  "group": "code",
+  "note": "Reply with #n if I listed one, or name what you mean.",
+  "question": "I don't have a symbol in context from this session yet. Name the function or file and I'll look it up.",
+  "status": "ask",
+  "text": "explain this function",
+  "tool": "referents"
+ },
+ {
+  "group": "code",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "write a python function that adds two numbers"
+ },
+ {
+  "group": "code",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "write a function to reverse a string in javascript"
+ },
+ {
+  "group": "code",
+  "reason": "no_action",
+  "status": "abstain",
+  "text": "fix the bug in this code",
+  "tool": "issues"
+ },
+ {
+  "group": "code",
+  "reason": "missing_input",
+  "status": "abstain",
+  "text": "what does this code do",
+  "tool": "summarize"
+ },
+ {
+  "group": "code",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "refactor the loop to use a list comprehension",
+  "tool": "shopping"
+ },
+ {
+  "group": "code",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "write a unit test for the add function"
+ },
+ {
+  "group": "code",
+  "reason": "no_action",
+  "status": "abstain",
+  "text": "review this snippet for bugs",
+  "tool": "issues"
+ },
+ {
+  "group": "code",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "generate a sql query that counts rows in users"
+ },
+ {
+  "group": "code",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "convert this python to rust"
+ },
+ {
+  "action": "query",
+  "group": "web",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "search the web for the weather in Paris",
+  "tool": "web"
+ },
+ {
+  "action": "query",
+  "group": "web",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "google the population of Japan",
+  "tool": "web"
+ },
+ {
+  "action": "query",
+  "group": "web",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "find the latest python release online",
+  "tool": "web"
+ },
+ {
+  "action": "query",
+  "group": "web",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "look up the boiling point of water online",
+  "tool": "web"
+ },
+ {
+  "action": "query",
+  "group": "web",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "search the web for best laptop 2026",
+  "tool": "web"
+ },
+ {
+  "action": "query",
+  "group": "web",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "web search for rust tutorials",
+  "tool": "web"
+ },
+ {
+  "group": "definitions",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what is a monad"
+ },
+ {
+  "group": "definitions",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "define photosynthesis"
+ },
+ {
+  "action": "query",
+  "group": "definitions",
+  "reply": "I don't know 'idempotent' yet",
+  "status": "done",
+  "text": "what does idempotent mean",
+  "tool": "learn"
+ },
+ {
+  "group": "definitions",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what is a hash table"
+ },
+ {
+  "group": "definitions",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "who was Ada Lovelace"
+ },
+ {
+  "group": "definitions",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what is inflation"
+ },
+ {
+  "action": "query",
+  "group": "definitions",
+  "reply": "I don't know 'ephemeral' yet",
+  "status": "done",
+  "text": "what does ephemeral mean",
+  "tool": "learn"
+ },
+ {
+  "group": "definitions",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what is a mutex"
+ },
+ {
+  "group": "stock",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "price of AAPL"
+ },
+ {
+  "group": "stock",
+  "reply": "I don't have live market data, so I can't give you the current price. A broker or finance site will show it.",
+  "status": "smalltalk",
+  "text": "what is the stock price of MSFT"
+ },
+ {
+  "group": "stock",
+  "note": "asks about your own records, so it is not answered from the web",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "how many shares of Tesla do I own"
+ },
+ {
+  "group": "stock",
+  "reply": "I don't have live market data, so I can't give you the current price. A broker or finance site will show it.",
+  "status": "smalltalk",
+  "text": "stock quote for NVDA"
+ },
+ {
+  "action": "query",
+  "group": "stock",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "how much is Google stock",
+  "tool": "web"
+ },
+ {
+  "group": "plans",
+  "reason": "no_action",
+  "status": "abstain",
+  "text": "plan a trip to Rome next week",
+  "tool": "travel"
+ },
+ {
+  "group": "plans",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "make a plan for the move in three steps"
+ },
+ {
+  "group": "plans",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "schedule the team review for Monday then the retro on Tuesday",
+  "tool": "review"
+ },
+ {
+  "action": "session_context",
+  "group": "memory_questions",
+  "reply": "no earlier turns recorded in this session yet",
+  "status": "done",
+  "text": "what did I say about the wifi password",
+  "tool": "learn"
+ },
+ {
+  "group": "memory_questions",
+  "note": "create would produce an unnamed record",
+  "reason": "no_subject",
+  "status": "abstain",
+  "text": "remember what I told you about rent",
+  "tool": "facts"
+ },
+ {
+  "group": "memory_questions",
+  "reason": "no_action",
+  "status": "abstain",
+  "text": "do I have any notes about the trip",
+  "tool": "notes"
+ },
+ {
+  "group": "memory_questions",
+  "note": "asks about your own records, so it is not answered from the web",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what did I record last week"
+ },
+ {
+  "action": "create",
+  "group": "compound",
+  "status": "done",
+  "text": "add milk and eggs to the list and what is 2 + 2",
+  "tool": "shopping"
+ },
+ {
+  "action": "complete",
+  "group": "compound",
+  "status": "done",
+  "text": "add bread to the list, then show the list",
+  "tool": "plan"
+ },
+ {
+  "action": "query",
+  "group": "compound",
+  "status": "done",
+  "text": "what is 3 times 3 and convert 10 USD to EUR",
+  "tool": "currency"
+ },
+ {
+  "action": "create",
+  "group": "compound",
+  "note": "2 requests in one turn, 1 served",
+  "status": "partial",
+  "text": "add tea to groceries and remove coffee from groceries",
+  "tool": "shopping"
+ },
+ {
+  "group": "compound",
+  "reason": "no_record",
+  "status": "abstain",
+  "text": "show my expenses and then total them",
+  "tool": "expenses"
+ },
+ {
+  "action": "create",
+  "group": "compound",
+  "note": "'cakes' is not on your list yet - confirm to add it",
+  "status": "pending_confirm",
+  "text": "add 2 cakes, 3 pies and 4 tarts to the list",
+  "tool": "shopping"
+ },
+ {
+  "group": "compound",
+  "note": "2 requests in one turn, 0 served",
+  "status": "abstain",
+  "text": "list my tasks; add call mom to tasks",
+  "tool": "tasks"
+ },
+ {
+  "group": "compound",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what is 8 plus 1 and 9 minus 2"
+ },
+ {
+  "action": "create",
+  "group": "compound",
+  "note": "2 requests in one turn, 1 served",
+  "status": "partial",
+  "text": "add salt to the list and confirm",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "compound",
+  "status": "done",
+  "text": "hi, add honey to the shopping list",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "compound",
+  "status": "done",
+  "text": "please add oats to the list, thanks",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "compound",
+  "status": "done",
+  "text": "can you add cheese to the shopping list?",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "pronouns_and_referents",
+  "status": "done",
+  "text": "add a pear to the list",
+  "tool": "shopping"
+ },
+ {
+  "group": "pronouns_and_referents",
+  "reason": "no_stock",
+  "status": "abstain",
+  "text": "how many of those do I have"
+ },
+ {
+  "group": "pronouns_and_referents",
+  "question": "Which item are you referring to?",
+  "reason": "unresolved_referent",
+  "status": "abstain",
+  "text": "make it 4"
+ },
+ {
+  "group": "pronouns_and_referents",
+  "question": "Which item are you referring to?",
+  "reason": "unresolved_referent",
+  "status": "abstain",
+  "text": "delete it"
+ },
+ {
+  "group": "pronouns_and_referents",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "what about the milk",
+  "tool": "shopping"
+ },
+ {
+  "action": "create",
+  "group": "pronouns_and_referents",
+  "status": "done",
+  "text": "and the eggs too",
+  "tool": "shopping"
+ },
+ {
+  "group": "pronouns_and_referents",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "the same for Bob"
+ },
+ {
+  "action": "session_context",
+  "group": "pronouns_and_referents",
+  "reply": "no earlier turns recorded in this session yet",
+  "status": "done",
+  "text": "what did we just talk about",
+  "tool": "learn"
+ },
+ {
+  "group": "pronouns_and_referents",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "say it in French"
+ },
+ {
+  "group": "pronouns_and_referents",
+  "reply": "I turned the last question down, so there is nothing cited to expand on. Ask it again and I'll answer it first.",
+  "status": "smalltalk",
+  "text": "that one again"
+ },
+ {
+  "action": "verify",
+  "group": "pronouns_and_referents",
+  "reason": "no_evidence",
+  "status": "abstain",
+  "text": "is it still there",
+  "tool": "claim_verify"
+ },
+ {
+  "group": "pronouns_and_referents",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "how about yesterday"
+ },
+ {
+  "group": "greeting_variants",
+  "reply": "Hi, I'm Rebar. It's good to hear from you. What can I help you with?",
+  "status": "smalltalk",
+  "text": "yo"
+ },
+ {
+  "group": "greeting_variants",
+  "reply": "Hi, I'm Rebar. It's good to hear from you. What can I help you with?",
+  "status": "smalltalk",
+  "text": "good evening"
+ },
+ {
+  "group": "greeting_variants",
+  "reply": "There is nothing to expand on yet. Ask me something first, then say 'more detail', 'simpler' or 'an example'.",
+  "status": "smalltalk",
+  "text": "hi again"
+ },
+ {
+  "group": "greeting_variants",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "hey, you up?"
+ },
+ {
+  "group": "greeting_variants",
+  "reply": "Not much on my side. What can I help you with?",
+  "status": "smalltalk",
+  "text": "what's up"
+ },
+ {
+  "group": "greeting_variants",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "morning!"
+ },
+ {
+  "group": "greeting_variants",
+  "reply": "You're welcome. I'm glad I could help.",
+  "status": "smalltalk",
+  "text": "thanks a lot"
+ },
+ {
+  "group": "greeting_variants",
+  "reply": "Bye for now. Come back whenever you need me.",
+  "status": "smalltalk",
+  "text": "see you later"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "why is the sky blue"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "how do vaccines work"
+ },
+ {
+  "action": "verify",
+  "group": "questions_open",
+  "note": "claim verification: evidence sentence quoted",
+  "status": "done",
+  "text": "is the earth flat",
+  "tool": "claim_verify"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what happened in 1969"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "should I learn rust or go"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what year did WWII end"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "how tall is Everest"
+ },
+ {
+  "group": "questions_open",
+  "reason": "nonexistent",
+  "status": "abstain",
+  "text": "who wrote Hamlet",
+  "tool": "books"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_action",
+  "status": "abstain",
+  "text": "is coffee bad for you",
+  "tool": "meetings"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "what is the capital of Australia"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "how far is the moon"
+ },
+ {
+  "group": "questions_open",
+  "reason": "no_tool",
+  "status": "abstain",
+  "text": "why do cats purr"
+ }
+]
