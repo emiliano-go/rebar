@@ -26,6 +26,7 @@ This module adds one bounded, non-destructive step around that call:
 falls back to the exact production call.  Every query carries the caller's
 document scope, which is the workspace's isolation boundary.
 """
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 import json
 import os
@@ -352,13 +353,12 @@ def _result(pkg, trace, stats, cov, mode):
 
 
 def _trace_line(stats, before, after, mode, trace=()):
-    """Append one text-free diagnostic line when REBAR_MULTIHOP_TRACE is set.
+    """One text-free diagnostic line.
 
     Only numbers and aspect kinds are written: never the question, a query or
     a document excerpt.  A trace failure is never a retrieval failure.
     """
-    path = os.environ.get("REBAR_MULTIHOP_TRACE")
-    if not path:
+    if not (observe.directory() and observe.enabled("debug", "consumer")):
         return
     try:
         line = {
@@ -378,8 +378,7 @@ def _trace_line(stats, before, after, mode, trace=()):
             "fallback": bool(stats.get("fallback")),
             "ms": round(float(stats.get("_ms", 0.0)), 3),
         }
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(line, sort_keys=True) + "\n")
+        observe.record("multihop", line, "consumer", level="debug")
     except Exception:
         _fell_back()
         pass

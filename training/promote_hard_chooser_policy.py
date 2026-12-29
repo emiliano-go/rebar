@@ -101,7 +101,6 @@ def main() -> None:
                          "holdout + valid hard negatives"),
         "threshold_split": "calibration",
         "conflict_margin_split": "calibration",
-        "conflict_match_split": "calibration",
         "split": {
             key: {"n": len(bysplit[split]), "sha256": _sha(bysplit[split])}
             for split, key in (("train", "train"), ("calib", "calibration"),
@@ -119,7 +118,7 @@ def main() -> None:
                   "weights": weights, "threshold": threshold},
     }
     write_policy(weights, threshold, provenance, out_dir=args.out,
-                 conflict_margin=0.02, conflict_match=0.05)
+                 conflict_margin=0.02)
     print("wrote", args.out, "candidate", args.candidate, "threshold", threshold)
     print("holdout", metrics["holdout"], "calibration", metrics["calibration"])
 

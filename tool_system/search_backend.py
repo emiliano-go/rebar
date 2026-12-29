@@ -27,8 +27,8 @@ Configuration (all optional)::
     REBAR_EXTRACT_URL      FreeSearch base for /extract (default: the
                            FreeSearch backend in the chain)
 
-Without configuration the chain is FreeSearch on :8899 then SearXNG on
-:8888, so an existing SearXNG deployment keeps working unchanged.
+Without configuration the chain is SearXNG on :8888, with FreeSearch on
+:8899 behind it.
 """
 from __future__ import annotations
 from core_py.loud import fell_back as _fell_back
@@ -102,8 +102,8 @@ def backend_urls() -> list[str]:
             urls.append(legacy)
         free = (os.environ.get("REBAR_FREESEARCH_URL")
                 or DEFAULT_FREESEARCH).strip()
-        urls.append(free.rstrip("/") + "/searxng")
         urls.append(DEFAULT_SEARXNG)
+        urls.append(free.rstrip("/") + "/searxng")
     out: list[str] = []
     for url in urls:
         url = url.rstrip("/")

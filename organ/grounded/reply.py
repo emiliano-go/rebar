@@ -21,7 +21,7 @@ from organ.grounded.quote import answer, spans
 
 
 _REFERS = re.compile(r"(It|He|She|They|There|This|That|Its|His|Her|Their)\b")
-
+from organ.grounded.evidence import missing_anchors
 
 def with_referent(doc: str, sentences: list[str], doc_number: int) -> list[str]:
     """A sentence that starts by referring back is quoted with what it refers to: one unbroken
@@ -65,17 +65,20 @@ def _quoted(docs: list[str], lines: list[tuple[int, str]], names: list[str], r: 
                 start = source.find(text)
                 if start >= 0:
                     evidence_out.append(
-                        Citation(names[n], start, start + len(text), text))
+                        Citation(str(n), start, start + len(text), text))
             line = say(r, "grounded.quote", lang=lang, source=names[n], text=text)
             out.append(line[:1].upper() + line[1:])
     return "\n".join(out)
 
 
-def respond(question: str, docs: list[str], names: list[str], reader, ranker, verifier, lang: str = "en", lead: bool = True):
+def respond(question: str, docs: list[str], names: list[str], reader, ranker, verifier, lang: str = "en", lead: bool = True, why: dict | None = None):
     r = {"ask": question}
-    sources = {name: doc for name, doc in zip(names, docs)}
+    # keyed by position: titles repeat (sentences of one page, chunks of one file)
+    sources = {str(n): doc for n, doc in enumerate(docs)}
+    why = {} if why is None else why
     done = compute(question, docs)
     if done:
+        why["stage"] = "computed"
         expression, result, lines = done
         head = say(r, "grounded.sum", lang=lang, expression=expression, result=str(result))
         evidence: list[Citation] = []
@@ -92,11 +95,13 @@ def respond(question: str, docs: list[str], names: list[str], reader, ranker, ve
             sources=sources,
         )
         if not decision.supported:
+            why.update(stage="finalize", veto=str(decision))
             return say(r, "grounded.none", lang=lang), "declined"
         return f"{head}\n\n{body}", "computed"
     pool = spans(docs)
-    lines = answer(question, docs, chooser(docs, pool, reader, ranker, verifier)) if pool else []
+    lines = answer(question, docs, chooser(docs, pool, reader, ranker, verifier, why=why)) if pool else []
     if not lines:
+        why["stage"] = "selection" if pool else "no_sentences"
         key = "grounded.none" if pool else "grounded.empty"
         return say(r, key, lang=lang), "declined"
     evidence = []
@@ -112,7 +117,15 @@ def respond(question: str, docs: list[str], names: list[str], reader, ranker, ve
         sources=sources,
     )
     if not decision.supported:
+        why.update(stage="finalize", veto=str(decision))
         return say(r, "grounded.none", lang=lang), "declined"
+    # a quote about something else is no answer: what the question names must stand in the
+    # quoted lines or in their source's title
+    absent = missing_anchors(question, body)
+    if absent:
+        why.update(stage="subject", missing=absent)
+        return say(r, "grounded.none", lang=lang), "declined"
+    why["stage"] = "quoted"
     if not lead:   # the caller already introduces the answer
         return body, "quoted"
     return f"{say(r, 'grounded.lead', lang=lang)}\n\n{body}", "quoted"

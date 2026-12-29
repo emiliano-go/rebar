@@ -11,11 +11,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ.setdefault("REBAR_TOTEM", "0")
 os.environ["REBAR_MCP_TOOLS"] = "1"
-os.environ.pop("REBAR_MCP_TRACE", None)
+os.environ.pop("REBAR_OBSERVE", None)
 
 ROOT = tempfile.mkdtemp(prefix="mcp_trace_")
-TRACE = os.path.join(ROOT, "trace.jsonl")
-os.environ["REBAR_MCP_TRACE_PATH"] = TRACE
+TRACE = os.path.join(ROOT, "mcp.jsonl")
+os.environ["REBAR_OBSERVE_DIR"] = ROOT
 
 import api_mcp_turn as amt  # noqa: E402
 import mcp_client as mc  # noqa: E402
@@ -74,11 +74,7 @@ def turn(text, tools=TOOLS):
 _orig_turn = mc.turn
 mc.turn = lambda *a, **k: dict(ANSWER)
 try:
-    gate("the default trace path honours the platform temp dir",
-         mtw.DEFAULT_PATH == os.path.join(tempfile.gettempdir(),
-                                         "rebar_mcp_trace.jsonl"),
-         mtw.DEFAULT_PATH)
-    # 1. off unless REBAR_MCP_TRACE=1
+    # 1. off unless asked
     clear_trace()
     off_got, off_out = turn("what time is it now")
     gate("tracing off by default writes no trace line",
@@ -89,11 +85,11 @@ try:
          off_got == ANSWER, off_got)
 
     # 2. on writes the offered-tool array for one turn
-    os.environ["REBAR_MCP_TRACE"] = "1"
+    os.environ["REBAR_OBSERVE"] = "info,mcp=debug"
     clear_trace()
     on_got, on_out = turn("what time is it now")
     line = next((ln for ln in on_out.splitlines()
-                 if ln.startswith("mcp trace offered=")), "")
+                 if ln.startswith("rebar debug mcp-tools")), "")
     gate("tracing on writes the offered-tool array for one turn",
          "offered=2" in line and "get_time" in line
          and "notes_read" in line, on_out)
@@ -159,17 +155,17 @@ try:
 
     # 6. a planted symlink is not followed
     if hasattr(os, "O_NOFOLLOW") and hasattr(os, "symlink"):
+        linked = tempfile.mkdtemp(prefix="mcp_link_")
         target = os.path.join(ROOT, "target")
-        link = os.path.join(ROOT, "link.jsonl")
         with open(target, "w") as fh:
             fh.write("keep")
-        os.symlink(target, link)
-        os.environ["REBAR_MCP_TRACE_PATH"] = link
+        os.symlink(target, os.path.join(linked, "mcp.jsonl"))
+        os.environ["REBAR_OBSERVE_DIR"] = linked
         try:
             mtw.dump(fresh(), "x", TOOLS, [], None, None)
             leaked = open(target).read()
         finally:
-            os.environ["REBAR_MCP_TRACE_PATH"] = TRACE
+            os.environ["REBAR_OBSERVE_DIR"] = ROOT
         gate("the trace never follows a symlink", leaked == "keep", leaked)
 finally:
     mc.turn = _orig_turn

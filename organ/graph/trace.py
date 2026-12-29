@@ -1,6 +1,6 @@
 """Append-only JSONL trace of graph turns: every decision, graph delta, event and outcome.
 
-Enabled by REBAR_GRAPH_TRACE_DIR (unset or empty = disabled). One file per UTC day:
+Enabled by REBAR_OBSERVE=info,graph=trace with REBAR_OBSERVE_DIR set (core_py.observe). One file per UTC day:
 ``<dir>/graph-trace-YYYY-MM-DD.jsonl``, one JSON object per line, flushed per record.
 
 Record types (every record carries ``turn`` and ``ts``):
@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import threading
 import time
 from collections.abc import Callable
@@ -27,57 +26,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core_py.shared import SECRET_RE, SECRET_SHAPE_RE
-
-ENV_VAR = "REBAR_GRAPH_TRACE_DIR"
-MAX_STRING = 400
-MAX_ITEMS = 50
-MAX_DEPTH = 8
-MAX_RECORD = 64 * 1024
-REDACTED = "[redacted]"
-_KEY_SECRET_RE = re.compile(SECRET_RE.pattern, re.IGNORECASE)
-
-
-def _truncate_text(text: str) -> str:
-    if len(text) <= MAX_STRING:
-        return text
-    return f"{text[:MAX_STRING]}...[truncated {len(text) - MAX_STRING} chars]"
-
-
-def _scrub(value: Any, depth: int = 0) -> Any:
-    """JSON-safe, redacted, bounded copy of ``value``."""
-    if depth >= MAX_DEPTH:
-        return f"[max depth {MAX_DEPTH} reached]"
-    if value is None or isinstance(value, bool | int):
-        return value
-    if isinstance(value, float):
-        return value if value == value and abs(value) != float("inf") else str(value)
-    if isinstance(value, str):
-        return _truncate_text(SECRET_SHAPE_RE.sub(REDACTED, value))
-    if isinstance(value, bytes | bytearray):
-        return f"[{len(value)} bytes]"
-    if isinstance(value, dict | list | tuple | set | frozenset):
-        items = list(value.items()) if isinstance(value, dict) else [(None, v) for v in value]
-        out_items = items[:MAX_ITEMS]
-        if isinstance(value, dict):
-            result: Any = {}
-            for key, item in out_items:
-                skey = str(key)
-                if _KEY_SECRET_RE.search(skey.replace("_", " ").replace("-", " ")):
-                    result[skey] = REDACTED
-                else:
-                    result[skey] = _scrub(item, depth + 1)
-        else:
-            result = [_scrub(item, depth + 1) for _k, item in out_items]
-        if len(items) > MAX_ITEMS:
-            marker = f"[truncated {len(items) - MAX_ITEMS} items]"
-            if isinstance(result, dict):
-                result["..."] = marker
-            else:
-                result.append(marker)
-        return result
-    return _scrub(str(value), depth)
-
+from core_py import observe
+from core_py.scrub import MAX_DEPTH, MAX_ITEMS, MAX_RECORD, MAX_STRING, REDACTED
+from core_py.scrub import scrub as _scrub
 
 class TraceLog:
     """Writes trace records under ``directory``. ``directory=None`` disables tracing."""
@@ -91,7 +42,7 @@ class TraceLog:
 
     @classmethod
     def from_env(cls) -> TraceLog:
-        return cls(os.environ.get(ENV_VAR) or None)
+        return cls(observe.directory() if observe.enabled("trace", "graph") else None)
 
     @property
     def enabled(self) -> bool:

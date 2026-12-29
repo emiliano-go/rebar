@@ -150,7 +150,10 @@ def test_non_shortlisted_sentences_keep_type_feature():
     assert all(row[2] == 1.0 for row in rows)
 
 
-def test_select_candidates_conflict_agreement_duplicates_and_fallback():
+def test_select_candidates_conflict_agreement_duplicates_and_fallback(monkeypatch):
+    stated = {"seven": "7", "7": "7", "eight": "8"}
+    monkeypatch.setattr(choose, "same_answer", lambda q, a, b: len(
+        {v for s in (a, b) for k, v in stated.items() if k in s}) < 2)
     rows = [[2.0, 2.0, 1.0, 0.0, 1.0],
             [2.0, 1.0, 1.0, 0.0, 1.0]]
     items = ["There are seven boxes.", "There are eight boxes."]
@@ -181,9 +184,13 @@ def test_select_candidates_conflict_agreement_duplicates_and_fallback():
     assert selected == []
     assert info["probability_candidates"] == (0, 2)
 
+
+def test_two_explanations_are_quoted_together(monkeypatch):
+    monkeypatch.setattr(choose, "same_answer", lambda q, a, b: False)
+    rows = [[2.0, 2.0, 1.0, 0.0, 1.0], [2.0, 1.0, 1.0, 0.0, 1.0]]
+    policy = {"weights": [1.0, 1.0, 0.0, 0.0, 0.0], "threshold": 0.1, "conflict_margin": 0.5}
     selected, info = choose.select_candidates(
-        "Why did it happen?", rows, ["Because A.", "Because B."],
-        base | {"conflict_margin": 0.5})
+        "Why did it happen?", rows, ["Because A.", "Because B."], policy)
     assert selected == [0, 1] and info["decision"] == "both_no_tokens"
 
 

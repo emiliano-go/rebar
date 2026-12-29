@@ -1,8 +1,6 @@
 """Coverage trace: what each answer stage kept, as JSONL, when asked.
 
-One line per stage per turn, appended to the file named by
-``REBAR_COVERAGE_TRACE``.  Unset (the default) is a no-op, so production
-behaviour is unchanged; the trace is a diagnostic, never an input to the
+One line per stage per turn in coverage.jsonl (core_py.observe, consumer=trace); the trace is a diagnostic, never an input to the
 answer.
 
 The stages are the funnel a question travels:
@@ -17,26 +15,18 @@ A document id is a session in a transcript archive, so ``docs`` at each
 stage is the session coverage at that stage.  Nothing here reads the gold
 answer or the benchmark: coverage against gold is an offline join.
 """
+from core_py import observe
 import json
 import os
 
 
 def enabled():
-    return bool(os.environ.get("REBAR_COVERAGE_TRACE"))
+    return bool(observe.directory()) and observe.enabled("trace", "consumer")
 
 
 def trace(stage, **fields):
-    """Append one JSON line; never raise into the answer path."""
-    path = os.environ.get("REBAR_COVERAGE_TRACE")
-    if not path:
-        return
-    row = {"stage": stage}
-    row.update(fields)
-    try:
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
-    except OSError:
-        pass
+    """One stage of one turn."""
+    observe.record("coverage", {"stage": stage, **fields}, "consumer")
 
 
 def docs_of(pkg):

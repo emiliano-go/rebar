@@ -13,9 +13,11 @@ has claimed the part, only for a request of one part, and whatever it returns en
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
+from core_py import observe
 from organ.graph import context, followup, plan
 from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, check_decision
 from organ.graph.turn_graph import TurnGraph
@@ -62,7 +64,10 @@ class State:
     graph: TurnGraph = field(default_factory=TurnGraph)
     unask: Callable[[], None] | None = None     # cancels what the last question armed
     wanted: dict = field(default_factory=dict)  # part -> a search a move left to the web move
-    documents_failed: bool = False              # a document question already had its one pass
+    documents_failed: bool = False              # a document question was refused by the documents
+    attempt: int = 1                            # which try this is, for the move now running
+    tries: dict = field(default_factory=dict)   # (part, move) -> tries that reported something
+    log: list = field(default_factory=list)     # every move run and every stop, in order
 
     @property
     def part(self) -> int:
@@ -117,8 +122,25 @@ def _view(state: State, request: str, owns: bool = False) -> GraphView:
 def _commit(state: State, request: str, move: str, obs: Obs, parents: tuple[str, ...]) -> str:
     kind = "miss" if obs.status != "done" else ("value" if obs.value else "evidence")
     return state.graph.add(kind, {"status": obs.status, "text": obs.text, "value": obs.value,
-                                  "move": move, **({"wants": obs.data["wants"]} if obs.data.get("wants") else {})},
+                                  "move": move, **({"wants": obs.data["wants"]} if obs.data.get("wants") else {}),
+                                  # everything the move reported, so the graph says why, not only what
+                                  "data": dict(obs.data)},
                            move, for_=request, parents=parents)
+
+
+def _judged(data: dict) -> list[dict]:
+    """What the organ's own judge said on each reading, as codes: no page or file text."""
+    why = data.get("why")
+    said = [(t.get("way"), t.get("status"), t.get("why")) for t in (why or {}).get("tries", ())]
+    said += [(s.get("way"), s.get("outcome"), s.get("why")) for s in data.get("steps") or ()
+             if s.get("step") == "judge"]
+    return [{"way": way, "outcome": outcome, "stage": (w or {}).get("stage"),
+             "decision": (w or {}).get("decision")} for way, outcome, w in said]
+
+
+def _stop(state: State, why: str, rounds: int) -> None:
+    state.log.append({"part": state.part, "stop": why, "rounds": rounds})
+    observe.emit("debug", "stop", part=state.part, why=why, rounds=rounds)
 
 
 def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
@@ -127,6 +149,10 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
 
     The moves are tried in order, and again while the last round turned up something new: what one
     organ found can be what another needed.
+
+    A move that failed may ask for another round with data["more"]. It is then run again and told
+    which try this is (state.attempt), and it has to do something it has not done: read further,
+    ask otherwise. One with nothing different to try does not ask, or answers None.
     """
     claimed = False
     state.misses = []
@@ -134,9 +160,14 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     best = None                      # the last result that was kept but did not finish the request
     seen: set[tuple[str, str]] = set()
     fresh, first = True, True
+    only: set[str] | None = None        # a repeat that nothing new justifies is for who asked
+    passes = 0
     while fresh and state.moves < MAX_MOVES:
-        fresh = False
+        fresh, again = False, set()
+        passes += 1
         for move in moves:
+            if only is not None and move.name not in only:
+                continue
             if state.moves >= MAX_MOVES:
                 break
             owns = move.writes(part)
@@ -144,6 +175,8 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             if owns and (claimed or several or not first or wrote):
                 if first:
                     state.steps.append(Step(state.part, move.name, "closed"))
+                    state.log.append({"part": state.part, "move": move.name, "round": passes,
+                                      "outcome": "closed"})
                 continue
             point = txn.savepoint() if txn else None
             restore = move.snapshot()
@@ -152,7 +185,28 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 if txn:
                     txn.rollback(point)
                 restore()
-            obs = move.run(part, state)
+            key = (part, move.name)         # an inner question starts at its own first try
+            state.attempt = state.tries.get(key, 0) + 1
+            entry = {"part": state.part, "move": move.name, "round": passes,
+                     "attempt": state.attempt}
+            state.log.append(entry)
+            started = time.perf_counter()
+            try:
+                obs = move.run(part, state)
+            except BaseException as exc:
+                entry.update(outcome="crashed", error=type(exc).__name__)
+                observe.emit("error", "crash", text={"message": str(exc), "request": part},
+                             move=move.name, error=type(exc).__name__, attempt=state.attempt)
+                raise
+            finally:
+                entry["ms"] = round((time.perf_counter() - started) * 1000, 1)
+            entry["outcome"] = "pass" if obs is None else obs.status
+            if obs is not None and (judged := _judged(obs.data)):
+                entry["judged"] = judged
+            observe.emit("debug", "move", text={"request": part, "said": obs.text if obs else ""},
+                         **{k: v for k, v in entry.items() if k != "ms"}, ms=entry["ms"])
+            if obs is not None:
+                state.tries[key] = state.attempt
             changes = txn.changes(point) if txn else []
             if obs is None:
                 for store, key, before, after in changes:      # saved by a move that then passed
@@ -160,16 +214,27 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 if first:
                     state.steps.append(Step(state.part, move.name, "pass"))
                 continue
-            claimed = True
+            # refused: the organ read and would not answer. On record, never the reply.
+            quiet = bool(obs.data.get("refused"))
+            claimed = claimed or not (quiet or obs.data.get("more"))
             if (move.name, obs.text) in seen:
+                entry["action"] = "same as before"
                 undo()                          # the same result again: its effects do not count twice
                 continue
             seen.add((move.name, obs.text))
             fresh = fresh or obs.status == "done"       # a round of misses teaches nothing
-            state.moves += 1
+            state.moves += not quiet                    # a refusal spends no other move's turn
             node = _commit(state, request, move.name, obs, parents)
             for store, key, before, after in changes:
                 state.graph.stage(request, store, key, before, after, move.name, parents=(node,))
+            if quiet or obs.data.get("more"):           # not an ending
+                state.graph.commit("decision", [], decision="continue", reason=obs.text)
+                state.steps.append(Step(state.part, move.name, obs.status, "continue"))
+                entry.update(action="continue", more=bool(obs.data.get("more")),
+                             refused=quiet)
+                if obs.data.get("more") and state.attempt < MAX_MOVES:
+                    again.add(move.name)
+                continue
             known = _known(obs, owns, changes)
             if known:
                 action, why = known
@@ -186,6 +251,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                     action, why = "continue", "refused %s: nothing was asked" % said.action
             state.graph.commit("decision", [], decision=action, reason=why)
             state.steps.append(Step(state.part, move.name, obs.status, action))
+            entry.update(action=action, because=why)
             if action in ("repair", "abstain") and (obs.status == "done" or changes):
                 state.graph.revert(node, why or "did not help")   # the changes go with it
                 undo()
@@ -198,11 +264,13 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             if action == "finish":
                 if obs.status == "done":
                     state.graph.mark(request, "fulfilled", why)
+                _stop(state, action, passes)
                 return move.name, obs, action, node
             if action in ("clarify", "abstain"):
                 if action == "clarify":
                     state.unask = undo          # for a question that ends up not being sent
                 state.graph.mark(request, "waiting" if action == "clarify" else "impossible", why or obs.text)
+                _stop(state, action, passes)
                 return move.name, obs, action, node
             if obs.status != "done":
                 state.misses.append((move.name, obs))
@@ -211,6 +279,9 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             elif action != "repair":
                 best = (move.name, obs, "partial", node)
         first = False
+        only = None if fresh else again
+        fresh = fresh or bool(again)
+    _stop(state, "move cap" if state.moves >= MAX_MOVES else "nothing new", passes)
     return best
 
 
@@ -300,7 +371,11 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     head = head or RuleHead()
     state = State(request, _split(request))
     start = txn.savepoint() if txn else None
-    result = _run(request, moves, head, txn, state, value_of, readings)
+    try:
+        result = _run(request, moves, head, txn, state, value_of, readings)
+    except BaseException as exc:
+        exc.graph, exc.loop = state.graph, state.log    # a turn that dies still has what it did
+        raise
     if result.status != "pass" or len(state.parts) < 2:
         return result
     # half a chain is not answered: the split is rolled back, on record, and the request taken whole
@@ -308,8 +383,13 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
         state.graph.revert(node, "a part had no answer")
     if txn:
         txn.rollback(start)
-    whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph)
-    return _run(request, moves, head, txn, whole, value_of, readings)
+    whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph,
+                  log=state.log)
+    try:
+        return _run(request, moves, head, txn, whole, value_of, readings)
+    except BaseException as exc:
+        exc.graph, exc.loop = whole.graph, whole.log
+        raise
 
 
 def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State,

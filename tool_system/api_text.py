@@ -3,6 +3,7 @@
 Split out of rebar_api.py; imported back there so existing paths
 (`rebar_api.extract_user_text`, `rebar_api.COMPACTION_MARK`, ...) hold.
 """
+from core_py import observe
 import json
 import math
 import os
@@ -119,7 +120,7 @@ def json_body_problem(value, max_depth=MAX_JSON_DEPTH):
     return None
 
 
-def _say(kind, text, limit=300):
+def _say(kind, text, limit=4000):
     """Bounded human log line.
 
     The full echo of every reply is what turned a 2000 turn bench into 9.7 MB
@@ -128,9 +129,9 @@ def _say(kind, text, limit=300):
     request id); this line carries the sentence a person reads.
     """
     s = str(text)
-    if os.environ.get("REBAR_VERBOSE_LOG") == "1":
-        limit = 1 << 20
-    if len(s) > limit:
+    if not observe.enabled("trace"):        # what a person wrote or read: only its length
+        s = "[%d chars]" % len(s)
+    elif len(s) > limit:
         s = "%s ... [%d chars]" % (s[:limit], len(s))
     # A log line must never take a turn down. JSON permits escaped lone
     # surrogates (``"\ud800"``), and the stderr stream is strict UTF-8, so

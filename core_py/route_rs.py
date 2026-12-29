@@ -360,95 +360,90 @@ class RouteRsMixin:
         lib = _route_lib()
         if lib is None or getattr(lib, "rb_route_core", None) is None:
             return None
-        try:
-            import ctypes
-            from array import array
-            # Always revalidate through _rust_kw_matches: it rebuilds
-            # the cache when the registry changed (register/unregister),
-            # which a bare length check here missed - a removed tool
-            # stayed routable from stale core arrays and then crashed
-            # downstream on the missing spec.
-            self._rust_kw_matches(low)
-            cache = getattr(self, "_route_kw_cache", None)
-            if cache is None or len(cache) < 16:
-                return None
-            _eh, _ei = cache[14], cache[15]
-            (_key, vocab, _ks, _kd, _kl, sd, sl, sw, st, snames,
-             punct) = cache[:11]
-            (_scpd, _scpl, _stokd, _stokl, _stool, _swlen, _sverb,
-             _ntokd, _ntokl, _ncpd, _ntool, _nwlen, _nslip,
-             _dcpd, _dcpl, _dtool, _dwlen, _stored, _nonplain,
-             _stored_idx) = cache[13]
-            text_ids = [vocab.get(w, 0)
-                        for w in re.findall(r"[a-z0-9]+", low)]
-            text_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
-            t_data, t_lens = array("I"), []
-            for w in toks:
-                a = array("I")
-                a.frombytes(w.encode("utf-32-le"))
-                t_data.extend(a)
-                t_lens.append(len(a))
-            t_arr = (ctypes.c_uint32 * len(t_data))(*t_data)
-            tl_arr = (ctypes.c_uint32 * len(t_lens))(*t_lens)
-            _fn = lib.rb_route_core
-            _pe = ctypes.POINTER(ctypes.c_float)()
-            _pf = ctypes.POINTER(ctypes.c_float)()
-            _pn = ctypes.POINTER(ctypes.c_uint8)()
-            _pns = ctypes.POINTER(ctypes.c_uint8)()
-            _pb = ctypes.POINTER(ctypes.c_uint32)()
-            _pd = ctypes.POINTER(ctypes.c_uint32)()
-            _pci = ctypes.POINTER(ctypes.c_uint32)()
-            _pcf = ctypes.POINTER(ctypes.c_float)()
-            _clen = ctypes.c_size_t(0)
-            _olen = ctypes.c_size_t(0)
-            rc = _fn(
-                text_arr, len(text_ids), t_arr, len(t_data), tl_arr, len(t_lens),
-                sd, len(sd), sl, sw, st, len(sl),
-                _scpd, len(_scpd), _scpl, _stokd, _stokl, _stool, _swlen,
-                _sverb, len(_scpl),
-                _ntokd, len(_ntokd), _ntokl, _ncpd, len(_ncpd), _ntool,
-                _nwlen, _nslip, len(_ntokl),
-                _dcpd, len(_dcpd), _dcpl, _dtool, _dwlen, len(_dcpl),
-                len(snames),
-                ctypes.byref(_pe), ctypes.byref(_pf), ctypes.byref(_pn),
-                ctypes.byref(_pns), ctypes.byref(_pb), ctypes.byref(_pd),
-                ctypes.byref(_olen),
-                ctypes.byref(_pci), ctypes.byref(_pcf), ctypes.byref(_clen),
-                _eh, _ei, len(_eh))
-            if rc != 0:
-                return None
-            _n = _olen.value
-            def _take(_p, _ty, _free):
-                try:
-                    return ctypes.string_at(_p, _n * ctypes.sizeof(_ty)) \
-                        if _n else b""
-                finally:
-                    _free(_p, _n)
-            _ex = array("f")
-            _ex.frombytes(_take(_pe, ctypes.c_float, lib.rb_free_f32))
-            _fz = array("f")
-            _fz.frombytes(_take(_pf, ctypes.c_float, lib.rb_free_f32))
-            _best = array("I")
-            _best.frombytes(_take(_pb, ctypes.c_uint32, lib.rb_free_u32))
-            _dist = array("I")
-            _dist.frombytes(_take(_pd, ctypes.c_uint32, lib.rb_free_u32))
-            _ci = array("I")
-            _cs = array("f")
-            try:
-                if _clen.value:
-                    _ci.frombytes(ctypes.string_at(_pci, _clen.value * 4))
-                    _cs.frombytes(ctypes.string_at(_pcf, _clen.value * 4))
-            finally:
-                lib.rb_free_u32(_pci, _clen.value)
-                lib.rb_free_f32(_pcf, _clen.value)
-            return {"exact": _ex, "fuzzy": _fz, "cand_idx": _ci,
-                    "cand_score": _cs, "stored_idx": _stored_idx,
-                    "named": _take(_pn, ctypes.c_uint8, lib.rb_free_u8),
-                    "namedslip": _take(_pns, ctypes.c_uint8, lib.rb_free_u8),
-                    "bestnoun": _best, "distinct": _dist,
-                    "snames": snames, "punct": punct, "stored": _stored,
-                    "nonplain": _nonplain}
-        except Exception:
-            if os.environ.get("REBAR_ROUTE_DEBUG"):
-                raise
+        import ctypes
+        from array import array
+        # Always revalidate through _rust_kw_matches: it rebuilds
+        # the cache when the registry changed (register/unregister),
+        # which a bare length check here missed - a removed tool
+        # stayed routable from stale core arrays and then crashed
+        # downstream on the missing spec.
+        self._rust_kw_matches(low)
+        cache = getattr(self, "_route_kw_cache", None)
+        if cache is None or len(cache) < 16:
             return None
+        _eh, _ei = cache[14], cache[15]
+        (_key, vocab, _ks, _kd, _kl, sd, sl, sw, st, snames,
+         punct) = cache[:11]
+        (_scpd, _scpl, _stokd, _stokl, _stool, _swlen, _sverb,
+         _ntokd, _ntokl, _ncpd, _ntool, _nwlen, _nslip,
+         _dcpd, _dcpl, _dtool, _dwlen, _stored, _nonplain,
+         _stored_idx) = cache[13]
+        text_ids = [vocab.get(w, 0)
+                    for w in re.findall(r"[a-z0-9]+", low)]
+        text_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
+        t_data, t_lens = array("I"), []
+        for w in toks:
+            a = array("I")
+            a.frombytes(w.encode("utf-32-le"))
+            t_data.extend(a)
+            t_lens.append(len(a))
+        t_arr = (ctypes.c_uint32 * len(t_data))(*t_data)
+        tl_arr = (ctypes.c_uint32 * len(t_lens))(*t_lens)
+        _fn = lib.rb_route_core
+        _pe = ctypes.POINTER(ctypes.c_float)()
+        _pf = ctypes.POINTER(ctypes.c_float)()
+        _pn = ctypes.POINTER(ctypes.c_uint8)()
+        _pns = ctypes.POINTER(ctypes.c_uint8)()
+        _pb = ctypes.POINTER(ctypes.c_uint32)()
+        _pd = ctypes.POINTER(ctypes.c_uint32)()
+        _pci = ctypes.POINTER(ctypes.c_uint32)()
+        _pcf = ctypes.POINTER(ctypes.c_float)()
+        _clen = ctypes.c_size_t(0)
+        _olen = ctypes.c_size_t(0)
+        rc = _fn(
+            text_arr, len(text_ids), t_arr, len(t_data), tl_arr, len(t_lens),
+            sd, len(sd), sl, sw, st, len(sl),
+            _scpd, len(_scpd), _scpl, _stokd, _stokl, _stool, _swlen,
+            _sverb, len(_scpl),
+            _ntokd, len(_ntokd), _ntokl, _ncpd, len(_ncpd), _ntool,
+            _nwlen, _nslip, len(_ntokl),
+            _dcpd, len(_dcpd), _dcpl, _dtool, _dwlen, len(_dcpl),
+            len(snames),
+            ctypes.byref(_pe), ctypes.byref(_pf), ctypes.byref(_pn),
+            ctypes.byref(_pns), ctypes.byref(_pb), ctypes.byref(_pd),
+            ctypes.byref(_olen),
+            ctypes.byref(_pci), ctypes.byref(_pcf), ctypes.byref(_clen),
+            _eh, _ei, len(_eh))
+        if rc != 0:
+            return None
+        _n = _olen.value
+        def _take(_p, _ty, _free):
+            try:
+                return ctypes.string_at(_p, _n * ctypes.sizeof(_ty)) \
+                    if _n else b""
+            finally:
+                _free(_p, _n)
+        _ex = array("f")
+        _ex.frombytes(_take(_pe, ctypes.c_float, lib.rb_free_f32))
+        _fz = array("f")
+        _fz.frombytes(_take(_pf, ctypes.c_float, lib.rb_free_f32))
+        _best = array("I")
+        _best.frombytes(_take(_pb, ctypes.c_uint32, lib.rb_free_u32))
+        _dist = array("I")
+        _dist.frombytes(_take(_pd, ctypes.c_uint32, lib.rb_free_u32))
+        _ci = array("I")
+        _cs = array("f")
+        try:
+            if _clen.value:
+                _ci.frombytes(ctypes.string_at(_pci, _clen.value * 4))
+                _cs.frombytes(ctypes.string_at(_pcf, _clen.value * 4))
+        finally:
+            lib.rb_free_u32(_pci, _clen.value)
+            lib.rb_free_f32(_pcf, _clen.value)
+        return {"exact": _ex, "fuzzy": _fz, "cand_idx": _ci,
+                "cand_score": _cs, "stored_idx": _stored_idx,
+                "named": _take(_pn, ctypes.c_uint8, lib.rb_free_u8),
+                "namedslip": _take(_pns, ctypes.c_uint8, lib.rb_free_u8),
+                "bestnoun": _best, "distinct": _dist,
+                "snames": snames, "punct": punct, "stored": _stored,
+                "nonplain": _nonplain}

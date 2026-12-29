@@ -27,6 +27,7 @@ the directory that holds the file, create the destination directory,
 authenticate before posting - and a failed call is repaired from the error
 the environment returned, never from the ground truth.
 """
+from core_py import observe
 import ast
 import copy
 import json
@@ -2170,8 +2171,7 @@ class MultiTurnAgent:
                 if len(self.controller_interventions) > 64:
                     self.controller_interventions = \
                         self.controller_interventions[-64:]
-                if os.environ.get("REBAR_MT_CONTROLLER_LOG", "0").strip() == "1":
-                    print("[mt-controller] " + str(kind), flush=True)
+                observe.emit("debug", "mt-controller", part="mt", kind=str(kind))
             use_schema_fallback = os.environ.get(
                 "REBAR_MT_CONTROLLER_FALLBACK", "0").strip() == "1"
             controller = MTController(
@@ -2193,22 +2193,17 @@ class MultiTurnAgent:
                     self.missing_arg_drops.append(missing_report)
                     if len(self.missing_arg_drops) > 64:
                         self.missing_arg_drops = self.missing_arg_drops[-64:]
-                    if os.environ.get(
-                            "REBAR_MT_MISSING_ARG_LOG", "0").strip() == "1":
-                        print("[mt-missing-arg] %s"
-                              % missing_report.get("dropped"),
-                              flush=True)
+                    observe.emit("debug", "mt-missing-arg", part="mt",
+                                 text={"dropped": missing_report.get("dropped")})
                 if not calls:
                     return []
             except Exception:
                 pass
         candidate = [{"name": call.name, "args": dict(call.args or {})}
                      for call in calls]
-        debug_ep = os.environ.get("REBAR_MT_DEBUG_EP", "")
-        if debug_ep and str(self.entry.get("id")) == debug_ep:
-            print("[mt-debug] %s %r -> %s" % (
-                debug_ep, clause_text,
-                [c.render() for c in calls]), flush=True)
+        if observe.enabled("trace", "mt"):
+            observe.emit("trace", "mt-candidates", part="mt", episode=str(self.entry.get("id")),
+                         text={"clause": clause_text, "calls": [c.render() for c in calls]})
         decision = controller.plan_turn(
             self.dialogue_state, clause_text, self.catalogue,
             candidate_calls=candidate, predicted_mode="call",
@@ -2238,10 +2233,8 @@ class MultiTurnAgent:
             self.dry_run_interventions.append(report)
             if len(self.dry_run_interventions) > 64:
                 self.dry_run_interventions = self.dry_run_interventions[-64:]
-            if os.environ.get("REBAR_MT_DRY_RUN_LOG", "0").strip() == "1":
-                print("[mt-dry-run] dropped %s from %r"
-                      % (report.get("dropped_names"), clause_text),
-                      flush=True)
+            observe.emit("debug", "mt-dry-run", part="mt", dropped=report.get("dropped_names"),
+                         text={"clause": clause_text})
         return kept
 
     def _mt_verified_candidate_calls(self, text, limit=12):
@@ -2261,10 +2254,8 @@ class MultiTurnAgent:
         if len(self.verified_decode_interventions) > 64:
             self.verified_decode_interventions = \
                 self.verified_decode_interventions[-64:]
-        if os.environ.get("REBAR_MT_VERIFY_DECODE_LOG", "0").strip() == "1":
-            print("[mt-verify-decode] %s -> %s"
-                  % (report.get("candidates"), report.get("chosen")),
-                  flush=True)
+        observe.emit("debug", "mt-verify-decode", part="mt",
+                     text={"candidates": report.get("candidates"), "chosen": report.get("chosen")})
         return [Call(call.name, dict(call.args or {}),
                      why=getattr(call, "why", "mt_verified_candidate"))
                 for call in chosen]

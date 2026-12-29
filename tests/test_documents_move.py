@@ -9,9 +9,9 @@ class Ctl:
     def __init__(self, answer):
         self.answer, self.asked = answer, []
 
-    def documents_answer(self, q):
+    def documents_answer(self, q, judged=(), kept=()):
         self.asked.append(q)
-        return self.answer
+        return {"answer": self.answer, "judged": [], "new": 0, "kept": [], "status": None, "why": None}
 
 
 def move(ctl, text):
@@ -45,7 +45,7 @@ def test_the_real_engine_offers_the_method():
 
     from rebartools.tool_ctl import ToolCtl
     ctl = ToolCtl(user="docsmove", data=tempfile.mkdtemp(prefix="docs_"))
-    assert ctl.documents_answer("How heavy is the Blue Heron?") is None
+    assert ctl.documents_answer("How heavy is the Blue Heron?")["answer"] is None
 
 
 @pytest.mark.skipif(not os.environ.get("REBAR_MCP_HOME"), reason="set REBAR_MCP_HOME")

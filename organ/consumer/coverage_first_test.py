@@ -60,7 +60,7 @@ def span(name, text=None, hit=True):
                              "end": 5, "section": "s", "text": "x"})
 
 
-saved = env(REBAR_COVERAGE_FIRST=None, REBAR_COVERAGE_TRACE=None)
+saved = env(REBAR_COVERAGE_FIRST=None, REBAR_OBSERVE=None, REBAR_OBSERVE_DIR=None)
 try:
     gate("unset defaults to all", CF.mode() == "all", CF.mode())
     gate("unset enables every part",
@@ -243,9 +243,9 @@ try:
     # coverage trace: unset is silent, set is JSONL
     CT.trace("package", q="x", docs=["s000"])
     gate("trace unset writes nothing", not os.path.exists("trace.jsonl"))
-    fd, path = tempfile.mkstemp(prefix="cov_", suffix=".jsonl")
-    os.close(fd)
-    os.environ["REBAR_COVERAGE_TRACE"] = path
+    out = tempfile.mkdtemp(prefix="cov_")
+    path = os.path.join(out, "coverage.jsonl")
+    os.environ["REBAR_OBSERVE"], os.environ["REBAR_OBSERVE_DIR"] = "info,consumer=trace", out
     CT.trace("package", q="x", docs=["s000", "s001"], kept=2)
     CT.trace("episodic", q="x", span_doc="s000")
     with open(path, encoding="utf-8") as fh:
@@ -253,7 +253,6 @@ try:
     gate("trace writes one line per stage",
          [x["stage"] for x in lines] == ["package", "episodic"], lines)
     gate("trace keeps fields", lines[0]["docs"] == ["s000", "s001"], lines[0])
-    os.remove(path)
     gate("docs_of reads package evidence",
          CT.docs_of({"evidence": [{"doc_id": "b"}, {"doc_id": "a"},
                                   {"doc_id": "a"}]}) == ["a", "b"])

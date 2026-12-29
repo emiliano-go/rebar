@@ -197,7 +197,6 @@ Three Python runtimes load it with ctypes: `organ/cq_core_backend.py` (the Moder
 | `REBAR_ORGAN_RS_ARCHIVE` | Archive root; default `~/.local/share/rebar/organ`. Setting it enables the organ even without `REBAR_ORGAN_RS`. |
 | `REBAR_FASTPATH` | `0` disables all `core-rs` kernels (routing and span candidates fall back to Python). |
 | `REBAR_FASTPATH_LIB` | Explicit path to `librebar_core.so`. |
-| `REBAR_ROUTE_DEBUG` | Re-raise Rust route-core load failures instead of degrading silently; a development switch. |
 
 The generated [environment reference](../reference/env.md) is the full catalogue; this table lists only the switches that change which code runs.
 
@@ -209,7 +208,7 @@ The generated [environment reference](../reference/env.md) is the full catalogue
 | Organ binary missing | `from_env()` returns `None`; the consumer abstains on document questions. Record tools are unaffected. |
 | Stale sidecar (manifest or doc-set changed) | Rebuilt by streaming that shard's documents. No manual index maintenance exists. |
 | Search worker thread fails | That worker's shards are lost for that query; the merge proceeds with the rest. Degraded recall, no hang. |
-| `core-rs` library unloadable | Python reference scoring serves, unless `REBAR_ROUTE_DEBUG` is set, which raises. |
+| Rust router kernel raises | The error reaches the caller. It is not swallowed. |
 | Decoder dump stale or foreign | `fresh()` is false; torch serves. No approximate stepper ever runs. |
 
 ## Versioning

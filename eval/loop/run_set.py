@@ -2,7 +2,7 @@
 
 Usage: run_set.py SET_DIR SPLIT OUT_JSON
 Environment: the same as the recall harness (REBAR_DATA_ROOT, REBAR_ORGAN_RS_BIN, PYTHONPATH...)
-plus REBAR_LOOP=0|1 to choose the answer path, and REBAR_LOOP_LOG for the step journal.
+plus REBAR_LOOP=0|1 to choose the answer path, and REBAR_OBSERVE=info,docs=trace with REBAR_OBSERVE_DIR for the step journal (loop-steps.jsonl).
 
 Grades: right = every gold value is quoted and no must-not value appears; wrong = an answer that is
 not right; declined = abstain. Items with no gold (ambiguous, unanswerable) are right when declined.

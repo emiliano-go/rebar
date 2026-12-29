@@ -1,4 +1,5 @@
 """Registry Api (ToolCtl mixin)."""
+from core_py import observe
 from core_py.loud import fell_back as _fell_back
 import copy
 
@@ -8,6 +9,7 @@ import os
 import re
 import sys
 import time
+import uuid
 import tempfile
 
 
@@ -523,11 +525,15 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
             else:
                 self.__dict__.pop(a, None)
 
-    def documents_answer(self, question):
-        """The loaded documents' grounded answer to a question, or None: the documents move of
-        the big loop. Reads only."""
+    def documents_answer(self, question, judged=(), kept=()):
+        """One round of reading the loaded documents for the documents move of the big loop. Reads
+        only. `judged` holds the passage ids of earlier rounds. Returns plain data, as it crosses to
+        a tool server: the answer or None, the ids now judged, how many were new, and why."""
         from core_py.handle_gates import _docs_first_open_answer
-        return _docs_first_open_answer(self, question)
+        reading = {"judged": set(judged), "new": 0, "kept": list(kept)}
+        answer = _docs_first_open_answer(self, question, reading)
+        return {"answer": answer, "judged": sorted(reading["judged"]), "new": reading["new"], "kept": reading["kept"],
+                "status": reading.get("status"), "why": reading.get("why")}
 
     def warm_models(self):
         """Load what a web or document turn reads, with one small pass through each, so that
@@ -543,19 +549,27 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
         if os.environ.get("REBAR_WEB_FIND_CE", "1") != "0":
             web_passage_reranker.score_pairs("warm", ["warm"])
 
-    def web_look(self, question, seconds):
+    def web_look(self, question, seconds, token=None):
         """The web run, here for the same reason: its reader, ranker and checker are the ones the
         decision head and the documents move already hold. Loaded twice, a web question took the
         server past 4 GB."""
         from organ import web_research
         started = time.time()
-        got = web_research.run_find_research(question, timeout_s=seconds)
-        trace = os.environ.get("REBAR_WEB_TRACE")
-        if trace:           # off unless asked: seconds per step, for measuring speed
-            steps = (got.get("diagnostics") or {}).get("web_loop") or []
-            with open(trace, "a") as out:
-                out.write(json.dumps({"q": question, "s": round(time.time() - started, 2), "steps": [
-                    {k: x.get(k) for k in ("step", "took", "rank", "outcome")} for x in steps]}) + "\n")
+        hold = self._web_runs.pop(token) if token else {}      # an unknown token is a bug: raise
+        got = web_research.run_find_research(question, timeout_s=seconds, hold=hold)
+        if got.get("more"):     # the run stays here: pages do not cross to the caller and back
+            token = token or uuid.uuid4().hex
+            runs = self.__dict__.setdefault("_web_runs", {})
+            runs[token] = hold
+            while len(runs) > 4:
+                runs.pop(next(iter(runs)))
+            got = {**got, "token": token}
+        steps = (got.get("diagnostics") or {}).get("web_loop") or []       # for measuring speed
+        row = {"s": round(time.time() - started, 2), "steps": [
+            {k: x.get(k) for k in ("step", "took", "rank", "outcome")} for x in steps]}
+        if observe.enabled("trace", "web"):
+            row = {"q": question, **row}
+        observe.record("web", row, "web", level="debug")
         return got
 
     def judge_answer(self, question, reply):
