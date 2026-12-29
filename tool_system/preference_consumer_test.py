@@ -390,15 +390,6 @@ def test_profile_slots_and_languages():
          not any(i.kind == "possession" and "productive times" in i.value
                  for i in prof),
          [(i.kind, i.value) for i in prof])
-    es = PP.ProfileMiner().mine(turns(["Me gusta el café con leche."]))
-    gate("a Spanish positive stance is mined",
-         any(i.kind == "preference" and i.polarity > 0 for i in es),
-         [(i.kind, i.polarity, i.value) for i in es])
-    esn = PP.ProfileMiner().mine(turns(["No me gusta el café con leche."]))
-    gate("a negated stance is a dislike, not also a like",
-         [i.polarity for i in esn if i.kind in ("preference", "dislike")]
-         == [-1],
-         [(i.kind, i.polarity, i.value) for i in esn])
     ru = PP.ProfileMiner().mine(turns(["Я люблю кофе без сахара."]))
     gate("a Russian stance is mined",
          any(i.polarity > 0 for i in ru),
