@@ -8,7 +8,7 @@ from .base import Turn
 # cheapest and surest first
 PLAIN = ("compound", "confirm", "latex", "linked", "business", "planner", "math", "reason", "plan", "conversation", "assistant", "records", "learn", "memory",
          "schedule", "input", "figure")
-ENGINE_PLAIN = ("documents", "shell", "code", "document_commands", "summarize", "research", "followup", "models", "route", "engine",
+ENGINE_PLAIN = ("documents", "shell", "code", "document_commands", "summarize", "research", "followup", "models", "route",
                 "claim", "evidence", "explain", "web", "who")      # the last five: what nothing answered
 _MODULES = (compound, input_head, latex, plans, business, planner, conversation, assistant, memory, schedule, records, learn)
 _ENGINE_MODULES = (documents, engine_lanes, web, vision)
