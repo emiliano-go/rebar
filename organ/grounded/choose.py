@@ -16,6 +16,7 @@ from pathlib import Path
 from organ.grounded.neural import (
     number_tokens,  # noqa: F401 - re-exported for tests/callers
     numbers,  # noqa: F401 - re-exported for tests/callers
+    question_kind,
     tokenize,
     wanted,
 )
@@ -272,6 +273,10 @@ def _select_candidates_raw(question: str, rows: list[list[float]], sentences: li
     if same_answer(question, sentences[i1], sentences[i2]):
         info["decision"] = "agree"
         return [i1, i2], info
+    if question_kind(question) is None:
+        # no short answer to compare: two explanations are not rivals
+        info["decision"] = "top_only_gap" if gap > margin else "both_no_tokens"
+        return [i1] if gap > margin else [i1, i2], info
     if gap >= margin:
         info["decision"] = "top_only_conflict"
         return [i1], info

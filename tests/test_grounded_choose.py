@@ -185,6 +185,15 @@ def test_select_candidates_conflict_agreement_duplicates_and_fallback(monkeypatc
     assert info["probability_candidates"] == (0, 2)
 
 
+def test_two_explanations_are_quoted_together(monkeypatch):
+    monkeypatch.setattr(choose, "same_answer", lambda q, a, b: False)
+    rows = [[2.0, 2.0, 1.0, 0.0, 1.0], [2.0, 1.0, 1.0, 0.0, 1.0]]
+    policy = {"weights": [1.0, 1.0, 0.0, 0.0, 0.0], "threshold": 0.1, "conflict_margin": 0.5}
+    selected, info = choose.select_candidates(
+        "Why did it happen?", rows, ["Because A.", "Because B."], policy)
+    assert selected == [0, 1] and info["decision"] == "both_no_tokens"
+
+
 def test_neural_runtime_modules_use_no_regular_expressions():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
