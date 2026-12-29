@@ -7,7 +7,7 @@ from typing import Any, List, Sequence
 import numpy as np
 
 
-#: the model folder scripts/export_web_passage_reranker.py writes
+#: the model folder training/train_web_passage_reranker.py writes
 MODEL_NAME = "web_passage_reranker"
 MAX_LENGTH = 320
 _RANKER = None

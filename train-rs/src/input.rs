@@ -7,7 +7,11 @@ use std::collections::HashMap;
 use serde::Deserialize;
 
 const HEADS: usize = 12;
-const LAYERS: usize = 12;
+
+/// How many layers the encoder in `p` has (e5-small: 12, the MiniLM cross-encoder: 6).
+fn depth(p: &Params) -> usize {
+    (0..).take_while(|i| p.0.contains_key(&format!("encoder.encoder.layer.{i}.attention.self.query.weight"))).count()
+}
 
 #[derive(Deserialize)]
 pub struct Row {
@@ -46,6 +50,9 @@ pub enum Part {
         gold: Vec<f32>,
         #[serde(default)]
         first: bool,
+        /// How much a positive row counts (torch's pos_weight); 0 or absent means 1.
+        #[serde(default)]
+        positive: f64,
     },
     /// Groups of candidate rows with one logit each and any number of right ones. Summed over
     /// groups: the softmax loss of the right set (`softmax`), plus `bce` times the mean yes/no
@@ -96,14 +103,15 @@ fn batch(rows: &[Row], device: &Device) -> Result<Batch> {
 fn passes(p: &Params, b: &Batch, train: bool) -> Result<Vec<Tensor>> {
     let blocked = bert::blocked(&b.mask)?;
     let mut hidden = bert::embed(p, &b.ids, &b.types, train)?;
-    for i in 0..LAYERS {
+    let layers = depth(p);
+    for i in 0..layers {
         hidden = bert::layer(p, i, HEADS, &hidden, &blocked, train)?;
     }
     let mut out = vec![hidden.clone()];
     let loops = p.0.get("step").map(|s| s.dims()[0] + 1).unwrap_or(1);
     for k in 0..loops - 1 {
         let mut state = hidden.clone();
-        for i in LAYERS - 2..LAYERS {
+        for i in layers - 2..layers {
             state = bert::layer(p, i, HEADS, &state, &blocked, train)?;
         }
         let mut delta = (&state - &hidden)?;
@@ -129,6 +137,14 @@ fn mean(hidden: &Tensor, b: &Batch) -> Result<Tensor> {
 fn yes_no(x: &Tensor, y: &Tensor) -> Result<Tensor> {
     let tail = (x.abs()?.neg()?.exp()? + 1.0)?.log()?;
     ((x.relu()? - (x * y)?)? + tail)?.mean_all()
+}
+
+/// `yes_no` with the positive rows counting `positive` times:
+/// (1-y)*x + (1 + (positive-1)*y) * (log(1 + exp(-|x|)) + max(-x, 0)).
+fn weighted_yes_no(x: &Tensor, y: &Tensor, positive: f64) -> Result<Tensor> {
+    let soft = ((x.abs()?.neg()?.exp()? + 1.0)?.log()? + x.neg()?.relu()?)?;
+    let weight = ((y * (positive - 1.0))? + 1.0)?;
+    ((y.affine(-1.0, 1.0)? * x)? + (weight * soft)?)?.mean_all()
 }
 
 /// What a row head reads: the mean of the tokens, or BERT's pooled first token.
@@ -248,14 +264,14 @@ pub fn split(part: Part, budget: usize) -> Vec<(Part, f64)> {
             }
             out
         }
-        Part::Binary { mut rows, head, mut gold, first } => {
+        Part::Binary { mut rows, head, mut gold, first, positive } => {
             let total = rows.len();
             let mut out = Vec::new();
             while !rows.is_empty() {
                 let k = leading(&rows, budget);
                 let piece: Vec<Row> = rows.drain(..k).collect();
                 let wanted: Vec<f32> = gold.drain(..k).collect();
-                out.push((Part::Binary { rows: piece, head: head.clone(), gold: wanted, first }, k as f64 / total as f64));
+                out.push((Part::Binary { rows: piece, head: head.clone(), gold: wanted, first, positive }, k as f64 / total as f64));
             }
             out
         }
@@ -346,10 +362,10 @@ fn head_loss(p: &Params, part: &Part, hidden: &Tensor, b: &Batch, device: &Devic
                     (((log_sum_exp(&logits)? - picked)? * weight)?.sum_all()? / sum as f64)?
                 }
             }
-            Part::Binary { head, gold, first, .. } => {
+            Part::Binary { head, gold, first, positive, .. } => {
                 let x = bert::linear(p, head, &pool(p, hidden, &b, *first)?)?.squeeze(1)?;
                 let y = Tensor::from_slice(gold, gold.len(), device)?;
-                yes_no(&x, &y)?
+                weighted_yes_no(&x, &y, if *positive > 0.0 { *positive } else { 1.0 })?
             }
             Part::Sets { head, sizes, right, softmax, bce, .. } => {
                 let scores = bert::linear(p, head, &mean(hidden, &b)?)?.squeeze(1)?;
@@ -457,7 +473,8 @@ pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: boo
     let pieces: Vec<(usize, usize)> = (0..b.rows).step_by(step).map(|at| (at, step.min(b.rows - at))).collect();
     let seeded = |layer: usize, piece: usize| seed + (layer * 1000 + piece) as u64;
     let mut states = vec![embedded.detach()];
-    for i in 0..LAYERS {
+    let layers = depth(p);
+    for i in 0..layers {
         let mut next = Vec::with_capacity(pieces.len());
         for (k, &(at, n)) in pieces.iter().enumerate() {
             if train {
@@ -468,13 +485,13 @@ pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: boo
         }
         states.push(Tensor::cat(&next, 0)?);
     }
-    let top = Var::from_tensor(&states[LAYERS])?;
+    let top = Var::from_tensor(&states[layers])?;
     let loss = (head_loss(p, part, top.as_tensor(), &b, device)? * (weights[0] * scale))?;
     let value = loss.to_scalar::<f32>()? as f64;
     let store = loss.backward()?;
     collect(&store, p, grads)?;
     let mut back = store.get(top.as_tensor()).ok_or_else(|| candle_core::Error::Msg("no gradient at the top".into()))?.clone();
-    for i in (0..LAYERS).rev() {
+    for i in (0..layers).rev() {
         let mut below = Vec::with_capacity(pieces.len());
         for (k, &(at, n)) in pieces.iter().enumerate() {
             let input = Var::from_tensor(&states[i].narrow(0, at, n)?.contiguous()?)?;

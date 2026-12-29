@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Train a small cross-encoder that ranks open-web passages for a hop.
+"""Train the cross-encoder that ranks open-web passages for a hop.
 
-Training data comes only from open HotpotQA teacher chains.  The reranker is a
-drop-in second stage behind the lexical web ranker; it never sees BFCL rows.
+    python -m training.train_web_passage_reranker [--out SCRATCH]
+
+Training data comes only from open HotpotQA teacher chains; it never sees BFCL rows. Trained by
+train-rs, scored on held-out questions through the serving path. Without --out it replaces the
+served model.
 """
 from __future__ import annotations
 
@@ -10,182 +13,94 @@ import argparse
 import hashlib
 import json
 import math
-import os
 import random
 from pathlib import Path
-from typing import List, Tuple
 
-import torch
-from torch import nn
-from transformers import (
-    AutoModelForSequenceClassification,
-    AutoTokenizer,
-    get_linear_schedule_with_warmup,
-)
+from model.rust_encoder import MODELS, Ranker
+from organ.web_passage_reranker import MAX_LENGTH, MODEL_NAME
+from training import rust_fit
 
-DEFAULT_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+BASE = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 
-def load_pairs(path: str) -> List[dict]:
-    rows = []
-    with open(path) as f:
-        for line in f:
-            if line.strip():
-                rows.append(json.loads(line))
-    return rows
-
-
-def split_groups(rows: List[dict], val_fraction: float = 0.2):
-    groups = {}
+def split_groups(rows: list[dict], val_fraction: float = 0.2):
+    groups: dict[str, list[dict]] = {}
     for r in rows:
-        key = str(r.get("row_id") or r.get("id") or "")
-        groups.setdefault(key, []).append(r)
+        groups.setdefault(str(r.get("row_id") or r.get("id") or ""), []).append(r)
     keys = sorted(groups)
-    val_keys = []
-    for key in keys:
-        h = int(hashlib.sha1(key.encode()).hexdigest()[:8], 16)
-        if (h % 1000) < int(val_fraction * 1000):
-            val_keys.append(key)
-    if not val_keys and keys:
-        val_keys = [keys[-1]]
-    val_set = set(val_keys)
-    train = [r for k in keys if k not in val_set for r in groups[k]]
-    val = [r for k in keys if k in val_set for r in groups[k]]
-    return train, val, val_keys
+    val_keys = [k for k in keys
+                if int(hashlib.sha1(k.encode()).hexdigest()[:8], 16) % 1000 < int(val_fraction * 1000)]
+    val_keys = val_keys or keys[-1:]
+    train = [r for k in keys if k not in set(val_keys) for r in groups[k]]
+    return train, [r for k in val_keys for r in groups[k]], val_keys
 
 
 def auc_score(labels, scores):
-    pairs = sorted(zip(scores, labels))
     pos = sum(labels)
     neg = len(labels) - pos
     if pos == 0 or neg == 0:
         return 0.5
-    rank_sum = 0.0
-    for i, (_, label) in enumerate(pairs, 1):
-        if label:
-            rank_sum += i
+    rank_sum = sum(i for i, (_, label) in enumerate(sorted(zip(scores, labels)), 1) if label)
     return (rank_sum - pos * (pos + 1) / 2) / (pos * neg)
 
 
-def evaluate(model, tok, rows, device, batch_size, max_length):
-    model.eval()
-    labels_all, probs_all = [], []
-    with torch.no_grad():
-        for i in range(0, len(rows), batch_size):
-            batch = rows[i:i + batch_size]
-            enc = tok([r["query"] for r in batch],
-                      [r["passage"] for r in batch],
-                      padding=True, truncation=True,
-                      max_length=max_length, return_tensors="pt")
-            enc = {k: v.to(device) for k, v in enc.items()}
-            logits = model(**enc).logits.squeeze(-1)
-            probs = torch.sigmoid(logits).cpu().tolist()
-            probs_all.extend(probs)
-            labels_all.extend([int(r["is_positive"]) for r in batch])
-    acc = sum((p >= 0.5) == bool(y)
-              for p, y in zip(probs_all, labels_all)) / max(1, len(labels_all))
-    return acc, auc_score(labels_all, probs_all), labels_all, probs_all
+def evaluate(ranker: Ranker, rows: list[dict]) -> tuple[float, float]:
+    """(accuracy at 0, AUC) of the served logits."""
+    queries: dict[str, list[dict]] = {}
+    for r in rows:
+        queries.setdefault(r["query"], []).append(r)
+    labels, scores = [], []
+    for query, group in queries.items():
+        scores += [float(x) for x in ranker(query, [r["passage"] for r in group])]
+        labels += [int(r["is_positive"]) for r in group]
+    acc = sum((s >= 0) == bool(y) for s, y in zip(scores, labels)) / max(1, len(labels))
+    return acc, auc_score(labels, scores)
 
 
-def main() -> int:
+def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="bench/web_rerun/reranker_train_open.jsonl")
-    ap.add_argument("--model", default=DEFAULT_MODEL)
-    ap.add_argument("--out", default="models/web_passage_reranker/reranker.pt")
-    ap.add_argument("--metrics",
-                    default="bench/web_rerun/reranker_metrics.json")
+    ap.add_argument("--data", type=Path, default=Path("bench/web_rerun/reranker_train_open.jsonl"))
+    ap.add_argument("--out", type=Path, help="scratch directory (default: replace the served model)")
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--lr", type=float, default=2e-5)
-    ap.add_argument("--max-length", type=int, default=320)
-    ap.add_argument("--val-fraction", type=float, default=0.2)
     ap.add_argument("--max-steps", type=int, default=0)
     args = ap.parse_args()
-    random.seed(17)
-    torch.manual_seed(17)
-    rows = load_pairs(args.data)
-    if not rows:
-        raise SystemExit("empty training data")
-    train, val, val_keys = split_groups(rows, args.val_fraction)
-    print("pairs train=%d val=%d val_rows=%d pos_train=%d"
-          % (len(train), len(val), len(val_keys),
-             sum(int(r["is_positive"]) for r in train)), flush=True)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    tok = AutoTokenizer.from_pretrained(args.model)
-    model = AutoModelForSequenceClassification.from_pretrained(
-        args.model, num_labels=1).to(device)
-    pos = sum(int(r["is_positive"]) for r in train)
-    neg = max(1, len(train) - pos)
-    pos_weight = torch.tensor([neg / max(1, pos)], device=device)
-    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr,
-                            weight_decay=0.01)
-    steps_per_epoch = max(1, math.ceil(len(train) / args.batch_size))
-    total_steps = steps_per_epoch * args.epochs
-    if args.max_steps:
-        total_steps = min(total_steps, args.max_steps)
-    sched = get_linear_schedule_with_warmup(
-        opt, int(0.1 * total_steps), total_steps)
-    rng = random.Random(17)
-    step = 0
-    for epoch in range(1, args.epochs + 1):
-        model.train()
-        rng.shuffle(train)
-        total_loss = 0.0
-        n = 0
-        for i in range(0, len(train), args.batch_size):
-            batch = train[i:i + args.batch_size]
-            enc = tok([r["query"] for r in batch],
-                      [r["passage"] for r in batch],
-                      padding=True, truncation=True,
-                      max_length=args.max_length, return_tensors="pt")
-            enc = {k: v.to(device) for k, v in enc.items()}
-            labels = torch.tensor(
-                [float(r["is_positive"]) for r in batch], device=device)
-            opt.zero_grad()
-            logits = model(**enc).logits.squeeze(-1)
-            loss = loss_fn(logits, labels)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            opt.step()
-            sched.step()
-            total_loss += float(loss.item())
-            n += 1
-            step += 1
-            if args.max_steps and step >= args.max_steps:
-                break
-        val_acc, val_auc, _, _ = evaluate(
-            model, tok, val, device, args.batch_size, args.max_length)
-        print("epoch %d loss %.4f val_acc %.4f val_auc %.4f"
-              % (epoch, total_loss / max(1, n), val_acc, val_auc),
-              flush=True)
-        if args.max_steps and step >= args.max_steps:
-            break
-    val_acc, val_auc, labels, probs = evaluate(
-        model, tok, val, device, args.batch_size, args.max_length)
-    out_path = Path(args.out)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({
-        "state_dict": model.state_dict(),
-        "base_model": args.model,
-        "max_length": args.max_length,
-    }, out_path)
-    metrics = {
-        "n_pairs": len(rows),
-        "n_train": len(train),
-        "n_val": len(val),
-        "val_keys": val_keys,
-        "val_acc": val_acc,
-        "val_auc": val_auc,
-        "max_length": args.max_length,
-        "epochs": args.epochs,
-    }
-    Path(args.metrics).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.metrics).write_text(json.dumps(metrics, indent=2))
-    print("WROTE %s val_acc=%.4f val_auc=%.4f"
-          % (out_path, val_acc, val_auc))
-    return 0
+    rows = [json.loads(x) for x in args.data.read_text().splitlines() if x.strip()]
+    train, val, val_keys = split_groups(rows)
+    positives = sum(int(r["is_positive"]) for r in train)
+    print(f"== data train={len(train)} val={len(val)} questions={len(val_keys)} positive={positives}", flush=True)
+    steps = math.ceil(len(train) / args.batch_size) * args.epochs
+    steps = min(steps, args.max_steps) if args.max_steps else steps
+    positive = max(1, len(train) - positives) / max(1, positives)
+    tokens = rust_fit.Tokens(MAX_LENGTH, repo=BASE)
+
+    def batches():
+        rng, done = random.Random(17), 0
+        while done < steps:
+            rng.shuffle(train)
+            for i in range(0, len(train), args.batch_size):
+                chunk = train[i:i + args.batch_size]
+                yield [{"kind": "binary", "head": "classifier", "first": True, "positive": positive,
+                        "gold": [float(r["is_positive"]) for r in chunk],
+                        "rows": [tokens.row(r["query"], r["passage"]) for r in chunk]}]
+                done += 1
+                if done == steps:
+                    return
+
+    state = rust_fit.base_weights(BASE)
+    for part in ("weight", "bias"):  # the released head is not part of the encoder
+        state["classifier." + part] = state.pop("encoder.classifier." + part)
+    state = rust_fit.fit(state, batches(), encoder_lr=args.lr, head_lr=args.lr, steps=steps, clip=1.0)
+    for part in ("weight", "bias"):  # serving reads the pooler with the head
+        state["pooler." + part] = state.pop("encoder.pooler.dense." + part)
+    folder = rust_fit.publish(state, MODELS / MODEL_NAME, args.out)
+    ranker = Ranker(folder, max_length=MAX_LENGTH)
+    ranker.tokenizer.enable_truncation(MAX_LENGTH, strategy="longest_first")
+    acc, auc = evaluate(ranker, val)
+    print(f"== result val_acc={acc:.4f} val_auc={auc:.4f} steps={steps}", flush=True)
+    print("== DONE", flush=True)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
