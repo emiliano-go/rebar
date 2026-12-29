@@ -31,5 +31,7 @@ def moves(turn: Turn) -> dict[str, Move]:
             return Obs("missing", got["text"], data={**data, "wants": "web"})
         return Obs(got["status"], got["text"], data=data)
 
-    return {"records": Move("records", records, writes=lambda p: True),
+    # A statement gets the last word here. A question that changed nothing does not: a
+    # miss in the user's records leaves the other moves their turn (a write still ends it).
+    return {"records": Move("records", records, writes=lambda p: not p.rstrip().endswith("?")),
             "engine": Move("engine", pipeline, writes=lambda p: turn.plain and turn.may_say(p))}
