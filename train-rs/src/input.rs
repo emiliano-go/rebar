@@ -26,6 +26,8 @@ pub enum Part {
     Groups { rows: Vec<Row>, sizes: Vec<usize>, gold: Vec<usize> },
     /// `gold[r]` is the (start, end) token of row r.
     Spans { rows: Vec<Row>, gold: Vec<(u32, u32)> },
+    /// A specialist head over the pooled text: linear layer `head`, one class per row.
+    Class { rows: Vec<Row>, head: String, gold: Vec<u32> },
 }
 
 struct Batch {
@@ -93,10 +95,13 @@ fn passes(p: &Params, b: &Batch, train: bool) -> Result<Vec<Tensor>> {
     Ok(out)
 }
 
-fn pooled(p: &Params, hidden: &Tensor, b: &Batch) -> Result<Tensor> {
+fn mean(hidden: &Tensor, b: &Batch) -> Result<Tensor> {
     let mask = b.mask.unsqueeze(2)?;
-    let mean = hidden.broadcast_mul(&mask)?.sum(1)?.broadcast_div(&mask.sum(1)?)?;
-    bert::linear(p, "match", &mean)?.squeeze(1)
+    hidden.broadcast_mul(&mask)?.sum(1)?.broadcast_div(&mask.sum(1)?)
+}
+
+fn pooled(p: &Params, hidden: &Tensor, b: &Batch) -> Result<Tensor> {
+    bert::linear(p, "match", &mean(hidden, b)?)?.squeeze(1)
 }
 
 fn log_sum_exp(x: &Tensor) -> Result<Tensor> {
@@ -146,6 +151,17 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
             }
             out
         }
+        Part::Class { mut rows, head, mut gold } => {
+            let total = rows.len();
+            let mut out = Vec::new();
+            while !rows.is_empty() {
+                let k = PIECE.min(rows.len());
+                let piece: Vec<Row> = rows.drain(..k).collect();
+                let wanted: Vec<u32> = gold.drain(..k).collect();
+                out.push((Part::Class { rows: piece, head: head.clone(), gold: wanted }, k as f64 / total as f64));
+            }
+            out
+        }
         Part::Spans { mut rows, mut gold } => {
             let total = rows.len();
             let mut out = Vec::new();
@@ -163,7 +179,7 @@ pub fn split(part: Part) -> Vec<(Part, f64)> {
 /// The loss of one part, summed over passes with `weights` (one per pass; 0 skips a pass).
 pub fn loss(p: &Params, part: &Part, weights: &[f64], train: bool, device: &Device) -> Result<Tensor> {
     let rows = match part {
-        Part::Choice { rows, .. } | Part::Groups { rows, .. } | Part::Spans { rows, .. } => rows,
+        Part::Choice { rows, .. } | Part::Groups { rows, .. } | Part::Spans { rows, .. } | Part::Class { rows, .. } => rows,
     };
     let b = batch(rows, device)?;
     let states = passes(p, &b, train)?;
@@ -187,6 +203,7 @@ pub fn loss(p: &Params, part: &Part, weights: &[f64], train: bool, device: &Devi
                 }
                 (sum / sizes.len() as f64)?
             }
+            Part::Class { head, gold, .. } => cross_entropy(&bert::linear(p, head, &mean(hidden, &b)?)?, gold)?,
             Part::Spans { gold, .. } => {
                 let logits = bert::linear(p, "span", hidden)?;
                 let allowed = Tensor::from_slice(&b.allowed, (b.rows, b.len), device)?;

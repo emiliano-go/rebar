@@ -47,6 +47,12 @@ def token_span(offsets, sides, start: int, end: int) -> tuple[int, int]:
     return (inside[0], inside[-1]) if inside else (0, 0)
 
 
+def classes(head: str, texts: list[str], gold: list[int]) -> dict:
+    """Rows for a specialist head: one class per text."""
+    return {"kind": "class", "head": head, "gold": gold,
+            "rows": [{"i": e.ids, "t": e.type_ids} for e in tokenizer().encode_batch(texts)]}
+
+
 def spans(batch: list[tuple]) -> dict:
     """(question, request, start, end) rows; a value cut off by truncation is left out."""
     out, gold = [], []
@@ -59,7 +65,7 @@ def spans(batch: list[tuple]) -> dict:
     return {"kind": "spans", "rows": out, "gold": gold}
 
 
-def start_weights(path: Path, loops: int, rank: int, seed: int) -> None:
+def start_weights(path: Path, loops: int, rank: int, seed: int, heads: dict | None = None) -> None:
     """The pretrained encoder with fresh heads, named as the served model expects them."""
     rng = np.random.default_rng(seed)
     state = {"encoder." + k.removeprefix("bert."): v.astype(np.float32)
@@ -74,6 +80,8 @@ def start_weights(path: Path, loops: int, rank: int, seed: int) -> None:
 
     linear("match", 1)
     linear("span", 2)
+    for name, classes in (heads or {}).items():  # specialists over the pooled text
+        linear(name, classes)
     if loops > 1:
         linear("gate", width)
         state["step"] = np.full((loops - 1, width), 0.5 if rank else 0.0, np.float32)
@@ -83,11 +91,11 @@ def start_weights(path: Path, loops: int, rank: int, seed: int) -> None:
     save_file(state, path)
 
 
-def train(out: Path, steps, plan: dict, loops: int, rank: int, seed: int) -> None:
+def train(out: Path, steps, plan: dict, loops: int, rank: int, seed: int, heads: dict | None = None) -> None:
     """Write the start weights, the plan and one line of parts per step; then run train-rs."""
     work = out.with_suffix(".run")
     work.mkdir(parents=True, exist_ok=True)
-    start_weights(work / "start.safetensors", loops, rank, seed)
+    start_weights(work / "start.safetensors", loops, rank, seed, heads)
     (work / "plan.json").write_text(json.dumps(plan))
     with (work / "batches.jsonl").open("w") as fh:
         for parts in steps:
