@@ -214,6 +214,16 @@ def main() -> None:
 
     extra_train_examples = load_examples(a.extra_train) if a.extra_train else []
     extra_cal_examples = load_examples(a.extra_calib) if a.extra_calib else []
+    extra_sources = {}
+    for split, path, rows in (("train", a.extra_train, extra_train_examples),
+                              ("calibration", a.extra_calib, extra_cal_examples)):
+        if path is not None:
+            extra_sources[split] = {
+                "path": str(path),
+                "n": len(rows),
+                "file_sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
+                "examples_sha256": _hash_examples(rows),
+            }
     train_examples = list(train_examples) + extra_train_examples
     cal_examples = list(cal_examples) + extra_cal_examples
     train = table(train_examples, reader, ranker, verifier)
@@ -261,7 +271,8 @@ def main() -> None:
         "generator": "organ.grounded.examples:make",
         "split_policy": (
             "disjoint synthetic topic families: DEV=train, CALIB=calibration, "
-            "TEST=holdout; threshold and conflict margin selected on calibration only"),
+            "TEST=holdout; threshold and conflict margin selected on calibration only"
+            + ("; extra open JSONL rows stay in their declared split" if extra_sources else "")),
         "split": {
             "train": {"n": len(train_examples), "sha256": _hash_examples(train_examples),
                       "topics": "DEV"},
@@ -282,6 +293,8 @@ def main() -> None:
     }
     if web_info is not None:
         provenance["web"] = web_info
+    if extra_sources:
+        provenance["extra_data"] = extra_sources
 
     manifest_path = write_policy(
         weights, threshold, provenance, out_dir=a.out,
