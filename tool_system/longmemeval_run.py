@@ -37,6 +37,7 @@ import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
 os.environ["REBAR_TOTEM"] = "0"
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
@@ -736,18 +737,112 @@ def _apply_ptrmem(row, q):
     row["correct"] = int(row["em"] == 1)
 
 
+SECRET_WORDS = ("KEY", "SECRET", "TOKEN", "PASSWORD", "PROXY")
+MEMORY_SETTINGS = {"REBAR_IMPRINT": "1", "REBAR_TOTEM": "0"}
+
+
+def rebar_settings():
+    """Every REBAR_* setting in this process; secret-looking values redacted."""
+    out = {}
+    for name in sorted(os.environ):
+        if not name.startswith("REBAR_"):
+            continue
+        value = os.environ[name]
+        if any(w in name for w in SECRET_WORDS):
+            value = "<redacted len=%d>" % len(value)
+        out[name] = value
+    return out
+
+
+def memory_on(folder):
+    """Switch memory on for one case and point its stores at the case folder.
+
+    The product's memory path is the session store (every turn, through
+    session_context.record_turn) plus the imprint lane (durable facts, through
+    memory_imprint.imprint_turn, which record_turn calls). REBAR_IMPRINT=1 is
+    the product default and is set explicitly so the run records it. The
+    Totem mirror stays off: it writes the shared dsh-totem store.
+    """
+    env = dict(MEMORY_SETTINGS)
+    env["REBAR_SESSION_STORE"] = os.path.join(folder, "memory", "session_context.json")
+    env["REBAR_IMPRINT_STORE"] = os.path.join(folder, "memory", "imprint.json")
+    os.makedirs(os.path.join(folder, "memory"), exist_ok=True)
+    for name, value in env.items():
+        os.environ[name] = value
+    import session_context as SC
+    SC.STORE = env["REBAR_SESSION_STORE"]
+    return env
+
+
+def _epoch(date):
+    import datetime as _dt
+    try:
+        return _dt.datetime.strptime(date, "%Y-%m-%d").timestamp()
+    except Exception:
+        return 0.0
+
+
+def store_history(q, folder, owner="default"):
+    """Write every turn of every session through the memory path.
+
+    Each user/assistant pair goes through session_context.record_turn, the
+    function the chat API calls after every exchange; it stores the turn and
+    imprints what the person said. Timestamps are the session dates, so
+    recency is the history's own. Returns counts for the row.
+    """
+    import session_context as SC
+    from core_py import memory_imprint as MI
+    turns = 0
+    pairs = 0
+    for si, sess in enumerate(q.get("haystack_sessions") or []):
+        base = _epoch(session_date(q, si))
+        sid = "%s:s%03d" % (q.get("question_id"), si)
+        pending = None
+        for ti, turn in enumerate(sess):
+            ts = base + ti
+            content = str(turn.get("content", "") or "")
+            turns += 1
+            if turn.get("role") == "user":
+                if pending is not None:
+                    SC.record_turn(sid, pending[0], "", user=owner, ts=pending[1])
+                    pairs += 1
+                pending = (content, ts)
+            else:
+                ut, uts = pending if pending is not None else ("", ts)
+                SC.record_turn(sid, ut, content, user=owner, ts=uts)
+                pairs += 1
+                pending = None
+        if pending is not None:
+            SC.record_turn(sid, pending[0], "", user=owner, ts=pending[1])
+            pairs += 1
+    try:
+        usage = MI.usage(owner)
+    except Exception as exc:  # the count is evidence, not a gate
+        usage = {"error": "%s: %s" % (type(exc).__name__, exc)}
+    return {"turns": turns, "pairs": pairs, "imprint_usage": usage}
+
+
+def memory_record_count(result):
+    """Retrieved memory items (imprint, record, memory kinds) in a turn result."""
+    recs = result.get("records") if isinstance(result, dict) else None
+    return sum(1 for r in (recs or []) if isinstance(r, dict)
+               and r.get("kind") in ("imprint", "record", "memory"))
+
+
 def run_case(index, q, work, timeout=None):
     """Run one LongMemEval case in this process and return its row.
 
-    Never raises for a bad case: errors and timeouts become a row with
-    ``status``/``error`` so a 500-case run reports them instead of dying.
+    Histories go to memory, not to the docs tool: every turn is written
+    through the session store and the imprint lane (see store_history). The
+    row carries explicit ``injected`` and ``memory_records`` fields and a
+    retrieval-only ``retrieval_gold`` (gold text inside the retrieved records,
+    before any answer is written). Never raises for a bad case.
     """
     folder = os.path.join(work, "qa_%04d" % index)
     shutil.rmtree(folder, ignore_errors=True)
     data_dir = os.path.join(folder, "data")
-    docs_dir = os.path.join(folder, "docs")
     archive = os.path.join(folder, "organ")
-    os.makedirs(docs_dir, exist_ok=True)
+    os.makedirs(data_dir, exist_ok=True)
     variant = q.get("_variant") or "baseline"
     base_qid = q.get("_base_qid") or q.get("question_id")
     row = {
@@ -760,11 +855,13 @@ def run_case(index, q, work, timeout=None):
         "abst": is_abstention(q.get("question_id")),
         "question": q.get("question"),
         "gold": q.get("answer"), "status": None, "reason": None,
-        "tool": None, "reason": None, "n_records": 0,
+        "tool": None, "n_records": 0, "memory_records": 0,
+        "injected": 0, "retrieval_gold": 0,
         "pred": "", "em": 0, "f1": 0.0,
         "em_alt": 0, "f1_alt": 0.0, "ok": 0, "correct": 0,
         "contains_gold": 0, "ingest_ok": False, "ingests": [],
-        "taught": 0, "n_sessions": len(q.get("haystack_sessions") or []),
+        "taught": 0, "store": {},
+        "n_sessions": len(q.get("haystack_sessions") or []),
         "evidence_sessions": q.get("_evidence_sessions", 0),
         "masked_sessions": q.get("_masked_sessions", 0),
         "noise_sessions": q.get("_noise_sessions", 0),
@@ -774,53 +871,28 @@ def run_case(index, q, work, timeout=None):
         "latency_s": 0.0, "error": None, "result": None,
         "fusion": {}, "invented_numbers": [], "ptrmem": {},
         "rss_kb": 0, "child_rss_kb": 0,
+        "memory_settings": {n: os.environ.get(n) for n in MEMORY_SETTINGS},
     }
     started = time.time()
     saved_env = {name: os.environ.get(name)
                  for name in ("REBAR_BASE_DATE", "REBAR_ORGAN_RS_ARCHIVE",
-                              "REBAR_DATA_ROOT")}
+                              "REBAR_DATA_ROOT", "REBAR_SESSION_STORE",
+                              "REBAR_IMPRINT_STORE", "REBAR_IMPRINT",
+                              "REBAR_TOTEM")}
+    saved_store = None
     try:
         with _Deadline(timeout):
+            import session_context as SC
+            saved_store = SC.STORE
             os.environ["REBAR_ORGAN_RS_ARCHIVE"] = archive
             os.environ["REBAR_DATA_ROOT"] = data_dir
-            docs = session_docs(q)
-            for si, text in enumerate(docs):
-                with open(os.path.join(docs_dir, "s%03d.md" % si), "w",
-                          encoding="utf-8") as fh:
-                    fh.write(text)
-            # One ingest call for the whole folder: sequential calls make the
-            # earlier documents unsearchable in the current docs layer (a
-            # three-session case answered from a one-call ingest and lost the
-            # answer after three one-file ingests).  The date is the first
-            # session's; the documents carry their own dates in the header.
-            expected = len(docs)
-            # REBAR_LME_SINGLE_DATE pins every turn of a case to the question
-            # date, so one tool server serves the whole case instead of one per
-            # session date.  The documents keep their own session dates in
-            # their headers; only the base date of the turns changes.
-            _single = os.environ.get("REBAR_LME_SINGLE_DATE", "1") != "0"
-            if expected:
-                ctl = _ctl_for(row["question_date"] if _single
-                               else (session_date(q, 0)
-                                     or row["question_date"]), data_dir)
-                ing = ctl._docs_ingest(docs_dir)
-                row["ingests"].append(
-                    ing if isinstance(ing, dict) else {"status": str(ing)})
-            row["ingest_ok"] = bool(
-                (not expected)
-                or (row["ingests"][0].get("status") == "done"
-                    and row["ingests"][0].get("files") == expected
-                    and os.path.isdir(archive)))
-            taught = set()
-            for si, sess in enumerate(q["haystack_sessions"]):
-                date = session_date(q, si)
-                row["session_dates"].append(date)
-                ctl = _ctl_for(row["question_date"] if _single else date,
-                               data_dir)
-                for turn in sess:
-                    row["taught"] += teach_from_text(
-                        ctl, turn.get("content", ""), taught,
-                        turn.get("role", "user"))
+            env = memory_on(folder)
+            row["memory_settings"] = {n: os.environ.get(n) for n in env}
+            row["store"] = store_history(q, folder)
+            row["taught"] = row["store"]["pairs"]
+            row["session_dates"] = [session_date(q, si)
+                                    for si in range(len(q.get("haystack_sessions") or []))]
+            row["ingest_ok"] = bool(row["store"]["pairs"] or not row["n_sessions"])
             ctl = _ctl_for(row["question_date"], data_dir)
             result = ctl.handle(q["question"])
             row["result"] = result
@@ -829,8 +901,14 @@ def run_case(index, q, work, timeout=None):
             row["tool"] = result.get("tool") if isinstance(result, dict) else None
             row["n_records"] = (len(result.get("records") or [])
                                 if isinstance(result, dict) else 0)
-            row["pred"] = extract_pred(result)
+            row["memory_records"] = memory_record_count(result)
             row["fusion"] = fusion_record(result)
+            row["injected"] = int(row["fusion"].get("rows") or 0)
+            recs = result.get("records") if isinstance(result, dict) else None
+            retrieved = json.dumps(recs or [], ensure_ascii=False, default=str)
+            if not row["abst"]:
+                row["retrieval_gold"] = int(contains_gold(retrieved, q["answer"]))
+            row["pred"] = extract_pred(result)
             row["invented_numbers"] = invented_numbers(row["pred"], q)
             if row["abst"]:
                 row["ok"] = int(row["status"] == "abstain"
@@ -855,6 +933,12 @@ def run_case(index, q, work, timeout=None):
         row["trace"] = traceback.format_exc()[-3000:]
     finally:
         _close_client()
+        if saved_store is not None:
+            try:
+                import session_context as SC
+                SC.STORE = saved_store
+            except Exception:
+                pass
         for name, value in saved_env.items():
             if value is None:
                 os.environ.pop(name, None)
@@ -866,6 +950,19 @@ def run_case(index, q, work, timeout=None):
         row["child_rss_kb"] = resource.getrusage(
             resource.RUSAGE_CHILDREN).ru_maxrss
     return row
+
+
+def line_for(row):
+    """One summary line per question, for partial reads of a running job.
+
+    Carries no question or answer text, so the file is safe to share.
+    """
+    return {k: row.get(k) for k in (
+        "index", "qid", "type", "abst", "status", "tool", "correct", "em",
+        "contains_gold", "retrieval_gold", "injected", "memory_records",
+        "n_records", "error", "latency_s")} | {
+        "turns_stored": (row.get("store") or {}).get("turns")}
+
 
 
 # ---- summary -----------------------------------------------------------
@@ -1097,16 +1194,29 @@ def main(argv=None):
           % (args.split, args.variant, len(cases),
              os.environ.get("REBAR_FUSION", "<default>"),
              os.environ.get("REBAR_FUSION_ANSWER", "<default>"), work))
+    settings = rebar_settings()
+    with open(os.path.join(work, "settings.json"), "w", encoding="utf-8") as fh:
+        json.dump(settings, fh, indent=1, sort_keys=True)
+    print("SETTINGS " + json.dumps(settings, sort_keys=True))
     rows = []
+    lines = open(os.path.join(work, "rows.jsonl"), "a", encoding="utf-8")
     for i, q in enumerate(cases):
-        rows.append(run_case(i, q, work, timeout=args.timeout))
+        row = run_case(i, q, work, timeout=args.timeout)
+        rows.append(row)
+        lines.write(json.dumps(line_for(row)) + "\n")
+        lines.flush()
+        print("ROW %d %s correct=%s injected=%s mem=%s gold_in_ctx=%s" % (
+            i, row.get("status"), row.get("correct"), row.get("injected"),
+            row.get("memory_records"), row.get("retrieval_gold")), flush=True)
+    lines.close()
     summary = summarise(rows)
     print_summary(summary)
     diag = diagnose(rows)
     print_diagnostics(diag)
     out = os.path.join(work, "results.json")
     with open(out, "w", encoding="utf-8") as fh:
-        json.dump({"summary": summary, "diagnostics": diag, "rows": rows},
+        json.dump({"summary": summary, "diagnostics": diag, "rows": rows,
+                   "settings": settings},
                   fh, indent=1)
     print("wrote %s" % out)
     print("LME-DONE")
