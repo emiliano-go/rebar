@@ -11,19 +11,15 @@ from __future__ import annotations
 import argparse
 import json
 import random
-import time
 from pathlib import Path
 
-import torch
-
-from organ.graph import input_model as im, reason_route, understand as u
+from organ.graph import reason_route, understand as u
 from training.understand.data import HELD_TOOLS, OUT
-from training.understand.train import (evaluate_records, massive, real_requests, token_span,
-                                       tools_by_name, span_rows)
+from training.understand import batches
+from training.understand.train import massive, real_requests, tools_by_name, span_rows
 
 OPS_DATA = Path("/data/agent-work/understand/operations.jsonl")
 WEIGHT = {1: (1.0,), 2: (0.4, 1.0), 3: (0.3, 0.6, 1.0), 4: (0.2, 0.4, 0.7, 1.0)}
-ENTROPY = torch.nn.functional.cross_entropy
 
 
 def op_rows():
@@ -50,7 +46,6 @@ def main() -> None:
     args.add_argument("--open", type=Path, help="open function calls (call_data's xlam_train.jsonl)")
     a = args.parse_args()
     rng = random.Random(a.seed)
-    torch.manual_seed(a.seed)
     tools = tools_by_name()
     rows = [json.loads(x) for x in OUT.read_text().splitlines()]
     seen = [r for r in rows if r["tool"] not in HELD_TOOLS]
@@ -87,34 +82,22 @@ def main() -> None:
     print(f"== data records={len(records)} operations={len(sums)} loops={a.loops} "
           f"rank={a.rank}", flush=True)
     pool = [n for n in tools if n not in HELD_TOOLS] + [None]
-    model = im.InputModel(a.loops, a.rank if a.loops > 1 else 0).to("cuda").train()
-    weights = WEIGHT[a.loops]
-    optim = torch.optim.AdamW([
-        {"params": model.encoder.parameters(), "lr": 4e-5},
-        {"params": [p for n, p in model.named_parameters() if not n.startswith("encoder.")],
-         "lr": 1e-3}])
-    schedule = torch.optim.lr_scheduler.OneCycleLR(optim, [4e-5, 1e-3], total_steps=a.steps,
-                                                   pct_start=0.1, anneal_strategy="linear")
-
     def choose(chunk, catalogue, names):
-        """Which one: the right option against eleven others, at every pass."""
+        """Which one: the right option against eleven others."""
         firsts, seconds = [], []
         for text, gold in chunk:
             name = gold[0] if gold else None
             options = [name] + rng.sample([o for o in names if o != name], 11)
             firsts += [text] * 12
             seconds += [u.tool_text(catalogue[o] if o else None) for o in options]
-        enc, _, _ = model.batch(firsts, seconds)
-        target = torch.zeros(len(chunk), dtype=torch.long, device="cuda")
-        return sum(w * ENTROPY(model.pooled(h, enc).view(len(chunk), 12), target)
-                   for w, h in zip(weights, model.passes(enc)))
+        return {"kind": "choice", "n": 12, "rows": batches.rows(firsts, seconds)}
 
     def line(t):
         return u.tool_text(u.Tool(t["name"], t["description"][:200], {}, ()))
 
     def choose_open(chunk):
         """The same choice over tools the head will mostly never see again."""
-        firsts, seconds, golds = [], [], []
+        firsts, seconds = [], []
         for row in chunk:
             right = [t for t in row["tools"] if t["name"] in row["called"]][:1]
             others = [t for t in row["tools"] if t["name"] not in row["called"]]
@@ -123,27 +106,11 @@ def main() -> None:
             options = (right or [None]) + rng.sample(others, 10) + ([None] if right else [others[-1]])
             firsts += [row["text"]] * 12
             seconds += [line(o) if o else u.tool_text(None) for o in options]
-        enc, _, _ = model.batch(firsts, seconds)
-        target = torch.zeros(len(chunk), dtype=torch.long, device="cuda")
-        return sum(w * ENTROPY(model.pooled(h, enc).view(len(chunk), 12), target)
-                   for w, h in zip(weights, model.passes(enc)))
+        return {"kind": "choice", "n": 12, "rows": batches.rows(firsts, seconds)}
 
-    started = time.time()
-    for step in range(a.steps):
+    def one_step():
         chunk = rng.sample(records, 4)
-        optim.zero_grad(set_to_none=True)
-        total = 0.0
-
-        def back(part):
-            """Backpropagate one part at a time: the graph of each is freed before the next."""
-            nonlocal total
-            (part / sum(weights)).backward()
-            total += float(part.detach()) / sum(weights)
-
-        with torch.autocast("cuda", dtype=torch.bfloat16):
-            back(choose(chunk, tools, pool))
-            back(choose(rng.sample(sums, 4), ops, [*ops, None]))
-            loss = 0.0
+        parts = [choose(chunk, tools, pool), choose(rng.sample(sums, 4), ops, [*ops, None])]
         firsts, seconds, sizes, right = [], [], [], []
         for text, gold in chunk:  # which action of that tool
             if gold:
@@ -152,44 +119,20 @@ def main() -> None:
                 seconds += [u.action_text(tool, x) for x in tool.actions]
                 sizes.append(len(tool.actions))
                 right.append(tool.actions.index(gold[1]))
-        with torch.autocast("cuda", dtype=torch.bfloat16):
-          if sizes:
-            enc, _, _ = model.batch(firsts, seconds)
-            for w, hidden in zip(weights, model.passes(enc)):
-                scores, at = model.pooled(hidden, enc), 0
-                for size, gold_at in zip(sizes, right):
-                    loss = loss + w * (torch.logsumexp(scores[at:at + size], 0)
-                                       - scores[at + gold_at]) / len(sizes)
-                    at += size
         if sizes:
-            back(loss)
-        with torch.autocast("cuda", dtype=torch.bfloat16):
-            if open_rows:
-                back(choose_open(rng.sample(open_rows, 4)))
-        loss = 0.0
-        batch = rng.sample(spans, 16) + rng.sample(op_spans, 16) \
-            + (rng.sample(open_spans, 8) if open_spans else [])
-        enc, offsets, sides = model.batch([b[0] for b in batch], [b[1] for b in batch],
-                                          offsets=True)
-        gold = [token_span(offsets[i].tolist(), sides[i], b[2], b[3]) for i, b in enumerate(batch)]
-        keep = [i for i, b in enumerate(batch) if not (b[2] >= 0 and gold[i] == (0, 0))]  # cut off
-        for w, hidden in zip(weights, model.passes(enc)):
-            for logits, at in zip(model.bounds(hidden, sides), (0, 1)):
-                loss = loss + 0.5 * w * ENTROPY(
-                    logits[keep], torch.tensor([gold[i][at] for i in keep], device="cuda"))
-        back(loss)
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        optim.step()
-        schedule.step()
-        if (step + 1) % 250 == 0:
-            print(f"== step {step + 1} loss {total:.3f} {time.time() - started:.0f}s",
-                  flush=True)
-    torch.save({k: v.cpu() for k, v in model.state_dict().items()}, a.out)
-    if a.loops > 1:
-        print(f"== step size {model.step.abs().mean(1).tolist()}", flush=True)
-    del model, optim
-    torch.cuda.empty_cache()
-    evaluate_records(tools, exam, im.from_file(a.out))
+            parts.append({"kind": "groups", "sizes": sizes, "gold": right,
+                          "rows": batches.rows(firsts, seconds)})
+        if open_rows:
+            parts.append(choose_open(rng.sample(open_rows, 4)))
+        parts.append(batches.spans(rng.sample(spans, 16) + rng.sample(op_spans, 16)
+                                   + (rng.sample(open_spans, 8) if open_spans else [])))
+        return parts
+
+    weights = list(WEIGHT[a.loops])
+    plan = {"weights": weights, "divide": sum(weights), "clip": 1.0, "encoder_lr": 4e-5,
+            "head_lr": 1e-3, "steps": a.steps, "warm": 0.1}
+    batches.train(a.out, (one_step() for _ in range(a.steps)), plan, a.loops,
+                  a.rank if a.loops > 1 else 0, a.seed)
     print("== DONE", flush=True)
 
 

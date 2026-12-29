@@ -6,7 +6,6 @@ REBAR pipeline and talks JSON-lines to the child: model load happens once, the
 round trip is sub-millisecond.
 
 Environment:
-  REBAR_WEB_RUNTIME   rust (default) or torch (legacy offline reference)
   REBAR_WEB_BIN       override the web_serve binary path
 
 Files:
@@ -40,14 +39,6 @@ _ERR_LINES: List[str] = []
 _ERR_THREAD: Optional[threading.Thread] = None
 _READY = False
 _LOAD_ERROR = ""
-
-
-def runtime() -> str:
-    raw = os.environ.get("REBAR_WEB_RUNTIME", "rust")
-    val = raw.strip().lower()
-    if val in ("torch", "legacy", "python"):
-        return "torch"
-    return "rust"
 
 
 def qa_paths() -> Tuple[Path, Path]:
@@ -218,8 +209,6 @@ atexit.register(shutdown)
 
 def generate_looped(source: str, loops: int = 2) -> str:
     """Greedy generation from the looped T5 composer (CPU rust runtime)."""
-    if runtime() != "rust":
-        raise RuntimeError("looped backend requires REBAR_WEB_RUNTIME=rust")
     path = looped_weights_path()
     if not path.is_file():
         raise FileNotFoundError("looped weights missing: %s" % path)

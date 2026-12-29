@@ -1,20 +1,20 @@
-"""Train the input head and compare it with today's keyword router.
+"""Records-only recipe of the input head, trained by train-rs.
 
-  python -m training.understand.train
+  python -m training.understand.train --out models/understand/x.safetensors
+      [--extra gaps.jsonl] [--none-scenarios cooking qa general datetime recommendation]
 """
 from __future__ import annotations
 
+import argparse
 import json
 import random
 import re
-import sys
 import tempfile
 import time
 from pathlib import Path
 
-import torch
-
-from organ.graph import input_model as im, understand as u
+from organ.graph import understand as u
+from training.understand import batches
 from training.understand.data import HELD_TOOLS, OUT, REGISTRY
 
 MASSIVE = Path("/data/agent-work/multilang/massive/1.1/data/en-US.jsonl")
@@ -85,45 +85,38 @@ def span_rows(rows, tools, rng):
     return out
 
 
-def token_span(offsets, sides, start: int, end: int) -> tuple[int, int]:
-    if start < 0:
-        return 0, 0
-    inside = [i for i, s in enumerate(sides) if s == 1
-              and offsets[i][0] < end and offsets[i][1] > start]
-    return (inside[0], inside[-1]) if inside else (0, 0)
-
-
-def main(loops: int) -> None:
-    print(f"== variant loops={loops}", flush=True)
+def main() -> None:
+    args = argparse.ArgumentParser()
+    args.add_argument("--loops", type=int, default=3)
+    args.add_argument("--steps", type=int, default=2500)
+    args.add_argument("--out", type=Path, required=True)
+    args.add_argument("--extra", type=Path, help="more record requests (gaps.jsonl)")
+    args.add_argument("--none-scenarios", nargs="*", default=[], help="more MASSIVE rows that need no tool")
+    a = args.parse_args()
     rng = random.Random(2)
-    torch.manual_seed(2)
     tools = tools_by_name()
     rows = [json.loads(x) for x in OUT.read_text().splitlines()]
     seen = [r for r in rows if r["tool"] not in HELD_TOOLS]
     rng.shuffle(seen)
-    exam = {"seen tools": seen[: len(seen) // 10],
-            "new tools": [r for r in rows if r["tool"] in HELD_TOOLS]}
     train = seen[len(seen) // 10:]
+    gaps = []
+    if a.extra:
+        graded = {r["text"] for r in rows}
+        gaps = [r for r in map(json.loads, a.extra.read_text().splitlines())
+                if r["text"] not in graded and r["tool"] not in HELD_TOOLS]
+    good = [r for r in gaps if r["tool"] in tools and r["action"] in tools[r["tool"]].actions]
     none, human_spans = massive(rng)
-    real = real_requests()
-    matches = [(r["text"], (r["tool"], r["action"])) for r in train] + real \
-        + [(t, None) for t in none]
+    if a.none_scenarios:
+        none += [r["utt"] for r in map(json.loads, MASSIVE.open())
+                 if r["partition"] == "train" and r["scenario"] in a.none_scenarios]
+    none += [r["text"] for r in gaps if not r["tool"]]
+    real = real_requests() + [(r["text"], (r["tool"], r["action"])) for r in good]
+    matches = [(r["text"], (r["tool"], r["action"])) for r in train] + real + [(t, None) for t in none]
     print(f"== data phrased={len(train)} human={len(real)} none={len(none)}", flush=True)
-    spans = span_rows(train, tools, rng) + human_spans
+    spans = span_rows(train + good, tools, rng) + human_spans
     pool = [n for n in tools if n not in HELD_TOOLS] + [None]
-    if "--reuse" in sys.argv and im.path_for(loops).is_file():  # trained already: only measure
-        evaluate(tools, exam, loops)
-        return
-    model = im.InputModel(loops).to("cuda").train()
-    optim = torch.optim.AdamW([
-        {"params": model.encoder.parameters(), "lr": 4e-5},
-        {"params": [p for n, p in model.named_parameters() if not n.startswith("encoder.")],
-         "lr": 1e-3}])
-    steps = 2500
-    schedule = torch.optim.lr_scheduler.OneCycleLR(optim, [4e-5, 1e-3], total_steps=steps,
-                                                   pct_start=0.1, anneal_strategy="linear")
-    started = time.time()
-    for step in range(steps):
+
+    def one_step():
         firsts, seconds = [], []
         chunk = rng.sample(matches, 6)
         for text, gold in chunk:  # which tool: the right one against eleven others
@@ -131,47 +124,27 @@ def main(loops: int) -> None:
             options = [name] + rng.sample([o for o in pool if o != name], 11)
             firsts += [text] * 12
             seconds += [u.tool_text(tools[o] if o else None) for o in options]
-        first_zero = torch.zeros(6, dtype=torch.long, device="cuda")
-        loss = torch.nn.functional.cross_entropy(
-            model.scores(firsts, seconds).view(6, 12), first_zero)
+        parts = [{"kind": "choice", "n": 12, "rows": batches.rows(firsts, seconds)}]
         firsts, seconds, sizes, right = [], [], [], []
         for text, gold in chunk:  # which action of that tool
             if not gold:
                 continue
             tool = tools[gold[0]]
             firsts += [text] * len(tool.actions)
-            seconds += [u.action_text(tool, a) for a in tool.actions]
+            seconds += [u.action_text(tool, x) for x in tool.actions]
             sizes.append(len(tool.actions))
             right.append(tool.actions.index(gold[1]))
         if sizes:
-            scores, at = model.scores(firsts, seconds), 0
-            for size, gold_at in zip(sizes, right):
-                loss = loss + (torch.logsumexp(scores[at:at + size], 0)
-                               - scores[at + gold_at]) / len(sizes)
-                at += size
-        batch = rng.sample(spans, 24)
-        start, end, offsets, sides = model.spans([b[0] for b in batch], [b[1] for b in batch])
-        gold = [token_span(offsets[i].tolist(), sides[i], b[2], b[3]) for i, b in enumerate(batch)]
-        for logits, at in ((start, 0), (end, 1)):
-            loss = loss + 0.5 * torch.nn.functional.cross_entropy(
-                logits, torch.tensor([g[at] for g in gold], device="cuda"))
-        optim.zero_grad(set_to_none=True)
-        loss.backward()
-        optim.step()
-        schedule.step()
-        if (step + 1) % 250 == 0:
-            print(f"== step {step + 1} loss {float(loss):.3f} {time.time() - started:.0f}s",
-                  flush=True)
-    u.MODEL.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({k: v.cpu() for k, v in model.state_dict().items()}, im.path_for(loops))
-    del model, optim
-    torch.cuda.empty_cache()
-    evaluate(tools, exam, loops)
+            parts.append({"kind": "groups", "sizes": sizes, "gold": right,
+                          "rows": batches.rows(firsts, seconds)})
+        parts.append(batches.spans(rng.sample(spans, 24)))
+        return parts
 
-
-def rss_mb() -> int:
-    line = next(x for x in Path("/proc/self/status").read_text().splitlines() if "VmRSS" in x)
-    return int(line.split()[1]) // 1024
+    weights = [0.0] * (a.loops - 1) + [1.0]  # only the last pass is graded
+    plan = {"weights": weights, "divide": 1.0, "clip": 0.0, "encoder_lr": 4e-5,
+            "head_lr": 1e-3, "steps": a.steps, "warm": 0.1}
+    batches.train(a.out, (one_step() for _ in range(a.steps)), plan, a.loops, 0, 2)
+    print("== DONE", flush=True)
 
 
 def evaluate_records(tools, exam, model, router=None) -> None:
@@ -199,28 +172,5 @@ def evaluate_records(tools, exam, model, router=None) -> None:
               flush=True)
 
 
-def evaluate(tools, exam, loops) -> None:
-    """Input head against the keyword router, on CPU, on messages neither was fitted to."""
-    from rebar_mcp_server.testing import engine_ctl
-    torch.set_num_threads(4)
-    model = im.load("cpu", loops)
-    router = engine_ctl(user="exam", data=tempfile.mkdtemp())
-    small = torch.ao.quantization.quantize_dynamic(im.load("cpu", loops), {torch.nn.Linear},
-                                                   dtype=torch.qint8)
-    sample = [r["text"] for r in next(iter(exam.values()))[:40]]
-    for label, variant in (("fp32", model), ("int8", small)):
-        same, began = 0, time.time()
-        for text in sample:
-            got = u.understand(variant, text, list(tools.values()))
-            same += got.tool == u.understand(model, text, list(tools.values())).tool \
-                if label == "int8" else 1
-        took = (time.time() - began) / len(sample) / (2 if label == "int8" else 1)
-        print(f"== result speed {label} sec={took:.3f} same_tool={same / len(sample):.3f} "
-              f"process_rss_mb={rss_mb()}", flush=True)
-    evaluate_records(tools, exam, model, router)
-    print(f"== DONE loops={loops}", flush=True)
-
-
 if __name__ == "__main__":
-    for variant in (1, 3):  # same data and seed: the only difference is the loop
-        main(variant)
+    main()

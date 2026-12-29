@@ -987,9 +987,6 @@ class ExtractiveQAReader:
         self.local_files_only = local_files_only
         self._lock = threading.Lock()
         self._tried = False
-        self._tok: Any = None
-        self._model: Any = None
-        self._torch: Any = None
         self._rust = False
         self.error = ""
         self.last_candidates: List[Dict[str, Any]] = []
@@ -998,82 +995,26 @@ class ExtractiveQAReader:
 
     def _ensure(self) -> bool:
         if self._tried:
-            return self._rust or self._model is not None
+            return self._rust
         with self._lock:
             if self._tried:
-                return self._rust or self._model is not None
+                return self._rust
             self._tried = True
-            try:
-                from organ import web_cpu_runtime as _rt
-                use_rust = _rt.runtime() == "rust"
-            except Exception:
-                _rt = None
-                use_rust = False
-            qa_runtime = os.environ.get(
-                "REBAR_WEB_QA_RUNTIME", "").strip().lower()
-            if qa_runtime in ("torch", "python", "legacy"):
-                use_rust = False
-            if use_rust and _rt is not None:
-                ok, reason = _rt.available()
-                if ok:
-                    self._rust = True
-                    return True
-                self.error = reason
-                return False
-            try:
-                import torch
-                from transformers import AutoModelForQuestionAnswering, AutoTokenizer
-                self._tok = AutoTokenizer.from_pretrained(
-                    self.model_name, local_files_only=self.local_files_only)
-                self._model = AutoModelForQuestionAnswering.from_pretrained(
-                    self.model_name, local_files_only=self.local_files_only)
-                self._model.eval()
-                self._torch = torch
-            except Exception as exc:  # missing cache, transformers, etc.
-                self.error = "%s: %s" % (type(exc).__name__, exc)
-                self._model = None
-            return self._model is not None
-
-    def _span(self, question: str, context: str) -> Tuple[str, float]:
-        enc = self._tok(question, context, return_tensors="pt",
-                        truncation=True, max_length=self.max_length)
-        with self._torch.no_grad():
-            out = self._model(**enc)
-        start = out.start_logits[0]
-        end = out.end_logits[0]
-        # SQuAD2 models put a no-answer score on [CLS]/the first token.
-        null = float(start[0] + end[0])
-        best_i = int(start.argmax())
-        best_j = int(end.argmax())
-        if best_j < best_i:
-            best_j = best_i
-        score = float(start[best_i] + end[best_j]) - null
-        tokens = enc["input_ids"][0]
-        answer = self._tok.decode(tokens[best_i:best_j + 1]).strip()
-        if not answer or answer in self._tok.all_special_tokens:
-            return "", score
-        return answer, score
+            from organ import web_cpu_runtime as _rt
+            ok, reason = _rt.available()
+            if ok:
+                self._rust = True
+                return True
+            self.error = reason
+            return False
 
     def _spans(self, question: str,
                contexts: Sequence[str]) -> List[Optional[Tuple[str, float]]]:
-        """Per-context spans: Rust runtime by default, torch when selected."""
-        if self._rust:
-            from organ import web_cpu_runtime as _rt
-            got = _rt.qa_spans(question, list(contexts), self.max_length)
-            out: List[Optional[Tuple[str, float]]] = []
-            for i in range(len(contexts)):
-                if i < len(got):
-                    out.append((str(got[i][0] or ""), float(got[i][1])))
-                else:
-                    out.append(None)
-            return out
-        out = []
-        for context in contexts:
-            try:
-                out.append(self._span(question, context))
-            except Exception:
-                out.append(None)
-        return out
+        """Per-context spans from the Rust runtime."""
+        from organ import web_cpu_runtime as _rt
+        got = _rt.qa_spans(question, list(contexts), self.max_length)
+        return [(str(got[i][0] or ""), float(got[i][1])) if i < len(got) else None
+                for i in range(len(contexts))]
 
     def _contexts(self, passages: Sequence[Passage],
                   question: str = "") -> List[Tuple[str, Passage]]:
@@ -1224,8 +1165,8 @@ class ExtractiveQAReader:
         return {
             "model": self.model_name,
             "local_files_only": self.local_files_only,
-            "loaded": self._rust or self._model is not None,
-            "available": self._rust or self._model is not None or self._ensure(),
+            "loaded": self._rust,
+            "available": self._rust or self._ensure(),
             "error": self.error,
         }
 
