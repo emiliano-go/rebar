@@ -40,7 +40,10 @@ class Turn:
 
         self.req, self.ctl, self.user, self.trace, self.engine = req, ctl, user, trace, engine
         self.original = req.get("messages") or [{}]
-        self.asked = extract_user_text(self.original)
+        raw_asked = extract_user_text(self.original)
+        self.raw_asked = raw_asked
+        self.asked = (ctl._strip_polite_wrapper(raw_asked)
+                      if hasattr(ctl, "_strip_polite_wrapper") else raw_asked)
         self.images = extract_user_images(self.original)
         self.from_user = self.original[-1].get("role") == "user"
         # a picture or a tool result coming back is not a plain message
@@ -48,7 +51,9 @@ class Turn:
         self.chat = str(extract_user_text(self.original[:2]))[:80]
 
     def messages(self, part: str) -> list[dict]:
-        return self.original if part == self.asked else [*self.original[:-1], {"role": "user", "content": part}]
+        if part == self.asked and part == self.raw_asked:
+            return self.original
+        return [*self.original[:-1], {"role": "user", "content": part}]
 
     def before(self, part: str) -> str | None:
         return next((str(m.get("content")) for m in reversed(self.original[:-1]) if m.get("role") == "assistant"), None)

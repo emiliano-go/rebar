@@ -134,6 +134,8 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     from api_text import extract_user_text
 
     request = extract_user_text(req.get("messages") or [{}])
+    if hasattr(ctl, "_strip_polite_wrapper"):
+        request = ctl._strip_polite_wrapper(request)
     # past turns come in as readings inside the loop: each thing an open reference could mean is
     # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
     earlier = _turns(list(req.get("messages") or []))
