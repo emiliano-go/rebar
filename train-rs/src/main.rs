@@ -7,6 +7,7 @@ mod input;
 mod nets;
 mod optim;
 mod params;
+mod words;
 
 use candle_core::{Device, Result, Tensor};
 use input::Part;

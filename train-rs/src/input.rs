@@ -1,5 +1,6 @@
 //! The input head: one encoder, a match head for options and a span head for values. The last two
 //! layers run again `loops - 1` times, each pass moving the state by a gated step.
+use crate::words;
 use crate::bert;
 use crate::params::Params;
 use candle_core::{backprop::GradStore, Device, Result, Tensor, Var, D};
@@ -58,6 +59,22 @@ pub enum Part {
     /// groups: the softmax loss of the right set (`softmax`), plus `bce` times the mean yes/no
     /// loss over the group's candidates (0 leaves it out).
     Sets { rows: Vec<Row>, head: String, sizes: Vec<usize>, right: Vec<Vec<usize>>, softmax: bool, bce: f64 },
+    /// The reasoner's word head (words.rs) on the encoder outputs `layers`, joined in that
+    /// order. `at[r]` holds each word's first token; `tags`/`types` are -1 where not scored.
+    Words {
+        rows: Vec<Row>,
+        head: String,
+        at: Vec<Vec<u32>>,
+        tags: Vec<Vec<i32>>,
+        #[serde(default)]
+        types: Vec<Vec<i32>>,
+        layers: Vec<usize>,
+        /// Scored words and typed words of the whole batch; set when it is split.
+        #[serde(default)]
+        tag_total: f64,
+        #[serde(default)]
+        type_total: f64,
+    },
     /// A class per token from linear layer `head`; -1 is not scored.
     Tokens { rows: Vec<Row>, head: String, gold: Vec<Vec<i32>> },
 }
@@ -264,6 +281,28 @@ pub fn split(part: Part, budget: usize) -> Vec<(Part, f64)> {
             }
             out
         }
+        Part::Words { mut rows, head, mut at, mut tags, mut types, layers, .. } => {
+            // means over all words of the batch: each piece sums its words over these totals
+            let count = |g: &[Vec<i32>]| g.iter().flatten().filter(|&&x| x >= 0).count() as f64;
+            let (tag_total, type_total) = (count(&tags), count(&types));
+            types.resize(rows.len(), Vec::new());
+            let mut out = Vec::new();
+            while !rows.is_empty() {
+                let k = leading(&rows, budget);
+                let part = Part::Words {
+                    rows: rows.drain(..k).collect(),
+                    head: head.clone(),
+                    at: at.drain(..k).collect(),
+                    tags: tags.drain(..k).collect(),
+                    types: types.drain(..k).collect(),
+                    layers: layers.clone(),
+                    tag_total,
+                    type_total,
+                };
+                out.push((part, 1.0));
+            }
+            out
+        }
         Part::Binary { mut rows, head, mut gold, first, positive } => {
             let total = rows.len();
             let mut out = Vec::new();
@@ -333,7 +372,7 @@ pub fn split(part: Part, budget: usize) -> Vec<(Part, f64)> {
 }
 
 /// What one part loses on the hidden states of one pass.
-fn head_loss(p: &Params, part: &Part, hidden: &Tensor, b: &Batch, device: &Device) -> Result<Tensor> {
+fn head_loss(p: &Params, part: &Part, hidden: &Tensor, b: &Batch, train: bool, device: &Device) -> Result<Tensor> {
     let one = match part {
             Part::Choice { n, .. } => {
                 let scores = pooled(p, hidden, &b)?.reshape((b.rows / n, *n))?;
@@ -409,6 +448,9 @@ fn head_loss(p: &Params, part: &Part, hidden: &Tensor, b: &Batch, device: &Devic
                 let seen = Tensor::from_vec(seen, rows * len, device)?;
                 (((log_sum_exp(&logits)? - picked)? * seen)?.sum_all()? / count.max(1.0) as f64)?
             }
+            Part::Words { head, at, tags, types, tag_total, type_total, .. } => {
+                words::loss(p, head, hidden, at, tags, types, *tag_total, *type_total, train, device)?
+            }
             Part::Spans { gold, .. } => {
                 let logits = bert::linear(p, "span", hidden)?;
                 let allowed = Tensor::from_slice(&b.allowed, (b.rows, b.len), device)?;
@@ -432,7 +474,8 @@ fn rows_of(part: &Part) -> &[Row] {
         | Part::Class { rows, .. }
         | Part::Binary { rows, .. }
         | Part::Tokens { rows, .. }
-        | Part::Sets { rows, .. } => rows,
+        | Part::Sets { rows, .. }
+        | Part::Words { rows, .. } => rows,
     }
 }
 
@@ -459,7 +502,7 @@ pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: boo
             if weight == 0.0 {
                 continue;
             }
-            let one = (head_loss(p, part, hidden, &b, device)? * weight)?;
+            let one = (head_loss(p, part, hidden, &b, train, device)? * weight)?;
             total = Some(match total { Some(t) => (t + one)?, None => one });
         }
         let loss = (total.ok_or_else(|| candle_core::Error::Msg("every pass weight is zero".into()))? * scale)?;
@@ -485,12 +528,28 @@ pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: boo
         }
         states.push(Tensor::cat(&next, 0)?);
     }
-    let top = Var::from_tensor(&states[layers])?;
-    let loss = (head_loss(p, part, top.as_tensor(), &b, device)? * (weights[0] * scale))?;
+    // the head reads the last layer's output, or the layer outputs it names, joined
+    let read: Vec<usize> = match part {
+        Part::Words { layers, .. } => layers.clone(),
+        _ => vec![layers],
+    };
+    let tops = read.iter().map(|&n| Var::from_tensor(&states[n])).collect::<Result<Vec<_>>>()?;
+    let joined = Tensor::cat(&tops.iter().map(|t| t.as_tensor().clone()).collect::<Vec<_>>(), 2)?;
+    let loss = (head_loss(p, part, &joined, &b, train, device)? * (weights[0] * scale))?;
     let value = loss.to_scalar::<f32>()? as f64;
     let store = loss.backward()?;
     collect(&store, p, grads)?;
-    let mut back = store.get(top.as_tensor()).ok_or_else(|| candle_core::Error::Msg("no gradient at the top".into()))?.clone();
+    let at_top = |n: usize| -> Result<Option<Tensor>> {
+        match read.iter().position(|&x| x == n) {
+            Some(k) => store.get(tops[k].as_tensor()).cloned().map(Some)
+                .ok_or_else(|| candle_core::Error::Msg("no gradient at a read layer".into())),
+            None => Ok(None),
+        }
+    };
+    let mut back = match at_top(layers)? {
+        Some(g) => g,
+        None => states[layers].zeros_like()?,
+    };
     for i in (0..layers).rev() {
         let mut below = Vec::with_capacity(pieces.len());
         for (k, &(at, n)) in pieces.iter().enumerate() {
@@ -504,6 +563,9 @@ pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: boo
             below.push(store.get(input.as_tensor()).ok_or_else(|| candle_core::Error::Msg("no gradient into a layer".into()))?.clone());
         }
         back = Tensor::cat(&below, 0)?;
+        if let Some(extra) = at_top(i)? {
+            back = (back + extra)?;
+        }
     }
     collect(&(embedded * back)?.sum_all()?.backward()?, p, grads)?;
     Ok(value)

@@ -6,7 +6,7 @@ use candle_core::{DType, Result, Tensor, D};
 pub const DROPOUT: f32 = 0.1;
 const EPS: f64 = 1e-12;
 
-fn drop(x: Tensor, train: bool) -> Result<Tensor> {
+pub fn drop(x: Tensor, train: bool) -> Result<Tensor> {
     if train { candle_nn::ops::dropout(&x, DROPOUT) } else { Ok(x) }
 }
 

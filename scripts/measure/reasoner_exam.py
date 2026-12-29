@@ -254,7 +254,7 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--heads-file", type=Path, default=None,
                     help="load a reader_heads.py revision from this file instead of "
-                         "model/reader_heads.py (weights still come from models/reasoner_heads)")
+                         "model/reader_heads.py (weights still come from the served folder)")
     args = ap.parse_args()
 
     if args.heads_file:
@@ -272,10 +272,7 @@ def main() -> int:
     if args.limit:
         cases = cases[: args.limit]
     t0 = time.perf_counter()
-    if args.heads_file:
-        heads = load(models_dir=ROOT / "models" / "reasoner_heads", device="cpu")
-    else:
-        heads = load(device="cpu")
+    heads = load()
     load_s = time.perf_counter() - t0
 
     results = [run_case(c, heads, args.raw_dates) for c in cases]
