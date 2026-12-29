@@ -13,7 +13,7 @@ ln -sfn "$M/models_onnx/embedder/model.onnx" "$ENC_DIR/model.onnx"
 ln -sfn "$M/models/rust/embedder/tokenizer.json" "$ENC_DIR/tokenizer.json"
 B=/data/llama-dory/build-cuda/bin
 LD_LIBRARY_PATH=$B $B/llama-server -m /data/models/dory2.0/NVIDIA-Nemotron-Labs-Dory2.0-4B-Q4_K_M.gguf \
-  --host 127.0.0.1 --port 8080 -ngl 999 -c 4096 --jinja > "$D/dory.log" 2>&1 &
+  --host 127.0.0.1 --port 8080 -ngl 999 -c 4096 --cache-ram 0 --jinja > "$D/dory.log" 2>&1 &
 DORY=$!
 trap 'kill $DORY 2>/dev/null' EXIT
 until [ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)" = 200 ]; do kill -0 $DORY; sleep 3; done
