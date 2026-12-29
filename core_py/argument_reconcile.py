@@ -366,11 +366,7 @@ _UNIT_ALIASES = {
     # Vietnamese
     "phút": "minute", "giờ": "hour", "giây": "second", "ngày": "day",
     "tuần": "week", "tháng": "month", "năm": "year",
-    # Spanish / Portuguese / Italian / French / German
-    "minuto": "minute", "minutos": "minute", "hora": "hour",
-    "horas": "hour", "segundo": "second", "segundos": "second",
-    "día": "day", "días": "day", "semana": "week", "semanas": "week",
-    "mes": "month", "meses": "month", "año": "year", "años": "year",
+    # Portuguese / Italian / French / German
     "heure": "hour", "heures": "hour", "seconde": "second",
     "secondes": "second", "jour": "day", "jours": "day",
     "stunde": "hour", "stunden": "hour", "minute": "minute",

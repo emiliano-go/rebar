@@ -113,9 +113,6 @@ _SHELL_FIND = re.compile(
 _KNOWLEDGE_LEAD = re.compile(
     r"^\s*(?:what|who|when|where|which|why|how|according|using|in|if|"
     r"the|a|an|could|can|are|is|do|does|did|please)\b", re.I)
-# Spanish often asks without the marks
-_ES_QUESTION = re.compile(r"^\W*(?:(?:por|a|de|en|con) )?(?:qu[eé]|qui[eé]n|cu[aá]l|cu[aá]ndo|"
-                          r"cu[aá]nt[oa]s?|c[oó]mo|d[oó]nde)\b", re.I)
 _PERSONAL_CUE = re.compile(
     r"\b(?:my|our|mine|ours|remember|recall|inbox|email|calendar|contact|"
     r"contacts|expense|expenses|note|notes|task|tasks|upload|uploaded|"
@@ -1052,7 +1049,7 @@ class HandleCoreMixin:
                         # On by default means questions: a remark ("it is hot")
                         # goes out only if the person turned search on.
                         if self._auto_web and (
-                                is_question(tq2) or _ES_QUESTION.match(tq2)
+                                is_question(tq2)
                                 or self._settings_load().get("auto_web")):
                             w = self._web_lookup(tq2, resort=True)
                             if isinstance(w, dict) \
