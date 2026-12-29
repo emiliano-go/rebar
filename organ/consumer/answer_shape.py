@@ -31,6 +31,28 @@ _STOP = frozenset("the a an is are was were do does did i my me we our you your 
                   "what which when where who how time return format usually".split())
 
 
+_IMPERATIVE = re.compile(r"^(?:return|respond|answer|reply|give|write|format|present|list|provide|use)\b", re.I)
+_FORM_WORDS = re.compile(r"\bformat\b|\balphabetical order\b|\be\.g\.|\bas ['\"]|\bHH:MM\b", re.I)
+
+
+def strip_format(question: str) -> str:
+    """The question without its answer-format instructions ("Return the time in the format
+    HH:MM AM/PM (e.g. 01:30 AM)." or "List them in alphabetical order as 'a, b, c'."). Those
+    sentences say how to write the answer, not what to find, so retrieval and reading must not
+    see them. The question itself is returned unchanged when nothing is left after stripping.
+    """
+    sentences = re.split(r"(?<=[?!])\s+|(?<=\.)\s+(?=[A-Z])", question.strip())
+    kept = []
+    for sentence in sentences:
+        bare_form = "HH:MM" in sentence and not sentence.rstrip().endswith("?")
+        instruction = _IMPERATIVE.match(sentence.strip()) and _FORM_WORDS.search(sentence)
+        if bare_form or instruction:
+            continue
+        kept.append(sentence)
+    core = " ".join(kept).strip()
+    return core or question
+
+
 def kind(question: str) -> str | None:
     """"time", "date", "number", or None when the question asks for no checkable kind."""
     for name, asks in _ASKS:
