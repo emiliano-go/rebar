@@ -24,8 +24,16 @@ import http.client
 import ipaddress
 import os
 import socket
+import threading
+import time
 import urllib.parse
 import urllib.request
+
+
+RESOLVE_CACHE_SECONDS = 60.0
+_RESOLVE_CACHE_MAX = 512
+_RESOLVE_CACHE = {}
+_RESOLVE_CACHE_LOCK = threading.Lock()
 
 
 def allowed_private_hosts():
@@ -61,6 +69,18 @@ def resolve_host(host, port, allow_private=None, allow_address=None):
     host = str(host or "").strip().lower()
     if not host:
         raise ValueError("no host to resolve")
+    allowed_name = host in allowed_private_hosts()
+    cache_key = None
+    if allow_address is None:
+        cache_key = (host, port, allow_private, allowed_name)
+        now = time.monotonic()
+        with _RESOLVE_CACHE_LOCK:
+            cached = _RESOLVE_CACHE.get(cache_key)
+            if cached is not None:
+                expires, addresses = cached
+                if expires > now:
+                    return list(addresses)
+                _RESOLVE_CACHE.pop(cache_key, None)
     try:
         literal = ipaddress.ip_address(host)
     except ValueError:
@@ -80,7 +100,6 @@ def resolve_host(host, port, allow_private=None, allow_address=None):
     if not infos:
         raise ValueError("cannot resolve %s: no addresses" % host)
     seen, out = set(), []
-    allowed_name = host in allowed_private_hosts()
     for family, sockaddr in infos:
         addr = sockaddr[0]
         if addr in seen:
@@ -93,6 +112,16 @@ def resolve_host(host, port, allow_private=None, allow_address=None):
                     "refusing %s: %s is a private/loopback address (allow it "
                     "with REBAR_ALLOWED_PRIVATE_HOSTS)" % (host, ip))
         out.append((family, sockaddr))
+    if cache_key is not None and literal is None:
+        now = time.monotonic()
+        with _RESOLVE_CACHE_LOCK:
+            if len(_RESOLVE_CACHE) >= _RESOLVE_CACHE_MAX:
+                for key in [k for k, (exp, _) in _RESOLVE_CACHE.items() if exp <= now]:
+                    _RESOLVE_CACHE.pop(key, None)
+                if len(_RESOLVE_CACHE) >= _RESOLVE_CACHE_MAX:
+                    oldest = min(_RESOLVE_CACHE, key=lambda k: _RESOLVE_CACHE[k][0])
+                    _RESOLVE_CACHE.pop(oldest, None)
+            _RESOLVE_CACHE[cache_key] = (now + RESOLVE_CACHE_SECONDS, tuple(out))
     return out
 
 

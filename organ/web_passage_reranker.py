@@ -1,21 +1,14 @@
-"""Lazy cross-encoder passage reranker for the web IRCoT reader."""
+"""Lazy cross-encoder passage reranker for the web IRCoT reader (Rust encoder)."""
 from __future__ import annotations
 
+import math
 import os
-from pathlib import Path
-from typing import Any, List, Optional, Sequence
+from typing import Any, List, Sequence
 
+from model.rust_encoder import MODELS, Ranker
 
 _MODEL = None
-_TOKENIZER = None
-_DEVICE = None
 _MAX_LEN = 320
-
-
-def _ckpt_path() -> str:
-    return os.environ.get(
-        "REBAR_WEB_PASSAGE_RERANKER_CKPT",
-        str(Path(__file__).resolve().parents[1] / "models/web_passage_reranker/reranker.pt"))
 
 
 def enabled() -> bool:
@@ -24,46 +17,23 @@ def enabled() -> bool:
 
 
 def _load():
-    global _MODEL, _TOKENIZER, _DEVICE, _MAX_LEN
-    if _MODEL is not None:
-        return _MODEL, _TOKENIZER, _DEVICE
-    import torch
-    from transformers import (
-        AutoModelForSequenceClassification,
-        AutoTokenizer,
-    )
-    path = _ckpt_path()
-    if not os.path.isfile(path):
-        raise FileNotFoundError(path)
-    ckpt = torch.load(path, map_location="cpu")
-    base = ckpt.get("base_model",
-                    "cross-encoder/ms-marco-MiniLM-L-6-v2")
-    _MAX_LEN = int(ckpt.get("max_length", 320))
-    _TOKENIZER = AutoTokenizer.from_pretrained(base)
-    _MODEL = AutoModelForSequenceClassification.from_pretrained(
-        base, num_labels=1)
-    _MODEL.load_state_dict(ckpt["state_dict"], strict=True)
-    _DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _MODEL.to(_DEVICE)
-    _MODEL.eval()
-    return _MODEL, _TOKENIZER, _DEVICE
+    global _MODEL
+    if _MODEL is None:
+        _MODEL = Ranker(MODELS / "web_passage_reranker")
+    return _MODEL
+
+
+def _sigmoid(value: float) -> float:
+    if value >= 0:
+        return 1.0 / (1.0 + math.exp(-value))
+    e = math.exp(value)
+    return e / (1.0 + e)
 
 
 def score_pairs(query: str, texts: Sequence[str],
                 batch_size: int = 16) -> List[float]:
-    model, tok, device = _load()
-    import torch
-    out: List[float] = []
-    with torch.no_grad():
-        for i in range(0, len(texts), batch_size):
-            batch = list(texts[i:i + batch_size])
-            enc = tok([query] * len(batch), batch, padding=True,
-                      truncation=True, max_length=_MAX_LEN,
-                      return_tensors="pt")
-            enc = {k: v.to(device) for k, v in enc.items()}
-            logits = model(**enc).logits.squeeze(-1)
-            out.extend(torch.sigmoid(logits).cpu().tolist())
-    return out
+    model = _load()
+    return [_sigmoid(logit) for logit in model(query, list(texts))]
 
 
 def rerank_passages(passages: Sequence[Any], query: str,
