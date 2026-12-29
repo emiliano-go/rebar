@@ -598,7 +598,18 @@ class RegistryApiMixin(space_acl.SpaceAclMixin):
                 wanted = self.web_turn_end()
             return {"wants": wanted} if wanted else got
         if name == "shell":
-            return self._safe_bash_host_turn(text)
+            r = self._safe_bash_host_turn(text)
+            if r is not None:
+                return r
+            r = self._safe_bash_request(text, text.lower().strip())
+            if r is not None:
+                from core_py import explain_route
+                if explain_route.rescue(self, text, r) != r:
+                    return None
+                if (isinstance(r, dict) and r.get("status") == "abstain"
+                        and self._docs_command(text, text.lower().strip()) is not None):
+                    return None
+            return r
         if name == "currency":
             from core_py.currency_words import conversion_candidate
             if not conversion_candidate(text):

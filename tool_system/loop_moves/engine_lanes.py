@@ -5,13 +5,17 @@ from organ.graph.big_loop import Move, Obs
 
 from .base import Turn, status_of
 
-def _lane(turn: Turn, name: str, label: str, after_a_miss: bool = False, writes: bool = False) -> Move:
+def _lane(turn: Turn, name: str, label: str, after_a_miss: bool = False,
+          writes: bool = False, rescue: bool = False) -> Move:
     def run(part, state):
         if after_a_miss and not state.misses:      # only for what was tried and not answered
             return None
         got = turn.ctl.loop_lane(name, part)
         if not got:
             return None
+        if rescue:
+            from core_py import explain_route
+            got = explain_route.rescue(turn.ctl, part, got)
         if got.get("wants"):                       # a search the engine allows: the web move's to make
             state.wanted[state.part] = got["wants"]
             return Obs("missing", "", data={"trace": "%s: search" % label, "wants": "web"})
@@ -22,8 +26,8 @@ def _lane(turn: Turn, name: str, label: str, after_a_miss: bool = False, writes:
 
 
 def moves(turn: Turn) -> dict[str, Move]:
-    return {"shell": _lane(turn, "shell", "Shell"), "code": _lane(turn, "code", "Code"),
-            "document_commands": _lane(turn, "document_commands", "Documents", writes=True),
+    return {"shell": _lane(turn, "shell", "Shell", writes=True), "code": _lane(turn, "code", "Code"),
+            "document_commands": _lane(turn, "document_commands", "Documents", writes=True, rescue=True),
             "research": _lane(turn, "research", "Research"),
             "claim": _lane(turn, "claim", "Claim check", True), "evidence": _lane(turn, "evidence", "Evidence", True),
             "explain": _lane(turn, "explain", "Explain", True)}

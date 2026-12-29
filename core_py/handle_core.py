@@ -1381,21 +1381,9 @@ class HandleCoreMixin:
         # only inside a dotted filename ("notes.txt"): a bare period is
         # punctuation, so "Rename Dr. Ana contact" was taken by the file lane
         # and answered with a file-path refusal.
-        _has_fs_cue = bool(re.search(
-            r"[/\\]|\b[\w-]+\.[a-z0-9]{1,6}\b|\b(?:file|files|dir|directory|folder|workspace|repo|git|disk|bytes|lines|grep|find|ls|cat|head|tail|wc|pwd|chmod|mkdir|rm|mv|cp|bash|shell)\b",
-            low,
-        ))
-        # A declared tool that clearly wins the shortlist takes a non-shell
-        # turn before the safe-bash lane. Shell-shaped text (paths, pipes,
-        # file words, shell verbs) is never taken: there the bash lane is
-        # the one that can refuse or plan safely, and it must keep the turn.
-        _tool_leads = (not _shell_shaped(text, self.tools.values())
-                       and self._declared_shortlist_leader(text))
-        if (_has_fs_cue or not _store_could_hold(text, self.tools)) \
-                and not _tool_leads:
-            r = self._safe_bash_turn(text, low)
-            if r is not None:
-                return r
+        r = self._safe_bash_request(text, low)
+        if r is not None:
+            return r
         # the docs layer declined or vetoed this turn: a definition the
         # archive actually holds still answers first, before record routing
         # and before the web fallback (see _definition_turn).
