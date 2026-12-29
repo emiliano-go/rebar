@@ -1,0 +1,106 @@
+"""What every encoder trainer shares: starting weights, tokens, the Rust trainer, saving.
+
+The trainers in this folder make batches; `train-rs` does the gradients; nothing here imports
+torch. A batch is a list of parts (see train-rs/src/input.rs); a row is one tokenized text.
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from huggingface_hub import hf_hub_download
+from safetensors.numpy import load_file, save_file
+from tokenizers import Tokenizer
+
+from scripts.onnx_weights import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+BINARY = ROOT / "train-rs" / "target" / "release" / "rebar-train"
+ENCODER = "intfloat/e5-small-v2"
+
+
+def base_weights(repo: str = ENCODER) -> dict:
+    """The released encoder's weights, under `encoder.` names."""
+    state = load_file(hf_hub_download(repo, "model.safetensors"))
+    return {"encoder." + k.removeprefix("bert."): v for k, v in state.items() if v.dtype == np.float32}
+
+
+def new_head(name: str, inputs: int, outputs: int, rng: np.random.Generator) -> dict:
+    """A fresh linear layer, initialised the way torch.nn.Linear does."""
+    bound = 1.0 / np.sqrt(inputs)
+    return {name + ".weight": rng.uniform(-bound, bound, (outputs, inputs)).astype(np.float32),
+            name + ".bias": rng.uniform(-bound, bound, (outputs,)).astype(np.float32)}
+
+
+class Tokens:
+    def __init__(self, max_length: int, repo: str = ENCODER, truncation: str = "longest_first"):
+        self.tokenizer = Tokenizer.from_file(hf_hub_download(repo, "tokenizer.json"))
+        self.tokenizer.no_padding()
+        self.tokenizer.enable_truncation(max_length, strategy=truncation)
+
+    def row(self, text: str, pair: str | None = None) -> dict:
+        enc = self.tokenizer.encode(text) if pair is None else self.tokenizer.encode(text, pair)
+        return {"i": enc.ids, "t": enc.type_ids}
+
+    def offsets(self, text: str) -> list:
+        return self.tokenizer.encode(text).offsets
+
+
+def _run(*args) -> None:
+    subprocess.run([str(BINARY), *map(str, args)], check=True)
+
+
+def fit(state: dict, batches, *, encoder_lr: float, head_lr: float, steps: int,
+        warm: float = 0.1, clip: float = 0.0) -> dict:
+    """Train `state` for `steps` batches (an iterable of lists of parts) with one-cycle AdamW."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        save_file(state, tmp / "in.safetensors")
+        (tmp / "plan.json").write_text(json.dumps({
+            "weights": [1.0], "divide": 1.0, "clip": clip, "encoder_lr": encoder_lr,
+            "head_lr": head_lr, "steps": steps, "warm": warm}))
+        with open(tmp / "batches.jsonl", "w") as handle:
+            for parts in batches:
+                handle.write(json.dumps(parts) + "\n")
+        _run("input-train", tmp / "in.safetensors", tmp / "plan.json", tmp / "batches.jsonl",
+             tmp / "out.safetensors")
+        return load_file(tmp / "out.safetensors")
+
+
+def predict(state: dict, rows: list, head: str, *, first: bool = False, tokens: bool = False) -> np.ndarray:
+    """Logits of linear layer `head`: (rows, outputs), or (rows, length, outputs) per token."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        save_file(state, tmp / "in.safetensors")
+        (tmp / "ask.json").write_text(json.dumps({"rows": rows, "head": head, "first": first, "tokens": tokens}))
+        _run("predict", tmp / "in.safetensors", tmp / "ask.json", tmp / "out.safetensors")
+        return load_file(tmp / "out.safetensors")["logits"]
+
+
+def save_serving(state: dict, folder: Path, onnx: Path | None = None, head_names: dict | None = None,
+                 like: Path | None = None) -> None:
+    """Write `state` as a model folder the Rust encoder reads, and into its ONNX export.
+
+    `head_names` maps a trained head's name to the name serving reads it under. `like` is where
+    config.json and tokenizer.json come from when `folder` is new.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    encoder = {k.removeprefix("encoder."): v for k, v in state.items() if k.startswith("encoder.")}
+    head = {}
+    for key, value in state.items():
+        if not key.startswith("encoder."):
+            name, _, part = key.rpartition(".")
+            head[(head_names or {}).get(name, name) + "." + part] = value
+    if onnx is not None:
+        old = folder / "model.safetensors"
+        patch(load_file(old) if old.exists() else {
+            k.removeprefix("encoder."): v for k, v in base_weights().items()}, encoder, onnx)
+    save_file(encoder, folder / "model.safetensors")
+    save_file(head, folder / "head.safetensors")
+    for name in ("config.json", "tokenizer.json"):
+        if like is not None and not (folder / name).exists():
+            shutil.copyfile(like / name, folder / name)
