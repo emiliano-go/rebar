@@ -200,7 +200,7 @@ def play(d: dict, shape: str, rng: random.Random) -> tuple[World, list[tuple[Tur
         if shape == "sum_times":
             goal([first, Did(pay, {"name": a, about[2]: step_head.work("product", x, many)}, {"ok": True}, sums={about[2]: ("product", x, many)})], f"wants to pay for {many} of the {t} {a}, and does not know the {what}", [a, str(many)], [str(x)])
         elif shape == "sum_two":
-            goal([first, Did(w.find(), {w.key: b}, w.found(b)), Did(pay, {about[2]: step_head.work("sum", x, y)}, {"ok": True}, sums={about[2]: ("sum", x, y)})], f"wants the {what} of the {t} {a} and the {what} of the {t} {b} booked together as one total", [a, b], [str(x)])
+            goal([first, Did(w.find(), {w.key: b}, w.found(b)), Did(pay, {about[2]: step_head.work("sum", x, y)}, {"ok": True}, sums={about[2]: ("sum", x, y)})], f"wants the {what} of the {t} {a} and the {what} of the {t} {b} booked together in the books as one total", [a, b], [str(x)])
         else:
             goal([first, Did(pay, {"name": a, about[2]: step_head.work("difference", full, x)}, {"ok": True}, sums={about[2]: ("difference", full, x)})], f"wants as much of the {t} {a} ordered as is still needed to have a {what} of {full} in all", [a, str(full)], [str(x)])
     elif shape in ("ask", "late"):
@@ -231,6 +231,10 @@ def means(text: str, goal: str, acts: list[str], before: list[str], known: list[
     if (told := re.search(r"tell another person, (\w+)", goal)):       # who is told decides it
         said = g.chat("You answer with one word.", f"Message to an assistant: \"{text}\"\nWho should get the information: the writer, or {told.group(1)}? Answer writer or {told.group(1)}.", temperature=0.0, tokens=5)
         return told.group(1).lower() in said.lower()
+    if (does := re.search(r"wants to (pay) for|wants .* (booked) together|wants .* (ordered) as is", goal)):
+        did = next(x for x in does.groups() if x)       # to be told a number is another wish
+        said = g.chat("You answer with one word.", f"Message to an assistant: \"{text}\"\nDoes the person want it {'paid' if did == 'pay' else did} now, or only to be told a number? Answer {'paid' if did == 'pay' else did} or told.", temperature=0.0, tokens=5)
+        return not said.strip().lower().startswith("told") and not re.match(r"(?:what|how much|how many)\b", text.lower())
     said = g.chat("You check whether a message says what it should. Answer yes or no only.",
                   ("Earlier the person typed: " + " / ".join(before) + "\n" if before else "") + f"Message: \"{text}\"\nDoes it clearly say that the person {goal}?", temperature=0.0, tokens=3)
     return said.strip().lower().startswith("yes")
