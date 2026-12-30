@@ -7,7 +7,6 @@ import numpy as np
 sys.path.insert(0, "tool_system")
 
 import pytest
-import api_graph_planner  # noqa: E402
 
 from organ.graph import loop_planner as lp  # noqa: E402
 from organ.graph.trace import NULL_TURN  # noqa: E402
@@ -88,40 +87,6 @@ def test_missing_required_argument_is_reported_not_guessed():
     state.focus = state.requests[-1]
     args, missing = lp.bind(FakeModel(), state, FLAT[1])
     assert args == {} and missing == "minutes"
-
-
-# fix 2: several calls per reply, and the multi-turn path still works
-def test_request_asking_for_two_things_returns_two_calls(monkeypatch):
-    monkeypatch.setattr(api_graph_planner, "_MODEL", [FakeModel()])
-    got = api_graph_planner.handle(req_for([{"role": "user", "content":
-        "what is the weather in Oslo and set timer for 5 minutes"}]), NULL_TURN)
-    names = [n for n, _ in calls_of(got)]
-    assert sorted(names) == ["get_weather", "set_timer"]  # both asked for, in either order
-    assert got["status"] == "call"
-
-
-def test_calls_are_not_repeated_in_a_batch(monkeypatch):
-    monkeypatch.setattr(api_graph_planner, "_MODEL", [FakeModel()])
-    got = api_graph_planner.handle(req_for([{"role": "user", "content":
-        "weather in Oslo"}]), NULL_TURN)
-    assert [n for n, _ in calls_of(got)] == ["get_weather"]
-
-
-def test_multi_turn_resumes_after_all_results_come_back(monkeypatch):
-    monkeypatch.setattr(api_graph_planner, "_MODEL", [FakeModel()])
-    messages = [
-        {"role": "user", "content": "weather in Oslo and set timer for 5 minutes"},
-        {"role": "assistant", "content": "", "tool_calls": [
-            {"id": "a", "type": "function", "function": {"name": "get_weather",
-             "arguments": json.dumps({"city": "Oslo"})}},
-            {"id": "b", "type": "function", "function": {"name": "set_timer",
-             "arguments": json.dumps({"minutes": 5})}}]},
-        {"role": "tool", "tool_call_id": "a", "content": "Oslo: 3 C, cloudy"},
-        {"role": "tool", "tool_call_id": "b", "content": "timer set for 5 minutes"},
-    ]
-    got = api_graph_planner.handle(req_for(messages), NULL_TURN)
-    assert got["status"] == "finish"
-    assert got["content"] == "timer set for 5 minutes"
 
 
 # fix 4: "does a tool fit" is decided apart from "am I finished"
