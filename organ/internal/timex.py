@@ -268,6 +268,7 @@ _AFTER = re.compile(
 _EVERY_WEEKDAY = re.compile(rf"\bevery ({_DAY_ALT})s?\b")
 _ON_WEEKDAYS = re.compile(rf"\b(?:on )?({'|'.join(WEEKDAYS)})s\b")     # "on tuesdays" repeats
 _NEXT_WEEKDAY = re.compile(rf"\bnext ({_DAY_ALT})\b")
+_LAST_WEEKDAY = re.compile(rf"\blast ({_DAY_ALT})\b")
 _THIS_WEEKDAY = re.compile(rf"\b(?:this |on )?({_DAY_ALT})\b")
 _EVERY_MONTHLY = re.compile(rf"\bevery month on the (\d{{1,2}}){_ORD}\b")
 _EVERY_WORD = re.compile(r"\bevery (day|weekday|week|month|year|\d+)\b")
@@ -347,6 +348,12 @@ def read_when(text: str, now: datetime) -> Reading:
                    "day after tomorrow": today + timedelta(days=2)}[word]
             work = _blank(work, m)
 
+    if day is None and repeat is None:
+        m = _LAST_WEEKDAY.search(work)
+        if m:
+            back = (today.weekday() - _WEEKDAY_NUMBER[m.group(1)]) % 7 or 7
+            day = today - timedelta(days=back)
+            work = _blank(work, m)
     if day is None and repeat is None:
         m = _NEXT_WEEKDAY.search(work)
         if m:

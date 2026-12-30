@@ -12,17 +12,18 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 
-from model.rust_encoder import MODELS, Encoder
+from model.rust_encoder import Encoder
 
 ANSWER = ("date", "duration", "money", "count", "person", "place", "phone", "email", "role", "org", "name",
           "color", "yesno", "preference", "choice", "other")
 ACT = ("gives", "wants", "done")       # tells something, asks to be told, asks for something to be done
 REFERENT = ("closed", "person", "thing")
 HEADS = {"answer": ANSWER, "own": (False, True), "asked_out": (False, True), "referent": REFERENT, "act": ACT}
-FOLDER = MODELS / "request"
+FOLDER = Path(__file__).resolve().parents[2] / "models_rust_new" / "request"
 MAX_TOKENS = 64
 
 
@@ -39,6 +40,8 @@ def read(text: str) -> dict[str, np.ndarray]:
     state = encoder.hidden(enc.ids[:MAX_TOKENS], enc.type_ids[:MAX_TOKENS]).mean(axis=0)
     out = {}
     for head in HEADS:
+        if head + ".weight" not in encoder.head:
+            continue            # the installed weights do not have this output
         logits = encoder.layer(head, state).astype(np.float64)
         chances = np.exp(logits - logits.max())
         out[head] = chances / chances.sum()
@@ -46,7 +49,10 @@ def read(text: str) -> dict[str, np.ndarray]:
 
 
 def _best(head: str, text: str):
-    return HEADS[head][int(read(text)[head].argmax())]
+    chances = read(text)
+    if head not in chances:
+        raise KeyError(f"request head has no '{head}' output in the installed weights")
+    return HEADS[head][int(chances[head].argmax())]
 
 
 def answer(text: str) -> str:

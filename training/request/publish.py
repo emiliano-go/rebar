@@ -15,9 +15,9 @@ from pathlib import Path
 import numpy as np
 from safetensors.numpy import load_file
 
-from organ.graph import scope
 from organ.graph.assistant_turn import FOLDER as LIKE
 from training import rust_fit
+from training.request import labels
 from training.request.train import ROOT, load, scope_rows
 
 LEAK = 0.02
@@ -45,7 +45,7 @@ def main() -> None:
     print("== cut %.4f from %d private and %d public questions" % (cut, len(private), len(held) - len(private)), flush=True)
     for name in ("real.jsonl", "hand_exam.jsonl"):
         rows = [r for r in load([ROOT / "eval/scope" / name]) if "own" in r]
-        head, table = chances(state, tokens, rows) >= cut, np.array([scope.own(r["text"]) for r in rows])
+        head, table = chances(state, tokens, rows) >= cut, np.array([labels.own(r["text"]) for r in rows])
         gold = np.array([r["own"] for r in rows])
         for who, got in (("head", head), ("words", table)):
             print("== %-16s %-5s private kept in %d/%d  public let out %d/%d" % (

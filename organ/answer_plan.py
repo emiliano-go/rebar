@@ -48,14 +48,12 @@ import os
 import re
 from dataclasses import dataclass, field
 
+from organ.graph import request
+
 # ------------------------------------------------------------------ shapes
 _COUNT_Q = re.compile(r"\bhow many\b|\bnumber of\b", re.I)
 _DUR_Q = re.compile(r"\bhow long\b|\bhow many "
                     r"(?:days?|weeks?|months?|years?|hours?|minutes?)\b", re.I)
-_MONEY_Q = re.compile(r"\bhow much\b.*\b(?:cost|spend|pay|paid|price|money|"
-                      r"earn|save|budget|worth)\b", re.I)
-_WHEN_Q = re.compile(r"^\s*(?:when|what time|what date|which date|what day|"
-                     r"which day)\b", re.I)
 _WHERE_Q = re.compile(r"^\s*where\b", re.I)
 _WHO_Q = re.compile(r"^\s*who\b", re.I)
 _NAME_Q = re.compile(r"\bbrand\b|\bcalled\b|\bname of\b|\btitle of\b", re.I)
@@ -169,11 +167,11 @@ def asked(query):
             break
     if _DUR_Q.search(q):
         kind = "duration"
-    elif _MONEY_Q.search(q):
+    elif request.answer(q) == "money":
         kind = "money"
     elif _RATIO_Q.search(q):
         kind = "ratio"
-    elif _WHEN_Q.search(q):
+    elif request.answer(q) == "date":
         kind = "date" if re.search(r"\b(?:date|day|year)\b", q, re.I) else "time"
     elif _WHERE_Q.search(q):
         kind = "place"
