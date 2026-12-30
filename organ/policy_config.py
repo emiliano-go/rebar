@@ -6,8 +6,4 @@ embedding unexplained constants in code.
 """
 from __future__ import annotations
 
-from core_py.policy_config import section, value  # noqa: F401
-
-
-def provenance(name: str) -> dict:
-    return dict(section(name).get("provenance") or {})
+from core_py.policy_config import active_profile, provenance, section, value  # noqa: F401

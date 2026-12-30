@@ -14,7 +14,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.dirname(HERE))
 
+_saved_profile = os.environ.get("REBAR_POLICY_PROFILE")
+os.environ["REBAR_POLICY_PROFILE"] = "benchmark"
 from organ.consumer import answer_select as AS  # noqa: E402
+if _saved_profile is None:
+    os.environ.pop("REBAR_POLICY_PROFILE", None)
+else:
+    os.environ["REBAR_POLICY_PROFILE"] = _saved_profile
 
 fails = 0
 

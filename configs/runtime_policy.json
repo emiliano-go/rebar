@@ -1,113 +1,94 @@
 {
-  "schema_version": 1,
-  "updated": "2026-12-28",
-  "note": "Versioned runtime policy. Benchmark-derived entries are labelled and loaded explicitly; none is an undocumented code constant.",
+  "schema_version": 2,
+  "updated": "2026-12-30",
+  "note": "Versioned runtime policy. Base entries are neutral defaults; benchmark-fitted values are opt-in via REBAR_POLICY_PROFILE and must carry a fit proof. Unproven tuned values are quarantined and never loaded.",
   "entries": {
     "relevance_core": {
-      "weights": {
-        "bias": -3.49,
-        "cov": 0.65,
-        "name_cov": 0.59,
-        "desc_cov": 0.55,
-        "spec_cov": 0.41,
-        "name_frac": 2.85,
-        "arg_support": 1.21,
-        "val_num": 0.39,
-        "qshape": -0.55,
-        "imperative": 0.53,
-        "qlen": 1.19,
-        "ngram": 1.34,
-        "concrete": 1.12
-      },
-      "tau": 0.9,
+      "weights": {},
+      "tau": 0.5,
       "provenance": {
-        "status": "benchmark_derived",
-        "fit_split": "BFCL v3 official simple+irrelevance development split (instance-id parity)",
-        "reported_on": "complementary BFCL split, stress catalogue, SNIPS, rigidity/held-out suites",
-        "default_scope": "core record router",
-        "review": "tau=0.9 is an operating point, not the symmetric 0.5 prior"
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; neutral threshold and empty weights"
       }
     },
     "relevance_gate": {
-      "veto_margin": 0.45,
-      "rescue_margin": 0.30,
-      "rescue_query_coverage": 0.25,
+      "veto_margin": 1.0,
+      "rescue_margin": 1.0,
+      "rescue_query_coverage": 1.0,
       "provenance": {
-        "status": "benchmark_derived",
-        "fit_split": "official BFCL v3 failure asymmetry"
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; gate stays closed"
       }
     },
     "answer_select": {
       "mode_default": "shadow",
-      "score_ref": 50.0,
-      "thresholds": {"balanced": 0.79, "calibrated": 0.93, "strict": 0.90},
+      "score_ref": 1.0,
+      "thresholds": {},
       "provenance": {
-        "status": "benchmark_derived",
-        "fit_split": "SQuAD2 dev split paragraph-disjoint from reported 1k slice",
-        "note": "Default mode is shadow; calibrated/strict require an explicit REBAR_QA_GATE opt-in"
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; shadow mode only"
       }
     },
     "prose_reader": {
-      "tau_default": 0.7,
+      "tau_default": 0.5,
       "provenance": {
-        "status": "benchmark_derived",
-        "fit_split": "dev split disjoint from reported benchmark slices",
-        "note": "Explicit config entry; override with REBAR_PROSE_TAU"
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; neutral threshold"
       }
     },
     "latent_context": {
-      "direct_ops": ["choice_order"],
-      "min_direct_conf": 0.9,
+      "direct_ops": [],
+      "min_direct_conf": 1.0,
       "provenance": {
-        "status": "dev_sweep_derived",
-        "fit_split": "dev split for choice_order/span_days override accuracy"
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; no direct ops"
       }
     },
     "multiview": {
-      "default_views": ["reader", "aggregate", "synthesis", "state"],
+      "default_views": ["reader"],
       "provenance": {
-        "status": "benchmark_derived",
-        "fit_split": "full-500 LongMemEval attribution run",
-        "note": "Organ remains opt-in via REBAR_MULTIVIEW"
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; reader view only"
       }
     },
     "synthesis": {
-      "trust": {"diff_days": "override", "order": "fallback"},
-      "default_modes": ["override"],
+      "trust": {"diff_days": "fallback", "order": "fallback"},
+      "default_modes": ["fallback"],
       "provenance": {
-        "status": "benchmark_derived",
-        "fit_split": "60-case LongMemEval oracle sample (2026-12-19)"
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; neutral trust policy and fallback-only default"
       }
     },
     "neural_gate": {
-      "mode_default": "agree",
+      "mode_default": "off",
       "provenance": {
-        "status": "benchmark_derived",
-        "fit_split": "paired 304-question LoCoMo slice"
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; neural gate off"
       }
     },
     "abstain_organ": {
-      "threshold": 0.60,
-      "max_answer_tokens": 16,
-      "weights": {
-        "subject_absent": 0.60,
-        "agg_no_number": 0.50,
-        "year_for_count": 0.20,
-        "num_unsupported": 0.10,
-        "conj_missing": 0.10,
-        "type_mismatch": 0.12,
-        "anchor_gap": 0.08,
-        "support_gap": 0.05,
-        "ambiguous": 0.05,
-        "echo": 0.03,
-        "hedge": 0.03
-      },
+      "threshold": 1.0,
+      "max_answer_tokens": 0,
+      "weights": {},
       "provenance": {
-        "status": "benchmark_derived",
-        "fit_split": "measured on LME; organ remains opt-in via REBAR_ABSTAIN_ORGAN"
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; neutral veto-only fallback"
+      }
+    },
+    "concept_index": {
+      "same_concept_min": 1.0,
+      "shortlist_size": 3,
+      "shortlist_floor": 0.0,
+      "provenance": {
+        "status": "neutral_default",
+        "fit_split": "no benchmark fit; exact-match threshold"
       }
     },
     "head_env": {
+      "provenance": {
+        "status": "runtime_switches",
+        "fit_split": "environment variable names and legacy aliases; not fitted on data"
+      },
       "function_planner": {
         "env": "REBAR_FUNCTION_PLANNER",
         "legacy": ["REBAR_BFCL_FUNCTION_PLANNER"]
@@ -136,15 +117,160 @@
         "status": "local_cache_names",
         "fit_split": "pretrained model identifiers; not answer data"
       }
-    },
-    "concept_index": {
-      "same_concept_min": 0.97,
-      "shortlist_size": 3,
-      "shortlist_floor": 0.0,
-      "provenance": {
-        "status": "held_out_sweep_derived",
-        "fit_split": "tests/data/recall_heldout.tsv tune half"
+    }
+  },
+  "profiles": {
+    "benchmark": {
+      "description": "Benchmark-fitted runtime policy; enable only for benchmark runs and stamp the profile into the result. Only entries with a committed fit_proof are active.",
+      "entries": {
+        "relevance_core": {
+          "weights": {
+            "bias": -3.49,
+            "cov": 0.65,
+            "name_cov": 0.59,
+            "desc_cov": 0.55,
+            "spec_cov": 0.41,
+            "name_frac": 2.85,
+            "arg_support": 1.21,
+            "val_num": 0.39,
+            "qshape": -0.55,
+            "imperative": 0.53,
+            "qlen": 1.19,
+            "ngram": 1.34,
+            "concrete": 1.12
+          },
+          "tau": 0.9,
+          "provenance": {
+            "status": "benchmark_derived",
+            "fit_split": "BFCL v3 official simple+irrelevance development split (instance-id parity)",
+            "reported_on": "complementary BFCL split, stress catalogue, SNIPS, rigidity/held-out suites",
+            "default_scope": "core record router",
+            "review": "tau=0.9 is an operating point, not the symmetric 0.5 prior",
+            "fit_proof": {
+              "kind": "file_sha256",
+              "files": [
+                {"path": "/data/bfcl_v3/BFCL_v3_simple.json", "sha256": "fbc37b2ad252bf9af985582e0e07b456173fe627d957491472ea9cef5fb83158"},
+                {"path": "/data/bfcl_v3/BFCL_v3_irrelevance.json", "sha256": "975f51c51f688649fd190078efd87081241e0a326f9114a2ea3c1ca2440d8690"}
+              ]
+            }
+          }
+        },
+        "relevance_gate": {
+          "veto_margin": 0.45,
+          "rescue_margin": 0.30,
+          "rescue_query_coverage": 0.25,
+          "provenance": {
+            "status": "benchmark_derived",
+            "fit_split": "official BFCL v3 failure asymmetry",
+            "reported_on": "BFCL v3 official evaluation",
+            "fit_proof": {
+              "kind": "file_sha256",
+              "files": [
+                {"path": "/data/bfcl_v3/BFCL_v3_simple.json", "sha256": "fbc37b2ad252bf9af985582e0e07b456173fe627d957491472ea9cef5fb83158"},
+                {"path": "/data/bfcl_v3/BFCL_v3_irrelevance.json", "sha256": "975f51c51f688649fd190078efd87081241e0a326f9114a2ea3c1ca2440d8690"}
+              ]
+            }
+          }
+        },
+        "answer_select": {
+          "score_ref": 50.0,
+          "thresholds": {"balanced": 0.79, "calibrated": 0.93, "strict": 0.90},
+          "provenance": {
+            "status": "benchmark_derived",
+            "fit_split": "SQuAD2 dev split paragraph-disjoint from reported 1k slice",
+            "reported_on": "reported 1k SQuAD2 slice",
+            "note": "Default mode is shadow; calibrated/strict require an explicit REBAR_QA_GATE opt-in",
+            "fit_proof": {
+              "kind": "file_sha256",
+              "files": [
+                {"path": "/data/squad2_dev.json", "sha256": "80a5225e94905956a6446d296ca1093975c4d3b3260f1d6c8f68bc2ab77182d8"}
+              ]
+            }
+          }
+        },
+        "concept_index": {
+          "same_concept_min": 0.97,
+          "shortlist_size": 3,
+          "shortlist_floor": 0.0,
+          "provenance": {
+            "status": "held_out_sweep_derived",
+            "fit_split": "tests/data/recall_heldout.tsv tune half",
+            "reported_on": "tests/data/recall_heldout.tsv holdout half",
+            "fit_proof": {
+              "kind": "file_sha256",
+              "files": [
+                {"path": "tests/data/recall_heldout.tsv", "sha256": "b557e76263ab9ab69dced450d15a9774556e57e9440764cdbc177faf76faeb0f"}
+              ]
+            }
+          }
+        }
       }
+    }
+  },
+  "quarantined_entries": {
+    "prose_reader": {
+      "tau_default": 0.7,
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "dev split disjoint from reported benchmark slices"
+      },
+      "quarantine_reason": "fit-sample file hashes and exact reported-split IDs are not committed"
+    },
+    "latent_context": {
+      "direct_ops": ["choice_order"],
+      "min_direct_conf": 0.9,
+      "provenance": {
+        "status": "dev_sweep_derived",
+        "fit_split": "dev split for choice_order/span_days override accuracy"
+      },
+      "quarantine_reason": "fit-sample file hashes and exact reported-split IDs are not committed"
+    },
+    "multiview": {
+      "default_views": ["reader", "aggregate", "synthesis", "state"],
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "full-500 LongMemEval attribution run"
+      },
+      "quarantine_reason": "fit-sample file hashes and exact reported-split IDs are not committed"
+    },
+    "synthesis": {
+      "trust": {"diff_days": "override", "order": "fallback"},
+      "default_modes": ["override"],
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "60-case LongMemEval oracle sample (2026-12-19)"
+      },
+      "quarantine_reason": "60-case fit sample is not identified separately from the reported LongMemEval slices"
+    },
+    "neural_gate": {
+      "mode_default": "agree",
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "paired 304-question LoCoMo slice"
+      },
+      "quarantine_reason": "paired 304-question LoCoMo fit/report split IDs are not committed"
+    },
+    "abstain_organ": {
+      "threshold": 0.60,
+      "max_answer_tokens": 16,
+      "weights": {
+        "subject_absent": 0.60,
+        "agg_no_number": 0.50,
+        "year_for_count": 0.20,
+        "num_unsupported": 0.10,
+        "conj_missing": 0.10,
+        "type_mismatch": 0.12,
+        "anchor_gap": 0.08,
+        "support_gap": 0.05,
+        "ambiguous": 0.05,
+        "echo": 0.03,
+        "hedge": 0.03
+      },
+      "provenance": {
+        "status": "benchmark_derived",
+        "fit_split": "measured on LME; organ remains opt-in via REBAR_ABSTAIN_ORGAN"
+      },
+      "quarantine_reason": "LME fit sample file hashes and exact reported-split IDs are not committed"
     }
   }
 }

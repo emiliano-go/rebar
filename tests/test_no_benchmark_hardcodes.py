@@ -52,7 +52,9 @@ def test_runtime_policy_is_versioned_with_provenance():
         assert entries[name].get("provenance", {}).get("status"), name
         assert entries[name].get("provenance", {}).get("fit_split"), name
     assert entries["answer_select"]["mode_default"] == "shadow"
-    assert entries["answer_select"]["provenance"]["status"] == "benchmark_derived"
+    assert entries["answer_select"]["provenance"]["status"] == "neutral_default"
+    profile = cfg["profiles"]["benchmark"]["entries"]
+    assert profile["answer_select"]["provenance"]["status"] == "benchmark_derived"
 
 
 def test_benchmark_constants_are_not_embedded_in_modules():
@@ -121,6 +123,10 @@ def test_hardcoded_external_data_paths_removed_from_entrypoints():
 
 def test_policy_loader_reads_config_and_env_override(monkeypatch):
     monkeypatch.delenv("REBAR_RUNTIME_POLICY", raising=False)
+    monkeypatch.delenv("REBAR_POLICY_PROFILE", raising=False)
     from organ import policy_config
     assert policy_config.section("answer_select")["mode_default"] == "shadow"
+    assert policy_config.provenance("relevance_core")["status"] == "neutral_default"
+    monkeypatch.setenv("REBAR_POLICY_PROFILE", "benchmark")
     assert policy_config.provenance("relevance_core")["status"] == "benchmark_derived"
+    assert policy_config.value("relevance_core", "tau") == 0.9
