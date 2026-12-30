@@ -1956,6 +1956,24 @@
     "a summary of {n} rows"
    ]
   },
+  "engine.file_gone": [
+   "{name} was received but its copy is gone."
+  ],
+  "engine.file_unreadable": [
+   "{name} could not be read: {why}"
+  ],
+  "engine.file_too_large": [
+   "{name} is too large or too complex to read safely: {why}"
+  ],
+  "engine.file_bad_xml": [
+   "{name} is not well-formed XML: {why}"
+  ],
+  "engine.file_no_records": [
+   "{name} could not be read as records: {why}"
+  ],
+  "engine.data_unreadable": [
+   "the received data could not be read: {why}"
+  ],
   "table.count": [
    "Count"
   ],

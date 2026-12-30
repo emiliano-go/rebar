@@ -131,3 +131,11 @@ def test_broken_registry_is_raised(tmp_path, monkeypatch):
     mixin._injected = False
     with pytest.raises(ValueError):
         mixin._reload_registry()
+
+
+def test_a_turn_that_got_nowhere_is_not_done(tmp_path, monkeypatch):
+    from rebar_mcp_server.engine_tool_ctl import ToolCtl
+    import api_big_loop
+    monkeypatch.setattr(api_big_loop, "_unsourced", lambda text, changes, move: "nothing accounts for it" if "milk" in text else "")
+    reply = ToolCtl(user="u", data=str(tmp_path)).turn("add milk to my shopping list")
+    assert reply["status"] == "failed", reply

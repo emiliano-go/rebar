@@ -618,7 +618,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         if len(checked) > 2 and checked[1]:
             text = checked[1]
         if name == "received":
-            fresh = getattr(self, "_received_sources", None)
+            fresh = getattr(self, "_received_sources", None) or self._docs_read_received_ready(text)     # or pointed at again
             self._tables_lack = None
             got = (fresh and self._docs_command(text, text.lower().strip())) or self._docs_file_business(text)
             lack, self._tables_lack = self._tables_lack, None

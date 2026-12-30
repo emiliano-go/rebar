@@ -148,8 +148,10 @@ _orig_db = ctl._database_command
 
 
 def _db_spy(text, low):
-    db_calls.append(text)
-    return _orig_db(text, low)
+    got = _orig_db(text, low)
+    if got is not None:         # it is asked first, and says when a message is not its own
+        db_calls.append(text)
+    return got
 
 
 ctl._database_command = _db_spy
@@ -386,13 +388,13 @@ db_like = {"status": "done", "answer": "Average sales: 287.14285714285717",
            "tool": "databases",
            "evidence": [{"tool": "databases", "sql": 'SELECT AVG("amount")'}]}
 gate("databases result renders its prose", no_raw_json(db_like)
-     and rendered(db_like).startswith("Average sales"),
+     and "Average sales: 287" in rendered(db_like),
      rendered(db_like)[:100])
 db_query = {"status": "done", "tool": "databases", "action": "query",
             "answer": "Total sales: 42.00", "records": [],
             "evidence": [{"tool": "databases"}]}
 gate("databases query keeps its prose",
-     no_raw_json(db_query) and rendered(db_query).startswith("Total sales"),
+     no_raw_json(db_query) and "Total sales: 42.00" in rendered(db_query),
      rendered(db_query)[:100])
 
 # --- 5b. the same business answers over an uploaded CSV ---

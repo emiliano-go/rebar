@@ -1771,6 +1771,24 @@
     "un resumen de {n} filas"
    ]
   },
+  "engine.file_gone": [
+   "{name} se recibió, pero su copia ya no está."
+  ],
+  "engine.file_unreadable": [
+   "No se pudo leer {name}: {why}"
+  ],
+  "engine.file_too_large": [
+   "{name} es demasiado grande o complejo para leerlo con seguridad: {why}"
+  ],
+  "engine.file_bad_xml": [
+   "{name} no es un XML bien formado: {why}"
+  ],
+  "engine.file_no_records": [
+   "{name} no se pudo leer como registros: {why}"
+  ],
+  "engine.data_unreadable": [
+   "no se pudieron leer los datos recibidos: {why}"
+  ],
   "table.count": [
    "Cantidad"
   ],
