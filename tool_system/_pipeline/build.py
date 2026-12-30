@@ -88,7 +88,7 @@ def record_hook(ctl):
                 "args": args if isinstance(args, dict) else {},
                 "status": result.get("status") or "done",
                 "result": str(result.get("value")
-                              or result.get("answer") or "")[:2000],
+                              or result.get("answer") or result.get("text") or "")[:2000],
             })
 
     return _Recorder()

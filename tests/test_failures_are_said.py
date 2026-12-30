@@ -110,9 +110,8 @@ def test_lock_file_that_cannot_be_opened_is_not_free(tmp_path):
     assert api_runtime._lock_free(str(locked)) is False
 
 
-def test_unreadable_learned_repairs_is_raised(tmp_path):
-    with open(os.path.join(str(tmp_path), "learned_repairs.json"), "w") as fh:
-        fh.write("{not json")
+def test_a_refusal_by_the_engine_is_raised(tmp_path):
+    (tmp_path / "learned_repairs.json").write_text("{}")        # reading the file instead would hide it
 
     class Refusing:
         data = str(tmp_path)
@@ -120,7 +119,7 @@ def test_unreadable_learned_repairs_is_raised(tmp_path):
         def learned_repairs(self):
             raise RuntimeError("tool server refused the call")
 
-    with pytest.raises(ValueError):
+    with pytest.raises(RuntimeError):
         api_views._learned_repair_rows(Refusing())
 
 

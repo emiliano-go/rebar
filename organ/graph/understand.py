@@ -26,6 +26,7 @@ NONE = "none"
 MAX_LEN = 160
 STEM = 5           # letters a word must share with a store's name to stand for it
 UNSURE = 0.6  # below this the head asks instead of acting
+PLAINLY = 0.9            # as sure as this that something is new: that it is there already does not make it a change
 RIVALS = 4         # stores compared when the likeliest cannot hold what was said
 SLIM = 0.03        # below this chance a store is not a rival
 CHANGES = ("create", "edit", "delete")  # these run only after the person says yes
@@ -252,7 +253,8 @@ def understand(model, text: str, tools: Sequence[Tool], now: datetime | None = N
     if action == "create" and held[by_name[out.tool]] and set(out.values) <= {main_field(tools[by_name[out.tool]])}:
         # "mark the gym as cancelled": it is there already and nothing new is said of it
         tool = tools[by_name[out.tool]]
-        out.action = max(("edit", "delete"), key=lambda a: _chance(model, text, tool, a))
+        if _chance(model, text, tool, "create") < PLAINLY:
+            out.action = max(("edit", "delete"), key=lambda a: _chance(model, text, tool, a))
     if action == "create" and least:        # no store keeps all that was said: nothing is written on a guess
         out.sure, out.lost = 0.0, True
     if out.sure:                    # 0 when it repeats and the store cannot hold that

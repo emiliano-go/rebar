@@ -367,6 +367,9 @@ def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
             return Reply(say("act.when", what=_shown(fields, tool)), "ask")
         if save and _bare(fields, tool):       # what the record is for was not read: not ours to save
             return Reply(say("act.unsure", kind=tool.name), "unsure")
+        if set(fields) == {name} and any(str(r.get(name) or "").lower() == str(fields[name]).lower()
+                                         for r in ctl._read(tool.name) or []):
+            return Reply(say("record.duplicate", what=_shown(fields, tool)), "done", about=str(fields[name]))
         if save and fields:
             ctl.do_create(tool.name, fields)
             return Reply(say("act.saved", kind=tool.name, what=_shown(fields, tool)), "done")

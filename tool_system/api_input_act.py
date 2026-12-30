@@ -45,7 +45,10 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
                 _wrote(key, waiting.tool, {**(waiting.record or {}), **waiting.fields})
             trace.decision("input_head", "confirm", "apply" if agreed else "drop")
             return {"text": reply.text if reply else act.voice.say(None, "act.dropped"),
-                    "status": "applied" if agreed else "declined"}
+                    "status": "applied" if agreed else "declined",
+                    **({"tool": waiting.tool, **_did(waiting.action, waiting.fields or {
+                        k: v for k, v in (waiting.record or {}).items() if k == act.main_field({t.name: t for t in loaded()[1]}[waiting.tool])})}
+                       if agreed else {})}
     if answer_only:
         if waiting is not None:  # not an answer: it is read as a request further on
             _PENDING[key] = waiting
@@ -111,7 +114,13 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
                    for t, st, r in zip(replies, statuses, read_from)]
     stores = {r.tool for r in requests} - {understand.NONE}
     return {"text": "\n\n".join(replies), **_outcome(statuses), "lost": any(r.lost for r in requests),
-            **({"tool": stores.pop()} if len(stores) == 1 else {})}
+            **({"tool": stores.pop()} if len(stores) == 1 else {}),
+            **(_did(requests[0].action, {**requests[0].values, **requests[0].when}) if len(requests) == 1 else {})}
+
+
+def _did(action: str, args: dict[str, Any]) -> dict[str, Any]:
+    """What was done and with which values, for whoever learns a routine from the turns."""
+    return {"action": action, "args": args}
 
 
 def _wrote(key: tuple[str, str], store: str, record: dict[str, Any]) -> None:

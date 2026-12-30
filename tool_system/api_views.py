@@ -79,34 +79,8 @@ def _cost_payload():
 
 
 def _learned_repair_rows(c):
-    """The lesson rows the learning panel shows.
-
-    The controller is an MCP handle. Its `learned_repairs` is allowlisted as
-    an attribute but not as a method by the strict tool server, so calling it
-    raised McpError out of the GET route (the socket was dropped with no
-    answer). The store is a plain JSON file in this same workspace, so the
-    read-only panel reads it directly when the call is refused; the engine's
-    own locking is untouched because this only ever reads.
-    """
-    try:
-        rows = c.learned_repairs()
-        return rows if isinstance(rows, list) else []
-    except Exception:
-        # the engine refused the call: the store is read directly. A missing
-        # file is no repairs; a file that cannot be read or parsed raises.
-        path = os.path.join(c.data, "learned_repairs.json")
-        try:
-            with open(path) as fh:
-                got = json.load(fh)
-        except FileNotFoundError:
-            return []
-        if not isinstance(got, dict):
-            return []
-        rows = [dict(v, phrase=k) for k, v in got.items()
-                if isinstance(v, dict)]
-        rows.sort(key=lambda r: (-int(r.get("used") or 0),
-                                 r.get("created") or "", r["phrase"]))
-        return rows
+    """What the engine learned to answer without asking the model again, most used first."""
+    return list(c.learned_repairs() or [])
 
 
 def _learning_payload(limit=10, user=None, controller=None):

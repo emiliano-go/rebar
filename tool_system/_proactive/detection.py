@@ -8,7 +8,6 @@ import json
 
 import pipeline as pl
 
-import proactive_jobs as pj
 from .storage import RETRY_BASE_SECONDS, RETRY_MAX_SECONDS, _load_state, _load_store, _mutate_store, _safe_text, _save_state, _save_store, _store_lock, _task_triggers, _trigger_last, _worker_id, quiet_window_end
 
 def _deliver_outbox(ctl, engine, now=None, limit=50):

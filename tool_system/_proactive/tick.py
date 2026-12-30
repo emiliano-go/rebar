@@ -47,7 +47,7 @@ def _tick_locked(ctl, specs, now, mode):
             continue
         try:
             pipe = pl.load_pipeline(ctl, st["pipeline"])
-        except Exception:
+        except FileNotFoundError:
             # A schedule whose pipeline file is gone can never run again.
             # Keeping it retried forever and hid the breakage.
             if engine is not None:
