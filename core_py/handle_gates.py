@@ -1374,8 +1374,7 @@ class HandleGatesMixin:
                             "changes": {"value": qty}}
             return {"status": "pending_confirm", "tool": store,
                     "action": "edit",
-                    "note": "%s is already %s. Say yes to change it to %s, or no to keep it."
-                            % (thing, old.get("value", ""), qty)}
+                    "note": say(None, "facts.already", what=thing, old=old.get("value", ""), new=qty)}
         changes = {"title": thing, "value": qty}
         if "source" in fields:
             changes["source"] = "user:" + self.user

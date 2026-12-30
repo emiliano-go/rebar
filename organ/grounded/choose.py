@@ -53,7 +53,7 @@ def shortlist(question: str, sentences: list[str], keep: int = SHORTLIST) -> lis
         return list(range(len(sentences)))
     bags = [Counter(w[:6] for w in tokenize(s)) for s in sentences]
     words = {w[:6] for w in tokenize(question)}
-    mean = sum(sum(b.values()) for b in bags) / len(bags)
+    mean = sum(sum(b.values()) for b in bags) / len(bags) or 1.0     # no words anywhere: every length is alike
     idf = {w: math.log(1 + len(bags) / (1 + sum(w in b for b in bags))) for w in words}
 
     def score(b):
@@ -165,7 +165,9 @@ def _reader_regions(question: str, docs: list[str], pool, read, reader) -> list[
 
 
 def probability(row: list[float], weights: list[float]) -> float:
-    return 1 / (1 + math.exp(-sum(a * b for a, b in zip(row, weights))))
+    x = sum(a * b for a, b in zip(row, weights))
+    # the exponent is never positive, so no finite sum is too large for it
+    return 1 / (1 + math.exp(-x)) if x >= 0 else math.exp(x) / (1 + math.exp(x))
 
 
 def resolve_policy(weights=None) -> dict:

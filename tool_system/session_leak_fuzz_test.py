@@ -388,7 +388,7 @@ def org_gates(srv):
     gate("G alice writes the org fact", code == 200 and "Maria" in content,
          (code, content[:160]))
     code, content, _raw, _ = turn("alice", "Remember that my sister is Ana")
-    gate("G alice's re-teach asks to confirm", "confirm" in content.lower(),
+    gate("G alice's re-teach asks to confirm", "yes" in content.lower() and "?" in content,
          (code, content[:200]))
     code, content, _raw, _ = turn("bob", "confirm")
     gate("G bob cannot confirm alice's pending write",
@@ -396,7 +396,7 @@ def org_gates(srv):
          and "Ana" not in content, (code, content[:200]))
     code, content, _raw, _ = turn("alice", "confirm")
     gate("G alice's own confirm applies", code == 200
-         and "updated" in content.lower(), (code, content[:200]))
+         and "Ana" in content and "?" not in content, (code, content[:200]))
     code, content, _raw, _ = turn("alice", "what is my sister")
     gate("G the confirmed value is the one alice asked for",
          "Ana" in content, content[:160])

@@ -162,6 +162,15 @@ def _unsourced(text: str, changes: list, move: str) -> str:
 
 def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
            chat: str = "") -> dict[str, Any]:
+    nested = getattr(ctl, "_turn_stage", None) is not None or getattr(ctl, "_parked_stage", None) is not None
+    with _LOCKS.setdefault(str(ctl.data), threading.RLock()):
+        if not nested:          # a turn inside a turn is the same conversation
+            import conversation_state
+            conversation_state.enter(ctl, user, chat)
+        return _turn_held(req, ctl, user, trace, chat)
+
+
+def _turn_held(req: dict[str, Any], ctl: Any, user: str, trace: Any, chat: str) -> dict[str, Any]:
     from core_py import referents
 
     prev_steps = getattr(ctl, "_ref_steps", None)
@@ -194,7 +203,14 @@ def _kind_of(turn: Turn) -> Callable[[str], list[tuple[str, float]]] | None:
     from organ.graph import message_kind
 
     before = next((said for said, _ in reversed(_turns(list(turn.original)))), "")
-    return functools.lru_cache(maxsize=32)(lambda part: message_kind.ranked(part, before))
+
+    @functools.lru_cache(maxsize=32)
+    def ranked(part: str) -> list[tuple[str, float]]:
+        import api_pending
+        if api_pending.is_answer(part) and api_pending.waits(turn.ctl, turn.user, turn.chat):
+            return [("change", 1.0)]        # settled by the loop's own state: it answers what was asked, and may save
+        return message_kind.ranked(part, before)
+    return ranked
 
 
 def _check(ctl: Any, obs: Any) -> Any:

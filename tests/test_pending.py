@@ -26,6 +26,6 @@ def test_any_other_turn_drops_what_was_waiting_and_an_answer_keeps_it():
 
 def test_the_record_engine_is_told_in_the_session_that_asked():
     ctl = Ctl()
-    api_pending.answered_elsewhere(ctl, "yes", "s1")
-    api_pending.answered_elsewhere(ctl, "what is 2% of 50?", "s1")
+    api_pending.answered_elsewhere(ctl, "yes", "ann", "s1")
+    api_pending.answered_elsewhere(ctl, "what is 2% of 50?", "ann", "s1")
     assert ctl.said == [(DROP_PENDING, "s1")]

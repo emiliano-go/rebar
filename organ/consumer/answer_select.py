@@ -499,6 +499,17 @@ def collect(q, ctx, turns, primary=None, primary_detail=None):
     return out
 
 
+def _reaches(said, floor: float) -> bool:
+    """Whether a stated figure is at least `floor`. None states nothing and is the caller's own word;
+    anything that is no number is no evidence."""
+    if said is None:
+        return True
+    try:
+        return float(said) >= floor         # not-a-number reaches nothing
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 def reliable(candidate):
     """Whether a candidate carries its own evidence of being a value.
 
@@ -511,11 +522,9 @@ def reliable(candidate):
     """
     detail = candidate.detail or {}
     if candidate.source == "state":
-        score = detail.get("score")
-        return score is None or float(score) >= 2.0
+        return _reaches(detail.get("score"), 2.0)
     if candidate.source == "rust":
-        conf = detail.get("confidence")
-        return conf is None or float(conf) >= 0.8
+        return _reaches(detail.get("confidence"), 0.8)
     if candidate.source == "synthesis":
         return bool(detail.get("derived"))
     if candidate.source == "aggregate":
@@ -563,7 +572,7 @@ def choose(q, candidates):
         if (not shape_ok(q, cand.value)
                 or type_score(q, cand) < type_score(q, primary)):
             continue
-        typed = float(cand.detail.get("score") or 0) >= 2.0
+        typed = _reaches(cand.detail.get("score") or 0, 2.0)
         if not typed:
             continue
         # Without an explicit state cue, only a short value of the exact

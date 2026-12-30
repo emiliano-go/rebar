@@ -884,8 +884,6 @@ class DispatchRoutes:
         messages = req.get("messages") or [{}]
         plain_user = messages[-1].get("role") == "user" and not extract_user_images(messages)
         import api_pending
-        chat_session = self._engine_session_id(
-            session_id_of(messages) or _sc.session_id_for(self.headers, messages))
         if messages[-1].get("role") == "user":  # any new message, pictures included
             api_pending.new_turn(self._auth_user(), extract_user_text(messages) if plain_user else "")
         import api_input_shadow
@@ -905,7 +903,7 @@ class DispatchRoutes:
             return self._finish_turn(req, stream, model, sse, live_parts, emit_reasoning,
                                      cid_holder[0], created_holder[0], *sent["finish"],
                                      events=sent["events"])
-        api_pending.answered_elsewhere(self._turn_ctl(), asked, chat_session)
+        api_pending.answered_elsewhere(self._turn_ctl(), asked, self._auth_user(), chat)
         _say("in", asked)
         return self._mcp_reply(
             cid_holder[0], created_holder[0], model,

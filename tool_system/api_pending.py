@@ -16,6 +16,18 @@ def is_answer(text: str) -> bool:
     return bool(pure_confirm(text) or pure_decline(text))
 
 
+def waits(ctl, user: str, chat: str) -> bool:
+    """Whether anything put a question to this person in this chat that is still open."""
+    import api_graph_business
+    import api_graph_memory
+    import api_graph_schedule
+    import api_input_act
+    return bool(api_input_act._PENDING.get((user, chat)) or api_graph_business._WAITING.get(user)
+                or any(t.pending for t in api_graph_memory._turns(user))
+                or any(t.pending or t.cancelling for t in api_graph_schedule._turns(user))
+                or ctl.pending)
+
+
 def new_turn(user: str, text: str) -> None:
     """Call first on every chat turn: unless it is a bare answer, nothing stays waiting here."""
     if is_answer(text) or _ASIDE.match(text):
@@ -30,9 +42,9 @@ def new_turn(user: str, text: str) -> None:
     api_input_act.drop(user)
 
 
-def answered_elsewhere(ctl, text: str, session: str | None) -> None:
+def answered_elsewhere(ctl, text: str, user: str, chat: str) -> None:
     """Call when something other than the record engine answered: the engine never saw this
     turn, so it must be told to forget what it was asking."""
     if not is_answer(text) and not _ASIDE.match(text):
         # the engine keeps what it asks per chat session: drop it there
-        ctl.turn(DROP_PENDING, **({"session_id": session} if session else {}))
+        ctl.turn(DROP_PENDING, actor=user, session_id=chat)

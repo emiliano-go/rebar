@@ -2200,6 +2200,8 @@
   "jobs.remind": ["recuérdame {note}"],
   "jobs.docs": ["resumir lo que cambió en {target}"],
   "jobs.digest": ["resumen de la mañana"],
+  "act.field_now": ["{name} es {value}"],
+  "facts.already": ["{what} ya es {old}. Di sí para cambiarlo a {new}, o no para dejarlo."],
   "loop.unused": [
      "No he podido tener en cuenta {value}, así que lo he dejado todo como estaba.",
      "Nada de lo que puedo hacer aquí usa {value}, así que no he cambiado nada."

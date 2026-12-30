@@ -487,7 +487,7 @@ def repoint(ctl: Any, text: str, tool: Tool, name: str, waiting: Pending | None 
 
 
 def _changes(changes: dict[str, Any], tool: Tool) -> str:
-    return voice.join_words(["%s is %s" % (k, _shown({k: v}, tool) or v) for k, v in changes.items()])
+    return voice.join_words([voice.say(None, "act.field_now", name=attest.read("table", k), value=_shown({k: v}, tool) or v) for k, v in changes.items()])
 
 
 def apply(ctl: Any, pending: Pending) -> Reply:

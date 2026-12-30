@@ -146,12 +146,14 @@ def version():
         return env
     if _DIST_VERSION:
         return _DIST_VERSION[0]
-    try:
+    declared = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pyproject.toml")
+    if os.path.exists(declared):        # run from its checkout: the file that declares the version
+        import tomllib
+        with open(declared, "rb") as fh:
+            _DIST_VERSION.append(tomllib.load(fh)["project"]["version"])
+    else:                               # installed: its package says
         from importlib.metadata import version as _dist_version
         _DIST_VERSION.append(_dist_version("rebar"))
-    except Exception:  # noqa: BLE001 - not installed as a distribution
-        _fell_back()
-        _DIST_VERSION.append("0.1.0")
     return _DIST_VERSION[0]
 
 

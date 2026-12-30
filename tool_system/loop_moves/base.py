@@ -55,6 +55,7 @@ class Turn:
     """One chat turn as the moves see it."""
 
     def __init__(self, req: dict[str, Any], ctl: Any, user: str, trace: Any) -> None:
+        import conversation_state
         from api_text import extract_user_images, extract_user_text
 
         self.req, self.ctl, self.user, self.trace = req, ctl, user, trace
@@ -70,7 +71,7 @@ class Turn:
         self.from_user = self.original[-1].get("role") == "user"
         # a picture or a tool result coming back is not a plain message
         self.plain = self.from_user and not self.images
-        self.chat = str(extract_user_text(self.original[:2]))[:80]
+        self.chat = conversation_state.name(ctl)       # given once, where the turn comes in
 
     def messages(self, part: str) -> list[dict]:
         if part == self.asked and part == self.raw_asked:

@@ -24,6 +24,7 @@ is worse than a failed one. `on_event`/`on_token` remain local observers.
 import json
 import os
 import sys
+from collections import OrderedDict
 
 from . import mcp_client
 
@@ -195,6 +196,18 @@ class ToolCtl:
             return mcp_client.client().call("rebar_turn", args)
         finally:
             self._invalidate()
+
+    #: what the loop leaves on this side of the wire for the next turn of the same conversation
+    _TALK = ("_last_ask", "_prev_turn", "_prev_turn_base")
+
+    def converse(self, who, chat=""):
+        """The person and chat the following calls belong to, on both sides of the wire."""
+        import conversation_state
+        own = self.__dict__
+        conversation_state.swap(own["_local"], self._TALK, own.setdefault("_talks", OrderedDict()), own.get("_talking"), (who, chat))
+        own["_talking"] = (who, chat)
+        self._call("converse", [who, chat], {})
+        self._invalidate()
 
     # -- everything else, over MCP ----------------------------------------
     def _call(self, method, args, kwargs):

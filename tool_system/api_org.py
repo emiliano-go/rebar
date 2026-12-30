@@ -423,21 +423,6 @@ class OrgRoutes:
             return ctl("org-" + org)
         return ctl(self._auth_user())
 
-    def _engine_session_id(self, sid):
-        """The session key the engine's own turn state uses.
-
-        An organisation's workspace is one controller shared by every
-        member, so a bare session id would put two people's pending
-        confirmations, plan and last action in one slot: a member who
-        reused the id could confirm a write another member armed. The
-        acting person is part of the key, while the workspace (records,
-        memory, retrieval) stays shared. The session-context store is
-        already scoped by user, so it keeps the caller's plain id.
-        """
-        if not sid or not getattr(self, "_org", None):
-            return sid
-        return "%s\x1f%s" % (self._auth_user(), sid)
-
     def _org_read_ctl(self):
         """(controller, refusal) for a read that names X-Rebar-Org.
 
