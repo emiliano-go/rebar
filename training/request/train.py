@@ -1,7 +1,7 @@
 """One encoder that reads a request once and answers five questions about it: what kind of answer it
 asks for, whether it is about the person's own things, whether they asked for an outside search, and
 whether it leaves unsaid who or what it means, and what it does: give information, want it, or want something done. These replace the phrase tables in
-organ/consumer/episodic_scoring.py, memory_evidence.py and organ/graph/scope.py, context.py.
+organ/consumer/episodic_scoring.py, memory_evidence.py, training/request/labels.py and organ/graph/context.py.
 
   python -m training.request.train OUT --ask A.jsonl... --scope S.jsonl...
 
@@ -69,11 +69,12 @@ def noisy(text: str, rng: random.Random) -> str:
 
 def tables(text: str) -> dict:
     from organ.consumer import episodic_scoring as es, memory_evidence as me
-    from organ.graph import context, scope
+    from organ.graph import context
+    from training.request import labels
 
     referent = "person" if context.unnamed(text) else "thing" if context._PRONOUN.search(text) and not context.names(text) else "closed"
     return {"qtype": es._qtype(text), "want": es._want(text), "memory": me._qtype(text),
-            "own": scope.own(text), "asked_out": scope.asked_out(text), "referent": referent}
+            "own": labels.own(text), "asked_out": labels.asked_out(text), "referent": referent}
 
 
 # real people's messages (MASSIVE, test part, never trained on) whose intent settles what they do
