@@ -138,8 +138,15 @@ def make(job) -> tuple[int, int, list[dict]]:
 def pools_of(path: Path) -> dict:
     if path.is_file():
         return json.loads(path.read_text())
-    pools = {"people": g.pool("40 ways people refer to someone: first names from many countries, relatives, job roles like my landlord."),
-             "places": g.pool("40 places someone might mention: towns, shops, rooms, buildings."),
+    def varied(asks: list[str]) -> list[str]:
+        """A few from each list: one long list from Dory runs down the alphabet."""
+        return [x for ask in asks for x in g.pool(ask, 2)[:14] if not re.search(r"\d", x)]
+
+    pools = {"people": varied(["15 everyday first names of women, as different as possible", "15 everyday first names of men, as different as possible",
+                               "15 first names from Asia, Africa and Latin America, mixed", "15 relatives, each as: my aunt",
+                               "15 people one deals with, each as: my landlord, the plumber"]),
+             "places": varied(["15 well-known cities, from different countries", "15 small towns in different countries",
+                               "15 rooms or corners of a home, each as: the garage", "15 kinds of shop or public building, each as: the library"]),
              "things": {t: [x.lower() for x in g.pool(f"30 things, errands or events people mention when they talk about {t}: short noun "
                                                       "phrases of 1 to 3 words, no numbers.", 3) if not re.search(r"\d", x)] for t in TOPICS}}
     path.write_text(json.dumps(pools))

@@ -68,6 +68,20 @@ def about(part: str, text: str) -> str:
     return '"%s" in: %s' % (part, text)
 
 
+def first() -> str:
+    """The questions that walk through a message: its first thing, then the one after each."""
+    return "the first thing this message tells about"
+
+
+def following(thing: str) -> str:
+    return 'the next thing this message tells about after "%s"' % thing
+
+
+def said_of(thing: str, role: str) -> str:
+    """The question whose answer is the part that has this role for this thing."""
+    return 'of "%s": what %s' % (thing, ROLE[role])
+
+
 def link(part: str) -> str:
     """The question whose answer, marked in the message, is the thing `part` belongs to."""
     return 'the thing that "%s" is said of' % part

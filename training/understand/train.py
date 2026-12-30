@@ -117,6 +117,7 @@ def main() -> None:
     matches = [(r["text"], (r["tool"], r["action"])) for r in train] + real + [(t, None) for t in none]
     print(f"== data phrased={len(train)} human={len(real)} none={len(none)}", flush=True)
     spans = span_rows(train + good, tools, rng) + human_spans
+    found = []              # the things of a message, one after the other, and what is said of each
     links = []              # which thing a stated part belongs to
     by_meaning = {}         # (set, label) -> texts, so that each meaning is seen as often as the next
     for r in map(json.loads, a.meaning.read_text().splitlines()) if a.meaning else ():
@@ -125,7 +126,20 @@ def main() -> None:
     for r in map(json.loads, a.compose.read_text().splitlines()) if a.compose else ():
         if r["held"]:
             continue
+        low, order = r["text"].lower(), sorted(r["rows"], key=lambda x: r["text"].lower().find(x["thing"].lower()))
+
+        def marked(question, part):
+            at = low.find(part.lower()) if part else -1
+            return question, r["text"], at, at + len(part) if part else -1
+        chain = [marked(meaning.first(), order[0]["thing"])] + [
+            marked(meaning.following(x["thing"]), y["thing"] if y else "") for x, y in zip(order, order[1:] + [None])]
+        found.extend(chain)
         for row in r["rows"]:
+            have = dict(row["parts"])
+            found.extend(marked(meaning.said_of(row["thing"], role), part) for role, part in have.items())
+            # a role this thing does not have, best one that another thing in the message does have
+            others = [x for y in r["rows"] for x, _ in y["parts"] if x not in have] or [x for x in meaning.ROLE if x not in have]
+            found.append(marked(meaning.said_of(row["thing"], rng.choice(others)), ""))
             by_meaning.setdefault(("status", row["status"]), []).append(meaning.about(row["thing"], r["text"]))
             at = r["text"].lower().find(row["thing"].lower())
             for role, part in row["parts"]:
@@ -173,7 +187,8 @@ def main() -> None:
             right.append(list(options).index(label))
         if sizes:
             parts.append({"kind": "groups", "sizes": sizes, "gold": right, "rows": batches.rows(firsts, seconds)})
-        parts.append(batches.spans(rng.sample(spans, 24) + rng.sample(links, min(12, len(links)))))
+        parts.append(batches.spans(rng.sample(spans, 24) + rng.sample(links, min(8, len(links)))
+                                   + rng.sample(found, min(16, len(found)))))
         return parts
 
     weights = [0.0] * (a.loops - 1) + [1.0]  # only the last pass is graded
