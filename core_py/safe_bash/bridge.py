@@ -296,17 +296,24 @@ def _pending(ctl, root, plan, preview, original, raw_shell=False):
                    "tree_hash": _tree_hash(root, _journal_dir(ctl, root))}
     attest.read("tool", ["bash", "Run this file plan", *text.splitlines()])
     lead = say(None, "shell.no_raw_shell") + " " if raw_shell else ""
+    # the exact lines each edit changes, with their numbers: the person says yes to these
+    rows = [{"file": eff.get("path") or "", **row} for eff in preview.get("effects") or ()
+            for row in eff.get("shown") or ()]
+    lines = [say(None, "shell.shown_line", file=r["file"], line=r["line"], before=r["before"], after=r["after"])
+             for r in rows]
+    attest.read("tool", [piece for r in rows for piece in (r["before"], r["after"])])
     return {
         "status": "pending_confirm",
         "tool": "bash",
         "action": "write",
         "echo": say(None, "shell.echo"),
-        "reply": lead + say(None, "shell.pending"),
+        "reply": lead + say(None, "shell.pending") + "".join("\n" + one for one in lines),
         "question": say(None, "shell.question"),
         "preview": {"plan_text": text,
                     "ok": bool(preview.get("ok")),
                     "destructive": bool(preview.get("destructive")),
                     "changes": preview.get("changes") or [],
+                    "shown": rows,
                     "reason": preview.get("reason") or preview.get("detail")},
         "provenance": provenance,
     }
@@ -421,6 +428,10 @@ def _compiled_turn(ctl, root, compiled, original, payload, overrides=None):
                            "destructive": any(v in _DESTRUCTIVE
                                               for v in verbs),
                            "changes": [], "detail": str(exc)}
+            if preview.get("ok") is False and preview.get("reason"):
+                # the preview refused it: say why now, never ask for a yes that cannot succeed
+                return _blocked(ctl, root, text, preview.get("reason"),
+                                preview.get("detail"), preview.get("path"))
             return _pending(ctl, root, plan, preview, original)
         res = engine.run(text)
         if not res.get("ok"):
