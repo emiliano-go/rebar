@@ -256,6 +256,8 @@ def load_settings(data_root=None):
     try:
         with open(settings_path(data_root)) as fh:
             data = json.load(fh)
+    except FileNotFoundError:      # nothing there yet
+        return {}
     except Exception:
         _fell_back()
         return {}

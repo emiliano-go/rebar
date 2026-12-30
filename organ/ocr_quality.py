@@ -12,6 +12,7 @@ synthetic OCR results and never touch Tesseract.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -102,6 +103,7 @@ def _crop_payload(image: ImagePayload, bbox: Tuple[int, int, int, int],
                 source_kind="bytes", source_label=f"{image.source_label}:{label}",
                 file_path=None, pixel_stats=image.pixel_stats)
     except Exception:
+        _fell_back()
         return None
 
 
@@ -251,6 +253,7 @@ def apply_htr_hook(
         from organ.visual_ocr import _maybe_htr
         return _maybe_htr(image, result, lang)
     except Exception:
+        _fell_back()
         return result
 
 

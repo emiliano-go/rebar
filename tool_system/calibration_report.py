@@ -7,6 +7,7 @@ Usage:
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import argparse
 import hashlib
 import json
@@ -114,6 +115,7 @@ def main(argv=None):
     try:
         report["policy"] = router.policy()
     except Exception:
+        _fell_back()
         report["policy"] = {}
     text = json.dumps(report, indent=2, sort_keys=True)
     if args.json_out:

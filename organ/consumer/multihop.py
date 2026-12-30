@@ -491,6 +491,7 @@ def repair_package(organ, question, doc_ids=None, budget=32768, k=20,
                     continue
                 append_aspect(asp, "decompose:" + asp["kind"])
     except Exception:  # deterministic fallback: the production package
+        _fell_back()
         stats["fallback"] = True
         stats["_ms"] = (time.perf_counter() - started) * 1000.0
         _trace_line(stats, cov, cov, cfg["mode"], trace)

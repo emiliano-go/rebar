@@ -7,6 +7,7 @@ or contain phrase rules; planners consume :meth:`DialogueState.summary`.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import json
 import re
 from dataclasses import dataclass, field
@@ -31,7 +32,7 @@ def _parse(value: Any) -> Any:
         return text
     try:
         return json.loads(text)
-    except Exception:
+    except ValueError:      # a tool may answer in plain words
         return text
 
 

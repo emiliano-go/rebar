@@ -157,11 +157,7 @@ def _web_consented(ctl):
     user's auto-web setting must be on. Without it the explain lane stays
     local and abstains instead of searching silently.
     """
-    try:
-        level = (ctl._surface("web") or {}).get("level")
-    except Exception:
-        _fell_back()
-        return False
+    level = (ctl._surface("web") or {}).get("level")
     return level == "external" and bool(getattr(ctl, "_auto_web", False))
 
 

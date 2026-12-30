@@ -7,6 +7,7 @@ values for the same parameter instead of copying the first value.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -48,6 +49,7 @@ def query_values(text):
         try:
             v = float(raw) if "." in raw else int(raw)
         except Exception:
+            _fell_back()
             v = raw
         _add(out, v, "number", "number", m.start())
     for m in re.finditer(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\b", text):
@@ -109,6 +111,7 @@ def resolve_calls_args(methods, text, deps=None):
         try:
             args = bind_args(method, text, {})
         except Exception:
+            _fell_back()
             args = {}
         for param, decl in props.items():
             if not isinstance(decl, dict):

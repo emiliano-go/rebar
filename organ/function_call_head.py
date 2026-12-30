@@ -10,6 +10,7 @@ schema-conditioned tool-selection decision and exposes the ranked shortlist.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import os
 import math
 import re
@@ -161,6 +162,7 @@ class SchemaFunctionCallHead:
             if scored and max(score for score, _name in scored) > 0.0:
                 used_neural = True
         except Exception:
+            _fell_back()
             scored = []
         if not used_neural:
             scored = self._lexical_ranking(query, specs)
@@ -217,6 +219,7 @@ class SchemaFunctionCallHead:
                 key = "A" if "A" in data else list(data.keys())[0]
                 projection = np.asarray(data[key], dtype=np.float32)
         except Exception:
+            _fell_back()
             projection = None
         return cls(backend=backend, projection=projection)
 
@@ -270,6 +273,7 @@ def _value_norm(value: Any) -> str:
             return str(int(num))
         return str(num)
     except Exception:
+        _fell_back()
         return re.sub(r"\s+", " ", text)
 
 
@@ -418,6 +422,7 @@ class SchemaArgumentHead:
                     threshold=float(data.get("threshold", 0.7)),
                 )
         except Exception:
+            _fell_back()
             pass
         return cls()
 

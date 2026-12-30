@@ -7,6 +7,7 @@ learned controller organelles, the verifier, and the executor.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import hashlib
 import json
 from dataclasses import dataclass, field
@@ -58,6 +59,7 @@ def _parameters(spec: Mapping[str, Any]) -> dict:
         try:
             raw = json.loads(raw)
         except Exception:
+            _fell_back()
             raw = {}
     if not isinstance(raw, Mapping):
         return {"type": "object", "properties": {}, "required": []}
@@ -291,8 +293,10 @@ def split_call(raw: Mapping[str, Any] | str) -> tuple[str, dict]:
                             try:
                                 args[node.arg] = ast.literal_eval(node.value)
                             except Exception:
+                                _fell_back()
                                 args[node.arg] = ast.unparse(node.value)
             except Exception:
+                _fell_back()
                 pass
         return name, args
     if isinstance(raw, Mapping):

@@ -1,4 +1,5 @@
 """Schema helpers, the candidate type and shared text utilities."""
+from core_py.loud import fell_back as _fell_back
 import json
 import re
 from dataclasses import dataclass, field as dc_field
@@ -123,6 +124,7 @@ def _value_key(value: Any) -> str:
     try:
         return json.dumps(value, sort_keys=True, default=str)
     except Exception:
+        _fell_back()
         return repr(value)
 
 

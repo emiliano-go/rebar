@@ -13,6 +13,7 @@ tokens, and the graph is whatever co-invocation the caller observed.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import ctypes
 import json
 import math
@@ -447,6 +448,7 @@ def _lib():
             _LIB = lib
             return lib
         except Exception:
+            _fell_back()
             continue
     return None
 
@@ -574,6 +576,7 @@ class _RustBackend:
         try:
             self.close()
         except Exception:
+            _fell_back()
             pass
 
 
@@ -610,6 +613,7 @@ class ToolSetSelector:
             try:
                 self._py_model = _Model(path)
             except Exception:
+                _fell_back()
                 self._py_model = None
 
     # -- data ---------------------------------------------------------
@@ -710,4 +714,5 @@ def from_env() -> Optional["ToolSetSelector"]:
     try:
         return ToolSetSelector(path=path)
     except Exception:
+        _fell_back()
         return None

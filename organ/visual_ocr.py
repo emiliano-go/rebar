@@ -575,6 +575,7 @@ def _prepare_contrast_image(image: ImagePayload) -> Optional[str]:
             work.save(out_path, format="PNG")
             return out_path
     except Exception:
+        _fell_back()
         return None
 
 
@@ -823,6 +824,7 @@ def _extract_ocr_uncached(
                     if e_lines:
                         extra_passes.append((e_lines, e_words))
                 except Exception:
+                    _fell_back()
                     pass
             contrast = None
             if primary_conf < 50.0 or primary_words < 8:
@@ -834,6 +836,7 @@ def _extract_ocr_uncached(
                         if e_lines:
                             extra_passes.append((e_lines, e_words))
                     except Exception:
+                        _fell_back()
                         pass
             try:
                 lines, word_boxes = _fuse_ocr_passes(

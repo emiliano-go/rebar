@@ -1,6 +1,7 @@
 """fused_core submodule: fused_core_adapter (split of fused_core.py)."""
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import itertools
 import math
 import os
@@ -201,6 +202,7 @@ def _close(a, b):
         from . import grounding
         return bool(grounding.close_within(a, b))
     except Exception:
+        _fell_back()
         return a == b
 
 _DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%y", "%d/%m/%Y", "%m/%d/%y",
@@ -391,6 +393,7 @@ def specialize(templates, bundle, cap=32, per_slot=4, keep=None):
         try:
             segs = _template_slots(template)
         except Exception:
+            _fell_back()
             push(template)
             continue
         slot_specs = []
@@ -433,6 +436,7 @@ def _template_support(template, bundle):
     try:
         segs = _template_slots(template)
     except Exception:
+        _fell_back()
         return 0.0
     total = 0.0
     for index, (kind, _name) in enumerate(segs):
@@ -482,6 +486,7 @@ def select(bundle, proposal, templates, scorer=None, context=""):
         from .hybrid import align
         pair = align(proposal, list(templates))
     except Exception:
+        _fell_back()
         pair = None
     if pair is None:
         return proposal, []
@@ -564,6 +569,7 @@ def verify(bundle, proposal, allowed, source="", allow_evidence=False):
         from .hybrid import align
         pair = align(str(proposal or ""), list(allowed or []))
     except Exception:
+        _fell_back()
         pair = None
     if pair is not None:
         segs, values = pair

@@ -24,6 +24,7 @@ align to a known template, or finds no span, passes through untouched:
 the gate then decides as it always did.
 """
 
+from core_py.loud import fell_back as _fell_back
 from . import pointer, spanselect
 from . import grounding
 
@@ -313,6 +314,7 @@ def repair(source, prop, templates, prefer=None, scorer=None):
                         try:
                             model[s] = float(scorer(prefix, suffix, s))
                         except Exception:
+                            _fell_back()
                             model = {}
                             break
                     if model:

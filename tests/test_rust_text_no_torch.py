@@ -49,8 +49,10 @@ def test_turn_intent_loads_no_torch():
     _fresh("import os\n"
            "os.environ['REBAR_TURN_INTENT_MODEL'] = '/nonexistent/pair_encoder'\n"
            "from organ import turn_intent\n"
-           "assert turn_intent._score_descriptions('x', ['y']) == []\n"
-           "")
+           "try:\n"
+           "    turn_intent._score_descriptions('x', ['y'])\n"
+           "except Exception: pass\n"
+           "else: raise SystemExit('a missing model must be an error')\n")
 
 
 def test_claim_judge_scores_without_torch():

@@ -19,6 +19,7 @@ argument can never win regardless of the score.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import math
 import re
 from typing import Any, Iterable
@@ -141,6 +142,7 @@ def candidate_features(agent: Any, clause: str, calls: list[Any],
     try:
         results, after = agent.replay(calls)
     except Exception:
+        _fell_back()
         results, after = ["Error: replay"], before
     errors = 0
     for result in results:
@@ -220,6 +222,7 @@ class PlanWindowScorer:
         try:
             results, _digest = agent.replay(calls)
         except Exception:
+            _fell_back()
             return False
         for result in results:
             low = str(result).lower()

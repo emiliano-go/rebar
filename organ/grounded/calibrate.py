@@ -8,6 +8,7 @@ or the holdout. The Bible measurement is never loaded here.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -177,6 +178,7 @@ def _commit() -> str:
             capture_output=True, text=True, timeout=5)
         return out.stdout.strip() or "unknown"
     except Exception:
+        _fell_back()
         return "unknown"
 
 

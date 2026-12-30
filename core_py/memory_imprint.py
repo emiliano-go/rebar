@@ -251,6 +251,10 @@ def _load(path):
             _CACHE["key"] = key
             _CACHE["data"] = data
             return copy.deepcopy(data)
+        except FileNotFoundError:      # nothing there yet
+            _CACHE["key"] = None
+            _CACHE["data"] = None
+            return _empty("default")
         except Exception:
             _fell_back()
             _CACHE["key"] = None
@@ -279,6 +283,9 @@ def _save(path, data):
             st = os.stat(path)
             _CACHE["key"] = (path, st.st_ino, st.st_mtime_ns, st.st_size)
             _CACHE["data"] = copy.deepcopy(data)
+        except FileNotFoundError:      # nothing there yet
+            _CACHE["key"] = None
+            _CACHE["data"] = None
         except Exception:
             _fell_back()
             _CACHE["key"] = None

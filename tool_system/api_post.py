@@ -10,7 +10,7 @@ from trace_render import (LAST_TRACE, TRACE_FOOTER,  # noqa: E402,F401
                           build_trace_document, compose_trace,
                           format_event_line, format_trace)
 import locale_scope  # noqa: E402  (per-turn language, never a process global)
-from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
+from api_mcp_turn import (MCP_TOOLS,  # noqa: E402,F401
                           mcp_can_own_turn, mcp_client)
 import rebar_ops  # noqa: E402  (own module, after the path is set)
 import urllib.parse

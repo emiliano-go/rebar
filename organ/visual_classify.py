@@ -186,6 +186,7 @@ def _colored_ink_ratio(image: ImagePayload) -> float:
         colored = ((mx - mn) > 35) & (mx > 60)
         return round(float(colored.mean()), 4)
     except Exception:
+        _fell_back()
         return 0.0
 
 

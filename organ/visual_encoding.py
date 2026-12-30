@@ -5,6 +5,7 @@ feature tensors, and crops spatial regions into one pixel batch.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import io
 import json
 import os
@@ -50,6 +51,7 @@ def _read_preproc_config(model_path: str, backend: str) -> Dict[str, Any]:
             if raw.get("rescale_factor") is not None:
                 cfg["rescale"] = float(raw["rescale_factor"])
         except Exception:
+            _fell_back()
             pass
     tok_p = Path(model_path) / "tokenizer_config.json"
     if tok_p.is_file():
@@ -59,6 +61,7 @@ def _read_preproc_config(model_path: str, backend: str) -> Dict[str, Any]:
             if 16 <= ml <= 256:
                 cfg["max_length"] = ml
         except Exception:
+            _fell_back()
             pass
     return cfg
 
@@ -97,6 +100,7 @@ def pixel_array(image: ImagePayload, preproc: Dict[str, Any]) -> Any:
                 rgb = im.convert("RGB").resize((w, h), resample=Image.BICUBIC)
                 arr = np.asarray(rgb, dtype=np.float32) * rescale
         except Exception:
+            _fell_back()
             arr = None
 
     if arr is None:
@@ -200,6 +204,7 @@ def _crop_regions_to_pixel_batch(
                     crops_np.append(np.asarray(crop_im, dtype=np.float32) * rescale)
                 batch_arr = np.stack(crops_np, axis=0)
         except Exception:
+            _fell_back()
             batch_arr = None
 
     if batch_arr is None:

@@ -37,6 +37,7 @@ import json
 import os
 import re
 import urllib.parse
+import urllib.error
 import urllib.request
 from typing import Any, Callable
 
@@ -274,6 +275,7 @@ def extract(url: str, *, timeout: float | None = None) -> str:
                 "utf-8", "replace"))
         content = data.get("content") if isinstance(data, dict) else ""
         return (content or "").strip()
-    except Exception:
-        _fell_back()
-        return ""
+    except urllib.error.HTTPError as error:
+        if error.code == 503:       # the extractor itself is not working
+            raise
+        return ""                   # it has nothing for this page

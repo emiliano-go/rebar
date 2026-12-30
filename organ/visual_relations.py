@@ -8,6 +8,7 @@ never as absent.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import io
 import logging
 import re
@@ -362,16 +363,11 @@ def answer_relation_question(image: ImagePayload, ocr: OcrResult, question: str,
     objects: List[Item] = []
     if detector is not None:
         names = tuple(n for n in (q.subject, q.reference) if n)
-        try:
-            boxes: Sequence[Box] = detector.detect(image.data, names)
-            objects = [
-                Item(b.label, page.box(b.xyxy), "image:box:%d" % i,
-                     "%s %.2f" % (b.label, b.score), False)
-                for i, b in enumerate(boxes) if b.score >= detector.min_score]
-        except Exception:
-            _LOG.exception("object detector failed")
-            return reply.done(reply.say("spatial.detector_failed"),
-                              "spatial_detector_failed", answered=False)
+        boxes: Sequence[Box] = detector.detect(image.data, names)
+        objects = [
+            Item(b.label, page.box(b.xyxy), "image:box:%d" % i,
+                 "%s %.2f" % (b.label, b.score), False)
+            for i, b in enumerate(boxes) if b.score >= detector.min_score]
 
     def labelled(name: str) -> List[Item]:
         return [o for o in objects if _matches_label(o.name, name, q.lang, aliases)]

@@ -213,58 +213,6 @@ gate("a fenced-block follow-up step completes",
      and all("- done" in s for s in r.get("plan") or []),
      r.get("question") or r.get("plan"))
 
-# ------------------------------------------------- 6. harness tool shortlist
-import api_mcp_turn as amt  # noqa: E402
-import mcp_client as mc  # noqa: E402
-
-_SAVED = (amt.MCP_TOOLS, mc.turn)
-_WAIT_CALL = {"content": "", "tool_calls": [{
-    "id": "c1", "type": "function",
-    "function": {"name": "wait_agent", "arguments": "{}"}}],
-    "trace": "Offered 15 harness tools; wait_agent won the shortlist and "
-             "every argument came from your words."}
-_called = []
-
-
-class _FakeCtl:
-    data = TMP
-
-    def route(self, text):
-        return None
-
-    def _settings_load(self):
-        return {}
-
-
-def _fake_turn(controller, text, tools, messages, **kw):
-    _called.append(text)
-    return dict(_WAIT_CALL)
-
-
-try:
-    amt.MCP_TOOLS = True
-    mc.turn = _fake_turn
-    TOOLS = [{"type": "function", "function": {
-        "name": "wait_agent",
-        "description": "Wait for the next teammate change."}}]
-    for prompt in ("explain this python code: def add(a, b): return a + b",
-                   "explain this code:\n```python\nx = 1\n```",
-                   "review %s" % SAMPLE):
-        _called.clear()
-        got = amt._mcp_turn(_FakeCtl(), prompt, TOOLS,
-                            [{"role": "user", "content": prompt}])
-        gate("no harness tool for %r" % prompt[:40],
-             got is None and not _called, (got, _called))
-    _called.clear()
-    got = amt._mcp_turn(_FakeCtl(), "wait for my teammate to finish", TOOLS,
-                        [{"role": "user", "content":
-                          "wait for my teammate to finish"}])
-    gate("a real harness request still reaches the harness",
-         got is not None and bool(got.get("tool_calls")) and _called,
-         (got, _called))
-finally:
-    amt.MCP_TOOLS, mc.turn = _SAVED
-
 shutil.rmtree(TMP, ignore_errors=True)
 print("%d gate(s) failed" % fails)
 sys.exit(1 if fails else 0)

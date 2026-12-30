@@ -5,6 +5,7 @@ rules layer uses for the same file. The layering gate forbids organ importing
 core_py, so the two cannot share code; `tests/test_hardcode_parity.py` holds
 them to the same answer instead.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,6 +21,7 @@ def mcp_home():
         import importlib.util
         spec = importlib.util.find_spec("rebar_mcp_server")
     except Exception:
+        _fell_back()
         spec = None
     if spec and spec.submodule_search_locations:
         pkg = list(spec.submodule_search_locations)[0]

@@ -96,7 +96,8 @@ def test_detector_failure_is_said():
 
     register_detector(broken)
     try:
-        assert ask("What is left of the mug?")["reason"] == "spatial_detector_failed"
+        with pytest.raises(RuntimeError, match="boom"):
+            ask("What is left of the mug?")
     finally:
         register_detector(None)
 

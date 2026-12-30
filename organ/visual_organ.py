@@ -387,19 +387,11 @@ def _default_vision_head(labels: Optional[Sequence[str]]) -> Any:
         if root.is_dir():
             candidates.extend(str(p) for p in sorted(root.glob("*.npz"))
                               if str(p) != str(default))
-    try:
-        from organ.visual_head import load_probe
-    except Exception:
-        _fell_back("visual_head unavailable; zero-shot classification only")
-        return None
+    from organ.visual_head import load_probe
     for path in candidates:
         if not os.path.isfile(path):
             continue
-        try:
-            head = load_probe(path, target)
-        except Exception:
-            _fell_back(f"vision head {path} failed to load")
-            head = None
+        head = load_probe(path, target)
         if head is not None:
             return head
     return None

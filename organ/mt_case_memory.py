@@ -12,6 +12,7 @@ leak across episodes.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import re
 from dataclasses import dataclass, field
 from typing import Any, Iterable
@@ -131,6 +132,7 @@ class CaseMemory:
             try:
                 bound = binder(method, clause, partial={}) or {}
             except Exception:
+                _fell_back()
                 bound = {}
         out = {}
         for key, old in args.items():
@@ -172,6 +174,7 @@ class CaseMemory:
         try:
             results, _digest = agent.replay(calls)
         except Exception:
+            _fell_back()
             return None
         for result in results:
             low = str(result).lower()

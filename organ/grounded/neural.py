@@ -6,6 +6,7 @@ through small MLP artifacts under ``organ/grounded/artifacts/neural``.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import math
 import os
 import zlib
@@ -414,6 +415,7 @@ def wanted(question: str, sentence: str) -> float:
             from organ.grounded import span as _span
             score = _span.sentence_score(question, sentence)
         except Exception:
+            _fell_back()
             score = None
         if score is None or not math.isfinite(float(score)):
             return 0.0

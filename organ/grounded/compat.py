@@ -7,6 +7,7 @@ Runtime feature extraction is regex-free and deterministic.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import math
 import json
 from functools import lru_cache
@@ -90,6 +91,7 @@ def _model():
     try:
         return _neural._MLP(MODEL_PATH)
     except Exception:
+        _fell_back()
         return None
 
 
@@ -113,11 +115,9 @@ def clear_cache() -> None:
 
 @lru_cache(maxsize=1)
 def thresholds() -> dict:
-    try:
-        data = json.loads(META_PATH.read_text())
-        return {str(k): float(v) for k, v in (data.get("thresholds") or {}).items()}
-    except Exception:
-        return {}
+    data = json.loads(META_PATH.read_text())
+    return {str(k): float(v) for k, v in (data.get("thresholds") or {}).items()
+            if isinstance(v, (int, float))}     # the file also keeps notes on how they were set
 
 
 def threshold(name: str, default: float) -> float:

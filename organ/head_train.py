@@ -17,6 +17,7 @@ callers keep their own fallback policy. All backends return the same dict:
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import ctypes
 import os
 
@@ -75,6 +76,7 @@ def threads_default():
     try:
         return len(os.sched_getaffinity(0))
     except Exception:
+        _fell_back()
         return os.cpu_count() or 1
 
 

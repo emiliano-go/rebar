@@ -121,6 +121,7 @@ def reasoning_turn(ctl, text):
         reasoning = "\n".join(format_event_line(i, e)
                               for i, e in enumerate(events, 1))
     except Exception:
+        _fell_back()
         events = [{"step": "you", "text": text},
                   {"step": "doorman",
                    "verdict": (result or {}).get("status")

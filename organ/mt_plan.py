@@ -68,6 +68,7 @@ def compact_result(value: Any, limit: int = RESULT_LIMIT) -> str:
         try:
             text = json.dumps(value, default=str, sort_keys=True)
         except Exception:
+            _fell_back()
             text = str(value)
     text = " ".join(text.split())
     return text if len(text) <= limit else text[: limit - 1] + "~"

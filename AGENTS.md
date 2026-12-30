@@ -1,3 +1,10 @@
+## DESIGN RULE - read first
+1. **Code first, if it stays general.** Whatever can be solved deterministically while keeping it general and broad enough, should be.
+2. **Otherwise a NN, wired into the loop,** helped and powered by deterministic organelles.
+3. Both can be added on the heads or the organs.
+4. **Everything works ON THE LOOP or screams loudly.** No fallbacks, and never a quiet switch to an old pipeline. A refusal means another loop round; a breakage is an error everyone can see.
+5. Fix the shape, never the case. No hardcoding, no benchmaxing.
+
 # Reading sentences: Link, Role, Status (read first)
 
 The system must understand how a sentence is COMPOSED, not match cases. For each stated part it learns:

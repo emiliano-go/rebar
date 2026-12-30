@@ -15,6 +15,7 @@ or abstains with None.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -165,6 +166,7 @@ def _calibrated_geometry(geom: Any) -> Optional[CalibratedGeometry]:
             if isinstance(geom, ImagePayload):
                 result = analyze_chart_image(geom, OcrResult(True, None, "eng", "", []))
         except Exception:
+            _fell_back()
             result = None
     if not result:
         return None
@@ -344,6 +346,7 @@ def _terms(text: str) -> List[str]:
         from organ.visual_chart import _terms as _ct
         return _ct(text)
     except Exception:
+        _fell_back()
         stop = {"the", "a", "an", "of", "in", "on", "at", "to", "for", "is",
                 "are", "what", "which", "who", "how", "many", "much", "value",
                 "and", "or", "by", "with"}

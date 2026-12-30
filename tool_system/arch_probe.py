@@ -6,6 +6,7 @@ for corpora that never use backticks. Prints all edges per repo.
 usage: archprobe9.py <repo-root> [max-files]
 """
 # rebar layout: the network lives in model/
+from core_py.loud import fell_back as _fell_back
 import os as _os
 import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
@@ -174,6 +175,7 @@ def main():
         try:
             blob, _ = ingest.read_file(path)
         except Exception:
+            _fell_back()
             continue
         fn = os.path.relpath(path, root)
         for a, v, b, s in extract_edges(blob.decode("latin-1")):

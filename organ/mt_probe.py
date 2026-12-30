@@ -6,6 +6,7 @@ uses the returned paths to resolve a final file operation.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import re
@@ -78,16 +79,19 @@ def discover(agent, text):
     try:
         result = agent.env.execute([probe.render()])[0]
     except Exception:
+        _fell_back()
         return None
     try:
         agent._note_execution(probe, result)
     except Exception:
+        _fell_back()
         pass
     data = result
     if isinstance(result, str):
         try:
             data = json.loads(result)
         except Exception:
+            _fell_back()
             data = result
     matches = data.get("matches") if isinstance(data, dict) else None
     if not isinstance(matches, list):
@@ -97,6 +101,7 @@ def discover(agent, text):
         if matches:
             agent._mt_observed_matches = matches
     except Exception:
+        _fell_back()
         pass
     return {"call": probe, "result": result, "matches": matches}
 

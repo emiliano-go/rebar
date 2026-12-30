@@ -186,8 +186,8 @@ class TestSearch(unittest.TestCase):
             with mock.patch.object(search_backend, "_open",
                                    _open_returning(
                                        {"127.0.0.1": OSError("down")})):
-                self.assertEqual(search_backend.extract(
-                    "https://example.org/page"), "")
+                with self.assertRaises(OSError):
+                    search_backend.extract("https://example.org/page")
         self.assertEqual(search_backend.extract("not-a-url"), "")
 
 

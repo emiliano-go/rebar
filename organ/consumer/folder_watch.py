@@ -59,6 +59,7 @@ stats files and hashes those whose size/mtime changed.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import argparse
 import fnmatch
 import hashlib
@@ -557,6 +558,7 @@ class FolderWatcher:
             try:
                 self.scan_once()
             except Exception:   # a scan bug must not kill the thread silently
+                _fell_back()
                 log.exception("folder scan failed")
         log.debug("watcher stopped")
 
@@ -581,6 +583,7 @@ class FolderWatcher:
             try:
                 organ.close()
             except Exception:
+                _fell_back()
                 pass
 
     def __enter__(self):

@@ -12,6 +12,7 @@ number/time, dropped quantity or ungrounded slot all reject the proposal.
 
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 from dataclasses import dataclass
 import re
 
@@ -250,6 +251,7 @@ def _dynamic_infos(specs):
         try:
             templates = templates_from_specs([spec])
         except Exception:
+            _fell_back()
             continue
         for template in templates:
             if template in _BATTERY or template in out:
@@ -428,6 +430,7 @@ def slot_report(source, proposal, template):
         from .grammar import _segments
         slots = [name for kind, name in _segments(template) if kind == "slot"]
     except Exception:
+        _fell_back()
         slots = ["slot%d" % i for i in range(len(values))]
     src_tokens = _tokens(source)
     src_numbers = _numeric_tokens(source)
@@ -535,6 +538,7 @@ def verify_proposal(source, proposal, allowed):
                             "template": None, "family": None}
                 matches = [scored[0][1]]
             except Exception:
+                _fell_back()
                 return {"ok": False, "reason": "ambiguous template",
                         "template": None, "family": None}
     template = matches[0]

@@ -12,17 +12,7 @@ from tool_system import web_fetch  # noqa: E402
 
 
 class BetterHtmlChunkingTest(unittest.TestCase):
-    def test_component_falls_back_when_package_missing(self):
-        old = web_fetch._better_chunk_html
-        try:
-            web_fetch._better_chunk_html = None
-            self.assertEqual(web_fetch._chunked_page_text("<p>text</p>"), "")
-        finally:
-            web_fetch._better_chunk_html = old
-
     def test_chunks_keep_main_content_and_drop_navigation(self):
-        if web_fetch._better_chunk_html is None:
-            self.skipTest("betterhtmlchunking is not installed")
         html = (
             "<html><body><nav>Navigation menu</nav>"
             "<main><h1>Page title</h1>"
@@ -34,6 +24,7 @@ class BetterHtmlChunkingTest(unittest.TestCase):
 
     def test_page_text_uses_chunker_for_long_html(self):
         old_fetch = web_fetch._fetch_page
+        old_extract = web_fetch.search_backend.extract
         old_chunk = web_fetch._better_chunk_html
         old_cache = web_fetch._PAGE_CACHE.copy()
         old_enabled = web_fetch._page_fetch_enabled
@@ -42,6 +33,7 @@ class BetterHtmlChunkingTest(unittest.TestCase):
                     + ("chunk " * 300)
                     + "Needle sentence.</p></main></body></html>")
             web_fetch._fetch_page = lambda url: html
+            web_fetch.search_backend.extract = lambda url: ""
             web_fetch._better_chunk_html = lambda text, **kw: [
                 type("Chunk", (), {"text": "Needle sentence."})()]
             web_fetch._PAGE_CACHE.clear()
@@ -51,6 +43,7 @@ class BetterHtmlChunkingTest(unittest.TestCase):
             self.assertIn("Needle sentence.", got)
         finally:
             web_fetch._fetch_page = old_fetch
+            web_fetch.search_backend.extract = old_extract
             web_fetch._better_chunk_html = old_chunk
             web_fetch._PAGE_CACHE.clear()
             web_fetch._PAGE_CACHE.update(old_cache)
@@ -164,8 +157,6 @@ class LegacyTextPathDefaultTest(unittest.TestCase):
                 os.environ["REBAR_WEB_BHC_TEXT"] = old
 
     def test_opt_in_text_path_uses_dom_chunks(self):
-        if web_fetch._better_chunk_html is None:
-            self.skipTest("betterhtmlchunking is not installed")
         from organ import web_research
         old = os.environ.get("REBAR_WEB_BHC_TEXT")
         os.environ["REBAR_WEB_BHC_TEXT"] = "1"

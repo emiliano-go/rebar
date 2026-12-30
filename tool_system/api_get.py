@@ -8,7 +8,7 @@ from api_views import (_cost_payload, ctl,
 import canvas_integration  # noqa: E402
 import dashboard_connections  # noqa: E402
 import harness_status  # noqa: E402  (caps, store usage, cache split)
-from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
+from api_mcp_turn import (MCP_TOOLS,  # noqa: E402,F401
                           mcp_can_own_turn, mcp_client)
 import os
 import proactive as proactive_mod  # noqa: E402

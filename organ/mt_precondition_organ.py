@@ -7,6 +7,7 @@ REBAR_MT_PRECONDITION_ORGAN=0 to disable it for an ablation.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import os
 from typing import Any
 
@@ -33,6 +34,7 @@ def _replay_ok(agent: Any, calls: list[Any]) -> bool:
     try:
         results, _digest = agent.replay(calls)
     except Exception:
+        _fell_back()
         return False
     return not any(_error(r) for r in results)
 
@@ -59,6 +61,7 @@ def _already_satisfied(agent: Any, call: Any) -> bool:
         try:
             cwd = [str(x) for x in getattr(agent, "_fs_cwd")()]
         except Exception:
+            _fell_back()
             cwd = []
         if folder in cwd or (cwd and cwd[-1] == folder):
             return True

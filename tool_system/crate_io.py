@@ -4,6 +4,7 @@ Small IO helpers, the run lock, and the crate root layout.  No task policy
 lives here; :mod:`crate_contract` owns the contract.
 """
 
+from core_py.loud import fell_back as _fell_back
 import hashlib
 import json
 import os
@@ -43,6 +44,7 @@ def _host_id():
         import socket
         raw = "%s\0%s" % (socket.gethostname(), os.environ.get("USER", ""))
     except Exception:                    # pragma: no cover - odd hosts
+        _fell_back()
         raw = "host"
     return "host:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
 

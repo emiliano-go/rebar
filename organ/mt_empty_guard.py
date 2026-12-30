@@ -7,6 +7,7 @@ REBAR_EMPTY_TURN_GUARD=0 to disable it for an ablation.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import os
 
 
@@ -19,6 +20,7 @@ def threshold() -> float:
     try:
         return float(os.environ.get("REBAR_EMPTY_TURN_GUARD_THRESHOLD", "2.0"))
     except Exception:
+        _fell_back()
         return 2.0
 
 
@@ -30,5 +32,6 @@ def should_retry(method, ranked, *, action_evidence: bool) -> bool:
         if ranked:
             score = float(ranked[0][0])
     except Exception:
+        _fell_back()
         score = 0.0
     return score >= threshold()

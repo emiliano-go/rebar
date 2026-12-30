@@ -67,6 +67,7 @@ model's per-byte confidence is not comparable between a sentence it generated
 and the same sentence forced as a grammar), and `veto` is a narrower version of
 `budget`. Only `spans` is shipped on.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 
 ENV = "REBAR_ORGAN_MODEL_FUSION"
@@ -166,6 +167,7 @@ def route_templates(text, templates, specs=None, result=None, k=None):
     try:
         infos = contract.template_infos(templates, specs)
     except Exception:
+        _fell_back()
         return templates
     if len(infos) <= 1:
         return templates
@@ -180,6 +182,7 @@ def route_templates(text, templates, specs=None, result=None, k=None):
         try:
             tool = contract._tool_from_text(text)
         except Exception:
+            _fell_back()
             tool = None
     if not tool:
         return None

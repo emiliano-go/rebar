@@ -13,6 +13,7 @@ open function-calling corpora (Glaive/Hermes) and tool *documents* only
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import hashlib
 import json
 import os
@@ -189,6 +190,7 @@ class MethodChoiceHead:
                        mean=data["mean"] if "mean" in data else None,
                        std=data["std"] if "std" in data else None)
         except Exception:
+            _fell_back()
             return cls()
 
     def save(self, path: Optional[Path] = None) -> Path:

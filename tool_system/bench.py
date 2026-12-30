@@ -36,6 +36,7 @@ Run: python3 bench.py                # prints a table and a JSON summary
      python3 bench.py --repeat 5     # ask the sampled family five times, so the
                                      # warm cost is a distribution, not a sample
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import sys
@@ -129,6 +130,7 @@ def _model_counters():
     try:
         counters = dec.stats()
     except Exception:
+        _fell_back()
         return {"asked": 0, "fromCache": 0}
     return {"asked": int(counters.get("misses") or 0),
             "fromCache": int(counters.get("hits") or 0)}

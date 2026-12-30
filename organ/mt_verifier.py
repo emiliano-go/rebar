@@ -8,6 +8,7 @@ valid chain.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import json
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Optional
@@ -43,6 +44,7 @@ def _flatten(value: Any) -> str:
     try:
         return json.dumps(value, sort_keys=True, default=str)
     except Exception:
+        _fell_back()
         return str(value)
 
 

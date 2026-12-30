@@ -13,6 +13,7 @@ files live in. Every citation is printed with OK or MISMATCH, and the exit code
 is 1 when any citation failed to reproduce. Nothing is written, so this is safe
 to run against the live store.
 """
+from core_py.loud import fell_back as _fell_back
 import argparse
 import hashlib
 import json
@@ -41,6 +42,7 @@ def default_registry():
             from rebartools import mcp_client
             home = mcp_client.mcp_home()
         except Exception:
+            _fell_back()
             home = None
     if home:
         shipped = os.path.join(home, "tools_registry.json")

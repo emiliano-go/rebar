@@ -29,6 +29,7 @@ Environment:
   REBAR_TOTEM_PROJECT      totem project root (default: ~)
   REBAR_DATA_ROOT          tool workspaces root (default: rebar-mcp tool_data/)
 """
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import re
@@ -400,6 +401,7 @@ def controller(user):
         try:
             _gone.close()
         except Exception:
+            _fell_back()
             pass
     return _CONTROLLERS[user]
 

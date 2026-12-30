@@ -621,6 +621,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
                     getattr(self, "_docs_read_received_ready",
                             lambda _text: False)(text))
             except Exception:
+                _fell_back()
                 read_received = False
             if not read_received:
                 from core_py.summarize_cmd import summarize_turn
@@ -694,6 +695,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
                     if self._safe_bash_host_turn(text) is not None:
                         return None
                 except Exception:
+                    _fell_back()
                     pass
             offer = referents.take_offer(self)
             if not offer:
@@ -703,6 +705,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             try:
                 claimed = claims_payload(text, self.turn_payload())
             except Exception:
+                _fell_back()
                 claimed = False
             if claimed:
                 self._ref_steps = []
@@ -874,6 +877,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
                 getattr(self, "_docs_read_received_ready",
                         lambda _text: False)(text))
         except Exception:
+            _fell_back()
             read_received = False
         if read_received:
             return text

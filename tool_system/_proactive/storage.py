@@ -71,6 +71,8 @@ def _load_state(ctl):
     try:
         with open(path) as fh:
             return json.load(fh)
+    except FileNotFoundError:      # nothing there yet
+        return {}
     except Exception:
         _fell_back()
         return {}

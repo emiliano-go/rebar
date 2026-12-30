@@ -1016,6 +1016,7 @@ class HandleGatesMixin:
                 getattr(self, "_docs_read_received_ready",
                         lambda _text: False)(text))
         except Exception:
+            _fell_back()
             _read_received = False
         if not _read_received:
             from core_py.summarize_cmd import summarize_turn

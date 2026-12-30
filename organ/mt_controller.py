@@ -7,6 +7,7 @@ fallback instead of blocking the turn.  Every intervention is logged.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 from core_py import observe
 import os
 from dataclasses import dataclass, field
@@ -48,6 +49,7 @@ class MTController:
             try:
                 self.logger(text)
             except Exception:
+                _fell_back()
                 pass
         else:
             observe.emit("debug", "mt-controller", part="mt", kind=text)

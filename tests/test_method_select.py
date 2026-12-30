@@ -85,9 +85,9 @@ class MethodSelectorTest(unittest.TestCase):
         np.testing.assert_allclose(got.w, sel.w)
         self.assertAlmostEqual(got.b, 0.5)
 
-    def test_missing_weights_files_are_not_fatal(self):
-        got = MethodSelector.from_weights(Path("/nonexistent/weights.npz"))
-        self.assertIsNone(got.w)
+    def test_missing_weights_files_are_an_error(self):
+        with self.assertRaises(Exception):
+            MethodSelector.from_weights(Path("/nonexistent/weights.npz"))
 
     def test_bm25_prefers_the_matching_document(self):
         bm = _BM25({"file": ["file", "contents"], "weather": ["weather", "city"]})

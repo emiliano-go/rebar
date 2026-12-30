@@ -41,6 +41,7 @@ What is checked
 Nothing here edits serving code or the benchmark data.  The only writes are
 under ``--work``.
 """
+from core_py.loud import fell_back as _fell_back
 import argparse
 import ast
 import collections
@@ -173,6 +174,7 @@ def _strip_comments_py(text):
             lines[ln - 1] = line[:start] + repl + " " * max(0, end - start - len(repl)) + line[end:]
         return "\n".join(lines)
     except Exception:
+        _fell_back()
         return text
 
 
@@ -446,6 +448,7 @@ def canary_audit(case, work, timeout=600, extra_roots=()):
         from rebartools.mcp_client import mcp_home
         roots.append(os.path.abspath(mcp_home()))
     except Exception:
+        _fell_back()
         pass
     dataset_hits = [e for e in events
                     if e["kind"] == "OPEN" and e["payload"] == dataset]

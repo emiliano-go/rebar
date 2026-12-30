@@ -16,6 +16,7 @@ MCP path, and the remaining intents to the core REBAR pipeline.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 from pathlib import Path
@@ -174,15 +175,9 @@ def _pair_model():
 
 
 def _score_descriptions(text, descriptions):
-    if not descriptions or not _model_enabled():
+    if not descriptions:
         return []
-    try:
-        return _pair_model().logits(text, list(descriptions))
-    except Exception:
-        # loud, and the lexical routes decide: no model is substituted
-        import logging
-        logging.getLogger(__name__).exception("turn_intent: pair encoder failed; lexical routing only")
-        return []
+    return _pair_model().logits(text, list(descriptions))
 
 
 def _group_scores(text, groups):
@@ -255,6 +250,7 @@ def _active_repo_turn(ctl, text, messages):
         import repo_agent
         return repo_agent.active_state(ctl, text, messages)
     except Exception:
+        _fell_back()
         return None
 
 
@@ -263,6 +259,7 @@ def _last_repo_review(ctl):
         import repo_agent
         return repo_agent.last_review(ctl)
     except Exception:
+        _fell_back()
         return None
 
 

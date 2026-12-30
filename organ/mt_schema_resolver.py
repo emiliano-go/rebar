@@ -10,6 +10,7 @@ a new calibration set is documented.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import ast
 import math
 import re
@@ -18,6 +19,7 @@ from typing import Any
 try:  # ValueStore's field-to-kind mapping is the typed index contract.
     from organ.mt_values import _kind_for_field
 except Exception:  # pragma: no cover
+    _fell_back()
     def _kind_for_field(name):
         return re.sub(r"[^a-z0-9]+", "_", str(name or "").lower()).strip("_")
 
@@ -157,6 +159,7 @@ def _literal_at(text: str, start: int):
         try:
             return ast.literal_eval(seg), start + leading + i
         except Exception:
+            _fell_back()
             return None, start
     if s[0] in "[{(":
         pairs = {"[": "]", "{": "}", "(": ")"}
@@ -189,6 +192,7 @@ def _literal_at(text: str, start: int):
         try:
             return ast.literal_eval(seg), start + leading + i
         except Exception:
+            _fell_back()
             return None, start
     match = re.match(r"[-+]?\d+(?:\.\d+)?|true|false|none|[^\s,.;]+",
                      s, re.I)
@@ -198,6 +202,7 @@ def _literal_at(text: str, start: int):
     try:
         value = ast.literal_eval(raw)
     except Exception:
+        _fell_back()
         low = raw.lower()
         if low == "true":
             value = True
@@ -222,6 +227,7 @@ def _coerce(value: Any, prop: dict) -> Any:
         try:
             return int(value)
         except Exception:
+            _fell_back()
             return None
     if typ in ("number", "float", "double"):
         if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -229,6 +235,7 @@ def _coerce(value: Any, prop: dict) -> Any:
         try:
             return float(value)
         except Exception:
+            _fell_back()
             return None
     if typ in ("boolean", "bool"):
         if isinstance(value, bool):

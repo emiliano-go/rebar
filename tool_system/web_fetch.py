@@ -884,16 +884,13 @@ def _chunk_record(chunk):
 
 
 def _page_chunk_records(html, max_length=None):
-    """Structured DOM-aware chunks, when the optional chunker is present.
+    """Structured DOM-aware chunks.
 
     The HTML is retained alongside the text so ranking and extraction can
     distinguish a heading, a table, a list and a fenced code block instead
     of treating every region as an undifferentiated paragraph.
     """
     if not html:
-        return []
-    if _better_chunk_html is None:
-        _fell_back("betterhtmlchunking is not installed; DOM chunks skipped")
         return []
     chunks = _better_chunk_html(
         html, max_length=max_length or CHUNK_MAX_LENGTH, by="text",
@@ -1058,8 +1055,7 @@ def _page_text(row):
         return _PAGE_CACHE[url] or snippet
     try:
         raw = _fetch_page(url)
-    except Exception:
-        _fell_back()
+    except OSError:         # this page refused, timed out or is gone; the others are still read
         raw = ""
     text = _main_text(raw) if raw else ""
     chunks = _page_chunk_records(raw) if raw else []

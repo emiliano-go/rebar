@@ -88,14 +88,10 @@ class FunctionCallHeadTest(unittest.TestCase):
         self.assertIn("n:integer[1|2]", text)
         self.assertIn("where to look", text)
 
-    def test_missing_backend_still_ranks_every_tool(self):
+    def test_missing_backend_is_an_error(self):
         head = SchemaFunctionCallHead(backend=UnavailableBackend())
-        ranked = head.rank("weather tomorrow", SPECS)
-        self.assertEqual({name for name, _score in ranked}, set(SPECS))
-        self.assertEqual(ranked[0][0], "get_weather")
-        self.assertEqual(len(head.shortlist("flight to Rome", SPECS, 1)), 1)
-        self.assertEqual(head.shortlist("flight to Rome", SPECS, 1),
-                         ["find_flight"])
+        with self.assertRaises(Exception):
+            head.rank("weather tomorrow", SPECS)
 
     def test_zero_embedding_falls_back_to_lexical(self):
         head = SchemaFunctionCallHead(backend=ZeroBackend())

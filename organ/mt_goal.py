@@ -16,6 +16,7 @@ oracle; no benchmark answer or expected call is read.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import re
 from dataclasses import dataclass, field
 from typing import Any, Iterable
@@ -38,12 +39,14 @@ def _materialize_refs(agent: Any, calls: Iterable[Any]) -> list[Any] | None:
                     if type(value).__name__ == "Ref":
                         args[key] = value.resolve(results)
             except Exception:
+                _fell_back()
                 return None
             call = type(call)(call.name, args)
         out.append(call)
         try:
             got, _digest = agent.replay(out)
         except Exception:
+            _fell_back()
             return None
         results = got
     return out
@@ -98,6 +101,7 @@ def _intent_method_name(agent: Any, clause: str) -> str:
     try:
         method = fn(clause)
     except Exception:
+        _fell_back()
         return ""
     return str(getattr(method, "name", "") or "")
 
@@ -110,6 +114,7 @@ def _ref_producers(calls: list[Any]) -> set[int]:
                 try:
                     out.add(int(value.index))
                 except Exception:
+                    _fell_back()
                     pass
     return out
 
@@ -120,6 +125,7 @@ def _verb_family(clause: str) -> set[str]:
         try:
             import bfcl_mt_agent as A
         except Exception:
+            _fell_back()
             import tool_system.bfcl_mt_agent as A
         out = set()
         for word in A.words(clause):
@@ -127,6 +133,7 @@ def _verb_family(clause: str) -> set[str]:
                     or A._VERB_FAMILY.get(A._stem(word)) or set())
         return out
     except Exception:
+        _fell_back()
         return set()
 
 
@@ -190,6 +197,7 @@ def _replay_ok(agent: Any, calls: list[Any]):
     try:
         results, digest = agent.replay(calls)
     except Exception:
+        _fell_back()
         return False, ["Error: replay"], None
     return not any(_error(r) for r in results), results, digest
 
@@ -210,6 +218,7 @@ def prune_helpers(agent: Any, clause: str, calls: list[Any]):
         if resolved is not None:
             calls = resolved
     except Exception:
+        _fell_back()
         pass
     protected = set(protected_indices(agent, clause, calls))
     dropped: list[Any] = []
@@ -241,12 +250,14 @@ def addition_candidates(agent: Any, call: Any, result: Any) -> list[list[Any]]:
     try:
         pre = agent._preconditions(method) if method is not None else []
     except Exception:
+        _fell_back()
         pre = []
     if pre:
         out.append(list(pre) + [call])
     try:
         fixes = agent._repair(call, result)
     except Exception:
+        _fell_back()
         fixes = []
     if fixes:
         # A provider may return a replacement retry for the failed call
@@ -364,6 +375,7 @@ def synthesize_goals(agent: Any, clause: str, calls: list[Any]) -> list[Any]:
         try:
             plan = planner(method, clause)
         except Exception:
+            _fell_back()
             continue
         if not isinstance(plan, list) or not plan:
             continue
@@ -396,6 +408,7 @@ def _before_digest(agent: Any):
     try:
         return agent.replay([])[1]
     except Exception:
+        _fell_back()
         return None
 
 
@@ -415,6 +428,7 @@ def plan_clause(agent: Any, clause: str, calls: list[Any],
         from organ.mt_precondition_organ import filter_plan
         repaired = filter_plan(agent, clause, repaired)
     except Exception:
+        _fell_back()
         pass
     extra_goals = synthesize_goals(agent, clause, repaired)
     synthesized = repaired + extra_goals if extra_goals else repaired

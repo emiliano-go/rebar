@@ -1,6 +1,7 @@
 """Small observed-state file workflow loop (read -> observe -> final calls)."""
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import json
 import os
 import re
@@ -39,6 +40,7 @@ def plan(agent, text, calls):
         try:
             diff_result = agent.env.execute([diff_call.render()])[0]
         except Exception:
+            _fell_back()
             return calls
         content = diff_result
         try:
@@ -46,6 +48,7 @@ def plan(agent, text, calls):
             if isinstance(data, dict) and data.get("diff_lines") is not None:
                 content = data["diff_lines"]
         except Exception:
+            _fell_back()
             pass
         out = [diff_call]
         m = re.search(r"\bnew\s+file\s+(?:call(?:ed)?\s+)?['\"]?([\w.-]+\.[A-Za-z0-9]+)['\"]?", text, re.I)

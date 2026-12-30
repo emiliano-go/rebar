@@ -33,6 +33,9 @@ class FakeCtl:
     def _archive_root(self):
         return self._root
 
+    def _surface(self, name):
+        return {"level": "local"}
+
     def _personal_ask(self, text):
         return self._personal
 

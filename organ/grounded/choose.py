@@ -9,6 +9,7 @@ uses no regular expressions.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import math
 from collections import Counter
 from pathlib import Path
@@ -129,6 +130,7 @@ def _fits(reader, question: str, text: str) -> bool:
         # tail would be silently cut, so treat it as not fitting.
         return len(tok.encode(question, text).ids) < budget
     except Exception:
+        _fell_back()
         return len(tokenize(question)) + len(tokenize(text)) < budget
 
 
@@ -215,6 +217,7 @@ def _select_candidates_raw(question: str, rows: list[list[float]], sentences: li
             try:
                 c = compat(question, sentences[i])
             except Exception:
+                _fell_back()
                 c = None
             c = 0.5 if c is None else max(0.0, min(1.0, float(c)))
             # Learned answer compatibility reranks the positive candidates; the

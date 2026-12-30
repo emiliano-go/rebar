@@ -16,6 +16,7 @@ them.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -169,6 +170,7 @@ def _answer_type(question: str) -> str:
         from organ.visual_reader import _answer_type as _at
         return _at(question)
     except Exception:
+        _fell_back()
         ql = (question or "").lower()
         if re.search(r"\b(?:how many|number of|count)\b", ql):
             return "count"
@@ -224,6 +226,7 @@ def _terms(text: str) -> List[str]:
         from organ.visual_grid import _terms as _gt
         return _gt(text)
     except Exception:
+        _fell_back()
         stop = {"the", "a", "an", "of", "in", "on", "at", "to", "for", "is",
                 "are", "was", "were", "what", "which", "who", "how", "many",
                 "much", "and", "or", "by", "with"}

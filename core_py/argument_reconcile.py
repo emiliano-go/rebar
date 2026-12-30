@@ -10,6 +10,7 @@ the request text and generic English cues - never by a benchmark answer.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import ast
 import datetime
 import re
@@ -361,6 +362,7 @@ def _safe_binder_names():
         wants_fraction = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.call_binder', 'wants_fraction')
         return field_family, unit_family, wants_fraction
     except Exception:  # pragma: no cover - binder is part of the package
+        _fell_back()
         return None, None, None
 
 
@@ -1858,6 +1860,7 @@ def _known_unit_words():
             out.update(w.lower() for w in words)
         return out
     except Exception:  # pragma: no cover
+        _fell_back()
         return set(_TARGET_WORDS)
 
 
@@ -2092,6 +2095,7 @@ def _repair_roles(query, props, args, required=()):
                     type_value)
                 typed = type_value(arg, query)
             except Exception:
+                _fell_back()
                 typed = None
             if typed and (not isinstance(cur, str)
                           or cur.strip().lower() == "offering"
@@ -2751,6 +2755,7 @@ def reconcile_calls(query, calls, specs, preserve_optional=False,
                 preserve_optional=preserve_optional,
                 skip_fields=skip_fields)
         except Exception:
+            _fell_back()
             fixed = args
         out.append({name: fixed})
     return out

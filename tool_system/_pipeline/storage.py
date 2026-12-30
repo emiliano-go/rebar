@@ -73,6 +73,8 @@ def _backup_pipeline(ctl, name, path):
             parsed = json.loads(old)
         if isinstance(parsed, dict) and parsed.get("version") is not None:
             version = "v%s" % parsed["version"]
+    except FileNotFoundError:      # nothing there yet
+        pass
     except Exception:
         _fell_back()
         pass

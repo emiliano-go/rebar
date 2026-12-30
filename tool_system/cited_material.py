@@ -61,6 +61,8 @@ def _load():
     try:
         with open(STORE) as f:
             data = json.load(f)
+    except FileNotFoundError:      # nothing there yet
+        return {}
     except Exception:
         _fell_back()
         return {}

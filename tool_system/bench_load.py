@@ -16,6 +16,7 @@ Exit code 1 if any 5xx was returned, if the declared p95 budget is missed, or
 if the server's counts disagree with the driver's (which would mean responses
 were lost rather than refused).
 """
+from core_py.loud import fell_back as _fell_back
 import argparse
 import json
 import statistics
@@ -66,6 +67,7 @@ class Driver:
             try:
                 e.read()
             except Exception:
+                _fell_back()
                 pass
             code = e.code
         except Exception as e:
@@ -97,6 +99,7 @@ class Driver:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 return resp.read().decode("utf-8", "replace")
         except Exception:
+            _fell_back()
             return ""
 
 

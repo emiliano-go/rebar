@@ -16,6 +16,7 @@ Templates are supplied by the caller (the registry's phrasing, or the
 contract's shortlist) rather than hard-coded, so the grammar always matches
 the tools a deployment actually declares.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 from collections import OrderedDict
@@ -281,6 +282,7 @@ class SourceGrammar(Grammar):
             for span in spans:
                 allowed.update(span.encode("utf-8"))
         except Exception:
+            _fell_back()
             allowed = set()
         if not allowed:
             self.fallbacks += 1
@@ -355,6 +357,7 @@ def _bench_key(descriptors):
                                    for k, v in (d.get("anchors") or {}).items())))
                      for d in descriptors])
     except Exception:
+        _fell_back()
         return None
 
 

@@ -48,6 +48,7 @@ were dominated by exactly those two: spans that ran across the template boundary
 `is`). Neither is a scoring failure, so neither is fixed by a better score.
 """
 
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 from collections import namedtuple
@@ -156,6 +157,7 @@ def _fastpath_lib():
             _FASTPATH = lib
             return lib
         except Exception:
+            _fell_back()
             continue
     return None
 

@@ -7,6 +7,7 @@ evidence) and keep the best valid one. They do not train a verifier and never
 let a proposal rewrite the source.
 """
 
+from core_py.loud import fell_back as _fell_back
 from .grammar import Grammar
 from .contract import verify_proposal
 
@@ -43,6 +44,7 @@ def evaluate(source, proposal, templates, copy_ok=None):
         try:
             report["copy"] = bool(copy_ok(source, text))
         except Exception:
+            _fell_back()
             report["copy"] = False
         if not report["copy"]:
             report["reason"] = "copy gate reject"
@@ -57,6 +59,7 @@ def evaluate(source, proposal, templates, copy_ok=None):
                 1 for value in values
                 if value and str(value).lower() in low)
     except Exception:
+        _fell_back()
         pass
     report["ok"] = True
     return report

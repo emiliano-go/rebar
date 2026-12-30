@@ -14,13 +14,14 @@ chain owns ordering, empty-answer fallback, and error reporting.
 from __future__ import annotations
 
 import json
+import logging
 import urllib.parse
 import urllib.request
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
-from core_py.loud import fell_back as _fell_back
+_LOG = logging.getLogger(__name__)
 
 UA = "rebar-model/1.0 (local research engine)"
 MAX_BYTES = 512 * 1024
@@ -225,7 +226,7 @@ class SearchChain:
                     q, language=language, time_range=time_range,
                     timeout=timeout)
             except Exception as exc:
-                _fell_back("search provider %s" % provider.name)
+                _LOG.error("search provider %s failed: %r", provider.name, exc)
                 errors.append("%s: %s" % (
                     provider.name, str(exc) or exc.__class__.__name__))
                 continue

@@ -38,6 +38,7 @@ MCP proxy. It finds the rebar-mcp checkout through REBAR_MCP_HOME, the
 installed package, or the sibling directory. ``in_process=False`` is the
 escape hatch for a deployment that only has the proxy installed.
 """
+from core_py.loud import fell_back as _fell_back
 import os
 import time
 
@@ -68,6 +69,7 @@ class ModelAPI:
             import harness_status
             harness_status.apply_process_defaults()
         except Exception:
+            _fell_back()
             pass  # a missing deployment surface must not break embedding
         self.in_process = bool(in_process)
         self._started = time.time()
@@ -128,8 +130,19 @@ class ModelAPI:
         if org:
             return self.for_org(org).ask(text, session_id=session_id,
                                          files=files)
-        return self._ctl.turn(str(text), session_id=session_id,
-                                files=files)
+        if files:
+            raise ValueError("ask() takes no files: ingest(path) reads them first")
+        import uuid
+
+        import api_big_loop
+        from organ.graph.trace import TraceLog
+        reply = api_big_loop.turn(
+            {"messages": [{"role": "user", "content": str(text)}]}, self._ctl, self.user,
+            TraceLog.from_env().turn("api-" + uuid.uuid4().hex, path="model_api", model="rebar", stream=False),
+            chat=session_id or "")
+        raw = reply.get("result") if isinstance(reply.get("result"), dict) else {}
+        return {**raw, "status": raw.get("status") or reply.get("status"),
+                "answer": reply["content"], "trace": reply.get("trace")}
 
     def turn(self, messages, session_id=None, org=None):
         """One turn from an OpenAI-style message list (or a plain string).
@@ -170,6 +183,7 @@ class ModelAPI:
             try:
                 rows = self._ctl._read(name) or []
             except Exception:
+                _fell_back()
                 rows = []
             tools[name] = {"fields": list((tool.get("fields") or {}).keys()),
                            "actions": tool.get("actions") or [],

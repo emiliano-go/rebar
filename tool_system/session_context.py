@@ -460,6 +460,10 @@ def _load(user=None, copy_data=True):
             _STORE_CACHE["key"] = key
             _STORE_CACHE["data"] = data
             return _json_copy(data) if copy_data else data
+        except FileNotFoundError:      # nothing there yet
+            _STORE_CACHE["key"] = None
+            _STORE_CACHE["data"] = None
+            return {}
         except Exception:
             _fell_back()
             _STORE_CACHE["key"] = None
@@ -541,6 +545,9 @@ def _save(data, user=None):
                 # private copy from _load), and _load hands out copies again,
                 # so keeping the object itself avoids a second full copy here.
                 _STORE_CACHE["data"] = (data if isinstance(data, dict) else {})
+            except FileNotFoundError:      # nothing there yet
+                _STORE_CACHE["key"] = None
+                _STORE_CACHE["data"] = None
             except Exception:
                 _fell_back()
                 _STORE_CACHE["key"] = None

@@ -14,6 +14,7 @@ Prereqs: the atlas image running locally, e.g.
 
 No tool is ever called; this only lists definitions.
 """
+from core_py.loud import fell_back as _fell_back
 import argparse
 import json
 import os
@@ -50,6 +51,7 @@ def main(argv=None):
             _request(args.url + "/", args.token, "GET", timeout=10)
             break
         except Exception:
+            _fell_back()
             if time.time() > deadline:
                 print("sandbox did not become healthy in %ds" % args.wait_s,
                       file=sys.stderr)

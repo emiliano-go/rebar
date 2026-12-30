@@ -115,6 +115,8 @@ def settings(data_root=None):
     try:
         with open(settings_path(data_root)) as handle:
             data = json.load(handle)
+    except FileNotFoundError:      # nothing there yet
+        return {}
     except Exception:
         _fell_back()
         return {}

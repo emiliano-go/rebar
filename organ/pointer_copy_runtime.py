@@ -10,6 +10,7 @@ Provides grounded natural-language realization of verified spans with:
 
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import os
 import re
 import threading
@@ -102,6 +103,7 @@ def _rbcq_prompt_style(path: Path) -> str:
             header = json.loads(fh.read(n).decode("utf-8"))
             return str(header.get("prompt_style") or "task")
     except Exception:
+        _fell_back()
         return "task"
 
 
@@ -334,6 +336,7 @@ class _PointerCopyRuntime:
                     return None
             return text
         except Exception:
+            _fell_back()
             return None
 
     def generate_text(self, src: str, max_new_tokens: int = 160,
@@ -344,6 +347,7 @@ class _PointerCopyRuntime:
         try:
             return self._realize_rust(src, max_new_tokens, max_src_tokens)
         except Exception:
+            _fell_back()
             return None
 
 

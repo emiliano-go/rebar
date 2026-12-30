@@ -134,7 +134,7 @@ def test_units_convert_pins():
     from organ.internal import units
 
     assert units.convert("Convert 10 miles to km.") \
-        == ("done", "10 mi is 16.0934 km.", ["10 * 201168/125 / 1000 = 16.0934"])
+        == ("done", "10 mi is 16.0934 km.", ["10 * 1.6093 = 16.0934"])
     assert units.convert("She is 5 feet tall.") is None
     assert units.convert("The market opened higher.") is None
 

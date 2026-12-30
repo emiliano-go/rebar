@@ -4,6 +4,7 @@ Process capture and deadlines, worktree/commit/diff, the verification gate,
 status records, and the concurrency pool that executes crates.
 """
 
+from core_py.loud import fell_back as _fell_back
 import concurrent.futures
 import os
 import signal
@@ -157,6 +158,7 @@ def _run_process(argv, cwd, env, timeout, cap, on_spawn=None):
         try:
             on_spawn(proc.pid)
         except Exception:                # a status write never kills a worker
+            _fell_back()
             pass
     reader = threading.Thread(target=_pump, args=(proc.stdout, capture),
                               daemon=True)

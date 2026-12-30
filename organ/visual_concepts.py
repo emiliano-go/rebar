@@ -5,6 +5,7 @@ caches the encoded bank, and describes left/center/right crops.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import hashlib
 import os
 import tempfile
@@ -65,6 +66,7 @@ def _load_or_build_concept_bank() -> Optional[Dict[str, Any]]:
                         _CLIP_STATE["concept_bank"] = bank
                     return bank
         except Exception:
+            _fell_back()
             pass
 
     # Build once by encoding all _CONCEPT_BANK prompts in batches
@@ -132,6 +134,7 @@ def lookup_visual_concepts(
     try:
         import numpy as np
     except Exception:
+        _fell_back()
         return None
 
     if isinstance(image_source, ImagePayload):

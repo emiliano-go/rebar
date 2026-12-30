@@ -46,7 +46,14 @@ def row_is_benchmark(row: dict, questions: set[str], names: set[str]) -> bool:
 
 def locate(value, text: str):
     """(start, end) of the value's own words in the request, or None."""
-    if isinstance(value, bool) or isinstance(value, (list, dict)) or value is None:
+    if isinstance(value, str) and value.lstrip().startswith("["):
+        try:
+            value = json.loads(value)       # some answers write a list as text
+        except ValueError:
+            pass
+    if isinstance(value, list):
+        return locate_list(value, text)
+    if isinstance(value, (bool, dict)) or value is None:
         return None
     forms = [str(value)]
     if isinstance(value, float) and value.is_integer():
@@ -61,6 +68,31 @@ def locate(value, text: str):
         found = re.search(left + re.escape(form) + right, text, re.IGNORECASE)
         if found:
             return found.start(), found.end()
+    return None
+
+
+# what may stand between two items of a list: punctuation, brackets, quotes, a joining word
+_BETWEEN = re.compile(r"[\s,;&/\"'\[\]()]*(?:\b(?:and|or|to|then)\b)?[\s,;&/\"'\[\]()]*", re.IGNORECASE)
+
+
+def locate_list(items: list, text: str):
+    """(start, end) from the first item to the last, when the request lists them in a row."""
+    if not items or any(isinstance(x, (list, dict)) for x in items):
+        return None
+    for first in range(len(text)):
+        spot = locate(items[0], text[first:])
+        if spot is None:
+            return None
+        start, end = first + spot[0], first + spot[1]
+        for item in items[1:]:
+            gap = _BETWEEN.match(text, end)
+            after = locate(item, text[gap.end():])
+            if after is None or after[0] != 0:
+                break
+            end = gap.end() + after[1]
+        else:
+            return start, end
+        first = start
     return None
 
 

@@ -145,14 +145,16 @@ class TestChatCqFallbackUnit(unittest.TestCase):
                 )
                 self.assertEqual(res, abstain)
 
-    def test_candidate_span_bound_and_organ_rs_error_graceful(self):
+    def test_a_broken_document_organ_is_an_error(self):
         with tempfile.TemporaryDirectory(prefix="rebar_cq_fb_") as tmpdir:
             records = [{"id": f"n{i}", "text": f"Note number {i} about project alpha"} for i in range(25)]
             sqlite_store.save_records(tmpdir, "notes", records)
             ctl = SimpleNamespace(data=tmpdir, docs={"rust": _BrokenRustOrgan()})
 
-            spans = gather_candidate_spans(ctl, "project alpha", max_candidates=8)
-            self.assertEqual(len(spans), 8)
+            with self.assertRaises(RuntimeError):
+                gather_candidate_spans(ctl, "project alpha", max_candidates=8)
+            ctl.docs = None
+            self.assertEqual(len(gather_candidate_spans(ctl, "project alpha", max_candidates=8)), 8)
 
     def test_disabled_backend_returns_abstain_untouched(self):
         api_cq.set_cq_backend(None)

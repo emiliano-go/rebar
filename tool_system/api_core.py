@@ -354,7 +354,7 @@ import proactive as proactive_mod  # noqa: E402
 import api_errors  # noqa: E402
 import harness_status  # noqa: E402  (caps, store usage, cache split)
 harness_status.apply_process_defaults()  # organ caches get the capped budgets
-from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
+from api_mcp_turn import (MCP_TOOLS,  # noqa: E402,F401
                           mcp_can_own_turn, mcp_client)
 
 

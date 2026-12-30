@@ -19,6 +19,7 @@ The catalog may be the settings shape ([{name, command, env, allow}]), the
 Claude-style {"mcpServers": {name: {command, args, env}}} shape, or a plain
 {name: {command, args, env}} mapping.
 """
+from core_py.loud import fell_back as _fell_back
 import argparse
 import json
 import os
@@ -115,6 +116,7 @@ def probe(cfg, call, timeout):
         try:
             host.close()
         except Exception:
+            _fell_back()
             pass
     return report
 

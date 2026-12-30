@@ -6,6 +6,7 @@ written when the turn ends, before the reply is sent.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import time
 import collections
 import functools
@@ -266,6 +267,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                     "result": (base.get("result")
                                if isinstance(base, dict) else None) or raw}
             except Exception:
+                _fell_back()
                 pass
         content = result.text or ("" if result.data.get("tool_calls") else big_loop.CANNOT)
         if getattr(result.state, "documents_failed", False) and result.data.get("looked"):

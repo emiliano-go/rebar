@@ -18,6 +18,7 @@ unavailable (``cq_ok`` 0) and the rest of the evidence still ranks.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import hashlib
 import json
 import math
@@ -255,6 +256,7 @@ class MethodSelector:
                 out[name] = float(np.dot(q, t) / (nq * nt)) if nt > 0 else 0.0
             return out
         except Exception:
+            _fell_back()
             return None
 
     @staticmethod
@@ -436,6 +438,7 @@ class MethodSelector:
             return cls(w=data["w"], b=float(data["b"]) if "b" in data else 0.0,
                        mean=mean, std=std)
         except Exception:
+            _fell_back()
             return cls()
 
     def save(self, path: Optional[Path] = None) -> Path:

@@ -942,6 +942,7 @@ def _sealed_record_answer(q, ctx, spans):
             try:
                 text = text.decode("latin-1")
             except Exception:
+                _fell_back()
                 text = str(tx)
         else:
             text = str(tx)

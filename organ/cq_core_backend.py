@@ -831,70 +831,25 @@ def load_default_cq_backend(
     repo_root: Optional[Path] = None,
     lib_path: Optional[Path] = None,
 ) -> Optional[CqCoreBackend]:
-    """Load the active Rust CQ core backend from env or auto-discovered models.
+    """The serving CQ core: `models/modernbert_4head/modernbert_4head_cq3.rbcq`.
 
-    Checks `REBAR_CQ_MODEL` first (set to `"none"` / `"off"` / `"0"` to disable),
-    then auto-discovers:
-      1. `models/modernbert_4head/modernbert_4head_cq3.rbcq` (HF `tokenizers`)
-      2. `models/modernbert_4head/modernbert_4head_cq2.rbcq` (HF `tokenizers`)
-      3. `models/discriminative_core_gpu/base_50m_cq2.rbcq` (zero-dep ByteBPE)
-      4. `models/discriminative_core_open80k/base_50m_cq2.rbcq`
-      5. `models/discriminative_core/base_50m_cq2.rbcq`
-
-    Returns a ready `CqCoreBackend` or `None` gracefully if unavailable.
+    `REBAR_CQ_MODEL` names another file, or turns it off ("off"), which is the only way to get
+    None. A file that is missing or broken raises: no other model takes its place.
     """
     root = Path(repo_root) if repo_root is not None else _REPO_ROOT
-
     env_model = os.environ.get("REBAR_CQ_MODEL", "").strip()
+    if env_model.lower() in ("none", "off", "0", "false", "disabled"):
+        return None
     if env_model:
-        if env_model.lower() in ("none", "off", "0", "false", "disabled"):
-            return None
-        model_path = Path(env_model)
-        if not model_path.is_absolute():
-            model_path = root / model_path
-        if not model_path.exists():
-            return None
+        model_path = root / env_model       # an absolute path stays as it is
         tok_path = _infer_tokenizer_path(model_path, root)
-        if tok_path is None:
-            return None
-        try:
-            return CqCoreBackend(model_path, tok_path, lib_path=lib_path)
-        except Exception:
-            _fell_back()
-            return None
-
-    candidates: Tuple[Tuple[Path, Path], ...] = (
-        (
-            root / "models" / "modernbert_4head" / "modernbert_4head_cq3.rbcq",
-            root / ".cache" / "modernbert-base" / "tokenizer.json",
-        ),
-        (
-            root / "models" / "modernbert_4head" / "modernbert_4head_cq2.rbcq",
-            root / ".cache" / "modernbert-base" / "tokenizer.json",
-        ),
-        (
-            root / "models" / "discriminative_core_gpu" / "base_50m_cq2.rbcq",
-            root / "models" / "discriminative_core_gpu" / "base_50m.bpe.json",
-        ),
-        (
-            root / "models" / "discriminative_core_open80k" / "base_50m_cq2.rbcq",
-            root / "models" / "discriminative_core_open80k" / "base_50m.bpe.json",
-        ),
-        (
-            root / "models" / "discriminative_core" / "base_50m_cq2.rbcq",
-            root / "models" / "discriminative_core" / "base_50m.bpe.json",
-        ),
-    )
-
-    for model_path, tok_path in candidates:
-        if not (model_path.exists() and tok_path.exists()):
-            continue
-        try:
-            return CqCoreBackend(model_path, tok_path, lib_path=lib_path)
-        except Exception:
-            _fell_back()
-            continue
-    return None
+    else:
+        model_path = root / "models" / "modernbert_4head" / "modernbert_4head_cq3.rbcq"
+        tok_path = root / ".cache" / "modernbert-base" / "tokenizer.json"
+    for path in (model_path, tok_path):
+        if path is None or not path.exists():
+            raise FileNotFoundError("CQ core: %s is missing" % (path or "the tokenizer of %s" % model_path))
+    return CqCoreBackend(model_path, tok_path, lib_path=lib_path)
 
 
 _CQ_SINGLETON_LOCK = threading.Lock()

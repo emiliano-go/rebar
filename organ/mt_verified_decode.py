@@ -9,6 +9,7 @@ offered catalogue and verification uses only the public schema and mock APIs.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import re
 from dataclasses import dataclass
 from typing import Any, Iterable
@@ -66,6 +67,7 @@ def candidate_names(agent: Any, text: str, limit: int = 12) -> list[str]:
         return list(retrieve_specs(str(text or ""), specs,
                                    top_k=max(1, int(limit))).keys())
     except Exception:
+        _fell_back()
         return []
 
 
@@ -91,17 +93,20 @@ def arg_variants(agent: Any, method: Any, text: str,
     try:
         state_bound = agent._state_bind_args(method, {})
     except Exception:
+        _fell_back()
         state_bound = {}
     add(state_bound)
     try:
         add(agent._bind_with_organ(method, str(text or ""), state_bound))
     except Exception:
+        _fell_back()
         pass
     try:
         named = dict(state_bound)
         named.update(agent._named_values(method, str(text or "")))
         add(named)
     except Exception:
+        _fell_back()
         pass
     return variants[:max(1, int(max_variants))]
 
@@ -135,6 +140,7 @@ def verified_calls(agent: Any, text: str, candidates: Iterable[str] | None = Non
             try:
                 kept, outcome = filter_calls(agent, [call])
             except Exception:
+                _fell_back()
                 kept, outcome = [], {"dropped_schema": 0, "dropped_exec": 1}
             report["dropped_schema"] += int(outcome.get("dropped_schema", 0))
             report["dropped_exec"] += int(outcome.get("dropped_exec", 0))

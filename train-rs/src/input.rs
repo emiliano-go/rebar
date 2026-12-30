@@ -213,21 +213,35 @@ fn cross_entropy(logits: &Tensor, gold: &[u32]) -> Result<Tensor> {
 /// Candle keeps every intermediate for the backward pass, so a part is run in pieces. Each
 /// piece's loss is a mean, so it counts by its share of the part: the gradient is the same.
 const PIECE: usize = 24;
+/// Rows per piece: `REBAR_TRAIN_ROWS` lowers it when the card is shared. The gradient is the same.
+fn piece() -> usize {
+    match std::env::var("REBAR_TRAIN_ROWS") {
+        Ok(v) => v.parse().expect("REBAR_TRAIN_ROWS is a number"),
+        Err(_) => PIECE,
+    }
+}
 /// Tokens (rows times the longest of them) one piece may hold on an 8 GB card.
 const TOKENS: usize = 4608;
 
 /// Token budget of a piece. A looped head cannot be checkpointed (every pass needs every
 /// layer's values), so its pieces are much smaller.
 pub fn budget(p: &Params) -> usize {
-    if p.0.contains_key("step") { LAYER_TOKENS } else { TOKENS }
+    if p.0.contains_key("step") { layer_tokens() } else { TOKENS }
 }
 /// Tokens one layer is rebuilt for at a time: this sets the trainer's GPU memory.
 const LAYER_TOKENS: usize = 768;
+/// `REBAR_TRAIN_TOKENS` lowers it when the card is shared. The gradient is the same.
+fn layer_tokens() -> usize {
+    match std::env::var("REBAR_TRAIN_TOKENS") {
+        Ok(v) => v.parse().expect("REBAR_TRAIN_TOKENS is a number"),
+        Err(_) => LAYER_TOKENS,
+    }
+}
 
 /// How many of the leading rows make one piece: at least one.
 fn leading(rows: &[Row], budget: usize) -> usize {
     let (mut k, mut len) = (0, 0);
-    while k < rows.len().min(PIECE) {
+    while k < rows.len().min(piece()) {
         len = len.max(rows[k].i.len());
         if k > 0 && (k + 1) * len > budget {
             break;
@@ -241,7 +255,7 @@ pub fn split(part: Part, budget: usize) -> Vec<(Part, f64)> {
     match part {
         Part::Choice { mut rows, n } => {
             let groups = rows.len() / n;
-            let per = (PIECE / n).max(1);
+            let per = (piece() / n).max(1);
             let mut out = Vec::new();
             while !rows.is_empty() {
                 let piece: Vec<Row> = rows.drain(..(per * n).min(rows.len())).collect();
@@ -256,7 +270,7 @@ pub fn split(part: Part, budget: usize) -> Vec<(Part, f64)> {
             let mut at = 0;
             while at < count {
                 let (mut end, mut taken) = (at, 0);
-                while end < count && (end == at || taken + sizes[end] <= PIECE) {
+                while end < count && (end == at || taken + sizes[end] <= piece()) {
                     taken += sizes[end];
                     end += 1;
                 }
@@ -324,7 +338,7 @@ pub fn split(part: Part, budget: usize) -> Vec<(Part, f64)> {
                 while end < sizes.len() {
                     let group = rows[taken..taken + sizes[end]].iter().map(|r| r.i.len()).max().unwrap_or(0);
                     let size = taken + sizes[end];
-                    if end > at && (size > PIECE || size * len.max(group) > budget) {
+                    if end > at && (size > piece() || size * len.max(group) > budget) {
                         break;
                     }
                     len = len.max(group);
@@ -512,7 +526,7 @@ pub fn backprop(p: &Params, part: &Part, weights: &[f64], scale: f64, train: boo
     let blocked = bert::blocked(&b.mask)?;
     let embedded = bert::embed(p, &b.ids, &b.types, train)?;
     // Attention never crosses rows, so a layer runs a few rows at a time whatever the part's size.
-    let step = (LAYER_TOKENS / b.len.max(1)).max(1);
+    let step = (layer_tokens() / b.len.max(1)).max(1);
     let pieces: Vec<(usize, usize)> = (0..b.rows).step_by(step).map(|at| (at, step.min(b.rows - at))).collect();
     let seeded = |layer: usize, piece: usize| seed + (layer * 1000 + piece) as u64;
     let mut states = vec![embedded.detach()];

@@ -6,6 +6,7 @@ are left to the dialogue ledger/controller repair.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import re
 
 
@@ -122,6 +123,7 @@ def bind_args(method, query, existing=None):
                     value = int(float(m.group(0))) if typ in (
                         "integer", "int") else float(m.group(0))
                 except Exception:
+                    _fell_back()
                     value = None
             if value is None and isinstance(decl.get("default"), (int, float)):
                 value = decl["default"]

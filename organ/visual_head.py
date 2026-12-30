@@ -10,13 +10,14 @@ by the caller.  This module trains and runs the heads that sit on top:
 * :func:`concept_scores` - multi-concept bank scoring.
 
 ``REBAR_VISION_HEAD`` selects the backend: ``rust`` (the ``rebar-organ``
-cdylib through ctypes), ``python`` (NumPy fallback), ``auto`` (Rust when the
+cdylib through ctypes), ``python`` (NumPy, only when asked for by name: it checks the Rust one), ``auto`` (Rust; the
 library is built, else Python), or ``off``.  The Rust and Python heads share
 one exported parameter layout, so weights fitted on either side run on the
 other; ``tests/test_visual_head.py`` checks that parity.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import ctypes
 import json
 import os
@@ -55,13 +56,10 @@ def _load_lib():
         for cand in _lib_candidates():
             if not cand or not os.path.exists(cand):
                 continue
-            try:
-                lib = ctypes.CDLL(cand)
-                _configure(lib)
-                _LIB_STATE["lib"] = lib
-                break
-            except Exception:
-                continue
+            lib = ctypes.CDLL(cand)
+            _configure(lib)
+            _LIB_STATE["lib"] = lib
+            break
         return _LIB_STATE["lib"]
 
 
@@ -126,7 +124,10 @@ def resolve_backend(requested: Optional[str] = None) -> str:
                 "REBAR_VISION_HEAD=rust but librebar_organ.so is not built; "
                 "run cargo build --release --manifest-path organ-rs/Cargo.toml")
         return "rust"
-    return "rust" if _load_lib() is not None else "python"
+    if _load_lib() is None:
+        raise RuntimeError("librebar_organ.so is not built; run cargo build --release "
+                           "--manifest-path organ-rs/Cargo.toml")
+    return "rust"
 
 
 def backend_status() -> Dict[str, Any]:
@@ -201,6 +202,7 @@ class VisionProbe:
         try:
             self.close()
         except Exception:
+            _fell_back()
             pass
 
     def param_len(self) -> int:
@@ -348,20 +350,18 @@ def save_probe(probe: VisionProbe, path: str, labels: Sequence[str]) -> None:
 
 def load_probe(path: str, labels: Sequence[str],
                backend: Optional[str] = None) -> Optional[VisionProbe]:
-    """Load a saved probe only when its label order matches the task labels."""
-    try:
-        meta = json.load(open(path + ".json", encoding="utf-8"))
-        if [str(x) for x in (meta.get("labels") or [])] != [str(x) for x in labels]:
-            return None
-        probe = VisionProbe(int(meta["dim"]), int(meta["classes"]),
-                            kind=meta.get("kind", "linear"),
-                            hidden=int(meta.get("hidden", 128)),
-                            backend=backend)
-        with np.load(path) as data:
-            probe.load(data["params"])
-        return probe
-    except Exception:
+    """A saved probe, or None when it was trained for other labels. A broken one raises."""
+    with open(path + ".json", encoding="utf-8") as fh:
+        meta = json.load(fh)
+    if [str(x) for x in (meta.get("labels") or [])] != [str(x) for x in labels]:
         return None
+    probe = VisionProbe(int(meta["dim"]), int(meta["classes"]),
+                        kind=meta.get("kind", "linear"),
+                        hidden=int(meta.get("hidden", 128)),
+                        backend=backend)
+    with np.load(path) as data:
+        probe.load(data["params"])
+    return probe
 
 
 # ---------------------------------------------------------------------------
@@ -405,6 +405,7 @@ class CrossAttentionHead:
         try:
             self.close()
         except Exception:
+            _fell_back()
             pass
 
     def _init_py(self) -> None:

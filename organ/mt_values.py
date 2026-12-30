@@ -7,6 +7,7 @@ position and recency; they never read benchmark ground truth.
 """
 from __future__ import annotations
 
+from core_py.loud import fell_back as _fell_back
 import json
 import re
 from dataclasses import dataclass, field
@@ -82,6 +83,7 @@ def _parse_result(result):
     try:
         return json.loads(text)
     except Exception:
+        _fell_back()
         return text
 
 
@@ -199,6 +201,7 @@ class ValueStore:
         try:
             filesystem = agent.instance_for("GorillaFileSystem")
         except Exception:
+            _fell_back()
             filesystem = None
         if filesystem is not None:
             try:
@@ -220,10 +223,12 @@ class ValueStore:
                     self.add("cwd", cwd, "env", "filesystem.cwd", turn,
                              path=cwd, source="env")
             except Exception:
+                _fell_back()
                 pass
         try:
             travel = agent.instance_for("TravelAPI")
         except Exception:
+            _fell_back()
             travel = None
         if travel is not None:
             token = getattr(travel, "access_token", None)
@@ -241,6 +246,7 @@ class ValueStore:
         try:
             message = agent.instance_for("MessageAPI")
         except Exception:
+            _fell_back()
             message = None
         if message is not None:
             for name, uid in (getattr(message, "user_map", {}) or {}).items():
@@ -249,6 +255,7 @@ class ValueStore:
         try:
             trading = agent.instance_for("TradingBot")
         except Exception:
+            _fell_back()
             trading = None
         if trading is not None:
             for sym in (getattr(trading, "stocks", {}) or {}):
