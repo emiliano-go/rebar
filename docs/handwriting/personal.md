@@ -33,10 +33,20 @@ Files reserved for `fix/message-kind` (`organ/visual_ocr.py`,
 3. Marks and withdrawals are appended to `marks.jsonl`.  A withdrawal adds an
    event; old events stay on disk.  Pages are copied into the user's own
    `pages/` directory.
-4. `promote_personal_model(user)` trains a candidate on the marked lines and
-   replaces the active model only when:
-   - held-back lines have strictly lower character error, and
-   - the printed alphabet/digit control is no worse.
+4. `promote_personal_model(user)` selects and persists a fixed per-user
+   holdout (at least 5 marked lines are needed).  A line in that holdout is
+   never trained on by the old or new model; the old model records its
+   `training_lines` and the active holdout is stored in `holdout.json`.
+   The candidate learns the marked training lines plus augmented printed
+   glyphs (the base printed control stays held out).  It replaces the active
+   model only when:
+   - held-back lines have strictly lower character error than the active
+     model (or, for a first model, than the general printed shape reader),
+   - the printed alphabet/digit control is no worse, and
+   - the candidate shows a consistent shape-to-letter signal and reaches at
+     least 15% held-back accuracy; a noise model is never promoted.
+   With fewer than 5 marked lines nothing is promoted and the result says how
+   many more lines are missing, while the marks remain stored.
    Rejected candidates leave the old model in place and write the reason to
    `last_promotion.json` and `promotions.jsonl`.  Adding or withdrawing marks
    triggers this gate automatically; `auto_promote=False` defers it.
@@ -80,76 +90,41 @@ cross-multiplication:
 - `worse_heldout_refused` and `worse_printed_refused`: candidates that fail
   either condition are refused.
 - `promotion_iff`: the executable Boolean is exactly the two-part rule.
+- `trainKeys_never_heldout` and `disjoint`: a training line is never a
+  held-back line; `organ.handwriting.personal.holdout_partition` and
+  `holdout_disjoint` are the executable twin.
 
 `tests/test_handwriting_promotion_lean.py` compiles the proof and differentially
-checks 300 random cases plus boundary equalities against
-`organ.handwriting.promotion.should_promote`.  The proof is about the rule,
-not about the classifier's generalization; the measurement below supplies
-that empirical evidence.
+checks 300 random promotion cases plus boundary equalities, and random
+holdout partitions, against `organ.handwriting.promotion.should_promote` and
+the holdout helpers.  The proof is about the rule and partition, not about the
+classifier's generalization; the measurement below supplies that evidence.
 
 ## Measurement
 
 Input: the registered `iam-handwriting-lines` subset (4,000 writer-labelled
-IAM lines; `style` identifies the writer).  For each of six writers with at
-least 50 lines, the first lines supplied up to 500 marks and five following
-lines were held out and never marked.  The general baseline is a
-leave-one-writer-out model trained on the other selected writers using the
-same shape features and classifier.  CER ignores whitespace.
+IAM lines; `style` identifies the writer).  Twenty writers with at least 35
+lines each were used: up to 500 marks came from lines before the test block,
+and the last 10 usable lines were held out and never marked.  The general
+shape baseline is leave-one-writer-out over the other 19 writers.  CER
+ignores whitespace.  The complete per-writer tables are in
+[measurement-20.md](measurement-20.md).
 
-| Writer | Held-out lines | Ref chars | General CER | 50 marks | 200 marks | 500 marks |
-|---|---:|---:|---:|---:|---:|---:|
-| w000 | 5 | 189 | 0.6931 | 0.8307 | 0.8307 | 0.6825 |
-| w150 | 5 | 179 | 0.7095 | 0.7765 | 0.7542 | 0.6983 |
-| w151 | 5 | 196 | 0.7602 | 0.8520 | 0.8418 | 0.7755 |
-| w152 | 5 | 168 | 0.7381 | 0.8631 | 0.7440 | 0.7321 |
-| w153 | 5 | 161 | 0.7081 | 0.7950 | 0.7702 | 0.7453 |
-| w154 | 5 | 166 | 0.6747 | 0.7651 | 0.7048 | 0.6566 |
+**Measured result (failure):**
 
-At 500 marks, 4 of 6 writers improved over the general shape baseline
-(w000, w150, w152, w154); w151 and w153 did not.  At 50 and 200 marks most
-writers were worse than the general baseline.  Those are the measured
-numbers, including the bad ones.
+- Shape reader: at 500 marks only 2 of 20 writers improved over the general
+  shape baseline; at 50 and 200 marks none did.
+- Full pipeline: at 50 marks 2 of 20 writers improved (w341, w551), 18 were
+  unchanged and none were worse.  At 200 and 500 marks no writer changed.
+  The personal model did not beat TrOCR on any writer.
+- Peak RSS: 389.1 MB.  Total measurement time: 181.04 s.  Maximum training
+  time per checkpoint: 0.0600 s.  Mean HTR time was 603–698 ms per page and
+  the personal read step was 4.5–19.6 ms.  This is CPU-only and below the
+  2 GB budget.
 
-Full-pipeline check with the installed TrOCR reader on the same held-out
-lines (general HTR `before`, conservative personal override `after`):
-
-| Writer | HTR CER | 50 marks | 200 marks | 500 marks | mean HTR ms | mean read ms |
-|---|---:|---:|---:|---:|---:|---:|
-| w000 | 0.2711 | 0.2711 | 0.2711 | 0.2711 | 748.9 | 9.6 |
-| w150 | 0.2083 | 0.2083 | 0.2083 | 0.2083 | 885.7 | 8.3 |
-| w151 | 0.2638 | 0.2638 | 0.2638 | 0.2638 | 804.3 | 5.2 |
-| w152 | 0.1931 | 0.1931 | 0.1931 | 0.1931 | 891.4 | 9.4 |
-| w153 | 0.1313 | 0.1313 | 0.1313 | 0.1313 | 732.7 | 7.3 |
-| w154 | 0.1089 | 0.1089 | 0.1089 | 0.1089 | 695.7 | 9.1 |
-
-The conservative override did not change full-pipeline CER on these lines;
-TrOCR remains the stronger reader on IAM.  The personal shape reader's gain
-is real but has not yet translated into a full-pipeline gain on this data.
-
-Printed-control CER (shape labels on a rendered alphabet/digit control;
-shape-level, not the HTR pipeline):
-
-| Writer | General | 50 marks | 200 marks | 500 marks |
-|---|---:|---:|---:|---:|
-| w000 | 0.9516 | 0.9516 | 1.0000 | 0.9677 |
-| w150 | 0.9516 | 0.9839 | 0.9839 | 0.9677 |
-| w151 | 0.9516 | 1.0000 | 0.9677 | 0.9839 |
-| w152 | 0.9516 | 0.9839 | 0.9839 | 0.9839 |
-| w153 | 0.9516 | 0.9677 | 0.9516 | 0.9516 |
-| w154 | 0.9516 | 0.9355 | 0.9194 | 0.9355 |
-
-These raw candidates are frequently no better than the printed control, so
-the promotion gate refuses candidates that worsen the active model.  The
-first model has no earlier personal model and is initialised only if it beats
-the 100% placeholder; this is a known limitation of the first-model gate.
-The deployed reader also leaves confident general words unchanged.  A real
-user's marks would be expected to be cleaner than automatic IAM alignment,
-but that has not been tested on real users.
-
-Timing and memory (entire six-writer report): peak RSS 161.1 MB; total 34.37 s;
-maximum training time per checkpoint 0.0753 s; mean HTR time per held-out page
-695.7–891.4 ms; mean personal read step 5.2–9.6 ms.  This is CPU-only and far
-below the 2 GB runtime budget.
+The conservative override keeps confident general words, so it cannot
+degrade the full pipeline in this run, but it also rarely triggers; the
+personal shape model is not yet good enough on IAM cursive to beat TrOCR.
 
 ## Dataset and licence
 
@@ -172,6 +147,7 @@ python3 training/export_iam_lines.py \
 
 .venv/bin/python training/handwriting_measure.py \
   --eval-dir /var/tmp/rebar-handwriting-eval \
+  --min-lines 35 --test-lines 10 \
   --out /var/tmp/rebar-handwriting-measurement.json \
   --markdown /var/tmp/rebar-handwriting-measurement.md
 ```

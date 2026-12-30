@@ -18,6 +18,24 @@ finds the optimum.
 
 namespace RebarPersonalPromotion
 
+/-- True when no line appears in both lists. -/
+def disjoint (a b : List String) : Bool :=
+  a.all (fun line => !b.contains line)
+
+/-- Lines the candidate may learn from: every marked line not held back. -/
+def trainKeys (holdout lines : List String) : List String :=
+  lines.filter (fun line => !holdout.contains line)
+
+/-- Lines used to judge the candidate: exactly the held-back lines. -/
+def evalKeys (holdout lines : List String) : List String :=
+  lines.filter (fun line => holdout.contains line)
+
+/-- No training line is ever a held-back line. -/
+theorem trainKeys_never_heldout (holdout lines : List String) :
+    disjoint (trainKeys holdout lines) holdout = true := by
+  unfold disjoint trainKeys
+  simp [List.all_eq_true]
+
 /-- True when the candidate has strictly fewer errors per character on held-back lines
 and no more errors per character on printed text. -/
 def shouldPromote
@@ -120,6 +138,14 @@ partial def main : IO Unit := do
     if row.isEmpty then return
     let row := (row.splitOn "\n").headD ""
     match row.splitOn "\t" with
+    | "D" :: a :: b :: _ =>
+      IO.println (toString (RebarPersonalPromotion.disjoint
+        (if a.isEmpty then [] else a.splitOn ",")
+        (if b.isEmpty then [] else b.splitOn ",")))
+    | "K" :: holdout :: lines :: _ =>
+      let hs := if holdout.isEmpty then [] else holdout.splitOn ","
+      let ls := if lines.isEmpty then [] else lines.splitOn ","
+      IO.println (String.intercalate "," (RebarPersonalPromotion.trainKeys hs ls))
     | [a, b, c, d, e, f, g, i] =>
       IO.println (toString (RebarPersonalPromotion.shouldPromote
         a.toNat! b.toNat! c.toNat! d.toNat! e.toNat! f.toNat! g.toNat! i.toNat!))
