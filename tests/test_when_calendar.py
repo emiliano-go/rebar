@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from organ.graph.when import Days, When, resolve, shift, whole
+from organ.graph.when import Days, When, closed, read, resolve, shift, whole
 
 TODAY = [date(2026, 12, 30), date(2028, 2, 29), date(2027, 1, 1), date(2027, 3, 31)]
 
@@ -65,3 +65,21 @@ def test_whole_weeks_and_months(today):
 def test_the_last_day_of_a_shorter_month():
     assert shift(date(2027, 1, 31), 1, "month") == date(2027, 2, 28)
     assert shift(date(2028, 2, 29), 1, "year") == date(2029, 2, 28)
+
+
+def test_the_head_decides_what_the_same_words_do():
+    """The words are the same each time; only what the head says of them differs."""
+    today = date(2026, 12, 30)
+    for shape, side, start in (("once", "ahead", date(2027, 1, 4)), ("once", "back", date(2026, 12, 25)), ("length", "ahead", None)):
+        chosen = {"shape": shape, "side": side, "from": "now"}
+        assert resolve(read(lambda which, _: chosen[which], "about 5 days"), today).start == start
+
+
+def test_words_of_time_are_read_whatever_they_do():
+    assert closed("two weeks before 4 March 2027") == {"amount": 2, "unit": "week", "day": 4, "month": 3, "year": 2027}
+    assert closed("the 12th, or some Friday") == {"day": 12, "weekday": 4}
+    assert closed("3 lemons") == {}
+
+
+def test_a_word_that_looks_like_a_day_is_none_when_the_head_says_so():
+    assert closed("she sat down") and read(lambda which, _: {"shape": "none"}[which], "she sat down") is None

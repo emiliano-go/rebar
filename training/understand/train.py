@@ -93,6 +93,7 @@ def main() -> None:
     args.add_argument("--extra", type=Path, help="more record requests (gaps.jsonl)")
     args.add_argument("--meaning", type=Path, help="examples of each meaning (meaning_data)")
     args.add_argument("--compose", type=Path, help="how sentences are put together (compose_data)")
+    args.add_argument("--when", type=Path, help="how people say when (when_data)")
     args.add_argument("--none-scenarios", nargs="*", default=[], help="more MASSIVE rows that need no tool")
     a = args.parse_args()
     rng = random.Random(2)
@@ -130,6 +131,14 @@ def main() -> None:
             for role, part in row["parts"]:
                 by_meaning.setdefault(("role", role), []).append(meaning.about(part, r["text"]))
                 links.append((meaning.link(part), r["text"], at, at + len(row["thing"])))
+    for r in map(json.loads, a.when.read_text().splitlines()) if a.when else ():
+        said = r["when"]
+        if r["held"]:
+            continue
+        by_meaning.setdefault(("shape", said["shape"]), []).append(r["text"])
+        if said["shape"] in ("once", "stretch"):
+            by_meaning.setdefault(("side", said["side"]), []).append(r["text"])
+            by_meaning.setdefault(("from", said["counted"]), []).append(r["text"])
     print("== links", len(links), flush=True)
     print("== meanings", {"/".join(k): len(v) for k, v in by_meaning.items()}, flush=True)
     pool = [n for n in tools if n not in HELD_TOOLS] + [None]
@@ -156,7 +165,7 @@ def main() -> None:
             parts.append({"kind": "groups", "sizes": sizes, "gold": right,
                           "rows": batches.rows(firsts, seconds)})
         firsts, seconds, sizes, right = [], [], [], []
-        for which, label in rng.sample(sorted(by_meaning), min(6, len(by_meaning))):
+        for which, label in rng.sample(sorted(by_meaning), min(8, len(by_meaning))):
             options = meaning.SETS[which]
             firsts += [rng.choice(by_meaning[which, label])] * len(options)
             seconds += list(options.values())

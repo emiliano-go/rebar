@@ -8,6 +8,7 @@ say the same amount five ways. The head picks SHAPE, SIDE and FROM; `resolve` is
 from __future__ import annotations
 
 import calendar
+import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -16,6 +17,7 @@ SHAPE = {
     "stretch": "is a whole stretch of days that it falls in or covers",
     "repeat": "comes round again and again",
     "length": "is only how long something takes, not when it is",
+    "none": "is not there: a word that can name a day or a month means something else here",
 }
 SIDE = {
     "ahead": "lies after the point it is counted from: still to come, or later than it",
@@ -112,9 +114,63 @@ def resolve(said: When, today: date) -> Days:
     if base is None or said.unit is None:
         return Days()
     if said.shape == "once":
-        day = shift(base, sign * (said.amount or 1), said.unit)
+        day = shift(base, sign * (1 if said.amount is None else said.amount), said.unit)
         return Days(day, day)
     if said.amount is None:     # "this week", "next month"
         return Days(*whole(shift(base, sign, said.unit), said.unit))
     edge = shift(base, sign * said.amount, said.unit)
     return Days(base, edge - timedelta(days=1)) if sign > 0 else Days(edge, base)
+
+
+DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+NUMBERS = {w: n for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+NEAR = {"today": 0, "tonight": 0, "tomorrow": 1, "yesterday": -1}
+_WORD = re.compile(r"[a-z]+|\d+")
+
+
+def _is(word: str, name: str) -> bool:
+    """The name, its plural, or its usual short form."""
+    return word.rstrip("s") == name.rstrip("s") or 3 <= len(word) < len(name) and word in (name[:3], name[:4], name[:5])
+
+
+def closed(text: str) -> dict:
+    """The words of time in the message that belong to closed sets, whatever they are doing there."""
+    out: dict = {}
+    words = _WORD.findall(text.lower())
+    for i, word in enumerate(words):
+        number = int(word) if word.isdigit() else NUMBERS.get(word)
+        after, before = words[i + 1] if i + 1 < len(words) else "", words[i - 1] if i else ""
+        unit = next((u for u in UNITS if word in (u, u + "s")), None)
+        month = next((m for m, name in enumerate(MONTHS, 1) if _is(word, name)), None)
+        weekday = next((d for d, name in enumerate(DAYS) if _is(word, name)), None)
+        if word in NEAR:
+            out.setdefault("near", NEAR[word])
+        elif unit:
+            out.setdefault("unit", unit)
+        elif weekday is not None:
+            out.setdefault("weekday", weekday)
+        elif month:
+            out.setdefault("month", month)
+        elif number and after.rstrip("s") in UNITS:
+            out.setdefault("amount", number)
+        elif number and 1900 <= number <= 2200:
+            out.setdefault("year", number)
+        elif number and number <= 31 and (after in ("st", "nd", "rd", "th", "of") or any(_is(w, m) for w in (before, after) for m in MONTHS)):
+            out.setdefault("day", number)
+    return out
+
+
+def read(choose, text: str) -> When | None:
+    """What the message says about when; None when it has no word of time. `choose(set, text)` is
+    the head: which description of SHAPE, SIDE or FROM fits (organ.graph.meaning.choose)."""
+    said = closed(text)
+    if "near" in said:
+        n = said["near"]
+        return When("once", "back" if n < 0 else "ahead" if n else "here", "now", abs(n), "day")
+    if not said.keys() & {"unit", "weekday", "month", "day"}:
+        return None
+    shape = choose("shape", text)
+    if shape == "none":
+        return None
+    return When(shape, choose("side", text), choose("from", text), **said)

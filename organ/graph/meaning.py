@@ -4,6 +4,7 @@ anywhere; a new meaning is a new description and examples of it.
 """
 from __future__ import annotations
 
+from organ.graph import when
 from organ.graph.understand import _softmax
 
 # what an answer to "shall I do this?" says
@@ -54,7 +55,7 @@ STATUS = {
     "needed": "is wanted or needed and nobody has got it or done it yet",
     "holds": "is simply how things are now",
 }
-SETS = {"reply": REPLY, "figure": FIGURE, "refer": REFER, "role": ROLE, "status": STATUS}
+SETS = {"reply": REPLY, "figure": FIGURE, "refer": REFER, "role": ROLE, "status": STATUS, **when.SETS}
 
 
 def words(text: str, before: str = "") -> str:

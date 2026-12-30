@@ -20,16 +20,19 @@ from organ.graph import meaning
 from training import rust_fit
 
 
+def model_of(folder: Path) -> RustInput:
+    if folder.suffix == ".safetensors":     # straight from the trainer: written out the way serving reads it
+        folder = rust_fit.publish(load_file(folder), FOLDER, folder.with_suffix(".serve"))
+    return RustInput(folder)
+
+
 def main() -> None:
     args = argparse.ArgumentParser()
     args.add_argument("model", type=Path)
     args.add_argument("file", type=Path)
     args.add_argument("--most", type=int, default=150, help="messages of each group")
     a = args.parse_args()
-    folder = a.model
-    if folder.suffix == ".safetensors":     # straight from the trainer: written out the way serving reads it
-        folder = rust_fit.publish(load_file(folder), FOLDER, folder.with_suffix(".serve"))
-    model = RustInput(folder)
+    model = model_of(a.model)
     groups = defaultdict(list)
     for r in map(json.loads, a.file.read_text().splitlines()):
         groups[r["held"] or "seen"].append(r)

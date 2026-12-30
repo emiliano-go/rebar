@@ -81,7 +81,7 @@ def main() -> None:
     seen, ran = {plain(r["text"]) + "/" + r["before"] for r in done}, {r["job"] for r in done}
     rng = random.Random(11)
     jobs = [(w, label, rng.choice(KEEPS), rng.choice(STYLES), 1000 * n + i)
-            for n in range(a.rounds) for i, (w, label) in enumerate((w, x) for w, s in meaning.SETS.items() if w not in ("role", "status") for x in s)]
+            for n in range(a.rounds) for i, (w, label) in enumerate((w, x) for w, s in meaning.SETS.items() if w in ("reply", "figure", "refer") for x in s)]
     jobs = [j for j in jobs if j[4] not in ran]
     with a.out.open("a") as fh, cf.ThreadPoolExecutor(a.workers) as pool:
         for n, (job, rows) in enumerate(zip(jobs, pool.map(make, jobs)), 1):
