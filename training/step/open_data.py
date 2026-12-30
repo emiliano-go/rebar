@@ -1,7 +1,8 @@
 """Chats with tools from open sets, as training.step.rows takes them: xLAM's single requests, and the
-real multi-turn chats of ToolACE and Glaive (Apache-2.0). Tools of a benchmark are left out by name."""
+real multi-turn chats of ToolACE and Glaive (Apache-2.0; the exam's are Glaive's, whose tools answer). Tools of a benchmark are left out by name."""
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterator
 from functools import lru_cache
@@ -72,11 +73,13 @@ def single(file: str) -> Iterator[tuple[list[dict], list[Turn]]]:
 
 def chats(held: bool, glaive: int = 0) -> Iterator[tuple[list[dict], list[Turn]]]:
     """Real chats: what each step brought is on the graph before the next one."""
-    found = toolace.glaive(5, glaive) if glaive else toolace.conversations(held)
+    found = toolace.glaive(5, glaive or 4000) if glaive or held else toolace.conversations(False)
     for raw, messages in found:
         tools = [{**t, "parameters": standard(t["parameters"])} for t in raw]
         if not tools or not clean(tools) or any(" " in t["name"].strip() and len(t["name"]) > 60 for t in tools):
             continue
+        if (glaive or held) and held != any(hashlib.sha1(t["name"].encode()).digest()[0] < 26 for t in tools):
+            continue        # a tenth of the tools is the exam's; no chat with one of them is trained on
         names, turns, good = {t["name"] for t in tools}, [], True
         for m in messages:
             who, text = m["from"], m["value"]

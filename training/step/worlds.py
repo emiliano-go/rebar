@@ -198,11 +198,16 @@ def play(d: dict, shape: str, rng: random.Random) -> tuple[World, list[tuple[Tur
     return w, out
 
 
-def means(text: str, goal: str, acts: list[str], before: list[str]) -> bool:
+def means(text: str, goal: str, acts: list[str], before: list[str], known: list[str] = ()) -> bool:
     """Do the words say the goal? The act stands in them, in any form of the verb, or a blind reader
     finds the same meaning."""
     if acts and all(re.search(r"(?<!\w)%s" % re.escape(a[:max(3, len(a) - 2)]), text.lower()) for a in acts):
         return True
+    if len(acts) > 1:
+        return False
+    if acts:        # said in other words: a reader who does not know the goal picks the act
+        said = g.chat("You answer with one word.", f"Message: \"{text}\"\nWhat does the person want done? Answer with one of: {', '.join(known)}, other.", temperature=0.0, tokens=6)
+        return said.strip().strip(".").lower() == acts[0]
     if (told := re.search(r"tell another person, (\w+)", goal)):       # who is told decides it
         said = g.chat("You answer with one word.", f"Message to an assistant: \"{text}\"\nWho should get the information: the writer, or {told.group(1)}? Answer writer or {told.group(1)}.", temperature=0.0, tokens=5)
         return told.group(1).lower() in said.lower()
@@ -228,7 +233,7 @@ def word(d: dict, w: World, turns: list, rng: random.Random, many: int = 4) -> l
                 flat = " ".join(text.split())
                 runs = [" ".join(flat.lower().split()[k:k + 4]) for k in range(max(0, len(flat.split()) - 3))]
                 acts = [v for v in d["acts"] if re.search(r"\bto %s\b" % v, goal)]
-                if len(set(runs)) == len(runs) and means(flat, goal, acts, [x[0] for x in worded]):
+                if len(set(runs)) == len(runs) and means(flat, goal, acts, [x[0] for x in worded], d["acts"]):
                     good.append(flat)
             if len(good) == many:
                 break
