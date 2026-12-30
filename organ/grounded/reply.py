@@ -123,7 +123,7 @@ def respond(question: str, docs: list[str], names: list[str], reader, ranker, ve
     # quoted lines or in their source's title
     absent = missing_anchors(question, body)
     if absent:
-        why.update(stage="subject", missing=absent)
+        why.update(stage="subject", missing=absent, quoted=body)
         return say(r, "grounded.none", lang=lang), "declined"
     why["stage"] = "quoted"
     if not lead:   # the caller already introduces the answer

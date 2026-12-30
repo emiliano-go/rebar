@@ -37,13 +37,13 @@ def _same(text: str) -> str:
     return " ".join(text.lower().split()).strip(" ?!.")
 
 
-def may_leave(part: str) -> bool:
-    """May this request go outside at all, whoever wants it to?"""
+def may_leave(part: str, sent: bool = False) -> bool:
+    """May this request go outside at all, whoever wants it to? `sent`: they said to look there."""
     from organ import web_weather
 
     if context.unnamed(part):
         return False
-    return not scope.own(part) or scope.asked_out(part) or web_weather.asked(part) is not None
+    return sent or not scope.own(part) or scope.asked_out(part) or web_weather.asked(part) is not None
 
 
 def moves(turn: Turn) -> dict[str, Move]:
@@ -63,22 +63,25 @@ def moves(turn: Turn) -> dict[str, Move]:
         if part in pending:
             query, token = pending.pop(part)
             return look(part, query, state, token)
-        if getattr(state, "documents_reading", False) and not scope.asked_out(part):
+        sent = getattr(state, "place", "") == "web"         # the person said to look there
+        if getattr(state, "documents_reading", False) and not (sent or scope.asked_out(part)):
             if not may_leave(part):
                 return None
             text = "Web: waiting for the documents, round %d" % state.attempt
             return Obs("missing", text, data={"trace": text, "refused": True, "more": True})
         query = state.wanted.pop(state.part, None)
-        if state.part in state.own_file and not scope.asked_out(part):
+        if state.part in state.own_file and not (sent or scope.asked_out(part)):
             return None             # their file was read: the web cannot know what it lacks
-        if not may_leave(part):
+        if not may_leave(part, sent):
             return None
         # their own records were read and hold nothing: that question stays here unless they ask
-        if any(o.data.get("read_miss") for _, o in state.misses) and not scope.asked_out(part):
+        if any(o.data.get("read_miss") for _, o in state.misses) and not (sent or scope.asked_out(part)):
             return None
         # a question about the world (the documents had their turn before this move), or one that
         # nothing answered or whose answer was rolled back: search, if it may
-        if query is None and part.rstrip().endswith("?") and turn.ctl.web_allowed(part) \
+        if query is None and sent and turn.ctl.web_allowed(part, asked=True):
+            query = part
+        if query is None and not sent and part.rstrip().endswith("?") and turn.ctl.web_allowed(part) \
                 and (state.kind == "lookup" or state.misses or state.graph.rejected(part)
                      or getattr(state, "documents_failed", False)):
             query = part

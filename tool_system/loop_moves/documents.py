@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from core_py.voice_lines import say
 from organ.graph.big_loop import Move, Obs
 
 from .base import Turn
@@ -11,6 +12,16 @@ _QUESTION = re.compile(r"\s*(what|which|who|whom|whose|when|where|why|how)\b", r
 
 
 ROUNDS = 4      # batches of passages judged for one question, so that other moves keep their turns
+
+
+def _nearest(why: dict | None) -> tuple[str, str] | None:
+    """The line the reader picked and would not call an answer, because it does not name what was asked
+    about: (the quote with its file, what it does not name). Shown only to who said it is in there."""
+    for one in reversed((why or {}).get("tries", ())):
+        said = one.get("why") or {}
+        if said.get("stage") == "subject" and said.get("quoted"):
+            return said["quoted"], " ".join(said["missing"])
+    return None
 
 
 def moves(turn: Turn) -> dict[str, Move]:
@@ -28,13 +39,18 @@ def moves(turn: Turn) -> dict[str, Move]:
         got = turn.ctl.documents_answer(part, past["judged"], past.get("kept", []), getattr(state, "tables", ()))
         # refused, with passages it had not judged before: there may be others further down
         refused = got["answer"] is None and got["status"] == "abstain" and got["new"] > 0
-        readings[part] = {"judged": got["judged"], "kept": got["kept"], "more": refused and number < ROUNDS}
+        readings[part] = {"judged": got["judged"], "kept": got["kept"], "more": refused and number < ROUNDS,
+                          "near": _nearest(got["why"]) or past.get("near")}
         if state is not None:      # web waits while passages are left to judge
             state.documents_reading = not got["answer"] and readings[part]["more"]
         if not got["answer"]:
             if state is not None and not readings[part]["more"] \
                     and (had_documents or getattr(turn.ctl, "docs", None) is not None):
                 state.documents_failed = True    # read to the end: the reply says so
+            near = readings[part]["near"] if getattr(state, "place", "") == "documents" else None
+            if near and not readings[part]["more"]:
+                return Obs("missing", say({"ask": part}, "elsewhere.nearest", quote=near[0], missing=near[1]),
+                           data={"trace": "Documents: nearest line", "why": got["why"], "nearest": True})
             if not refused:
                 return None
             text = "Documents: round %d, not stated in %d passages" % (number, got["new"])

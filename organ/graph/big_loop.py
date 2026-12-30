@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 
 from core_py import attest, observe
 from core_py.voice_lines import say
-from organ.graph import chat_graph, context, followup, plan, reading, rules
+from organ.graph import chat_graph, context, elsewhere, followup, plan, reading, rules
 from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, check_decision
 from organ.graph.rules import MAX_MOVES
 from organ.graph.turn_graph import TurnGraph
@@ -85,6 +85,9 @@ class State:
     sourced: Callable | None = None             # (obs, changes) -> what in it nothing accounts for, or ""
     pick: Callable | None = None                # (part, moves) -> (what kind of message it is, its moves)
     past: TurnGraph = field(default_factory=TurnGraph)      # the loops of this chat's earlier turns, joined: read, never written
+
+    reopen: elsewhere.Reader | None = None      # does this message only say where to look for an earlier question?
+    place: str = ""                             # the one place the person said to look: set while that question is asked again
 
     @property
     def known(self) -> TurnGraph:
@@ -406,6 +409,8 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
              head: DecisionHead, several: bool, txn, value_of, depth: int = 0, readings=None):
     """`_try`, and when the whole question is not answered, its inner question first and then the
     question again with that value in place of the description."""
+    if state.reopen and not depth and (again := state.reopen(part, state.past)):
+        return _again(part, request, again, moves, state, head, several, txn, value_of)
     # a follow-up with an open reference: each thing it could mean, until one is answered
     unsure = None                       # an answered reading the head is only fairly sure of
     read_as: list = []                  # what the readings that found nothing said
@@ -460,12 +465,37 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
     return move, Obs(obs.status, "%s\n\n%s" % (found[1].text, obs.text), obs.value, obs.data), action, node
 
 
+def _again(part: str, request: str, again: elsewhere.Again, moves: Sequence[Move], state: State,
+           head: DecisionHead, several: bool, txn, value_of):
+    """The earlier question, asked again where the person says it is. What that place says is the
+    answer, a miss too: no other move gets the message that only said where to look."""
+    text = elsewhere.question(state.past, again, part)
+    child = state.graph.request(text, "elsewhere", parents=(request,))
+    state.graph.commit("decision", [], decision="continue",
+                       reason="again: %s in %s" % (chat_graph.where(state.past, again.node), again.place))
+    held, state.pick, state.place = state.pick, elsewhere.only(again.place), again.place
+    try:
+        got = _through(text, child, (), moves, state, head, several, txn, value_of, depth=1)
+    finally:
+        state.pick, state.place = held, ""
+        state.wanted.pop(state.part, None)      # a search that place asked for: they said where to look
+    if got:
+        if _answered(got):
+            state.graph.mark(request, "fulfilled", "asked again: " + text)
+        return got
+    state.graph.mark(child, "impossible", "not found in %s" % again.place)
+    if not state.misses:
+        state.misses = [("elsewhere", Obs("missing", say({"ask": text}, "elsewhere." + again.place), data={"trace": "Elsewhere: not in " + again.place}))]
+    return None
+
+
 def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, txn=None,
         value_of: Callable[[str, str], str] | None = None,
         readings: Callable[[str], list[str]] | None = None,
         prepare: Callable[[str], str] | None = None,
         check: Callable[[Obs], Obs] | None = None,
-        pick: Callable | None = None, sourced: Callable | None = None, past: TurnGraph | None = None) -> Result:
+        pick: Callable | None = None, sourced: Callable | None = None, past: TurnGraph | None = None,
+        reopen: elsewhere.Reader | None = None) -> Result:
     """`value_of(question, answer text)`: the span of the answer that is the value asked for."""
     head, past = head or RuleHead(), past or TurnGraph()
     log: list = []
@@ -486,7 +516,8 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
         if result.status != "pass":
             return result
         graph, steps, spent = {"graph": state.graph}, state.steps, state.moves
-    state = State(request, _split(request), log=log, pick=pick, sourced=sourced, steps=steps, moves=spent, past=past, **graph)
+    state = State(request, _split(request), log=log, pick=pick, sourced=sourced, steps=steps, moves=spent, past=past,
+                  reopen=reopen, **graph)
     start = txn.savepoint() if txn else None
     try:
         result = _run(request, moves, head, txn, state, value_of, readings)
@@ -501,7 +532,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     if txn:
         txn.rollback(start)
     whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph,
-                  log=state.log, pick=pick, sourced=sourced, past=past)
+                  log=state.log, pick=pick, sourced=sourced, past=past, reopen=reopen)
     try:
         return _run(request, moves, head, txn, whole, value_of, readings)
     except BaseException as exc:
