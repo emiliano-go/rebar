@@ -17,7 +17,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 
-from core_py import observe
+from core_py import attest, observe
 from core_py.voice_lines import say
 from organ.graph import context, followup, plan, reading, rules
 from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, check_decision
@@ -245,15 +245,15 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             passed_on = bool(obs.data.get("read_miss") or obs.data.get("released")) and not changes
             lacks = _lacks(stated, obs, changes)
             if changes and chosen and not chosen["saves"] and move.name not in chosen["free"]:
-                lacks = [*lacks, "a question, so nothing is saved"]
+                lacks = [*lacks, say(None, "loop.asked")]
             if obs is not None and obs.data.get("lost"):
-                halved = ["everything you said"]
+                halved = [say(None, "loop.everything")]
             if halved and changes and not lacks and obs.status != "ambiguous":      # a question names what is open
                 lacks = halved
             if lacks and (changes or obs.data.get("store")) and stated.every:
                 halved = lacks
             if changes and tally.wrote and not lacks:
-                lacks = ["a second save"]
+                lacks = [say(None, "loop.second")]
             unsaid = "" if lacks or quiet or not state.sourced else state.sourced(obs, changes)
             if unsaid:      # nobody may say it: undone, on record, and another round gets the part
                 tally = rules.settle(tally, rules.Seen(lacks=True, changed=bool(changes)))[0]
@@ -264,6 +264,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 state.steps.append(Step(state.part, move.name, obs.status, "repair"))
                 state.misses.append((move.name, Obs("failed", CANNOT, data={"unsourced": unsaid})))
                 continue
+            attest.read("asked", lacks)     # figures and days of the message itself
             if lacks:       # it did something else than was said: undone, and the others get the part
                 tally = rules.settle(tally, rules.Seen(lacks=True, changed=bool(changes)))[0]
                 entry.update(action="repair", unused=lacks)

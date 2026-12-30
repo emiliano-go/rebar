@@ -134,7 +134,7 @@ def lookalikes(rng: random.Random, seed: int) -> tuple[int, int, list[dict]]:
     w = When("none")
     keep = [t for t in dict.fromkeys(got) if 6 <= len(t) <= 200 and re.search(r"\b%s" % word.split()[0], t, re.I)]
     return seed, len(keep), [{"text": t, "job": seed, "about": about, "when": asdict(w), "held": "topic" if about in HELD_ABOUT else ""}
-                             for t in keep if blind(t, w, rng)]
+                             for t in keep if blind(t, w, rng) and blind(t, w, rng)]
 
 
 def make(seed: int) -> tuple[int, int, list[dict]]:
@@ -151,7 +151,7 @@ def make(seed: int) -> tuple[int, int, list[dict]]:
             text = re.sub(r"^Typed:\s*", "", text)
             if 6 <= len(text) <= 200 and says(w, text) and not echoes(text, w):
                 tried += 1
-                if blind(text, w, rng):
+                if blind(text, w, rng) and blind(text, w, rng):        # the choices in another order each time
                     out.append({"text": text, "job": seed, "about": about, "when": asdict(w),
                                 "held": "topic" if about in HELD_ABOUT else "structure" if held(w) else ""})
     return seed, tried, out

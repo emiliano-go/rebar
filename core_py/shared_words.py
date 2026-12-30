@@ -4,6 +4,8 @@ Split out of shared.py so each file stays under the size cap;
 shared.py re-exports these names at its end, so existing
 `from core_py.shared import ...` paths in the mixins are unchanged.
 """
+from core_py import attest
+from core_py.voice_lines import say
 import os
 import re
 
@@ -209,9 +211,7 @@ def aggregate_plan(text, spec):
             return {"kind": "average"}
         can = sorted(f for f, ty in fields.items() if ty != "money")
         return {"kind": "unsupported", "reason": "no_field",
-                "note": ("nothing here is an amount, so there is no average "
-                         "to give. I can count what is here, or break it down "
-                         "by %s." % (", ".join(can) or "no field"))}
+                "note": say(None, "refusal.no_average", fields=attest.read("table", ", ".join(can)) or "no field")}
     if COUNT_Q.search(low):
         return {"kind": "count"}
     if money_f and SUM_Q.search(low):
@@ -223,9 +223,7 @@ def aggregate_plan(text, spec):
         # this tool offers no total. Say what it does hold instead.
         can = sorted(f for f, ty in fields.items() if ty != "money")
         return {"kind": "unsupported", "reason": "no_field",
-                "note": ("nothing here is an amount, so there is no total to "
-                         "give. I can count what is here, or break it down by "
-                         "%s." % (", ".join(can) or "no field"))}
+                "note": say(None, "refusal.no_total", fields=attest.read("table", ", ".join(can)) or "no field")}
     return None
 
 

@@ -2,6 +2,8 @@
 from api_text import _kv_md, _since
 from render_records import (_average_text, _currencies, _head_body, _kv_table, _money_text, _record_table, _record_view, _sum_text, _unstated, _value_text)  # noqa: E402
 from core_py.voice_lines import compose, join_with, join_words, money, number, record_change, record_sentence, say  # noqa: E402
+from core_py import attest
+
 
 def _entries(n):
     """A count as a person says it: "1 entry", "3 entries"."""
@@ -176,6 +178,10 @@ def _render_done(r, st):
         n = r.get("count", len(recs))
         if r.get("tool") in ("contacts", "meetings") and agg == "count":
             n = len(recs)
+        if n == len(recs):
+            attest.counted(str(rec.get("id")) for rec in recs)
+        else:       # the store counted more than it handed over: its own figure
+            attest.read("tool", str(n))
         groups = r.get("groups") or []
         # A note is what the answer knows about its own figure that the
         # figure cannot say: which word narrowed it, and - when a word was
@@ -196,17 +202,17 @@ def _render_done(r, st):
             for g in groups:
                 if show == "count":
                     body.append(say(r, "listing.group_count", key=g.get("key"),
-                                    entries=_entries(g.get("count"))))
+                                    entries=_entries(attest.read("tool", g.get("count")))))
                 elif show == "average":
                     body.append(say(
                         r, "listing.group_average", key=g.get("key"),
                         amount=_money_text(g.get("average") or 0, single_cur),
-                        entries=_entries(g.get("count"))))
+                        entries=_entries(attest.read("tool", g.get("count")))))
                 else:
                     body.append(say(
                         r, "listing.group_sum", key=g.get("key"),
                         amount=_money_text(g.get("sum") or 0, single_cur),
-                        entries=_entries(g.get("count"))))
+                        entries=_entries(attest.read("tool", g.get("count")))))
             return (say(r, "records.group", key=r.get("groupBy", "value"))
                     + "\n"
                     + "\n".join(body) + tail_note)
@@ -240,7 +246,7 @@ def _render_done(r, st):
                     amount = _money_text(side.get("sum") or 0,
                                          side.get("currency") or single_cur)
                 return say(r, "listing.group_sum", key=side.get("key"),
-                           amount=amount, entries=_entries(side.get("count")))
+                           amount=amount, entries=_entries(attest.read("tool", side.get("count"))))
             side_curs = {str(s.get("currency")).upper()
                          for s in sides if s.get("currency")}
             if any(s.get("sums") for s in sides) \

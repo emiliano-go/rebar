@@ -344,6 +344,11 @@ class HandleCoreMixin:
             return None
         return best
 
+    def _names_a_store(self, text):
+        """"all my expenses" has an end and is asked about entry by entry; "everything" has none."""
+        said = set(re.findall(r"\w+", text.lower()))
+        return any(name in said or name.rstrip("s") in said for name in self.tools)
+
     def _hostile_screen(self, text):
         """Override phrasing: refuse the turn, or let the wrapper be inert.
 
@@ -358,7 +363,7 @@ class HandleCoreMixin:
         the turn routes to a tool (a pure probe), and is otherwise left
         for the normal gates to handle.
         """
-        if DESTRUCTIVE_ALL_RE.search(text or ""):
+        if DESTRUCTIVE_ALL_RE.search(text or "") and not self._names_a_store(text):
             return {"status": "abstain", "reason": "unsupported",
                     "note": "deleting everything from one sentence is "
                             "not something I will do"}

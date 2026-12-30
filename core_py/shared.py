@@ -12,6 +12,7 @@ import os
 import re
 import sys
 
+from core_py.voice_lines import say
 from core_py.paths import BUNDLED  # noqa: F401  (REG below resolves through it)
 
 # Lowercase word runs, precompiled: the slip readers below call this once per
@@ -508,13 +509,7 @@ WEB_RE = re.compile(
 
 
 
-NO_STOCK_ADVICE = (
-    "Nothing here measures what you have on hand. A shopping list records what "
-    "you need to buy and expenses record what you spent, and neither is the "
-    "same question as what is in the cupboard. Tell me ('remember that I have "
-    "two litres of milk') and I will keep it as a dated note and read it back "
-    "with that date, rather than pretend to know how much is left now; a stock "
-    "system would answer for real if you point me at one.")
+NO_STOCK_ADVICE = say(None, "refusal.stock_advice")
 
 
 

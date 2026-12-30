@@ -44,6 +44,12 @@ class Reply:
     about: str = ""         # the one record it is about, for "and her email?"
 
 
+def _n(rows: list[dict[str, Any]]) -> int:
+    """How many records there are, counted on the ledger by their ids."""
+    attest.counted(str(r.get("id")) for r in rows)
+    return len(rows)
+
+
 def answer_to(text: str) -> bool | None:
     """True for yes, False for no, None for anything else."""
     return True if _YES.match(text) else False if _NO.match(text) else None
@@ -257,7 +263,7 @@ def _left(text: str, held: list, tool: Tool, say) -> str:
     if tool.listed and _COUNT.search(text):
         gone = named_in(held, tool, taken.group(1)) if taken else []
         rest = [r for r in held if r not in gone and not r.get("done")]
-        return say("act.count", count=len(rest), kind=tool.name, items=voice.join_words([_shown(r, tool) for r in rest[:12]]))
+        return say("act.count", count=_n(rest), kind=tool.name, items=voice.join_words([_shown(r, tool) for r in rest[:12]]))
     return ""
 
 
@@ -273,7 +279,7 @@ def _figure(text: str, found: list, tool: Tool, say) -> str:
     column = next((n for n, k in tool.fields.items() if k.split("@")[0] in ("money", "number")), "")
     figures = [float(r[column]) for r in found if r.get(column) not in (None, "")]
     if _COUNT.search(text) and tool.fields.get(column) != "number":
-        return say("act.count", count=len(found), kind=tool.name, items=voice.join_words([_shown(r, tool) for r in found[:12]]))
+        return say("act.count", count=_n(found), kind=tool.name, items=voice.join_words([_shown(r, tool) for r in found[:12]]))
     if not figures:
         return ""
     apart = _DIFFERENCE.search(text)
@@ -327,9 +333,9 @@ def clear(ctl: Any, request: Request, tool: Tool, every: bool) -> Reply:
         return Reply(say("act.none", kind=tool.name, what=_subject(request, tool)), "missing")
     items = [_shown(r, tool) for r in found[:SHOWN]]
     more = len(found) - len(items)
-    return Reply(say("act.confirm_clear", n=len(found), kind=tool.name, items=voice.join_words(
-        items + ([say("act.more", n=more)] if more else []))), "confirm",
-        Pending("delete", tool.name, records=found, shown=say("act.many", n=len(found), kind=tool.name)))
+    return Reply(say("act.confirm_clear", n=_n(found), kind=tool.name, items=voice.join_words(
+        items + ([say("act.more", n=_n(found[SHOWN:]))] if more else []))), "confirm",
+        Pending("delete", tool.name, records=found, shown=say("act.many", n=_n(found), kind=tool.name)))
 
 
 def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
@@ -338,12 +344,12 @@ def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
     say = lambda key, **slots: voice.say(None, key, _extra=(request.text,), **slots)
     if request.ask and request.action in ("query", "total") and (what := possessive_tail(request.text)):
         return Reply(say("act.nothing", what=what), "missing")
+    fields, bad = typed(request, tool)
+    if bad and request.choices.get(bad):        # one thing is open and it has a name: ask that
+        return Reply(say("act.which_time", said=request.values[bad],
+                         items=voice.join_words_or([attest.read("clock", x) for x in request.choices[bad]])), "ask")
     if request.ask:
         return Reply(say("act.unsure", kind=tool.name), "ask")
-    fields, bad = typed(request, tool)
-    if bad and request.choices.get(bad):
-        return Reply(say("act.which_time", said=request.values[bad],
-                         items=voice.join_words_or(list(request.choices[bad]))), "ask")
     if bad:
         return Reply(say("act.unreadable", what=bad, said=request.values[bad]), "ask")
     name = main_field(tool)

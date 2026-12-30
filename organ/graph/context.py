@@ -45,6 +45,16 @@ def names(text: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def _told(answer: str) -> str:
+    """A past reply without the program's own wording: what is left is what it was about."""
+    from core_py import attest
+
+    for piece in sorted(attest.wording(), key=len, reverse=True):
+        if len(piece) > 2 and piece in answer:
+            answer = re.sub(r"(?<!\w)%s(?!\w)" % re.escape(piece), " . ", answer)
+    return answer
+
+
 def unnamed(text: str) -> bool:
     """Does it speak of a he or a she that nothing in it names?"""
     found = _SOMEONE.search(text) or _THEIRS.search(text)
@@ -74,7 +84,7 @@ def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:
     found: list[str] = []
     who = _SOMEONE.search(text) is not None
     for question, answer in recent:
-        asked, said = names(question), names(answer)
+        asked, said = names(question), names(_told(answer))
         # "he" or "she": the person the answer gave, before what was asked about. "it": the reverse
         found += said + asked if who else asked + said
     out = []

@@ -14,7 +14,7 @@ def enabled() -> bool:
     return os.environ.get("REBAR_GRAPH_ASSISTANT", "1").strip() != "0"
 
 
-def handle(messages: list[dict[str, Any]], trace: Any = None) -> dict[str, str] | None:
+def handle(messages: list[dict[str, Any]], trace: Any = None, kind: str = "") -> dict[str, str] | None:
     """Set the reply language for this turn and answer it when it is about the assistant."""
     trace = trace or NULL_TURN
     users = [extract_user_text([m]) or "" for m in messages if m.get("role") == "user"]
@@ -22,6 +22,8 @@ def handle(messages: list[dict[str, Any]], trace: Any = None) -> dict[str, str] 
         return None
     voice_lines.set_language(assistant_turn.reply_language(users))
     got = assistant_turn.answer(users[-1], users[:-1],
+                                detect=(lambda t: assistant_turn.clock(t) if t == users[-1] else assistant_turn.classify(t))
+                                if kind == "clock" else assistant_turn.classify,
                                 name=os.environ.get("REBAR_NAME", "Rebar"),
                                 said=next((m["content"] for m in reversed(messages) if m.get("role") == "assistant"
                                            and isinstance(m.get("content"), str)), ""))

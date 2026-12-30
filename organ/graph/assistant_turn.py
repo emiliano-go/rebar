@@ -35,13 +35,17 @@ class IntentModel:
         self.encoder = Encoder(folder, MAX_TOKENS)  # missing model: raise
         self.encoder.tokenizer.no_truncation()      # each output cuts at its own length
 
-    def __call__(self, text: str) -> tuple[str, float]:
+    def __call__(self, text: str, among: Sequence[str] = ()) -> tuple[str, float]:
+        """The likeliest intent; `among`: it is known to be one of these."""
         enc = self.encoder.tokenizer.encode(text.lower())
         ids, types = enc.ids[:MAX_TOKENS], enc.type_ids[:MAX_TOKENS]
         pooled = self.encoder.hidden(ids, types).mean(axis=0)
         logits = self.encoder.layer("intent", pooled).astype(np.float64)
         probs = np.exp(logits - logits.max())
         probs /= probs.sum()
+        if among:
+            probs = np.where(np.isin(INTENTS, list(among)), probs, 0.0)
+            probs /= probs.sum()
         best = int(probs.argmax())
         return INTENTS[best], float(probs[best])
 
@@ -54,6 +58,11 @@ def model() -> Any:
     if not _MODEL:
         _MODEL.append(IntentModel())
     return _MODEL[0]
+
+
+def clock(text: str) -> str:
+    """Which question about the clock this is, once it is known to be one."""
+    return model()(text, sorted(_CLOCK))[0]
 
 
 def classify(text: str) -> str:

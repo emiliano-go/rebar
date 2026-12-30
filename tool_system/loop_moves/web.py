@@ -1,6 +1,7 @@
 """Search the web and quote what answers; the one door out of the user's own data."""
 from __future__ import annotations
 
+from core_py.voice_lines import say
 from organ.graph import context, scope
 from organ.graph.big_loop import Move, Obs
 
@@ -12,8 +13,6 @@ WEB_BUDGET = {"seconds": 9.0}       # no new round after this long: an ordinary 
 def web_answer(query: str, ctl, token=None, number=1) -> Obs:
     """The web finder's answer as an observation: page sentences verbatim with their source, or a
     miss. Nothing is written by a model. organ.web_research decides which finder runs."""
-    from core_py.voice_lines import say
-
     got = ctl.web_look(query, WEB_BUDGET["seconds"], token)
     # "looked": the world was searched, so what it found or did not is what there is to say
     data = {"trace": "Web: %s" % (got.get("reason") or got.get("status")), "looked": True,
@@ -87,6 +86,6 @@ def moves(turn: Turn) -> dict[str, Move]:
     def who(part, state):
         if not (context.unnamed(part) and state.misses):
             return None
-        return Obs("ambiguous", "Who do you mean? Tell me the name and I'll look.", data={"trace": "Who"})
+        return Obs("ambiguous", say(None, "web.who"), data={"trace": "Who"})
 
     return {"web": Move("web", web), "who": Move("who", who)}
