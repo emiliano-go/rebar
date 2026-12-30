@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import api_graph_planner
 import mcp_client
-from organ.graph.big_loop import Move
+from organ.graph.big_loop import Move, Obs
 
 from .base import Turn, said
 
@@ -34,7 +34,9 @@ def moves(turn: Turn) -> dict[str, Move]:
         if not turn.req.get("tools"):
             return None
         sent = turn.messages(part) if turn.plain else turn.original        # a tool's result comes back as it is
-        reply = api_graph_planner.handle({**turn.req, "messages": sent}, turn.trace)
+        reply = api_graph_planner.handle({**turn.req, "messages": sent}, turn.trace, state.past, state.attempt)
+        if reply and reply.get("more"):
+            return Obs("missing", "Planner: " + reply["why"], data={"trace": "Planner: " + reply["why"], "refused": True, "more": True})
         reply = _allowed(turn, reply)
         blocked = mcp_client.secret_call_gate((reply or {}).get("tool_calls"), turn.original)
         if blocked:

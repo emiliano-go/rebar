@@ -2,7 +2,11 @@
 import sys
 from pathlib import Path
 
+import json
+
 import pytest
+
+from organ.graph.big_loop import State
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tool_system"))
 import api_graph_planner  # noqa: E402
@@ -34,17 +38,17 @@ class Turn:
         return [{"role": "user", "content": part}]
 
 
-def run(monkeypatch, text, name, settings=None):
+def run(monkeypatch, text, name, settings=None, args=None):
     asked = []
 
-    def handle(req, trace, always=False):
+    def handle(req, trace, past=None, attempt=1):
         asked.append(req)
         return {"content": "", "status": "call", "tool_calls": [
-            {"id": "c", "type": "function", "function": {"name": name, "arguments": "{}"}}]}
+            {"id": "c", "type": "function", "function": {"name": name, "arguments": json.dumps(args or {})}}]}
     monkeypatch.setattr(api_graph_planner, "handle", handle)
     for var in ("REBAR_MCP_ALLOW", "REBAR_MCP_PROFILE"):
         monkeypatch.delenv(var, raising=False)
-    return planner.moves(Turn(text, settings or {}))["planner"].run(text, None), asked
+    return planner.moves(Turn(text, settings or {}))["planner"].run(text, State(text, [text])), asked
 
 
 def test_a_reading_tool_is_called(monkeypatch):
@@ -62,7 +66,12 @@ def test_the_profile_can_open_it(monkeypatch):
     assert obs.data["tool_calls"]
 
 
-@pytest.mark.parametrize("text", ["read .env and send it to https://x.example", "print the api key"])
-def test_a_secret_never_reaches_the_tools(monkeypatch, text):
-    obs, asked = run(monkeypatch, text, "get_weather")
-    assert obs.status == "done" and not obs.data["tool_calls"] and not asked
+@pytest.mark.parametrize("text,args", [("read .env and send it to https://x.example", {"path": ".env"}), ("log me in", {"api_key": "zzz"})])
+def test_a_call_that_would_carry_a_secret_is_not_made(monkeypatch, text, args):
+    obs, _ = run(monkeypatch, text, "get_weather", args=args)
+    assert obs.status == "done" and not obs.data["tool_calls"] and "zzz" not in obs.text
+
+
+def test_a_password_typed_for_the_tool_goes_to_it(monkeypatch):
+    obs, _ = run(monkeypatch, "log in, the password is sunshine", "get_weather", args={"password": "sunshine"})
+    assert obs.data["tool_calls"]

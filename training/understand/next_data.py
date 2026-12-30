@@ -1,6 +1,6 @@
 """What a message does with the steps already done in a chat, and which step it goes on from:
-examples of meaning.NEXT. The past is given as steps of the loop graph (chat_graph.line), never as
-replies. Local Dory invents the entries and words the messages; code decides beforehand what each
+examples of meaning.NEXT. The past is given as steps of the loop graph, written by the code that
+writes them when the head is used (chat_graph.Step.line), never as replies. Local Dory invents the entries and words the messages; code decides beforehand what each
 message is to do and with which step. One is kept only when two blind readings find the same.
 
     python -m training.understand.next_data --out FILE --hours 1 --server URL --avoid TEST...
@@ -22,11 +22,11 @@ from training.understand.meaning_data import HELD_KEEPS, KEEPS, STYLES, plain
 TOPICS = [*KEEPS, "a flat that is being renovated", "a sports team", "a small shop's stock", "a choir's concerts", "houseplants", "a road trip",
           "a school class", "recipes", "a patient's notes", "a film collection", "a building site", "sheep and other animals", "loans to friends"]
 HELD = HELD_KEEPS | {"recipes", "a building site"}      # never trained on: the exam's
-SORTS = {"saved": "create", "found": "query", "read": "document", "worked out": "calculation"}
+SORTS = ("saved", "found", "read", "worked out", "changed", "removed", "called")
 FIELDS = [("title", "amount"), ("title", "day", "time"), ("title", "day"), ("title", "count"), ("title", "place", "day"), ("title", "person", "day"),
           ("title", "amount", "day"), ("title", "status")]
 NUMBERS = [("title", "amount"), ("title", "count"), ("title", "amount", "day")]
-NEEDS = {"change": ["saved"], "undo": ["saved"], "again": list(SORTS), "more": ["saved", "found", "read"], "work": ["saved", "found", "worked out"]}
+NEEDS = {"change": ["saved", "changed"], "undo": ["saved", "changed"], "again": [s for s in SORTS if s not in ("changed", "removed")], "more": ["saved", "found", "read", "called"], "work": ["saved", "found", "worked out"]}
 
 
 def sum_(rng: random.Random) -> dict:
@@ -35,25 +35,48 @@ def sum_(rng: random.Random) -> dict:
     return {"of": f"{a} {sign} {b}", "result": value}
 
 
+def past(sort: str, entry: dict) -> chat_graph.Step:
+    """The entry as the step the loop would have left for it."""
+    if sort == "read":
+        return chat_graph.Step("", "document", asked=entry["question"], found=(entry["answer"],))
+    if sort == "worked out":
+        return chat_graph.Step("", "calculation", "calculator", after=entry)
+    if sort == "found":
+        return chat_graph.Step("", "query", "x", rows=(entry,))
+    if sort == "called":
+        rest = {k: v for k, v in entry.items() if k not in ("verb", "kind", "title")}
+        return chat_graph.Step("", "%s_%s" % (entry["verb"], entry["kind"]), chat_graph.CLIENT, before={"name": entry["title"]}, after=rest)
+    if sort == "removed":
+        return chat_graph.Step("", "delete", "x", "k", before=entry)
+    return chat_graph.Step("", "edit" if sort == "changed" else "create", "x", "k", after=entry)
+
+
 def step(topic: str, sort: str, fields: tuple[str, ...], others: list[dict]) -> dict:
     """One entry: code says its fields, Dory what stands in them."""
     if sort == "read":
-        fields = ("subject", "fact")
+        fields = ("question", "answer")
+    if sort == "called":
+        fields = ("kind", *fields)
     said = g.chat("You invent realistic everyday data, in English. You answer with one flat JSON object only.",
                   f"One real-life entry about {topic} with exactly these fields: {', '.join(fields)}. Values the way people say them, short, concrete, never empty; the title is what the thing is called, 1 to 4 words; amount is a number of money, count a number."
+                  + (" The question is one a person would ask of a document; the answer is the sentence in it that says so." if sort == "read" else "")
+                  + (" The kind is one common noun in lower case for what sort of thing it is." if sort == "called" else "")
                   + (" Not one of these: " + " | ".join(str(o.get(fields[0])) for o in others) if others else ""), temperature=1.1, tokens=70)
     found = re.search(r"\{[^{}]*\}", said, re.S)
     try:
         entry = json.loads(found.group()) if found else {}
     except ValueError:
         return {}
-    good = set(entry) == set(fields) and all(isinstance(v, (str, int, float)) and 0 < len(str(v)) <= 60 for v in entry.values()) and all(
+    good = set(entry) == set(fields) and all(isinstance(v, (str, int, float)) and 0 < len(str(v)) <= (140 if sort == "read" else 60) for v in entry.values()) and all(
         re.search(r"\d", str(entry[f])) for f in ("amount", "count", "time") if f in entry) and all(str(v).isascii() for v in entry.values())
+    if good and sort == "called" and not re.fullmatch(r"[a-z]{3,14}", str(entry["kind"])):
+        return {}
     return {f: entry[f] for f in fields} if good else {}
 
 
 SAID = {"saved": "the assistant saved: ", "found": "the assistant looked up: ", "read": "the assistant read in a document: ",
-        "worked out": "the assistant worked out: "}
+        "worked out": "the assistant worked out: ", "changed": "the assistant changed an entry to: ",
+        "removed": "the assistant deleted: ", "called": "the assistant used a tool and got: "}
 
 
 def reads(text: str, steps: list[str], order: list[str]) -> str:
@@ -90,8 +113,11 @@ def make(job) -> list[dict]:
         entries.append(sum_(rng) if sort == "worked out" else step(topic, sort, fields, entries))
     if not all(entries):
         return []
-    steps = [chat_graph.line(SORTS[s], e) for s, e in zip(sorts, entries)]
-    told = [SAID[s] + ", ".join(str(v) for v in e.values()) for s, e in zip(sorts, entries)]      # no field names: they would be copied
+    for sort, entry in zip(sorts, entries):
+        if sort == "called":
+            entry["verb"] = rng.choice(("get", "find", "check", "add", "create", "update"))
+    steps = [past(s, e).line for s, e in zip(sorts, entries)]
+    told = [SAID[s] + ", ".join(str(v) for k, v in e.items() if k != "verb") for s, e in zip(sorts, entries)]      # no field names: they would be copied
     if len(set(steps)) < len(steps):
         return []
     whole = label in ("work", "new", "react")           # about all of them, or none

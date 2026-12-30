@@ -77,3 +77,78 @@ def test_past_turns_are_read_from_their_graphs(tmp_path):
 def test_no_record_is_no_past(tmp_path):
     assert chat_graph.recorded(tmp_path / "none", "c", []) == []
     assert chat_graph.recorded(tmp_path / "none", "", []) == []
+
+
+def _user(text):
+    return {"role": "user", "content": text}
+
+
+def _text(message):
+    return message["content"]
+
+
+def test_own_steps_and_the_clients_calls_are_one_past(tmp_path):
+    file = tmp_path / "turn_graphs.jsonl"
+    file.write_text(_line("c", "add glue", ("change", {"title": "glue"})) + _line("c", "make a hive"))
+    chat = [_user("add glue"), {"role": "assistant", "content": "ok"}, _user("make a hive"),
+            *_chat(("create_hive", {"name": "Clover"}, {"id": "hv_7"}))[1:3], _user("close it")]
+    past = chat_graph.whole(chat, chat_graph.recorded(file, "c", ["add glue", "make a hive"]), _text)
+    assert [s.line for s in chat_graph.steps(past)] == ["create: title glue", "create_hive: with name Clover, gave id hv_7"]
+    assert "close it" not in past.to_jsonl()
+    id_ = next(h for h in chat_graph.held(past) if h.value == "hv_7")
+    assert chat_graph.where(past, id_.node) == "mak/n3"
+
+
+def test_where_a_value_stands_does_not_move_when_the_chat_grows():
+    first = [_user("one"), *_chat(("create_hive", {}, {"id": "a"}))[1:3]]
+    short = chat_graph.whole([*first, _user("x")], [], _text)
+    long = chat_graph.whole([*first, _user("x"), _user("y")], [], _text)
+    assert {chat_graph.where(g, h.node) for g in (short, long) for h in chat_graph.held(g)} == {"turn 0/n3"}
+
+
+def test_only_a_request_nothing_came_of_is_left_open():
+    call = _chat(("create_hive", {}, {"id": "a"}))[1:3]
+    assert chat_graph.left_open(chat_graph.whole([_user("weigh it"), _user("ok?")], [], _text)) == "weigh it"
+    assert chat_graph.left_open(chat_graph.whole([_user("weigh it"), *call, _user("ok?")], [], _text)) == ""
+    assert chat_graph.left_open(TurnGraph()) == ""
+
+
+def test_the_turn_in_hand_goes_on_top_as_the_next_one():
+    """The same graph as if the turn in hand were already recorded: what is proven of `join` holds."""
+    turns = [json.loads(_line("c", "a", ("change", {"title": "glue"}))), json.loads(_line("c", "b", ("e", {})))]
+    past, now = chat_graph.join(turns[:1]), TurnGraph(turns[1]["commits"])
+    before = past.commits, now.commits
+    got, want = chat_graph.extend(past, now), chat_graph.join([turns[0], {**turns[1], "turn": ""}])
+    assert got.commits == want.commits and (past.commits, now.commits) == before
+    assert chat_graph.extend(past, TurnGraph()).commits == past.commits
+
+
+def test_every_round_sees_the_past_and_what_this_turn_did():
+    from organ.graph import big_loop
+    seen = []
+
+    class Head:
+        def decide(self, view):
+            seen.append(view.before)
+            return big_loop.Decision("continue" if len(seen) == 1 else "finish")
+    past = chat_graph.join([json.loads(_line("c", "add glue", ("change", {"title": "glue"})))])
+
+    def move(name):
+        return big_loop.Move(name, lambda part, state: big_loop.Obs("done", name, data={"n": len(chat_graph.steps(state.past))}))
+    got = big_loop.run("who?", [move("one"), move("two")], head=Head(), past=past)
+    assert got.data["n"] == 1 and [v[0] for v in seen] == ["create: title glue"] * 2 and all(len(v) == 2 for v in seen)
+
+
+def test_a_sum_is_a_step_with_its_figures():
+    turn = json.loads(_line("c", "what is 12 times 7?", ("e", {"result": {"tool": "calculator", "expression": "12 * 7", "result": "84"}})))
+    assert [x.line for x in chat_graph.steps(chat_graph.join([turn]))] == ["calculation: of 12 * 7, result 84"]
+
+
+def test_the_head_is_trained_on_the_lines_it_will_read():
+    from training.understand import next_data
+    entry = {"title": "glue", "amount": 4}
+    assert next_data.past("saved", entry).line == [x.line for x in chat_graph.steps(chat_graph.join([json.loads(_line("c", "a", ("change", entry)))]))][0]
+    assert next_data.past("worked out", {"of": "12 * 7", "result": "84"}).line == "calculation: of 12 * 7, result 84"
+    called = next_data.past("called", {"verb": "get", "kind": "hive", "title": "Clover", "count": 3})
+    chat = [_user("a"), *_chat(("get_hive", {"name": "Clover"}, {"count": 3}))[1:3], _user("b")]
+    assert called.line == chat_graph.steps(chat_graph.whole(chat, [], _text))[0].line

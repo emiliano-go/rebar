@@ -33,6 +33,8 @@ class GraphView:
     reads_left: int = 16
     open: tuple[str, ...] = ()      # the request in hand, while nothing supports it
     passes: int = 1                 # how deep this review is
+    before: tuple[str, ...] = ()    # what this chat has done so far, earlier turns and this one, as steps
+    waiting: str = ""               # the last turn's request, when nothing came of it
 
 
 @dataclass(frozen=True)

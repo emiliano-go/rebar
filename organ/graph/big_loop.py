@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 
 from core_py import attest, observe
 from core_py.voice_lines import say
-from organ.graph import context, followup, plan, reading, rules
+from organ.graph import chat_graph, context, followup, plan, reading, rules
 from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, check_decision
 from organ.graph.rules import MAX_MOVES
 from organ.graph.turn_graph import TurnGraph
@@ -84,6 +84,12 @@ class State:
     wrote: bool = False                         # a save was kept for the part in hand, in any attempt at it
     sourced: Callable | None = None             # (obs, changes) -> what in it nothing accounts for, or ""
     pick: Callable | None = None                # (part, moves) -> (what kind of message it is, its moves)
+    past: TurnGraph = field(default_factory=TurnGraph)      # the loops of this chat's earlier turns, joined: read, never written
+
+    @property
+    def known(self) -> TurnGraph:
+        """The past and this turn as one graph, as it stands in this round."""
+        return chat_graph.extend(self.past, self.graph)
 
     @property
     def part(self) -> int:
@@ -132,7 +138,8 @@ def _view(state: State, request: str, owns: bool = False) -> GraphView:
     if owns and seen:
         seen = (*seen[:-1], {**seen[-1], "owns": True})
     return GraphView("turn", g.requests()[request]["data"]["text"], len(g.commits), seen,
-                     max(0, MAX_MOVES - state.moves), open=() if g.support(request) else (request,))
+                     max(0, MAX_MOVES - state.moves), open=() if g.support(request) else (request,),
+                     before=tuple(s.line for s in chat_graph.steps(state.known)), waiting=chat_graph.left_open(state.past))
 
 
 def _commit(state: State, request: str, move: str, obs: Obs, parents: tuple[str, ...]) -> str:
@@ -458,9 +465,9 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
         readings: Callable[[str], list[str]] | None = None,
         prepare: Callable[[str], str] | None = None,
         check: Callable[[Obs], Obs] | None = None,
-        pick: Callable | None = None, sourced: Callable | None = None) -> Result:
+        pick: Callable | None = None, sourced: Callable | None = None, past: TurnGraph | None = None) -> Result:
     """`value_of(question, answer text)`: the span of the answer that is the value asked for."""
-    head = head or RuleHead()
+    head, past = head or RuleHead(), past or TurnGraph()
     log: list = []
     if prepare:             # references are filled in before the request is split
         said, request = request, prepare(request)
@@ -470,7 +477,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     front, moves = [m for m in moves if m.whole], [m for m in moves if not m.whole]
     graph, steps, spent = {}, [], 0
     if front:
-        state = State(request, [request], log=log, sourced=sourced)
+        state = State(request, [request], log=log, sourced=sourced, past=past)
         try:
             result = _run(request, front, head, txn, state, value_of, None)
         except BaseException as exc:
@@ -479,7 +486,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
         if result.status != "pass":
             return result
         graph, steps, spent = {"graph": state.graph}, state.steps, state.moves
-    state = State(request, _split(request), log=log, pick=pick, sourced=sourced, steps=steps, moves=spent, **graph)
+    state = State(request, _split(request), log=log, pick=pick, sourced=sourced, steps=steps, moves=spent, past=past, **graph)
     start = txn.savepoint() if txn else None
     try:
         result = _run(request, moves, head, txn, state, value_of, readings)
@@ -494,7 +501,7 @@ def run(request: str, moves: Sequence[Move], head: DecisionHead | None = None, t
     if txn:
         txn.rollback(start)
     whole = State(request, [request], steps=state.steps, moves=state.moves, graph=state.graph,
-                  log=state.log, pick=pick, sourced=sourced)
+                  log=state.log, pick=pick, sourced=sourced, past=past)
     try:
         return _run(request, moves, head, txn, whole, value_of, readings)
     except BaseException as exc:

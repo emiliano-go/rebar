@@ -46,8 +46,10 @@ def _history(messages: list[dict[str, Any]]):
     return state
 
 
-def handle(req: dict[str, Any], trace: Any, always: bool = False) -> dict[str, Any] | None:
-    """`always`: the big loop asks for every request that brings tools, whatever the switch says."""
+def handle(req: dict[str, Any], trace: Any, past: Any = None, attempt: int = 1) -> dict[str, Any] | None:
+    """`past`: the chat so far as one graph (chat_graph.whole). `attempt`: which round of the loop
+    asks. When the message itself calls for nothing and the request before it was left without a
+    call, it may have brought what that one lacked: another round reads the two together."""
     messages = req.get("messages") or []
     tools = [t.get("function") or {} for t in req.get("tools") or [] if isinstance(t, dict)]
     tools = [t for t in tools if t.get("name")]
@@ -63,17 +65,23 @@ def handle(req: dict[str, Any], trace: Any, always: bool = False) -> dict[str, A
     # a new request goes to the trained call head; turns that follow tool results stay with the loop
     if os.environ.get("REBAR_CALL_HEAD", "1") == "1" and messages[-1].get("role") == "user":
         from organ.graph import call_head, chat_graph
+        past = chat_graph.build(messages, lambda m: extract_user_text([m]) or "") if past is None else past
+        waiting, request = chat_graph.left_open(past), state.requests[-1]
+        if attempt > 1:
+            if not waiting:
+                return None
+            request = "%s\n%s" % (waiting, request)
         origins: dict[str, str] = {}
         lacks: list = []
-        chosen = call_head.calls(state.requests[-1], tools, chat_graph.build(messages, lambda m: extract_user_text([m]) or ""), origins, lacks)
+        chosen = call_head.calls(request, tools, past, origins, lacks)
         if lacks:
             trace.decision("call_head", "lacks", ",".join("%s.%s" % (t, p) for t, open_ in lacks for p in open_), reason="nobody has said it")
         if origins:
-            trace.decision("call_head", "past graph", ",".join("%s<-%s" % x for x in sorted(origins.items())), reason="left out of the message")
+            trace.decision("call_head", "past graph", ",".join("%s<-%s" % (k, chat_graph.where(past, n)) for k, n in sorted(origins.items())), reason="left out of the message")
         trace.decision("call_head", "calls", ",".join(n for n, _ in chosen) or "none",
                        candidates=[t["name"] for t in tools], reason="call head")
         if not chosen:
-            return None
+            return {"status": "missing", "more": True, "why": "the request before this one is still open"} if waiting and attempt == 1 else None
         made = [{"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
                  "function": {"name": n, "arguments": json.dumps(a, ensure_ascii=False)}} for n, a in chosen]
         return {"content": "", "tool_calls": made, "status": "call"}

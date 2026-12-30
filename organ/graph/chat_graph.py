@@ -50,13 +50,16 @@ def _result(content: Any) -> tuple[Any, bool]:
 
 
 def build(messages: list[dict[str, Any]], text_of: Callable[[dict], str]) -> TurnGraph:
-    """The graph of a chat whose tools the client runs."""
-    graph, asked, calls = TurnGraph(), "", {}
+    """The graph of a chat whose tools the client runs, when there is no record of it."""
+    return whole(messages, [], text_of)
+
+
+def _with_calls(graph: TurnGraph, asked: str, messages: list[dict[str, Any]]) -> TurnGraph:
+    """The calls the client ran for one request, and what each brought back, added to its graph."""
+    calls: dict = {}
     for message in messages:
         role = message.get("role")
-        if role == "user":
-            asked = graph.request(text_of(message), parents=(asked,) if asked else ())
-        for call in message.get("tool_calls") or [] if asked else []:
+        for call in message.get("tool_calls") or []:
             made = call.get("function") or {}
             calls[call.get("id")] = graph.add("call", {
                 "tool": made.get("name", ""), "args": json.loads(made.get("arguments") or "{}")}, "planner", for_=asked)
@@ -68,14 +71,20 @@ def build(messages: list[dict[str, Any]], text_of: Callable[[dict], str]) -> Tur
     return graph
 
 
+def _made(node: dict, nodes: dict[str, dict]) -> dict | None:
+    """The client's call this node is the result of."""
+    made = nodes.get(node["parents"][0]) if node["parents"] else None
+    return made if made and made["kind"] == "call" else None
+
+
 def held(graph: TurnGraph) -> list[Held]:
     """Every value of a call that worked, oldest first: what it was given, then what it brought."""
     nodes, out = graph.nodes(), []
     order = [i for i, n in nodes.items() if n["kind"] == "call"]
     for n in nodes.values():
-        if n["kind"] != "evidence" or n["data"].get("status") != "done" or not n["parents"]:
+        made = _made(n, nodes)
+        if made is None or n["kind"] != "evidence":
             continue
-        made = nodes[n["parents"][0]]
         tool, at = words(made["data"]["tool"]), order.index(made["id"])
         for source, value in ((made, made["data"]["args"]), (n, n["data"]["value"])):
             for path, leaf in _leaves(value):
@@ -155,11 +164,68 @@ def join(turns: list[dict]) -> TurnGraph:
                 if op[0] == "node":
                     count += 1
                     ops.append(["node", {**op[1], "id": named(op[1]["id"]), "for": named(op[1]["for"]),
-                                         "parents": [named(p) for p in op[1]["parents"]], "turn": at, "of": turn.get("turn", "")}])
+                                         "parents": [named(p) for p in op[1]["parents"]], "turn": at, "of": turn.get("turn", ""), "was": op[1]["id"]}])
                 else:
                     ops.append([op[0], named(op[1]), *op[2:]])
             commits.append({**c, "n": len(commits) + 1, "ops": ops})
     return TurnGraph(commits)
+
+
+def extend(past: TurnGraph, now: TurnGraph) -> TurnGraph:
+    """The past with the turn in hand on top of it. Neither is changed."""
+    commits = past.commits
+    if not now.commits:
+        return past
+    turn = max((n["turn"] for n in past.nodes(live_only=False).values()), default=-1) + 1
+    count = len(past.nodes(live_only=False))
+    mine = join([{"asked": "", "commits": now.commits}]).commits
+
+    def moved(node: str) -> str:
+        return "n%d" % (count + int(node[1:])) if node else node
+    for c in mine:
+        ops = [["node", {**o[1], "id": moved(o[1]["id"]), "for": moved(o[1]["for"]), "parents": [moved(p) for p in o[1]["parents"]], "turn": turn}]
+               if o[0] == "node" else [o[0], moved(o[1]), *o[2:]] for o in c["ops"]]
+        commits.append({**c, "n": len(commits) + 1, "ops": ops})
+    return TurnGraph(commits)
+
+
+def whole(messages: list[dict[str, Any]], records: list[dict], text_of: Callable[[dict], str]) -> TurnGraph:
+    """The one past every round of the loop reads: each earlier turn with what Rebar did in it (its
+    own record) and what the client's tools did for it (the messages). `records` (recorded) belong
+    to the last requests; the newest message is not past, the calls already made for it are."""
+    turns: list[tuple[str, list]] = []
+    for message in messages[:-1] if messages and messages[-1].get("role") == "user" else messages:
+        if message.get("role") == "user":
+            if text_of(message).strip():
+                turns.append((text_of(message).strip(), []))
+        elif turns:
+            turns[-1][1].append(message)
+    if not turns:                       # the client sent only this message: the chat is on record
+        return join(records)
+    out, first = [], len(turns) - len(records)
+    for i, (asked, after) in enumerate(turns):
+        record = records[i - first] if i >= first else {"asked": asked, "commits": []}
+        graph = TurnGraph(record["commits"])
+        node = next(iter(graph.requests()), None) or graph.request(asked)
+        out.append({**record, "commits": _with_calls(graph, node, after).commits})
+    return join(out)
+
+
+def where(graph: TurnGraph, node: str) -> str:
+    """Which turn's node this is: the joined numbers move when the chat grows, this does not."""
+    one = graph.nodes(live_only=False)[node]
+    return "%s/%s" % (one.get("of") or "turn %d" % one["turn"], one["was"])
+
+
+def left_open(graph: TurnGraph) -> str:
+    """The last request, when nothing was found, done or called for it: a new message may bring
+    what it lacked, a value or a tool."""
+    nodes = graph.nodes()
+    last = max((n["turn"] for n in nodes.values()), default=-1)
+    mine = [n for n in nodes.values() if n["turn"] == last]
+    if any(n["kind"] == "call" or n["kind"] in ("evidence", "value", "change") and n["data"].get("status") == "done" for n in mine):
+        return ""
+    return next((n["data"]["text"] for n in mine if n["kind"] == "request"), "")
 
 
 def _quotes(data: Any) -> Iterator[str]:
@@ -184,6 +250,8 @@ def _said_by(node: dict, applied: set[str]) -> Iterator[str]:
         result = inner.get("result") if isinstance(inner.get("result"), dict) else {}
         rows = [{"value": data.get("value") or None}, {"rows": result.get("records")}, result.get("args")]
         rows.append({"quote": list(_quotes(inner))})
+        if isinstance(data.get("value"), (dict, list)):     # what a client's tool brought back
+            rows[0] = {"back": data["value"]}
     for row in rows:
         for path, leaf in _leaves(row or {}):
             if isinstance(leaf, str) and not _KEPT & set(path):
@@ -230,7 +298,7 @@ def line(did: str, what: dict) -> str:
 class Step(NamedTuple):
     """Something a past turn did, as the next one can go on from it."""
     node: str
-    did: str                    # create | edit | delete | query | document
+    did: str                    # create | edit | delete | query | document | calculation, or the client's tool
     store: str = ""
     key: str = ""               # the record's own key: the entry itself, not its name
     before: dict | None = None
@@ -243,11 +311,22 @@ class Step(NamedTuple):
     def line(self) -> str:
         """What the head reads: from the graph's data, never the reply."""
         entry = self.after or self.before
+        if self.store == CLIENT:
+            return line(self.did, {"with": _short(self.before), "gave": _short(self.after)})
         if entry:
             return line(self.did, _plain(entry))
         if self.rows:
             return " | ".join(line(self.did, _plain(r)) for r in self.rows[:3])
         return line(self.did, {"asked": self.asked, **({"found": self.found[0]} if self.found else {})})
+
+
+CLIENT = "client"       # the store of a step one of the client's tools did
+_SHOWN = 6              # values of a call or a result the line shows
+
+
+def _short(value: Any) -> str:
+    leaves = [(path[-1].replace("_", " "), str(leaf)[:60]) for path, leaf in _leaves(value or {})]
+    return ", ".join("%s %s" % x for x in leaves[:_SHOWN]) or "nothing"
 
 
 def _plain(row: dict) -> dict:
@@ -272,6 +351,13 @@ def steps(graph: TurnGraph) -> list[Step]:
             out.append(Step(n["id"], did, d["store"], str(d["key"]), before, after))
         if changes:
             continue
+        called = [(n, _made(n, nodes)) for n in mine if _made(n, nodes)]
+        for n, made in called:
+            back = n["data"]["value"]
+            out.append(Step(n["id"], made["data"]["tool"], CLIENT, before=made["data"]["args"], after=back if isinstance(back, dict) else {"value": back},
+                            asked=nodes[made["for"]]["data"]["text"]))
+        if called:
+            continue
         mine = [n for n in mine if n["kind"] != "change"]
         if not mine or any(n["kind"] == "change" for n in held[mine[0]["turn"]]):   # it meant to write, and did not
             continue
@@ -279,6 +365,9 @@ def steps(graph: TurnGraph) -> list[Step]:
         asked = nodes[last["for"]]["data"]["text"] if last["for"] in nodes else ""
         result = (last["data"].get("data") or {}).get("result")
         result = result if isinstance(result, dict) else {}
+        if result.get("expression"):        # a sum: its own figures, for the next one to go on from
+            out.append(Step(last["id"], "calculation", str(result.get("tool") or ""), after={"of": result["expression"], "result": result.get("result")}, asked=asked))
+            continue
         rows = tuple(r for r in result.get("records") or () if isinstance(r, dict))
         out.append(Step(last["id"], "query" if rows else "document", str(result.get("tool") or "") if rows else "",
                         rows=rows, asked=asked, found=tuple(dict.fromkeys(_said_by(last, applied)))))

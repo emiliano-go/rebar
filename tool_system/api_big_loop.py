@@ -119,13 +119,17 @@ def record(root: str, request: str, status: str, graph: Any, chat: str = "", loo
                  stop=",".join(stops), crashed=",".join(crashed))
 
 
-def _said(messages: list) -> list[str]:
-    """What the person said before this message, as the client sent it. Replies are not read."""
+def _words(message: dict) -> str:
     from api_core import FILE_HANDLE_RE
     from api_text import extract_user_text
 
-    said = [extract_user_text([m]) or "" for m in messages[:-1] if m.get("role") == "user"]
-    return [FILE_HANDLE_RE.sub("", s).strip() for s in said if s.strip()]
+    return FILE_HANDLE_RE.sub("", extract_user_text([message]) or "").strip()
+
+
+def _said(messages: list) -> list[str]:
+    """What the person said before this message, as the client sent it. Replies are not read."""
+    said = [_words(m) for m in messages[:-1] if m.get("role") == "user"]
+    return [s for s in said if s]
 
 
 def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
@@ -271,7 +275,9 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
     said = _said(list(req.get("messages") or []))
     done = chat_graph.recorded(Path(ctl.data) / "turn_graphs.jsonl", chat, said)
-    past = chat_graph.join(done)            # the loops already run in this chat, as one graph
+    # the loops already run in this chat, and what the client's tools did for them, as one graph:
+    # every round of this turn's loop reads it (State.past)
+    past = chat_graph.whole(list(req.get("messages") or []), done, _words)
     earlier, stands_on = chat_graph.talk(past), tuple(t["turn"] for t in done if t.get("turn"))
     attest.read("asked", said + [request])      # never what was replied before
     attest.read("table", (getattr(ctl, "registry", None) or {}).get("smalltalk"))        # its own fixed lines
@@ -296,7 +302,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                                   prepare=lambda text: _prepare(ctl, staged, text, kind_of),
                                   check=lambda obs: _check(staged, obs),
                                   sourced=lambda obs, changes: _unsourced(obs.text, changes, "loop"),
-                                  pick=kinds.picker(kind_of) if kind_of else None)
+                                  pick=kinds.picker(kind_of) if kind_of else None, past=past)
             request = result.state.request
         except Exception as exc:
             from core_py import rebar_access
