@@ -68,7 +68,7 @@
   "source_sha256": "41d944f5a6a3e7a9483d5ef9ab049adc7439492d1eab40a098fea900a72ee1b3",
   "threshold": 0.05,
   "train_rows": 260,
-  "version": "v2-open-v3",
+  "version": "v3-open-v3",
   "weights": [
     1.0213317872385939,
     1.0924051594723696,
