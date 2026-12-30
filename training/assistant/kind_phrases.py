@@ -1,7 +1,7 @@
 """Dory writes messages of each kind; the same saved things appear under every kind, so that the
 head learns what is wanted and not which words are in the message.
 
-  python -m training.assistant.kind_phrases REGISTRY OUT   (server on 127.0.0.1:8080)
+  python -m training.assistant.kind_phrases REGISTRY|more OUT   (server on 127.0.0.1:8080)
 """
 from __future__ import annotations
 
@@ -79,6 +79,25 @@ FOLLOW = {
 }
 
 
+# a second helping, for what the first exam and the open data leave thin
+MORE = {
+    "change": ["state one fact about a relative, friend, pet or colleague, such as a birthday, a job or where they live",
+               "log something in two to five words with a price, amount or day and no verb",
+               "say in passing that a plan of theirs moved, ended or is off",
+               "put two or three things to save in one message", "answer the assistant's question with only the new time, name or price"],
+    "chat": ["greet the assistant in one to three words", "say they are tired, bored, happy or stressed",
+             "answer ok, great, cool, got it or similar", "say goodnight or that they are leaving",
+             "ask the assistant what it likes or thinks", "ask the assistant to rewrite a short text more politely"],
+    "read": ["ask the assistant to open, read or go through one named file", "give only a file path and the word read, load or index",
+             "ask the assistant to add a pdf, contract or manual to its documents", "ask the assistant to learn from a folder of notes",
+             "ask politely whether the assistant can take in a file they name"],
+    "cannot": ["ask it to print, scan or post something", "ask it to pay somebody or move money between accounts",
+               "ask it to pick winning numbers or bet for them", "ask which belief, team or food is best",
+               "ask it to judge them as a person", "ask how many people will turn up or how something will turn out",
+               "ask it to drive, cook, clean or fetch something"],
+}
+
+
 def chat(user: str, tokens: int) -> list[str]:
     body = {"temperature": 0.9, "max_tokens": tokens, "chat_template_kwargs": {"enable_thinking": False},
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]}
@@ -87,6 +106,12 @@ def chat(user: str, tokens: int) -> list[str]:
         text = json.load(response)["choices"][0]["message"].get("content") or ""
     lines = [re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", x).strip().strip('"') for x in text.split("\n")]
     return [x for x in lines if 2 <= len(x) <= 220]
+
+
+def more() -> list[tuple[str, str, str]]:
+    out = [(kind, "general", "Write 14 messages that %s." % what) for kind, all_ in MORE.items() for what in all_ for _ in range(3)]
+    return out + [("follow:" + kind, "follow", "Write 12 pairs of messages sent one after the other, each pair on one line "
+                   "as: first message >> second message. In each pair %s." % what) for kind, what in FOLLOW.items() for _ in range(12)]
 
 
 def jobs(registry: Path) -> list[tuple[str, str, str]]:
@@ -104,7 +129,7 @@ def jobs(registry: Path) -> list[tuple[str, str, str]]:
 
 
 def main() -> None:
-    todo, out = jobs(Path(sys.argv[1])), Path(sys.argv[2])
+    todo, out = more() if sys.argv[1] == "more" else jobs(Path(sys.argv[1])), Path(sys.argv[2])
     done = len(out.read_text().splitlines()) if out.exists() else 0
     with cf.ThreadPoolExecutor(2) as pool, out.open("a") as sink:
         for (kind, about, _), lines in zip(todo[done:], pool.map(lambda j: chat(j[2], 420), todo[done:])):

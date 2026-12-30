@@ -1,6 +1,6 @@
 """Train the message-kind output beside the assistant-intent one, on the same encoder.
 
-  python -m training.assistant.train_kind DORY.jsonl MASSIVE.jsonl OUT
+  python -m training.assistant.train_kind DORY.jsonl [DORY.jsonl ...] MASSIVE.jsonl CLINC.json OUT
 
 OUT is a scratch folder: the served model is never written. The hand-written exam is only
 measured here, after training; nothing is chosen by it.
@@ -36,15 +36,21 @@ MASSIVE = {
               "iot_hue_lightchange iot_hue_lightdim iot_hue_lightup iot_coffee iot_cleaning iot_wemo_on iot_wemo_off "
               "audio_volume_up audio_volume_down audio_volume_mute takeaway_order transport_taxi transport_ticket social_post",
 }
+CLINC = {       # its small talk, and the requests that need hands, money or a phone
+    "chat": "greeting goodbye thank_you what_are_your_hobbies how_old_are_you are_you_a_bot what_can_i_ask_you "
+            "what_is_your_name where_are_you_from who_made_you who_do_you_work_for do_you_have_pets tell_joke",
+    "cannot": "transfer make_call text order order_checks pay_bill uber smart_home play_music next_song book_flight "
+              "book_hotel restaurant_reservation freeze_account report_fraud share_location find_phone sync_device",
+}
 CAP = {"cannot": 40}
 CLOCK = ("time", "date")
 BATCH, EPOCHS = 32, 5
 
 
-def gather(dory: Path, massive: Path, rng: random.Random) -> list[tuple[str, str, str]]:
+def gather(dory: list[Path], massive: Path, clinc: Path, rng: random.Random) -> list[tuple[str, str, str]]:
     """(message, the message before it, kind)"""
     out = []
-    for line in dory.read_text().splitlines():
+    for line in (x for file in dory for x in file.read_text().splitlines()):
         row = json.loads(line)
         kind = row["kind"].removeprefix("follow:")
         for said in row["lines"]:
@@ -61,6 +67,12 @@ def gather(dory: Path, massive: Path, rng: random.Random) -> list[tuple[str, str
     for intent, all_ in by_intent.items():
         kind = kind_of[intent]
         out += [(x, "", kind) for x in rng.sample(all_, min(len(all_), CAP.get(kind, 250))) if x]
+    kind_of = {name: kind for kind, names in CLINC.items() for name in names.split()}
+    by_intent.clear()
+    for said, intent in json.loads(clinc.read_text())["train"]:
+        by_intent[intent].append(said)
+    for intent, kind in kind_of.items():
+        out += [(x, "", kind) for x in rng.sample(by_intent[intent], min(len(by_intent[intent]), CAP.get(kind, 60)))]
     own = json.loads(PHRASES.read_text())
     for intent, all_ in own.items():
         if intent == "relative_day":        # only a date question makes "and tomorrow?" one too
@@ -97,9 +109,9 @@ def report(name: str, state: dict, tokens, rows) -> None:
 
 
 def main() -> None:
-    dory, massive, out = map(Path, sys.argv[1:4])
+    *dory, massive, clinc, out = map(Path, sys.argv[1:])
     rng, seed = random.Random(3), np.random.default_rng(3)
-    rows = gather(dory, massive, rng)
+    rows = gather(dory, massive, clinc, rng)
     rng.shuffle(rows)
     held, train = rows[:len(rows) // 12], rows[len(rows) // 12:]
     count = Counter(k for *_, k in train)
