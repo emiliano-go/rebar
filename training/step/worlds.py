@@ -304,6 +304,7 @@ def main() -> None:
     args.add_argument("--jobs", type=int, default=0)
     args.add_argument("--server", default=g.SERVER)
     args.add_argument("--avoid", type=Path, nargs="*", default=[])
+    args.add_argument("--exam", action="store_true", help="only the topics kept from training")
     a = args.parse_args()
     g.SERVER = a.server
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -313,7 +314,7 @@ def main() -> None:
     last = seed + a.jobs if a.jobs else 10 ** 9
     with a.out.open("a") as fh, cf.ThreadPoolExecutor(a.workers) as pool:
         while time.time() < end and seed < last:
-            jobs = [(TOPICS[s % len(TOPICS)], s) for s in range(seed, min(seed + 9, last))]
+            jobs = [((sorted(HELD) if a.exam else TOPICS)[s % len(HELD if a.exam else TOPICS)], s) for s in range(seed, min(seed + 9, last))]
             seed += len(jobs)
             work = {pool.submit(make, job): job for job in jobs}
             for ready in cf.as_completed(work):

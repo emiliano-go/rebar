@@ -89,7 +89,7 @@ def main() -> None:
     rng = random.Random(5)
     some, seen = [], Counter()
     for r in rng.sample(chats, len(chats)):         # one wording of an episode, the shapes evenly
-        key = (r["job"], r["shape"])
+        key = (r["job"], r["shape"], str([d.args for t in r["turns"] for d in t.steps]))
         if r["shape"] in CASES[a.case] and key not in seen and (r["held"] or not a.held):
             seen[key] += 1
             some.append(r)
