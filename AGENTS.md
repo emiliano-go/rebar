@@ -1,4 +1,6 @@
 ## DESIGN RULE - read first
+
+**The rules are enforced** before a tool runs, before a commit and inside every trainer (`training/guard.py`). A block is not to be gone round; only the user lifts a rule.
 1. **Code first, if it stays general.** Whatever can be solved deterministically while keeping it general and broad enough, should be.
 2. **Otherwise a NN, wired into the loop,** helped and powered by deterministic organelles.
 3. Both can be added on the heads or the organs.
