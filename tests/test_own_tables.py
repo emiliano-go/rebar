@@ -70,7 +70,8 @@ def test_a_file_that_failed_its_check_is_said():
 
 def lane(sources, command=None, business=None, lack=None):
     me = SimpleNamespace(pending=None, _received_sources=sources, _hostile_screen=lambda t: None, _negation_screen=lambda t, low: (None, None),
-                         _docs_command=lambda t, low: command, _docs_data_files=lambda: ["/x/kites.csv"], _docs_read_received=lambda: "read back")
+                         _docs_command=lambda t, low: command, _docs_data_files=lambda: ["/x/kites.csv"], _docs_read_received=lambda: "read back",
+                         _docs_read_received_ready=lambda t: False)
 
     def ask(text):
         me._tables_lack = lack

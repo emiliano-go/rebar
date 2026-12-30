@@ -24,12 +24,12 @@ def test_world_questions_may_leave(text):
 
 
 def test_and_with_a_whole_question_is_resolved_to_the_person_answered():
-    earlier = [("who wrote Don Quixote?", "Miguel de Cervantes wrote Don Quixote.")]
+    earlier = [("who wrote Don Quixote?", ["Miguel de Cervantes wrote Don Quixote."])]
     assert context.meanings("and when was he born?", earlier)[0] == "when was Miguel de Cervantes born?"
 
 
 def test_and_with_a_new_subject_still_swaps_it():
-    earlier = [("Who commands the Meridian Star?", "Ana Ruiz commands it.")]
+    earlier = [("Who commands the Meridian Star?", ["Ana Ruiz commands it."])]
     assert context.meanings("and the Blue Heron?", earlier) == ["Who commands the Blue Heron?"]
 
 

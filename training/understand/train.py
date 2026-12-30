@@ -91,6 +91,7 @@ def main() -> None:
     args.add_argument("--steps", type=int, default=2500)
     args.add_argument("--out", type=Path, required=True)
     args.add_argument("--extra", type=Path, help="more record requests (gaps.jsonl)")
+    args.add_argument("--next", type=Path, help="what a message does with the steps before it (next_data)")
     args.add_argument("--meaning", type=Path, help="examples of each meaning (meaning_data)")
     args.add_argument("--compose", type=Path, help="how sentences are put together (compose_data)")
     args.add_argument("--when", type=Path, help="how people say when (when_data)")
@@ -124,6 +125,14 @@ def main() -> None:
     for r in map(json.loads, a.meaning.read_text().splitlines()) if a.meaning else ():
         if not r["held"]:
             by_meaning.setdefault((r["set"], r["label"]), []).append(meaning.words(r["text"], r["before"]))
+    goes_on = []            # (the message after its steps, the steps, which one it goes on from)
+    for r in map(json.loads, a.next.read_text().splitlines()) if a.next else ():
+        if not r["held"]:
+            said = meaning.after(r["text"], r["steps"])
+            by_meaning.setdefault(("next", r["label"]), []).append(said)
+            if r["step"] is not None and len(r["steps"]) > 1:
+                goes_on.append((said, r["steps"], r["step"]))
+    print("== goes on from", len(goes_on), flush=True)
     for r in map(json.loads, a.compose.read_text().splitlines()) if a.compose else ():
         if r["held"]:
             continue
@@ -190,6 +199,11 @@ def main() -> None:
             seconds += list(options.values())
             sizes.append(len(options))
             right.append(list(options).index(label))
+        for said, steps, at in rng.sample(goes_on, min(4, len(goes_on))):
+            firsts += [said] * len(steps)
+            seconds += [meaning.from_step(s) for s in steps]
+            sizes.append(len(steps))
+            right.append(at)
         if sizes:
             parts.append({"kind": "groups", "sizes": sizes, "gold": right, "rows": batches.rows(firsts, seconds)})
         parts.append(batches.spans(rng.sample(spans, 24) + rng.sample(links, min(8, len(links)))

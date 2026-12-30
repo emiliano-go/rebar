@@ -76,6 +76,13 @@ def gap_rows(data: Path, tools: dict) -> list[dict]:
     return out
 
 
+def look_rows(data: Path) -> tuple[list[dict], list[dict]]:
+    """Messages in the middle of a chat over tools that look alike (lookalike_data): (train, held out)."""
+    path = data / "look.jsonl"
+    rows = [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+    return [r for r in rows if not r["held"]], [r for r in rows if r["held"]]
+
+
 def evaluate(model: RustInput, rows: list[dict]) -> dict:
     tally = {k: [0, 0] for k in ("tool set", "no tool fits", "value", "not said", "whole call")}
 
@@ -125,6 +132,8 @@ def main() -> None:
     exam_jobs = set(random.Random(6).sample(jobs, len(jobs) // 10))  # by job: siblings stay together
     gap_test = [g for g in gaps if g["job"] in exam_jobs]
     train = train + [g for g in gaps if g["job"] not in exam_jobs]
+    look, look_test = look_rows(a.data)
+    print(f"== look-alike train={len(look)} test={len(look_test)}", flush=True)
     print(f"== data train={len(train)} test={len(test)} gap_test={len(gap_test)}", flush=True)
     if a.start:
         state = rust_fit.from_serving(a.start)
@@ -135,7 +144,7 @@ def main() -> None:
 
     def one_step():
         firsts, seconds, labels = [], [], []
-        for row in rng.sample(train, 6):
+        for row in rng.sample(train, 4 if look else 6) + rng.sample(look, min(2, len(look))):
             gold = [t for t in row["tools"] if t["name"] in row["called"]]
             rest = [t for t in row["tools"] if t["name"] not in row["called"]]
             offered = gold[:PER_ROW] + rng.sample(rest, min(len(rest), PER_ROW - len(gold[:PER_ROW])))
@@ -144,7 +153,7 @@ def main() -> None:
             labels += [float(t["name"] in row["called"]) for t in offered]
         spans = []
         while len(spans) < 24:
-            spans += span_items(rng.choice(train))
+            spans += span_items(rng.choice(look if look and rng.random() < 0.25 else train))
         return [{"kind": "binary", "head": "match", "gold": labels, "rows": batches.rows(firsts, seconds)},
                 batches.spans(rng.sample(spans, 24))]
 
@@ -153,6 +162,10 @@ def main() -> None:
     model = RustInput(rust_fit.publish(state, FOLDER, a.out))
     print(f"== result unseen_tools {json.dumps(evaluate(model, test[:2000]))}", flush=True)
     print(f"== result our_tools {json.dumps(evaluate(model, gap_test[:2000]))}", flush=True)
+    if look_test:
+        print(f"== result look_alike {json.dumps(evaluate(model, look_test))}", flush=True)
+        if a.start:
+            print(f"== before look_alike {json.dumps(evaluate(RustInput(a.start), look_test))}", flush=True)
     print("== DONE", flush=True)
 
 

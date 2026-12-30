@@ -35,6 +35,8 @@ def _received(turn: Turn, name: str) -> Move:
     def run(part, state):
         if turn.refused:
             return Obs("failed", "; ".join("%s: %s" % pair for pair in turn.refused[:3]), data={"trace": "Received: refused"})
+        if name == "read_back" and (part, "documents") in state.tries:
+            return None         # read, and it does not say: its first lines are no answer
         got = turn.ctl.loop_lane(name, part)
         if not got:
             return None

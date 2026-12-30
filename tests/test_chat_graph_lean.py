@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from organ.graph.chat_graph import Held, supply
+from organ.graph.turn_graph import TurnGraph
+
+from organ.graph.chat_graph import Held, join, supply
 
 PROOF = Path(__file__).resolve().parents[1] / "proofs" / "RebarChatGraph.lean"
 LEAN = shutil.which("lean") or str(Path.home() / ".elan" / "bin" / "lean")
@@ -39,3 +41,32 @@ def test_the_same_in_lean(tmp_path):
     want = [python(c) for c in cases]
     assert done.stdout.split() == " ".join(want).split()
     assert 300 < want.count("none") < 2700
+
+
+@pytest.mark.skipif(not Path(LEAN).exists(), reason="Lean is not installed")
+def test_joined_the_same_in_lean(tmp_path):
+    rng, cases = random.Random(8), []
+    for _ in range(200):
+        turns = []
+        for _ in range(rng.randrange(1, 6)):
+            graph = TurnGraph()
+            for i in range(rng.randrange(1, 7)):
+                graph.add("request", {"text": str(i + 1)}, "input", parents=("n%d" % rng.randrange(1, i + 1),) if i else ())
+            turns.append({"asked": "x", "commits": graph.commits})
+        cases.append(turns)
+    want = []
+    for turns in cases:
+        nodes = join(turns).nodes()
+        for n in nodes.values():        # a parent is still the parent, in the same turn
+            assert all(nodes[p]["turn"] == n["turn"] for p in n["parents"])
+            own = turns[n["turn"]]["commits"][int(n["data"]["text"]) - 1]["ops"][0][1]
+            assert [nodes[p]["data"]["text"] for p in n["parents"]] == [p[1:] for p in own["parents"]]
+        want.append(" ".join(i[1:] for i in nodes))
+    rows = ", ".join("[%s]" % ", ".join(str(len(t["commits"])) for t in turns) for turns in cases)
+    file = tmp_path / "Join.lean"
+    file.write_text(PROOF.read_text() + "\ndef cases : List (List Nat) := [%s]\n" % rows
+                    + "def ids (s : List Nat) : List Nat := (List.range s.length).flatMap fun t => (List.range (s.getD t 0)).map fun i => RebarChatGraph.joined s t (i + 1)\n"
+                    + "#eval IO.println (String.intercalate \"\\n\" (cases.map fun s => \" \".intercalate ((ids s).map toString)))\n")
+    done = subprocess.run([LEAN, str(file)], capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0, done.stdout[-600:] + done.stderr[-600:]
+    assert done.stdout.split("\n")[:len(cases)] == want

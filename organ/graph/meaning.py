@@ -61,12 +61,32 @@ STATUS = {
     "needed": "is wanted or needed and nobody has got it or done it yet",
     "holds": "is simply how things are now",
 }
-SETS = {"reply": REPLY, "figure": FIGURE, "refer": REFER, "reach": REACH, "role": ROLE, "status": STATUS, **when.SETS}
+# what a message does with the steps already done in this chat (chat_graph.line writes each one)
+NEXT = {
+    "new": "starts something of its own that needs none of the earlier steps",
+    "more": "asks for something else about what an earlier step was about",
+    "change": "wants a detail of an earlier entry to be different, or wants it marked as done",
+    "undo": "wants what an earlier step saved to be taken away again",
+    "again": "wants the same as an earlier step, for another thing",
+    "work": "wants a figure worked out or things compared, from the numbers in earlier steps",
+    "react": "only says something about it, and wants nothing done",
+}
+SETS = {"next": NEXT, "reply": REPLY, "figure": FIGURE, "refer": REFER, "reach": REACH, "role": ROLE, "status": STATUS, **when.SETS}
 
 
 def words(text: str, before: str = "") -> str:
     """The text the head reads: the message, with what the assistant said just before it."""
     return "assistant: %s person: %s" % (before, text) if before else text
+
+
+def after(text: str, steps: list[str]) -> str:
+    """The text the head reads when earlier steps count: what was done, never what was replied."""
+    return "done: %s person: %s" % (" | ".join(steps), text) if steps else text
+
+
+def from_step(step: str) -> str:
+    """Said of the earlier step a message goes on from."""
+    return "goes on from: " + step
 
 
 def about(part: str, text: str) -> str:

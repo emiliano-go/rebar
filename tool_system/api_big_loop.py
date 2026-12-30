@@ -20,7 +20,7 @@ from typing import Any
 
 from core_py import staging
 from core_py import attest, observe
-from organ.graph import big_loop, context
+from organ.graph import big_loop, chat_graph, context
 from organ.graph.big_loop import Move
 from organ.graph.heads import ACTIONS
 from organ.graph.judge import LearnedHead
@@ -98,16 +98,17 @@ def moves(req: dict[str, Any], ctl: Any, user: str, trace: Any,
 
 
 def record(root: str, request: str, status: str, graph: Any, chat: str = "", loop: list = (),
-           turn: str = "", ms: float = 0.0) -> None:
+           turn: str = "", ms: float = 0.0, asked: str = "", past: tuple = ()) -> None:
     """One line per turn: the request, how it ended, every move run with its time, and every
     commit, rolled-back ones included. The same turn also says one line on stderr, with no text of
-    the user's, for whoever watches the server."""
+    the user's, for whoever watches the server. `asked`: the words typed; `past`: the turns whose
+    graphs this one was read on top of. The chat's next turn starts from these lines (chat_graph)."""
     path = Path(root) / "turn_graphs.jsonl"          # `root` is this user's own directory
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as out:
         out.write(json.dumps({"ts": round(time.time(), 3), "turn": turn, "ms": round(ms, 1),
                               "loop": list(loop),
-                              "chat": chat, "request": request, "status": status,
+                              "chat": chat, "asked": asked or request, "past": list(past), "request": request, "status": status,
                               "commits": graph.commits if graph is not None else []}, ensure_ascii=False,
                              default=str) + "\n")
     runs = collections.Counter(e["move"] for e in loop if e.get("outcome") not in (None, "pass", "closed"))
@@ -118,18 +119,13 @@ def record(root: str, request: str, status: str, graph: Any, chat: str = "", loo
                  stop=",".join(stops), crashed=",".join(crashed))
 
 
-def _turns(messages: list) -> list[tuple[str, str]]:
-    """(question, reply) of each earlier turn the client sent."""
+def _said(messages: list) -> list[str]:
+    """What the person said before this message, as the client sent it. Replies are not read."""
+    from api_core import FILE_HANDLE_RE
     from api_text import extract_user_text
 
-    out, asked = [], ""
-    for message in messages[:-1]:
-        if message.get("role") == "user":
-            asked = extract_user_text([message]) or ""
-        elif message.get("role") == "assistant" and asked:
-            out.append((asked, str(message.get("content") or "")))
-            asked = ""
-    return out
+    said = [extract_user_text([m]) or "" for m in messages[:-1] if m.get("role") == "user"]
+    return [FILE_HANDLE_RE.sub("", s).strip() for s in said if s.strip()]
 
 
 def turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
@@ -231,7 +227,7 @@ def _kind_of(turn: Turn) -> Callable[[str], list[tuple[str, float]]] | None:
         return None
     from organ.graph import message_kind
 
-    before = next((said for said, _ in reversed(_turns(list(turn.original)))), "")
+    before = next(reversed(_said(list(turn.original))), "")
 
     @functools.lru_cache(maxsize=32)
     def ranked(part: str) -> list[tuple[str, float]]:
@@ -273,8 +269,11 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     ask_request = request
     # past turns come in as readings inside the loop: each thing an open reference could mean is
     # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
-    earlier = _turns(list(req.get("messages") or []))
-    attest.read("asked", [said for said, _ in earlier] + [request])      # never what was replied before
+    said = _said(list(req.get("messages") or []))
+    done = chat_graph.recorded(Path(ctl.data) / "turn_graphs.jsonl", chat, said)
+    past = chat_graph.join(done)            # the loops already run in this chat, as one graph
+    earlier, stands_on = chat_graph.talk(past), tuple(t["turn"] for t in done if t.get("turn"))
+    attest.read("asked", said + [request])      # never what was replied before
     attest.read("table", (getattr(ctl, "registry", None) or {}).get("smalltalk"))        # its own fixed lines
     attest.read("table", ["text", "Rebar", "docs"] + [str(name).replace("_", " ") for name in getattr(ctl, "tools", None) or ()])
     nested_stage = (getattr(ctl, "_turn_stage", None) is not None
@@ -306,7 +305,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                 if not nested_stage:
                     record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
                            getattr(exc, "graph", None), chat,
-                           getattr(exc, "loop", ()), turn_id, took())
+                           getattr(exc, "loop", ()), turn_id, took(), original_request, stands_on)
                 raise
             txn.discard()
             raw = {"status": "abstain", "reason": "access_denied",
@@ -315,7 +314,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             content = str(render(raw))
             if not nested_stage:
                 record(ctl.data, request, "abstain", getattr(exc, "graph", None),
-                       chat, getattr(exc, "loop", ()), turn_id, took())
+                       chat, getattr(exc, "loop", ()), turn_id, took(), original_request, stands_on)
             return {"content": content, "tool_calls": None, "move": "policy",
                     "trace": "access_denied", "send": None, "result": raw,
                     "status": "abstain"}
@@ -323,7 +322,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             txn.discard()
             if not nested_stage:
                 record(ctl.data, request, "crashed: %s: %s" % (type(exc).__name__, exc),
-                       getattr(exc, "graph", None), chat, getattr(exc, "loop", ()), turn_id, took())
+                       getattr(exc, "graph", None), chat, getattr(exc, "loop", ()), turn_id, took(), original_request, stands_on)
             raise
         raw = result.data.get("result")
         if isinstance(raw, dict):
@@ -364,7 +363,7 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             result.data = {"trace": "Big loop: not saved"}
     if not nested_stage:
         record(ctl.data, request, result.status, result.state.graph, chat, result.state.log,
-               turn_id, took())
+               turn_id, took(), original_request, stands_on)
     for step in result.state.steps:
         trace.decision("big_loop", step.move, step.status, candidates=list(ACTIONS),
                        reason="part %d %s" % (step.part, step.action))

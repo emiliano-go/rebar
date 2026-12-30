@@ -1,9 +1,12 @@
 """One module per job of the big loop. This file only says which take part and in what order."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 from . import (assistant, business, compound, conversation, documents, engine_lanes, input_head, latex, learn, memory, planner, plans, pre, referents,
                records, schedule, vision, web)
 from .base import Turn
+from .kinds import LAST
 
 # cheapest and surest first
 PLAIN = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound",
@@ -28,4 +31,4 @@ def build(turn: Turn) -> list:
         order = ("latex", "vision", "web")
     else:                               # a tool's result coming back
         order = ("planner", "latex", "models_a", "models", "route", "web")
-    return [found[name] for name in order]      # a name no module builds is a wiring fault
+    return [replace(found[name], last=name in LAST) for name in order]      # a name no module builds is a wiring fault

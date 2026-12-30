@@ -93,4 +93,59 @@ theorem unmoved (old new : List Held) (n : ∀ h ∈ new, h.named = false) : sup
     rw [none_new, List.append_nil]
   simp [supply, ofLast, last, this]
 
+/-! ### Past turns joined into one graph (`join`)
+
+Each turn numbers its own nodes 1..size. Turn `t`'s node `i` becomes `base t + i`. -/
+
+/-- Nodes in the turns before turn `t`. -/
+def base : List Nat → Nat → Nat
+  | _, 0 => 0
+  | [], _ + 1 => 0
+  | s :: rest, t + 1 => s + base rest t
+
+def joined (sizes : List Nat) (t i : Nat) : Nat := base sizes t + i
+
+theorem base_step (sizes : List Nat) (t : Nat) (h : t < sizes.length) :
+    base sizes (t + 1) = base sizes t + sizes[t] := by
+  induction sizes generalizing t with
+  | nil => simp at h
+  | cons s rest ih =>
+    cases t with
+    | zero => cases rest <;> simp [base]
+    | succ n =>
+      have := ih n (by simpa using h)
+      simp only [base, List.getElem_cons_succ] at *
+      omega
+
+theorem base_mono (sizes : List Nat) {t u : Nat} (h : t ≤ u) : base sizes t ≤ base sizes u := by
+  induction sizes generalizing t u with
+  | nil => cases t <;> cases u <;> simp [base]
+  | cons s rest ih =>
+    cases t with
+    | zero => simp [base]
+    | succ n =>
+      cases u with
+      | zero => omega
+      | succ m =>
+        have := ih (Nat.le_of_succ_le_succ h)
+        simp only [base]
+        omega
+
+/-- A node of an earlier turn is numbered before every node of a later one. -/
+theorem in_order (sizes : List Nat) {t u i j : Nat} (h : t < u) (ht : t < sizes.length)
+    (hi : i ≤ sizes[t]) (hj : 1 ≤ j) : joined sizes t i < joined sizes u j := by
+  have a := base_step sizes t ht
+  have b := base_mono sizes (Nat.succ_le_of_lt h)
+  simp only [joined, Nat.succ_eq_add_one] at *
+  omega
+
+/-- No two nodes of the chat are mixed up. -/
+theorem never_mixed (sizes : List Nat) {t u i j : Nat} (ht : t < sizes.length) (hu : u < sizes.length)
+    (hi : 1 ≤ i ∧ i ≤ sizes[t]) (hj : 1 ≤ j ∧ j ≤ sizes[u])
+    (e : joined sizes t i = joined sizes u j) : t = u ∧ i = j := by
+  rcases Nat.lt_trichotomy t u with h | h | h
+  · have := in_order sizes h ht hi.2 hj.1; omega
+  · subst h; simp only [joined] at e; omega
+  · have := in_order sizes h hu hj.2 hi.1; omega
+
 end RebarChatGraph

@@ -6,6 +6,7 @@ moves recognises its own exact form. The rest are only for the kinds named here.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 
 from organ.graph.big_loop import Move
 
@@ -61,4 +62,4 @@ def marked(text: str, ranked: list[tuple[str, float]]) -> str:
 
 def _reads_only(move: Move) -> Move:
     """Asked to look, not to change: what it finds is judged like any other answer."""
-    return Move(move.name, move.run, lambda _part: False, move.snapshot, move.whole)
+    return replace(move, writes=lambda _part: False)

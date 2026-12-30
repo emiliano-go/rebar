@@ -2,7 +2,7 @@
 from organ.graph import big_loop as B
 from organ.graph.context import meanings
 
-EARLIER = [("Who commands the Meridian Star?", "Ana Ruiz commands the Meridian Star.")]
+EARLIER = [("Who commands the Meridian Star?", ["Ana Ruiz commands the Meridian Star."])]
 
 
 def test_a_pronoun_takes_what_the_last_turn_named():

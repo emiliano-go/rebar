@@ -1,14 +1,16 @@
-"""What a follow-up question leaves unsaid, filled from the turns before it. Code only.
+"""What a follow-up question leaves unsaid, filled from the graph of the turns before it
+(chat_graph.talk): what each asked and what was found for it, never how it was replied. Code only.
 
-    meanings("How heavy is it?", [("Who commands the Meridian Star?", "Ana Ruiz commands it.")])
+    meanings("How heavy is it?", [("Who commands the Meridian Star?", ["Ana Ruiz commands it."])])
     -> ["How heavy is the Meridian Star?", "How heavy is Ana Ruiz?"]
 
 The readings come likeliest first: what the last question named, then what its answer named, then
-older turns. A question that names its own subject has no other reading.
+older turns; for a "she", what the answer brought in comes first. A question that names its own subject has no other reading.
 """
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 _PRONOUN = re.compile(r"\b(its|it|she|her|hers|he|him|his|they|them|their|that one|there)\b", re.IGNORECASE)
 _AND = re.compile(r"^\s*(?:and|what about|how about)\s+(?P<rest>[^?]+?)\s*\?\s*$", re.IGNORECASE)
@@ -45,16 +47,6 @@ def names(text: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-def _told(answer: str) -> str:
-    """A past reply without the program's own wording: what is left is what it was about."""
-    from core_py import attest
-
-    for piece in sorted(attest.wording(), key=len, reverse=True):
-        if len(piece) > 2 and piece in answer:
-            answer = re.sub(r"(?<!\w)%s(?!\w)" % re.escape(piece), " . ", answer)
-    return answer
-
-
 def unnamed(text: str) -> bool:
     """Does it speak of a he or a she that nothing in it names?"""
     found = _SOMEONE.search(text) or _THEIRS.search(text)
@@ -64,7 +56,7 @@ def unnamed(text: str) -> bool:
     return all(word in _NOT_NAMES for word in before)
 
 
-def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:
+def meanings(text: str, earlier: Sequence[tuple]) -> list[str]:
     """Self-contained readings of a follow-up; [] when it needs none or nothing earlier fits."""
     text = text.strip()
     if not text.endswith("?") or not earlier:
@@ -74,7 +66,7 @@ def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:
     if again and _PRONOUN.search(again["rest"]):
         text, again = again["rest"] + "?", None        # it points back: a question, not a new subject
     if again:               # "and the Blue Heron?": the last question, about this instead
-        for question, _ in recent:
+        for question, *_ in recent:
             old = names(question)
             if old and not _AND.match(question):
                 return [question.replace(old[-1], again["rest"])]
@@ -83,10 +75,13 @@ def meanings(text: str, earlier: list[tuple[str, str]]) -> list[str]:
         return []
     found: list[str] = []
     who = _SOMEONE.search(text) is not None
-    for question, answer in recent:
-        asked, said = names(question), names(_told(answer))
+    for question, brought, *more in recent:
+        asked, said = names(question), [n for piece in brought for n in names(piece)]
         # "he" or "she": the person the answer gave, before what was asked about. "it": the reverse
-        found += said + asked if who else asked + said
+        new = [n for n in said if n not in asked]
+        # one entry saved or found is what "it" is, whatever its title looks like; of several, none is
+        things = ["the " + t if t[:1].islower() else t for t in more[0]] if more and len(more[0]) == 1 and not who else []
+        found += new + asked if who else things + asked + new
     out = []
     for name in dict.fromkeys(found):
         def put(m, name=name):

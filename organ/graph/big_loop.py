@@ -51,6 +51,7 @@ class Move:
     snapshot: Callable[[], Callable[[], None]] = lambda: (lambda: None)
     # reads the request whole, before it is split and whatever kind of message it is: the client's own tools
     whole: bool = False
+    last: bool = False              # says what is left when nothing answered: it answers nothing itself
 
 
 @dataclass
@@ -159,8 +160,9 @@ def _stop(state: State, why: str, rounds: int) -> None:
 
 
 def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move], state: State,
-         head: DecisionHead, several: bool, txn=None):
+         head: DecisionHead, several: bool, txn=None, closing: bool = True):
     """(move, obs, action, node) that ends this part, or None when nothing did.
+    `closing`: may the moves that only say what is left run? Not for a reading of the question.
 
     The moves are tried in order, and again while the last round turned up something new: what one
     organ found can be what another needed.
@@ -192,7 +194,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
         first = passes == 1
         tally = replace(tally, rounds=passes)
         for move in moves:
-            if only is not None and move.name not in only:
+            if (only is not None and move.name not in only) or (move.last and not closing):
                 continue
             if tally.moves >= MAX_MOVES:
                 break
@@ -414,7 +416,7 @@ def _through(part: str, request: str, parents: tuple[str, ...], moves: Sequence[
             _drop(state, got)
     if unsure:          # better than the words with the reference left open
         return unsure
-    got = _try(part, request, parents, moves, state, head, several, txn)
+    got = _try(part, request, parents, moves, state, head, several, txn, closing=not depth)
     if read_as and not got and context.unnamed(part):
         state.misses = read_as          # "who do you mean" would be wrong: it was worked out
     split = None if value_of is None or _answered(got) or depth >= MAX_DEPTH else followup.decompose(part)
@@ -505,7 +507,7 @@ def _checked(move: Move, check: Callable[[Obs], Obs]) -> Move:
     def run(part, state):
         got = move.run(part, state)
         return None if got is None else check(got)
-    return Move(move.name, run, move.writes, move.snapshot, move.whole)
+    return Move(move.name, run, move.writes, move.snapshot, move.whole, move.last)
 
 
 def _run(request: str, moves: Sequence[Move], head: DecisionHead, txn, state: State,
