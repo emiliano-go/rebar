@@ -1635,6 +1635,93 @@
   "engine.research_what": [
    "¿investigar qué? Diga el tema, por ejemplo: investiga sobre relojes de marea, quinientas palabras"
   ],
+  "engine.plan_no_undo": [
+   "este plan no hizo ningún cambio que pueda deshacer"
+  ],
+  "engine.plan_no_recent_undo": [
+   "no hay ningún cambio reciente del plan que deshacer"
+  ],
+  "engine.no_step_to_skip": [
+   "ningún paso está esperando para saltarse"
+  ],
+  "engine.condition_writes": [
+   "las condiciones solo sirven para consultar - '{cond}' escribiría algo. Quite el 'si' para ejecutarlo, o plantee la condición como una pregunta."
+  ],
+  "engine.condition_blocked": [
+   "las condiciones solo sirven para consultar - '{cond}' escribiría. Quite el 'si' para ejecutarlo."
+  ],
+  "engine.person_answered_yes": [
+   "la persona respondió sí"
+  ],
+  "engine.person_answered_no": [
+   "la persona respondió no"
+  ],
+  "engine.docs_registered_lazy": [
+   "registrado; se carga al primer uso"
+  ],
+  "engine.told_you_on": [
+   "me dijiste el {when}: {title} = {value} (tu propio registro, no una medición)"
+  ],
+  "engine.told_you_earlier": [
+   "me dijiste antes: {title} = {value} (tu propio registro, no una medición)"
+  ],
+  "engine.teach_unknown": [
+   "no conozco eso todavía - dime qué es (o di 'confirm' para usarlo tal cual, 'wait' para saltarlo)"
+  ],
+  "engine.teach_unsafe_answer": [
+   "esa respuesta parece insegura para aprenderla - la petición no se ejecutó"
+  ],
+  "engine.teach_names_only": [
+   "las respuestas son nombres, no oraciones - enséñalo así: 'tech team means the development department'"
+  ],
+  "engine.alias_unsafe": [
+   "ese alias no es seguro para aprenderlo"
+  ],
+  "engine.alias_same_names": [
+   "un alias necesita dos nombres distintos"
+  ],
+  "engine.alias_replace": [
+   "'{src}' ya significa '{cur}' - confirma para cambiarlo por '{dst}'"
+  ],
+  "engine.resolve_comparison": [
+   "no se pudieron resolver los dos lados de la comparación"
+  ],
+  "engine.resolve_difference": [
+   "no se pudieron resolver los dos lados de la diferencia"
+  ],
+  "engine.resolve_ratio": [
+   "no se pudieron resolver los dos lados del cociente"
+  ],
+  "engine.resolve_total": [
+   "no se pudo resolver cada parte del total"
+  ],
+  "engine.scan_deadline": [
+   "la búsqueda en las fuentes llegó a su límite de tiempo; los resultados pueden estar incompletos"
+  ],
+  "engine.no_booking_tool": [
+   "no tengo herramienta de reservas, así que no voy a fingir que la reserva se hizo. Puedo guardarla como viaje o como nota."
+  ],
+  "engine.no_calendar_write": [
+   "no puedo cambiar un calendario externo ni enviar una invitación. Puedo guardar la reunión en tus registros: diga 'programa una reunión con ...'."
+  ],
+  "engine.no_airline_booking": [
+   "no puedo actuar sobre una reserva de vuelo u hotel; eso está fuera de este espacio de trabajo. Puedo registrar el viaje o una nota sobre él."
+  ],
+  "engine.no_health_tool": [
+   "no tengo herramienta para medidas de salud; no voy a anotar ese número como gasto. Diga 'añade una nota: ...' si quiere guardarlo."
+  ],
+  "engine.nothing_written_yet": [
+   "todavía no se ha escrito nada en esta conversación."
+  ],
+  "engine.bulk_delete_filter": [
+   "un borrado masivo necesita un filtro; diga cuáles."
+  ],
+  "engine.nothing_on_record_mentions": [
+   "nada registrado menciona {entity}."
+  ],
+  "engine.nothing_on_record_matches": [
+   "nada registrado coincide con {entity}."
+  ],
   "table.count": [
    "Cantidad"
   ],
