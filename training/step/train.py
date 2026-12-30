@@ -17,7 +17,8 @@ import numpy as np
 
 from model import rust_encoder
 from organ.graph import step_head
-from training import rust_fit
+from training import guard, rust_fit
+from training.decision import toolace
 from training.step import open_data, worlds as made
 from training.step.rows import Row, rows
 from training.understand.batches import token_span
@@ -77,6 +78,9 @@ def main() -> None:
     args.add_argument("--start", type=Path, help="a scratch folder of an earlier run to go on from")
     a = args.parse_args()
     rng, coder = random.Random(4), Coder()
+    here = Path(__file__).parent
+    guard.start("step", [x for x in (a.worlds, open_data.XLAM / "xlam_train.jsonl", toolace.PATH, a.glaive and toolace.GLAIVE) if x],
+                [here / x for x in ("train.py", "rows.py", "worlds.py", "open_data.py")])
     data = gather(a.worlds, a.single, a.glaive, rng)
     share = {"single": 3, "real": 2, "worlds": 4}
     mix = {k: n for k, n in MIX.items() if any(d[k] for d in data.values())}
