@@ -230,6 +230,7 @@ def test_a_text_of_a_stated_form_is_put_together_from_two_past_turns():
     tool = _tool("open", ["place"], place={"type": "string", "description": "What to open, as <keeper>/<label>"})
     args, origins, lacks = Knows(keeper="marlow", label="north-3").values(graph, tool)
     assert args == {"place": "marlow/north-3"} and origins["place"].count("+") == 1 and not lacks
+    assert len({chat_graph.where(graph, n) for n in origins["place"].split("+")}) == 2      # each piece can be shown
     args, _, lacks = Knows(keeper="marlow").values(graph, tool)
     assert not args and lacks == ["place"]                  # half of it is no value
 

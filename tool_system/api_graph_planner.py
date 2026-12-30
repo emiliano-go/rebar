@@ -45,7 +45,7 @@ def handle(req: dict[str, Any], trace: Any, past: TurnGraph | None = None) -> di
     if got.steps:
         for step in got.steps:
             if step.origins:
-                trace.decision("step_head", "origins", ",".join("%s.%s<-%s" % (step.tool, p, chat_graph.where(graph, n)) for p, n in sorted(step.origins.items())), reason="not said in the message")
+                trace.decision("step_head", "origins", ",".join("%s.%s<-%s" % (step.tool, p, "+".join(chat_graph.where(graph, x) for x in n.split("+"))) for p, n in sorted(step.origins.items())), reason="not said in the message")
         return {"content": "", "status": "call", "tool_calls": [
             {"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
              "function": {"name": s.tool, "arguments": json.dumps(s.args, ensure_ascii=False)}} for s in got.steps]}
