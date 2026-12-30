@@ -24,13 +24,6 @@ never the intent decoder. The decoder is trained on the record tools'
 canonical sentences, and pointing it at an arbitrary catalogue is the BFCL
 exercise, which measured 24.1% action accuracy. This module makes that
 catalogue reachable; it does not make the decoder better at it."""
-from core_py.loud import fell_back as _fell_back
-try:
-    from core_py.shared import SECRET_RE as _CORE_SECRET_RE
-except Exception:                            # pragma: no cover - standalone
-    _fell_back()
-    _CORE_SECRET_RE = None
-
 try:  # imported as part of the tool_system package
     from . import _mcp_client as _impl
 except ImportError:  # tool_system itself is on sys.path

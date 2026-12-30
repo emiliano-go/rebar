@@ -2535,6 +2535,8 @@
   "shell.failed": ["{name} failed"],
   "shell.no_journal": ["no journal"],
   "loop.cannot": ["I could not get an answer to that."],
+  "secret.call": ["I didn't call {tool}: its {argument} would carry a secret you haven't given for it. Type it in the chat if you want it sent."],
+  "secret.search": ["That looks like it hands over a password or key, so I won't search the web with it."],
   "explain.no_verbatim_evidence_survived_the_copy_gate": ["no verbatim evidence survived the copy gate"],
   "explain.no_evidence_found_for_this_request_so": ["No evidence found for this request, so nothing is claimed."],
   "explain.what_was_tried": ["What was tried: {what}"],

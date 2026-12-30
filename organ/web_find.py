@@ -27,6 +27,7 @@ engine fails find() raises RuntimeError.
 """
 from __future__ import annotations
 
+from core_py.secret_call import searchable
 import math
 import os
 import re
@@ -184,6 +185,8 @@ def search_all(queries: Sequence[str], timeout: float, diag: dict) -> List[dict]
     """Every engine x every query, in parallel. Returns fused rows.
 
     A plugged-in backend (REBAR_SEARCH_BACKEND, organ/web_search.py) replaces the engines."""
+    if not all(map(searchable, queries)):
+        raise ValueError("a query holds a secret: it is not sent")
     if os.environ.get("REBAR_SEARCH_BACKEND", "default").strip().lower() != "default":
         return _plugged_search(queries, timeout, diag)
     bases = search_backend.backend_urls()

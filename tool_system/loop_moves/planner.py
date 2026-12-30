@@ -33,11 +33,13 @@ def moves(turn: Turn) -> dict[str, Move]:
     def planner(part, state):
         if not turn.req.get("tools"):
             return None
-        blocked = mcp_client.secret_turn_gate(part)
-        if blocked:             # with tools at hand a secret could leave the machine
-            return said({**blocked, "status": "declined"}, "Planner", "content")
         sent = turn.messages(part) if turn.plain else turn.original        # a tool's result comes back as it is
         reply = api_graph_planner.handle({**turn.req, "messages": sent}, turn.trace)
-        return said(_allowed(turn, reply), "Planner", "content")
+        reply = _allowed(turn, reply)
+        blocked = mcp_client.secret_call_gate((reply or {}).get("tool_calls"), turn.original)
+        if blocked:
+            turn.trace.decision("client_tools", "secret", "held back", reason=blocked["trace"])
+            return said({**blocked, "status": "declined"}, "Planner", "content")
+        return said(reply, "Planner", "content")
 
     return {"planner": Move("planner", planner, writes=lambda p: bool(turn.req.get("tools")), whole=True)}

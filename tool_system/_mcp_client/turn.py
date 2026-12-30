@@ -1,6 +1,6 @@
 """The turn entry point tying discovery, binding and host execution together."""
 import os
-from .primitives import _fn, secret_turn_gate
+from .primitives import _fn
 from .policy import DESTRUCTIVE_WORDS, _word_set, allowed
 from .ranking import _name_coverage_ratio
 from .discovery import discover
@@ -23,7 +23,7 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
                                     allow=allow, harmless=harmless,
                                     permit=permit)
             return _host_drive(ctl, _res, tools, messages, allow, harmless,
-                               permit=permit)
+                               permit=permit, text=text)
     back = _last_tool_message(messages)
     if back is not None:
         # a tool result is evidence to report, never a request to route again;
@@ -34,9 +34,6 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
     text = (text or "").strip()
     if not text:
         return None
-    blocked = secret_turn_gate(text)
-    if blocked is not None:
-        return blocked
     offered = (list(tools or []) if permit is not None
                else (allowed(tools, allow, harmless) if tools else []))
     _host = _host_for(ctl)
@@ -113,13 +110,13 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
                     ctl, _pclauses, offered, harmless=harmless)
                 if _started is not None:
                     return _host_drive(ctl, _started, tools, messages,
-                                       allow, harmless, permit=permit)
+                                       allow, harmless, permit=permit, text=text)
         _clauses = _mp.decompose(text)
         if len(_clauses) > 1:
             _started = _mp.start_plan(ctl, _clauses, offered)
             if _started is not None:
                 return _host_drive(ctl, _started, tools, messages,
-                                   allow, harmless, permit=permit)
+                                   allow, harmless, permit=permit, text=text)
     ranked, delta = discover(text, offered)
     if not ranked:
         return None
@@ -217,4 +214,4 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
         ctl._mcp_host_delta = None
     return _host_drive(ctl, {"content": "", "tool_calls": [call],
                              "trace": trace},
-                       tools, messages, allow, harmless, permit=permit)
+                       tools, messages, allow, harmless, permit=permit, text=text)

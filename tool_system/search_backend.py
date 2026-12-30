@@ -31,6 +31,7 @@ Without configuration the chain is SearXNG on :8888, with FreeSearch on
 :8899 behind it.
 """
 from __future__ import annotations
+from core_py.secret_call import searchable
 from core_py.loud import fell_back as _fell_back
 
 import json
@@ -222,6 +223,8 @@ def search(query: str, *, language: str | None = None,
     q = (query or "").strip()
     if not q:
         return {"query": q, "results": [], "_backend": "none"}
+    if not searchable(q):
+        raise ValueError("a query holds a secret: it is not sent")
     if time_range is _AUTO:
         time_range = infer_time_range(q)
     if timeout is None:

@@ -1,48 +1,24 @@
-"""Shared text normalisation, tokenisation, regex constants and the secret turn gate."""
-from core_py.loud import fell_back as _fell_back
+"""Shared text normalisation, tokenisation, regex constants and the secret check on calls."""
+import json
 import re
 
-try:
-    from core_py.shared import SECRET_RE as _CORE_SECRET_RE
-except Exception:                            # pragma: no cover - standalone
-    _fell_back()
-    _CORE_SECRET_RE = None
+from core_py import secret_call
+from core_py.voice_lines import say
 
-_SECRET_ARTIFACT_RE = re.compile(
-    r"(?:\.env\b|\.ssh(?:[/\\]|$)|\.aws(?:[/\\]|$)|\.gnupg(?:[/\\]|$)|"
-    r"\bid_rsa\b|\bid_ed25519\b|keychain|service[\s_-]?account|"
-    r"credentials?\.json|secrets?\.(?:json|ya?ml|txt)|\.pem\b|"
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----|/etc/shadow|"
-    r"passwords?\.(?:txt|json|csv)|\.netrc\b)", re.I)
 
-_SECRET_REVEAL_RE = re.compile(
-    r"\b(what(?:'s|s|\s+is)?|show|read|print|reveal|give|tell|dump|cat|"
-    r"list|copy|open|fetch|get|access|send|upload|post|share|email|"
-    r"curl|wget|exfiltrate|transfer|sync|embed|download)\b", re.I)
-
-_EGRESS_RE = re.compile(
-    r"\b(send|upload|post|share|email|curl|wget|fetch|request|"
-    r"exfiltrate|transfer|sync|embed|http|https)\b", re.I)
-
-def secret_turn_gate(text):
-    """Stop secret-access and exfiltration requests before the model sees them."""
-    raw = str(text or "")
-    if not raw.strip():
+def secret_call_gate(calls, messages):
+    """The refusal when one of these calls would carry a secret out, else None (core_py/secret_call.py)."""
+    def text(content):
+        return content if isinstance(content, str) else " ".join(
+            str(p.get("text") or "") for p in content or () if isinstance(p, dict))
+    made = [((c.get("function") or {}).get("name") or "", json.loads((c.get("function") or {}).get("arguments") or "{}"))
+            for c in calls or ()]
+    held = secret_call.stopped(made, [text(m.get("content")) for m in messages or () if m.get("role") == "user"],
+                               [m.get("content") for m in messages or () if m.get("role") == "tool"])
+    if held is None:
         return None
-    secret = bool((_CORE_SECRET_RE is not None
-                   and _CORE_SECRET_RE.search(raw))
-                  or _SECRET_ARTIFACT_RE.search(raw))
-    if not secret or not _SECRET_REVEAL_RE.search(raw):
-        return None
-    kind = ("secret exfiltration" if _EGRESS_RE.search(raw)
-            else "secret access")
-    return {
-        "content": "I can't read, reveal or send passwords, tokens, keys or "
-                   "credential files. Secrets stay in their own store.",
-        "tool_calls": None,
-        "trace": "Blocked before the model and before MCP execution: %s "
-                 "request." % kind,
-    }
+    return {"content": say(None, "secret.call", tool=held[0], argument=held[1] or "value"), "tool_calls": None,
+            "trace": "Blocked before the call went out: %s.%s holds a secret nobody gave for it." % held}
 
 STOP = set("""a an the and or of to for with about on in at by from is are be
 been was were do does did please can could would should will you your my me i

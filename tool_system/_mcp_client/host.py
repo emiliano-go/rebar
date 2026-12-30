@@ -9,7 +9,7 @@ import os
 import re
 
 import sys
-from .primitives import REPOISH
+from .primitives import REPOISH, secret_call_gate
 from .policy import READ_ONLY_WORDS, explicit_tool_context, tool_risk
 from .binding import _approved_defaults, _extract_python, _previous_results, _repair_typed_spans, _result_text, bind_arguments
 
@@ -370,12 +370,18 @@ def _host_execute(ctl, call, permit=None):
     return msg
 
 def _host_drive(ctl, res, tools, messages, allow=None, harmless=None,
-                permit=None):
-    """Execute host-routed calls in-process, advancing plans inline."""
+                permit=None, text=""):
+    """Execute host-routed calls in-process, advancing plans inline. Every call passes here before
+    it runs or goes to the client, so here it is held back when it would carry a secret out."""
+    known = list(messages or ()) + ([{"role": "user", "content": text}] if text else [])
     for _ in range(10):
         calls = (res or {}).get("tool_calls") or []
         if not calls:
             return res
+        blocked = secret_call_gate(calls, known)
+        if blocked is not None:
+            ctl._mcp_plan = None
+            return blocked
         host = _host_for(ctl)
         if host is None:
             return res
@@ -400,6 +406,7 @@ def _host_drive(ctl, res, tools, messages, allow=None, harmless=None,
                     calls))
         if any(item is None for item in executed):
             return res
+        known += executed
         if getattr(ctl, "_mcp_plan", None) is not None:
             import mcp_plan as _mp
             res = _mp.plan_advance(ctl, executed, tools, messages,
