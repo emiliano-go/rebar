@@ -26,7 +26,7 @@ SORTS = ("saved", "found", "read", "worked out", "changed", "removed", "called")
 FIELDS = [("title", "amount"), ("title", "day", "time"), ("title", "day"), ("title", "count"), ("title", "place", "day"), ("title", "person", "day"),
           ("title", "amount", "day"), ("title", "note")]
 NUMBERS = [("title", "amount"), ("title", "count"), ("title", "amount", "day")]
-NEEDS = {"change": ["saved", "changed"], "undo": ["saved", "changed"], "again": [s for s in SORTS if s not in ("changed", "removed")], "more": ["saved", "found", "read", "called"], "work": ["saved", "found", "worked out"]}
+NEEDS = {"change": ["saved", "changed"], "undo": ["saved"], "again": [s for s in SORTS if s not in ("changed", "removed")], "more": ["saved", "found", "read", "called"], "work": ["saved", "found", "worked out"]}
 
 
 def sum_(rng: random.Random) -> dict:
