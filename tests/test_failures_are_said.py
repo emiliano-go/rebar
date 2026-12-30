@@ -45,7 +45,8 @@ def ctl(tmp_path):
     path = os.path.join(str(tmp_path), storage.TASKS_NAME)
     with open(path, "w", encoding="utf-8") as fh:
         json.dump({"tasks": [task]}, fh)
-    return SimpleNamespace(data=str(tmp_path), user="default")
+    return SimpleNamespace(data=str(tmp_path), user="default",
+                           _settings_load=lambda: {})
 
 
 @pytest.fixture
@@ -65,10 +66,18 @@ def test_broken_job_store_on_cancel_is_raised(ctl, broken_jobs):
         api.set_task_enabled(ctl, "t1", False)
 
 
-def test_broken_job_store_on_claim_is_raised(ctl, monkeypatch, broken_jobs):
-    queued = {"id": "j1", "state": pj.PENDING}
-    monkeypatch.setattr(storage, "_enqueue_task_job", lambda *a, **k: queued)
-    monkeypatch.setattr(api, "_enqueue_task_job", lambda *a, **k: queued)
+def test_broken_job_store_on_claim_is_raised(ctl, monkeypatch):
+    class Engine(BrokenStore):
+        def enqueue(self, *_a, **_k):
+            return {"job": {"id": "j1", "state": pj.PENDING}}
+
+        def recover_expired(self, *_a, **_k):
+            return None
+
+        def pending_apply(self, *_a, **_k):
+            return []
+
+    monkeypatch.setattr(api, "_jobs", lambda _ctl: Engine())
     with pytest.raises(pj.JobStoreError):
         api.run_task_now(ctl, "t1")
 

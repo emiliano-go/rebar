@@ -24,13 +24,10 @@ def delete_task(ctl, task_id):
     out = _mutate_store(ctl, change)
     engine = _jobs(ctl)
     if engine is not None:
-        try:
-            engine.cancel(subject="task:%s" % task_id, reason="task deleted",
-                          include_running=True)
-            engine.decide_subject("task:%s" % task_id, False,
-                                  decided_by="owner", reason="task deleted")
-        except pj.JobStoreError:
-            pass
+        engine.cancel(subject="task:%s" % task_id, reason="task deleted",
+                      include_running=True)
+        engine.decide_subject("task:%s" % task_id, False,
+                              decided_by="owner", reason="task deleted")
     return out
 
 def approve_task(ctl, task_id, approved=True):
@@ -47,13 +44,9 @@ def approve_task(ctl, task_id, approved=True):
     task = _mutate_store(ctl, change)
     engine = _jobs(ctl)
     if engine is not None and task is not None:
-        try:
-            engine.decide_subject("task:%s" % task_id, bool(approved),
-                                  decided_by="owner",
-                                  reason="task approval")
-            _deliver_outbox(ctl, engine)
-        except pj.JobStoreError:
-            pass
+        engine.decide_subject("task:%s" % task_id, bool(approved),
+                              decided_by="owner", reason="task approval")
+        _deliver_outbox(ctl, engine)
     return task
 
 def list_tasks(ctl):
@@ -139,11 +132,8 @@ def set_task_enabled(ctl, task_id, enabled, reason=None):
         # Queued work stops with the task; a job already running keeps its
         # lease so its outcome can still be recorded as history, and the
         # version check decides whether it may touch the task's status.
-        try:
-            engine.cancel(subject="task:%s" % task_id, reason=reason
-                          or "task paused")
-        except pj.JobStoreError:
-            pass
+        engine.cancel(subject="task:%s" % task_id, reason=reason
+                      or "task paused")
     return task_view(ctl, found) if found is not None else None
 
 def cancel_task(ctl, task_id):
@@ -265,25 +255,22 @@ def run_task_now(ctl, task_id, now=None):
                 task_id, task.get("version", 0),
                 int(task.get("consecutive_failures") or 0))
             if engine is not None:
-                try:
-                    queued = engine.enqueue(
-                        "task", approval_key,
-                        {"task_id": task_id, "mode": _mode(ctl),
-                         "run_now": True, "trigger": "run_now",
-                         "task_version": int(task.get("version") or 0),
-                         "due_indexes": [],
-                         "before_fps": dict(task.get("fingerprints") or {})},
-                        subject="task:%s" % task_id,
-                        entity_version=int(task.get("version") or 0), now=now)
-                    engine.ensure_approval(
-                        "task:%s" % task_id, approval_key,
-                        title="Task needs approval: %s" % task.get("name"),
-                        detail="Approve this task before running it.",
-                        payload={"task_id": task_id,
-                                 "job_id": queued["job"]["id"]},
-                        job_id=queued["job"]["id"], now=now)
-                except pj.JobStoreError:
-                    pass
+                queued = engine.enqueue(
+                    "task", approval_key,
+                    {"task_id": task_id, "mode": _mode(ctl),
+                     "run_now": True, "trigger": "run_now",
+                     "task_version": int(task.get("version") or 0),
+                     "due_indexes": [],
+                     "before_fps": dict(task.get("fingerprints") or {})},
+                    subject="task:%s" % task_id,
+                    entity_version=int(task.get("version") or 0), now=now)
+                engine.ensure_approval(
+                    "task:%s" % task_id, approval_key,
+                    title="Task needs approval: %s" % task.get("name"),
+                    detail="Approve this task before running it.",
+                    payload={"task_id": task_id,
+                             "job_id": queued["job"]["id"]},
+                    job_id=queued["job"]["id"], now=now)
             task["last_status"] = "awaiting_approval"
             task["paused_reason"] = "requires approval"
             _append_notification(
@@ -309,11 +296,8 @@ def run_task_now(ctl, task_id, now=None):
                 now, _job_quotas(ctl))
             claims = []
             if queued and queued.get("id") and queued.get("state") == pj.PENDING:
-                try:
-                    claims = engine.claim(_worker_id(), 1,
-                                          job_id=queued["id"], now=now)
-                except pj.JobStoreError:
-                    claims = []
+                claims = engine.claim(_worker_id(), 1,
+                                      job_id=queued["id"], now=now)
             if not claims:
                 if queued and queued.get("state") == "quota":
                     return {"id": task_id, "action": "run_now",
@@ -342,18 +326,15 @@ def run_task_now(ctl, task_id, now=None):
     out = {"id": task_id, "action": "run_now", "status": status}
     accepted = True
     if engine is not None and job is not None:
-        try:
-            if status == "done":
-                outcome = engine.complete(
-                    job["id"], job["lease_token"], job["fence"],
-                    {"status": status, "result": result}, now=now)
-            else:
-                outcome = engine.fail(
-                    job["id"], job["lease_token"], job["fence"],
-                    result.get("reason") or status, retryable=True, now=now)
-            accepted = bool(outcome.get("ok"))
-        except pj.JobStoreError:
-            accepted = True
+        if status == "done":
+            outcome = engine.complete(
+                job["id"], job["lease_token"], job["fence"],
+                {"status": status, "result": result}, now=now)
+        else:
+            outcome = engine.fail(
+                job["id"], job["lease_token"], job["fence"],
+                result.get("reason") or status, retryable=True, now=now)
+        accepted = bool(outcome.get("ok"))
     with _store_lock(ctl):
         store = _load_store(ctl)
         task = _find_task(store, task_id)
@@ -389,11 +370,8 @@ def run_task_now(ctl, task_id, now=None):
                         item_id="task:%s" % task_id, now=now)
             _save_store(ctl, store)
     if engine is not None and job is not None:
-        try:
-            engine.mark_applied(job["id"], now=now)
-            _deliver_outbox(ctl, engine, now=now)
-        except pj.JobStoreError:
-            pass
+        engine.mark_applied(job["id"], now=now)
+        _deliver_outbox(ctl, engine, now=now)
     pl.record_entry(ctl, {
         "tool": "proactive_task", "action": "run_now",
         "args": {"task": task_id},
