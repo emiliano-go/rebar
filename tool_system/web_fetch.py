@@ -791,6 +791,11 @@ def _decode_page(raw, content_type=""):
 
 
 def _fetch_page(url):
+    from organ.web_cache import frozen
+    return frozen("result_page", (url,), lambda: _fetch_page_live(url))
+
+
+def _fetch_page_live(url):
     """One result page as HTML text, bounded and guarded.
 
     The URL comes from the search index, so it is fetched through

@@ -69,4 +69,17 @@ class WebCache:
         return value
 
 
-__all__ = ["WebCache"]
+def frozen(kind: str, parts: tuple, fn: Callable[[], Any]) -> Any:
+    """`fn()`, or what it returned before when REBAR_WEB_CACHE_DIR is set. A failure is not kept."""
+    cache = WebCache.from_env()
+    if cache is None:
+        return fn()
+    key = _key(kind, *parts)
+    kept = cache._read(kind, key)
+    if kept is None:
+        kept = fn()
+        cache._write(kind, key, kept)
+    return kept
+
+
+__all__ = ["WebCache", "frozen"]
