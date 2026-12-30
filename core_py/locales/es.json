@@ -1722,6 +1722,55 @@
   "engine.nothing_on_record_matches": [
    "nada registrado coincide con {entity}."
   ],
+  "engine.export_done": [
+   "He exportado {what} de {label} como {kind}: {file}."
+  ],
+  "engine.export_no_pages": [
+   "No se produce un archivo .pages; el documento paginado es un PDF."
+  ],
+  "engine.export_cut": [
+   "Solo se escribieron los primeros {max} registros."
+  ],
+  "engine.export_no_breakdown": [
+   "Un desglose pedido se rechaza en el archivo: los datos no tienen ese campo."
+  ],
+  "engine.export_converted": [
+   "La conversión a {to} se aplica por fila solo a una cifra de dinero cuyo grupo es una moneda; tipos: {source}, con fecha {date}."
+  ],
+  "engine.export_kind_xlsx": [
+   "una hoja de cálculo de Excel (XLSX)"
+  ],
+  "engine.export_kind_csv": [
+   "un archivo CSV"
+  ],
+  "engine.export_kind_pdf": [
+   "un PDF"
+  ],
+  "engine.export_kind_docx": [
+   "un documento de Word (DOCX)"
+  ],
+  "engine.export_kind_md": [
+   "un documento Markdown"
+  ],
+  "engine.export_kind_json": [
+   "un archivo JSON"
+  ],
+  "engine.export_records": {
+   "one": [
+    "{n} registro"
+   ],
+   "other": [
+    "{n} registros"
+   ]
+  },
+  "engine.export_rows": {
+   "one": [
+    "un resumen de {n} fila"
+   ],
+   "other": [
+    "un resumen de {n} filas"
+   ]
+  },
   "table.count": [
    "Cantidad"
   ],

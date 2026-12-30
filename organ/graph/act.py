@@ -42,6 +42,7 @@ class Reply:
     pending: Pending | None = None
     computed: bool = False  # a figure worked out, not the records read back
     about: str = ""         # the one record it is about, for "and her email?"
+    shown: list[dict[str, Any]] | None = None   # the records read back, for "export this list"
 
 
 def _n(rows: list[dict[str, Any]]) -> int:
@@ -407,7 +408,7 @@ def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
         every = [float(r[money]) for r in found if money and r.get(money) not in (None, "")]
         return Reply(say("act.list_total" if len(every) > 1 else "act.list", kind=tool.name, total=voice.number(round(sum(every), 2)),
                          items=voice.join_words([_shown(r, tool) for r in found[:12]])), "done",
-                     about=str(found[0].get(name) or "") if len(found) == 1 else "")
+                     about=str(found[0].get(name) or "") if len(found) == 1 else "", shown=found)
     if not wanted:
         return Reply(say("act.what", kind=tool.name), "ask")
     if not found:       # `save`: known to be a change, so the words may be another organ's

@@ -93,6 +93,8 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
         if kind == "compute" and reply.status == "done" and not reply.computed:
             reply.status = "missing"        # the records read back are not the figure asked for
         replies.append(reply.text)
+        if reply.shown and reply.status == "done":      # "export this list" means the one just read
+            ctl._remember_list({"status": "done", "action": "query", "tool": request.tool, "records": reply.shown})
         if reply.status == "done" and request.action == "create":
             _wrote(key, request.tool, request.values)
         elif reply.about:

@@ -1907,6 +1907,55 @@
   "engine.nothing_on_record_matches": [
    "Nothing saved matches {entity}."
   ],
+  "engine.export_done": [
+   "Exported {what} from {label} as {kind}: {file}."
+  ],
+  "engine.export_no_pages": [
+   "A .pages file is not produced; the paginated document is a PDF."
+  ],
+  "engine.export_cut": [
+   "Only the first {max} records were written."
+  ],
+  "engine.export_no_breakdown": [
+   "A requested breakdown is refused in the file: the data has no such field."
+  ],
+  "engine.export_converted": [
+   "The conversion to {to} is applied per row only to a money figure whose group is a currency; rates: {source}, dated {date}."
+  ],
+  "engine.export_kind_xlsx": [
+   "an Excel spreadsheet (XLSX)"
+  ],
+  "engine.export_kind_csv": [
+   "a CSV file"
+  ],
+  "engine.export_kind_pdf": [
+   "a PDF"
+  ],
+  "engine.export_kind_docx": [
+   "a Word document (DOCX)"
+  ],
+  "engine.export_kind_md": [
+   "a Markdown document"
+  ],
+  "engine.export_kind_json": [
+   "a JSON file"
+  ],
+  "engine.export_records": {
+   "one": [
+    "{n} record"
+   ],
+   "other": [
+    "{n} records"
+   ]
+  },
+  "engine.export_rows": {
+   "one": [
+    "a summary of {n} row"
+   ],
+   "other": [
+    "a summary of {n} rows"
+   ]
+  },
   "table.count": [
    "Count"
   ],
