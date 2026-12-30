@@ -13,6 +13,9 @@ class Ctl:
     def __init__(self, data):
         self.data = data
 
+    def _strip_polite_wrapper(self, text):
+        return text
+
 
 def run_move(tmp_path, text):
     req = {"messages": [{"role": "user", "content": text}]}
