@@ -3,6 +3,7 @@
 import os
 import tempfile
 
+from core_py import attest
 from core_py.safe_bash.policy import (FULL_OUTPUT_CAP as _FULL_OUTPUT_CAP,
                                      SUMMARY_AT as _SUMMARY_AT,
                                      WRITE as _WRITE)
@@ -37,6 +38,7 @@ def _done(ctl, root, command, stdout, action="inspect", extra=None,
           provenance=None):
     text = stdout or ""
     condensed = _condense(text)
+    attest.read("tool", [text, *text.splitlines()])      # what the command printed
     out = {
         "status": "done",
         "tool": "bash",

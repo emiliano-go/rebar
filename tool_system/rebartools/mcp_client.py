@@ -12,7 +12,7 @@ checkout on PYTHONPATH - the dependency points from the tool server to the
 rules, never the other way round.
 """
 from core_py.loud import fell_back as _fell_back
-from core_py import observe
+from core_py import attest, observe
 import atexit
 import importlib.util
 import json
@@ -277,9 +277,12 @@ class Client:
     # -- MCP surface -------------------------------------------------------
     def call(self, name, arguments):
         params = {"name": name, "arguments": arguments or {}}
-        if observe.current_turn():      # so the server's lines name the same turn
-            params["_meta"] = {"turn": observe.current_turn()}
+        meta = {"turn": observe.current_turn(),      # so the server's lines name the same turn
+                "attest": attest.ledger() is not None}
+        if any(meta.values()):
+            params["_meta"] = meta
         res = self.request("tools/call", params)
+        attest.unpack((res.get("_meta") or {}).get("attest"))
         if res.get("structuredContent") is not None:
             # the server already sent the object: no second parse of the text
             return res["structuredContent"]

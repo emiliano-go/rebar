@@ -189,6 +189,31 @@ def counted(things: Any) -> None:
         book.counts.append(tuple(str(x) for x in things))
 
 
+def packed() -> dict[str, Any]:
+    """The ledger of a call in another process, as plain data."""
+    book = _LEDGER.get()
+    return {"reads": [list(r) for r in book.reads], "works": [list(x) for x in book.works],
+            "counts": [list(x) for x in book.counts]} if book else {}
+
+
+def unpack(data: dict[str, Any] | None) -> None:
+    """Add what a call in another process read and worked out. Its numbers are spelled again, as
+    this turn read them."""
+    book = _LEDGER.get()
+    if not data or book is None:
+        return
+    for kind, text in data["reads"]:
+        read(kind, text)
+
+    def again(part: str) -> str:
+        held = number(part)
+        return part if part in OPS or held is None or _accounted(part, book) else spelled(Fraction(held[0], 10 ** held[1]))
+    for steps in data["works"]:
+        work([again(x) for x in steps])
+    for things in data["counts"]:
+        counted(again(x) for x in things)
+
+
 # ---- the checker (twin of the Lean one)
 
 def number(text: str) -> tuple[int, int] | None:
