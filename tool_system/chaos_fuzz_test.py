@@ -42,6 +42,8 @@ import traceback
 import zipfile
 
 os.environ["REBAR_TOTEM"] = "0"
+# nor the archive in the home folder: this suite files its own uploads
+os.environ.setdefault("REBAR_ORGAN_RS_ARCHIVE", os.path.join(tempfile.gettempdir(), "rebar_chaos_archive_%d" % os.getpid()))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
