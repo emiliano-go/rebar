@@ -59,4 +59,6 @@ def _untied(piece: str) -> str:
     words = piece.split()
     while words and (words[-1].lower() in _LINKS or words[-1].lower() in ("a", "an", "the", "and", "i")):
         words.pop()
+    while words and words[0].lower() == "and":      # "with Ana and Tom", when Ana has a field
+        words.pop(0)
     return " ".join(words)

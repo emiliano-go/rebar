@@ -12,13 +12,27 @@ _SPLIT = re.compile(
 _NAME_FIRST = re.compile(r"""^(?:['"]|\d|[\w-]+\.[A-Za-z0-9]{1,5}\b|[\w-]+_[\w-]+\b)""")
 
 
+def _one_name(before: str, after: str) -> bool:
+    """"Brook and Sons", "lunch with Ana and Tom": written with capitals on both sides, so one name or
+    two people of one thing. A day is no name: "Ana on Friday and Tom on Monday" is two."""
+    a, b = re.search(r"([A-Z][\w'’]*)$", before), re.match(r"([A-Z][\w'’]*)", after)
+    return bool(a and b and a[1] != "I" and b[1] != "I" and not {a[1].lower(), b[1].lower()} & _DAYS)
+
+
+_DAYS = frozenset("""monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september
+october november december""".split())
+
+
 def split(request: str) -> list[str]:
-    """Parts of a request in order. A part that asks for nothing is simply finished at once."""
+    """Parts of a request in order. A part that asks for nothing is simply finished at once.
+    One word beside an "and" is no part, and it is never lost: it stays with what it was said with."""
     parts: list[str] = []
     start = 0
     for found in _SPLIT.finditer(request):
         rest = request[found.end():]
-        if found.group().strip(" ,").lower() == "and" and _NAME_FIRST.match(rest):
+        if found.group().strip(" ,").lower() == "and" and (
+                _NAME_FIRST.match(rest) or len(_SPLIT.split(rest, maxsplit=1)[0].split()) < 2
+                or len(request[start:found.start()].split()) < 2 or _one_name(request[start:found.start()], rest)):
             continue
         parts.append(request[start:found.start()])
         start = found.end()
