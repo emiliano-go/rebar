@@ -31,6 +31,7 @@ FINISH, ASK = "finish", "ask"
 OPTIONS = {FINISH: "the request is done, or no tool here is for it", ASK: "something is missing that only the person can say"}
 PAGE = 750              # characters of tools side by side
 WORDS = 30              # tokens of one value
+TOGETHER = 4            # further pages read at once
 MOST = 8                # steps given out in one reply
 
 
@@ -117,24 +118,32 @@ class StepHead:
     def fits(self, pairs: list[tuple[str, str]]) -> bool:
         return all(len(self.net.tokenizer.encode(a, b).ids) <= LENGTH for a, b in pairs)
 
-    def read(self, graph: TurnGraph, wanted=lambda _key: False, beside: str = "") -> list[StateText]:
-        """The graph's text in windows, each small enough to be read with `beside`: whole steps are
-        left out, the oldest first, never half a one."""
+    def read(self, graph: TurnGraph, wanted=lambda _key: False, beside: str = "") -> tuple[list[StateText], list[StateText]]:
+        """(the first page, once for each window of a long request; the further pages), each small
+        enough to be read with `beside`."""
         limit = state_text.LIMIT
         while True:
-            texts = state_text.all_(graph, limit, wanted)
-            if self.fits([(t.text, beside) for t in texts]):
-                return texts
-            if limit < 100:
-                raise ValueError("the graph does not fit beside %d characters" % len(beside))
+            asked = state_text.asks(graph)
+            read = [state_text.pages(graph, limit, wanted, part) for part in asked]
+            first, more = [p[0] for p in read], read[-1][1:]
+            if self.fits([(t.text, beside) for t in [*first, *more]]):
+                return first, more
+            if limit < 300:
+                raise ValueError("a line of the graph does not fit beside %d characters" % len(beside))
             limit = int(limit * 0.75)
 
     def next(self, graph: TurnGraph, tools: list[dict]) -> str:
         """The tool of the next step, or finish or ask. A window that sees nothing to do has no say
-        when another sees a step."""
-        states = self.read(graph, beside="x " * (PAGE // 4))
-        found = [self._next(s, tools) for s in states]
-        return next((f for f in found if f not in (FINISH, ASK)), ASK if ASK in found else FINISH)
+        when another sees a step; the person is asked only when no page of the graph helps."""
+        first, more = self.read(graph, beside="x " * (PAGE // 4))
+        found = [self._next(s, tools) for s in first]
+        step = next((f for f in found if f not in (FINISH, ASK)), None)
+        if step or ASK not in found:
+            return step or FINISH
+        for state in more:
+            if (got := self._next(state, tools)) not in (FINISH, ASK):
+                return got
+        return ASK
 
     def _next(self, state: StateText, tools: list[dict]) -> str:
         cards = {t["name"]: card(t) for t in tools} | {k: "%s: %s" % x for k, x in ((k, (k, v)) for k, v in OPTIONS.items())}
@@ -153,31 +162,45 @@ class StepHead:
         return out
 
     def values(self, graph: TurnGraph, tool: dict) -> tuple[dict[str, Any], dict[str, str], list[str]]:
-        """(values, where each stood, required ones that stand nowhere)."""
-        schema = tool.get("parameters") or {}
-        specs, need = schema.get("properties") or {}, set(schema.get("required") or ())
-        if not specs:
-            return {}, {}, []
-        asked = []
-        for n, s in specs.items():
-            about = question(tool["name"], n, s) + sources(StateText(), n, s)
-            asked += [(n, state) for state in self.read(graph, wanted(n, tool["name"]), about)]
-        texts = [sources(state, n, specs[n]) for n, state in asked]
-        found: dict[str, tuple] = {}            # of several windows, the one that is surest
-        for (n, state), text, (start, end, by) in zip(asked, texts, self.point([question(tool["name"], n, specs[n]) for n, _ in asked], texts)):
-            got = taken(state, text, start, end, specs[n]) if end else None
-            if got is not None and (n not in found or by > found[n][1]):
-                found[n] = (got, by)
-        args, origins, lacks = {}, {}, []
-        for name in specs:
-            got = found[name][0] if name in found else None
-            if got is not None:
-                args[name] = got[0]
-                if got[1]:
-                    origins[name] = got[1]
-            elif name in need:
-                lacks.append(name)
-        return args, origins, lacks
+        """(values, where each stood, required ones that stand nowhere). The first page is read for
+        all of them together; the further ones only for what is needed and not found yet."""
+        found: dict[tuple, tuple] = {}
+        parts = slots(tool.get("parameters") or {})
+        pages = {}
+        for path, spec, _need in parts:
+            about = question(tool["name"], path[-1], spec) + sources(StateText(), path[-1], spec)
+            pages[path] = self.read(graph, wanted(path[-1], tool["name"]), about)
+        ask = [(path, spec, state) for path, spec, _ in parts for state in pages[path][0]]
+        at = 0
+        while ask:
+            texts = [sources(state, path[-1], spec) for path, spec, state in ask]
+            best: dict[tuple, tuple] = {}       # of pages read together, the one that is surest
+            for (path, spec, state), text, (start, end, by) in zip(ask, texts, self.point([question(tool["name"], p[-1], s) for p, s, _ in ask], texts)):
+                got = taken(state, text, start, end, spec) if end else None
+                if got is not None and (path not in best or by > best[path][1]):
+                    best[path] = (got, by)
+            found |= best
+            ask = [(path, spec, state) for path, spec, need in parts if need and path not in found for state in pages[path][1][at:at + TOGETHER]]
+            at += TOGETHER
+        args: dict[str, Any] = {}
+        for path, (got, _by) in found.items():
+            held = args
+            for name in path[:-1]:
+                held = held.setdefault(name, {})
+            held[path[-1]] = got[0]
+        return args, {".".join(p): g[1] for p, (g, _) in found.items() if g[1]}, [".".join(p) for p, _s, need in parts if need and p not in found]
+
+
+def slots(schema: dict, path: tuple[str, ...] = (), need: bool = True) -> list[tuple[tuple[str, ...], dict, bool]]:
+    """What is to be filled in: each parameter, and in one that holds others each of those."""
+    out = []
+    for name, spec in (schema.get("properties") or {}).items():
+        must = need and name in (schema.get("required") or ())
+        if spec.get("type") == "object" and spec.get("properties"):
+            out += slots(spec, (*path, name), must)
+        else:
+            out.append(((*path, name), spec, must))
+    return out
 
 
 def wanted(param: str, tool: str) -> Callable[[str], bool]:
@@ -192,6 +215,14 @@ def taken(state: StateText, text: str, start: int, end: int, spec: dict) -> tupl
     from organ.graph.words_value import convert
 
     mark = state.at(start, end) if start < len(state.text) else None
+    if mark is not None and spec.get("type") == "array":
+        inner = {k: v for k, v in (spec.get("items") or {"type": "string"}).items()}
+        got = [convert(str(m.value), inner) for m in state.all(start, end) if m.node == mark.node and m.key == mark.key]
+        if len(got) > 1:
+            return ([v for _, v in got], mark.node) if all(ok for ok, _ in got) else None
+    if mark is not None and mark.piece and not (start <= mark.start and mark.end <= end):
+        fits, value = convert(text[max(start, mark.start):min(end, mark.end)], spec)      # words of a long text
+        return (dated(value, spec), mark.node) if fits else None
     if mark is not None:
         value = mark.value
         if isinstance(value, bool):
@@ -254,7 +285,7 @@ def plan(graph: TurnGraph, tools: list[dict], head: Any = None, seen: Callable[[
             if name in looked:
                 return Outcome([], ASK, (name, tuple(lacks)))
             looked.add(name)
-            _put(graph, now, request, "miss", {"needs": ", ".join(lacks), "tool": name, "status": "missing"})
+            _put(graph, now, request, "miss", {"needs": ", ".join(x.replace(".", " ") for x in lacks), "tool": name, "status": "missing"})
             continue
         if _done(graph, now, name, args):   # the same again would change nothing
             return Outcome(steps, "wait" if steps else FINISH)

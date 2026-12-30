@@ -34,7 +34,7 @@ a pharmacy's stock|a ski rental|a snake house|a poster gallery|a coffee roastery
 a book club|a scout group|a pet hotel|a car wash|a data centre's machines|a translation bureau|a flower market|a model railway|a night shift rota|a swimming pool|
 a recipe box|an insurance office|a tournament|a drone fleet|a server room|a balcony garden|a gym's lockers|a tax adviser|a city's benches|a brewery's tanks""".replace("\n", "").split("|")
 HELD = set(TOPICS[::9])         # the exam's: no thing, tool or word of theirs is trained on
-SHAPES = ("find", "find", "find_set", "open", "open", "open_fail", "login", "codes", "several", "hand_on", "back", "back", "back_open", "ask", "late", "late", "nothing", "chat")
+SHAPES = ("find", "find", "find_set", "open", "open", "open_fail", "login", "codes", "several", "hand_on", "back", "back_named", "back_named", "back_named", "back_open", "ask", "late", "late", "nothing", "chat")
 
 
 def ask_json(prompt: str, tokens: int = 420) -> dict:
@@ -183,6 +183,9 @@ def play(d: dict, shape: str, rng: random.Random) -> tuple[World, list[tuple[Tur
         goal([Did(w.find(), {w.key: a}, w.found(a))], f"wants to know the {d['detail']} of the {t} {a}", [a])
         extra = {d["setting"]: value} if rng.random() < .5 else {}
         goal([Did(w.act(verb, extra=bool(extra)), {w.id: w.ids[a], **extra}, {"ok": True})], f"having seen that, now wants to {verb} it" + (f", with the {d['setting']} {value}" if extra else "") + ". They point back to it and never write its name", [value] if extra else [], [a])
+    elif shape == "back_named":     # found long ago, and named again: what is known is not looked up twice
+        goal([Did(w.find(), {w.key: a}, w.found(a))], f"wants to know the {d['detail']} of the {t} {a}", [a])
+        goal([Did(w.act(verb), {w.id: w.ids[a]}, {"ok": True})], f"wants to {verb} the {t} {a}", [a])
     elif shape in ("ask", "late"):
         act = w.act(verb, by_name=True, extra=True)
         goal([], f"wants to {verb} the {t} {a} and forgets to say which {d['setting']}", [a], [*d["settings"], d["setting"]], end="ask", lacks=(act, (d["setting"],)))
@@ -253,7 +256,7 @@ def make(job: tuple[str, int]) -> list[dict]:
     if not d:
         return []
     out = []
-    for shape in rng.sample(SHAPES, 14):
+    for shape in rng.sample(SHAPES, 15):
         w, turns = play(d, shape, rng)
         if any(t["name"].lower() in barred() for t in w.tools):
             continue

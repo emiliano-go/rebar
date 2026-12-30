@@ -50,7 +50,7 @@ def handle(req: dict[str, Any], trace: Any, past: TurnGraph | None = None) -> di
             {"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
              "function": {"name": s.tool, "arguments": json.dumps(s.args, ensure_ascii=False)}} for s in got.steps]}
     if got.end == step_head.ASK:
-        what = ", ".join(p.replace("_", " ") for p in got.lacks[1]) if got.lacks else ""
+        what = ", ".join(p.replace("_", " ").replace(".", " ") for p in got.lacks[1]) if got.lacks else ""
         return {"content": say(None, "step.lacks", what=what, tool=got.lacks[0]) if what else say(None, "step.ask"), "tool_calls": None, "status": "ask"}
     if messages[-1].get("role") == "tool":      # finished: the last result is the report
         return {"content": str(messages[-1].get("content") or ""), "tool_calls": None, "status": "finish"}

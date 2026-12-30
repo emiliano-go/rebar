@@ -127,3 +127,81 @@ def test_many_tools_are_laid_out_whole_and_none_is_lost():
     assert [n for p in laid for n in p] == list(cards) and all(len(step_head.page(p, cards)[0]) <= step_head.PAGE for p in laid)
     text, at = step_head.page(laid[1], cards)
     assert all(text[a:b] == n for a, b, n in at)
+
+
+@pytest.mark.skipif(not Path(LEAN).exists(), reason="Lean is not installed")
+def test_the_same_pages_in_lean(tmp_path):
+    rng = random.Random(5)
+    cases = [([(rng.randrange(1, 30), i < rng.randrange(4)) for i in range(rng.randrange(1, 12))], rng.randrange(1, 50)) for _ in range(400)]
+    file = tmp_path / "Check.lean"
+    file.write_text(PROOF.with_name("RebarPages.lean").read_text() + "".join(
+        "\n#eval IO.println (toString (RebarPages.pack (fun i => [%s].getD i (0, false)) %d (List.range %d)))" % (", ".join("(%d, %s)" % (s, str(n).lower()) for s, n in lines), room, len(lines)) for lines, room in cases))
+    done = subprocess.run([LEAN, str(file)], capture_output=True, text=True, timeout=200)
+    assert done.returncode == 0, done.stdout[-500:]
+    assert [json.loads(x) for x in done.stdout.strip().splitlines()] == [state_text.pack(lines, room) for lines, room in cases]
+
+
+class Knows(step_head.StepHead):
+    """Points at the words it is told to look for, wherever they are given to it."""
+
+    def __init__(self, **looks):
+        self.looks, self.reads = looks, 0
+
+    def fits(self, pairs):
+        return True
+
+    def point(self, firsts, seconds):
+        self.reads += len(firsts)
+        out = []
+        for a, b in zip(firsts, seconds):
+            words = next((w for n, w in self.looks.items() if a.startswith(n.replace("_", " ") + " of")), None)
+            at = b.find(words) if words else -1
+            out.append((at, at + len(words), 1.0) if at >= 0 else (0, 0, -1.0))
+        return out
+
+
+def _long(turns):
+    return [m for i in range(turns) for m in _chat("ask %d" % i, ("t%d" % i, {"a": "v" * 60}, {"b": "w%d" % i, "c": "x" * 60}))]
+
+
+@pytest.mark.parametrize("turns", [0, 1, 4, 16, 64])
+def test_a_value_is_found_however_long_ago_it_was_brought(turns):
+    graph = _graph(*_chat("find Looe", ("find", {"q": "Looe"}, {"ref": "D-9041"})), *_long(turns), *_chat("rent the one at the start"))
+    head = Knows(dock_id="D-9041")
+    args, origins, lacks = head.values(graph, _tool("rent", ["dock_id"], dock_id={"type": "string"}))
+    assert args == {"dock_id": "D-9041"} and not lacks and chat_graph.where(graph, origins["dock_id"]).startswith("turn 0/")
+
+
+def test_a_step_the_request_names_is_on_the_first_page():
+    graph = _graph(*_chat("find Looe", ("find", {"q": "Looe"}, {"ref": "D-9041"})), *_long(40), *_chat("rent the dock at Looe"))
+    head = Knows(dock_id="D-9041")
+    head.values(graph, _tool("rent", ["dock_id"], dock_id={"type": "string"}))
+    assert head.reads == 1
+
+
+def test_every_value_of_a_big_result_stands_on_some_page():
+    rows = [{"id": i, "note": "row %d %s" % (i, "word " * 30)} for i in range(60)]
+    pages = state_text.pages(_graph(*_chat("list them", ("list", {}, {"rows": rows}))))
+    assert {m.value for p in pages for m in p.marks if m.key == "id"} == set(range(60))
+    assert all(p.text[m.start:m.end] == str(m.value) for p in pages for m in p.marks if not m.piece)
+    assert all(len(p.text) <= state_text.LIMIT + state_text.LINE for p in pages)
+
+
+def test_a_list_is_taken_whole_and_words_of_a_long_text_as_said():
+    text = "word " * 25 + "code KX-7 " + "more " * 25
+    pages = state_text.pages(_graph(*_chat("go", ("get", {}, {"tags": ["red", "dark blue", "9"], "log": text}))))
+    state = pages[0]
+    a, b = state.text.index("red"), state.text.index("dark blue") + 4
+    assert step_head.taken(state, state.text, a, b, {"type": "array", "items": {"type": "string"}})[0] == ["red", "dark blue"]
+    at = state.text.index("KX-7")
+    assert step_head.taken(state, state.text, at, at + 4, {"type": "string"})[0] == "KX-7"
+    piece = next(m for m in state.marks if m.piece)
+    assert step_head.taken(state, state.text, piece.start, piece.end, {"type": "string"})[0] == text.strip()
+
+
+def test_a_parameter_that_holds_others_is_filled_from_the_inside():
+    place = {"type": "object", "properties": {"town": {"type": "string"}, "row": {"type": "integer"}}, "required": ["town"]}
+    head = Knows(town="Looe", row="12")
+    tool = _tool("ship", ["place"], place=place)
+    assert head.values(_graph(*_chat("ship to Looe row 12")), tool)[0] == {"place": {"town": "Looe", "row": 12}}
+    assert head.values(_graph(*_chat("ship it")), tool)[2] == ["place.town"]

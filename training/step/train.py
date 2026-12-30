@@ -54,11 +54,13 @@ def gather(worlds: Path | None, single: int, glaive: int, rng: random.Random) ->
     for name, chats in sources.items():
         kinds: dict[str, list[Row]] = {k: [] for k in MIX}
         others: list[dict] = []
+        past: list = []
         for tools, turns in chats:
             if name == "real" and not any(d.back is not None for t in turns for d in t.steps) and rng.random() < 0.8:
                 continue
-            for r in rows(tools, turns, rng, others[-40:]):
+            for r in rows(tools, turns, rng, others[-40:], past[-60:]):
                 kinds[r.kind].append(r)
+            past += [t for t in turns if t.steps and all(d.back is not None for d in t.steps)]
             others += [t for t in tools if len(others) < 4000]
         out[name] = kinds
         print("== rows", name, {k: len(v) for k, v in kinds.items()}, flush=True)

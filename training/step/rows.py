@@ -81,6 +81,10 @@ def _place(value: Any, state: state_text.StateText, text: str, spec: dict, key: 
         spots = [_said(v, text[lo:hi]) for v in value]
         if all(spots) and max(s[1] for s in spots) - min(s[0] for s in spots) < 40 + 25 * len(value):
             return min(s[0] for s in spots), max(s[1] for s in spots)
+        for i in range(len(state.marks) - len(value) + 1):      # a list of a step, item by item
+            run = state.marks[i:i + len(value)]
+            if len({(m.node, m.key) for m in run}) == 1 and all(_same(m.value, v) for m, v in zip(run, value)):
+                return run[0].start, run[-1].end
         return None
     if (at := _said(value, text[lo:hi])) is not None:
         return at
@@ -89,25 +93,45 @@ def _place(value: Any, state: state_text.StateText, text: str, spec: dict, key: 
     if marks:
         best = max(marks, key=lambda m: (like(m.key), -m.start))
         return best.start, best.end
+    for m in state.marks:               # some words of a long text
+        if m.piece and (at := _said(value, text[m.start:m.end])) is not None and len(str(value)) > 2:
+            return at[0] + m.start, at[1] + m.start
     if (at := _said(value, text[len(state.text):])) is not None:
         return at[0] + len(state.text), at[1] + len(state.text)
     return None
 
 
-def rows(tools: list[dict], turns: list[Turn], rng: random.Random, others: list[dict] = ()) -> list[Row]:
-    """`tools` with standard schemas. `others`: tools of other chats, offered beside them at times."""
+def between(turns: list[Turn], past: list[Turn], rng: random.Random) -> list[Turn]:
+    """The chat with turns of other chats before and in it, as a long chat has them. Nothing comes
+    between a question and its answer."""
+    if not past or rng.random() < 0.4:
+        return turns
+    some = lambda: rng.sample(past, min(len(past), rng.choice((1, 2, 3, 5, 8, 13, 21))))
+    out = some()
+    for i, turn in enumerate(turns):
+        out.append(turn)
+        if i + 1 < len(turns) and turn.end != step_head.ASK and rng.random() < 0.5:
+            out += some()
+    return out
+
+
+def rows(tools: list[dict], turns: list[Turn], rng: random.Random, others: list[dict] = (), past: list[Turn] = ()) -> list[Row]:
+    """`tools` with standard schemas. `others`: tools of other chats, offered beside them at times.
+    `past`: turns of other chats, put before and between."""
     out: list[Row] = []
     graph = TurnGraph()
     by_name = {t["name"]: t for t in tools}
-    for at, turn in enumerate(turns):
+    own = {id(t) for t in turns}
+    for at, turn in enumerate(between(turns, past, rng)):
         request = _node(graph, at, "request", {"text": turn.text, "needs": "", "required": True})
         waiting: list[tuple[str, Did]] = []
         for did in turn.steps:
-            tool = by_name.get(did.tool)
-            if tool is None:
-                return out
-            out += _step(graph, tools, did.tool, rng, others)
-            out += _values(graph, tool, did)
+            if id(turn) in own:
+                tool = by_name.get(did.tool)
+                if tool is None:
+                    return out
+                out += _step(graph, tools, did.tool, rng, others)
+                out += _values(graph, tool, did, rng)
             call = _node(graph, at, "call", {"tool": did.tool, "args": did.args}, request)
             waiting.append((call, did))
             if did.back is not None and not did.together:
@@ -115,10 +139,12 @@ def rows(tools: list[dict], turns: list[Turn], rng: random.Random, others: list[
                     if one.back is not None:
                         _node(graph, at, "miss" if one.failed else "evidence", {"value": one.back, "status": "failed" if one.failed else "done"}, request, (ident,))
                 waiting = []
+        if id(turn) not in own:
+            continue
         if turn.end == step_head.ASK and turn.lacks:
             tool, params = turn.lacks
             out += _step(graph, tools, step_head.ASK, rng, others)
-            out += _values(graph, by_name[tool], Did(tool, {}, absent=tuple(params)))
+            out += _values(graph, by_name[tool], Did(tool, {}, absent=tuple(params)), rng)
         else:
             out += _step(graph, tools, step_head.FINISH, rng, others)
     return out
@@ -154,18 +180,26 @@ def _page(text: str, names: list[str], cards: dict, gold: str, kind: str) -> Row
     return Row(text, laid, start, end, kind)
 
 
-def _values(graph: TurnGraph, tool: dict, did: Did) -> list[Row]:
+def _values(graph: TurnGraph, tool: dict, did: Did, rng: random.Random) -> list[Row]:
+    """For each parameter the page its value stands on, and one where it does not."""
     out = []
-    schema = tool["parameters"]
-    for name, spec in (schema.get("properties") or {}).items():
-        state = state_text.write(graph, wanted=step_head.wanted(name, tool["name"]))
-        text = step_head.sources(state, name, spec)
+    for path, spec, must in step_head.slots(tool["parameters"]):
+        name, value, known = path[-1], did.args, True
+        for key in path:
+            known = known and isinstance(value, dict) and key in value
+            value = value[key] if known else None
+        pages = state_text.pages(graph, wanted=step_head.wanted(name, tool["name"]))
+        texts = [step_head.sources(state, name, spec) for state in pages]
         ask = step_head.question(tool["name"], name, spec)
-        if name in did.args:
+        if known:
             span = did.spans.get(name)
-            at = span if span and text[span[0]:span[1]].strip() else _place(did.args[name], state, text, spec, name)
-            if at is not None:
-                out.append(Row(ask, text, at[0], at[1], "value"))
-        elif name in did.absent or name not in (schema.get("required") or ()):
-            out.append(Row(ask, text, 0, 0, "absent"))
+            spots = [span if span and texts[0][span[0]:span[1]].strip() else _place(value, state, text, spec, name) for state, text in zip(pages, texts)]
+            here = [i for i, at in enumerate(spots) if at is not None]
+            if here:
+                out.append(Row(ask, texts[here[0]], *spots[here[0]], "value"))
+                gone = [i for i in range(len(pages)) if i < here[0] or i not in here]
+                if gone:
+                    out.append(Row(ask, texts[rng.choice(gone)], 0, 0, "absent"))
+        elif path[0] in did.absent or not must:
+            out.append(Row(ask, rng.choice(texts), 0, 0, "absent"))
     return out
