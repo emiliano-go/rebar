@@ -189,7 +189,7 @@ def wanted(param: str, tool: str) -> Callable[[str], bool]:
 def taken(state: StateText, text: str, start: int, end: int, spec: dict) -> tuple[Any, str] | None:
     """The value these characters stand for, in the parameter's type, and its node; None when it does
     not fit. Inside a step it is the step's own value, not the piece of it that was pointed at."""
-    from organ.graph.call_head import convert
+    from organ.graph.words_value import convert
 
     mark = state.at(start, end) if start < len(state.text) else None
     if mark is not None:

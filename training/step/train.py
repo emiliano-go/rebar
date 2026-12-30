@@ -94,7 +94,9 @@ def main() -> None:
                     got.append(coded[0])
                     gold.append(coded[1])
                     left -= 1
-            yield [{"kind": "spans", "rows": got, "gold": gold}]
+            # alike lengths side by side: the trainer takes a batch in pieces, padded to the longest
+            order = sorted(range(len(got)), key=lambda i: len(got[i]["i"]))
+            yield [{"kind": "spans", "rows": [got[i] for i in order], "gold": [gold[i] for i in order]}]
     if a.start:
         state = rust_fit.from_serving(a.start / "models" / "step")
     else:

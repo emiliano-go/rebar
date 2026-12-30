@@ -1,7 +1,7 @@
 import pytest
 
 from organ.graph import call_head
-from organ.graph.call_head import convert
+from organ.graph.words_value import convert
 
 pytestmark = pytest.mark.skipif(not (call_head.FOLDER / "model.safetensors").is_file(), reason="call head not exported")
 

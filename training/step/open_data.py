@@ -39,7 +39,7 @@ def _tool(card: dict) -> dict:
 
 def single(file: str) -> Iterator[tuple[list[dict], list[Turn]]]:
     """One request, its calls given out together in the order the request says them."""
-    from organ.graph.call_head import convert
+    from organ.graph.words_value import convert
     with (XLAM / file).open() as fh:
         for line in fh:
             row = json.loads(line)

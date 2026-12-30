@@ -51,7 +51,7 @@ def domain(topic: str, seed: int) -> dict:
     d = ask_json(f"An app for {topic}. Think of one sort of thing it keeps and the sort of place those things are kept in. Give: "
                  '{"thing": one lowercase noun, "place": one lowercase noun, "names": [8 different names such things have, 1 to 3 words], "places": [4 names of such places, 1 to 3 words], '
                  '"detail": one lowercase noun for a fact about a thing, "details": [8 short values of it], "setting": one lowercase noun for something a person can set on a thing, '
-                 '"settings": [6 short values of it], "acts": [4 single lowercase verbs for what people do to such a thing]}. All on one line.', 600)
+                 '"settings": [6 short values of it], "acts": [4 single lowercase verbs, plain form, for what people do to such a thing]}. All on one line.', 600)
     one = re.compile(r"[a-z]{3,14}")
     for k in ("thing", "place", "detail", "setting"):           # of "warm coat" the coat
         last = re.findall(r"[a-z]+", str(d.get(k, "")).lower())
@@ -61,7 +61,7 @@ def domain(topic: str, seed: int) -> dict:
         d[k] = [x for x in dict.fromkeys(d[k]) if 0 < len(x) <= 32 and x.isascii()]
         # a name that stands inside another cannot be told apart in a message
         d[k] = [x for x in d[k] if not any(x != y and x.lower() in y.lower() for y in d[k])]
-    d["acts"] = [a.lower() for a in d["acts"] if one.fullmatch(a.lower())]
+    d["acts"] = [a.lower() for a in d["acts"] if one.fullmatch(a.lower()) and not re.search(r"(?:ing|ed)$", a.lower())]
     nouns = {d[k] for k in ("thing", "place", "detail", "setting")}
     if "" in nouns or len(nouns) < 4 or any(len(d[k]) < n for k, n in (("names", 4), ("places", 3), ("details", 4), ("settings", 3), ("acts", 2))):
         return {}
@@ -178,7 +178,7 @@ def play(d: dict, shape: str, rng: random.Random) -> tuple[World, list[tuple[Tur
     elif shape == "hand_on":
         who = rng.choice(["Mila", "Tomas", "Ines", "Rob", "Ada", "Yusuf"])
         tell = w.tool((rng.choice(["tell", "notify", "message"]), rng.choice(["person", "colleague", "member"])), "Send somebody a short text.", {"to": ("string", ""), "text": ("string", "What it says")})
-        goal([Did(w.find(), {w.key: a}, w.found(a)), Did(tell, {"to": who, "text": w.facts[a]}, {"sent": True})], f"wants {who} to be told what the {d['detail']} of the {t} {a} is, and does not know it", [a, who], [w.facts[a]])
+        goal([Did(w.find(), {w.key: a}, w.found(a)), Did(tell, {"to": who, "text": w.facts[a]}, {"sent": True})], f"asks the assistant to tell another person, {who}, what the {d['detail']} of the {t} {a} is, and does not know it", [a, who], [w.facts[a]])
     elif shape == "back":
         goal([Did(w.find(), {w.key: a}, w.found(a))], f"wants to know the {d['detail']} of the {t} {a}", [a])
         extra = {d["setting"]: value} if rng.random() < .5 else {}
@@ -203,6 +203,9 @@ def means(text: str, goal: str, acts: list[str], before: list[str]) -> bool:
     finds the same meaning."""
     if acts and all(re.search(r"(?<!\w)%s" % re.escape(a[:max(3, len(a) - 2)]), text.lower()) for a in acts):
         return True
+    if (told := re.search(r"tell another person, (\w+)", goal)):       # who is told decides it
+        said = g.chat("You answer with one word.", f"Message to an assistant: \"{text}\"\nWho should get the information: the writer, or {told.group(1)}? Answer writer or {told.group(1)}.", temperature=0.0, tokens=5)
+        return told.group(1).lower() in said.lower()
     said = g.chat("You check whether a message says what it should. Answer yes or no only.",
                   ("Earlier the person typed: " + " / ".join(before) + "\n" if before else "") + f"Message: \"{text}\"\nDoes it clearly say that the person {goal}?", temperature=0.0, tokens=3)
     return said.strip().lower().startswith("yes")
