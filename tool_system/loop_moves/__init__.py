@@ -9,8 +9,9 @@ from .base import Turn
 PLAIN = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound",
          "confirm", "explain_early", "latex", "linked", "business", "planner", "math", "reason", "plan",
          "web_offer", "stock", "askback", "definition",
-         "conversation", "assistant", "records", "learn", "memory",
-         "schedule", "input", "figure")
+         "conversation", "assistant", "records",
+         "input",        # next after records: what records cannot use is read by the trained head
+         "learn", "memory", "schedule", "figure")
 ENGINE_PLAIN = ("documents", "shell", "code", "document_commands", "summarize", "research", "followup", "models_a", "models", "route",
                 "claim", "evidence", "explain", "web", "who")      # the last five: what nothing answered
 _MODULES = (referents, pre, compound, input_head, latex, plans, business, planner, conversation, assistant, memory, schedule, records, learn)

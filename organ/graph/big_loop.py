@@ -221,9 +221,9 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 continue
             # refused: the organ read and would not answer. On record, never the reply.
             quiet = bool(obs.data.get("refused"))
-            # a read that found nothing and changed nothing has not taken the request
-            read_miss = bool(obs.data.get("read_miss")) and not changes
-            claimed = claimed or not (quiet or read_miss or obs.data.get("more"))
+            # a read that found nothing, or a refusal of the words, has not taken the request
+            passed_on = bool(obs.data.get("read_miss") or obs.data.get("released")) and not changes
+            claimed = claimed or not (quiet or passed_on or obs.data.get("more"))
             if (move.name, obs.text) in seen:
                 entry["action"] = "same as before"
                 undo()                          # the same result again: its effects do not count twice
@@ -242,7 +242,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 if obs.data.get("more") and state.attempt < MAX_MOVES:
                     again.add(move.name)
                 continue
-            known = _known(obs, owns and not read_miss, changes)
+            known = _known(obs, owns and not passed_on, changes)
             if known:
                 action, why = known
             else:       # an answer that changed nothing: did it fulfil the request?
