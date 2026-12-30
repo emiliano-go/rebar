@@ -684,15 +684,11 @@ class HandleGatesMixin:
                 # is how one lost "confirm" turned every follow-up into noise.
                 # The pending gate re-dispatches the same user turn through
                 # the whole pipeline. It is not a new clause, so it must not
-                # fire turn hooks a second time: the outer _handle already
-                # fired on_turn_start for this text and will fire on_turn_end
-                # with the result this replay produces.
-                _saved_replay = getattr(self, "_in_gate_replay", False)
-                self._in_gate_replay = True
-                try:
-                    out = self._handle_turn(text)
-                finally:
-                    self._in_gate_replay = _saved_replay
+                # fire turn hooks a second time: the outer turn already fired
+                # on_turn_start for this text and will fire on_turn_end with
+                # the result this replay produces.
+                from core_py import subturn
+                out = subturn.run(self, text, fire_hooks=False)
                 if isinstance(out, dict) and "dropped" not in out:
                     out["dropped"] = {
                         "action": lost.get("action"),

@@ -8,7 +8,7 @@ earlier run.
 
 The system under test is Rebar as shipped: the deterministic rules layer,
 the typed record tools, and the Rust retrieval organ, driven through the
-user-facing turn surface `ToolCtl.handle`, neural stack not loaded.
+user-facing turn surface `ToolCtl.turn`, neural stack not loaded.
 Rebar is a compact 150M neural stack plus rules and retrieval -
 not a general-purpose generative LLM - so the benchmark selection is split into what it can
 honestly answer (memory over documents, tool calling, retrieval) and what it
@@ -120,7 +120,7 @@ caveated by Rebar not being a generative LLM.
 - Dataset: `ai-hyz/MemoryAgentBench`, `Accurate_Retrieval` split (22 rows,
   RULER-style haystacks, 197K-context scale), parquet.
 - Harness: `tool_system/memoryagentbench_run.py` (new). Each row's context is
-  ingested once; each question asked through `ToolCtl.handle`; EM/F1 against
+  ingested once; each question asked through `ToolCtl.turn`; EM/F1 against
   the best released answer variant.
 - Subset: first 4 haystacks, first 15 questions each (60 questions).
 - Result: **EM 0.0167, F1 0.0271**; 41 answered, 17 abstained, 0 errors,

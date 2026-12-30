@@ -4,7 +4,7 @@ The tool implementations, their registry and the archives they write live in
 the rebar-mcp repository and are served over MCP by
 `rebar_mcp_server.server`. This module keeps the name and the shape every
 caller already imports (`rebartools.tool_ctl.ToolCtl`) but every engine call
-crosses the MCP wire: `handle()` is the server's `rebar_handle` tool, and any
+crosses the MCP wire: `turn()` is the server's `rebar_turn` tool, and any
 other method or attribute is reached through `rebar_engine_call` /
 `rebar_engine_attr`.
 
@@ -183,17 +183,6 @@ class ToolCtl:
         """Drop cached attribute values after anything could have changed."""
         values = object.__getattribute__(self, "_values")
         values.clear()
-
-    def handle(self, text, **kw):
-        args = {"text": text, **self._session_args()}
-        # only what the wire can carry: a callback (on_event, on_token) is a
-        # local observer by nature and stays in this process
-        args.update({k: _jsonable(v) for k, v in kw.items()
-                     if _wireable(v)})
-        try:
-            return mcp_client.client().call("rebar_handle", args)
-        finally:
-            self._invalidate()
 
     def turn(self, text, **kw):
         """Run one turn through the big-loop entry."""

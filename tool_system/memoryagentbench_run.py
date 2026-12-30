@@ -10,7 +10,7 @@ Protocol, adapted and said so:
 * each row's context is written as one document and ingested into a fresh
   data root and organ archive (the memory is the haystack);
 * every question is asked through the user-facing turn surface
-  (``ToolCtl.handle``), deterministic rules track;
+  (``ToolCtl.turn``), deterministic rules track;
 * a prediction is scored EM/F1 against the best of the released answer
   variants with the same SQuAD-style normalisation qa_bench uses.  The
   benchmark's own harness judges some splits with an LLM; this run reports

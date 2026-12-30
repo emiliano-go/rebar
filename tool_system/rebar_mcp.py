@@ -5,7 +5,7 @@ dsh-mcp-client transport. One controller per user, cached across calls
 so pending confirmation gates survive within a conversation.
 
 Tools:
-  rebar_handle(text, user="default")
+  rebar_turn(text, user="default")
       Full conversation turn: small talk, tool routing, fact teaching
       (Totem-mirrored), queries, abstentions. Returns the engine
       response as JSON.
@@ -59,7 +59,7 @@ _MAX_LINE = int(os.environ.get("REBAR_MCP_MAX_LINE", str(8 * 1024 * 1024)))
 
 TOOLS = [
     {
-        "name": "rebar_handle",
+        "name": "rebar_turn",
         "description": (
             "Send one conversational turn to the REBAR local recall "
             "engine. Handles greetings (with steering), tool actions "
@@ -69,7 +69,7 @@ TOOLS = [
             "memory), queries, and returns honest abstentions when "
             "a request is unsupported, ambiguous or not attested. "
             "Destructive actions come back as pending_confirm - a "
-            "second rebar_handle with the bare text 'confirm' executes."),
+            "second rebar_turn with the bare text 'confirm' executes."),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -97,7 +97,7 @@ TOOLS = [
             "Make one record tool's visible state exactly match a structured "
             "goal. Reads explicit state, previews create/edit/delete changes, "
             "and verifies the final archive independently. A preview returns "
-            "pending_confirm and can be applied with rebar_handle 'confirm'; "
+            "pending_confirm and can be applied with rebar_turn 'confirm'; "
             "pass confirm=true to apply immediately. The goal is a list of "
             "record objects keyed by the tool's item/title field."),
         "inputSchema": {
@@ -404,13 +404,13 @@ def controller(user):
     return _CONTROLLERS[user]
 
 
-def call_rebar_handle(args):
+def call_rebar_turn(args):
     text = (args or {}).get("text", "")
     user = (args or {}).get("user", "default")
     if not text.strip():
         return {"isError": True,
                 "content": [{"type": "text",
-                             "text": "rebar_handle needs non-empty text"}]}
+                             "text": "rebar_turn needs non-empty text"}]}
     resp = controller(user).turn(text)
     out = {"isError": False,
            "content": [{"type": "text", "text": json.dumps(resp)}]}
@@ -724,7 +724,7 @@ def call_rebar_subagents(args):
     return payload
 
 
-DISPATCH = {"rebar_handle": call_rebar_handle,
+DISPATCH = {"rebar_turn": call_rebar_turn,
             "rebar_status": call_rebar_status,
             "rebar_reconcile": call_rebar_reconcile,
             "rebar_register_tool": call_rebar_register_tool,

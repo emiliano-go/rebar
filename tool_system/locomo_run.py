@@ -13,7 +13,7 @@ Protocol, and what is adapted rather than copied:
   setting (the memory is the conversation) and it is not the per-question
   isolation qa_bench uses for LongMemEval.
 * The system under test is Rebar's user-facing turn surface
-  (``ToolCtl.handle``), the deterministic rules track (decoder off).
+  (``ToolCtl.turn``), the deterministic rules track (decoder off).
 * Primary metric is normalized EM/F1 against the released gold answer,
   the same scorer qa_bench uses.  The official LoCoMo script grades with
   a GPT-4-family judge; this run does not call one.  ``--judge local``

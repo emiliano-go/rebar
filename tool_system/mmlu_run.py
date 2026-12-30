@@ -17,7 +17,7 @@ Protocol
   subject in file order, seeded shuffle with ``--shuffle``), so a run is
   reproducible without the whole split.
 * Each item is asked through the user-facing turn surface
-  (``ToolCtl.handle``) with the standard four-choice layout and an explicit
+  (``ToolCtl.turn``) with the standard four-choice layout and an explicit
   "answer with the letter" instruction.  A prediction is the first A-D
   letter in the answer text; anything else is a non-answer.
 * Accuracy is exact letter match.  Chance is 25%.
@@ -155,7 +155,7 @@ def main(argv=None):
              summary["answered_rate"], summary["accuracy_when_answered"],
              summary["abstain_rate"], summary["errors"]))
     print("  protocol: cais/mmlu test split, four-choice prompt through "
-          "ToolCtl.handle, exact letter match")
+          "ToolCtl.turn, exact letter match")
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:
             json.dump({"summary": summary, "rows": rows}, fh, indent=1)

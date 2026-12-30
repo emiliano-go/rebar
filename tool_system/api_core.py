@@ -2,7 +2,7 @@
 """REBAR Tool Model as an OpenAI-compatible chat model.
 
 Serves /v1/models and /v1/chat/completions (stream and non-stream) on a
-localhost port, backed by tool_ctl.ToolCtl.handle(). This is the surface the
+localhost port, backed by tool_ctl.ToolCtl.turn(). This is the surface the
 DeepSeek Harness model selector talks to: register a provider with
 api: openai-completions and baseURL http://127.0.0.1:8791/v1, and the model
 appears as a selectable model.

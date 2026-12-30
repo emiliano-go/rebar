@@ -898,7 +898,8 @@ class RoutingMixin(RouteRsMixin):
             cq = " ".join(cq.split()) or cond
             for form in (cq, "when " + cq, "what " + cq):
                 try:
-                    rr = self._handle(form)
+                    from core_py import subturn
+                    rr = subturn.run(self, form)
                 except ReadOnlyWrite:
                     # the guard refused the write before it happened: this
                     # form is write-shaped, so the condition stays blocked

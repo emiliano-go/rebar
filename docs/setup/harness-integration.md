@@ -66,7 +66,7 @@ Shared variables, whatever the shape:
 
 ## Option A: HTTP model provider (OpenAI-compatible)
 
-`tool_system/rebar_api.py` serves `/v1/models` and `/v1/chat/completions` (streaming and non-streaming) backed by `ToolCtl.handle()`. This is the surface a harness model selector talks to: register a provider with `api: openai-completions` and `baseURL http://127.0.0.1:8791/v1`, and rebar appears as a selectable model. Production binds loopback (`127.0.0.1:8791` via the systemd unit; see [Operations](operations.md)). The full request/response contract, SSE format and client examples are in [OpenAI-compatible API integration](api-integration.md).
+`tool_system/rebar_api.py` serves `/v1/models` and `/v1/chat/completions` (streaming and non-streaming) backed by `ToolCtl.turn()`. This is the surface a harness model selector talks to: register a provider with `api: openai-completions` and `baseURL http://127.0.0.1:8791/v1`, and rebar appears as a selectable model. Production binds loopback (`127.0.0.1:8791` via the systemd unit; see [Operations](operations.md)). The full request/response contract, SSE format and client examples are in [OpenAI-compatible API integration](api-integration.md).
 
 ```bash
 # With no key and no anonymous opt-in, every guarded route answers 401.
@@ -151,7 +151,7 @@ Tools exposed:
 
 | Tool | Arguments | Behaviour |
 |---|---|---|
-| `rebar_handle` | `text` (required), `user` (default `"default"`) | One full conversation turn: greetings, routing, fact teaching, queries, abstentions, returned as the engine response JSON. Destructive actions return `pending_confirm`; a second `rebar_handle` with bare text `confirm` executes. |
+| `rebar_turn` | `text` (required), `user` (default `"default"`) | One full conversation turn: greetings, routing, fact teaching, queries, abstentions, returned as the engine response JSON. Destructive actions return `pending_confirm`; a second `rebar_turn` with bare text `confirm` executes. |
 | `rebar_status` | (none) | Engine state: tool count, Totem wiring, registry path. |
 | `rebar_reconcile` | `tool` (required), `goal` (required, array of record objects), `confirm` (default `false`), `user` | Makes one record tool's visible state match the goal: previews create/edit/delete changes and returns `pending_confirm`, or applies them immediately with `confirm=true` (a later bare `confirm` also applies a preview). |
 | `rebar_register_tool` | `spec` (object, required), `user` | Installs a validated tool spec at runtime (contract below). Refusals return an `errors` list, never an exception; nothing lands on a refusal. |
@@ -162,7 +162,7 @@ Tools exposed:
 Call example:
 
 ```json
-{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"rebar_handle","arguments":{"text":"remember that my sister is Maria","user":"emiliano"}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"rebar_turn","arguments":{"text":"remember that my sister is Maria","user":"emiliano"}}}
 ```
 
 User ids are validated (`[a-z0-9_-]{1,64}` after lowercasing and space folding) because the harness supplies the string and a traversal there would escape the per-user workspace join. Unknown tools return `isError` with `unknown tool <name>`; unknown methods return JSON-RPC error `-32601`.
@@ -493,7 +493,7 @@ Two traps from that contract, both measured: (1) skip the nouns and the tool reg
 |---|---|---|
 | HTTP chat | Rendered answer text plus structured fields on the result (`status`, `reason`, `trace`, `fallback_trace`); auth failure is HTTP 401, `invalid API key` when a key is configured or `no API key is configured...` when none is | Abstentions are normal 200 results with a named reason; only transport/auth failures are HTTP errors. |
 | HTTP extra routes | JSON error objects per route (see the API reference) | Memory import/forget go through the engine, not file operations. |
-| MCP tools/call | `{"isError": true, "content": [{"type": "text", "text": "..."}]}` for unknown tools and engine exceptions (`rebar error: ...`) | Engine abstentions from `rebar_handle` are successful tool results carrying the abstain dict, not protocol errors; register/unregister refusals instead return `isError` whenever the status is not `done`. |
+| MCP tools/call | `{"isError": true, "content": [{"type": "text", "text": "..."}]}` for unknown tools and engine exceptions (`rebar error: ...`) | Engine abstentions from `rebar_turn` are successful tool results carrying the abstain dict, not protocol errors; register/unregister refusals instead return `isError` whenever the status is not `done`. |
 | MCP unknown method | JSON-RPC error `-32601` | |
 | Embedded | Result dicts; `register_tool` refusals return `{"status": "abstain", "reason": ..., "errors": [...]}` and never raise | Policy denials (`access_denied`) use the same dict shape. |
 | Organ daemon (internal) | `{"error": "<message>"}` per line | Converted by the adapter into CLI fallback; end users see latency or abstention, never this JSON. |

@@ -16,7 +16,7 @@ import sys
 import tempfile
 
 os.environ["REBAR_TOTEM"] = "0"
-DATA = tempfile.mkdtemp(prefix="rebar_handle_exec_compare_")
+DATA = tempfile.mkdtemp(prefix="rebar_turn_exec_compare_")
 os.environ["REBAR_DATA_ROOT"] = DATA
 
 HERE = os.path.dirname(os.path.abspath(__file__))

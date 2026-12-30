@@ -12,7 +12,7 @@ What is adapted, exactly:
 * Data: the official BFCL v4 files (``BFCL_v4_simple_python.json`` and
   ``possible_answer/BFCL_v4_simple_python.json``) - same instances, same
   gold answers.
-* System: Rebar's user-facing turn surface (``ToolCtl.handle``) with the
+* System: Rebar's user-facing turn surface (``ToolCtl.turn``) with the
   instance's own function list registered, one fresh data root per
   instance.
 * The official checker is imported from the BFCL package, with one stub:

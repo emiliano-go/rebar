@@ -24,8 +24,8 @@ user role and evaluator.
 
 | step | Rebar surface |
 |---|---|
-| tool selection | `ToolCtl.handle(request)` route, bounded to the offered tau2 tools by `schema_surface.bounded_shortlist` |
-| argument binding | `ToolCtl.handle` record + `ToolCtl.extract(text, tool)` + `core_py.argument_binding.bind_identifiers` |
+| tool selection | `ToolCtl.turn(request)` route, bounded to the offered tau2 tools by `schema_surface.bounded_shortlist` |
+| argument binding | `ToolCtl.turn` record + `ToolCtl.extract(text, tool)` + `core_py.argument_binding.bind_identifiers` |
 | state | conversation ledger: tool results and the user's own words, held in `core_py.value_memory.ValueMemory` |
 | multi-step | a read is followed through: the standing goal is re-planned with the observation in scope |
 | repair | a failed call retries the next catalogue-bounded candidate; a missing id first tries a read helper |
@@ -37,7 +37,7 @@ user role and evaluator.
 
 ## Which Rebar components run (audit)
 
-The agent is the engine's ordinary `ToolCtl.handle` / `ToolCtl.extract`
+The agent is the engine's ordinary `ToolCtl.turn` / `ToolCtl.extract`
 surface. In this environment the neural stack is **not available**, and the
 engine falls back to its rule and organ pipeline:
 

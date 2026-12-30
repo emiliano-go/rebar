@@ -56,7 +56,8 @@ class Txn:
 
     def __init__(self, ctl: Any, local: staging.Stage) -> None:
         self.ctl, self.local = ctl, local
-        self.nested = getattr(ctl, "_turn_stage", None) is not None
+        self.nested = (getattr(ctl, "_turn_stage", None) is not None
+                       or getattr(ctl, "_parked_stage", None) is not None)
         if not self.nested:
             ctl.stage_open()
 
@@ -151,9 +152,10 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     # past turns come in as readings inside the loop: each thing an open reference could mean is
     # tried until one is answered (measured against rewriting before the loop: 24/24 and 21/24)
     earlier = _turns(list(req.get("messages") or []))
-    nested_stage = getattr(ctl, "_turn_stage", None) is not None
+    nested_stage = (getattr(ctl, "_turn_stage", None) is not None
+                    or getattr(ctl, "_parked_stage", None) is not None)
     stage_cm = nullcontext(None) if nested_stage else staging.staged()
-    with _LOCKS.setdefault(str(ctl.data), threading.Lock()), stage_cm as local:     # one workspace, one stage
+    with _LOCKS.setdefault(str(ctl.data), threading.RLock()), stage_cm as local:     # one workspace, one stage
         txn = Txn(ctl, local)
         staged = StagedCtl(ctl)
         if hasattr(ctl, "_prepare_referents"):
@@ -267,7 +269,8 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
         except Exception as exc:        # "saved" is only said once it is
             if "ChangedUnderneath" not in "%s %s" % (type(exc).__name__, exc):
                 raise
-            local.discard()         # or a later save would write what was just refused
+            if local is not None:   # nested turns share the outer turn's stage
+                local.discard()
             content, send = NOT_SAVED, None
             result.data = {"trace": "Big loop: not saved"}
         raw = result.data.get("result")
@@ -284,8 +287,9 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
                 result = Result(result.status, str(render(verified)),
                                 result.move, result.state, result.data)
                 content = result.text
-    record(ctl.data, request, result.status, result.state.graph, chat, result.state.log, turn_id,
-           took())
+    if not nested_stage:
+        record(ctl.data, request, result.status, result.state.graph, chat, result.state.log,
+               turn_id, took())
     for step in result.state.steps:
         trace.decision("big_loop", step.move, step.status, candidates=list(ACTIONS),
                        reason="part %d %s" % (step.part, step.action))

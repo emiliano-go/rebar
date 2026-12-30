@@ -824,7 +824,7 @@ ENV_MEANING = {
                         "/scim/v2; unset turns the SCIM surface off (404).",
     "REBAR_SCIM_ACTOR": "Workspace user group provisioning acts as; its "
                         "organisation roles decide what may change.",
-    "REBAR_WORKFLOW": "`1` enables the general workflow layer beside rebar_handle in the tool "
+    "REBAR_WORKFLOW": "`1` enables the general workflow layer beside rebar_turn in the tool "
                        "server: clarification carry-over, transactional compound clauses, cross-tool "
                        "joins/fanout, natural-language bulk ops, note payload capture, last-action "
                        "memory and external-action guards. The mechanisms are named individually by "

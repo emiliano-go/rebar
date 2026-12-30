@@ -78,7 +78,7 @@ try:
     send("notifications/initialized", notify=True)
     r = send("tools/list")
     names = [t["name"] for t in r["result"]["tools"]]
-    check("M1 tools/list", "rebar_handle" in names and "rebar_status" in names,
+    check("M1 tools/list", "rebar_turn" in names and "rebar_status" in names,
           str(names))
     r = tool("rebar_reconcile", {"user": "recon", "tool": "shopping",
                                  "goal": [{"item": "milk", "qty": 1}],
@@ -88,26 +88,26 @@ try:
           and r.get("count") == 1, r)
 
     # M2 small talk through MCP
-    r = tool("rebar_handle", {"text": "Hi"})
+    r = tool("rebar_turn", {"text": "Hi"})
     check("M2 smalltalk", r.get("status") == "smalltalk", r.get("status"))
 
     # M3 teach as emiliano (mirrored to isolated totem)
-    r = tool("rebar_handle", {"text": "Remember that my office wifi is net7",
+    r = tool("rebar_turn", {"text": "Remember that my office wifi is net7",
                              "user": "emiliano"})
     check("M3 teach", r.get("status") == "done", r.get("status"))
     check("M3 totem mirrored", bool(r.get("record", {}).get("totem_id")), "")
 
     # M4 query back
-    r = tool("rebar_handle", {"text": "What is my office wifi",
+    r = tool("rebar_turn", {"text": "What is my office wifi",
                              "user": "emiliano"})
     vals = [x.get("value") for x in r.get("records", [])]
     check("M4 query net7", "net7" in vals, str(vals)[:80])
 
     # M5 supersede through the gate
-    r = tool("rebar_handle", {"text": "Remember that my office wifi is net9",
+    r = tool("rebar_turn", {"text": "Remember that my office wifi is net9",
                              "user": "emiliano"})
     check("M5 pending", r.get("status") == "pending_confirm", r.get("status"))
-    r = tool("rebar_handle", {"text": "confirm", "user": "emiliano"})
+    r = tool("rebar_turn", {"text": "confirm", "user": "emiliano"})
     check("M5 confirmed", r.get("status") == "done", r.get("status"))
 
     # M6 totem has the new value
@@ -120,7 +120,7 @@ try:
           blob[:80])
 
     # M7 user isolation through MCP
-    r = tool("rebar_handle", {"text": "What is my office wifi",
+    r = tool("rebar_turn", {"text": "What is my office wifi",
                              "user": "bob"})
     check("M7 bob isolated", r.get("status") == "abstain", r.get("status"))
 

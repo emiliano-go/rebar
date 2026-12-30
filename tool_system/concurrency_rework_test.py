@@ -11,7 +11,7 @@ What it measures, and the before/after each gate is about:
     calls on the read path (warm and cold), at least one on the write path,
     and mutations still land in the archive while an earlier snapshot stays
     untouched.
-  * turn locks: `_handle_turn` used to hold `self._lock` + an EXCLUSIVE
+  * turn locks: the retired handle pipeline used to hold `self._lock` + an EXCLUSIVE
     flock for the whole turn. In-process turns still serialize (ToolCtl
     turn state lives on the instance - documented, not changed here), but
     across processes a turn now takes the flock SHARED and only a mutation

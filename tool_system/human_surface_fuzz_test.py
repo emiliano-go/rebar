@@ -1102,28 +1102,28 @@ def mcp_gates():
     listed = m.call({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) or {}
     tools = [t.get("name") for t in (listed.get("result") or {}).get("tools") or []]
     gate("L2 MCP tools/list lists the tool surface",
-         len(tools) >= 7 and "rebar_handle" in tools, tools)
+         len(tools) >= 7 and "rebar_turn" in tools, tools)
     status = m.call({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
                      "params": {"name": "rebar_status",
                                 "arguments": {}}}) or {}
     gate("L3 MCP tools/call rebar_status answers",
          (status.get("result") or {}).get("isError") is False, status)
     handle = m.call({"jsonrpc": "2.0", "id": 4, "method": "tools/call",
-                     "params": {"name": "rebar_handle",
+                     "params": {"name": "rebar_turn",
                                 "arguments": {"text": "hello"}}}) or {}
-    gate("L4 MCP tools/call rebar_handle answers a turn",
+    gate("L4 MCP tools/call rebar_turn answers a turn",
          (handle.get("result") or {}).get("isError") is False, handle)
     empty = m.call({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
-                    "params": {"name": "rebar_handle",
+                    "params": {"name": "rebar_turn",
                                "arguments": {"text": ""}}}) or {}
-    gate("L5 MCP rebar_handle refuses empty text",
+    gate("L5 MCP rebar_turn refuses empty text",
          (empty.get("result") or {}).get("isError") is True, empty)
     unknown = m.call({"jsonrpc": "2.0", "id": 6, "method": "tools/call",
                       "params": {"name": "nope", "arguments": {}}}) or {}
     gate("L6 MCP an unknown tool is an error result, not a crash",
          (unknown.get("result") or {}).get("isError") is True, unknown)
     badargs = m.call({"jsonrpc": "2.0", "id": 7, "method": "tools/call",
-                      "params": {"name": "rebar_handle",
+                      "params": {"name": "rebar_turn",
                                  "arguments": [1, 2]}}) or {}
     gate("L7 MCP non-object arguments are refused",
          (badargs.get("result") or {}).get("isError") is True, badargs)
@@ -1205,7 +1205,7 @@ def mcp_gates():
                      "arguments": {"operation": ["bad"], "steps": "x"}}}),
         ("L25 a traversal user id is refused",
          {"jsonrpc": "2.0", "id": 25, "method": "tools/call",
-          "params": {"name": "rebar_handle",
+          "params": {"name": "rebar_turn",
                      "arguments": {"text": "hi", "user": "../../etc"}}}),
     ]
     for name, frame in specs:

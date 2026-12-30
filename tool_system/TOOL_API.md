@@ -26,7 +26,7 @@ would degrade routing, and nothing lands on a refusal.
 
 ## 2. Quickstart, one sentence, one confirm
 
-Say this to REBAR (chat endpoint or MCP `rebar_handle`):
+Say this to REBAR (chat endpoint or MCP `rebar_turn`):
 
     create a tool called workouts with keywords workout, training and nouns run, swim
     → pending_confirm  ... reply: confirm
@@ -159,7 +159,7 @@ and tools that cannot perform a needed action are refused. The HTTP surface is
     rebar_unregister_tool(name, user="default")  refuses locked tools
     rebar_status()                               engine state: tool count, Totem wiring, registry path
     rebar_list_tools()                           name, keywords, actions, archive, nouns
-    rebar_handle(text, user="default")           the chat surface (§2)
+    rebar_turn(text, user="default")             the chat surface (§2)
     rebar_reconcile(tool, goal, confirm=False, user="default")
                                                  structured goal reconciliation
 

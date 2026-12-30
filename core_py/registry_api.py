@@ -661,7 +661,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
                 return None
             if self._one_callable_whole(text, clauses):
                 return None
-            return self._handle_parts(clauses)
+            from core_py import subturn
+            return subturn.parts(self, clauses)
         if name == "referents":
             from core_py import referents
             from core_py.handle_core import _shell_shaped
@@ -1073,7 +1074,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         this save happened under it). Outside a turn there is no transaction
         to protect, so a short lock around the write itself is all that can be
         offered - and all that was ever offered to a direct caller, since the
-        old turn lock only existed inside `_handle_turn`.
+        old turn lock only existed inside the retired handle pipeline.
         """
         if self._turn_active():
             self._ensure_write_lock()
