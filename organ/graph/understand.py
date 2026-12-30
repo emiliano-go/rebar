@@ -16,7 +16,8 @@ from typing import Any
 
 import numpy as np
 
-from organ.graph import reading
+from core_py.shared_words import _vocabulary
+from organ.graph import leftover, reading
 from organ.internal import goals
 from organ.internal.timex import Period, read_period, read_when
 
@@ -46,6 +47,7 @@ class Tool:
     per: str = ""            # its amounts repeat: "month"
     planned: bool = False    # its records have a day of their own ahead: together they are the calendar
     words: tuple[str, ...] = ()     # what people call its records: "trip"
+    vocabulary: tuple[str, ...] = ()    # every word the store says it knows
     outbound: bool = False   # meant for somebody else: never written without a yes
 
 
@@ -61,6 +63,7 @@ class Request:
     choices: dict[str, tuple[str, ...]] = field(default_factory=dict)  # what an unclear time can mean
     lost: bool = False       # something stated fits no store: whoever saves this would be guessing
     referred: str = ""       # the field filled from an earlier mention
+    also: str = ""           # what was said that the store has no field for, word for word
 
     @property
     def ask(self) -> bool:
@@ -71,6 +74,13 @@ class Request:
         return self.action in CHANGES
 
 
+def _own_words(spec: dict[str, Any]) -> tuple[str, ...]:
+    """What a store calls itself and its kind of entry. Not the things it knows of ("flour"): said, one
+    of those is content."""
+    general = {k: v for k, v in spec.items() if k != "nouns"} | {"nouns": (spec.get("nouns") or {}).get("generic")}
+    return tuple(sorted(_vocabulary(general) | {str(spec.get("per") or "")} - {""}))
+
+
 def from_registry(tools: Sequence[dict[str, Any]]) -> list[Tool]:
     out = []
     for t in tools:
@@ -79,7 +89,7 @@ def from_registry(tools: Sequence[dict[str, Any]]) -> list[Tool]:
         if "money" in fields.values() or "number" in fields.values():
             actions += ("total",)
         out.append(Tool(t["name"], t.get("description") or "", fields, actions, bool(t.get("on_hand")), bool(t.get("happened")), str(t.get("per") or ""),
-                        bool(t.get("planned")), tuple(t.get("strong_keywords") or ()), bool(t.get("outbound"))))
+                        bool(t.get("planned")), tuple(t.get("strong_keywords") or ()), _own_words(t), bool(t.get("outbound"))))
     return out
 
 
@@ -257,6 +267,9 @@ def understand(model, text: str, tools: Sequence[Tool], now: datetime | None = N
             out.action = max(("edit", "delete"), key=lambda a: _chance(model, text, tool, a))
     if action == "create" and least:        # no store keeps all that was said: nothing is written on a guess
         out.sure, out.lost = 0.0, True
+    if out.action == "create":
+        kept = tools[by_name[out.tool]]
+        out.also = leftover.rest(text, out.values.values(), (kept.name, *kept.words, *kept.fields, *kept.vocabulary))
     if out.sure:                    # 0 when it repeats and the store cannot hold that
         out.sure = sure * share
     return out

@@ -63,6 +63,8 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
     def holds(tool, part):
         if tool.name not in held:
             held[tool.name] = ctl._read(tool.name) or []
+        if kind in ("ask", "compute") and act.kept_with(held[tool.name], part):
+            return 1.0
         return 1.0 if act.named_in(held[tool.name], tool, part) else 0.5 * act.partly_named(held[tool.name], tool, part)
     if key in _LAST and _LAST[key][0] in by_name:
         recent.append(_LAST[key])

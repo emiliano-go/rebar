@@ -14,6 +14,7 @@ from core_py import attest, voice_lines as voice
 from core_py.shared_words import _vocabulary, possessive_tail
 from organ.internal.think import _words
 from organ.internal.timex import read_when
+from organ.graph.leftover import ALSO
 from organ.graph.understand import Request, Tool
 
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
@@ -89,7 +90,7 @@ def _shown(record: dict[str, Any], tool: Tool) -> str:
         one = str(record[n])[:5] if kind == "time" else _repeats(str(record[n])) if kind == "value@repeat" else str(record[n])
         if not any(re.search(r"(?<!\w)%s(?!\w)" % re.escape(one), s, re.I) for s in said):
             said.append(one)
-    return ", ".join(said)
+    return ", ".join(said + ([str(record[ALSO])] if record.get(ALSO) else []))
 
 
 def _repeats(rule: str) -> str:
@@ -133,7 +134,7 @@ def called(records: list[dict[str, Any]], tool: Tool, value: str, spec: dict | N
     """The records a part of their name points at: "the physio" for "physio appointment". Every
     word said has to be the record's own or a word for that kind of record: "sister in law" is
     not the record "sister"."""
-    kinds = [n for n, k in tool.fields.items() if n == main_field(tool) or k in ("place", "person")]
+    kinds = [ALSO, *(n for n, k in tool.fields.items() if n == main_field(tool) or k in ("place", "person"))]
     own = [set().union(*(_words(str(r.get(n) or "")) for n in kinds)) for r in records]
     known = set().union(*(_words(w) for w in (tool.name, *tool.words, *tool.fields, *_vocabulary(spec))))
     said = _subject_words(value)
@@ -156,10 +157,18 @@ def partly_named(records: list[dict[str, Any]], tool: Tool, text: str) -> bool:
 
 
 def _touching(records: list[dict[str, Any]], tool: Tool, text: str) -> list[dict[str, Any]]:
-    """The records with a place or a person that is in the words: "my madrid trip"."""
+    """The records with a place or a person that is in the words: "my madrid trip". What a store kept
+    beside its fields counts by its parts: "at Lidl, with Ana" is in "what did I buy at Lidl"."""
     said = _words(text)
     kinds = [n for n, k in tool.fields.items() if k in ("place", "person")]
-    return [r for r in records if any((own := _words(str(r.get(n) or ""))) and own <= said for n in kinds)]
+    parts = lambda r: [*(str(r.get(n) or "") for n in kinds), *str(r.get(ALSO) or "").split(", ")]
+    return [r for r in records if any((own := _words(p)) and own <= said for p in parts(r))]
+
+
+def kept_with(records: list[dict[str, Any]], text: str) -> list[dict[str, Any]]:
+    """The entries saved with something the words name and no field takes: the shop, the reason."""
+    said = _words(text)
+    return [r for r in records if any((own := _words(p)) and own <= said for p in str(r.get(ALSO) or "").split(", "))]
 
 
 def _owned(records: list[dict[str, Any]], tool: Tool, text: str) -> list[dict[str, Any]]:
@@ -355,26 +364,27 @@ def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
         return Reply(say("act.unreadable", what=bad, said=request.values[bad]), "ask")
     name = main_field(tool)
     if request.action == "create":
+        kept = {**fields, **({ALSO: request.also} if request.also else {})}      # what no field takes is kept as said
         if save and name and name not in fields and fields:     # a day or a place, but of what? perhaps not ours
             return Reply(say("act.what", kind=tool.name), "unsure")
         if name and name not in fields:
             return Reply(say("act.what", kind=tool.name), "ask")
         if save and tool.outbound:
-            return Reply(say("act.confirm_draft", what=_shown(fields, tool)), "confirm",
-                         Pending("create", tool.name, fields, shown=_shown(fields, tool)))
+            return Reply(say("act.confirm_draft", what=_shown(kept, tool)), "confirm",
+                         Pending("create", tool.name, kept, shown=_shown(kept, tool)))
         clock = {"date", "time"} <= set(tool.fields.values())
         if tool.planned and clock and not any(tool.fields[n] in ("date", "value@repeat") for n in fields):     # when?
-            return Reply(say("act.when", what=_shown(fields, tool)), "ask")
+            return Reply(say("act.when", what=_shown(kept, tool)), "ask")
         if save and _bare(fields, tool):       # what the record is for was not read: not ours to save
             return Reply(say("act.unsure", kind=tool.name), "unsure")
-        if set(fields) == {name} and any(str(r.get(name) or "").lower() == str(fields[name]).lower()
+        if set(kept) == {name} and any(str(r.get(name) or "").lower() == str(fields[name]).lower()
                                          for r in ctl._read(tool.name) or []):
-            return Reply(say("record.duplicate", what=_shown(fields, tool)), "done", about=str(fields[name]))
+            return Reply(say("record.duplicate", what=_shown(kept, tool)), "done", about=str(fields[name]))
         if save and fields:
-            ctl.do_create(tool.name, fields)
-            return Reply(say("act.saved", kind=tool.name, what=_shown(fields, tool)), "done")
-        return Reply(say("act.confirm_add", kind=tool.name, what=_shown(fields, tool)), "confirm",
-                     Pending("create", tool.name, fields, shown=_shown(fields, tool)))
+            ctl.do_create(tool.name, kept)
+            return Reply(say("act.saved", kind=tool.name, what=_shown(kept, tool)), "done")
+        return Reply(say("act.confirm_add", kind=tool.name, what=_shown(kept, tool)), "confirm",
+                     Pending("create", tool.name, kept, shown=_shown(kept, tool)))
     wanted = {name: fields[name]} if name in fields else {}
     held = ctl._read(tool.name)
     spec = (getattr(ctl, "tools", None) or {}).get(tool.name)
@@ -387,6 +397,8 @@ def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
         found = named
         wanted = {name: named[0][name]}
     if request.action in ("query", "total"):
+        if not wanted and (kept := kept_with(found, request.text)):        # "at Moor & Daughters": only what was bought there
+            found = kept
         several = named_in(held, tool, _WITHOUT.sub("", request.text))
         if len({str(r.get(name)).lower() for r in several}) > 1:      # "on coffee and groceries together"
             found = several
