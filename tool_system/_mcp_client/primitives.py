@@ -18,7 +18,7 @@ def secret_call_gate(calls, messages):
                                + [(c.get("function") or {}).get("arguments") or "{}" for m in messages or () for c in m.get("tool_calls") or ()])
     if held is None:
         return None
-    return {"content": say(None, "secret.call", tool=held[0], argument=held[1] or "value"), "tool_calls": None,
+    return {"content": say(None, "secret.call", action=held[0], argument=held[1] or "value"), "tool_calls": None,
             "trace": "Blocked before the call went out: %s.%s holds a secret nobody gave for it." % held}
 
 STOP = set("""a an the and or of to for with about on in at by from is are be
