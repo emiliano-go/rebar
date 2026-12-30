@@ -1,7 +1,7 @@
 """Dory writes messages of each kind; the same saved things appear under every kind, so that the
 head learns what is wanted and not which words are in the message.
 
-  python -m training.assistant.kind_phrases REGISTRY|more|write OUT   (server on 127.0.0.1:8080)
+  python -m training.assistant.kind_phrases REGISTRY|more|write|named OUT   (server on 127.0.0.1:8080)
 """
 from __future__ import annotations
 
@@ -119,6 +119,13 @@ WRITE = {
     "chat": ["ask the assistant to say its own last answer again, shorter or simpler"],
 }
 
+# the thing is only named, with no verb: a text to be made, or something to be kept
+NAMED = {
+    "write": ["ask for a letter or mail to an office, firm or person about a matter, beginning with write to"],
+    "change": ["name only a thing bought and its price, with no verb", "name only an appointment or event with its day, with no verb",
+               "name only things to buy, with no verb", "name a card, letter, invitation or parcel that was bought, posted or is due, with its price or day"],
+}
+
 
 def chat(user: str, tokens: int) -> list[str]:
     body = {"temperature": 0.9, "max_tokens": tokens, "chat_template_kwargs": {"enable_thinking": False},
@@ -141,6 +148,11 @@ def write() -> list[tuple[str, str, str]]:
             for kind, all_ in WRITE.items() for what in all_ for _ in range(6 if kind == "write" else 4)]
 
 
+def named() -> list[tuple[str, str, str]]:
+    return [(kind, "named", "Write 14 messages that %s. Each is about something different." % what)
+            for kind, all_ in NAMED.items() for what in all_ for _ in range(5)]
+
+
 def jobs(registry: Path) -> list[tuple[str, str, str]]:
     data = json.loads(registry.read_text())
     tools = data.get("tools", data)
@@ -156,7 +168,7 @@ def jobs(registry: Path) -> list[tuple[str, str, str]]:
 
 
 def main() -> None:
-    todo, out = {"more": more, "write": write}.get(sys.argv[1], lambda: jobs(Path(sys.argv[1])))(), Path(sys.argv[2])
+    todo, out = {"more": more, "write": write, "named": named}.get(sys.argv[1], lambda: jobs(Path(sys.argv[1])))(), Path(sys.argv[2])
     done = len(out.read_text().splitlines()) if out.exists() else 0
     with cf.ThreadPoolExecutor(2) as pool, out.open("a") as sink:
         for (kind, about, _), lines in zip(todo[done:], pool.map(lambda j: chat(j[2], 420), todo[done:])):

@@ -322,3 +322,41 @@ search for: how to bleed a radiator
 
 def fresh() -> list[tuple[str, str, str]]:
     return [(line, "", kind) for kind, block in FRESH.items() for line in block.strip().split("\n")]
+
+
+# written on 30 Dec 2026 after the second training, before any data for its shape: what is wanted is only
+# named, with no verb, beside things to save that are only named too
+NAMED = {
+"write": """
+a goodbye card for the lifeguard
+two verses for a christening
+an apology to the bus driver
+a sign for the shop window, closed until Monday
+job ad for a part time baker
+a cheeky slogan for a barber
+congratulations to Ines on the new house
+a letter to the school about the broken gate
+quick reply to an angry guest
+a story about a lost umbrella
+an eulogy for our old dog
+subject line for an email about late parcels
+""",
+"change": """
+haircut thursday at five
+two bags of cement, 14 euros
+a new lamp for the hallway
+swimming lesson for Tom on Monday
+card for the lifeguard, 3 euros
+letter to the school posted this morning
+birthday party for Ines on the 9th
+stamps, envelopes, glue
+""",
+"ask": """
+my bills from last month
+the letters I noted for May
+""",
+}
+
+
+def named() -> list[tuple[str, str, str]]:
+    return [(line, "", kind) for kind, block in NAMED.items() for line in block.strip().split("\n")]

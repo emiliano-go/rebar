@@ -80,7 +80,7 @@ def gather(dory: list[Path], massive: Path, clinc: Path, rng: random.Random) -> 
             out += [(x, rng.choice(own[rng.choice(CLOCK)]), "clock") for x in all_]
         elif intent != "other":
             out += [(x, "", "clock" if intent in CLOCK else "chat") for x in all_]
-    exam = {words(q) for q, _, _ in kind_exam.rows() + kind_exam.fresh()}
+    exam = {words(q) for q, _, _ in kind_exam.rows() + kind_exam.fresh() + kind_exam.named()}
     seen: dict[tuple[str, str], set] = defaultdict(set)
     for said, before, kind in out:
         seen[words(said), words(before) if before else ""].add(kind)
@@ -161,6 +161,7 @@ def main() -> None:
     report("held", state, tokens, held)
     report("exam", state, tokens, kind_exam.rows())
     report("fresh", state, tokens, kind_exam.fresh())
+    report("named", state, tokens, kind_exam.named())
 
 
 if __name__ == "__main__":
