@@ -24,6 +24,7 @@ class Asked(NamedTuple):
     text: str                   # as it was last understood, not as a correction words it
     answered: bool
     looked: tuple[str, ...]     # the places that reported on it
+    by: str = ""                # the one its answer came from, when it was one of them
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,8 @@ def earlier(past: TurnGraph) -> list[Asked]:
         # a turn that itself asked an earlier question again stands for that question
         meant = next((n for n in asked if n["parents"]), None) or (nodes.get(held[-1]["for"]) if held else None) or asked[0]
         ran = {n["data"].get("move") for n in mine if n["kind"] != "request"}
-        out.append(Asked(meant["id"], meant["data"]["text"], bool(held), tuple(p for p, moves in PLACES.items() if ran & set(moves))))
+        by = next((p for p, moves in PLACES.items() if held and held[-1]["data"].get("move") in moves), "")
+        out.append(Asked(meant["id"], meant["data"]["text"], bool(held), tuple(p for p, moves in PLACES.items() if ran & set(moves)), by))
     return out[::-1]
 
 
@@ -74,3 +76,55 @@ def only(place: str) -> Callable[[str, Sequence[Any]], tuple[dict, list]]:
     return pick
 
 
+
+
+# the places as the step head sees them: tools that each take a question
+_ABOUT = {"documents": "Look for the answer to a question in the person's own files, notes and papers",
+          "records": "Look for the answer to a question in what the person told the assistant to keep: expenses, lists, appointments, facts",
+          "web": "Look for the answer to a question on the internet"}
+TOOLS = [{"name": "search_" + place, "description": about, "parameters": {"type": "object", "required": ["question"], "properties": {
+    "question": {"type": "string", "description": "the question to find the answer to"}}}} for place, about in _ABOUT.items()]
+
+
+def as_steps(past: TurnGraph, message: str) -> tuple[TurnGraph, dict[str, Asked]]:
+    """The earlier questions as the searches they were, what each brought, and the message on top: the
+    form the step head reads. Also which question each search stands for."""
+    graph, stands, options = TurnGraph(), {}, earlier(past)[::-1]
+    nodes = past.nodes()
+
+    def put(turn: int, kind: str, data: dict, for_: str = "", parents: tuple = ()) -> str:
+        ident = "n%d" % (len(graph.nodes(live_only=False)) + 1)
+        graph.commit("elsewhere", [["node", {"id": ident, "kind": kind, "data": data, "for": for_, "parents": list(parents), "turn": turn, "of": "", "was": ident}]])
+        return ident
+    for turn, one in enumerate(options):
+        asked = put(turn, "request", {"text": one.text, "needs": "", "required": True})
+        said = [n["data"]["text"] for n in nodes.values() if n["turn"] == nodes[one.node]["turn"] and n["kind"] in ("evidence", "value")]
+        places = one.looked if one.by or not one.answered else (*one.looked, "")     # answered by another organ: a sum, the clock
+        for place in places or ("",):
+            gave = one.answered and place == one.by
+            call = put(turn, "call", {"tool": "search_" + place if place else "look", "args": {"question": one.text}}, asked)
+            stands[call] = one
+            put(turn, "evidence" if gave else "miss", {"value": {"found": said[-1][:SAID]} if gave and said else "nothing found",
+                                                       "status": "done" if gave else "failed"}, asked, (call,))
+    put(len(options), "request", {"text": message, "needs": "", "required": True})
+    return graph, stands
+
+
+SAID = 160      # of what a search brought, as much as tells it apart
+
+
+def reader(head: Any) -> Reader:
+    """The step head as the reader: does this message want an earlier question looked up in a place?
+    A question the message itself asks is none of that, and goes the usual way."""
+    def read(message: str, past: TurnGraph) -> Again | None:
+        if not earlier(past):
+            return None
+        graph, stands = as_steps(past, message)
+        name = head.next(graph, TOOLS)
+        tool = next((t for t in TOOLS if t["name"] == name), None)
+        if tool is None:
+            return None
+        args, origins, lacks = head.values(graph, tool)
+        one = None if lacks else stands.get(origins.get("question", ""))
+        return Again(one.node, name.removeprefix("search_")) if one and args["question"] == one.text else None
+    return read

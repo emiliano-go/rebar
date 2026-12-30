@@ -149,6 +149,43 @@ def test_any_reading_of_any_chat_only_asks_there_and_only_the_persons_words():
         assert got.status in ("done", "missing")
 
 
+
+class Head:
+    """Picks a tool and points at the question of the search at `node`."""
+    def __init__(self, name, at=-1):
+        self.name, self.at = name, at
+
+    def next(self, graph, tools):
+        self.graph = graph
+        assert self.name in [t["name"] for t in tools] + ["finish", "ask"]
+        return self.name
+
+    def values(self, graph, _tool):
+        calls = [n for n in graph.nodes().values() if n["kind"] == "call"]
+        if self.at is None:
+            return {"question": "something the message asks"}, {}, []
+        return {"question": calls[self.at]["data"]["args"]["question"]}, {"question": calls[self.at]["id"]}, []
+
+
+def test_the_head_reads_the_earlier_questions_as_searches_it_can_point_at():
+    from organ.graph import state_text
+
+    moves, _ = world(web={Q: "At noon."})
+    _, past = turn(Q, without_grab(moves), EMPTY)
+    _, past = turn("who has the key?", without_grab(moves), past)
+    head = Head("search_documents", 0)
+    got = elsewhere.reader(head)("no, my files", past)
+    assert got == elsewhere.Again(elsewhere.earlier(past)[1].node, "documents")
+    state = state_text.write(head.graph)
+    assert state.text.startswith("no, my files") and Q in [m.value for m in state.marks]
+    assert "At noon." in state.text and "nothing found" in state.text
+    assert "search_web with question %s; gave found At noon." % Q in state.text
+    assert "search_documents with question %s; failed" % Q in state.text
+    for other in (Head("finish"), Head("ask"), Head("search_web", None)):
+        assert elsewhere.reader(other)("no, my files", past) is None
+    assert elsewhere.reader(None)("no, my files", EMPTY) is None        # nothing asked before: no head runs
+
+
 PROOF = Path(__file__).resolve().parents[1] / "proofs" / "RebarElsewhere.lean"
 LEAN = shutil.which("lean") or str(Path.home() / ".elan" / "bin" / "lean")
 
