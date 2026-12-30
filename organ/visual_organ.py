@@ -133,7 +133,6 @@ def analyze_image(
     lang: str = "eng",
     include_embedding: bool = False,
     ctl: Any = None,
-    cq_backend: Any = None,
     user: str = "default",
     head: Any = None,
 ) -> Dict[str, Any]:
@@ -160,7 +159,6 @@ def analyze_image(
         classification,
         question=question,
         ctl=ctl,
-        cq_backend=cq_backend,
     )
     total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     out: Dict[str, Any] = {
@@ -270,7 +268,6 @@ def handle_visual_chat_turn(
     images: Sequence[Union[str, Dict[str, Any]]],
     text: str,
     ctl: Any = None,
-    cq_backend: Any = None,
     on_event: Any = None,
 ) -> Dict[str, Any]:
     """Route a multimodal `/v1/chat/completions` turn through the visual organ.
@@ -279,13 +276,6 @@ def handle_visual_chat_turn(
     `ask`, `vision`, `reason`) ready for `render(r)`.
     """
     t0 = time.perf_counter()
-    if cq_backend is None:
-        try:
-            from organ.cq_core_backend import get_cq_backend
-            cq_backend = get_cq_backend()
-        except Exception:
-            _fell_back()
-            cq_backend = None
 
     if on_event is not None:
         try:
@@ -305,8 +295,7 @@ def handle_visual_chat_turn(
                 img_src,
                 question=text,
                 ctl=ctl,
-                cq_backend=cq_backend,
-            )
+                    )
             results.append(res)
         except DetectorError:
             raise  # a detector that cannot run is an error, not an unreadable image

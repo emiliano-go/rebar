@@ -17,6 +17,7 @@ def moves(turn: Turn) -> dict[str, Move]:
         if not turn.images and status != "done":        # asked later, and the picture does not show it
             return Obs("missing", "", data={"trace": "Vision: %s" % status, "refused": True})
         return Obs(status_of(status), str(render(got)),
-                   data={"trace": "Vision: %s" % status, "result": got})
+                   data={"trace": "Vision: %s" % status, "result": got,
+                         "looked": status != "done"})      # its miss says what the picture lacks
 
     return {"vision": Move("vision", vision)}

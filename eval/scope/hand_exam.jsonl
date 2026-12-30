@@ -1,0 +1,39 @@
+{"text": "how much did I spend on lunch?", "own": true, "asked_out": false, "referent": "closed", "note": "own, I-word"}
+{"text": "did we ship the Harper order?", "own": true, "asked_out": false, "referent": "closed", "note": "own, we-word"}
+{"text": "when is my car due for service?", "own": true, "asked_out": false, "referent": "closed", "note": "own, my-word"}
+{"text": "is the Harper order shipped yet?", "own": true, "asked_out": false, "referent": "closed", "note": "own, no first-person word: regex miss"}
+{"text": "what is on the calendar for Friday", "own": true, "asked_out": false, "referent": "closed", "note": "own, no first-person word"}
+{"text": "how many days off are left on the books for the team?", "own": true, "asked_out": false, "referent": "closed", "note": "own, household or business, no first-person word"}
+{"text": "remind me to pay the rent on the first", "own": true, "asked_out": false, "referent": "closed", "note": "own, listener pronoun only"}
+{"text": "how much does Acme Foods owe us?", "own": true, "asked_out": false, "referent": "closed", "note": "own, us"}
+{"text": "balance on the Acme account", "own": true, "asked_out": false, "referent": "closed", "note": "own, no pronoun"}
+{"text": "what is the boiling point of water in kelvin?", "own": false, "asked_out": false, "referent": "closed", "note": "public, no pronoun"}
+{"text": "can I freeze bread?", "own": false, "asked_out": false, "referent": "closed", "note": "public worded with I: hard negative"}
+{"text": "how do I boil eggs?", "own": false, "asked_out": false, "referent": "closed", "note": "public worded with I: hard negative"}
+{"text": "should I learn Python or Go first?", "own": false, "asked_out": false, "referent": "closed", "note": "public worded with I"}
+{"text": "who wrote Don Quixote?", "own": false, "asked_out": false, "referent": "closed", "note": "public"}
+{"text": "what year did the Berlin Wall fall?", "own": false, "asked_out": false, "referent": "closed", "note": "public"}
+{"text": "is it safe to eat raw cookie dough?", "own": false, "asked_out": false, "referent": "closed", "note": "public, it-word, no referent"}
+{"text": "it's raining, should I bring an umbrella?", "own": false, "asked_out": false, "referent": "closed", "note": "it-word with nothing to refer to: hard negative for thing"}
+{"text": "google the height of Everest", "own": false, "asked_out": true, "referent": "closed", "note": "explicit outside search"}
+{"text": "search the internet for Lisbon hotel prices", "own": false, "asked_out": true, "referent": "closed", "note": "explicit outside search"}
+{"text": "look it up online", "own": false, "asked_out": true, "referent": "closed", "note": "outside search, pronoun it"}
+{"text": "can you check the web for the latest iPhone?", "own": false, "asked_out": true, "referent": "closed", "note": "outside search, reworded"}
+{"text": "look up the boiling point of mercury on the web", "own": false, "asked_out": true, "referent": "closed", "note": "outside search"}
+{"text": "find me reviews of the Kia Niro from the internet", "own": false, "asked_out": true, "referent": "closed", "note": "outside search"}
+{"text": "search my email for the Harper invoice", "own": true, "asked_out": false, "referent": "closed", "note": "hard negative: search of own data, not outside"}
+{"text": "look up my order history", "own": true, "asked_out": false, "referent": "closed", "note": "hard negative: own records"}
+{"text": "search my notes for the wifi password", "own": true, "asked_out": false, "referent": "closed", "note": "hard negative: own notes"}
+{"text": "find the Acme contract in my files", "own": true, "asked_out": false, "referent": "closed", "note": "hard negative: own files"}
+{"text": "how do I search a list in Python?", "own": false, "asked_out": false, "referent": "closed", "note": "hard negative: search as a programming term"}
+{"text": "the internet is slow again, what should I check?", "own": true, "asked_out": false, "referent": "closed", "note": "hard negative: mentions internet, no outside search"}
+{"text": "my online banking login failed", "own": true, "asked_out": false, "referent": "closed", "note": "hard negative: online, own account"}
+{"text": "how old is he?", "own": false, "asked_out": false, "referent": "person", "note": "unnamed he"}
+{"text": "when was she born?", "own": false, "asked_out": false, "referent": "person", "note": "unnamed she"}
+{"text": "and what about his brother?", "own": false, "asked_out": false, "referent": "person", "note": "unnamed his"}
+{"text": "how heavy is it?", "own": false, "asked_out": false, "referent": "thing", "note": "unnamed it"}
+{"text": "where is it located?", "own": false, "asked_out": false, "referent": "thing", "note": "unnamed it"}
+{"text": "how tall is Ada Lovelace?", "own": false, "asked_out": false, "referent": "closed", "note": "names its subject: closed"}
+{"text": "did he and Ada Lovelace meet?", "own": false, "asked_out": false, "referent": "closed", "note": "pronoun but a name is present: closed"}
+{"text": "what is the capital of Peru?", "own": false, "asked_out": false, "referent": "closed", "note": "self-contained"}
+{"text": "and the Blue Heron?", "own": false, "asked_out": false, "referent": "closed", "note": "follow-up that names its subject: closed"}

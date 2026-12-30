@@ -13,7 +13,6 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from organ import visual_table
 from organ.visual_detect import answer_from_boxes
-from organ.non_generative_pipeline import NonGenerativePipeline
 from organ.visual_classify import route_visual_intent
 from organ.visual_concepts import describe_spatial_regions, lookup_visual_concepts
 from organ.visual_core import (
@@ -30,7 +29,6 @@ from organ.visual_reader import (
     _content_tokens,
     _cross_reference_records,
     _group_ocr_rows,
-    _ocr_spans,
 )
 
 def _format_image_header(image: ImagePayload, classification: ClassificationResult) -> str:
@@ -356,7 +354,7 @@ def _answer_spatial_query(image, ocr, classification, q_low, header, matched_rec
             )
     return None
 
-def _answer_specific_question(image, ocr, classification, q, q_low, header, matched_records, cq_backend):
+def _answer_specific_question(image, ocr, classification, q, q_low, header, matched_records):
     # 5. Specific question over the image
     if ocr.word_count == 0:
         has_vision_enc = classification.backend in ("siglip2", "siglip", "clip")
@@ -447,43 +445,6 @@ def _answer_specific_question(image, ocr, classification, q, q_low, header, matc
             _fell_back()
             pass
 
-    spans = _ocr_spans(ocr, max_spans=60, rows=grouped_rows)
-
-    if cq_backend is not None and spans:
-        try:
-            class _ListRet:
-                def retrieve(self, _query: str, limit: int = 20):
-                    return spans[:limit]
-
-            pipe = NonGenerativePipeline(
-                retriever=_ListRet(),
-                reranker=cq_backend,
-                extractor=cq_backend,
-                verifier=cq_backend,
-            )
-            res = pipe.answer(q, top_k=min(10, len(spans)))
-            if res.answered and res.answer:
-                cite_list = [
-                    {
-                        "source": f"image:ocr:{s.span_id}",
-                        "text": s.text,
-                    }
-                    for s in (res.supporting_spans or [])[:5]
-                ]
-                cite_md = "\n".join(f"- `{c['source']}` {c['text']}" for c in cite_list)
-                md = f"{header}\n\n**Grounded answer:** {res.answer}\n\n**Citations:**\n{cite_md}"
-                return VisualAnswer(
-                    answered=True,
-                    abstained=False,
-                    answer=res.answer,
-                    markdown=md,
-                    reason="cq_ocr_grounded",
-                    citations=cite_list,
-                    matched_records=matched_records,
-                )
-        except Exception:
-            _fell_back()
-            pass
 
     # Deterministic reader: rank OCR row windows by IDF-weighted question
     # overlap and return the minimal typed span. It abstains only when no
@@ -567,7 +528,6 @@ def answer_visual_question(
     classification: ClassificationResult,
     question: str = "",
     ctl: Any = None,
-    cq_backend: Any = None,
 ) -> VisualAnswer:
     """Answer a question strictly grounded in verified image metadata & OCR spans."""
     q = (question or "").strip()
@@ -615,8 +575,7 @@ def answer_visual_question(
     if answer is not None:
         return answer
     return _answer_specific_question(
-        image, ocr, classification, q, q_low, header, matched_records,
-        cq_backend)
+        image, ocr, classification, q, q_low, header, matched_records)
 
 
 def _answer_scene_text_fallback(ocr, q):

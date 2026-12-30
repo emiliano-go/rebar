@@ -1,0 +1,54 @@
+{"text": "When did the market close yesterday?", "kind": "date", "hard": true}
+{"text": "What is the market price of a used bike in Lisbon?", "kind": "money", "hard": true}
+{"text": "The market is closed on Sundays, right?", "kind": "yesno", "hard": true}
+{"text": "May I borrow your pen for a minute?", "kind": "yesno", "hard": true}
+{"text": "Help me march forward with the plan for the sprint.", "kind": "other", "hard": true}
+{"text": "Did the market open late this morning?", "kind": "yesno", "hard": true}
+{"text": "Is March the month when the rent goes up?", "kind": "yesno", "hard": true}
+{"text": "I march to the bank every Friday, when does it open?", "kind": "date", "hard": true}
+{"text": "Mark the report as done.", "kind": "other", "hard": true}
+{"text": "Who can I ask about the lease?", "kind": "person", "hard": true}
+{"text": "How many days until the wedding?", "kind": "duration", "hard": true}
+{"text": "Count the number of invoices from last month.", "kind": "count", "hard": true}
+{"text": "How many steps did I walk last week?", "kind": "count", "hard": false}
+{"text": "How often should I water the basil?", "kind": "count", "hard": false}
+{"text": "Which of the two suppliers is cheaper?", "kind": "choice", "hard": false}
+{"text": "Which bus gets to the station first, the 4 or the 9?", "kind": "choice", "hard": false}
+{"text": "Which was signed first, the lease or the insurance?", "kind": "choice", "hard": false}
+{"text": "Should I buy the blue one or the red one?", "kind": "preference", "hard": true}
+{"text": "Any ideas for a birthday present for my sister?", "kind": "preference", "hard": false}
+{"text": "What would you recommend for a sore back?", "kind": "preference", "hard": false}
+{"text": "Who wrote the novel Middlemarch?", "kind": "person", "hard": false}
+{"text": "Which city is the Eiffel Tower in?", "kind": "place", "hard": false}
+{"text": "Where is the nearest pharmacy?", "kind": "place", "hard": false}
+{"text": "Where did we put the spare keys?", "kind": "place", "hard": false}
+{"text": "Give me the postcode of the shop.", "kind": "place", "hard": false}
+{"text": "What is the phone number for the dentist?", "kind": "phone", "hard": false}
+{"text": "Send me the email address of the landlord.", "kind": "email", "hard": false}
+{"text": "What is her job title at the bank?", "kind": "role", "hard": false}
+{"text": "Which company makes the Corolla?", "kind": "org", "hard": false}
+{"text": "What is the title of that film with the talking dog?", "kind": "name", "hard": false}
+{"text": "What is the name of the shop on the corner?", "kind": "name", "hard": false}
+{"text": "What colour was the couch we bought?", "kind": "color", "hard": false}
+{"text": "Did I pay the electricity bill?", "kind": "yesno", "hard": false}
+{"text": "Is the store open on Mondays?", "kind": "yesno", "hard": false}
+{"text": "How much did the new tyres cost?", "kind": "money", "hard": false}
+{"text": "What's the balance on my card?", "kind": "money", "hard": false}
+{"text": "What did the plumber charge for the leak?", "kind": "money", "hard": false}
+{"text": "Do you know the price of a train ticket to Leeds?", "kind": "money", "hard": true}
+{"text": "When is the car MOT due?", "kind": "date", "hard": false}
+{"text": "What time does the bakery open on Saturday?", "kind": "date", "hard": false}
+{"text": "How long did the flight from Madrid take?", "kind": "duration", "hard": false}
+{"text": "How old is my nephew now?", "kind": "duration", "hard": false}
+{"text": "How long until the bread is done?", "kind": "duration", "hard": false}
+{"text": "Explain why the sky is blue.", "kind": "other", "hard": false}
+{"text": "How do I reset the router?", "kind": "other", "hard": false}
+{"text": "Thanks, that was helpful.", "kind": "other", "hard": false}
+{"text": "Tell me about the history of Ghent.", "kind": "other", "hard": false}
+{"text": "What is a sourdough starter?", "kind": "other", "hard": false}
+{"text": "Set a reminder for the dentist, please.", "kind": "other", "hard": false}
+{"text": "What's the weather like in Porto in March?", "kind": "other", "hard": true}
+{"text": "The meeting moved to Tuesday, right?", "kind": "yesno", "hard": false}
+{"text": "Is the bakery still open on Sundays?", "kind": "yesno", "hard": false}
+{"text": "What colour code is the paint in the hall?", "kind": "color", "hard": false}
+{"text": "The price of milk went up again, did it not?", "kind": "yesno", "hard": true}

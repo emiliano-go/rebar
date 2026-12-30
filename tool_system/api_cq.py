@@ -570,7 +570,6 @@ def run_cq_vision(
             lang=lang,
             include_embedding=include_embedding,
             ctl=ctl,
-            cq_backend=backend,
         )
         return 200, result
     except ValueError as exc:
