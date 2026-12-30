@@ -791,7 +791,7 @@ def _decode_page(raw, content_type=""):
 
 
 def _fetch_page(url):
-    from organ.web_cache import frozen
+    from core_py.web_cache import frozen
     return frozen("result_page", (url,), lambda: _fetch_page_live(url))
 
 
