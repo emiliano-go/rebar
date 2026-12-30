@@ -151,17 +151,6 @@ def _render_card(card):
     return card.render()
 
 
-def _web_consented(ctl):
-    """Whether this turn may send the question to a web search.
-
-    Same rule as the other lanes: the web surface must be external and the
-    user's auto-web setting must be on. Without it the explain lane stays
-    local and abstains instead of searching silently.
-    """
-    level = (ctl._surface("web") or {}).get("level")
-    return level == "external" and bool(getattr(ctl, "_auto_web", False))
-
-
 def _card_result(text, ctl, kinds=None):
     """A tool-shaped answer from organ.explain, or None to keep the refusal."""
     explain = _organ()
@@ -210,8 +199,9 @@ def _card_result(text, ctl, kinds=None):
                     out["evidence"] = got["evidence"]
                 return out
     root = workspace_root(text, ctl._archive_root())
-    card = explain.answer(text, workspace_root=root,
-                          web=_web_consented(ctl))
+    # what stands here: files, code, commands. A search is the web move's, which asks whether the
+    # question may leave and has every sentence judged against it
+    card = explain.answer(text, workspace_root=root, web=False)
     if card.abstained:
         return None
     if kinds is not None and card.kind not in kinds:

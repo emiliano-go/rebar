@@ -221,8 +221,20 @@ def _turn_held(req: dict[str, Any], ctl: Any, user: str, trace: Any, chat: str) 
 
 
 def _prepare(ctl: Any, staged: Any, text: str, kind_of: Callable | None) -> str:
-    text = staged._prepare_referents(ctl._strip_polite_wrapper(text))
-    return kinds.marked(text, kind_of(text)) if kind_of else text
+    """The words as the moves read them. Courtesy is taken off only where the message stays what it
+    was: "hi there" without "hi" is another message. A file called by its name is given its whole name,
+    except in something being saved, which keeps the person's words."""
+    bare = ctl._strip_polite_wrapper(text)
+    if kind_of and bare != text:
+        kind, sure = kind_of(text)[0]
+        if sure >= kinds.SURE and kind_of(bare)[0][0] != kind:
+            bare = text
+    text = staged._prepare_referents(bare)
+    if not kind_of:
+        return text
+    if kind_of(text)[0][0] not in kinds.SAVES:
+        text = ctl.documents_named(text)
+    return kinds.marked(text, kind_of(text))
 
 
 def _kind_of(turn: Turn) -> Callable[[str], list[tuple[str, float]]] | None:

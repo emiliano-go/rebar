@@ -85,6 +85,9 @@ def _render_done(r, st):
         # one line: the expression as read, then its value
         if not r.get("value"):
             return say(r, "calc.failed")
+        left, equals, right = str(r["value"]).partition(" = ")
+        if equals and "\n" not in r["value"] and " = " not in right:        # one sum is one sentence
+            return say(r, "calc.is", sum=left.replace(" * ", " × ").replace(" / ", " ÷ "), value=right)
         return compose(r, "calc.lead", r["value"])
     if r.get("tool") == "databases":
         # A database answer is prose plus evidence, never the result dict:

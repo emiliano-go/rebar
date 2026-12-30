@@ -97,6 +97,27 @@ def _named(text: str, name: str) -> bool:
     return any(re.search(r"(?<![\w.-])%s(?![\w-])" % re.escape(x.lower()), text.lower()) for x in (leaf, leaf.rsplit(".", 1)[0]) if len(x) > 3)
 
 
+def spoken(text: str, name: str) -> tuple[int, int] | None:
+    """Where the name is said the way people say it: "the garden plan" is garden_plan.txt. Every word of
+    it in order, and at least two: a file called notes.txt is not meant by every "notes"."""
+    words = [p for p in _pieces(name) if len(p) > 1 or p.isdigit()]
+    if len(words) < 2:
+        return None
+    found = re.search(r"(?<![\w.-])%s(?![\w-]|\.\w)" % r"[\W_]+".join(map(re.escape, words)), text, re.I)
+    return found.span() if found else None
+
+
+def named(text: str, names: Iterable[str]) -> str:
+    """The text with a file said by its words given its whole name. As it was when two files are called so."""
+    hits = {n: at for n in names if (at := spoken(text, n)) and not _named(text, n)}
+    longest = max((b - a for a, b in hits.values()), default=0)
+    best = [n for n, (a, b) in hits.items() if b - a == longest]
+    if len(best) != 1:
+        return text
+    a, b = hits[best[0]]
+    return text[:a] + best[0].rsplit("/", 1)[-1] + text[b:]
+
+
 def changed(one: Held, now: datetime) -> str:
     """When it was last changed, in words, with the year when it is not this one."""
     return say_day(one.changed.date(), now.date()) + ("" if one.changed.year == now.year else " %d" % one.changed.year)
@@ -143,6 +164,14 @@ def without(text: str, found: Found) -> str:
     """The question without the words that only say in which file: "what is the deposit in the lease
     file?" is "what is the deposit?" once that file is open. As it was when the file is what it asks about."""
     told = {c.word for cs in found.why.values() for c in cs if c.way in ("name", "kind")}
+    whole = [n for n in found.files if _named(text, n) and not itself(text, found)]
+    if found.sure and whole:            # "what does the_file say X": it is open, so "it" says enough
+        leaf = whole[0].rsplit("/", 1)[-1]
+        inside = re.search(r"\s*\b(?:%s)\s+(?:(?:%s)\s+)*%s(?![\w-])" % ("|".join(sorted(_IN)), "|".join(sorted(_DETERMINERS)), re.escape(leaf)), text, re.I)
+        if inside:
+            rest = (text[:inside.start()] + text[inside.end():]).strip(" ,;")
+            return rest if any(w.lower() not in _GRAMMAR for w in re.findall(r"[^\W_]+", rest)) else text
+        return re.sub(r"(?:\b(?:%s)\s+)?(?<![\w.-])%s(?![\w-])" % ("|".join(sorted(_DETERMINERS)), re.escape(leaf)), "it", text, flags=re.I)
     timed = any(c.way == "when" for cs in found.why.values() for c in cs)
     words = [(m.start(), m.end(), m[0].lower()) for m in re.finditer(r"[^\W_](?:[\w.'-]*\w)?", text)]
     names = lambda w: w in told or w in FILE or w in KINDS or w.rstrip("s") in KINDS

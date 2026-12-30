@@ -42,8 +42,10 @@
    "I wasn't able to work that out."
   ],
   "calc.lead": [
-   "Here is how that works out.",
-   "I worked that out for you."
+   "Here is how that works out."
+  ],
+  "calc.is": [
+   "{sum} is **{value}**."
   ],
   "card.answer": [
    "From what I found, the answer is **{answer}**{cite}.",
@@ -2297,22 +2299,22 @@
    "You have nothing planned then."
   ],
   "assistant.greeting": [
-   "Hi. What can I do for you?",
-   "Hello. What do you need?"
+   "Hi! I'm all set. What can I help you with?",
+   "Hello! All good here. What would you like to do?"
   ],
   "assistant.goodbye": [
    "Goodbye. Everything you saved is still here."
   ],
   "assistant.thanks": [
-   "You're welcome."
+   "You're welcome! Glad that helped.",
+   "Happy to help."
   ],
   "chat.heard": [
-   "Okay. I'm here when you need something.",
-   "Alright. Tell me when you want something noted or looked up."
+   "Got it. I'm here whenever you need something.",
+   "Alright. If you want something noted or looked up, just say so."
   ],
   "refusal.out_of_reach": [
-   "That isn't something I can know or do, so I won't guess.",
-   "I can't know or do that from here, so I'd rather say so than guess."
+   "I can't do that one from here. I can keep track of things for you, work with your documents, or look something up."
   ],
   "act.count": [
    "{count} in {kind}: {items}."
@@ -2535,6 +2537,10 @@
   "shell.failed": ["{name} failed"],
   "shell.no_journal": ["no journal"],
   "elsewhere.documents": ["I looked in your documents and found nothing I can say answers it."],
+  "write.draft": ["Here's a draft:\n\n{draft}"],
+  "write.left_out": ["I left this out, so check it: {what}."],
+  "write.none": ["I tried a few versions, and each one added something you didn't say, so I'm not showing them. Give me a bit more to go on and I'll try again."],
+  "entries.near": ["Nothing you've saved says it outright. The closest is in your {store}:\n\n“{quote}”"],
   "files.near": ["I read {name}, and no line says it outright. The closest is:\n\n{quote}"],
   "files.silent": ["The file is {name}, last changed {changed}. I read it and found no line that says that."],
   "files.which": ["Which file do you mean? Any of these?\n\n{files}"],

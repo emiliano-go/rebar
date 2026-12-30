@@ -51,6 +51,16 @@ _DIFF_HINT_RE = re.compile(r"\bdiff\b|\bpatch\b|\bchange[sd]?\b", re.I)
 # The public entry point
 # ---------------------------------------------------------------------------
 
+def asks_summary(text: str) -> bool:
+    return bool(_CUE_RE.search(text) or _ASK_RE.search(text))
+
+
+def file_turn(path: str, text: str) -> dict:
+    """One file in short: its own sentences."""
+    _sum = __import__("organ_portal", fromlist=["resolve"]).resolve("organ", "summarize")
+    return _answer(text, _sum.summarize_path(path, root=os.path.dirname(path), query=text))
+
+
 def summarize_turn(ctl, text: str, low: str = "") -> "dict | None":
     """Answer a summarization turn, or None when the turn is not one.
 

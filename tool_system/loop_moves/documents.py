@@ -4,8 +4,8 @@ from __future__ import annotations
 import re
 
 from core_py.voice_lines import say
-from organ.graph.which_file import mentions
 from organ.graph.big_loop import Move, Obs
+from organ.graph.which_file import _GRAMMAR
 
 from organ.internal.think import _words
 
@@ -31,7 +31,8 @@ def _closest(why: dict | None, asks: str, name: str) -> tuple[str, str] | None:
     """The line of the one file that was read which the reader scored highest, when it shares a word with
     the question. It is shown as the closest line, never as the answer."""
     said = [s for one in (why or {}).get("tries", ()) for s in (one.get("why") or {}).get("sentences", ())]
-    said = [s for s in said if _words(s["text"]) & _words(asks)]
+    asked = {w for w in _words(asks) if w not in _GRAMMAR}
+    said = [s for s in said if _words(s["text"]) & asked]
     return ("In %s: \u201c%s\u201d" % (name, max(said, key=lambda s: s["p"])["text"]), "") if said else None
 
 
@@ -53,8 +54,6 @@ def moves(turn: Turn) -> dict[str, Move]:
         if chosen := getattr(state, "files", ()):
             return {"files": list(chosen), "sure": True, "told": True, "kind_only": False,
                     **{k: v for k, v in turn.ctl.documents_find(part).items() if k in ("asks", "itself")}}
-        if not mentions(part):
-            return None
         if part not in described:
             described[part] = turn.ctl.documents_find(part)
         return described[part] if described[part]["files"] else None
@@ -74,6 +73,9 @@ def moves(turn: Turn) -> dict[str, Move]:
             near = readings[part].get("near")
             return Obs("missing", say({"ask": part}, "files.near" if near else "files.silent", name=about["name"], changed=about["changed"], quote=near[0] if near else ""),
                        data={"trace": "Documents: not in that file", "lacks": True})
+        if not got["itself"] and (short := turn.ctl.loop_lane("digest", part)):     # something was wanted of it: what it holds, in short
+            from api_core import render
+            return Obs("done", str(render(short)), data={"trace": "Documents: the file in short", "result": short})
         return Obs("done", say({"ask": part}, "files.one", name=about["name"], changed=about["changed"]),
                    data={"trace": "Documents: the file", "result": {"status": "done", "source": about["name"]}})
 

@@ -23,6 +23,9 @@
   "calc.lead": [
    "Así queda el cálculo."
   ],
+  "calc.is": [
+   "{sum} es **{value}**."
+  ],
   "card.answer": [
    "Según lo que encontré, la respuesta es **{answer}**{cite}."
   ],
@@ -2105,7 +2108,7 @@
    "No tienes nada previsto entonces."
   ],
   "assistant.greeting": [
-   "Hola. ¿Qué necesitas?"
+   "¡Hola! Todo bien por aquí. ¿En qué te ayudo?"
   ],
   "assistant.goodbye": [
    "Adiós. Lo que guardaste sigue aquí."
@@ -2117,7 +2120,7 @@
    "Vale. Aquí estoy cuando me necesites."
   ],
   "refusal.out_of_reach": [
-   "Eso no lo puedo saber ni hacer, así que no voy a adivinar."
+   "Eso no lo puedo hacer desde aquí. Puedo llevar la cuenta de tus cosas, trabajar con tus documentos o buscar algo."
   ],
   "act.count": [
    "{count} en {kind}: {items}."
@@ -2340,6 +2343,10 @@
   "shell.failed": ["{name} falló"],
   "shell.no_journal": ["sin historial"],
   "elsewhere.documents": ["Busqué en tus documentos y no encontré nada que lo responda con seguridad."],
+  "write.draft": ["Aquí tienes un borrador:\n\n{draft}"],
+  "write.left_out": ["Dejé esto fuera, revísalo: {what}."],
+  "write.none": ["Probé varias versiones y todas añadían algo que no dijiste, así que no las muestro. Dame un poco más de información y lo intento de nuevo."],
+  "entries.near": ["Nada de lo que guardaste lo dice claramente. Lo más cercano está en {store}:\n\n“{quote}”"],
   "files.near": ["Leí {name} y ninguna línea lo dice claramente. La más cercana es:\n\n{quote}"],
   "files.silent": ["Es {name}, cambiado por última vez {changed}. Lo leí y ninguna línea dice eso."],
   "files.which": ["¿Qué archivo quieres decir? ¿Alguno de estos?\n\n{files}"],

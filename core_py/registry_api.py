@@ -100,6 +100,8 @@ DOC_WINDOW_RE = re.compile(
     r"|context[\s-]+budget)[\s:=-]*(auto|\d+[kmg]?|status)?[.!]?\s*$", re.I)
 
 
+WRITTEN, READ_AT_ONCE = 5, 24     # words that make a value a text to read; texts read for one question
+
 class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnMixin):
     def _settings_path(self):
         # workspace-scoped: a test instance (isolated data root) never
@@ -536,7 +538,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         import datetime
         from organ.graph import which_file as describe
         none = {"files": [], "sure": False, "told": False, "kind_only": False, "other": [], "asks": text, "itself": False}
-        if not (among or describe.mentions(text)):
+        if not (among or describe.mentions(text) or re.search(r"\w\.[A-Za-z0-9]{1,5}\b", text)):
             return none
         if self.docs is None:
             self._docs_reload()
@@ -553,6 +555,26 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         out = [{"name": n, "changed": describe.changed(held[n], now), "why": [[c.word, c.way] for c in got.why[n]]} for n in got.files]
         attest.read("table", [x for f in out for x in (f["name"], f["changed"])])
         return {"files": [f["name"] for f in out], "about": out, "sure": got.sure, "told": got.told, "kind_only": got.kind_only, "other": list(got.other), "asks": describe.without(text, got), "itself": describe.itself(text, got)}
+
+    def documents_named(self, text):
+        """The text with a loaded file said by its words ("the garden plan") given its whole name."""
+        from organ.graph import which_file as describe
+        if self.docs is None:
+            self._docs_reload()
+        return describe.named(text, [os.path.basename(f) for f in self.docs["files"]]) if self.docs else text
+
+    def _own_document(self, text):
+        """One loaded file is named, and it is writing, not a program."""
+        from organ.graph.which_file import KINDS
+        got = self.documents_find(text)
+        return got["sure"] and got["told"] and got["files"][0].rsplit(".", 1)[-1].lower() not in KINDS["script"]
+
+    def _own_path(self, text):
+        """Where the one loaded file this names is kept, when it is writing and not a program."""
+        if not self._own_document(text):
+            return None
+        name = self.documents_find(text)["files"][0]
+        return next(f for f in self.docs["files"] if os.path.basename(f) == name)
 
     def _describes_file(self, text, named=False):
         got = self.documents_find(text)
@@ -650,6 +672,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         The same screens the engine puts before them apply; a pending question is the engine's."""
         if name == "records":
             return self._records_lane(text)
+        if name == "entries":
+            return self._entries_lane(text)
         if getattr(self, "pending", None) and name != "compound":
             return None
         hostile = self._hostile_screen(text)
@@ -672,6 +696,8 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return got
         if name in ("shell", "models_a", "models") and self._describes_file(text, name != "shell"):
             return None         # "show me the 2025 file": a description is no path, and says which file to read
+        if name in ("code", "shell") and "/" not in text and self._own_document(text):
+            return None         # what a letter says is in no program, and its name alone is no path to run
         if name == "read_back":         # nothing else was asked of what was handed over: what it holds
             return self._docs_read_received() if getattr(self, "_received_sources", None) else None
         if name == "export":
@@ -680,7 +706,13 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return self._database_command(text, text.lower().strip())
         if name == "document_commands":
             return self._docs_command(text, text.lower().strip())
+        if name == "digest":            # one of their files, in short
+            path = self._own_path(text)
+            return None if path is None else __import__("core_py.summarize_cmd", fromlist=["file_turn"]).file_turn(path, text)
         if name == "summarize":
+            if path := self._own_path(text):
+                from core_py.summarize_cmd import asks_summary, file_turn
+                return file_turn(path, text) if asks_summary(text) else None
             read_received = False
             try:
                 read_received = bool(
@@ -861,6 +893,27 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
                 "unresolved_referent", "not_answerable_from_archive"):
             return got
         return None
+
+    def _entries_lane(self, text):
+        """What the person's saved entries say in their own words: an invoice kept as a line of text has
+        no amount field to add up, but it can be read. The same reader and checks as for documents."""
+        engine = __import__("organ_portal", fromlist=["resolve"]).resolve("organ.grounded", "engine")
+        concept = __import__("organ_portal", fromlist=["resolve"]).resolve("organ.grounded", "concept")
+        spans = [(value, name) for name in self.tools for row in (self._load(name) or ()) if isinstance(row, dict)
+                 for key, value in row.items() if key != "id" and isinstance(value, str) and len(value.split()) >= WRITTEN]
+        if not spans:
+            return None
+        if len(spans) > READ_AT_ONCE:       # the nearest in meaning
+            near = concept.embed("multi", [t for t, _ in spans]) @ concept.embed("multi", [text], query=True)[0]
+            spans = [spans[i] for i in near.argsort()[::-1][:READ_AT_ONCE]]
+        attest.read("record", [t for t, _ in spans])
+        got = engine.from_spans(text, spans)
+        if got.get("status") == "done":
+            return got
+        best = max((got.get("why") or {}).get("sentences") or (), key=lambda s: s["p"], default=None)
+        if best is None or best["p"] < 0.5:     # more likely not the line that says it
+            return None
+        return {"status": "abstain", "tool": "docs", "nearest": best["text"], "store": next(n for t, n in spans if best["text"] in t)}
 
     def _records_lane(self, text):
         """The records path: undo, a pending gate, connected databases, then a declared tool route."""

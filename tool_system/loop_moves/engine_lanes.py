@@ -1,6 +1,7 @@
 """The engine's own jobs, one move each (engine side: core_py.registry_api.loop_lane)."""
 from __future__ import annotations
 
+from core_py.voice_lines import say
 from organ.graph.big_loop import Move, Obs
 
 from .base import Turn, status_of
@@ -54,6 +55,26 @@ def _received(turn: Turn, name: str) -> Move:
 
 
 def moves(turn: Turn) -> dict[str, Move]:
+    def entries(part, state):
+        """The person's own saved lines, read like a document. What stands there is theirs, so the
+        question is not sent outside; a line that only comes near is shown as that."""
+        got = turn.ctl.loop_lane("entries", part)
+        if not got:
+            return None
+        from api_core import render
+        from organ.graph import judge
+        state.own_file.add(state.part)
+        near, store = got.get("nearest"), got.get("store")
+        if not near:
+            fits = turn.ctl.judge_answer(part, str(got["value"]))
+            if fits is not None and fits < judge.LearnedHead().repair:      # it would be taken back: shown as what it is
+                near, store = judge.quotes(got["value"])[0], got["source"]
+        if near:
+            return Obs("missing", say({"ask": part}, "entries.near", store=store, quote=near),
+                       data={"trace": "Entries: nearest line", "lacks": True,
+                             "result": {"status": "missing", "tool": "docs", "action": "nearest", "evidence": [{"text": near, "file": store}]}})
+        return Obs("done", str(render(got)), data={"trace": "Entries: done", "result": got})
+
     return {"received": _received(turn, "received"), "read_back": _received(turn, "read_back"),
             "export": _lane(turn, "export", "Export", writes=True),
             "database": _lane(turn, "database", "Database", writes=True),
@@ -61,6 +82,7 @@ def moves(turn: Turn) -> dict[str, Move]:
             "document_commands": _lane(turn, "document_commands", "Documents", writes=True, rescue=True),
             "research": _lane(turn, "research", "Research"),
             "summarize": _lane(turn, "summarize", "Summarize"),
+            "entries": Move("entries", entries),
             "followup": _lane(turn, "followup", "Follow-up"),
             "models_a": _lane(turn, "models_a", "Models"),
             "models": _lane(turn, "models", "Models"),

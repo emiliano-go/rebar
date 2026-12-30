@@ -14,14 +14,15 @@ ALWAYS = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow"
           "export", "database", "received", "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
 FOR = {
     "change": ("input", "compound", "shell", "code", "models_a", "models", "business", "linked", "plan", "records", "learn", "memory", "schedule"),
-    "ask": ("vision", "business", "stock", "input", "records", "learn", "memory", "schedule", "figure", "documents"),
-    "compute": ("vision", "math", "reason", "linked", "stock", "business", "memory", "input", "records", "documents"),
-    "lookup": ("vision", "math", "explain_early", "documents", "summarize", "definition", "research", "followup", "evidence", "claim",
+    "ask": ("vision", "business", "stock", "input", "records", "learn", "memory", "schedule", "figure", "entries", "summarize", "documents"),
+    "compute": ("vision", "math", "reason", "linked", "stock", "business", "memory", "input", "records", "entries", "documents"),
+    "lookup": ("vision", "math", "explain_early", "entries", "summarize", "documents", "definition", "research", "followup", "evidence", "claim",
                "explain", "web"),
     "clock": ("assistant", "conversation", "schedule"),
     "chat": ("assistant", "conversation", "explain_early", "followup", "memory", "heard"),
-    "read": ("document_commands", "documents", "summarize"),
-    "cannot": ("decline",),
+    "read": ("document_commands", "summarize", "documents"),
+    "write": ("write",),
+    "cannot": ("entries", "decline"),
 }
 ANY = ("find_file",)         # after a kind's own: any message may speak of one of the person's files
 LAST = ("read_back", "route", "who")         # what nothing answered: the refusal in words
