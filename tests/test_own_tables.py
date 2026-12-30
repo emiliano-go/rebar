@@ -44,7 +44,7 @@ def test_the_tables_that_were_read_are_named_to_the_documents():
     def answer(part, judged, kept, tables):
         told.append(tables)
         return {"answer": None, "status": "abstain", "new": 0, "judged": [], "kept": [], "why": ""}
-    documents.moves(SimpleNamespace(ctl=SimpleNamespace(docs=object(), documents_answer=answer)))["documents"].run("total by town?", held)
+    documents.moves(SimpleNamespace(ctl=SimpleNamespace(docs=object(), documents_answer=answer, documents_find=lambda text, among=(): {"files": [], "sure": False})))["documents"].run("total by town?", held)
     assert told == [["kites.csv"]]
 
 

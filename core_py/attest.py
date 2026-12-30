@@ -22,7 +22,7 @@ from fractions import Fraction
 from functools import lru_cache
 from typing import Any, NamedTuple
 
-GLUE = frozenset(" \n\t.,:;!?—–-…\"'“”‘’()[]*`_|/#•=+<>")
+GLUE = frozenset(" \n\t.,:;!?—–-…\"'“”‘’()[]*`_|/#•=+<>×÷")
 OWN = ("asked", "record")   # the user's own words, said or saved, may be repeated in any piece
 PARTS = ".;!?\n|"          # marks that end a sentence, a line or a cell
 JOINS = " '’`*_-"          # marks that end nothing

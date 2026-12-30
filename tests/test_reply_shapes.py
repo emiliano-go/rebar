@@ -65,3 +65,8 @@ def test_an_explanation_opens_no_door_to_the_web(monkeypatch):
     monkeypatch.setattr(explain_web, "_web_rows", lambda *a, **k: pytest.fail("explain searched by itself"))
     refused = {"status": "abstain", "reason": "no_tool"}
     assert explain_route.rescue(ctl, "explain how a kiln holds its heat", refused) is refused
+
+
+def test_a_file_is_only_poured_out_when_reading_is_asked_for():
+    from tool_system.loop_moves import kinds
+    assert [k for k, names in kinds.FOR.items() if "read_back" in names] == ["read"] and "read_back" not in kinds.LAST + kinds.ANY + kinds.ALWAYS

@@ -6,7 +6,8 @@ from tool_system.loop_moves import documents, web
 
 def _turn(answers):
     ctl = SimpleNamespace(docs=object(), documents_answer=lambda part, judged, kept, tables: answers.pop(0),
-                          web_allowed=lambda part: True)
+                          web_allowed=lambda part: True,
+                          documents_find=lambda text, among=(): {"files": [], "sure": False})
     return SimpleNamespace(ctl=ctl, plain=True)
 
 

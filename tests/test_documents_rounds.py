@@ -14,6 +14,9 @@ class Ctl:
     def __init__(self, batches, answer_in=None):
         self.batches, self.answer_in, self.seen = batches, answer_in, []
 
+    def documents_find(self, text, among=()):
+        return {"files": [], "sure": False}
+
     def documents_answer(self, q, judged=(), kept=(), tables=()):
         self.seen.append(list(judged))
         n = len(self.seen)

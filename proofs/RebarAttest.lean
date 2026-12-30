@@ -111,7 +111,7 @@ def Sum.right (s : Sum) : Bool :=
   | none => false
 
 def isGlue (c : Char) : Bool :=
-  " \n\t.,:;!?—–-…\"'“”‘’()[]*`_|/#•=+<>".toList.contains c
+  " \n\t.,:;!?—–-…\"'“”‘’()[]*`_|/#•=+<>×÷".toList.contains c
 
 /-- Letters and digits: ASCII ones, and everything above ASCII that is not glue. -/
 def inWord (c : Char) : Bool := c.isAlphanum || (decide (127 < c.toNat) && !isGlue c)

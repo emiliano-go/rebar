@@ -61,3 +61,19 @@ def one (x : List Nat × List Nat × List Draft) : String := match best x.1 x.2.
     done = subprocess.run([str(LEAN), str(file)], capture_output=True, text=True, timeout=100)
     assert done.returncode == 0, done.stdout[-900:]
     assert done.stdout.split() == want and 40 < want.count("none") < 360
+
+
+def test_a_draft_and_a_sum_are_accounted_for():
+    from core_py import attest
+    from core_py.voice_lines import say
+    token = attest.start()
+    try:
+        attest.read("draft", "Hi Ines,\n\nI'll bring 2 chairs.")
+        attest.read("asked", "what is 12 times 11?")
+        attest.expression("12*11")
+        attest.check(say({"ask": "x"}, "write.draft", draft="Hi Ines,\n\nI'll bring 2 chairs."))
+        attest.check(say({"ask": "x"}, "calc.is", sum="12 × 11", value="132"))
+        with pytest.raises(attest.Unattested):
+            attest.check(say({"ask": "x"}, "write.draft", draft="Hi Ines, I'll bring 3 chairs and a lamp."))
+    finally:
+        attest.stop(token)

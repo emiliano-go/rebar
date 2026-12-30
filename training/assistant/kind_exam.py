@@ -229,6 +229,39 @@ take a photo
 am i a good person
 set the thermostat to 20
 """,
+# written on 30 Dec 2026, before the head was first trained on this kind
+"write": """
+draft a note for the neighbours about the lift being out of order
+write a short speech for my brother's wedding
+could you help me word a message to my ex about picking up the boxes
+make this sound less angry: I already told you twice where the key is
+correct my english: she have went to the dentist since two hours
+shorten this: we regret to inform everyone that the pool will stay closed for the whole of August because of repairs
+a haiku about fog please
+need a caption for a photo of my sourdough
+turn this into something I can send my boss: not coming in, back is killing me
+Write a cover letter for a job at a bookshop
+write something nice for Marta's leaving card
+how would you put this politely: your music is too loud
+two sentences to introduce me at the chess club
+come up with an out of office message for next week
+write a listing for a used canoe, 4 metres, green, 150 euros
+make this more formal: hey, got your thing, looks fine
+say it in simpler words: the aforementioned premises shall be vacated forthwith
+write a bedtime story about a snail
+can you compose a text inviting Joel to dinner
+tidy up this sentence: the dog what I seen was bigger then mine
+i need an apology to a customer whose parcel got lost
+write a toast for grandma turning 90
+give me a polite no to a party invitation
+put this in one line: the shop opens at nine on weekdays and at ten on saturdays but not on sundays
+write a review of a cafe with great cake and slow service
+make up a limerick about a cat called Biscuit
+help me say sorry to Nadia for missing her concert
+rephrase: I don't want to do that
+write a reminder for the team to fill in their hours
+a thank you message to the nurses on ward 6
+""",
 }
 KINDS = tuple(EXAM)
 

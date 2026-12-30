@@ -20,12 +20,12 @@ FOR = {
                "explain", "web"),
     "clock": ("assistant", "conversation", "schedule"),
     "chat": ("assistant", "conversation", "explain_early", "followup", "memory", "heard"),
-    "read": ("document_commands", "summarize", "documents"),
+    "read": ("document_commands", "summarize", "documents", "read_back"),
     "write": ("write",),
     "cannot": ("entries", "decline"),
 }
 ANY = ("find_file",)         # after a kind's own: any message may speak of one of the person's files
-LAST = ("read_back", "route", "who")         # what nothing answered: the refusal in words
+LAST = ("route", "who")         # what nothing answered: the refusal in words
 SAVES = ("change", "read")       # taking in documents writes them down
 ASKS = ("ask", "lookup", "compute", "clock")
 SURE = 0.6                      # below this the second kind is offered too, and nothing is saved unasked
