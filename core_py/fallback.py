@@ -4,7 +4,6 @@ import os
 import re
 
 
-from core_py.shared import _ABSENT
 from core_py import code_commands
 from core_py import code_ground
 
@@ -84,20 +83,11 @@ class FallbackMixin:
 
         # 6. extract + act
         fields = self.extract(ident_text, tool)
-        if t.get("verbs"):
-            # trained slot extractor (copy-only spans) may fill anchored
-            # fields the deterministic parsers missed. Personal model
-            # tools never carry "verbs", so this cannot touch them and
-            # the battery's precision surface is unchanged by design.
-            fields = self._slot_fill(tool, ident_text, fields)
         self._extract_state = (fields, ident_text, target_text, since, changes)
         return None
 
     def _handle_models_a(self, text, low, _raw):
-        try:
-            import rebar_plan
-        except ImportError:
-            rebar_plan = _ABSENT
+        import rebar_plan
         if rebar_plan.is_plan(text):
             if self.docs is None:
                 self._docs_reload()

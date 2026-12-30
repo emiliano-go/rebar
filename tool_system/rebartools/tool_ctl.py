@@ -32,7 +32,7 @@ from core_py.shared_words import _kw_rx, _name_forms, asks_on_hand, corrected_st
 from core_py.shared import (WEB_RE, _lesson_subject_phrase,
                      BUILTIN_SPECS, CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUERY_VERBS, QUESTION_SHAPE, RE_ISO, RE_TIME, _MODEL_DIR,
-                     _ABSENT, _cond_writes, _verb_hit, _verb_tokens,
+                     _cond_writes, _verb_hit, _verb_tokens,
                      ASK_STOP, DAY_PARTS, LEARN_STOP, NONAME_GEN, NUM_WORDS,
                      QUANTITY_RX, RE_MONEY, RE_MONEY_BARE, RE_NUM,
                      RE_PERSON, RE_PERSON_ANY, RE_PLACE,

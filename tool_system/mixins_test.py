@@ -51,8 +51,6 @@ for mixin, meth in ((DocsMixin, "_docs_answer"), (PlanMixin, "_plan_turn"),
          callable(getattr(mixin, meth, None)))
 gate("shared specs are the engine's specs (same object, one source)",
      tool_ctl.BUILTIN_SPECS is shared.BUILTIN_SPECS)
-gate("the sentinel is shared, not copied",
-     tool_ctl._ABSENT is shared._ABSENT)
 
 from organ.vocab import EOT  # noqa: E402
 gate("the vocabulary boundary has one definition", EOT == 256, EOT)

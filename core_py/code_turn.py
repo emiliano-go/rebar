@@ -5,7 +5,6 @@ runs those commands through the configured code executor / local fallback.
 """
 from __future__ import annotations
 
-from core_py.shared import _ABSENT
 from core_py import code_commands
 from core_py import code_ground
 
@@ -104,12 +103,8 @@ class CodeTurnMixin:
         if _REBAR_PR is not None:
             rebar_pr = _REBAR_PR
         else:
-            try:
-                import rebar_pr as _rpr_mod
-                _REBAR_PR = _rpr_mod
-                rebar_pr = _rpr_mod
-            except ImportError:
-                rebar_pr = _ABSENT
+            import rebar_pr
+            _REBAR_PR = rebar_pr
         if (rebar_pr.PR_REVIEW_RE.search(text)
                 or rebar_pr.DIFF_RE.search(text)
                 or rebar_pr.TRIAGE_RE.search(text)
@@ -144,14 +139,8 @@ class CodeTurnMixin:
             if ov is not None and (ov.get("status") == "done"
                                    or _oc["fileish"]):
                 return ov
-        try:
-            import rebar_dev
-        except ImportError:
-            rebar_dev = _ABSENT
-        try:
-            import rebar_hunt
-        except ImportError:
-            rebar_hunt = _ABSENT
+        import rebar_dev
+        import rebar_hunt
         if (rebar_dev.MERGE_RE.search(text) or rebar_dev.TEST_RE.search(text)
                 or rebar_dev.DEBUG_RE.search(text)
                 or rebar_dev.DOCINV_RE.search(text)

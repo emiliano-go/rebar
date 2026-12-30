@@ -4,7 +4,7 @@ Built-in tool specs, the absent-model sentinel, the CRUD verb sets, and
 the small predicates several surfaces reach for. Split out of tool_ctl.py
 so the surface mixins (docs, plan, databases, research) can import them
 without a cycle; tool_ctl imports them back, so existing attribute paths
-(`tool_ctl.BUILTIN_SPECS`, `tool_ctl._ABSENT`, ...) are unchanged.
+(`tool_ctl.BUILTIN_SPECS`, ...) are unchanged.
 """
 from core_py.loud import fell_back as _fell_back
 import json
@@ -26,46 +26,6 @@ class ReadOnlyWrite(Exception):
     lookup can never mutate state by evaluating a write-shaped form;
     caught by the lookup itself, which reports the attempt as blocked."""
 
-
-class _Absent(object):
-    """Stand-in for a model this build does not carry.
-
-    Every attribute exists so no code path raises an AttributeError, every call
-    answers with itself, and the object is falsy so an `if` on it simply does
-    not run. That is what makes the record engine usable without the pipeline
-    that used to be wired into it - the pipeline's branches go quiet instead of
-    taking the whole engine down with an ImportError.
-    """
-
-    def __getattr__(self, name):
-        return self
-
-    def __call__(self, *a, **k):
-        return self
-
-    def __bool__(self):
-        return False
-
-    def __iter__(self):
-        return iter(())
-
-    def __getitem__(self, k):
-        return self
-
-    def search(self, *a, **k):
-        return None
-
-    def match(self, *a, **k):
-        return None
-
-    def group(self, *a, **k):
-        return None
-
-    def __str__(self):
-        return ""
-
-
-_ABSENT = _Absent()
 
 def _model_path():
     """Where the model's own modules live, when one is installed beside us.
