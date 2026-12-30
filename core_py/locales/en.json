@@ -1739,6 +1739,87 @@
   "engine.no_group_named": [
    "no {dim} named in the question; the groups are {groups}"
   ],
+  "engine.undo_gone": [
+   "the {what} {id} is already gone, so I left it alone"
+  ],
+  "engine.undo_changed_saved": [
+   "the {what} {id} changed since I saved it, so I left it alone"
+  ],
+  "engine.undo_changed_edited": [
+   "the {what} {id} changed since I edited it, so I left it alone"
+  ],
+  "engine.undo_already_back": [
+   "the {what} {id} is already back, so I left it alone"
+  ],
+  "engine.undo_removed_saved": [
+   "Undone: removed the {what} I just saved ({label})."
+  ],
+  "engine.undo_restored_edited": [
+   "Undone: restored the {what} '{label}' I edited."
+  ],
+  "engine.undo_restored_removed": [
+   "Undone: restored the {what} I removed ({label})."
+  ],
+  "engine.undo_nothing": [
+   "no change of mine to undo in this session"
+  ],
+  "engine.docs_path_not_found": [
+   "docs path not found: {path}"
+  ],
+  "engine.docs_folder_too_many": [
+   "docs folder exceeds {max} files"
+  ],
+  "engine.docs_archive_too_big": [
+   "docs archive exceeds {mb} MB"
+  ],
+  "engine.no_received_file": [
+   "no readable received file - attach one first"
+  ],
+  "engine.binary_file": [
+   "{name} is a binary file, not readable text"
+  ],
+  "engine.no_received_file_save": [
+   "no received file to save - attach one first"
+  ],
+  "engine.no_grounded_extract": [
+   "documents say: no grounded extract for {subject}"
+  ],
+  "engine.single_point_extract": [
+   "the extract for {subject} is a single point - the text answer stands; a diagram would add nothing"
+  ],
+  "engine.nothing_to_diagram": [
+   "nothing to diagram yet - ask about something first, then say diagram it"
+  ],
+  "engine.export_format_unknown": [
+   "I don't write {fmt} exports: the formats I can write are XLSX, CSV, PDF, DOCX, Markdown and JSON."
+  ],
+  "engine.export_empty_file": [
+   "{label} holds no records or header to export"
+  ],
+  "engine.export_last_summary": [
+   "the last result ({label}) is a summary, not the full data - say 'export this list' to export it, or upload/connect the data"
+  ],
+  "engine.export_nothing_yet": [
+   "nothing to export yet: upload an XML, CSV or JSON file, connect a database, or ask for a list first"
+  ],
+  "engine.summary_no_match": [
+   "nothing in {label} matches that summary - it holds: {fields}"
+  ],
+  "engine.path_not_found": [
+   "path not found: {path}"
+  ],
+  "engine.work_out_of_what": [
+   "work out of what? the thread of the last question is not saved - name the subject"
+  ],
+  "engine.documents_say": [
+   "documents say: {value}"
+  ],
+  "engine.not_a_folder": [
+   "'{name}' is not a folder - a docs digest needs an existing path"
+  ],
+  "engine.research_what": [
+   "research what? Name the subject, e.g.: research about tide clocks, five hundred words"
+  ],
   "table.count": [
    "Count"
   ],

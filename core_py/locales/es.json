@@ -1554,6 +1554,87 @@
   "engine.no_group_named": [
    "no se nombra ningún {dim} en la pregunta; los grupos son {groups}"
   ],
+  "engine.undo_gone": [
+   "el {what} {id} ya no existe, así que lo dejé como estaba"
+  ],
+  "engine.undo_changed_saved": [
+   "el {what} {id} cambió desde que lo guardé, así que lo dejé como estaba"
+  ],
+  "engine.undo_changed_edited": [
+   "el {what} {id} cambió desde que lo edité, así que lo dejé como estaba"
+  ],
+  "engine.undo_already_back": [
+   "el {what} {id} ya volvió, así que lo dejé como estaba"
+  ],
+  "engine.undo_removed_saved": [
+   "Deshecho: quité el {what} que acabo de guardar ({label})."
+  ],
+  "engine.undo_restored_edited": [
+   "Deshecho: restauré el {what} '{label}' que edité."
+  ],
+  "engine.undo_restored_removed": [
+   "Deshecho: restauré el {what} que quité ({label})."
+  ],
+  "engine.undo_nothing": [
+   "no hay ningún cambio mío que deshacer en esta sesión"
+  ],
+  "engine.docs_path_not_found": [
+   "no se encuentra la ruta de documentos: {path}"
+  ],
+  "engine.docs_folder_too_many": [
+   "la carpeta de documentos supera {max} archivos"
+  ],
+  "engine.docs_archive_too_big": [
+   "el archivo de documentos supera {mb} MB"
+  ],
+  "engine.no_received_file": [
+   "no hay ningún archivo recibido que se pueda leer - adjunte uno primero"
+  ],
+  "engine.binary_file": [
+   "{name} es un archivo binario, no texto legible"
+  ],
+  "engine.no_received_file_save": [
+   "no hay ningún archivo recibido que guardar - adjunte uno primero"
+  ],
+  "engine.no_grounded_extract": [
+   "los documentos dicen: no hay un extracto sustentado para {subject}"
+  ],
+  "engine.single_point_extract": [
+   "el extracto de {subject} es un solo punto - vale la respuesta en texto; un diagrama no aportaría nada"
+  ],
+  "engine.nothing_to_diagram": [
+   "todavía no hay nada que diagramar - pregunte primero por algo y luego diga diagrama eso"
+  ],
+  "engine.export_format_unknown": [
+   "no escribo exportaciones {fmt}: los formatos que sé escribir son XLSX, CSV, PDF, DOCX, Markdown y JSON."
+  ],
+  "engine.export_empty_file": [
+   "{label} no tiene registros ni encabezado que exportar"
+  ],
+  "engine.export_last_summary": [
+   "el último resultado ({label}) es un resumen, no los datos completos - diga 'exporta esta lista' para exportarlo, o suba o conecte los datos"
+  ],
+  "engine.export_nothing_yet": [
+   "todavía no hay nada que exportar: suba un archivo XML, CSV o JSON, conecte una base de datos, o pida primero una lista"
+  ],
+  "engine.summary_no_match": [
+   "nada en {label} coincide con ese resumen - contiene: {fields}"
+  ],
+  "engine.path_not_found": [
+   "no se encuentra la ruta: {path}"
+  ],
+  "engine.work_out_of_what": [
+   "¿trabajo de qué? el hilo de la última pregunta no está registrado - diga el tema"
+  ],
+  "engine.documents_say": [
+   "los documentos dicen: {value}"
+  ],
+  "engine.not_a_folder": [
+   "'{name}' no es una carpeta - un resumen de documentos necesita una ruta existente"
+  ],
+  "engine.research_what": [
+   "¿investigar qué? Diga el tema, por ejemplo: investiga sobre relojes de marea, quinientas palabras"
+  ],
   "table.count": [
    "Cantidad"
   ],
