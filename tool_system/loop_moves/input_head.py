@@ -19,7 +19,10 @@ def moves(turn: Turn) -> dict[str, Move]:
                 return None
         if not (api_input_act.enabled() or record_like(part)):
             return None
-        return said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace), "Input head")
+        got = said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace), "Input head")
+        if got:
+            got.data["store"] = True        # held to what the message states
+        return got
 
     return {"confirm": Move("confirm", confirm, snapshot=lambda: api_input_act.snapshot(turn.user)),
             "input": Move("input", typed, writes=lambda p: bool(api_input_act.enabled() or record_like(p)),

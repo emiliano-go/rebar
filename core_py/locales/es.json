@@ -1952,6 +1952,10 @@
      "Tus documentos no lo responden, así que he buscado en la web.",
      "No está en tus documentos, así que lo he buscado en internet."
   ],
+  "loop.unused": [
+     "No he podido tener en cuenta {value}, así que lo he dejado todo como estaba.",
+     "Nada de lo que puedo hacer aquí usa {value}, así que no he cambiado nada."
+  ],
   "web.none": [
      "He buscado en la web y ninguna página da la respuesta, así que no voy a adivinar.",
      "He mirado en internet y no encuentro una fuente que lo responda. Prefiero no adivinar."

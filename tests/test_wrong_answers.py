@@ -14,7 +14,7 @@ def read(text, when=None):
 
 
 def test_a_read_about_a_thing_no_record_mentions_finds_nothing():
-    assert read("when is my party").status == "missing"
+    assert read("when is my recital").status == "missing"
     assert read("when is my dentist").status == "done"
     assert read("show my meetings").status == "done"
 

@@ -18,7 +18,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from core_py import observe
-from organ.graph import context, followup, plan
+from core_py.voice_lines import say
+from organ.graph import context, followup, plan, reading
 from organ.graph.heads import Decision, DecisionHead, GraphView, HeadError, check_decision
 from organ.graph.turn_graph import TurnGraph
 
@@ -160,6 +161,9 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     ask otherwise. One with nothing different to try does not ask, or answers None.
     """
     claimed = False
+    stated = reading.read(part)     # one reading of the part, held against every store result
+    state.log.append({"part": state.part, "read": {"figures": sorted(stated.figures),
+                                                   "day": str(stated.day or "")}})
     state.misses = []
     wrote = False                    # a write was kept for this part: no second one
     best = None                      # the last result that was kept but did not finish the request
@@ -223,6 +227,16 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             quiet = bool(obs.data.get("refused"))
             # a read that found nothing, or a refusal of the words, has not taken the request
             passed_on = bool(obs.data.get("read_miss") or obs.data.get("released")) and not changes
+            lacks = _lacks(stated, obs, changes)
+            if lacks:       # it did something else than was said: undone, and the others get the part
+                entry.update(action="repair", unused=lacks)
+                undo()
+                state.moves += 1
+                state.graph.commit("decision", [], decision="continue", reason="unused: %s" % ", ".join(lacks))
+                state.steps.append(Step(state.part, move.name, obs.status, "repair"))
+                state.misses.append((move.name, Obs("failed", say(None, "loop.unused", value=", ".join(lacks)),
+                                                    data={"unused": lacks})))
+                continue
             claimed = claimed or not (quiet or passed_on or obs.data.get("more"))
             if (move.name, obs.text) in seen:
                 entry["action"] = "same as before"
@@ -293,6 +307,16 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
 
 
 MAX_DEPTH = 2          # descriptions inside descriptions
+
+
+def _lacks(stated: reading.Reading, obs: Obs, changes: list) -> list[str]:
+    """What a store did or showed without: only results over the user's records are held to it."""
+    got = obs.data.get("result")
+    pending = isinstance(got, dict) and got.get("status") == "pending_confirm"
+    if not obs.data.get("store") or not (obs.status == "done" or pending):
+        return []
+    proposed = got.get("changes") if pending else None
+    return reading.unused(stated, obs.text, [*changes, proposed] if proposed else changes)
 
 
 def _known(obs: Obs, owns: bool, changes: list) -> tuple[str, str] | None:

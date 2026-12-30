@@ -2144,6 +2144,10 @@
      "Your documents don't answer this, so I searched the web.",
      "I didn't find this in your documents, so I looked it up online."
   ],
+  "loop.unused": [
+     "I couldn't take {value} into account, so I left everything as it was.",
+     "Nothing I can do here uses {value}, so I changed nothing."
+  ],
   "web.none": [
      "I searched the web and found no page that states the answer, so I won't guess.",
      "I looked online but couldn't find a source that answers that. I'd rather not guess."
