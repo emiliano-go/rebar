@@ -58,10 +58,23 @@ class ExplainQueryTest(unittest.TestCase):
 
 
 class ExplainConsentTest(unittest.TestCase):
-    def test_web_needs_external_surface_and_auto_web(self):
-        self.assertTrue(explain_route._web_consented(_Ctl("external", True)))
-        self.assertFalse(explain_route._web_consented(_Ctl("external", False)))
-        self.assertFalse(explain_route._web_consented(_Ctl("local", True)))
+    def test_explain_has_no_door_of_its_own(self):
+        """Only the web move goes outside; it asks `web_allowed` first and what it finds is judged."""
+        import inspect
+        self.assertFalse(hasattr(explain_route, "_web_consented"))
+        self.assertIn("web=False", inspect.getsource(explain_route._card_result))
+
+    def test_the_web_move_asks_before_it_looks(self):
+        from types import SimpleNamespace
+        from tool_system.loop_moves import web
+        looked = []
+        for allowed in (False, True):
+            ctl = SimpleNamespace(web_allowed=lambda *_a, _ok=allowed, **_k: _ok,
+                                  web_look=lambda *a: looked.append(a) or {"status": "abstain", "reason": "none"})
+            state = SimpleNamespace(attempt=1, misses=[("x", SimpleNamespace(data={}))], wanted={}, part=0, place="", kind="lookup",
+                                    own_file=set(), graph=SimpleNamespace(rejected=lambda _p: False))
+            web.moves(SimpleNamespace(ctl=ctl, plain=True))["web"].run("explain how a kiln holds its heat?", state)
+            self.assertEqual(bool(looked), allowed)
 
     def test_explain_default_is_no_web(self):
         import inspect
