@@ -187,7 +187,7 @@ def aggregate_plan(text, spec):
         if not field:
             can = sorted(f for f, ty in fields.items() if ty != "money")
             return {"kind": "unsupported", "reason": "no_field",
-                    "note": say(None, "refusal.not_kept_by", field=attest.read("asked", grouped.group(1)),
+                    "note": say(None, "refusal.not_kept_by", field=grouped.group(1),
                                 fields=attest.read("table", ", ".join(can)) or "nothing")}
         if field == money_f:
             return {"kind": "unsupported", "reason": "no_field",

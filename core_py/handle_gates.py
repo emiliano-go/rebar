@@ -1388,7 +1388,7 @@ class HandleGatesMixin:
                 or ([made] if made.get("id") else None)
         return {"status": "done", "tool": store, "action": "create",
                 "records": recs or [], "count": 1,
-                "note": say(None, "refusal.kept_fact", thing=attest.read("asked", thing), qty=attest.read("asked", qty))}
+                "note": say(None, "refusal.kept_fact", thing=thing, qty=qty)}
 
     def _topic_store(self):
         """The registered tool that keeps one value per topic, or None.

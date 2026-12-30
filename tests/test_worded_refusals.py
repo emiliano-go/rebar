@@ -7,6 +7,7 @@ the ones left on purpose, by file and the first words of the sentence.
 """
 import ast
 import os
+from pathlib import Path
 
 import pytest
 
@@ -92,3 +93,14 @@ def test_result_sentences_come_from_wording_file():
 
 def test_wording_file_is_clean():
     assert voice_lines.check() == []
+
+
+def test_only_the_entry_says_what_the_person_said():
+    """An organ holds words that code has cut and cleaned. Declared as the person's own, they would
+    pass the claims gate unread; left alone, the gate finds them in the message or refuses."""
+    import os
+
+    root, engine = Path(__file__).resolve().parents[1], Path(os.environ["REBAR_MCP_HOME"])
+    files = [p for d in (root / "core_py", root / "organ", root / "tool_system", engine / "tools", engine / "rebar_mcp_server")
+             for p in d.rglob("*.py") if not p.name.endswith("_test.py")]
+    assert {p.name for p in files if 'read("asked"' in p.read_text()} == {"api_big_loop.py", "big_loop.py"}
