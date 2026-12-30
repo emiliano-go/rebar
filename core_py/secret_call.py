@@ -25,8 +25,8 @@ class Leaf(NamedTuple):
     """One value of a call, as the rule sees it."""
     file: bool          # names a file of secrets
     secret: bool        # has the form of a secret, or stands in an argument that is one
-    typed: bool         # the person wrote it in this chat
-    returned: bool      # a tool of this chat brought it back under this same name
+    typed: bool         # the person wrote it for this: in the request in hand, or earlier and for such an argument
+    returned: bool      # a tool of this chat was given it or brought it back under this same name
 
 
 def goes(leaf: Leaf) -> bool:
@@ -86,18 +86,29 @@ def _wrote(value: Any, said: str) -> bool:
     return len(bare) >= 8 and bool(re.search(whole % r"[\s-]?".join(map(re.escape, bare)), said))
 
 
-def read(key: str, value: Any, said: str, back: set[tuple[str, str]]) -> Leaf:
+def _typed(key: str, value: Any, said: list[str]) -> bool:
+    """In the request in hand it goes where that request sends it. One typed earlier was for what it
+    was typed for: an argument that holds a secret, or one that message names."""
+    if _wrote(value, said[-1] if said else ""):
+        return True
+    wanted = set(_name(key).split())
+    return any(_wrote(value, m) and (_named(key) or bool(wanted) and wanted <= set(re.findall(r"\w+", m.lower())))
+               for m in said[:-1])
+
+
+def read(key: str, value: Any, said: list[str], back: set[tuple[str, str]]) -> Leaf:
     text = str(value)
     # a secret a tool brought back is one wherever it is put, also inside a longer text
     found = shaped(text) or any(len(v) >= 4 and v in text for k, v in back if _named(k))
     return Leaf(bool(CREDENTIAL_FILE_RE.search(text)), bool(text.strip()) and (found or _named(key)),
-                _wrote(value, said), bool(_name(key)) and (_name(key), text) in back)
+                _typed(key, value, said), bool(_name(key)) and (_name(key), text) in back)
 
 
 def stopped(calls: Iterable[tuple[str, Any]], said: Iterable[str], results: Iterable[Any] = ()) -> tuple[str, str] | None:
     """(tool, argument) of the first value that may not go out, never the value; None when all may.
-    `said`: the person's own messages; `results`: what the tools of this chat brought back."""
-    words = "\n".join(said)
+    `said`: the person's own messages, the request in hand last; `results`: what the tools of this
+    chat were given and brought back."""
+    words = list(said)
     back = {(_name(k), str(v)) for r in results for k, v in _leaves(r)}
     for tool, args in calls:
         for key, value in _leaves(args):

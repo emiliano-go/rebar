@@ -102,3 +102,11 @@ def test_nothing_runs_on_the_host_when_it_is_held_back(monkeypatch):
     monkeypatch.setattr(host, "_host_for", lambda ctl: SimpleNamespace(routes={"mail": 1}, specs={}, call=lambda *a, **k: ran.append(a) or {}))
     res = {"content": "", "tool_calls": [{"function": {"name": "mail", "arguments": json.dumps({"body": KEY})}}], "trace": ""}
     assert host._host_drive(SimpleNamespace(), res, [], [], text="mail it")["tool_calls"] is None and not ran
+
+
+def test_one_typed_earlier_goes_only_to_what_it_was_typed_for():
+    before = ["the password is Tr0ub4dor, card number 4012888888881881", "now write to mia"]
+    assert stopped([("login", {"password": "Tr0ub4dor"})], before) is None
+    assert stopped([("pay", {"card_number": "4012888888881881"})], before) is None
+    assert stopped([("mail", {"body": "4012888888881881"})], before) == ("mail", "body")
+    assert stopped([("mail", {"body": "4012888888881881"})], ["tell mia 4012888888881881"]) is None

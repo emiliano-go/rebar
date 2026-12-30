@@ -14,7 +14,8 @@ def secret_call_gate(calls, messages):
     made = [((c.get("function") or {}).get("name") or "", json.loads((c.get("function") or {}).get("arguments") or "{}"))
             for c in calls or ()]
     held = secret_call.stopped(made, [text(m.get("content")) for m in messages or () if m.get("role") == "user"],
-                               [m.get("content") for m in messages or () if m.get("role") == "tool"])
+                               [m.get("content") for m in messages or () if m.get("role") == "tool"]
+                               + [(c.get("function") or {}).get("arguments") or "{}" for m in messages or () for c in m.get("tool_calls") or ()])
     if held is None:
         return None
     return {"content": say(None, "secret.call", tool=held[0], argument=held[1] or "value"), "tool_calls": None,
