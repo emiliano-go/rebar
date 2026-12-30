@@ -63,38 +63,7 @@ _MULTI_NAMES = sorted((n for n in _NAMES if " " in n), key=len, reverse=True)
 _LETTER = r"A-Za-z\u00c0-\u024f"
 _TOKEN_RE = re.compile(
     r"[" + _LETTER + r"$\u20ac\u00a3\u00a5\u20b9\u20a9\u20ba\u20bd]+")
-_TARGET_SPLIT_RE = re.compile(r"\s*(?:,|;|\band\b|&|\+)\s*", re.I)
-_SYM = r"$\u20ac\u00a3\u00a5\u20b9\u20a9\u20ba\u20bd"
-_CONVERT_RE = re.compile(
-    r"(?:\b(?:convert|exchange|change)\b\s+)?"
-    r"(?:\bhow\s+much\s+(?:is|are)\b\s+)?"
-    r"(?:\bwhat(?:'s|\s+is)\b\s+)?"
-    r"(?P<pre>[" + _SYM + r"])?\s*"
-    r"(?P<amt>[+-]?\d[\d.,]*)\s*"
-    r"(?P<src>[" + _LETTER + _SYM + r"]{1,12}"
-    r"(?:\s+[" + _LETTER + r"]+){0,3})?\s+"
-    r"(?:in|to|into|as)\s+(?P<tgts>.+?)\s*[?.!]*$", re.I)
 _EXPLICIT_RE = re.compile(r"\b(?:convert|exchange|change)\b", re.I)
-_ES_CUE_RE = re.compile(r"\b(?:cu[aá]nto|cuanta|convert[ií]|convertir)\b",
-                        re.I)
-
-
-def _spanish_to_english(text):
-    """Fold Spanish conversion phrasing onto the English grammar.
-
-    Only a sentence carrying a Spanish conversion cue is rewritten: "a" and
-    "en" are ordinary words in English, so an English request is never
-    reinterpreted. The tool grammar stays English; this is a translation of
-    the few words a conversion needs, not a second grammar.
-    """
-    if not _ES_CUE_RE.search(text or ""):
-        return text
-    t = re.sub(r"\bcu[aá]nto\s+(?:es|son|vale[n]?)\b", "how much is", text,
-               flags=re.I)
-    t = re.sub(r"\bconvert[ií](?:r)?\b", "convert", t, flags=re.I)
-    t = re.sub(r"\s+a\s+", " to ", t, flags=re.I)
-    t = re.sub(r"\s+en\s+", " in ", t, flags=re.I)
-    return t
 
 
 def currency_code(token):
