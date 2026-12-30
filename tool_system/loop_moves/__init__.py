@@ -7,7 +7,7 @@ from .base import Turn
 
 # cheapest and surest first
 PLAIN = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound",
-         "confirm", "received", "explain_early", "latex", "linked", "business", "planner", "math", "reason", "plan",
+         "confirm", "export", "database", "received", "explain_early", "latex", "linked", "business", "planner", "math", "reason", "plan",
          "web_offer", "stock", "askback", "definition",
          "conversation", "assistant", "heard", "decline", "records",
          "input",        # next after records: what records cannot use is read by the trained head

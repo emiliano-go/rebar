@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from organ.graph.big_loop import Move
 
 ALWAYS = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound", "confirm",
-          "received", "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
+          "export", "database", "received", "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
 FOR = {
     "change": ("input", "compound", "shell", "code", "models_a", "models", "business", "linked", "plan", "records", "learn", "memory", "schedule"),
     "ask": ("vision", "business", "stock", "input", "records", "learn", "memory", "schedule", "figure", "documents"),

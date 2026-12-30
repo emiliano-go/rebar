@@ -51,6 +51,8 @@ def _received(turn: Turn, name: str) -> Move:
 
 def moves(turn: Turn) -> dict[str, Move]:
     return {"received": _received(turn, "received"), "read_back": _received(turn, "read_back"),
+            "export": _lane(turn, "export", "Export", writes=True),
+            "database": _lane(turn, "database", "Database", writes=True),
             "shell": _lane(turn, "shell", "Shell", writes=True), "code": _lane(turn, "code", "Code"),
             "document_commands": _lane(turn, "document_commands", "Documents", writes=True, rescue=True),
             "research": _lane(turn, "research", "Research"),

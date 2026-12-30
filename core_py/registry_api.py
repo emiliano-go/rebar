@@ -628,6 +628,10 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
             return got
         if name == "read_back":         # nothing else was asked of what was handed over: what it holds
             return self._docs_read_received() if getattr(self, "_received_sources", None) else None
+        if name == "export":
+            return self._export_command(text, text.lower().strip())
+        if name == "database":
+            return self._database_command(text, text.lower().strip())
         if name == "document_commands":
             return self._docs_command(text, text.lower().strip())
         if name == "summarize":
