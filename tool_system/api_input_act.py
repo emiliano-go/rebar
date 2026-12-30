@@ -4,6 +4,7 @@ Messages it reads as unrelated to the records go on to the rest of the pipeline 
 """
 from __future__ import annotations
 
+import functools
 import os
 from typing import Any
 
@@ -14,12 +15,23 @@ from organ.graph import act, understand
 _PENDING: dict[tuple[str, str], act.Pending] = {}
 
 
+ACTIONS = {"change": understand.CHANGES, "ask": ("query", "total")}     # what a message of that kind can want
+
+
 def enabled() -> bool:
     return os.environ.get("REBAR_INPUT_ACT", "0").strip() == "1"
 
 
+@functools.lru_cache(maxsize=512)
+def _named(earlier: str) -> tuple[tuple[str, str], ...]:
+    """(store, name) of what an earlier message named. Read once, not on every later turn."""
+    model, tools = loaded()
+    return tuple((got.tool, name) for got in understand.understand_all(model, earlier, tools)
+                 if got.tool != understand.NONE and (name := got.values.get("title") or got.values.get("item")))
+
+
 def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
-           trace: Any, answer_only: bool = False) -> dict[str, str] | None:
+           trace: Any, answer_only: bool = False, kind: str = "", sure: float = 0.0) -> dict[str, str] | None:
     """`answer_only`: take just the yes or no to something this head asked about."""
     users = [extract_user_text([m]) or "" for m in messages if m.get("role") == "user"]
     text, key = users[-1], (user, chat)
@@ -39,22 +51,27 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
     by_name = {t.name: t for t in tools}
     recent = []  # what this chat named before, so "it" has something to point at
     for earlier in users[-5:-1]:
-        for got in understand.understand_all(model, earlier, tools, recent):
-            name = got.values.get("title") or got.values.get("item")
-            if got.tool != understand.NONE and name:
-                recent.append((got.tool, name))
-    requests = understand.understand_all(model, text, tools, recent)
+        recent += _named(earlier)
+    held: dict[str, list] = {}      # each store read once a turn, and only if it is asked about
+
+    def holds(tool, part):
+        if tool.name not in held:
+            held[tool.name] = ctl._read(tool.name) or []
+        return bool(act.named_in(held[tool.name], tool, part))
+    actions = ACTIONS.get(kind)
+    requests = understand.understand_all(model, text, tools, recent, actions=actions, holds=holds if actions else None)
     if requests[0].tool == understand.NONE:
         return None
     replies, statuses = [], []
     for request in requests:
         if request.tool == understand.NONE:
             continue
-        reply = act.act(ctl, request, by_name[request.tool])
+        reply = act.act(ctl, request, by_name[request.tool], save=kind == "change" and sure >= understand.UNSURE)
         trace.decision("input_head", "act", f"{request.tool}.{request.action}",
                        reason=reply.status, scores={"sure": round(request.sure, 2)})
         replies.append(reply.text)
-        statuses.append(reply.status)
+        # not understood here: the other organs get the words before the user is asked again
+        statuses.append("missing" if request.ask and actions else reply.status)
         if reply.pending is not None:  # one change at a time waits for a yes
             _PENDING[key] = reply.pending
             break

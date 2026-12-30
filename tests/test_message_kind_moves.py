@@ -126,3 +126,49 @@ def test_more_than_names_a_subtraction_whatever_the_head_picked():
     ran, _ = reason_route.answer("how much more was the taxi than the museum", FACTS, lambda a: [], TODAY,
                                  lambda q: [("add", 0.8, {"a": "the taxi", "b": "the museum"})])
     assert ran.value == Decimal("6.5")
+
+
+def test_the_missing_question_mark_is_put_back_only_for_questions():
+    from loop_moves import kinds
+    assert kinds.marked("who runs the bakery", [("lookup", 0.9)]) == "who runs the bakery?"
+    assert kinds.marked("who runs the bakery?", [("lookup", 0.9)]) == "who runs the bakery?"
+    assert kinds.marked("the bakery opens at 9.", [("change", 0.9)]) == "the bakery opens at 9."
+    assert kinds.marked("bakery hours", [("ask", 0.4)]) == "bakery hours"
+
+
+def test_taking_in_documents_may_write():
+    kinds, listed = moves()
+    assert kinds.picker(lambda p: [("read", 0.9)])("x", listed)[0]["saves"]
+
+
+class Rank:
+    """A head whose scores are written down: option text -> score."""
+
+    def __init__(self, **likes):
+        self.likes = likes
+
+    def scores(self, texts, options):
+        import numpy as np
+        return np.array([next((v for k, v in self.likes.items() if o.startswith(k)), 0.0) for o in options])
+
+
+def store(name, main="title"):
+    from organ.graph.understand import Tool
+    return Tool(name, name, {}, ("create", "edit", "delete", "query"))
+
+
+def test_a_known_change_is_not_read_as_nothing_and_goes_where_the_record_is():
+    from organ.graph import understand as u
+    tools = [store("travel"), store("expenses"), store("reminders"), store("meetings")]
+    head = Rank(nothing=9, travel=3, expenses=1, meetings=5, remove=4)
+    assert u.understand(head, "drop the ferry ticket", tools).tool == u.NONE
+    got = u.understand(head, "drop the ferry ticket", tools, actions=u.CHANGES, holds=lambda t: t.name == "expenses")
+    assert (got.tool, got.action) == ("expenses", "delete") and not got.ask
+
+
+def test_a_store_named_by_its_own_stem_is_used():
+    from organ.graph import understand as u
+    tools = [store("meetings"), store("reminders"), store("books")]
+    head = Rank(meetings=9, add=5)
+    assert u.understand(head, "remind me about the bins", tools, actions=u.CHANGES).tool == "reminders"
+    assert u.understand(head, "book a table for two", tools, actions=u.CHANGES).tool == "meetings"

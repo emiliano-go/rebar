@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import time
 import collections
+import functools
 import json
 import threading
 from collections.abc import Callable
@@ -23,6 +24,7 @@ from organ.graph.heads import ACTIONS
 from organ.graph.judge import LearnedHead
 
 import loop_moves
+from loop_moves import kinds
 from loop_moves.base import Turn, release, status_of  # noqa: F401  (status_of: api_turn)
 
 _LOCKS: dict[str, threading.Lock] = {}
@@ -161,19 +163,19 @@ def _turn(req: dict[str, Any], ctl: Any, user: str, trace: Any,
     return reply
 
 
-def _prepare(ctl: Any, staged: Any, text: str) -> str:
-    return staged._prepare_referents(ctl._strip_polite_wrapper(text))
+def _prepare(ctl: Any, staged: Any, text: str, kind_of: Callable | None) -> str:
+    text = staged._prepare_referents(ctl._strip_polite_wrapper(text))
+    return kinds.marked(text, kind_of(text)) if kind_of else text
 
 
-def _pick(turn: Turn):
-    """The kind of a plain message chooses its moves; a picture or a tool's result has its own order."""
+def _kind_of(turn: Turn) -> Callable[[str], list[tuple[str, float]]] | None:
+    """What kind of message a plain one is; a picture or a tool's result has its own order."""
     if not turn.plain:
         return None
-    from loop_moves import kinds
     from organ.graph import message_kind
 
     before = next((said for said, _ in reversed(_turns(list(turn.original)))), "")
-    return kinds.picker(lambda part: message_kind.ranked(part, before))
+    return functools.lru_cache(maxsize=32)(lambda part: message_kind.ranked(part, before))
 
 
 def _check(ctl: Any, obs: Any) -> Any:
@@ -217,12 +219,13 @@ def _turn_inner(req: dict[str, Any], ctl: Any, user: str, trace: Any,
             return (time.perf_counter() - started) * 1000
         try:
             all_moves = moves(req, staged, user, trace)
+            kind_of = _kind_of(Turn(req, staged, user, trace))
             result = big_loop.run(request, all_moves, head=LearnedHead(ctl.judge_answer), txn=txn,
                                   value_of=ctl.answer_value,
                                   readings=lambda part: context.meanings(part, earlier),
-                                  prepare=lambda text: _prepare(ctl, staged, text),
+                                  prepare=lambda text: _prepare(ctl, staged, text, kind_of),
                                   check=lambda obs: _check(staged, obs),
-                                  pick=_pick(Turn(req, staged, user, trace)))
+                                  pick=kinds.picker(kind_of) if kind_of else None)
             request = result.state.request
         except Exception as exc:
             from core_py import rebar_access

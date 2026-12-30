@@ -22,7 +22,6 @@ from organ.graph.message_kind import KINDS, MAX_TOKENS, words
 from training import rust_fit
 from training.assistant import kind_exam
 from training.assistant.train import PHRASES, noisy
-from training.decision import toolace
 
 # public intents whose meaning is one kind; the unclear ones (quirky, email, social, music taste) are left out
 MASSIVE = {
@@ -107,10 +106,8 @@ def main() -> None:
     print("== TRAIN", dict(count), flush=True)
     weight = [float(np.sqrt(len(train) / (len(KINDS) * count[k]))) for k in KINDS]
     phrases = {k: list(dict.fromkeys(v)) for k, v in json.loads(PHRASES.read_text()).items()}
-    real = [t for _, turns in toolace.conversations(False)[:4000] for t in [turns[0]["value"].lower()] if len(t.split()) <= 16]
-    phrases["other"] += rng.sample(real, min(len(real), 1500))
     # records of the day are not questions about the clock
-    phrases["other"] += [s for s, _, k in train if k in ("ask", "change", "compute", "lookup") and len(s.split()) <= 16][:3000]
+    phrases["other"] += [s for s, _, k in train if k in ("ask", "change", "compute", "lookup") and len(s.split()) <= 16][:4000]
     kept = {k: set(rng.sample(v, max(5, len(v) // 10))) for k, v in phrases.items()}
     intents = [(x, INTENTS.index(k)) for k, v in phrases.items() for x in v if x not in kept[k]]
     tally = Counter(y for _, y in intents)

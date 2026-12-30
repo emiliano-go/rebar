@@ -1771,6 +1771,10 @@
   "act.total": [
    "Suma {total} en {count} de {kind}."
   ],
+  "act.saved": [
+   "Guardado en {kind}: {what}.",
+   "Hecho, {what} está en {kind}."
+  ],
   "act.confirm_add": [
    "¿Añado {what} a {kind}? Di sí o no.",
    "¿Apunto {what} en {kind}?"

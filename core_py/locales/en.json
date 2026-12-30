@@ -1963,6 +1963,10 @@
   "act.total": [
    "That comes to {total} across {count} in {kind}."
   ],
+  "act.saved": [
+   "Saved to {kind}: {what}.",
+   "Got it, {what} is in {kind}."
+  ],
   "act.confirm_add": [
    "Add {what} to {kind}? Say yes or no.",
    "Shall I add {what} to {kind}?"

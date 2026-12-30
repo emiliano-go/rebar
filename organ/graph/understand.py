@@ -22,6 +22,7 @@ ENCODER = "intfloat/e5-small-v2"
 MODEL = Path(__file__).resolve().parents[2] / "models" / "understand" / "input.pt"
 NONE = "none"
 MAX_LEN = 160
+STEM = 5           # letters a word must share with a store's name to stand for it
 UNSURE = 0.6  # below this the head asks instead of acting
 CHANGES = ("create", "edit", "delete")  # these run only after the person says yes
 _REFERENCE = re.compile(r"\b(it|that|that one|this one|the same|them|those)\b", re.IGNORECASE)
@@ -87,20 +88,54 @@ def _softmax(scores) -> np.ndarray:
     return x / x.sum()
 
 
-def understand(model, text: str, tools: Sequence[Tool],
-               now: datetime | None = None) -> Request:
+def _names_store(text: str, tool: Tool) -> bool:
+    """Does a word of the message share its stem with the store's own name ("remind me")?"""
+    name = tool.name.rstrip("s")
+    return any(len(w) >= STEM and (name.startswith(w.rstrip("s")) or w.startswith(name) and len(name) >= STEM)
+               for w in re.findall(r"[a-z]+", text.lower()))
+
+
+def _action(model, text: str, tool: Tool, actions: Sequence[str] | None) -> tuple[str, float]:
+    offered = [a for a in tool.actions if actions is None or a in actions]
+    if not offered:
+        return "", 0.0
+    chances = _softmax(model.scores([text] * len(offered), [action_text(tool, a) for a in offered]))
+    return offered[int(chances.argmax())], float(chances.max())
+
+
+def _choose(model, text: str, tools: Sequence[Tool], actions: Sequence[str] | None, holds) -> tuple[Tool | None, str, float]:
+    """(tool, action, how sure). With `actions` the message is known to be about the records, so
+    "none of them" is not an option. `holds(tool)`: does it hold a record the message names? What
+    is looked up, changed or removed is where such a record is, when there is one."""
+    options: list[Tool | None] = [*([None] if actions is None else []), *tools]
+    chances = _softmax(model.scores([text] * len(options), [tool_text(t) for t in options]))
+    best = int(chances.argmax())
+    if options[best] is None:
+        return None, "", float(chances[best])
+    if actions is not None:
+        named = [i for i, t in enumerate(options) if _names_store(text, t)]
+        if named and best not in named:
+            best = max(named, key=lambda i: chances[i])
+            chances = np.where(np.isin(np.arange(len(options)), named), chances, 0.0)
+            chances = chances / chances.sum()
+    action, sure = _action(model, text, options[best], actions)
+    if holds and action != "create" and not holds(options[best]):
+        having = [i for i, t in enumerate(options) if holds(t)]
+        if having:
+            total = sum(float(chances[i]) for i in having)
+            best = max(having, key=lambda i: chances[i])
+            action, sure = _action(model, text, options[best], actions)
+            return options[best], action, sure * float(chances[best]) / total
+    return options[best], action, sure * float(chances[best])
+
+
+def understand(model, text: str, tools: Sequence[Tool], now: datetime | None = None,
+               actions: Sequence[str] | None = None, holds=None) -> Request:
     """One request: which tool (or none), then which action, then the values."""
-    options: list[Tool | None] = [None, *tools]
-    probs = _softmax(model.scores([text] * len(options), [tool_text(t) for t in options]))
-    best = int(probs.argmax())
-    tool = options[best]
+    tool, action, sure = _choose(model, text, tools, actions, holds)
     if tool is None:
-        return Request(NONE, "", sure=float(probs[best]), text=text)
-    acts = _softmax(model.scores([text] * len(tool.actions),
-                                 [action_text(tool, a) for a in tool.actions]))
-    chosen = int(acts.argmax())
-    out = Request(tool.name, tool.actions[chosen], sure=float(probs[best] * acts[chosen]),
-                  text=text)
+        return Request(NONE, "", sure=sure, text=text)
+    out = Request(tool.name, action, sure=sure, text=text)
     names = list(tool.fields)
     if not names:
         return out
@@ -117,6 +152,8 @@ def understand(model, text: str, tools: Sequence[Tool],
         kind = tool.fields[name]
         if kind not in ("date", "time"):
             continue
+        if kind == "time" and value.strip().isdigit():
+            value = "at " + value.strip()       # a bare hour in a time slot is one
         read = read_when(value, moment)
         stamp = read.day if kind == "date" else read.start
         if stamp is not None and read.problem is None:
@@ -143,13 +180,14 @@ def resolve(request: Request, tool: Tool, recent: Sequence[tuple[str, str]]) -> 
 
 def understand_all(model, text: str, tools: Sequence[Tool],
                    recent: Sequence[tuple[str, str]] = (),
-                   now: datetime | None = None) -> list[Request]:
+                   now: datetime | None = None, actions: Sequence[str] | None = None,
+                   holds=None) -> list[Request]:
     """Every request in a message, in order; each may point back at the ones before it."""
     by_name = {t.name: t for t in tools}
     seen = list(recent)
     out: list[Request] = []
     for part in goals.split(text):
-        got = understand(model, part, tools, now)
+        got = understand(model, part, tools, now, actions, holds and (lambda tool, part=part: holds(tool, part)))
         if got.tool != NONE:
             got = resolve(got, by_name[got.tool], seen)
             main = got.values.get("title") or got.values.get("item")

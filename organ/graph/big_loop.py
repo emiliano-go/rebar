@@ -74,6 +74,8 @@ class State:
     attempt: int = 1                            # which try this is, for the move now running
     tries: dict = field(default_factory=dict)   # (part, move) -> tries that reported something
     log: list = field(default_factory=list)     # every move run and every stop, in order
+    kind: str = ""                              # what kind of message the part in hand is
+    sure: float = 0.0
     pick: Callable | None = None                # (part, moves) -> (what kind of message it is, its moves)
 
     @property
@@ -168,6 +170,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
     chosen: dict = {}
     if state.pick:                  # what kind of message it is decides who is asked, once
         chosen, moves = state.pick(part, moves)
+        state.kind, state.sure = chosen["kind"], chosen["sure"]
         state.log.append({"part": state.part, **{k: v for k, v in chosen.items() if k != "free"}})
         observe.emit("debug", "kind", text={"request": part}, kind=chosen["kind"], sure=chosen["sure"])
     state.misses = []

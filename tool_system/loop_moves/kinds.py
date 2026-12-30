@@ -23,7 +23,8 @@ FOR = {
     "cannot": (),
 }
 LAST = ("route", "who")         # what nothing answered: the refusal in words
-SAVES = ("change",)
+SAVES = ("change", "read")       # taking in documents writes them down
+ASKS = ("ask", "lookup", "compute", "clock")
 SURE = 0.6                      # below this the second kind is offered too, and nothing is saved unasked
 
 
@@ -46,6 +47,15 @@ def picker(kind_of: Callable[[str], list[tuple[str, float]]]):
         return {"kind": kind, "sure": round(sure, 3), "second": ranked[1][0] if len(ranked) > 1 else "",
                 "saves": saves, "free": ALWAYS}, chosen
     return pick
+
+
+def marked(text: str, ranked: list[tuple[str, float]]) -> str:
+    """The question mark people leave out, put back when the words are a question. The parts that
+    tell a question by its mark then all agree, and none of them has to guess again."""
+    kind, sure = ranked[0]
+    if kind not in ASKS or sure < SURE or text.rstrip().endswith("?"):
+        return text
+    return text.rstrip(" .!") + "?"
 
 
 def _reads_only(move: Move) -> Move:

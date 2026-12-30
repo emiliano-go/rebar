@@ -12,6 +12,7 @@ from typing import Any
 
 from core_py import voice_lines as voice
 from core_py.shared_words import _vocabulary, possessive_tail
+from organ.internal.think import _words
 from organ.internal.timex import read_when
 from organ.graph.understand import Request, Tool
 
@@ -73,6 +74,12 @@ def _matching(records: list[dict[str, Any]], wanted: dict[str, Any]) -> list[dic
             if all(str(v).lower() in str(r.get(k, "")).lower() for k, v in wanted.items())]
 
 
+def named_in(records: list[dict[str, Any]], tool: Tool, text: str) -> list[dict[str, Any]]:
+    """The records whose own name is in the words, by word stems: "my dogs name" names "dog"."""
+    name, said = main_field(tool), _words(text)
+    return [r for r in records if (own := _words(str(r.get(name) or ""))) and own <= said]
+
+
 def _asked_about(records: list, request: Request, tool: Tool, wanted: dict, spec: dict | None = None) -> list:
     """Narrowed by the day read from the words; none when they ask about a thing no record mentions."""
     for name, day in request.when.items():
@@ -87,7 +94,9 @@ def _asked_about(records: list, request: Request, tool: Tool, wanted: dict, spec
     return [r for r in records if subject.rstrip("s") in " ".join(map(str, r.values())).lower()]
 
 
-def act(ctl: Any, request: Request, tool: Tool) -> Reply:
+def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
+    """`save`: the message is known to state something new, so it is added at once. Changing or
+    removing what is there always waits for a yes."""
     say = lambda key, **slots: voice.say(None, key, _extra=(request.text,), **slots)
     if request.ask:
         return Reply(say("act.unsure", kind=tool.name), "ask")
@@ -98,10 +107,17 @@ def act(ctl: Any, request: Request, tool: Tool) -> Reply:
     if request.action == "create":
         if name and name not in fields:
             return Reply(say("act.what", kind=tool.name), "ask")
+        if save and fields:
+            ctl.do_create(tool.name, fields)
+            return Reply(say("act.saved", kind=tool.name, what=_shown(fields, tool)), "done")
         return Reply(say("act.confirm_add", kind=tool.name, what=_shown(fields, tool)), "confirm",
                      Pending("create", tool.name, fields))
     wanted = {name: fields[name]} if name in fields else {}
-    found = _matching(ctl._read(tool.name), wanted)
+    held = ctl._read(tool.name)
+    found = _matching(held, wanted) or named_in(held, tool, request.text)
+    if found and not wanted and (named := named_in(found, tool, request.text)):
+        found = named
+        wanted = {name: named[0][name]}
     if request.action in ("query", "total"):
         found = _asked_about(found, request, tool, wanted, (getattr(ctl, "tools", None) or {}).get(tool.name))
     if request.action in ("query", "total"):

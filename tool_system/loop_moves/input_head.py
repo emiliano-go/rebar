@@ -19,7 +19,8 @@ def moves(turn: Turn) -> dict[str, Move]:
                 return None
         if not (api_input_act.enabled() or record_like(part)):
             return None
-        got = said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace), "Input head")
+        got = said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace,
+                                         kind=state.kind, sure=state.sure), "Input head")
         if got:
             got.data["store"] = True        # held to what the message states
         return got
