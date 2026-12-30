@@ -164,57 +164,29 @@ def _ink_mask(image: Image.Image) -> tuple[np.ndarray, np.ndarray]:
     return gray, mask.astype(bool)
 
 
-def _fallback_components(mask: np.ndarray) -> list[tuple[int, int, int, int, int]]:
-    """8-connected components without SciPy, used only if SciPy is unavailable."""
-    height, width = mask.shape
-    seen = np.zeros_like(mask, dtype=bool)
-    boxes: list[tuple[int, int, int, int, int]] = []
-    for y in range(height):
-        for x in range(width):
-            if not mask[y, x] or seen[y, x]:
-                continue
-            stack = [(x, y)]
-            seen[y, x] = True
-            x0 = x1 = x
-            y0 = y1 = y
-            area = 0
-            while stack:
-                cx, cy = stack.pop()
-                area += 1
-                x0, x1 = min(x0, cx), max(x1, cx)
-                y0, y1 = min(y0, cy), max(y1, cy)
-                for ny in range(max(0, cy - 1), min(height, cy + 2)):
-                    for nx in range(max(0, cx - 1), min(width, cx + 2)):
-                        if mask[ny, nx] and not seen[ny, nx]:
-                            seen[ny, nx] = True
-                            stack.append((nx, ny))
-            boxes.append((x0, y0, x1 + 1, y1 + 1, area))
-    return boxes
-
-
 def _components(mask: np.ndarray) -> list[tuple[int, int, int, int, int]]:
     if not mask.any():
         return []
     try:
         from scipy import ndimage  # type: ignore
+    except ImportError as exc:
+        raise HandwritingError("scipy is required to split a handwriting page into shapes") from exc
 
-        labels, count = ndimage.label(mask, structure=np.ones((3, 3), dtype=bool))
-        if count <= 0:
-            return []
-        areas = np.bincount(labels.ravel())
-        objects = ndimage.find_objects(labels)
-        boxes: list[tuple[int, int, int, int, int]] = []
-        for label, slices in enumerate(objects, start=1):
-            if slices is None:
-                continue
-            ys, xs = slices
-            area = int(areas[label])
-            if area < 2:
-                continue
-            boxes.append((xs.start, ys.start, xs.stop, ys.stop, area))
-        return boxes
-    except Exception:
-        return [box for box in _fallback_components(mask) if box[4] >= 2]
+    labels, count = ndimage.label(mask, structure=np.ones((3, 3), dtype=bool))
+    if count <= 0:
+        return []
+    areas = np.bincount(labels.ravel())
+    objects = ndimage.find_objects(labels)
+    boxes: list[tuple[int, int, int, int, int]] = []
+    for label, slices in enumerate(objects, start=1):
+        if slices is None:
+            continue
+        ys, xs = slices
+        area = int(areas[label])
+        if area < 2:
+            continue
+        boxes.append((xs.start, ys.start, xs.stop, ys.stop, area))
+    return boxes
 
 
 def _merge_boxes(boxes: list[tuple[int, int, int, int, int]]) -> list[tuple[int, int, int, int, int]]:

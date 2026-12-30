@@ -53,3 +53,37 @@ def test_what_is_read_is_narrowed_and_put_back():
 
 def test_the_place_it_is_asked_in_can_show_the_file_itself():
     assert "find_file" in elsewhere.PLACES["documents"]
+
+
+def test_the_same_in_lean(tmp_path):
+    """proofs/RebarChooseFile.lean: the narrowing to the file picked, run on the same random cases."""
+    import random
+    import shutil
+    import subprocess
+    from pathlib import Path
+    from organ.graph.which_file import nth
+
+    lean = shutil.which("lean") or str(Path.home() / ".elan" / "bin" / "lean")
+    if not Path(lean).exists():
+        import pytest
+        pytest.skip("Lean is not installed")
+    rng = random.Random(7)
+    words = ["first", "second", "third", "last", "one", "2", "3", "5", "none", "the", "weather"]
+    rows, want = [], []
+    for _ in range(300):
+        shown = ["f%d.txt" % i for i in range(rng.randint(0, 5))]
+        text = " ".join(rng.choice(words) for _ in range(rng.randint(1, 2))) + "?"
+        at = nth(text, len(shown))
+        want.append(shown[at] if at is not None else "")
+        rows.append('(["%s"], %s)' % ('", "'.join(shown), "some %d" % at if at is not None else "none"))
+    file = tmp_path / "Check.lean"
+    file.write_text(Path(__file__).resolve().parents[1].joinpath("proofs", "RebarChooseFile.lean").read_text() + """
+open RebarChooseFile in
+def pick (x : List String × Option Nat) : String :=
+  match x.2 with
+  | some i => match (choose x.1 i) with | [f] => f | _ => ""
+  | none => ""
+""" + "".join('def c%d : List (List String × Option Nat) := [%s]\n#eval IO.println (String.intercalate "\\n" (c%d.map pick))\n'
+                  % (i, ", ".join(rows[i:i + 50]), i) for i in range(0, len(rows), 50)))
+    out = subprocess.run([lean, str(file)], capture_output=True, text=True, timeout=100, check=True).stdout.split("\n")
+    assert out[:len(want)] == want

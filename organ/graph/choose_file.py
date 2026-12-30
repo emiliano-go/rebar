@@ -1,5 +1,8 @@
 """The person was shown some files and asked which one. Their answer picks one of those, and the loop asks
-the earlier question again with that file only. Read from the past graph: what was offered is on it."""
+the earlier question again with that file only. Read from the past graph: what was offered is on it.
+
+Proof: proofs/RebarChooseFile.lean (the narrowing to one file shown), tied by tests/test_choose_file.py::test_the_same_in_lean.
+"""
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
