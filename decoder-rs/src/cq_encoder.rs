@@ -858,20 +858,33 @@ impl CqEncoder {
     /// Head 1: Cross-encoder rerank logit.
     pub fn forward_rerank(&self, ids: &[u32]) -> Result<f32, String> {
         let (_, pooled) = self.encode(ids)?;
+        Ok(self.rerank_head(&pooled))
+    }
+
+    fn rerank_head(&self, pooled: &[f32]) -> f32 {
         let mut mid = vec![0.0f32; self.rerank_0.rows];
-        self.rerank_0.matvec(&pooled, &mut mid);
+        self.rerank_0.matvec(pooled, &mut mid);
         for v in &mut mid {
             *v = silu(*v);
         }
         let mut out = [0.0f32; 1];
         self.rerank_2.matvec(&mid, &mut out);
-        Ok(out[0])
+        out[0]
+    }
+
+    /// Batched rerank logits, bit-identical to one `forward_rerank` per sequence.
+    pub fn forward_rerank_batch(&self, seqs: &[&[u32]]) -> Result<Vec<f32>, String> {
+        let encoded = self.encode_batch(seqs)?;
+        Ok(encoded.iter().map(|(_, pooled)| self.rerank_head(pooled)).collect())
     }
 
     /// Head 2: Extractive span pointer `(start_logits, end_logits, answerable_prob)`.
     pub fn forward_span(&self, ids: &[u32]) -> Result<(Vec<f32>, Vec<f32>, f32), String> {
         let (h, pooled) = self.encode(ids)?;
-        let t = ids.len();
+        Ok(self.span_head(&h, &pooled, ids.len()))
+    }
+
+    fn span_head(&self, h: &[f32], pooled: &[f32], t: usize) -> (Vec<f32>, Vec<f32>, f32) {
         let d = self.cfg.d_model;
         let mut start = vec![0.0f32; t];
         let mut end = vec![0.0f32; t];
@@ -882,37 +895,42 @@ impl CqEncoder {
             end[pos] = se[1];
         }
         let mut ans_logit = [0.0f32; 1];
-        self.span_ans.matvec(&pooled, &mut ans_logit);
+        self.span_ans.matvec(pooled, &mut ans_logit);
         let temp = self.cfg.abstain_temperature.max(0.05);
-        Ok((start, end, sigmoid(ans_logit[0] / temp)))
+        (start, end, sigmoid(ans_logit[0] / temp))
+    }
+
+    /// Batched span logits, bit-identical to one `forward_span` per sequence.
+    pub fn forward_span_batch(
+        &self,
+        seqs: &[&[u32]],
+    ) -> Result<Vec<(Vec<f32>, Vec<f32>, f32)>, String> {
+        let encoded = self.encode_batch(seqs)?;
+        Ok(encoded.iter().zip(seqs.iter())
+            .map(|((h, pooled), ids)| self.span_head(h, pooled, ids.len()))
+            .collect())
     }
 
     /// Head 1 + Head 2 fused: single encoder pass returning
     /// `(rerank_logit, start_logits, end_logits, answerable_prob)`.
     pub fn forward_rerank_and_span(&self, ids: &[u32]) -> Result<(f32, Vec<f32>, Vec<f32>, f32), String> {
         let (h, pooled) = self.encode(ids)?;
-        let mut mid = vec![0.0f32; self.rerank_0.rows];
-        self.rerank_0.matvec(&pooled, &mut mid);
-        for v in &mut mid {
-            *v = silu(*v);
-        }
-        let mut rr_out = [0.0f32; 1];
-        self.rerank_2.matvec(&mid, &mut rr_out);
+        let (start, end, prob) = self.span_head(&h, &pooled, ids.len());
+        Ok((self.rerank_head(&pooled), start, end, prob))
+    }
 
-        let t = ids.len();
-        let d = self.cfg.d_model;
-        let mut start = vec![0.0f32; t];
-        let mut end = vec![0.0f32; t];
-        let mut se = [0.0f32; 2];
-        for pos in 0..t {
-            self.span_se.matvec(&h[pos * d..(pos + 1) * d], &mut se);
-            start[pos] = se[0];
-            end[pos] = se[1];
-        }
-        let mut ans_logit = [0.0f32; 1];
-        self.span_ans.matvec(&pooled, &mut ans_logit);
-        let temp = self.cfg.abstain_temperature.max(0.05);
-        Ok((rr_out[0], start, end, sigmoid(ans_logit[0] / temp)))
+    /// Batched fused rerank + span, bit-identical to one call per sequence.
+    pub fn forward_rerank_and_span_batch(
+        &self,
+        seqs: &[&[u32]],
+    ) -> Result<Vec<(f32, Vec<f32>, Vec<f32>, f32)>, String> {
+        let encoded = self.encode_batch(seqs)?;
+        Ok(encoded.iter().zip(seqs.iter())
+            .map(|((h, pooled), ids)| {
+                let (start, end, prob) = self.span_head(h, pooled, ids.len());
+                (self.rerank_head(pooled), start, end, prob)
+            })
+            .collect())
     }
 
     /// Head 3: L2-normalized embedding for description-conditioned tool routing.
@@ -930,8 +948,12 @@ impl CqEncoder {
     /// Head 4: Calibrated NLI probabilities `[entails, contradicts, insufficient]`.
     pub fn forward_nli(&self, ids: &[u32]) -> Result<[f32; 3], String> {
         let (_, pooled) = self.encode(ids)?;
+        Ok(self.nli_head(&pooled))
+    }
+
+    fn nli_head(&self, pooled: &[f32]) -> [f32; 3] {
         let mut mid = vec![0.0f32; self.nli_0.rows];
-        self.nli_0.matvec(&pooled, &mut mid);
+        self.nli_0.matvec(pooled, &mut mid);
         for v in &mut mid {
             *v = silu(*v);
         }
@@ -953,7 +975,13 @@ impl CqEncoder {
         for v in &mut logits {
             *v /= denom;
         }
-        Ok(logits)
+        logits
+    }
+
+    /// Batched NLI probabilities, bit-identical to one `forward_nli` per sequence.
+    pub fn forward_nli_batch(&self, seqs: &[&[u32]]) -> Result<Vec<[f32; 3]>, String> {
+        let encoded = self.encode_batch(seqs)?;
+        Ok(encoded.iter().map(|(_, pooled)| self.nli_head(pooled)).collect())
     }
 }
 
@@ -1073,5 +1101,30 @@ mod tests {
         let too_long = vec![1u32; enc.cfg.max_seq_len + 1];
         assert!(enc.encode_batch(&[&too_long]).is_err());
         assert!(enc.encode_batch(&[]).unwrap().is_empty());
+    }
+
+    #[test]
+    fn head_batches_match_single_exactly() {
+        let enc = tiny_encoder();
+        let a: Vec<u32> = vec![1, 5, 7, 2, 9];
+        let b: Vec<u32> = vec![3, 4, 4, 8, 1, 0, 6, 2, 7];
+        let c: Vec<u32> = vec![11];
+        let seqs = [&a[..], &b[..], &c[..]];
+
+        let rerank: Vec<f32> = seqs.iter().map(|ids| enc.forward_rerank(ids).unwrap()).collect();
+        assert_eq!(enc.forward_rerank_batch(&seqs).unwrap(), rerank);
+
+        let span: Vec<(Vec<f32>, Vec<f32>, f32)> =
+            seqs.iter().map(|ids| enc.forward_span(ids).unwrap()).collect();
+        assert_eq!(enc.forward_span_batch(&seqs).unwrap(), span);
+
+        let fused: Vec<(f32, Vec<f32>, Vec<f32>, f32)> = seqs
+            .iter()
+            .map(|ids| enc.forward_rerank_and_span(ids).unwrap())
+            .collect();
+        assert_eq!(enc.forward_rerank_and_span_batch(&seqs).unwrap(), fused);
+
+        let nli: Vec<[f32; 3]> = seqs.iter().map(|ids| enc.forward_nli(ids).unwrap()).collect();
+        assert_eq!(enc.forward_nli_batch(&seqs).unwrap(), nli);
     }
 }

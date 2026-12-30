@@ -16,6 +16,7 @@ No tool names are special-cased; everything is derived from the spec.
 from __future__ import annotations
 from core_py.loud import fell_back as _fell_back
 
+from functools import lru_cache
 import math
 import os
 import re
@@ -56,11 +57,13 @@ your
 """.split())
 
 
+@lru_cache(maxsize=8192)
 def _is_cjk(ch):
     code = ord(ch)
     return any(lo <= code <= hi for lo, hi in _CJK_RANGES)
 
 
+@lru_cache(maxsize=8192)
 def _fold_word(word):
     """Accent-folded lowercase form of one word, strokes included."""
     folded = unicodedata.normalize("NFKD", word.casefold())
@@ -73,6 +76,7 @@ _STEM_INVARIANT = frozenset(
     "lens".split())
 
 
+@lru_cache(maxsize=8192)
 def _stem(token):
     """A light, deterministic stem shared by requests and schemas.
 
@@ -104,6 +108,7 @@ def _stem(token):
     return tok
 
 
+@lru_cache(maxsize=256)
 def _request_language(text):
     """The best-matching shipped language pack for ``text``, or None.
 
@@ -151,6 +156,7 @@ def _stopwords(text=""):
     return words
 
 
+@lru_cache(maxsize=512)
 def _stop_set(text=""):
     return frozenset(_stopwords(text))
 
@@ -176,6 +182,7 @@ def _prose_tokens(text):
     return [tok for tok in _canonical_tokens(text, False) if not tok.isdigit()]
 
 
+@lru_cache(maxsize=16384)
 def _stems(word):
     """Canonical stems for one folded word, with ies-plural ambiguity.
 
@@ -189,7 +196,7 @@ def _stems(word):
         alt = _stem(word[:-1])
         if alt != primary and alt not in out:
             out.append(alt)
-    return out
+    return tuple(out)
 
 
 #: Retrieval-intent verbs.  A request that says "looking for" or "search"
@@ -221,6 +228,13 @@ def _expand_intent(tokens):
     return out
 
 
+@lru_cache(maxsize=4096)
+def _canonical_tokens_cached(text, drop_stopwords, expand_intent, stop_key):
+    return tuple(_canonical_tokens_impl(
+        text, drop_stopwords, expand_intent,
+        frozenset(stop_key) if stop_key is not None else None))
+
+
 def _canonical_tokens(text, drop_stopwords=True, expand_intent=False,
                       stop=None):
     """Canonical evidence tokens for one text, preserving script.
@@ -231,6 +245,13 @@ def _canonical_tokens(text, drop_stopwords=True, expand_intent=False,
     meet the same phrase inside a schema without a word segmenter.  The
     result is a list in first-seen order.
     """
+    stop_key = None if stop is None else frozenset(stop)
+    return list(_canonical_tokens_cached(
+        str(text or ""), bool(drop_stopwords), bool(expand_intent), stop_key))
+
+
+def _canonical_tokens_impl(text, drop_stopwords=True, expand_intent=False,
+                           stop=None):
     text = str(text or "")
     if not text:
         return []

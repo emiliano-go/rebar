@@ -299,3 +299,140 @@ pub unsafe extern "C" fn rb_cq_nli(
         Err(_) => -2,
     }
 }
+
+/// Splits a flat `ids_flat` token stream by `lengths` into borrowed slices.
+unsafe fn flat_sequences<'a>(
+    ids: *const u32,
+    lengths: *const u32,
+    n_seqs: usize,
+) -> Option<Vec<&'a [u32]>> {
+    if ids.is_null() || lengths.is_null() || n_seqs == 0 {
+        return None;
+    }
+    let lens = std::slice::from_raw_parts(lengths, n_seqs);
+    let mut total = 0usize;
+    for &l in lens {
+        if l == 0 {
+            return None;
+        }
+        total = total.checked_add(l as usize)?;
+    }
+    let all = std::slice::from_raw_parts(ids, total);
+    let mut seqs = Vec::with_capacity(n_seqs);
+    let mut off = 0usize;
+    for &l in lens {
+        let n = l as usize;
+        seqs.push(&all[off..off + n]);
+        off += n;
+    }
+    Some(seqs)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_rerank_batch(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    lengths: *const u32,
+    n_seqs: usize,
+    out_logits: *mut f32,
+) -> i32 {
+    if ptr.is_null() || out_logits.is_null() {
+        return -1;
+    }
+    let Some(seqs) = flat_sequences(ids, lengths, n_seqs) else { return -1; };
+    match (*ptr).forward_rerank_batch(&seqs) {
+        Ok(logits) => {
+            std::slice::from_raw_parts_mut(out_logits, n_seqs).copy_from_slice(&logits);
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_span_batch(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    lengths: *const u32,
+    n_seqs: usize,
+    out_start: *mut f32,
+    out_end: *mut f32,
+    out_answerable_prob: *mut f32,
+) -> i32 {
+    if ptr.is_null() || out_start.is_null() || out_end.is_null() || out_answerable_prob.is_null() {
+        return -1;
+    }
+    let Some(seqs) = flat_sequences(ids, lengths, n_seqs) else { return -1; };
+    match (*ptr).forward_span_batch(&seqs) {
+        Ok(results) => {
+            let mut off = 0usize;
+            for (i, (s, e, p)) in results.iter().enumerate() {
+                std::slice::from_raw_parts_mut(out_start.add(off), s.len()).copy_from_slice(s);
+                std::slice::from_raw_parts_mut(out_end.add(off), e.len()).copy_from_slice(e);
+                *out_answerable_prob.add(i) = *p;
+                off += s.len();
+            }
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_rerank_and_span_batch(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    lengths: *const u32,
+    n_seqs: usize,
+    out_logits: *mut f32,
+    out_start: *mut f32,
+    out_end: *mut f32,
+    out_answerable_prob: *mut f32,
+) -> i32 {
+    if ptr.is_null()
+        || out_logits.is_null()
+        || out_start.is_null()
+        || out_end.is_null()
+        || out_answerable_prob.is_null()
+    {
+        return -1;
+    }
+    let Some(seqs) = flat_sequences(ids, lengths, n_seqs) else { return -1; };
+    match (*ptr).forward_rerank_and_span_batch(&seqs) {
+        Ok(results) => {
+            let mut off = 0usize;
+            for (i, (logit, s, e, p)) in results.iter().enumerate() {
+                *out_logits.add(i) = *logit;
+                std::slice::from_raw_parts_mut(out_start.add(off), s.len()).copy_from_slice(s);
+                std::slice::from_raw_parts_mut(out_end.add(off), e.len()).copy_from_slice(e);
+                *out_answerable_prob.add(i) = *p;
+                off += s.len();
+            }
+            0
+        }
+        Err(_) => -2,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_cq_nli_batch(
+    ptr: *const CqEncoder,
+    ids: *const u32,
+    lengths: *const u32,
+    n_seqs: usize,
+    out_probs: *mut f32,
+) -> i32 {
+    if ptr.is_null() || out_probs.is_null() {
+        return -1;
+    }
+    let Some(seqs) = flat_sequences(ids, lengths, n_seqs) else { return -1; };
+    match (*ptr).forward_nli_batch(&seqs) {
+        Ok(rows) => {
+            for (i, probs) in rows.iter().enumerate() {
+                std::slice::from_raw_parts_mut(out_probs.add(i * 3), 3).copy_from_slice(probs);
+            }
+            0
+        }
+        Err(_) => -2,
+    }
+}

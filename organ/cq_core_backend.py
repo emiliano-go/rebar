@@ -203,6 +203,47 @@ def _load_cdylib(lib_path: Optional[Path] = None) -> ctypes.CDLL:
                     ctypes.POINTER(ctypes.c_float),
                 ]
                 lib.rb_cq_rerank_and_span.restype = ctypes.c_int32
+            if hasattr(lib, "rb_cq_rerank_batch"):
+                lib.rb_cq_rerank_batch.argtypes = [
+                    ctypes.c_void_p,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_float),
+                ]
+                lib.rb_cq_rerank_batch.restype = ctypes.c_int32
+            if hasattr(lib, "rb_cq_span_batch"):
+                lib.rb_cq_span_batch.argtypes = [
+                    ctypes.c_void_p,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_float),
+                    ctypes.POINTER(ctypes.c_float),
+                    ctypes.POINTER(ctypes.c_float),
+                ]
+                lib.rb_cq_span_batch.restype = ctypes.c_int32
+            if hasattr(lib, "rb_cq_rerank_and_span_batch"):
+                lib.rb_cq_rerank_and_span_batch.argtypes = [
+                    ctypes.c_void_p,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_float),
+                    ctypes.POINTER(ctypes.c_float),
+                    ctypes.POINTER(ctypes.c_float),
+                    ctypes.POINTER(ctypes.c_float),
+                ]
+                lib.rb_cq_rerank_and_span_batch.restype = ctypes.c_int32
+            if hasattr(lib, "rb_cq_nli_batch"):
+                lib.rb_cq_nli_batch.argtypes = [
+                    ctypes.c_void_p,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_float),
+                ]
+                lib.rb_cq_nli_batch.restype = ctypes.c_int32
             lib.rb_cq_tool_embed.argtypes = [
                 ctypes.c_void_p,
                 ctypes.POINTER(ctypes.c_uint32),
@@ -283,8 +324,12 @@ class CqCoreBackend:
         self.zero_pytorch = True
         self.architecture = architecture or self._infer_architecture()
         self._has_fused_rerank_span = hasattr(self.lib, "rb_cq_rerank_and_span")
+        self._has_batch_rerank = hasattr(self.lib, "rb_cq_rerank_batch")
+        self._has_batch_fused = hasattr(self.lib, "rb_cq_rerank_and_span_batch")
         self._span_cache: "OrderedDict[Tuple[str, str, str], Optional[ExtractedCandidate]]" = OrderedDict()
         self._span_cache_max = 64
+        self._score_cache: "OrderedDict[Tuple[str, str, str], float]" = OrderedDict()
+        self._score_cache_max = 256
         self.prefilter_threshold = 6
         self.prefilter_max_candidates = 4
 
@@ -493,9 +538,22 @@ class CqCoreBackend:
         while len(self._span_cache) > self._span_cache_max:
             self._span_cache.popitem(last=False)
 
+    def _cache_score(self, key: Tuple[str, str, str], val: float) -> None:
+        self._score_cache[key] = val
+        self._score_cache.move_to_end(key)
+        while len(self._score_cache) > self._score_cache_max:
+            self._score_cache.popitem(last=False)
+
     def _score_and_cache_span(self, query: str, span: EvidenceSpan) -> float:
+        key = (query, span.span_id, span.text)
+        hit = self._score_cache.get(key)
+        if hit is not None:
+            self._score_cache.move_to_end(key)
+            return hit
         if not self._has_fused_rerank_span:
-            return self.score_pair(query, span.text)
+            score = self.score_pair(query, span.text)
+            self._cache_score(key, score)
+            return score
         ids, offsets, ctx_start = self.tok.encode_pair(
             query, span.text, Q_ID, CTX_ID, max_len=self.max_seq_len
         )
@@ -520,8 +578,10 @@ class CqCoreBackend:
         cand, _ = self._decode_span_from_logits(
             span, offsets, ctx_start, n, s_buf, e_buf, float(p_ans.value)
         )
-        self._cache_span((query, span.span_id, span.text), cand)
-        return float(out_logit.value)
+        self._cache_span(key, cand)
+        score = float(out_logit.value)
+        self._cache_score(key, score)
+        return score
 
     def score_pair(self, query: str, text: str) -> float:
         ids, _, _ = self.tok.encode_pair(query, text, Q_ID, CTX_ID, max_len=self.max_seq_len)
@@ -533,6 +593,87 @@ class CqCoreBackend:
             raise RuntimeError(f"rb_cq_rerank failed rc={rc}")
         return float(out.value)
 
+    def _score_spans(self, query: str, spans: Sequence[EvidenceSpan]) -> List[float]:
+        """Scores for spans, batching the uncached ones into one native call."""
+        scores: List[Optional[float]] = [None] * len(spans)
+        pending: List[Tuple[int, Tuple[str, str, str], EvidenceSpan]] = []
+        for i, sp in enumerate(spans):
+            key = (query, sp.span_id, sp.text)
+            hit = self._score_cache.get(key)
+            if hit is not None:
+                self._score_cache.move_to_end(key)
+                scores[i] = hit
+            else:
+                pending.append((i, key, sp))
+        if not pending:
+            return [float(s) for s in scores]
+        if self._has_fused_rerank_span and self._has_batch_fused:
+            encoded = [
+                self.tok.encode_pair(query, sp.text, Q_ID, CTX_ID, max_len=self.max_seq_len)
+                for _, _, sp in pending
+            ]
+            lengths = [len(item[0]) for item in encoded]
+            flat = [tok for item in encoded for tok in item[0]]
+            total = len(flat)
+            ids_arr = (ctypes.c_uint32 * total)(*flat) if total else (ctypes.c_uint32 * 1)()
+            len_arr = (ctypes.c_uint32 * len(lengths))(*lengths)
+            out_logits = (ctypes.c_float * len(pending))()
+            out_start = (ctypes.c_float * total)()
+            out_end = (ctypes.c_float * total)()
+            out_ans = (ctypes.c_float * len(pending))()
+            with self._lock:
+                rc = self.lib.rb_cq_rerank_and_span_batch(
+                    self._handle,
+                    ids_arr,
+                    len_arr,
+                    len(pending),
+                    out_logits,
+                    out_start,
+                    out_end,
+                    out_ans,
+                )
+            if rc != 0:
+                raise RuntimeError(f"rb_cq_rerank_and_span_batch failed rc={rc}")
+            off = 0
+            for j, (i, key, key_span) in enumerate(pending):
+                ids, offsets, ctx_start = encoded[j]
+                n = lengths[j]
+                s_buf = [out_start[off + t] for t in range(n)]
+                e_buf = [out_end[off + t] for t in range(n)]
+                cand, _ = self._decode_span_from_logits(
+                    key_span, offsets, ctx_start, n, s_buf, e_buf, float(out_ans[j])
+                )
+                score = float(out_logits[j])
+                self._cache_span(key, cand)
+                self._cache_score(key, score)
+                scores[i] = score
+                off += n
+            return [float(s) for s in scores]
+        if self._has_batch_rerank:
+            encoded = [
+                self.tok.encode_pair(query, sp.text, Q_ID, CTX_ID, max_len=self.max_seq_len)[0]
+                for _, _, sp in pending
+            ]
+            lengths = [len(ids) for ids in encoded]
+            flat = [tok for ids in encoded for tok in ids]
+            ids_arr = (ctypes.c_uint32 * len(flat))(*flat)
+            len_arr = (ctypes.c_uint32 * len(lengths))(*lengths)
+            out_logits = (ctypes.c_float * len(pending))()
+            with self._lock:
+                rc = self.lib.rb_cq_rerank_batch(
+                    self._handle, ids_arr, len_arr, len(pending), out_logits
+                )
+            if rc != 0:
+                raise RuntimeError(f"rb_cq_rerank_batch failed rc={rc}")
+            for j, (i, key, _sp) in enumerate(pending):
+                score = float(out_logits[j])
+                self._cache_score(key, score)
+                scores[i] = score
+            return [float(s) for s in scores]
+        for i, _key, sp in pending:
+            scores[i] = self._score_and_cache_span(query, sp)
+        return [float(s) for s in scores]
+
     def rerank(self, query: str, spans: Sequence[EvidenceSpan], top_k: int = 5) -> List[RankedSpan]:
         if not spans:
             return []
@@ -542,10 +683,9 @@ class CqCoreBackend:
         else:
             shortlist, remainder = list(spans), []
 
-        scored = [
-            RankedSpan(span=sp, rerank_score=self._score_and_cache_span(query, sp))
-            for sp in shortlist
-        ]
+        scores = self._score_spans(query, shortlist)
+        scored = [RankedSpan(span=sp, rerank_score=score)
+                  for sp, score in zip(shortlist, scores)]
         scored.sort(key=lambda r: r.rerank_score, reverse=True)
 
         if remainder and len(scored) < top_k:

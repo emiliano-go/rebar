@@ -16,6 +16,7 @@ import importlib.util
 import json
 import threading
 import os
+from collections import OrderedDict
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +34,8 @@ BATCH = int(os.environ.get("REBAR_ENCODER_BATCH", "16"))
 _I64 = ctypes.POINTER(ctypes.c_int64)
 _F32 = ctypes.POINTER(ctypes.c_float)
 _lib: list = []
+_RUN_CACHE_MAX_ITEMS = 64
+_RUN_CACHE_MAX_BYTES = 128 * 1024 * 1024
 
 
 def _ort_library() -> Path:
@@ -116,12 +119,39 @@ class Encoder:
         self.tokenizer.enable_truncation(max_length, strategy="only_second")
         head = folder / "head.safetensors"
         self.head = load_file(str(head)) if head.exists() else {}
+        self._run_cache: "OrderedDict[tuple, list[np.ndarray]]" = OrderedDict()
+        self._run_cache_bytes = 0
+        self._cache_lock = threading.Lock()
+        self._result_cache: "OrderedDict[tuple, object]" = OrderedDict()
+        self._result_cache_max = 256
+
+    def _cached_result(self, key):
+        with self._cache_lock:
+            hit = self._result_cache.get(key)
+            if hit is not None:
+                self._result_cache.move_to_end(key)
+                return hit
+        return None
+
+    def _store_result(self, key, value) -> None:
+        with self._cache_lock:
+            self._result_cache[key] = value
+            self._result_cache.move_to_end(key)
+            while len(self._result_cache) > self._result_cache_max:
+                self._result_cache.popitem(last=False)
 
     def _run(self, encs, layers: tuple[int, ...]) -> list[np.ndarray]:
         """Padded batch of encodings; returns [tokens, width] per encoding."""
         if tuple(layers) != self.layers:
             raise QAError("bad_layers", f"this export outputs layers {self.layers}, "
                           f"not {tuple(layers)}")
+        key = (tuple(layers), tuple(tuple(e.ids) for e in encs),
+               tuple(tuple(e.type_ids) for e in encs))
+        with self._cache_lock:
+            hit = self._run_cache.get(key)
+            if hit is not None:
+                self._run_cache.move_to_end(key)
+                return [a.copy() for a in hit]
         rows, cols = len(encs), max(len(e.ids) for e in encs)
         ids = np.zeros((rows, cols), np.int64)
         types = np.zeros((rows, cols), np.int64)
@@ -137,7 +167,20 @@ class Encoder:
                                out.ctypes.data_as(_F32))
         if code:
             raise QAError("forward_failed", "the encoder failed (see stderr)")
-        return [out[r, : len(e.ids)] for r, e in enumerate(encs)]
+        result = [out[r, : len(e.ids)].copy() for r, e in enumerate(encs)]
+        size = sum(a.nbytes for a in result)
+        if size <= _RUN_CACHE_MAX_BYTES:
+            with self._cache_lock:
+                old = self._run_cache.pop(key, None)
+                if old is not None:
+                    self._run_cache_bytes -= sum(a.nbytes for a in old)
+                self._run_cache[key] = result
+                self._run_cache_bytes += size
+                while (len(self._run_cache) > _RUN_CACHE_MAX_ITEMS
+                       or self._run_cache_bytes > _RUN_CACHE_MAX_BYTES):
+                    _, dropped = self._run_cache.popitem(last=False)
+                    self._run_cache_bytes -= sum(a.nbytes for a in dropped)
+        return [a.copy() for a in result]
 
     def hidden(self, ids: list[int], types: list[int],
                layers: tuple[int, ...] = ()) -> np.ndarray:
@@ -162,10 +205,24 @@ class Reader(Encoder):
     """answer(question, contexts): one SpanAnswer or None per context, as model.qa.load_qa had."""
 
     def answer(self, question: str, contexts: list[str], emit_best: bool = False) -> list[SpanAnswer | None]:
+        key = ("answer", question, tuple(contexts), bool(emit_best))
+        hit = self._cached_result(key)
+        if hit is not None:
+            return list(hit)
         results: list[SpanAnswer | None] = []
         encoded = [self.tokenizer.encode(question, context) for context in contexts]
-        for context, enc, state in zip(contexts, encoded, self.states(encoded)):
-            logits = self.layer("qa_outputs", state)
+        states = self.states(encoded)
+        if len(states) == 1:
+            logits_all = self.layer("qa_outputs", states[0])
+        elif states:
+            logits_all = self.layer("qa_outputs", np.concatenate(states, axis=0))
+        else:
+            logits_all = np.empty((0, 2), np.float32)
+        pos = 0
+        for context, enc, state in zip(contexts, encoded, states):
+            n = state.shape[0]
+            logits = logits_all[pos:pos + n]
+            pos += n
             start, end = logits[:, 0], logits[:, 1]
             inside = np.array([s == 1 for s in enc.sequence_ids])
             scores = start[:, None] + end[None, :]
@@ -185,6 +242,7 @@ class Reader(Encoder):
             begin = enc.offsets[i][0] + len(text) - len(text.lstrip())
             text = text.strip()
             results.append(SpanAnswer(text, begin, begin + len(text), margin))
+        self._store_result(key, tuple(results))
         return results
 
 
@@ -192,11 +250,21 @@ class Ranker(Encoder):
     """Cross-encoder: one score per (question, text) pair."""
 
     def __call__(self, question: str, texts: list[str]) -> list[float]:
-        out = []
-        for state in self.states([self.tokenizer.encode(question, t) for t in texts]):
-            first = state[0]
-            pooled = np.tanh(self.layer("pooler", first))
-            out.append(float(self.layer("classifier", pooled)[0]))
+        key = ("rank", question, tuple(texts))
+        hit = self._cached_result(key)
+        if hit is not None:
+            return list(hit)
+        states = self.states([self.tokenizer.encode(question, t) for t in texts])
+        if len(states) == 1:
+            pooled = np.tanh(self.layer("pooler", states[0][0]))
+            out = [float(self.layer("classifier", pooled)[0])]
+        elif states:
+            firsts = np.stack([state[0] for state in states])
+            pooled = np.tanh(self.layer("pooler", firsts))
+            out = [float(v) for v in self.layer("classifier", pooled)[:, 0]]
+        else:
+            out = []
+        self._store_result(key, tuple(out))
         return out
 
 
@@ -224,11 +292,17 @@ class Embedder(Encoder):
         self.tokenizer.enable_truncation(max_length)  # one text: there is no second to cut
 
     def __call__(self, texts: list[str]) -> np.ndarray:
+        key = ("embed", tuple(texts))
+        hit = self._cached_result(key)
+        if hit is not None:
+            return hit.copy()
         rows = []
         for state in self.states([self.tokenizer.encode(t) for t in texts]):
             mean = state.mean(axis=0)
             rows.append(mean / np.linalg.norm(mean))
-        return np.stack(rows) if rows else np.empty((0, self.width), np.float32)
+        out = np.stack(rows) if rows else np.empty((0, self.width), np.float32)
+        self._store_result(key, out.copy())
+        return out
 
 
 _shared: dict = {}
