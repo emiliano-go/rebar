@@ -14,7 +14,7 @@ def test_every_intent_has_a_reply_in_every_language(lang, intent):
     voice_lines.set_language(lang)
     try:
         got = turn.answer("and tomorrow please now", ["what time is it"],
-                          detect=lambda text: intent, now=NOW)
+                          detect=lambda text: intent, now=NOW, said="It is 15:30.")
     finally:
         voice_lines.set_language("")
     assert got and got[1]

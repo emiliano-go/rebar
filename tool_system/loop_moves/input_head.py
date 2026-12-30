@@ -22,6 +22,7 @@ def moves(turn: Turn) -> dict[str, Move]:
         got = said(api_input_act.handle(turn.messages(part), turn.ctl, turn.user, turn.chat, turn.trace,
                                          kind=state.kind, sure=state.sure), "Input head")
         if got:
+            got.data["lost"] = bool(got.data["result"].get("lost"))
             got.data["store"] = True        # held to what the message states
         return got
 

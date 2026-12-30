@@ -30,7 +30,7 @@ def moves(turn: Turn) -> dict[str, Move]:
         data = {"trace": "Records: %s" % got.get("status"), "result": got, "store": True}
         if asked := _asked_for(turn.ctl, part, got):
             data["asked"] = asked
-        return Obs(status_of(got.get("status")), str(render(got)), data=data)
+        return Obs(status_of(got.get("status")), got.get("content") or str(render(got)), data=data)
 
     # A statement gets the last word here. A question that changed nothing does not: a
     # miss in the user's records leaves the other moves their turn (a write still ends it).

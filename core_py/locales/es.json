@@ -1753,6 +1753,18 @@
   "act.unreadable": [
    "No he podido leer \"{said}\" como {what}. ¿Me lo repites?"
   ],
+  "act.that": ["eso"],
+  "act.confirm_draft": ["¿Guardo este mensaje como borrador, sin enviar: {what}? Di sí o no."],
+  "act.difference": ["La diferencia es {value} en {kind}: {one} frente a {other}."],
+  "act.no_field": ["No tengo {what} de {name}."],
+  "act.until": ["Faltan {days} días: {what}."],
+  "act.until_weeks": ["Faltan {weeks} semanas y {days} días: {what}."],
+  "act.nights": ["{nights} noches: {what}."],
+  "act.left": ["Quedan {left} en {kind}: {whole} menos {used}."],
+  "act.left_if": ["Quedarían {left} en {kind} tras {more} más; ahora son {now}."],
+  "act.nothing": ["No he encontrado nada sobre {what}. ¿Cuál es?"],
+  "act.list_total": ["En {kind} tengo {items}. Son {total} en total."],
+  "act.when": ["¿Para qué día es: {what}?"],
   "act.what": [
    "¿A cuál de {kind} te refieres?",
    "¿Qué pongo en {kind}?"
@@ -1764,15 +1776,15 @@
    "Hay más de una coincidencia: {items}. ¿Cuál?"
   ],
   "act.none": [
-   "No he encontrado nada así en {kind}.",
-   "Nada de {kind} coincide."
+   "No he encontrado nada como {what} en {kind}.",
+   "Nada de {kind} coincide con {what}."
   ],
   "act.list": [
    "En {kind} tengo {items}.",
    "Esto hay en {kind}: {items}."
   ],
   "act.total": [
-   "Suma {total} en {count} de {kind}."
+   "Suma {total} en {count} de {kind}: {items}."
   ],
   "act.saved": [
    "Guardado en {kind}: {what}.",
@@ -1793,6 +1805,42 @@
    "Hecho.",
    "Listo.",
    "Ya está."
+  ],
+  "act.now": [
+   "Ahora queda así: {what}."
+  ],
+  "act.removed": [
+   "Quitado: {what}."
+  ],
+  "act.agenda": [
+   "Tienes {items}."
+  ],
+  "act.free": [
+   "No tienes nada previsto entonces."
+  ],
+  "assistant.greeting": [
+   "Hola. ¿Qué necesitas?"
+  ],
+  "assistant.goodbye": [
+   "Adiós. Lo que guardaste sigue aquí."
+  ],
+  "assistant.thanks": [
+   "De nada."
+  ],
+  "chat.heard": [
+   "Vale. Aquí estoy cuando me necesites."
+  ],
+  "refusal.out_of_reach": [
+   "Eso no lo puedo saber ni hacer, así que no voy a adivinar."
+  ],
+  "act.count": [
+   "{count} en {kind}: {items}."
+  ],
+  "act.average": [
+   "De media {value}, sobre {count} en {kind}."
+  ],
+  "act.yearly": [
+   "Son {total} al año en {kind}, a {each} al mes."
   ],
   "act.dropped": [
    "Vale, lo dejo como estaba.",

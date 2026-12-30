@@ -11,6 +11,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from organ import visual_table
 from organ.visual_detect import answer_from_boxes
 from organ.non_generative_pipeline import NonGenerativePipeline
 from organ.visual_classify import route_visual_intent
@@ -574,6 +575,15 @@ def answer_visual_question(
     header = _format_image_header(image, classification)
     matched_records = _cross_reference_records(ctl, ocr.full_text, q)
 
+    table = visual_table.answer(q, ocr.lines)       # sums, counts and gaps over rows that line up
+    if table is not None:
+        return VisualAnswer(answered=True, abstained=False, answer=table[0], reason="table_rows", citations=table[1],
+                            markdown="%s\n\n%s" % (table[0], "\n".join("- `%s`" % line for line in table[1])),
+                            matched_records=matched_records)
+    if ocr.word_count == 0 and re.search(r"\b(?:any|some) (?:text|writing|words?|letters?)\b", q_low):
+        ans = "No, I can't find any readable text in it."
+        return VisualAnswer(answered=True, abstained=False, answer=ans, markdown=ans, reason="no_text", citations=[],
+                            matched_records=matched_records)
     # The order of these readers is the contract: an explicit metadata or
     # classification question outranks OCR, a transcription request outranks
     # the general summary, and the specific-question reader comes last.

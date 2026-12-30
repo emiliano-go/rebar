@@ -48,6 +48,9 @@ def said(reply: dict | None, label: str, key: str = "text") -> Obs | None:
         "result": reply})
 
 
+LOOK_BACK = 8       # user messages a picture stays in view for
+
+
 class Turn:
     """One chat turn as the moves see it."""
 
@@ -60,6 +63,10 @@ class Turn:
         self.raw_asked = raw_asked
         self.asked = ctl._strip_polite_wrapper(raw_asked)
         self.images = extract_user_images(self.original)
+        # a picture shown earlier in this chat can still be asked about
+        self.shown = self.images or next((got for at in range(len(self.original) - 1, max(-1, len(self.original) - 1 - 2 * LOOK_BACK), -1)
+                                          if self.original[at].get("role") == "user"
+                                          and (got := extract_user_images([self.original[at]]))), [])
         self.from_user = self.original[-1].get("role") == "user"
         # a picture or a tool result coming back is not a plain message
         self.plain = self.from_user and not self.images

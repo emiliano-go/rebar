@@ -6,16 +6,21 @@ from __future__ import annotations
 
 import functools
 import os
+import re
 from typing import Any
 
 from api_input_shadow import loaded
 from api_text import extract_user_text
-from organ.graph import act, understand
+from organ.graph import act, fact_statement, understand
 
 _PENDING: dict[tuple[str, str], act.Pending] = {}
+_LAST: dict[tuple[str, str], tuple[str, str]] = {}      # (store, name) last written in each chat: what "it" is
 
 
-ACTIONS = {"change": understand.CHANGES, "ask": ("query", "total")}     # what a message of that kind can want
+ACTIONS = {"change": understand.CHANGES, "ask": ("query", "total"), "compute": ("query", "total")}     # what a message of that kind can want
+
+
+_THEIRS = re.compile(r"\b(?:his|her|their|its)\s+|^and\s+(?=how|when|where|what)", re.I)
 
 
 def enabled() -> bool:
@@ -40,6 +45,8 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
         agreed = act.answer_to(text)
         if agreed is not None:
             reply = act.apply(ctl, waiting) if agreed else None
+            if agreed:
+                _wrote(key, waiting.tool, {**(waiting.record or {}), **waiting.fields})
             trace.decision("input_head", "confirm", "apply" if agreed else "drop")
             return {"text": reply.text if reply else act.voice.say(None, "act.dropped"),
                     "status": "applied" if agreed else "declined"}
@@ -57,25 +64,68 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
     def holds(tool, part):
         if tool.name not in held:
             held[tool.name] = ctl._read(tool.name) or []
-        return bool(act.named_in(held[tool.name], tool, part))
+        return 1.0 if act.named_in(held[tool.name], tool, part) else 0.5 * act.partly_named(held[tool.name], tool, part)
+    if key in _LAST and _LAST[key][0] in by_name:
+        recent.append(_LAST[key])
+    if kind == "change" and (waiting or key in _LAST) and not any(holds(t, text) for t in tools):
+        store, name = (waiting.tool, str((waiting.record or waiting.fields).get(act.main_field(by_name[waiting.tool])) or "")) \
+            if waiting and waiting.action != "delete" else _LAST.get(key, ("", ""))
+        again = act.repoint(ctl, text, by_name[store], name, waiting if waiting and waiting.action != "delete" else None) if store else None
+        if again:
+            trace.decision("input_head", "act", "%s.edit" % store, reason="points back")
+            _PENDING[key] = again.pending
+            return {"text": again.text, "status": "confirm"}
     actions = ACTIONS.get(kind)
-    requests = understand.understand_all(model, text, tools, recent, actions=actions, holds=holds if actions else None)
+    if kind in ("ask", "compute") and key in _LAST and _THEIRS.search(text) and not any(holds(t, text) for t in tools):
+        store, name = _LAST[key]        # "and her email?": whose was said just before
+        reply = act.act(ctl, understand.Request(store, "query", {act.main_field(by_name[store]): name}, 1.0, _THEIRS.sub(name + "'s ", text)), by_name[store])
+        trace.decision("input_head", "act", "%s.query" % store, reason="points back")
+        if reply.status == "done":
+            return {"text": reply.text, "status": "act"}
+    requests = _facts(model, by_name, text, holds, held, ctl) if kind == "change" and sure >= understand.UNSURE else []
+    requests = requests or understand.understand_all(model, text, tools, recent, actions=actions, holds=holds if actions else None)
     if requests[0].tool == understand.NONE:
         return None
     replies, statuses = [], []
     for request in requests:
         if request.tool == understand.NONE:
             continue
-        reply = act.act(ctl, request, by_name[request.tool], save=kind == "change" and sure >= understand.UNSURE)
+        reply = act.agenda(ctl, request, tools) if actions else None
+        reply = reply or act.act(ctl, request, by_name[request.tool], save=kind == "change" and sure >= understand.UNSURE)
         trace.decision("input_head", "act", f"{request.tool}.{request.action}",
                        reason=reply.status, scores={"sure": round(request.sure, 2)})
+        if kind == "compute" and reply.status == "done" and not reply.computed:
+            reply.status = "missing"        # the records read back are not the figure asked for
         replies.append(reply.text)
+        if reply.status == "done" and request.action == "create":
+            _wrote(key, request.tool, request.values)
+        elif reply.about:
+            _LAST[key] = (request.tool, reply.about)
         # not understood here: the other organs get the words before the user is asked again
         statuses.append("missing" if actions and (request.ask or reply.status == "unsure") else reply.status)
         if reply.pending is not None:  # one change at a time waits for a yes
             _PENDING[key] = reply.pending
             break
-    return {"text": "\n\n".join(replies), **_outcome(statuses)}
+    return {"text": "\n\n".join(replies), **_outcome(statuses), "lost": any(r.lost for r in requests)}
+
+
+def _wrote(key: tuple[str, str], store: str, record: dict[str, Any]) -> None:
+    if name := record.get("title") or record.get("item"):
+        _LAST[key] = (store, str(name))
+
+
+def _facts(model, by_name, text: str, holds, held, ctl) -> list[understand.Request]:
+    """What a sentence tells about the person or somebody they know. When another store holds a
+    record it names ("my gym is now 29"), the sentence is about that record."""
+    tool = by_name.get("facts")
+    if tool is None:
+        return []
+    told = fact_statement.read(text, lambda body: understand._spans(model, body, tool).get("title", ""))
+    if not told or any(holds(t, text) >= 1 for t in by_name.values() if t is not tool):
+        return []
+    known = {str(r.get("title") or "").lower() for r in ctl._read("facts") or []}
+    return [understand.Request("facts", "edit" if topic.lower() in known else "create", {"title": topic, "value": value}, 1.0, text)
+            for topic, value in told]
 
 
 def _outcome(statuses: list[str]) -> dict[str, Any]:
@@ -92,13 +142,16 @@ def _outcome(statuses: list[str]) -> dict[str, Any]:
 def snapshot(user: str):
     """What is waiting on this user now; the returned call puts it back."""
     held = {k: v for k, v in _PENDING.items() if k[0] == user}
+    last = {k: v for k, v in _LAST.items() if k[0] == user}
 
     def restore() -> None:
         drop(user)
         _PENDING.update(held)
+        _LAST.update(last)
     return restore
 
 
 def drop(user: str) -> None:
-    for key in [k for k in _PENDING if k[0] == user]:
-        del _PENDING[key]
+    for table in (_PENDING, _LAST):
+        for key in [k for k in table if k[0] == user]:
+            del table[key]

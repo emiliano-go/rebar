@@ -22,7 +22,9 @@ def handle(messages: list[dict[str, Any]], trace: Any = None) -> dict[str, str] 
         return None
     voice_lines.set_language(assistant_turn.reply_language(users))
     got = assistant_turn.answer(users[-1], users[:-1],
-                                name=os.environ.get("REBAR_NAME", "Rebar"))
+                                name=os.environ.get("REBAR_NAME", "Rebar"),
+                                said=next((m["content"] for m in reversed(messages) if m.get("role") == "assistant"
+                                           and isinstance(m.get("content"), str)), ""))
     trace.decision("api_graph_assistant", "gate", "handle" if got else "skip",
                    candidates=["handle", "skip"], reason=got[0] if got else "not about me")
     return {"text": got[1], "status": got[0]} if got else None

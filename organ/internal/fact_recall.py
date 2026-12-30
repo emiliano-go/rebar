@@ -94,6 +94,7 @@ class StatementStore:
     did_you_mean_gap: float = 1.0
     clock: Callable[[], datetime] = field(default=lambda: datetime.now().astimezone())
     _statements: list[Statement] = field(default_factory=list)
+    beside: list[Statement] = field(default_factory=list)      # what other stores hold, read here and kept there
 
     def save(self, text: str) -> Statement:
         """Store one statement. Questions and secrets are refused with a typed error."""
@@ -118,7 +119,7 @@ class StatementStore:
         """Answer from stored statements, or say ambiguous or missing."""
         if not isinstance(question, str) or not question.strip():
             raise FactError("empty_value", "question must be non-empty")
-        live = self._live()
+        live = [*self._live(), *self.beside]
         if not live:
             return Answer("missing")
         contexts = [s.text for s in live]

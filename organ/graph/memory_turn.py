@@ -230,8 +230,11 @@ class MemoryTurn:
         if answer.status == "ambiguous":
             return OrganResult("ambiguous", reason="several_values",
                                value={"candidates": list(answer.candidates)})
-        source = next(s for s in self.memory.list_all() if s.id == answer.statement_id)
+        source = next(s for s in self._known() if s.id == answer.statement_id)
         return self._found([source], answer.value)
+
+    def _known(self) -> list[Statement]:
+        return [*self.memory.list_all(), *self.memory.beside]
 
     def _list(self, args: dict[str, Any]) -> OrganResult:
         live = self.memory.list_all()
@@ -302,7 +305,7 @@ class MemoryTurn:
                                   if observation.reason == "secret" else
                                   say(None, "memory.not_saved"))
             return self._quote("memory.saved", observation, evidence)
-        if asks(text) and self.memory.list_all():
+        if asks(text) and self._known():
             # a sum over what was said comes first: the reader would answer "how old" with
             # the birth date it can see
             if derived := self._think(text) or self._derive(text):
@@ -319,7 +322,7 @@ class MemoryTurn:
         """A question with more than one step, worked through over the saved statements."""
         if self.reasoning is None:
             return None
-        thought = think.solve(question, self.memory.list_all(), self.reasoning.today())
+        thought = think.solve(question, self._known(), self.reasoning.today())
         if thought is None:
             return None
         self._trace.decision("memory_turn", "think", thought.status,

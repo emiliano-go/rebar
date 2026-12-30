@@ -3,7 +3,11 @@ from __future__ import annotations
 
 from organ.graph.big_loop import Move, Obs
 
+from core_py import voice_lines
+
 from .base import Turn, status_of, said
+
+SURE = 0.6      # below this the kind is a guess, and the other organs are asked
 
 
 def moves(turn: Turn) -> dict[str, Move]:
@@ -16,4 +20,12 @@ def moves(turn: Turn) -> dict[str, Move]:
                    data={"trace": "Conversation: %s" % got.get("status"),
                          "result": got})
 
-    return {"conversation": Move("conversation", conversation)}
+    def heard(part, state):
+        """Small talk with nothing to answer: said so, not refused."""
+        return Obs("done", voice_lines.say(None, "chat.heard", _extra=(part,)), data={"trace": "Chat"}) if state.sure >= SURE else None
+
+    def decline(part, state):
+        """What no store, page or sum can tell or do: said once, without trying the others."""
+        return Obs("done", voice_lines.say(None, "refusal.out_of_reach", _extra=(part,)), data={"trace": "Out of reach"}) if state.sure >= SURE else None
+
+    return {"conversation": Move("conversation", conversation), "heard": Move("heard", heard), "decline": Move("decline", decline)}

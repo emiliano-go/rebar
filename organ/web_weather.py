@@ -36,6 +36,9 @@ _NOT = re.compile(r"\b(average|usually|typical|climate|normally|record|ever|boil
                   r"(?:19|20)\d\d|mean|means|define|definition)\w*", re.I)
 _PLACE = re.compile(r"\b(?:in|for|at)\s+((?:[A-ZÀ-Þ][\w'.\-]*)(?:[ \-](?:de|da|do|del|upon|am|la|le|[A-ZÀ-Þ][\w'.\-]*))*"
                     r"(?:,\s*[A-ZÀ-Þ][\w .\-]*?)?)(?=\s*(?:\?|$|today|tonight|tomorrow|right|now|this|next|on|currently|at the)\b|\s*[?.!]?$)")
+# "weather in new york right now", typed without capitals; the place service says whether it exists
+_TYPED = re.compile(r"\b(?:in|for|at)\s+(?!(?:the|my|our|a|an|this|that|here|there|\d)\b)([a-zà-þ][\w'.\-]*(?:\s+[a-zà-þ][\w'.\-]*){0,3}?)"
+                    r"(?=\s*(?:[?.!,]|$|(?:today|tonight|tomorrow|right now|now|this|next|on|currently|at the)\b))")
 _DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 _CODES = {0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "freezing fog",
           51: "light drizzle", 53: "drizzle", 55: "heavy drizzle", 56: "freezing drizzle", 57: "freezing drizzle",
@@ -70,6 +73,8 @@ def asked(question: str) -> Optional[Ask]:
         word = "weekend"
     elif word in ("this week", "next week"):
         word = "week"
+    if place is None:
+        place = _TYPED.search(q)
     name = place.group(1).strip(" .,") if place else ""
     return Ask(name, word, bool(re.search(r"\bfahrenheit\b|°F", q, re.I)))
 

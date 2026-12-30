@@ -18,7 +18,8 @@ from model.rust_encoder import Encoder
 
 FOLDER = Path(__file__).resolve().parents[2] / "models_rust_new" / "assistant_intent"
 INTENTS = ("name", "capabilities", "getting_started", "time", "date", "relative_day", "privacy",
-           "how_know", "recap", "spanish", "english", "other")
+           "how_know", "recap", "spanish", "english", "other",
+           "repeat", "greeting", "goodbye", "thanks")      # added later: the places before them stay
 MAX_WORDS = 16       # longer messages carry a real request
 MAX_TOKENS = 48
 CONFIDENT = 0.8
@@ -78,9 +79,9 @@ def _offset(text: str) -> int | None:
 
 
 def answer(text: str, history: Sequence[str], name: str = "Rebar", detect=classify,
-           now: datetime | None = None) -> tuple[str, str] | None:
+           now: datetime | None = None, said: str = "") -> tuple[str, str] | None:
     """(intent, reply) for a message about the assistant, else None. `history` is the
-    earlier user messages of this chat, oldest first."""
+    earlier user messages of this chat, oldest first; `said` the assistant's last reply."""
     intent = detect(text)
     if intent == "other":
         return None
@@ -105,6 +106,10 @@ def answer(text: str, history: Sequence[str], name: str = "Rebar", detect=classi
     if intent == "capabilities":
         return intent, " ".join(say(f"assistant.can_{part}", name=name)
                                 for part in ("open", "records", "more", "close"))
+    if intent == "repeat":
+        # the same again; its first sentence when it was long
+        first = re.split(r"(?<=[.!?])\s+", said.strip())[0]
+        return (intent, first if len(said) > 160 else said.strip()) if said.strip() else None
     if intent == "recap":
         asked = [re.sub(r"\s+", " ", t).strip() for t in history if t.strip()][-6:]
         if not asked:

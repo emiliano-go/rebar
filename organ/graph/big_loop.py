@@ -174,6 +174,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
         state.log.append({"part": state.part, **{k: v for k, v in chosen.items() if k != "free"}})
         observe.emit("debug", "kind", text={"request": part}, kind=chosen["kind"], sure=chosen["sure"])
     state.misses = []
+    halved: list[str] = []           # what a store lost of this part: nobody else saves it unasked
     wrote = False                    # a write was kept for this part: no second one
     best = None                      # the last result that was kept but did not finish the request
     seen: set[tuple[str, str]] = set()
@@ -239,6 +240,12 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
             lacks = _lacks(stated, obs, changes)
             if changes and chosen and not chosen["saves"] and move.name not in chosen["free"]:
                 lacks = [*lacks, "a question, so nothing is saved"]
+            if obs is not None and obs.data.get("lost"):
+                halved = ["everything you said"]
+            if halved and changes and not lacks:
+                lacks = halved
+            if lacks and (changes or obs.data.get("store")) and stated.every:
+                halved = lacks
             if lacks:       # it did something else than was said: undone, and the others get the part
                 entry.update(action="repair", unused=lacks)
                 undo()

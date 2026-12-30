@@ -42,6 +42,7 @@ CLINC = {       # its small talk, and the requests that need hands, money or a p
     "cannot": "transfer make_call text order order_checks pay_bill uber smart_home play_music next_song book_flight "
               "book_hotel restaurant_reservation freeze_account report_fraud share_location find_phone sync_device",
 }
+SAID = {"repeat": "repeat", "greeting": "greeting", "goodbye": "goodbye", "thank_you": "thanks"}    # theirs -> our intent
 CAP = {"cannot": 40}
 CLOCK = ("time", "date")
 BATCH, EPOCHS = 32, 5
@@ -118,6 +119,11 @@ def main() -> None:
     print("== TRAIN", dict(count), flush=True)
     weight = [float(np.sqrt(len(train) / (len(KINDS) * count[k]))) for k in KINDS]
     phrases = {k: list(dict.fromkeys(v)) for k, v in json.loads(PHRASES.read_text()).items()}
+    for said, intent in json.loads(clinc.read_text())["train"]:
+        if intent in SAID:
+            phrases.setdefault(SAID[intent], []).append(said)
+    new = {x.lower() for k in SAID.values() for x in phrases[k]}
+    phrases["other"] = [x for x in phrases["other"] if x.lower() not in new]
     # records of the day are not questions about the clock
     phrases["other"] += [s for s, _, k in train if k in ("ask", "change", "compute", "lookup") and len(s.split()) <= 16][:4000]
     kept = {k: set(rng.sample(v, max(5, len(v) // 10))) for k, v in phrases.items()}
@@ -126,6 +132,9 @@ def main() -> None:
     intent_weight = [float(np.sqrt(len(intents) / (len(INTENTS) * tally[i]))) for i in range(len(INTENTS))]
     tokens = rust_fit.Tokens(MAX_TOKENS)
     state = {**rust_fit.from_serving(MODEL), **rust_fit.new_head("kind", 384, len(KINDS), seed)}
+    for name, fresh in rust_fit.new_head("intent", 384, len(INTENTS), seed).items():     # room for the intents added since
+        fresh[:len(state[name])] = state[name]
+        state[name] = fresh
     steps = EPOCHS * len(train) // BATCH
     others = [s for s, _, _ in train]
 

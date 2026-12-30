@@ -148,11 +148,11 @@ def _clock(hour: int, minute: int, meridiem: Optional[str], colon: bool) -> list
     return [time(hour, minute), time(hour + 12, minute)]
 
 
-_TIME_CORE = (r"(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?|noon|midnight)?")
+_TIME_CORE = (r"(\d{1,2})(?::(\d{2}))?\s*([ap]\.?\s?m\b\.?|noon|midnight)?")
 _TIME_RANGE = re.compile(
     r"\b(?:(?:from|at)\s+)?" + _TIME_CORE + r"\s*(?:-|to|until|till|through|thru)\s*" + _TIME_CORE
     + r"(?![\d:])")
-_TIME_ONE = re.compile(r"\b(?:(at|by|from|until|till)\s+)?" + _TIME_CORE + r"(?![\d/:])")
+_TIME_ONE = re.compile(r"\b(?:(at|by|from|until|till)\s+)?" + _TIME_CORE + r"(?![\d/:]|\.\d)")
 _NOON_MIDNIGHT = re.compile(r"\b(noon|midnight)\b")
 
 

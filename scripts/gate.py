@@ -74,8 +74,10 @@ def normal(text):
 
 def holds(said, wanted):
     wanted = normal(fill(wanted))
-    if re.fullmatch(r"-?\d+(\.\d+)?", wanted):
-        return re.search(r"(?<![\d.:-])" + re.escape(wanted) + r"(?![\d:-]|\.\d)", said) is not None
+    if re.fullmatch(r"-?\d+(\.\d+)?", wanted):      # "11" is also said by "11:00"
+        return re.search(r"(?<![\d.:-])" + re.escape(wanted) + r"(?::00(?::00)?(?!\d)|(?![\d:-]|\.\d))", said) is not None
+    if wanted in MONTHS:        # `normal` has written the dates of the reply as numbers
+        return wanted in said or re.search(r"\b\d{4}-%02d-\d\d" % (MONTHS.index(wanted) + 1), said) is not None
     return wanted in said
 
 

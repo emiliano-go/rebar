@@ -12,15 +12,15 @@ from organ.graph.big_loop import Move
 ALWAYS = ("referents", "machine", "autoweb", "window", "doc_window", "docwindow", "compound", "confirm",
           "latex", "web_offer", "askback", "shell", "code", "models_a", "models")
 FOR = {
-    "change": ("input", "business", "planner", "linked", "plan", "records", "learn", "memory", "schedule"),
-    "ask": ("business", "stock", "planner", "records", "input", "learn", "memory", "schedule", "figure", "documents"),
-    "compute": ("math", "reason", "linked", "stock", "business", "memory", "records", "input"),
-    "lookup": ("explain_early", "documents", "summarize", "definition", "research", "followup", "evidence", "claim",
+    "change": ("input", "compound", "shell", "code", "models_a", "models", "business", "planner", "linked", "plan", "records", "learn", "memory", "schedule"),
+    "ask": ("vision", "business", "stock", "planner", "input", "records", "learn", "memory", "schedule", "figure", "documents"),
+    "compute": ("vision", "math", "reason", "linked", "stock", "business", "memory", "input", "records"),
+    "lookup": ("vision", "math", "explain_early", "documents", "summarize", "definition", "research", "followup", "evidence", "claim",
                "explain", "web"),
     "clock": ("assistant", "conversation", "schedule"),
-    "chat": ("assistant", "conversation", "explain_early", "followup", "memory"),
+    "chat": ("assistant", "conversation", "explain_early", "followup", "memory", "heard"),
     "read": ("document_commands", "documents", "summarize"),
-    "cannot": (),
+    "cannot": ("decline",),
 }
 LAST = ("route", "who")         # what nothing answered: the refusal in words
 SAVES = ("change", "read")       # taking in documents writes them down
@@ -34,7 +34,8 @@ def picker(kind_of: Callable[[str], list[tuple[str, float]]]):
         ranked = kind_of(part)
         kind, sure = ranked[0]
         kinds = [kind] if sure >= SURE else [k for k, _ in ranked[:2]]
-        names = [*ALWAYS, *(n for k in kinds for n in FOR[k]), *LAST]
+        own = {n for k in kinds for n in FOR[k]}        # a kind that places one of the first moves itself
+        names = [*(n for n in ALWAYS if n not in own), *(n for k in kinds for n in FOR[k]), *LAST]
         if kind in SAVES and sure < SURE:       # the input head asks before it saves; records does not
             names = [n for n in names if n != "records"]
         by_name = {m.name: m for m in moves}

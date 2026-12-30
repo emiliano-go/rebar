@@ -619,7 +619,7 @@ def _age_needs(goal: Want, index: _Index, env: _Env) -> list[dict[str, Any]]:
     facts = _facts_for(index, goal.entity, attribute)
     out = []
     if not facts:
-        out.append(_need(goal.entity, attribute, "date", "exact age needs a full birth date"))
+        out.append(_need(goal.entity, attribute, "date", "exact age needs a birth date with the year"))
     elif facts[0].vtype != "date" or facts[0].precision != "day":
         out.append(_need(goal.entity, attribute, "date",
                          "a birth year or month alone gives only a range of ages; a full birth "

@@ -1945,6 +1945,18 @@
   "act.unreadable": [
    "I couldn't read \"{said}\" as the {what}. Could you give it again?"
   ],
+  "act.that": ["that"],
+  "act.confirm_draft": ["Save this message as a draft, not sent: {what}? Say yes or no."],
+  "act.difference": ["The difference is {value} in {kind}: {one} against {other}."],
+  "act.no_field": ["I have no {what} for {name}."],
+  "act.until": ["{days} days to go: {what}."],
+  "act.until_weeks": ["{weeks} weeks and {days} days to go: {what}."],
+  "act.nights": ["{nights} nights: {what}."],
+  "act.left": ["{left} left in {kind}: {whole} less {used} taken."],
+  "act.left_if": ["{left} left in {kind} after {more} more; it is {now} now."],
+  "act.nothing": ["I found nothing about {what}. Which one do you mean?"],
+  "act.list_total": ["In {kind} I have {items}. That is {total} in total."],
+  "act.when": ["When is that for: {what}?"],
   "act.what": [
    "Which one in {kind} do you mean?",
    "What should I use in {kind}?"
@@ -1956,15 +1968,15 @@
    "There's more than one match: {items}. Which do you mean?"
   ],
   "act.none": [
-   "I found nothing like that in {kind}.",
-   "Nothing in {kind} matches that."
+   "I found nothing like {what} in {kind}.",
+   "Nothing in {kind} matches {what}."
   ],
   "act.list": [
    "In {kind} I have {items}.",
    "Here's what {kind} holds: {items}."
   ],
   "act.total": [
-   "That comes to {total} across {count} in {kind}."
+   "The total is {total}, over {count} in {kind}: {items}."
   ],
   "act.saved": [
    "Saved to {kind}: {what}.",
@@ -1972,11 +1984,11 @@
   ],
   "act.confirm_add": [
    "Add {what} to {kind}? Say yes or no.",
-   "Shall I add {what} to {kind}?"
+   "Shall I add {what} to {kind}? Say yes or no."
   ],
   "act.confirm_delete": [
    "Remove {what} from {kind}? Say yes or no.",
-   "Do you want {what} gone from {kind}?"
+   "Do you want {what} gone from {kind}? Say yes or no."
   ],
   "act.confirm_edit": [
    "Change {what} so that {changes}? Say yes or no."
@@ -1985,6 +1997,45 @@
    "Done.",
    "All set.",
    "That's done."
+  ],
+  "act.now": [
+   "It now reads: {what}."
+  ],
+  "act.removed": [
+   "Removed: {what}."
+  ],
+  "act.agenda": [
+   "You have {items}."
+  ],
+  "act.free": [
+   "You have nothing planned then."
+  ],
+  "assistant.greeting": [
+   "Hi. What can I do for you?",
+   "Hello. What do you need?"
+  ],
+  "assistant.goodbye": [
+   "Goodbye. Everything you saved is still here."
+  ],
+  "assistant.thanks": [
+   "You're welcome."
+  ],
+  "chat.heard": [
+   "Okay. I'm here when you need something.",
+   "Alright. Tell me when you want something noted or looked up."
+  ],
+  "refusal.out_of_reach": [
+   "That isn't something I can know or do, so I won't guess.",
+   "I can't know or do that from here, so I'd rather say so than guess."
+  ],
+  "act.count": [
+   "{count} in {kind}: {items}."
+  ],
+  "act.average": [
+   "On average {value}, over {count} in {kind}."
+  ],
+  "act.yearly": [
+   "That comes to {total} a year in {kind}, at {each} a month."
   ],
   "act.dropped": [
    "Okay, I've left it alone.",

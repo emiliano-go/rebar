@@ -17,6 +17,7 @@ from api_graph_reasoner import reasoning
 from core_py import staging
 from model.qa import load_qa
 from organ.graph.memory_turn import MemoryTurn, statement_of
+from organ.graph.fact_statement import sentence
 from organ.graph.trace import NULL_TURN, TurnTrace
 Reading = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.fact_recall', 'Reading')
 Statement = __import__("organ_portal", fromlist=["resolve"]).resolve('organ.internal.fact_recall', 'Statement')
@@ -97,7 +98,13 @@ def _turn_for(path: Path) -> MemoryTurn:
     return _USERS[key]
 
 
-def handle(text: str, root: str, user: str, trace: TurnTrace | None = None
+def _said(records: list[dict]) -> list[Statement]:
+    """The facts store as the sentences they were: what is asked in other words is read, not matched."""
+    return [Statement(id="fact:%s" % r.get("id"), text=sentence(str(r["title"]), str(r["value"])), saved_at=str(r.get("valid_from") or ""))
+            for r in records if r.get("title") and r.get("value")]
+
+
+def handle(text: str, root: str, user: str, trace: TurnTrace | None = None, facts: list[dict] = ()
            ) -> dict[str, Any] | None:
     """The reply for a memory turn, or None when the message is not a memory turn."""
     trace = trace or NULL_TURN
@@ -114,6 +121,7 @@ def handle(text: str, root: str, user: str, trace: TurnTrace | None = None
     with _LOCK:
         path = _path(root, user)
         turn = _turn_for(path)
+        turn.memory.beside = _said(facts)
         before = turn.dump()
         reply = turn.handle(text, trace=trace)
         after = turn.dump()
