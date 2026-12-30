@@ -170,7 +170,8 @@ def rows(tools: list[dict], turns: list[Turn], rng: random.Random, others: list[
         if own is not None:
             gold = {place[id(turns[i])] for i in goes_back(turns, own)}
             found, near = _links(graph, tools, gold, rng)
-            out += found
+            if gold or own == 0 or turn.back is not None:   # else no value shows a link, and there may be one
+                out += found
             if at and rng.random() < 0.3:       # the link may bring one too many
                 near = near | {rng.randrange(at)}
         waiting: list[tuple[str, Did]] = []
@@ -228,15 +229,28 @@ def _links(graph: TurnGraph, tools: list[dict], gold: set[int], rng: random.Rand
     """Which turns the request goes back to, read one after the other off the short list."""
     out: list[Row] = []
 
-    def point(request: str, shown: list[tuple[int, str]]) -> set[int]:
-        want = [t for t, _ in reversed(shown) if t in gold]
+    def page(request: str, shown: list[tuple[int, str]]) -> None:
+        want = [t for t in dict.fromkeys(t for t, _ in reversed(shown)) if t in gold]
         for n in range(len(want) + 1):
-            left = [x for x in shown if x[0] not in want[:n]]
-            text, at = step_head.links_page(left)
-            start, end = next(((a, b) for a, b, t in at if n < len(want) and t == want[n]), (0, 0))
+            said = [(t, next(c for u, c in shown if u == t)) for t in want[:n]]
+            text, at = step_head.links_page([x for x in shown if x[0] not in want[:n]])
+            places = [(a, b) for a, b, t in at if n < len(want) and t == want[n]]
             if text:
-                out.append(Row(step_head.link_question(request, [c for t, c in shown if t in want[:n]]), text, start, end, "link" if end else "nolink"))
-        return set(want)
+                out.append(Row(step_head.link_question(request, said), text, *(max(places, key=lambda p: tells(request, text[p[0]:p[1]])) if places else (0, 0)), "link" if places else "nolink"))
+
+    def tells(request: str, card: str) -> int:
+        """Of the cards of one turn the one that shows what the request says of it."""
+        return len(_words(request) & _words(card))
+
+    def point(request: str, pages: list[list[tuple[int, str]]]) -> set[int]:
+        for shown in pages:
+            page(request, shown)
+        if len(pages) > 1:                  # what several pages gave, side by side; one of them may be wrong
+            most = [t for p in pages for t in dict.fromkeys(t for t, _ in p)]
+            near = gold | set(rng.sample(most, min(len(most), rng.randint(1, 3))))
+            for shown in links.pages([c for p in pages for c in p if c[0] in near]):
+                page(request, shown)
+        return {t for p in pages for t, _ in p if t in gold}
     return out, links.linked(graph, tools, point)
 
 

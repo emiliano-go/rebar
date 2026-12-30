@@ -3,8 +3,8 @@ Which earlier turns the step head reads (organ/graph/links.py, `choose`).
 
 Lean 4, `Init` only, no `sorry`, no `axiom`. Tied to the code by tests/test_links.py. What is proven:
 a turn that shares nothing with the request can stand anywhere in the chat, and exactly the same
-turns are read as without it; so what the head reads, and what it says, is the same. For any chat of
-any length. Taken as given: which turns the request points at or names (`named`): the head reads the
+turns are read as without it, for any chat of any length; and that the head is shown every earlier
+turn when it is asked which are meant. Taken as given: which turns the request points at or names (`named`): the head reads the
 first, `linked` finds the second in the text.
 -/
 namespace RebarLinks
@@ -52,6 +52,35 @@ theorem same_step {α : Type} (head : List Turn → α) (wanted : List Nat) (a b
     (hn : t.named = false) (hh : t.holds = []) (hk : t.keys = []) :
     head (read wanted (a ++ t :: b)) = head (read wanted (a ++ b)) := by
   rw [other_turn_changes_nothing wanted a b t hn hh hk]
+
+/-- Cards on pages, in order: a card that does not fit opens the next page. `now` is the open page,
+newest card first. -/
+def fill {α : Type} (size : α → Nat) (room : Nat) : List α → List α → List (List α)
+  | now, [] => if now.isEmpty then [] else [now.reverse]
+  | now, c :: rest =>
+      if now.isEmpty then fill size room [c] rest
+      else if (now.map size).sum + size c > room then now.reverse :: fill size room [c] rest
+      else fill size room (c :: now) rest
+
+def pages {α : Type} (size : α → Nat) (room : Nat) (cards : List α) : List (List α) := fill size room [] cards
+
+theorem fill_all {α : Type} (size : α → Nat) (room : Nat) (cards : List α) :
+    ∀ now, (fill size room now cards).flatten = now.reverse ++ cards := by
+  induction cards with
+  | nil => intro now; cases now <;> simp [fill]
+  | cons c rest ih =>
+    intro now
+    unfold fill
+    split
+    · rename_i h; rw [ih]; simp_all
+    · split
+      · simp [ih]
+      · simp [ih]
+
+/-- The head is shown every card of every turn, each once, in the order of the chat. -/
+theorem every_card_is_shown {α : Type} (size : α → Nat) (room : Nat) (cards : List α) :
+    (pages size room cards).flatten = cards := by
+  simp [pages, fill_all]
 
 /-- Everything read is a turn of the chat. -/
 theorem read_is_of_the_chat (p : Turn → Bool) (g : List Turn) (t : Turn) (h : latest p g = some t) :

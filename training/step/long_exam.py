@@ -18,8 +18,10 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
+from organ.graph import links
+from organ.graph.turn_graph import TurnGraph
 from training.step import worlds
-from training.step.rows import Did, Turn
+from training.step.rows import Did, Turn, _node, goes_back
 from training.understand import gaps_data as g
 
 TOPICS = """a violin maker|a butterfly house|a model railway club|a rooftop farm|a canal boat company|a costume jewellery stall|a cave rescue team|a pinball arcade|a mushroom farm|a book bindery|
@@ -29,6 +31,7 @@ a goat dairy|a chess set workshop|a lantern festival|a gemstone cutter|a parcel 
 g.SERVER = "http://127.0.0.1:8080/v1/chat/completions"
 PEOPLE = ("Oskar", "Priya", "Leith", "Noor", "Bruno", "Hana", "Silas", "Wanda")
 SHAPES = ("it", "far_named", "other_one", "described", "newest", "still_open", "closed_again", "two_sources", "same_again", "corrected", "lacks", "new_subject", "first_seen", "nothing")
+HANGS = {"still_open": {0}, "closed_again": {1}}      # a state another turn left, though no value of it is asked for
 BARE = ("it", "other_one", "described", "same_again", "corrected", "two_sources")      # the request only points: nothing stands between it and its past
 
 
@@ -181,6 +184,17 @@ def make(file, each, seed):
     print("== DONE", {s: "%d/%d" % (have[s], tried[s]) for s in SHAPES}, flush=True)
 
 
+def asked(turns):
+    """The graph as it stands when the last turn comes in."""
+    g = TurnGraph()
+    for at, t in enumerate(turns):
+        q = _node(g, at, "request", {"text": t.text, "needs": "", "required": True})
+        for d in t.steps if at < len(turns) - 1 else ():
+            c = _node(g, at, "call", {"tool": d.tool, "args": d.args}, q)
+            _node(g, at, "miss" if d.failed else "evidence", {"value": d.back, "status": "failed" if d.failed else "done"}, q, (c,))
+    return g
+
+
 def run(file, model):
     from model import rust_encoder
     from organ.graph.step_head import StepHead
@@ -188,20 +202,32 @@ def run(file, model):
     rust_encoder.ONNX_ROOT = Path(model) / "onnx"
     head, rows = StepHead(Path(model) / "models" / "step"), worlds.read(Path(file))
     right, every, same, ms = Counter(), Counter(), 0, {0: [], 128: []}
+    linked = Counter()          # retrieval alone: every turn needed is found; nothing else is brought
     for i, r in enumerate(rows):
         rng, got = random.Random(i), {}
         pool = [t for o in rows if o["topic"] != r["topic"] for t in o["turns"][:-1]]
         for depth in (0, 128):
             more = rng.choices(pool, k=depth)
             turns = [*more, *r["turns"]] if r["shape"] in BARE else [*r["turns"][:-1], *more, r["turns"][-1]]
+            last = len(turns) - 1
+            need = {last - (len(r["turns"]) - 1 - i) if r["shape"] in BARE else i for i in goes_back(r["turns"], len(r["turns"]) - 1) | HANGS.get(r["shape"], set())}
+            brought = links.linked(asked(turns), r["tools"], head.link)
+            linked["need", depth] += bool(need)
+            linked["found", depth] += bool(need) and need <= brought
+            linked["exact", depth] += need == brought
             at = time.perf_counter()
             got[depth] = turn_right(head, r["tools"], turns, len(turns) - 1, Counter())
             ms[depth].append(1000 * (time.perf_counter() - at))
             right[r["shape"], depth] += got[depth]
+            linked["found, turn wrong", depth] += need <= brought and not got[depth]
+            linked["not found, turn wrong", depth] += not need <= brought and not got[depth]
         every[r["shape"]] += 1
         same += got[0] == got[128]
     n = len(rows)
     print("RIGHT at 0 turns %d of %d, at 128 turns %d of %d; the same at both %d of %d" % (sum(v for (s, d), v in right.items() if d == 0), n, sum(v for (s, d), v in right.items() if d == 128), n, same, n))
+    for d in ms:
+        print("RETRIEVAL at %d turns: all that is needed found in %d of %d; exactly that and no more in %d of %d; wrong turns that are retrieval's %d, another organ's %d" % (
+            d, linked["found", d], linked["need", d], linked["exact", d], n, linked["not found, turn wrong", d], linked["found, turn wrong", d]))
     for d in ms:
         print("ms a turn at %d: middle %d, slowest tenth %d" % (d, sorted(ms[d])[n // 2], sorted(ms[d])[int(n * .9)]))
     for s in every:

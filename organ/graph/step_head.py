@@ -105,8 +105,8 @@ CHECK = "what is wrong in this step"
 LINK = "which earlier turn does this go back to"
 
 
-def link_question(request: str, found: list[str]) -> str:
-    return "%s: %s%s" % (LINK, request, " | already: " + "; ".join(found) if found else "")
+def link_question(request: str, found: list[tuple[int, str]]) -> str:
+    return "%s: %s%s" % (LINK, request, " | already: " + "; ".join(c[:40] for _t, c in found) if found else "")
 
 
 def links_page(shown: list[tuple[int, str]]) -> tuple[str, list[tuple[int, int, int]]]:
@@ -186,19 +186,43 @@ class StepHead:
             raise ValueError("a line of the graph does not fit beside %d characters" % len(beside))
         return int(limit * 0.75)
 
-    def link(self, request: str, shown: list[tuple[int, str]]) -> set[int]:
-        """The earlier turns the request hangs on: pointed at one after the other on the short list,
-        with those already found said, until the head points at nothing."""
-        out: set[int] = set()
-        for part in state_text.windows(request):
-            found: list[int] = []
-            while len(found) < len(shown):
-                text, at = links_page([x for x in shown if x[0] not in found])
-                start, end, _ = self.point([link_question(part, [c for t, c in shown if t in found])], [text])[0]
-                if not end:
-                    break
-                found.append(next(x for x in reversed(at) if x[0] <= start)[2])
-            out |= set(found)
+    def link(self, request: str, pages: list[list[tuple[int, str]]]) -> set[int]:
+        """The earlier turns the request hangs on. Every page is read; what is found on more than one
+        is laid side by side and read once more, so that the turns are weighed against each other."""
+        found = set().union(*self._links(request, pages))
+        if len(found) > 1 and len(pages) > 1:
+            best = [c for p in pages for c in p if c[0] in found]
+            return set().union(*self._links(request, links.pages(best))) or found
+        return found
+
+    def _links(self, request: str, pages: list[list[tuple[int, str]]]) -> list[set[int]]:
+        """What each page is pointed at for: one turn after the other, those found said, until nothing."""
+        todo = [(part, page, []) for part in state_text.windows(request) for page in pages]
+        out: list[set[int]] = []
+        while todo:
+            asked = [(link_question(part, found), *links_page([c for c in page if c[0] not in [t for t, _ in found]])) for part, page, found in todo]
+            small = []
+            for job, (ask, text, _at) in zip(todo, asked):
+                if self.fits([(ask, text)]):
+                    small.append(job)
+                elif len(job[1]) > 1:       # too much at once: the page in two
+                    half = len(job[1]) // 2
+                    small += [(job[0], job[1][:half], list(job[2])), (job[0], job[1][half:], list(job[2]))]
+                else:
+                    raise ValueError("one card does not fit beside the request")
+            if len(small) != len(todo):
+                todo = small
+                continue
+            left = []
+            for (part, page, found), (_ask, text, at), (start, end, _by) in zip(todo, asked, self.point([a for a, _, _ in asked], [t for _, t, _ in asked])):
+                if end:
+                    turn = next(x for x in reversed(at) if x[0] <= start)[2]
+                    found.append((turn, next(c for t, c in page if t == turn)))
+                if end and any(t not in [f for f, _ in found] for t, _ in page):
+                    left.append((part, page, found))
+                else:
+                    out.append({t for t, _ in found})
+            todo = left
         return out
 
     def check(self, graph: TurnGraph, tool: str, args: dict[str, Any]) -> tuple[str, ...] | None:

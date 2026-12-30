@@ -3,7 +3,7 @@
 A long chat is mostly about other things. What is read must not grow with it, nor change because of
 it. So the first round of the loop links the request to the turns that matter:
   - the head reads what the request points at ("it", "the other one", "the same", a thing in other
-    words) from a short list of turns that code lays side by side: the likest and the newest;
+    words). It is shown every earlier turn, what was asked and what came back, page after page;
   - code adds what is exact: a turn that holds a thing the request names whole; for each value the
     tools on offer ask for, the latest turn that brought one of that name; for a state such a turn
     left behind (what is open, what is current), the latest turn that changed it.
@@ -41,28 +41,55 @@ def rare(word_turns: dict[str, set[int]], total: int) -> dict[str, set[int]]:
     return {w: t for w, t in word_turns.items() if len(t) <= max(3, total // 12)}
 
 
-def shortlist(said: set[str], word_turns: dict[str, set[int]], turns: list[int]) -> list[int]:
-    """The turns the head is shown, oldest first: those that share most with the request, a word
-    counting less the more turns have it, and the newest. It only bounds what is read; the head chooses."""
-    score: dict[int, float] = {}
-    for w, of in rare(word_turns, len(turns)).items():
-        if w in said:
-            for t in of:
-                score[t] = score.get(t, 0.0) + 1.0 / len(of)
-    likest = sorted(score, key=lambda t: (-score[t], -t))[:SHOWN - NEWEST]
-    return sorted({*likest, *turns[-NEWEST:]})
+CARD = 150          # characters of one card
+PAGE = 900          # characters of cards side by side
 
 
-SHOWN, NEWEST = 10, 4
-CARD = 150          # characters of one turn on the short list
-
-
-def card(nodes: list[dict]) -> str:
-    """One turn on the short list: what was asked, and the things it was about."""
+def cards(turn: int, now: int, nodes: list[dict]) -> list[tuple[int, str]]:
+    """One earlier turn in short: how long ago, what was asked, what was done and what came back. All
+    of it, on as many cards as that takes: whatever a request may point at stands on one."""
     asked = next((" ".join(n["data"]["text"].split()) for n in nodes if n["kind"] == "request"), "")
-    held = [str(v) for n in nodes if n["kind"] == "call" for _p, v in chat_graph._leaves(n["data"]["args"])]
-    text = asked[:CARD - 50] + (" (%s)" % ", ".join(dict.fromkeys(held)) if held else "")
-    return " ".join(text.split())[:CARD]
+    parts: list[str] = []
+    for n in nodes:
+        if n["kind"] == "request":
+            continue
+        held = {"": n["data"].get("args")} if n["kind"] == "call" else {k: v for k, v in n["data"].items() if k != "status"}
+        for path, leaf in chat_graph._leaves(held):
+            key = next((k for k in reversed(path) if k and k != "value"), "")
+            parts.append(" ".join(("%s %s" % (key.replace("_", " "), leaf)).split()))
+    head = "%d ago: " % (now - turn)
+    rest = [w for w in [*_cut(asked, CARD - len(head)), *(c for x in dict.fromkeys(parts) for c in _cut(x, CARD - len(head) - 42))] if w]
+    out, line = [], ""
+    for piece in rest:
+        if line and len(head) + len(line) + 2 + len(piece) > CARD:
+            out.append((turn, head + line))
+            line = asked[:40]
+        line += (", " if line else "") + piece
+    return [*out, (turn, head + line)]
+
+
+def _cut(text: str, size: int) -> list[str]:
+    """A text in pieces that end between words where they can."""
+    out = []
+    while len(text) > size:
+        at = text.rfind(" ", 1, size)
+        at = at if at > 0 else size
+        out.append(text[:at].strip())
+        text = text[at:].strip()
+    return [*out, text]
+
+
+def pages(shown: list[tuple[int, str]], room: int = PAGE) -> list[list[tuple[int, str]]]:
+    """Cards in order on as many pages as they need. None is left out."""
+    out: list[list[tuple[int, str]]] = []
+    size = 0
+    for c in shown:
+        if not out or size + len(c[1]) > room:
+            out.append([])
+            size = 0
+        out[-1].append(c)
+        size += len(c[1])
+    return out
 
 
 def choose(turns: list[int], named: set[int], holds: list[list[int]], states: dict[int, set[str]]) -> set[int]:
@@ -73,8 +100,9 @@ def choose(turns: list[int], named: set[int], holds: list[list[int]], states: di
     return out | {max(t for t in turns if k in states.get(t, set())) for k in keys}
 
 
-def linked(graph: TurnGraph, tools: list[dict], point: Callable[[str, list[tuple[int, str]]], set[int]]) -> set[int]:
-    """`point`: the head, given the request and the short list as (turn, card), says which it hangs on."""
+def linked(graph: TurnGraph, tools: list[dict], point: Callable[[str, list[list[tuple[int, str]]]], set[int]]) -> set[int]:
+    """`point`: the head, given the request and every earlier turn as pages of (turn, card), says
+    which it hangs on."""
     nodes = graph.nodes()
     now = max((n["turn"] for n in nodes.values()), default=0)
     said = " %s " % _plain(" ".join(n["data"]["text"] for n in nodes.values() if n["kind"] == "request" and n["turn"] == now))
@@ -105,9 +133,9 @@ def linked(graph: TurnGraph, tools: list[dict], point: Callable[[str, list[tuple
     by_turn: dict[int, list[dict]] = {}
     for n in nodes.values():
         by_turn.setdefault(n["turn"], []).append(n)
-    shown = [(t, card(by_turn[t])) for t in shortlist(set(said.split()), word_turns, turns)]
+    shown = [c for t in turns for c in cards(t, now, by_turn[t])]
     if shown:
-        named |= point(" ".join(" ".join(n["data"]["text"].split()) for n in by_turn[now] if n["kind"] == "request"), shown)
+        named |= point(" ".join(" ".join(n["data"]["text"].split()) for n in by_turn[now] if n["kind"] == "request"), pages(shown))
     values = [(h, nodes[h.node]["turn"]) for h in chat_graph.held(graph)]
     of_tools = Counter(w for n in {tuple(sorted(chat_graph.words(n["data"]["tool"]))) for n in nodes.values() if n["kind"] == "call"} for w in set(n))
     telling = {w for w, many in of_tools.items() if many <= 3}

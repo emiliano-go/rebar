@@ -22,7 +22,7 @@ from pathlib import Path
 
 from organ.graph import step_head
 from training.step.open_data import barred
-from training.step.rows import Did, Turn
+from training.step.rows import Did, Turn, goes_back
 from training.understand import gaps_data as g
 from training.understand.meaning_data import STYLES, plain
 
@@ -339,12 +339,17 @@ def make(job: tuple[str, int]) -> list[dict]:
     return out
 
 
+HANGS = ("back_open", "late")       # the same place, an answer to what was asked: the turn before, though no value says so
+
+
 def read(path: Path) -> list[dict]:
     """The rows back as training.step.rows takes them."""
     out = []
     for line in path.read_text().splitlines():
         r = json.loads(line)
         turns = [Turn(t["text"], [Did(**{**s, "absent": tuple(s["absent"]), "sums": {k: tuple(v) for k, v in (s.get("sums") or {}).items()}}) for s in t["steps"]], t["end"], (t["lacks"][0], tuple(t["lacks"][1])) if t["lacks"] else None) for t in r["turns"]]
+        for i, t in enumerate(turns):       # what a made chat goes back to is known, also when no value shows it
+            t.back = tuple(sorted(goes_back(turns, i) | ({i - 1} if i == len(turns) - 1 and i and r["shape"] in HANGS else set())))
         out.append({**r, "turns": turns})
     return out
 

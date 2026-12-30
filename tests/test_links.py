@@ -50,21 +50,25 @@ def test_the_latest_state_goes_along(many):
     assert links.linked(_chat(*turns, now="put the lamp in the attic"), [_tool("store_lamp", lamp={"type": "string"})], NOBODY) >= {0, len(turns) - 1}
 
 
-def test_the_head_says_what_is_pointed_at_from_a_short_list():
+def test_the_head_is_shown_every_turn_with_what_came_back():
     seen = []
-    def last(request, shown):
-        seen.append((request, shown))
-        return {shown[-1][0]}
+
+    def last(request, pages):
+        seen.append((request, pages))
+        return {pages[-1][-1][0]}
     assert links.linked(_chat(*OTHERS[:90], now="do it again"), [_tool("ring_bell")], last) == {89}
-    (request, shown), = seen
-    assert request == "do it again" and 4 <= len(shown) <= links.SHOWN and all(len(c) <= links.CARD for _, c in shown)
+    (request, pages), = seen
+    assert request == "do it again" and {t for p in pages for t, _ in p} == set(range(90))
+    assert all(len(c) <= links.CARD for p in pages for _, c in p) and all(sum(len(c) for _, c in p) <= links.PAGE for p in pages)
+    assert all(any(t == i and "grams %d" % (100 + i) in c for p in pages for t, c in p) for i in range(90))
 
 
-def test_the_likest_turn_is_on_the_short_list_however_old():
-    old = ("is the walnut cello ready", "show_order", {"order": "cello 9"}, {"state": "drying"})
+def test_nothing_a_long_turn_brought_is_missing_from_its_cards():
+    big = {"rows": [{"called": "crate %d" % i, "colour": "shade%d" % i} for i in range(80)], "note": "word " * 100 + "end"}
     seen = []
-    links.linked(_chat(old, *OTHERS, now="tell me when the cello is dry"), [_tool("ring_bell")], lambda r, shown: seen.extend(shown) or set())
-    assert 0 in [t for t, _ in seen]
+    links.linked(_chat(("show all crates", "list_crates", {}, big), now="the shade71 one"), [], lambda r, pages: seen.extend(c for p in pages for _, c in p) or set())
+    text = " ".join(seen)
+    assert all("crate %d" % i in text and "shade%d" % i in text for i in range(80)) and "end" in text and all(len(c) <= links.CARD for c in seen)
 
 
 def test_the_view_holds_the_request_and_those_turns():
@@ -80,9 +84,15 @@ def test_the_same_in_lean(tmp_path):
     row = lambda c: "(%s, [%s])" % (c[0], ", ".join("⟨%d, %s, %s, %s⟩" % (i, str(n).lower(), h, k) for i, n, h, k in c[1]))
     file = tmp_path / "Check.lean"
     file.write_text(PROOF.read_text() + "\ndef cases : List (List Nat × List RebarLinks.Turn) := [%s]\n#eval IO.println (String.intercalate \"\\n\" (cases.map fun c => toString ((RebarLinks.read c.1 c.2).map (·.id))))\n" % ",\n".join(map(row, cases)))
+    sizes = [([rng.randrange(1, 40) for _ in range(rng.randrange(25))], rng.randrange(1, 90)) for _ in range(300)]
+    with file.open("a") as fh:
+        fh.write("def cards : List (List Nat × Nat) := [%s]\n#eval IO.println (String.intercalate \"\\n\" (cards.map fun c => toString (RebarLinks.pages (·) c.2 c.1)))\n" % ", ".join("(%s, %d)" % c for c in sizes))
     done = subprocess.run([str(LEAN), str(file)], capture_output=True, text=True, timeout=200)
     assert done.returncode == 0, done.stdout[-400:] + done.stderr[-400:]
     import json
-    for (wanted, turns), line in zip(cases, done.stdout.strip().splitlines(), strict=True):
+    lines = done.stdout.strip().splitlines()
+    for (cards, room), line in zip(sizes, lines[len(cases):], strict=True):
+        assert [[len(c) for _, c in p] for p in links.pages([(0, "x" * n) for n in cards], room)] == json.loads(line)
+    for (wanted, turns), line in zip(cases, lines[:len(cases)], strict=True):
         got = links.choose([t[0] for t in turns], {i for i, n, _, _ in turns if n}, [[i for i, _, h, _ in turns if w in h] for w in wanted], {i: set(k) for i, _, _, k in turns})
         assert got == set(json.loads(line))
