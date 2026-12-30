@@ -512,7 +512,7 @@ srvx = Server("handler_error")
 os.makedirs(srvx.users(), exist_ok=True)
 with open(os.path.join(srvx.users(), "settings.json"), "w") as fh:
     json.dump({"rebar_proactive_mode": "act"}, fh)
-os.makedirs(os.path.join(srvx.users(), ".tick.lock"))
+os.makedirs(os.path.join(srvx.users(), "proactive_state.json"))      # a folder where a file is read
 if not srvx.wait_ready():
     print("FAIL error server did not start\n%s" % srvx.stderr_text()[-2000:])
     sys.exit(1)

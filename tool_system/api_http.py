@@ -268,9 +268,10 @@ class HttpRoutes(CqRoutes):
         # a tool decision is not a model turn and carries no wall time
         _note_turn("harness", ptok, ctok, None)
         finish = "tool_calls" if calls else "stop"
+        told = {"trace": got.get("events") or [], "evidence": got.get("evidence") or []}
         if not stream:
             msg = {"role": "assistant", "content": out,
-                   "trace": got.get("events") or [], "reasoning_content": reasoning}
+                   **told, "reasoning_content": reasoning}
             if calls:
                 msg["tool_calls"] = calls
             return self._json(200, {
@@ -278,7 +279,7 @@ class HttpRoutes(CqRoutes):
                 "model": model,
                 "choices": [{"index": 0, "message": msg,
                              "finish_reason": finish}],
-                "usage": usage})
+                "evidence": told["evidence"], "usage": usage})
         if sse is None:
             return None
         if reasoning:
@@ -301,7 +302,7 @@ class HttpRoutes(CqRoutes):
                  "choices": [{"index": 0, "delta": {"content": out},
                               "finish_reason": None}]})
         sse({"id": cid, "object": "chat.completion.chunk",
-             "created": created, "model": model,
+             "created": created, "model": model, **told,
              "choices": [{"index": 0, "delta": {}, "finish_reason": finish}]})
         return self._sse_end(sse)
 

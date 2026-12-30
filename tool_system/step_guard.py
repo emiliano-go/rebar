@@ -53,21 +53,8 @@ def is_mutation(ctl, step):
 
 
 def _journal_rows(ctl, tool):
-    try:
-        path = ctl._path(tool, "journal")
-    except Exception:
-        # ToolCtl is an MCP client handle: `_path` is an engine-private method
-        # and the server's allowlist refuses it, so asking the handle always
-        # raises. The journal location is the engine's public layout
-        # (registry_api._path): journal_<tool>.jsonl under the workspace root.
-        # Without this fallback reconciliation saw an empty journal, so a
-        # killed delete was "unprovable" and failed the resumed run even
-        # though its journal line was on disk.
-        _fell_back()
-        data = getattr(ctl, "data", None)
-        if not data or not isinstance(tool, str) or not tool:
-            return []
-        path = os.path.join(data, "journal_%s.jsonl" % tool)
+    # the engine's public layout (core_py.registry_api._path); the handle here is another process's
+    path = os.path.join(ctl.data, "journal_%s.jsonl" % tool)
     rows = []
     try:
         with open(path, encoding="utf-8", errors="replace") as fh:
@@ -81,7 +68,7 @@ def _journal_rows(ctl, tool):
                     continue
                 if isinstance(row, dict):
                     rows.append(row)
-    except OSError:
+    except FileNotFoundError:       # nothing was written to this tool yet
         return []
     return rows
 

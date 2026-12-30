@@ -914,11 +914,16 @@ class DispatchRoutes:
                                      cid_holder[0], created_holder[0], *sent["finish"],
                                      events=sent["events"])
         api_pending.answered_elsewhere(self._turn_ctl(), asked, self._auth_user(), chat)
+        result = reply["result"] if isinstance(reply["result"], dict) else {}
+        self._tool = result.get("tool")
+        # both are from fixed lists, so the number of series does not grow with use
+        METRICS.inc("rebar_turns_total", {"status": str(reply["status"] or "-"), "reason": str(result.get("reason") or "-")})
+        METRICS.inc("rebar_turns_by_tool", {"tool": str(result.get("tool") or "-")})
         _say("in", asked)
         events = [{"step": "you", "text": asked}] + [
             {"step": s.move, "verdict": s.status} for s in reply.get("steps", ()) if s.status != "pass"]
         return self._mcp_reply(
             cid_holder[0], created_holder[0], model,
-            {"events": events, **(sent["reply"] if sent is not None else
+            {"events": events, "evidence": result.get("evidence") or [], **(sent["reply"] if sent is not None else
              {"content": reply["content"], "tool_calls": reply["tool_calls"], "trace": reply["trace"]})},
             sse, stream, len(asked.encode("utf-8", "replace")))
