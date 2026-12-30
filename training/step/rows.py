@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
-from organ.graph import state_text, step_head
+from organ.graph import links, state_text, step_head
 from organ.graph.turn_graph import TurnGraph
 
 
@@ -31,6 +31,7 @@ class Turn:
     steps: list[Did]
     end: str = step_head.FINISH     # or ask, with `lacks`: (tool, parameters)
     lacks: tuple | None = None
+    back: tuple | None = None       # the turns of its own chat it goes back to; None: read off the values
 
 
 class Row(NamedTuple):
@@ -102,16 +103,54 @@ def _place(value: Any, state: state_text.StateText, text: str, spec: dict, key: 
     return None
 
 
+_SMALL = frozenset("a an the my your his her their our this that these those it its i we you me us is are was were be been to of in on at for from with by and or so but can could would will please want need like do does did have has had get got how what which when where who why much many any some all one ones other same again too also now then just out up off back not no yes".split())
+
+
+def _words(value: Any) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", str(value).lower()) if len(w) > 2} - _SMALL
+
+
+def goes_back(turns: list[Turn], at: int) -> set[int]:
+    """The earlier turns of its chat a turn hangs on: those said to, or the latest that holds each
+    value it needs and does not say itself."""
+    turn = turns[at]
+    if turn.back is not None:
+        return set(turn.back)
+    out: set[int] = set()
+    fresh: list = []
+    for did in turn.steps:
+        for value in _flat(did.args):
+            if _said(value, turn.text) or any(_same(value, v) for v in fresh):
+                continue
+            out |= set([i for i in range(at) if any(_same(value, v) for d in turns[i].steps for v in _flat([d.args, d.back]))][-1:])
+        fresh += _flat(did.back)
+    return out
+
+
+def _flat(value: Any) -> list:
+    if isinstance(value, dict):
+        return [x for v in value.values() for x in _flat(v)]
+    if isinstance(value, (list, tuple)):
+        return [x for v in value for x in _flat(v)]
+    return [] if value is None else [value]
+
+
+def names_it(turns: list[Turn], at: int) -> bool:
+    """Does the turn say in words what it goes back to? If it only points, nothing may stand between."""
+    back = goes_back(turns, at)
+    return all(_words(turns[at].text) & (_words(_flat([[d.args, d.back] for d in turns[i].steps])) | _words(turns[i].text)) for i in back)
+
+
 def between(turns: list[Turn], past: list[Turn], rng: random.Random) -> list[Turn]:
     """The chat with turns of other chats before and in it, as a long chat has them. Nothing comes
-    between a question and its answer."""
-    if not past or rng.random() < 0.4:
+    between a question and its answer, nor between "it" and what it means."""
+    if not past or rng.random() < 0.3:
         return turns
-    some = lambda: rng.sample(past, min(len(past), rng.choice((1, 2, 3, 5, 8, 13, 21))))
+    some = lambda: rng.sample(past, min(len(past), rng.choice((1, 2, 3, 5, 8, 13, 21, 34))))
     out = some()
     for i, turn in enumerate(turns):
         out.append(turn)
-        if i + 1 < len(turns) and turn.end != step_head.ASK and rng.random() < 0.5:
+        if i + 1 < len(turns) and turn.end != step_head.ASK and names_it(turns, i + 1) and rng.random() < 0.5:
             out += some()
     return out
 
@@ -122,17 +161,32 @@ def rows(tools: list[dict], turns: list[Turn], rng: random.Random, others: list[
     out: list[Row] = []
     graph = TurnGraph()
     by_name = {t["name"]: t for t in tools}
-    own = {id(t) for t in turns}
-    for at, turn in enumerate(between(turns, past, rng)):
+    played = between(turns, past, rng)
+    place = {id(t): i for i, t in enumerate(played)}
+    for at, turn in enumerate(played):
         request = _node(graph, at, "request", {"text": turn.text, "needs": "", "required": True})
+        own = next((i for i, t in enumerate(turns) if t is turn), None)
+        near: set[int] = set()
+        if own is not None:
+            gold = {place[id(turns[i])] for i in goes_back(turns, own)}
+            found, near = _links(graph, tools, gold, rng)
+            out += found
+            if at and rng.random() < 0.3:       # the link may bring one too many
+                near = near | {rng.randrange(at)}
         waiting: list[tuple[str, Did]] = []
-        for did in turn.steps:
-            if id(turn) in own:
+        for nth, did in enumerate(turn.steps):
+            if own is not None:
                 tool = by_name.get(did.tool)
                 if tool is None:
                     return out
-                out += _step(graph, tools, did.tool, rng, others)
-                out += _values(graph, tool, did, rng)
+                read = links.view(graph, near)
+                out += _step(read, tools, did.tool, rng, others)
+                if (then := _later(turn, nth, by_name)) and rng.random() < 0.7:     # as the loop has it: the step that lacks something was tried
+                    lacking = links.view(graph, near)
+                    missing(lacking, at, request, *then)
+                    out += _step(lacking, tools, did.tool, rng, others)
+                out += _values(read, tool, did, rng)
+                out += _checks(read, tools, turn, nth, rng)
             call = _node(graph, at, "call", {"tool": did.tool, "args": did.args}, request)
             waiting.append((call, did))
             if did.back is not None and not did.together:
@@ -140,19 +194,109 @@ def rows(tools: list[dict], turns: list[Turn], rng: random.Random, others: list[
                     if one.back is not None:
                         _node(graph, at, "miss" if one.failed else "evidence", {"value": one.back, "status": "failed" if one.failed else "done"}, request, (ident,))
                 waiting = []
-        if id(turn) not in own:
+        if own is None:
             continue
+        read = links.view(graph, near)
         if turn.end == step_head.ASK and turn.lacks:
             tool, params = turn.lacks
-            out += _step(graph, tools, step_head.ASK, rng, others)
-            out += _values(graph, by_name[tool], Did(tool, {}, absent=tuple(params)), rng)
+            out += _step(read, tools, step_head.ASK, rng, others)
+            out += _values(read, by_name[tool], Did(tool, {}, absent=tuple(params)), rng)
+            missing(read, at, request, tool, list(params))
+            out += _step(read, tools, step_head.ASK, rng, others)
         else:
-            out += _step(graph, tools, step_head.FINISH, rng, others)
+            out += _step(read, tools, step_head.FINISH, rng, others)
+            out += _checks(read, tools, turn, len(turn.steps), rng)
     return out
 
 
 def missing(graph: TurnGraph, turn: int, request: str, tool: str, params: list[str]) -> None:
-    _node(graph, turn, "miss", {"needs": ", ".join(params), "tool": tool, "status": "missing"}, request)
+    _node(graph, turn, "miss", {"needs": ", ".join(p.replace("_", " ") for p in params), "tool": tool, "status": "missing"}, request)
+
+
+def _later(turn: Turn, nth: int, by_name: dict) -> tuple[str, list[str]] | None:
+    """A later step of the turn that waits for what this one brings, and the parameters it lacks."""
+    brings = _flat(turn.steps[nth].back)
+    for did in turn.steps[nth + 1:]:
+        need = (by_name.get(did.tool) or {}).get("parameters", {}).get("required") or ()
+        lack = [k for k, v in did.args.items() if k in need and not _said(v, turn.text) and any(_same(v, b) for b in brings)]
+        if lack:
+            return did.tool, lack
+    return None
+
+
+def _links(graph: TurnGraph, tools: list[dict], gold: set[int], rng: random.Random) -> tuple[list[Row], set[int]]:
+    """Which turns the request goes back to, read one after the other off the short list."""
+    out: list[Row] = []
+
+    def point(request: str, shown: list[tuple[int, str]]) -> set[int]:
+        want = [t for t, _ in reversed(shown) if t in gold]
+        for n in range(len(want) + 1):
+            left = [x for x in shown if x[0] not in want[:n]]
+            text, at = step_head.links_page(left)
+            start, end = next(((a, b) for a, b, t in at if n < len(want) and t == want[n]), (0, 0))
+            if text:
+                out.append(Row(step_head.link_question(request, [c for t, c in shown if t in want[:n]]), text, start, end, "link"))
+        return set(want)
+    return out, links.linked(graph, tools, point)
+
+
+def _checks(graph: TurnGraph, tools: list[dict], turn: Turn, nth: int, rng: random.Random) -> list[Row]:
+    """The step read back: as it is, nothing is wrong; with one part made wrong, that part is."""
+    state = state_text.write(graph)
+
+    def row(tool: str, args: dict, wrong: tuple | None) -> Row:
+        text, at = step_head.proposal(tool, args)
+        lead = step_head.CHECK + ": "
+        start, end = next(((a + len(lead), b + len(lead)) for a, b, path in at if path == wrong), (0, 0)) if wrong is not None else (0, 0)
+        return Row(state.text, lead + text, start, end, "check" if wrong is None else "fault")
+    if nth == len(turn.steps):
+        out = [row(step_head.FINISH, {}, None)]
+        done = [d for d in turn.steps if not d.failed]
+        if done:                            # the same once more
+            again = rng.choice(done)
+            out.append(row(again.tool, again.args, ()))
+        return out
+    did = turn.steps[nth]
+    out = [row(did.tool, did.args, None)]
+    if not (did.failed or any(d.together for d in turn.steps[:nth + 1])):
+        out.append(row(step_head.FINISH, {}, ()))
+    rest = [d.tool for d in turn.steps[nth:]]
+    if others := [t for t in tools if t["name"] not in rest]:       # another tool with what it could be given
+        other = rng.choice(others)
+        args = {}
+        for path, spec, must in step_head.slots(other["parameters"]):
+            fits = [v for v in _flat(did.args) + [m.value for m in state.marks] if _of_type(v, spec)]
+            if must and fits and len(path) == 1:
+                args[path[0]] = rng.choice(fits[:4])
+        out.append(row(other["name"], args, ()))
+    paths = [(p, v) for p, v in step_head._values_of(did.args) if not isinstance(v, (list, dict, bool))]
+    if paths:
+        path, value = rng.choice(paths)
+        spec = next((s for p, s, _ in step_head.slots(next(t for t in tools if t["name"] == did.tool)["parameters"]) if p == path), {})
+        pool = [v for v in dict.fromkeys(m.value for m in state.marks if not isinstance(m.value, (list, dict)) and not m.piece) if _of_type(v, spec) and not _same(v, value)]
+        words = str(value).split()
+        said = _said(value, turn.text)
+        if isinstance(value, str) and said and rng.random() < 0.35:     # too much or too little of the words
+            after = turn.text[said[1]:].split()
+            cut = " ".join(words[:-1]) if len(words) > 1 and rng.random() < 0.5 else " ".join([value, *after[:rng.randint(1, 2)]]) if after else ""
+            pool = [cut] if cut and cut != value else pool
+        if pool:
+            wrong = rng.choice(pool)
+            args = _put_in(did.args, path, wrong)
+            out.append(row(did.tool, args, path))
+    return out
+
+
+def _of_type(value: Any, spec: dict) -> bool:
+    kind = spec.get("type", "string")
+    number = isinstance(value, (int, float)) and not isinstance(value, bool)
+    return number if kind in ("integer", "number") else isinstance(value, str) and not spec.get("enum") if kind == "string" else False
+
+
+def _put_in(args: dict, path: tuple, value: Any) -> dict:
+    out = dict(args)
+    out[path[0]] = value if len(path) == 1 else _put_in(out[path[0]], path[1:], value)
+    return out
 
 
 def _step(graph: TurnGraph, tools: list[dict], gold: str, rng: random.Random, others) -> list[Row]:

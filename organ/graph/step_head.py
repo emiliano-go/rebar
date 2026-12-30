@@ -105,6 +105,10 @@ CHECK = "what is wrong in this step"
 LINK = "which earlier turn does this go back to"
 
 
+def link_question(request: str, found: list[str]) -> str:
+    return "%s: %s%s" % (LINK, request, " | already: " + "; ".join(found) if found else "")
+
+
 def links_page(shown: list[tuple[int, str]]) -> tuple[str, list[tuple[int, int, int]]]:
     text, at = "", []
     for turn, said in shown:
@@ -184,18 +188,17 @@ class StepHead:
 
     def link(self, request: str, shown: list[tuple[int, str]]) -> set[int]:
         """The earlier turns the request hangs on: pointed at one after the other on the short list,
-        until the head points at nothing."""
-        text, at = links_page(shown)
+        with those already found said, until the head points at nothing."""
         out: set[int] = set()
         for part in state_text.windows(request):
-            barred: list[tuple[int, int]] = []
-            while len(barred) < len(shown):
-                start, end, _ = self.point([LINK + ": " + part], [text], [barred])[0]
+            found: list[int] = []
+            while len(found) < len(shown):
+                text, at = links_page([x for x in shown if x[0] not in found])
+                start, end, _ = self.point([link_question(part, [c for t, c in shown if t in found])], [text])[0]
                 if not end:
                     break
-                a, b, turn = next(x for x in reversed(at) if x[0] <= start)
-                barred.append((a, b))
-                out.add(turn)
+                found.append(next(x for x in reversed(at) if x[0] <= start)[2])
+            out |= set(found)
         return out
 
     def check(self, graph: TurnGraph, tool: str, args: dict[str, Any]) -> tuple[str, ...] | None:

@@ -25,7 +25,7 @@ from training.understand.batches import token_span
 
 CALL = step_head.FOLDER.parent / "call"
 PLAIN = step_head.FOLDER.parent / "next_step"       # an export of the same plain encoder, to write into
-MIX = {"step": 10, "end": 5, "value": 12, "absent": 5, "sum": 1, "figure": 2}      # of each kind in one batch
+MIX = {"step": 8, "end": 5, "value": 11, "absent": 5, "sum": 1, "figure": 2, "link": 6, "check": 5, "fault": 6}      # of each kind in one batch
 
 
 class Coder:
