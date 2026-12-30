@@ -80,9 +80,11 @@ def data_root(tmp_path, monkeypatch):
 
 def _mark_page(user: str, text: str = "abc 123"):
     image = _line_image(text)
-    page = segment_page(image)
-    line = page.lines[0]
-    marks = add_line_mark(user, image, line, text)
+    for salt in range(5):
+        image = _distinct_line_image(text, salt)
+        page = segment_page(image)
+        line = page.lines[0]
+        marks = add_line_mark(user, image, line, text)
     return image, page, line, marks
 
 
@@ -116,7 +118,7 @@ def test_unreadable_image_and_page_ids_are_explicit(data_root, tmp_path):
 def test_marks_are_append_only_and_withdrawable_per_user(data_root):
     image, page, line, marks = _mark_page("alice")
     assert len(marks) == 6
-    assert len(list_marks("alice")) == 6
+    assert len(list_marks("alice")) == 30
     assert list_marks("bob") == []
 
     before = marks_path("alice").read_text(encoding="utf-8")
@@ -126,8 +128,8 @@ def test_marks_are_append_only_and_withdrawable_per_user(data_root):
     after = marks_path("alice").read_text(encoding="utf-8")
     assert after.startswith(before)
     assert len(after.splitlines()) == len(before.splitlines()) + 1
-    assert len(list_marks("alice")) == 5
-    assert len(list_marks("alice", include_withdrawn=True)) == 6
+    assert len(list_marks("alice")) == 29
+    assert len(list_marks("alice", include_withdrawn=True)) == 30
     assert len(list_marks("bob")) == 0
     with pytest.raises(HandwritingError, match="already withdrawn"):
         withdraw_mark("alice", target["mark_id"])
@@ -140,6 +142,11 @@ def test_add_mark_accepts_a_shape_and_trains_only_that_user(data_root):
     record = add_mark("alice", image, shape, "a")
     assert record["label"] == "a"
     assert record["bbox"] == list(shape.bbox)
+    assert not has_model("alice")
+    for salt in range(1, 5):
+        other = _distinct_line_image("abc 123", salt)
+        other_page = segment_page(other)
+        add_line_mark("alice", other, other_page.lines[0], "abc 123")
     assert has_model("alice")
     assert not has_model("bob")
     with pytest.raises(HandwritingError, match="no personal handwriting model"):
@@ -181,11 +188,16 @@ def test_promotion_refuses_a_worse_model_and_keeps_old(data_root):
     good_marks_by_page = []
     for image in good_images:
         page = segment_page(image)
-        marks = add_line_mark("alice", image, page.lines[0], "abc")
+        marks = add_line_mark("alice", image, page.lines[0], "abc", auto_promote=False)
         good_marks_by_page.append((image, page, marks))
-    old_model = load_model("alice")
-    old_id = old_model["model_id"]
     holdout_key = f"{good_marks_by_page[-1][2][0]['page_id']}:{good_marks_by_page[-1][2][0]['line_index']}"
+    old_model = train_model_from_marks(
+        good_marks_by_page[0][2] + good_marks_by_page[1][2]
+        + good_marks_by_page[2][2] + good_marks_by_page[3][2],
+        user="alice",
+    )
+    save_model("alice", old_model)
+    old_id = old_model["model_id"]
 
     # Corrupt the first four training lines and keep the fifth held back.
     for image, page, marks in good_marks_by_page[:4]:
@@ -205,13 +217,20 @@ def test_promotion_refuses_a_worse_model_and_keeps_old(data_root):
 def test_promotion_refuses_a_candidate_that_worsens_printed_text(data_root):
     examples = list(printed_control_examples())
     printed_marks = [
-        {"label": label, "features": list(features)} for features, label in examples
+        {
+            "label": label,
+            "features": list(features),
+            "page_id": "printed",
+            "line_index": index,
+        }
+        for index, (features, label) in enumerate(examples)
     ]
     old_model = train_model_from_marks(printed_marks, user="alice")
     save_model("alice", old_model)
-    image = _line_image("abc 123")
-    page = segment_page(image)
-    add_line_mark("alice", image, page.lines[0], "abc 123", auto_promote=False)
+    for salt in range(5):
+        image = _distinct_line_image("abc 123", salt)
+        page = segment_page(image)
+        add_line_mark("alice", image, page.lines[0], "abc 123", auto_promote=False)
 
     result = promote_personal_model("alice", printed_examples=examples)
     assert result.promoted is False
@@ -223,7 +242,56 @@ def test_promotion_refuses_a_candidate_that_worsens_printed_text(data_root):
 def test_withdrawing_all_marks_does_not_destroy_the_active_model(data_root):
     image, page, line, marks = _mark_page("alice")
     old_id = load_model("alice")["model_id"]
-    for mark in marks:
+    for mark in list_marks("alice"):
         withdraw_mark("alice", mark["mark_id"])
     assert list_marks("alice") == []
     assert load_model("alice")["model_id"] == old_id
+
+
+def test_too_few_lines_keeps_marks_and_reports_missing_lines(data_root):
+    image = _line_image("abc 123")
+    page = segment_page(image)
+    marks = add_line_mark("alice", image, page.lines[0], "abc 123")
+    assert len(marks) == 6
+    assert not has_model("alice")
+    result = promote_personal_model("alice")
+    assert result.promoted is False
+    assert result.lines_needed == 4
+    assert "mark 4 more line(s)" in result.message
+    assert len(list_marks("alice")) == 6
+
+
+def test_noise_marks_are_never_promoted(data_root):
+    import random
+
+    rng = random.Random(7)
+    for salt in range(12):
+        image = _distinct_line_image("abc 123", salt)
+        page = segment_page(image)
+        for shape in page.lines[0].shapes:
+            add_mark(
+                "alice",
+                image,
+                shape,
+                rng.choice("xyz"),
+                auto_promote=False,
+            )
+    result = promote_personal_model("alice")
+    assert result.promoted is False
+    assert not has_model("alice")
+
+
+def test_holdout_is_fixed_and_never_trained_by_old_or_new(data_root):
+    from organ.handwriting import load_holdout
+
+    image, page, line, _marks = _mark_page("alice")
+    first = load_holdout("alice")
+    assert first
+    model = load_model("alice")
+    assert not (set(model["training_lines"]) & first)
+    for salt in range(5, 10):
+        other = _distinct_line_image("abc 123", salt)
+        other_page = segment_page(other)
+        add_line_mark("alice", other, other_page.lines[0], "abc 123")
+    assert load_holdout("alice") == first
+    assert not (set(load_model("alice")["training_lines"]) & first)
