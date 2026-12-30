@@ -36,7 +36,7 @@ The moving parts, matching how the maintainer's machine is actually wired:
    Terminal=false
    ```
 
-2. **The model registration.** In dsh-rebar's model selector, register rebar as a provider with `api: openai-completions` and `baseURL http://127.0.0.1:8791/v1`; the model then appears as a selectable model under the id the API reports (`rebar` by default, `REBAR_API_MODEL` to change). From that point a dsh-rebar turn whose model is rebar is one `handle()` call per user message, with pending confirms completed by the next message.
+2. **The model registration.** In dsh-rebar's model selector, register rebar as a provider with `api: openai-completions` and `baseURL http://127.0.0.1:8791/v1`; the model then appears as a selectable model under the id the API reports (`rebar` by default, `REBAR_API_MODEL` to change). From that point a dsh-rebar turn whose model is rebar is one `turn()` call per user message, with pending confirms completed by the next message.
 3. **The organ UI.** dsh-rebar's rebar client (`packages/client/ui-rebar`) talks to the same API origin directly (`http://127.0.0.1:8791`) for records and memory panels, and the API itself serves the chat page at `/ui` with working choice/download buttons rendered from `message.ui` affordances. No second service exists.
 4. **Harness tools, screened.** With `REBAR_MCP_TOOLS=1` on the API process, tools the harness sends with a turn flow through rebar's argument policy (reads-only by default for unvetted catalogues; see Direction B below). The API also handles DSH's mechanical turn shapes itself: compaction requests get a checkpoint answer instead of being treated as user commands, uploaded files arrive as staged read-only copies named in the handle text, and sampled-time notices are stripped before routing.
 5. **Verify from the harness.** Select the rebar model, send `remember that my sister is Maria`, then `who is my sister?`, then an action that needs confirmation and complete it with `confirm`. Type `why` after any turn to see the decision trace. If the model does not appear in the selector, the API is not answering `/v1/models` yet (check the unit, then `curl -s http://127.0.0.1:8791/v1/models`).
@@ -95,7 +95,7 @@ REBAR_MCP_TOOLS=0         \
 
 Semantics your harness must know:
 
-- **One chat turn is one `handle()` call.** The last user message is the request; multi-turn context is not replayed, because rebar's state is its records, pendings, and memory, not a transcript. Send each instruction as its own turn.
+- **One chat turn is one `turn()` call.** The last user message is the request; multi-turn context is not replayed, because rebar's state is its records, pendings, and memory, not a transcript. Send each instruction as its own turn.
 - **Pending confirms ride the next message.** A destructive action returns as a pending confirmation; the next user message with the bare text `confirm` executes it (`decline` refuses). This works identically over HTTP, MCP, and embedding, because the pending lives in the controller, not the transport.
 - **Trace is structured output.** HTTP responses carry `trace` (decision steps in pipeline order, plus `ui`/`evidence`/`receipt`) and the reasoning channel carries a `rebar-trace` fence with the same `events`/`ui` plus the trace document: `schema` (`rebar.trace/2`), `about` (the honesty statement - a decision record, not hidden computation), `goal` (your message and what the router understood it as), `outline` (the stages the turn took), `steps` (every event labelled with a status: `done`, `waiting`, `blocked`, `failed` or `info`), `evidence` (deduplicated sources), `assumptions`, `uncertainty` (`level` plus `basis`: `measured` or `not_measured`), `verification` (`passed`, `failed`, `gated` or `not_run`) and `answer` (`status`, `summary`, `anchor`). Every string is redacted for credentials, emails and other users' stored paths before it is sent, and a long trace is capped with `omitted_steps` saying how many middle steps were dropped. `fallback_trace` (doorman verdict, decoder proposal, gate verdicts) rides the internal result dict seen by embedded and MCP callers, not the HTTP payload. Type `why` in chat to render the previous decision as text; the API intercepts it on turns that carry a harness `tools` array, a file handle or a compaction marker, so a bare curl without tools gets the engine's ordinary answer instead.
 - **Usage counters are honest but subtle.** The usage block counts bytes (one token is one byte in this model). Whether a model *ran* (decoder hit/miss counters moved) is a different question from whether the model *shaped* the result (`proposed_by` on the result); routing itself can move the counters on a loaded checkpoint. Do not report "the model answered" from counters alone.
@@ -183,16 +183,16 @@ class Audit(BaseHook):                      # shape a turn, or just watch it
 
 ctl = tool_ctl.ToolCtl(user="you", data="/srv/rebar-data",
                        policy=None, hooks=[Audit()])
-result = ctl.handle("add milk to my shopping list")            # creates at once
-pending = ctl.handle("remove the milk from my shopping list")  # pending_confirm
-confirm = ctl.handle("confirm")             # pending gates complete as turns
+result = ctl.turn("add milk to my shopping list")            # creates at once
+pending = ctl.turn("remove the milk from my shopping list")  # pending_confirm
+confirm = ctl.turn("confirm")             # pending gates complete as turns
 ```
 
 Constructor facts that matter:
 
 - `ToolCtl(user="default", data=None, registry=None, policy=None, hooks=(), on_turn_start=None, on_turn_end=None, hooks_raise=True)`. `data=None` uses the deployed default root; `registry=None` loads the shipped `tools_registry.json`, while an injected registry marks the instance as a bench (registration then refuses, read-only).
 - `policy=None` is the open default (workspace isolation is the boundary); any injected policy is wrapped fail-closed (`SafePolicy`): exceptions, `None`, or malformed returns deny, and denials log to stderr.
-- `handle(text, files=None, on_event=None, hooks=None, on_turn_start=None, on_turn_end=None, hooks_raise=None, session_id=None)` returns the result dict (`status`, `reason` on abstentions, `trace`/`fallback_trace` when present). `session_id` names the conversation the turn belongs to; omitting it keys the memory lane on a hash of the first user message. Turns are serialized per instance; hooks must be fast and non-blocking.
+- `turn(text, files=None, on_event=None, hooks=None, on_turn_start=None, on_turn_end=None, hooks_raise=None, session_id=None)` returns the result dict (`status`, `reason` on abstentions, `trace`/`fallback_trace` when present). `session_id` names the conversation the turn belongs to; omitting it keys the memory lane on a hash of the first user message. Turns are serialized per instance; hooks must be fast and non-blocking.
 - One instance never touches another user's directory: `data` is the root, the workspace is `<root>/users/<user>`.
 
 ### Registering a tool at runtime
@@ -217,8 +217,8 @@ Contract rules the validator enforces (full table in [Tools and policy](../archi
 
 ```python
 resp = ctl.register_tool(spec)     # {"status": "done", ...} or abstain + errors
-ctl.handle("add a run to my workouts")
-ctl.handle("what workouts do i have")
+ctl.turn("add a run to my workouts")
+ctl.turn("what workouts do i have")
 ctl.unregister_tool("workouts")    # definition goes; records stay on disk
 ```
 
@@ -289,7 +289,7 @@ Files and databases reach rebar by path, not by uploading content through the tu
 
 ### Files by path: received uploads land in the documents inbox
 
-The embedder entry point is `handle(text, files=[(name, path), ...])`. The HTTP surface fills that parameter from the message itself: DSH rides uploads as handle text of the form `[File "report.pdf" (12345 bytes, sha256:...): verbatim read-only copy saved at "/staged/report.pdf"]`, which the API extracts with a strict regex, strips from the user text, and passes as files; the decision trace shows a `file intake` step before the doorman (`N file(s) received - filed to the searchable inbox`). The MCP tool has no files argument (text and user only), so MCP-only harnesses should stage files and mention their paths in text for the HTTP or embedded shapes to receive.
+The embedder entry point is `turn(text, files=[(name, path), ...])`. The HTTP surface fills that parameter from the message itself: DSH rides uploads as handle text of the form `[File "report.pdf" (12345 bytes, sha256:...): verbatim read-only copy saved at "/staged/report.pdf"]`, which the API extracts with a strict regex, strips from the user text, and passes as files; the decision trace shows a `file intake` step before the doorman (`N file(s) received - filed to the searchable inbox`). MCP callers can pass `files` on `rebar_turn` or stage files and mention their paths in text.
 
 What happens to a received file, in order (`tools/docs_layer.py` in the installed rebar-mcp package):
 
@@ -303,9 +303,9 @@ What happens to a received file, in order (`tools/docs_layer.py` in the installe
 
 ```python
 # embedded shape: stage on disk yourself, hand over (name, path) pairs
-ctl.handle("what does the contract say about termination?",
+ctl.turn("what does the contract say about termination?",
            files=[("contract.pdf", "/srv/staging/contract-copy.pdf")])
-ctl.handle("save this with the reports")
+ctl.turn("save this with the reports")
 ```
 
 ### Databases by descriptor: connect once, ask in plain words
@@ -316,7 +316,7 @@ Databases are the same idea for structured sources. `ToolCtl` constructs a `Data
 name, err = ctl.databases.connect("/srv/data/ledger.db")        # sqlite: introspect schema
 name, err = ctl.databases.connect("/srv/data/sales.csv", "sales")  # csv: imported to dbimports/sales.db
 ctl.databases.names()        # connected database names, sorted
-ctl.handle("which client had the most revenue in q3 2026?")     # routed to the db layer's ask()
+ctl.turn("which client had the most revenue in q3 2026?")     # routed to the db layer's ask()
 ```
 
 Guarantees, all enforced in code rather than by convention:
@@ -449,9 +449,9 @@ Promoting a retrained arm goes through `distill.promote(path)` (records the prev
 | Slot filling silently inert | `REBAR_SLOT=1` without the optional `slot_extractor` module/checkpoint | The scorer is not shipped in this checkout, so the stage fails safe to deterministic parsing; the same applies to `REBAR_PAIRS` and `pair_scorer`. |
 ## Session lifecycle and state
 
-- **HTTP:** one cached `ToolCtl` per user serves that user's turns; pending confirms, routines, and learned repairs live on that controller across requests. The turn lock serializes `handle()` per instance, so hooks and pendings observe one turn at a time. Streaming and non-streaming forms of the same turn produce the same result dict; only the transport framing differs. A pending confirmation is reachable only from the same session identity (header, session stamp, or the hash of the first user message).
+- **HTTP:** one cached `ToolCtl` per user serves that user's turns; pending confirms, routines, and learned repairs live on that controller across requests. The turn lock serializes `turn()` per instance, so hooks and pendings observe one turn at a time. Streaming and non-streaming forms of the same turn produce the same result dict; only the transport framing differs. A pending confirmation is reachable only from the same session identity (header, session stamp, or the hash of the first user message).
 - **MCP:** controllers are cached per user for the life of the server process (`_CONTROLLERS`), which is what makes a `pending_confirm` from one call completable by the next. Invalid user ids raise before any workspace join.
-- **Embedded:** your process owns the lifecycle; construct per user, keep instances long-lived if you want pendings and caches to persist, and expect `handle()` to serialize per instance.
+- **Embedded:** your process owns the lifecycle; construct per user, keep instances long-lived if you want pendings and caches to persist, and expect `turn()` to serialize per instance.
 
 ## Data directory layout after first run
 
@@ -503,7 +503,7 @@ Two traps from that contract, both measured: (1) skip the nouns and the tool reg
 | Method | Role |
 |---|---|
 | `ToolCtl(user, data=, registry=, policy=, hooks=, on_turn_start=, on_turn_end=, hooks_raise=)` | Controller construction (one per user). |
-| `handle(text, files=, on_event=, hooks=, ...)` | One turn; returns the result dict. `files` are received uploads filed into the documents inbox first. |
+| `turn(text, files=, on_event=, hooks=, ...)` | One turn; returns the result dict. `files` are received uploads filed into the documents inbox first. |
 | `register_tool(spec)` / `unregister_tool(name)` | Validated runtime tool-set changes (admin-gated, journaled, rollback-safe). |
 | `funnel_counts()` | Decoder adoption funnel counters for benches and dashboards. |
 ## Load failures surface at first use, not at boot

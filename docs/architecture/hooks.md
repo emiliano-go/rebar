@@ -42,11 +42,11 @@ ctl = ToolCtl(user="you", hooks=[Audit()])
 # per turn, appended after the installed hooks:
 def _oat(ctx):
     ctx.text = ctx.text.replace("milk", "oat milk")   # hooks mutate ctx; returns are discarded
-ctl.handle("add milk to my shopping list", on_turn_start=_oat)
+ctl.turn("add milk to my shopping list", on_turn_start=_oat)
 
 # runtime registration, scoped for a block:
 with ctl.hooks_installed(Audit()):
-    ctl.handle("...")
+    ctl.turn("...")
 ```
 
 `hooks_raise=True` (default) propagates a failing hook; set it False on the

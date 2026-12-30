@@ -18,7 +18,7 @@ class ToolEngine(Protocol):
     user: str
     data: str        # this user's archive directory
 
-    def handle(self, text, files=None, on_event=None):
+    def turn(self, text, files=None, on_event=None):
         """One user turn -> the doorman's result dict."""
         ...
 

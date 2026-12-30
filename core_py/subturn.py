@@ -11,8 +11,12 @@ from organ.graph.trace import NULL_TURN
 
 
 def run(ctl, text, files=None, fire_hooks=True):
+    prev_off = getattr(ctl, "_subturn_hooks_off", False)
+    if not fire_hooks:
+        ctl._subturn_hooks_off = True
+    active = fire_hooks and not prev_off
     snapshot = getattr(ctl, "_hooks_snapshot", None)
-    if fire_hooks and snapshot is not None and snapshot():
+    if active and snapshot is not None and snapshot():
         from time import perf_counter
         from core_py.hooks import TurnContext
         prev_ctx = getattr(ctl, "_active_ctx", None)
@@ -38,24 +42,30 @@ def run(ctl, text, files=None, fire_hooks=True):
         ctx.elapsed_ms = (perf_counter() - started) * 1000
         ctl._fire("on_turn_end", ctx)
         return ctx.result
-    return _run(ctl, text, files)
+    try:
+        return _run(ctl, text, files)
+    finally:
+        if not fire_hooks:
+            ctl._subturn_hooks_off = prev_off
 
 
 def _run(ctl, text, files=None):
     import api_big_loop
 
+    ctl._pending_files = []
+    ctl._received_sources = []
     if files:
-        ctl._pending_files = []
-        ctl._received_sources = []
         ctl._pending_files = ctl._docs_receive(files)
     reply = api_big_loop.turn(
         {"messages": [{"role": "user", "content": text}]},
-        ctl, getattr(ctl, "user", "user"), NULL_TURN)
+        ctl, getattr(ctl, "user", "default"), NULL_TURN)
     result = reply.get("result")
     if isinstance(result, dict):
         return result
     content = reply.get("content") or ""
-    return {"status": "done" if content else "failed", "text": content}
+    status = reply.get("status") or ("done" if content else "failed")
+    return {"status": status, "text": content,
+            "move": reply.get("move"), "trace": reply.get("trace")}
 
 
 def parts(ctl, clauses):

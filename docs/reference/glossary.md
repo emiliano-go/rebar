@@ -102,6 +102,6 @@ Paths beginning `tools/` name modules in the rebar-mcp repository, which owns th
 
 **tool**: a named capability with an archive, an action set and a field set, declared in `tools_registry.json` and listed in [reference/tools.md](tools.md).
 
-**turn**: one request and its outcome: the dict `handle()` returns, whose `status` names the kind (`done` for a record or answer, `abstain`, `pending_confirm`, `plan_repair`, `ask`, `smalltalk`, `declined`).
+**turn**: one request and its outcome: the dict `turn()` returns, whose `status` names the kind (`done` for a record or answer, `abstain`, `pending_confirm`, `plan_repair`, `ask`, `smalltalk`, `declined`).
 
 **window**: two settings that are never interchangeable. The *attention window* (`REBAR_WINDOW_PROFILE`, `REBAR_ATTENTION_WINDOW`) is how far the model attends; a wider number than the weights were trained at is extrapolation unless explicitly allowed, always labelled. The *document context window* (`REBAR_DOC_CONTEXT_WINDOW`, 32k default, 16k selectable) is how much document a reader may be handed - a retrieval budget, not a reach.

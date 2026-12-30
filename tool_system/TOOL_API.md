@@ -237,7 +237,7 @@ Every response from the OpenAI-compatible endpoint carries an optional
 SSE: top-level `ui` on the first chunk). It is **redirect metadata** a
 harness renders as buttons or source chips. The model derives it from
 what it already knows, nothing is guessed, and every payload is a bare
-command that replays through `handle()` like a typed message, so the
+command that replays through `turn()` like a typed message, so the
 confirm gates and validators apply to button clicks exactly as they do
 to typing.
 
