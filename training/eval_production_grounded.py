@@ -17,7 +17,8 @@ import re
 import time
 from pathlib import Path
 
-from organ.grounded import engine, firewall
+from organ.grounded import engine
+from training import firewall
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = Path("/data/agent-work/grounded_training/open_data_v2.jsonl")
@@ -112,7 +113,7 @@ def main() -> None:
     rows = [json.loads(line) for line in data.read_text().splitlines() if line.strip()]
     rows = [r for r in rows if r.get("split") == args.split]
     for r in rows:
-        firewall.assert_open_source(r.get("source"))
+        firewall.assert_open_row(r, "production evaluation")
     if args.limit:
         rows = rows[:args.limit]
     if args.candidate is not None:

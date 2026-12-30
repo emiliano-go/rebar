@@ -132,6 +132,7 @@ def schema_hash(fn):
 
 
 _BFCL_INDEX_CACHE = {}
+_BFCL_QUESTION_CACHE = {}
 
 
 def _bfcl_index(data=None):
@@ -186,6 +187,32 @@ def sanitize_tool_name(name):
     return re.sub(r"[^a-z0-9]+", "_", str(name).lower()).strip("_")
 
 
+def _collect_questions(node, out):
+    if isinstance(node, dict):
+        if node.get("role") == "user" and isinstance(node.get("content"), str):
+            out.add(" ".join(node["content"].lower().split()))
+        for value in node.values():
+            _collect_questions(value, out)
+    elif isinstance(node, list):
+        for value in node:
+            _collect_questions(value, out)
+
+
+def bfcl_eval_questions(data=None):
+    """Normalized user questions from every BFCL v3/v4 eval file."""
+    files = _bfcl_files(data)
+    if not files:
+        raise SystemExit("BFCL files not found: cannot keep the benchmark out of training")
+    key = ("questions", tuple(files))
+    if key not in _BFCL_QUESTION_CACHE:
+        questions = set()
+        for path in files:
+            for obj in _iter_objects(path):
+                _collect_questions(obj, questions)
+        _BFCL_QUESTION_CACHE[key] = frozenset(questions)
+    return set(_BFCL_QUESTION_CACHE[key])
+
+
 def bfcl_eval_ids(data=None):
     """Every BFCL v3 eval instance id in the files bfcl_run grades."""
     root = _bfcl_dir(data)
@@ -226,6 +253,7 @@ def benchmark_index(data=None):
 def clear_bfcl_cache():
     """Drop cached BFCL indexes (useful after a test changes a data root)."""
     _BFCL_INDEX_CACHE.clear()
+    _BFCL_QUESTION_CACHE.clear()
 
 
 def refuse_benchmark(path):

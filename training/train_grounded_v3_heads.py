@@ -21,7 +21,7 @@ from tokenizers import Tokenizer
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from organ.grounded import firewall  # noqa: E402
+from training import firewall  # noqa: E402
 from training import rust_fit  # noqa: E402
 
 READER = ROOT / "models" / "rust" / "reader"
@@ -234,7 +234,7 @@ def main() -> None:
     rows = [json.loads(line) for line in data.read_text().splitlines() if line.strip()]
     rows = [r for r in rows if r.get("split") == "train"]
     for row in rows:
-        firewall.assert_open_source(row.get("source"))
+        firewall.assert_open_row(row, "Candidate A training")
     answerable = [r for r in rows if r.get("gold_spans")]
     rng = random.Random(20261230)
     rng.shuffle(answerable)

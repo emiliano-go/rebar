@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "training"))
 
 import build_grounded_open_data as base  # noqa: E402
-from organ.grounded import firewall  # noqa: E402
+from training import firewall  # noqa: E402
 from organ.grounded.question import parse_question  # noqa: E402
 try:  # support both `python training/script.py` and package imports
     from training.grounded_split import filter_final_rows, question_family, split_hygiene_errors
@@ -178,7 +178,7 @@ def main() -> None:
     old = firewall.assert_open_path(args.old, "open data builder")
     rows = [json.loads(line) for line in old.read_text().splitlines() if line.strip()]
     for row in rows:
-        firewall.assert_open_source(row.get("source"))
+        firewall.assert_open_row(row, "open data builder")
     rng = random.Random(20261230)
     # Domain-disjoint splits. Existing open synthetic rows are assigned by
     # domain; fresh final rows are generated with a separate RNG and are not

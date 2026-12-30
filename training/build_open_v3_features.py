@@ -11,7 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from organ.grounded import choose, engine, firewall  # noqa: E402
+from organ.grounded import choose, engine  # noqa: E402
+from training import firewall  # noqa: E402
 from organ.grounded.quote import spans  # noqa: E402
 
 DATA = Path("/data/agent-work/grounded_training/open_data_v3.jsonl")
@@ -32,7 +33,7 @@ def main() -> None:
         raise SystemExit("final split is untouched until candidate freeze")
     rows = [json.loads(line) for line in data.read_text().splitlines() if line.strip()]
     for row in rows:
-        firewall.assert_open_source(row.get("source"))
+        firewall.assert_open_row(row, "feature build")
     rng = random.Random(20261230)
     chosen = []
     for split in sorted(splits):

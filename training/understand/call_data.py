@@ -5,20 +5,23 @@ which words of the request give each value.
 
 A value is labelled only when its text stands in the request. One that does not is left
 unlabelled (not taught as "not said"). Whole tools are held out for the test set. Rows that share
-a question or a function name with BFCL are dropped, so the benchmark stays unseen.
+a question or a function name with BFCL v3/v4 are dropped, so the benchmark stays unseen.
 """
 from __future__ import annotations
 
 import argparse
-import glob
 import hashlib
 import json
 import random
 import re
 from pathlib import Path
 
+try:
+    from training.eval_guard import bfcl_eval_function_names, bfcl_eval_questions
+except ImportError:  # direct script invocation
+    from eval_guard import bfcl_eval_function_names, bfcl_eval_questions
+
 XLAM = Path("/data/agent-work/xlam/xlam_function_calling_60k.json")
-BFCL = "/data/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_*.json"
 
 
 def norm(text: str) -> str:
@@ -29,33 +32,16 @@ def held(name: str) -> bool:
     return int(hashlib.sha1(name.encode()).hexdigest(), 16) % 10 == 0
 
 
-def benchmark_marks() -> tuple[set[str], set[str]]:
-    questions, names = set(), set()
-    files = glob.glob(BFCL)
-    if not files:
-        raise SystemExit("BFCL files not found: cannot keep the benchmark out of training")
+def benchmark_marks(data=None) -> tuple[set[str], set[str]]:
+    """BFCL v3+v4 question/name marks from the shared eval guard."""
+    names = {str(name).lower() for name in bfcl_eval_function_names(data)}
+    return bfcl_eval_questions(data), names
 
-    def walk(node):
-        if isinstance(node, dict):
-            if node.get("role") == "user":
-                questions.add(norm(node.get("content")))
-            if "name" in node and "parameters" in node:
-                names.add(str(node["name"]).lower())
-            for value in node.values():
-                walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
 
-    for path in files:
-        text = Path(path).read_text(encoding="utf-8")
-        try:
-            walk(json.loads(text))  # a few files are one document, most are one row per line
-        except json.JSONDecodeError:
-            for line in text.splitlines():
-                if line.strip():
-                    walk(json.loads(line))
-    return questions, names
+def row_is_benchmark(row: dict, questions: set[str], names: set[str]) -> bool:
+    used = {str(call.get("name", "")).lower()
+            for call in json.loads(row.get("answers") or "[]")}
+    return norm(row.get("query", "")) in questions or bool(used & names)
 
 
 def locate(value, text: str):
@@ -146,8 +132,7 @@ def main() -> None:
     rng = random.Random(11)
     clean, dropped = [], 0
     for row in rows:
-        used = {c["name"].lower() for c in json.loads(row["answers"])}
-        if norm(row["query"]) in questions or used & names:
+        if row_is_benchmark(row, questions, names):
             dropped += 1
         else:
             clean.append(row)
