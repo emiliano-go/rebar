@@ -173,7 +173,7 @@ def main() -> None:
     end, tried, kept, last = time.time() + a.hours * 3600, 0, 0, seed + a.jobs
     with a.out.open("a") as fh, cf.ThreadPoolExecutor(a.workers) as workers:
         while time.time() < end and seed < last:
-            batch = range(seed, min(seed + 10, last))
+            batch = range(seed, min(seed + 4, last))
             seed = batch.stop
             for _, n, rows in workers.map(make, batch):
                 tried += n

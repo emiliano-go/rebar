@@ -1,11 +1,12 @@
 """How sentences are put together, written by local Dory: which thing each stated part belongs to,
 what it says about that thing, and how the thing stands. No store of ours is named.
 
-Code draws only the structure (a topic, one to four things, what is said of each, how it stands);
-Dory invents the things and writes the message as a person would, marking its own parts. Then code
-puts other figures in, so that no figure goes with a role by habit. A message is kept only if every
-marked part stands in it once, no figure is unmarked, it does not echo our descriptions, and a blind
-reading, given the choices in random order, recovers the whole scene.
+Code asks for a structure (a topic, one to four things, what is said of each, how it stands) so
+that all of them come up; Dory writes the message as a person would. What the message then really
+says is marked by two separate readings that see only the message, each with the choices in its own
+order. It is kept if both mark the same things, parts and standings, every part stands in it once
+and no figure is left unmarked. Code then puts other figures in, so that no figure goes with a role
+by habit.
 
 Never trained on, for the exam: HELD_TOPICS, HELD_ROLES (two roles on one thing) and four things at once.
 
@@ -40,15 +41,15 @@ ASKED = {        # the same roles and standings as a writer is asked for them
     "holds": "how something is these days"}
 SHOWN = [       # how people type, and how to mark it; topics that are never drawn
     ("two things: something done or over, with what it cost or brought in; something still to get or do, with how many",
-     {"message": "finally got the kite, 14 quid. still need 6 candles tho",
+     {"status": ["happened", "needed"], "message": "finally got the kite, 14 quid. still need 6 candles tho",
       "things": [{"name": "kite", "paid": "14"}, {"name": "candles", "many": "6"}]}),
     ("one thing: something arranged for later, with the day or time, who with, for or from",
-     {"message": "Seeing Priya about the choir thing on Thursday", "things": [{"name": "choir thing", "when": "Thursday", "who": "Priya"}]}),
-    ("two things: something done or over, with how many; something done or over, with what it cost or brought in",
-     {"message": "Sold 9 raffle tickets this morning and made 35 on the cake stall",
-      "things": [{"name": "raffle tickets", "many": "9"}, {"name": "cake stall", "paid": "35"}]}),
+     {"status": ["planned"], "message": "Seeing Priya about the choir thing on Thursday", "things": [{"name": "choir thing", "when": "Thursday", "who": "Priya"}]}),
+    ("two things: something done or over, with how many, the day or time; something done or over, with what it cost or brought in",
+     {"status": ["happened", "happened"], "message": "Sold 9 raffle tickets this morning and made 35 on the cake stall",
+      "things": [{"name": "raffle tickets", "many": "9", "when": "this morning"}, {"name": "cake stall", "paid": "35"}]}),
     ("one thing: how something is these days, with its code, number or label, the place",
-     {"message": "the bike lock is 4471, it hangs in the hallway", "things": [{"name": "bike lock", "mark": "4471", "where": "hallway"}]}),
+     {"status": ["holds"], "message": "the bike lock is 4471, it hangs in the hallway", "things": [{"name": "bike lock", "mark": "4471", "where": "hallway"}]}),
 ]
 
 
@@ -87,92 +88,63 @@ def echoes(text: str) -> bool:
     return any(" ".join(words[i:i + 4]) in ours for i in range(len(words) - 3))
 
 
-def marked(made: dict, sc: dict) -> list[dict] | None:
-    """What Dory marked, if it is the structure that was asked for."""
-    things = made.get("things")
-    if not isinstance(things, list) or len(things) != len(sc["rows"]):
-        return None
-    out = []
-    for got, want in zip(things, sc["rows"]):
-        if not isinstance(got, dict) or set(got) - {"name"} != set(want["roles"]) or not all(isinstance(v, (str, int, float)) for v in got.values()):
-            return None
-        out.append({"thing": str(got["name"]).strip(), "status": want["status"], "parts": [[r, str(got[r]).strip()] for r in want["roles"]]})
-    return out
-
-
 def held(sc: dict) -> str:
     if sc["topic"] in HELD_TOPICS:
         return "topic"
     if len(sc["rows"]) == 4:
         return "four things"
-    return "roles" if any(frozenset(row["roles"]) in HELD_ROLES for row in sc["rows"]) else ""
+    return "roles" if any(frozenset(r for r, _ in row["parts"]) in HELD_ROLES for row in sc["rows"]) else ""
 
 
 def once(part: str, text: str) -> bool:
     return len(re.findall(r"(?<![\w.,])%s(?!\w|[.,]\d)" % re.escape(part), text, re.I)) == 1
 
 
-def recovered(text: str, sc: dict, rng: random.Random) -> bool:
-    """A blind reading of the message finds the same scene; the choices come in a random order."""
-    things = rng.sample([r["thing"] for r in sc["rows"]], len(sc["rows"]))
+def reading(text: str, rng: random.Random) -> list[dict] | None:
+    """What the message tells, marked by a reader that knows nothing of what was asked for."""
     roles, states = rng.sample(list(ROLE), len(ROLE)), rng.sample(list(STATUS), len(STATUS))
-    parts = [(v, r["thing"], role) for r in sc["rows"] for role, v in r["parts"]]
-    rng.shuffle(parts)
-    menu = "Things:\n" + "\n".join("%s. %s" % ("ABCD"[i], x) for i, x in enumerate(things))
-    read = g.chat("You read one message closely. Answer only in the asked form.",
-                  "Message: \"%s\"\n%s\nWhat a part can say:\n%s\nParts:\n%s\nFor each part, one line: <part number> <letter of the "
-                  "thing it is about> <number of what it says>." % (
-                      text, menu, "\n".join("%d. it %s" % (i, ROLE[r]) for i, r in enumerate(roles, 1)),
-                      "\n".join("%d. \"%s\"" % (i, v) for i, (v, _, _) in enumerate(parts, 1))), temperature=0.0, tokens=80)
-    got = {int(a): (b.upper(), int(c)) for a, b, c in re.findall(r"^\W*(\d+)\W+([A-Da-d])\W+(\d+)", read, re.M)}
-    if any(got.get(i) != ("ABCD"[things.index(t)], roles.index(r) + 1) for i, (_, t, r) in enumerate(parts, 1)):
-        return False
-    read = g.chat("You read one message closely. Answer only in the asked form.",
-                  "Message: \"%s\"\n%s\nHow a thing can stand:\n%s\nFor each thing, one line: <letter of the thing> <number of how it "
-                  "stands>." % (text, menu, "\n".join("%d. it %s" % (i, STATUS[x]) for i, x in enumerate(states, 1))),
-                  temperature=0.0, tokens=60)
-    stands = {a.upper(): int(b) for a, b in re.findall(r"^\W*([A-Da-d])\W+(\d+)", read, re.M)}
-    return all(stands.get("ABCD"[things.index(r["thing"])]) == states.index(r["status"]) + 1 for r in sc["rows"])
-
-
-def written(text: str) -> list[dict]:
-    """The JSON objects in what Dory answered, one a line."""
-    out = []
-    for line in text.splitlines():
-        try:
-            row = json.loads(line.strip().rstrip(","))
-        except ValueError:
-            continue
-        if isinstance(row, dict) and isinstance(row.get("message"), str):
-            out.append(row)
-    return out
+    examples = "\n\n".join("Message: %s\n%s" % (b["message"], json.dumps({"things": [
+        {"name": t["name"], "status": st, **{k: v for k, v in t.items() if k != "name"}} for t, st in zip(b["things"], b["status"])]}))
+        for _, b in rng.sample(SHOWN, 3))
+    said = g.chat("You mark what a message tells. Answer with one JSON object and nothing else.",
+                  "List the things the message tells about, in order. A thing is what is bought, done, arranged, needed or described, never a "
+                  "person, place or time. For each give \"name\", \"status\" and every detail the message states of it, copied exactly.\n"
+                  "status:\n%s\ndetails:\n%s\n\n%s\n\nMessage: %s" % (
+                      "\n".join("- %s: it %s" % (x, STATUS[x]) for x in states), "\n".join("- %s: %s" % (r, ASKED[r]) for r in roles),
+                      examples, text), temperature=0.0, tokens=300)
+    try:
+        things = json.loads(said[said.index("{"):said.rindex("}") + 1])["things"]
+        rows = [{"thing": str(t["name"]).strip(), "status": t["status"],
+                 "parts": sorted([r, str(t[r]).strip()] for r in ROLE if t.get(r) not in (None, "", []))} for t in things]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    return rows if rows and all(r["status"] in STATUS for r in rows) else None
 
 
 def make(seed: int) -> tuple[int, Counter, list[dict]]:
     rng = random.Random(seed)
     sc, seen, out = scene(rng), Counter(), []
-    examples = "\n\n".join("Wanted: %s\n%s" % (a, json.dumps(b)) for a, b in rng.sample(SHOWN, 3))
-    said = g.chat("You invent messages people type to their assistant to tell it things. Real, ordinary, specific. Answer with one JSON "
-                  "object a line and nothing else. Every marked part is copied exactly from the message.",
-                  "%s\n\nWanted: %s\nAbout: %s. Written %s. Write 5 messages that differ in things, verbs and word order. In each, the "
-                  "things keep the order given, and there are no figures except the marked ones." % (
-                      examples, asked(sc["rows"]), sc["topic"], rng.choice(STYLES[1:11])), temperature=1.0, tokens=700)
-    for made in written(said):
+    examples = "\n".join("%s -> %s" % (a, b["message"]) for a, b in rng.sample(SHOWN, 3))
+    said = g.lines(g.chat("You invent messages people type to their assistant to tell it things. Real, ordinary, specific. One message a "
+                          "line, no numbering, never answer.",
+                          "%s\n\n%s ->\nWrite 6 of these about %s, %s. They differ in things, figures, verbs and word order." % (
+                              examples, asked(sc["rows"]), sc["topic"], rng.choice(STYLES[1:11])), temperature=1.0, tokens=500))
+    for text in dict.fromkeys(said):
+        if not 8 <= len(text) <= 300 or "->" in text or echoes(text):
+            continue
         seen["written"] += 1
-        text, rows = made["message"].strip(), marked(made, sc)
+        rows = reading(text, rng)
         words = [w for r in rows or () for w in [r["thing"], *(p for _, p in r["parts"])]]
-        if not rows or not 6 <= len(text) <= 400 or len({w.lower() for w in words}) < len(words) or not all(w and once(w, text) for w in words):
-            seen["badly marked"] += 1
-            continue
-        if g.digits(text) != g.digits(" ".join(words)) or echoes(text):
-            seen["stray figure or echo"] += 1
-            continue
-        text, rows = other_figures(text, rows, rng)
-        whole = {"topic": sc["topic"], "rows": rows}
-        if not recovered(text, whole, rng):
-            seen["read otherwise"] += 1
-            continue
-        out.append({"text": text, "job": seed, "held": held(sc), **whole})
+        if not rows or len(rows) > 4 or len({w.lower() for w in words}) < len(words) or not all(w and once(w, text) for w in words):
+            seen["not marked word for word"] += 1
+        elif g.digits(text) != g.digits(" ".join(words)):
+            seen["a figure left out"] += 1
+        elif reading(text, rng) != rows:
+            seen["two readings differ"] += 1
+        else:
+            text, rows = other_figures(text, rows, rng)
+            whole = {"topic": sc["topic"], "rows": rows}
+            out.append({"text": text, "job": seed, "held": held(whole), **whole})
     return seed, seen, out
 
 
@@ -192,7 +164,7 @@ def main() -> None:
     end, tally, kept, last = time.time() + a.hours * 3600, Counter(), 0, seed + a.jobs
     with a.out.open("a") as fh, cf.ThreadPoolExecutor(a.workers) as workers:
         while time.time() < end and seed < last:
-            batch = range(seed, min(seed + 20, last))
+            batch = range(seed, min(seed + 6, last))
             seed = batch.stop
             for _, n, rows in workers.map(make, batch):
                 tally += n
