@@ -125,13 +125,7 @@ class RouteMixin:
         queries = [memory_gate.archive_query(text), text]
         kinds = []
         for query in dict.fromkeys(queries):
-            try:
-                kinds.append(self._docs_answer(query, memory_only=True))
-            except TypeError:
-                break
-            except Exception:
-                _fell_back()
-                pass
+            kinds.append(self._docs_answer(query, memory_only=True))
         for got in kinds:
             if memory_gate.acceptable_answer(got):
                 return got

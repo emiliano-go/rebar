@@ -115,7 +115,7 @@ def _discover_users():
     users_dir = os.path.join(root, "users")
     try:
         names = os.listdir(users_dir)
-    except OSError:
+    except FileNotFoundError:
         names = []
     found = {n for n in names
              if not n.startswith(".")
@@ -123,7 +123,7 @@ def _discover_users():
     orgs_dir = os.path.join(root, "orgs")
     try:
         org_names = os.listdir(orgs_dir)
-    except OSError:
+    except FileNotFoundError:
         org_names = []
     for name in org_names:
         if tenant_store.valid_org(name) and os.path.isdir(
@@ -180,12 +180,14 @@ def _lock_free(path):
         return True
     try:
         fd = os.open(path, os.O_RDWR)
-    except OSError:
+    except FileNotFoundError:
         return True
+    except OSError:
+        return False        # a lock file that cannot be opened is not free
     try:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
+        except BlockingIOError:
             return False
         try:
             fcntl.flock(fd, fcntl.LOCK_UN)

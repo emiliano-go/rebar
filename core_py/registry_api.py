@@ -1358,7 +1358,7 @@ class RegistryApiMixin(space_acl.SpaceAclMixin, CodeTurnMixin, ConversationTurnM
         try:
             with open(_shared.REG, encoding="utf-8") as fh:
                 disk = json.load(fh)
-        except (OSError, ValueError, TypeError):
+        except FileNotFoundError:
             return
         if not isinstance(disk, dict) or not isinstance(disk.get("tools"), list):
             return

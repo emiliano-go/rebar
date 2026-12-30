@@ -92,12 +92,13 @@ def _learned_repair_rows(c):
         rows = c.learned_repairs()
         return rows if isinstance(rows, list) else []
     except Exception:
-        _fell_back()
+        # the engine refused the call: the store is read directly. A missing
+        # file is no repairs; a file that cannot be read or parsed raises.
         path = os.path.join(c.data, "learned_repairs.json")
         try:
             with open(path) as fh:
                 got = json.load(fh)
-        except (OSError, ValueError):
+        except FileNotFoundError:
             return []
         if not isinstance(got, dict):
             return []

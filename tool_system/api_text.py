@@ -378,11 +378,8 @@ def _offer_commands():
     """
     path = os.path.join(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), "core_py", "offer_vocabulary.json")
-    try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh).get("commands") or []
-    except (OSError, ValueError):
-        return []
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh).get("commands") or []
 
 
 _MACHINE_PREFIXES = ("time sampled while preparing turn",
