@@ -1990,6 +1990,15 @@
    "Remove {what} from {kind}? Say yes or no.",
    "Do you want {what} gone from {kind}? Say yes or no."
   ],
+  "act.confirm_clear": [
+   "Remove {n} from {kind}: {items}? Say yes or no."
+  ],
+  "act.more": [
+   "{n} more"
+  ],
+  "act.many": [
+   "{n} from {kind}"
+  ],
   "act.confirm_edit": [
    "Change {what} so that {changes}? Say yes or no."
   ],

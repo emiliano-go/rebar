@@ -38,6 +38,12 @@ REFER = {
     "last": "asks about or changes the thing just talked about, without saying what that thing is",
     "missing": "does not say which thing it is about, and nothing before tells",
 }
+# how many of the saved entries a change or removal is meant for
+REACH = {
+    "one": "means one particular entry",
+    "some": "means every entry of a certain kind, day, person or place, but not the rest",
+    "all": "means every entry there is, with none left out",
+}
 # how a sentence is put together: what a stated part says about the thing it belongs to
 ROLE = {
     "paid": "is the money given, owed or earned for it",
@@ -55,7 +61,7 @@ STATUS = {
     "needed": "is wanted or needed and nobody has got it or done it yet",
     "holds": "is simply how things are now",
 }
-SETS = {"reply": REPLY, "figure": FIGURE, "refer": REFER, "role": ROLE, "status": STATUS, **when.SETS}
+SETS = {"reply": REPLY, "figure": FIGURE, "refer": REFER, "reach": REACH, "role": ROLE, "status": STATUS, **when.SETS}
 
 
 def words(text: str, before: str = "") -> str:

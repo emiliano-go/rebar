@@ -1798,6 +1798,15 @@
    "¿Quito {what} de {kind}? Di sí o no.",
    "¿Seguro que quito {what} de {kind}?"
   ],
+  "act.confirm_clear": [
+   "¿Quito {n} de {kind}: {items}? Di sí o no."
+  ],
+  "act.more": [
+   "{n} más"
+  ],
+  "act.many": [
+   "{n} de {kind}"
+  ],
   "act.confirm_edit": [
    "¿Cambio {what} para que {changes}? Di sí o no."
   ],

@@ -45,7 +45,7 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
         agreed = act.answer_to(text)
         if agreed is not None:
             reply = act.apply(ctl, waiting) if agreed else None
-            if agreed:
+            if agreed and not waiting.records:      # many removed: nothing left for "it" to mean
                 _wrote(key, waiting.tool, {**(waiting.record or {}), **waiting.fields})
             trace.decision("input_head", "confirm", "apply" if agreed else "drop")
             return {"text": reply.text if reply else act.voice.say(None, "act.dropped"),

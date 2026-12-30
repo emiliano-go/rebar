@@ -32,6 +32,7 @@ class Pending:
     fields: dict[str, Any] = field(default_factory=dict)
     record: dict[str, Any] | None = None
     shown: str = ""         # the record as the person will read it once it is done
+    records: list[dict[str, Any]] = field(default_factory=list)     # several at once, listed and counted before the yes
 
 
 @dataclass
@@ -299,6 +300,30 @@ def _figure(text: str, found: list, tool: Tool, say) -> str:
                items=voice.join_words([_shown(r, tool) for r in found[:12]]))
 
 
+SHOWN = 12      # entries read out before a yes; the rest are counted
+
+
+def clear(ctl: Any, request: Request, tool: Tool, every: bool) -> Reply:
+    """Remove many at once, after one yes to the list of what goes: `every` entry of the store, or
+    those that hold what the message states. Which of the two is meant is read by the head."""
+    say = lambda key, **slots: voice.say(None, key, _extra=(request.text,), **slots)
+    fields, bad = typed(request, tool)
+    if bad:
+        return Reply(say("act.unreadable", what=bad, said=request.values[bad]), "ask")
+    if not every and not fields:            # some of them, but which was not read: never all of them
+        return Reply(say("act.what", kind=tool.name), "ask")
+    held = ctl._read(tool.name)
+    whole = lambda value: re.findall(r"\w+", str(value).lower())        # "food" is not "seafood": some of these are only counted
+    found = held if every else [r for r in held if all(whole(v) and set(whole(v)) <= set(whole(r.get(k, ""))) for k, v in fields.items())]
+    if not found:
+        return Reply(say("act.none", kind=tool.name, what=_subject(request, tool)), "missing")
+    items = [_shown(r, tool) for r in found[:SHOWN]]
+    more = len(found) - len(items)
+    return Reply(say("act.confirm_clear", n=len(found), kind=tool.name, items=voice.join_words(
+        items + ([say("act.more", n=more)] if more else []))), "confirm",
+        Pending("delete", tool.name, records=found, shown=say("act.many", n=len(found), kind=tool.name)))
+
+
 def act(ctl: Any, request: Request, tool: Tool, save: bool = False) -> Reply:
     """`save`: the message is known to state something new, so it is added at once. Changing or
     removing what is there always waits for a yes."""
@@ -459,6 +484,10 @@ def apply(ctl: Any, pending: Pending) -> Reply:
     elif pending.action == "edit":
         if ctl.do_edit(pending.tool, pending.record, dict(pending.fields)) is None:
             return Reply(say("act.gone"), "done")
+    elif pending.records:
+        for n, record in enumerate(pending.records):
+            if not ctl.do_delete(pending.tool, record):     # all or none: the turn's changes are undone
+                raise RuntimeError("%s: entry %d of %d could not be removed" % (pending.tool, n + 1, len(pending.records)))
     elif not ctl.do_delete(pending.tool, pending.record):
         return Reply(say("act.gone"), "done")
     shown = {**(pending.record or {}), **pending.fields}

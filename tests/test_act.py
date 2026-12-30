@@ -77,3 +77,31 @@ def test_a_record_named_in_the_words_is_found_without_a_slot():
     req = Request("shopping", "query", {}, sure=0.99, text="how many eggs do i need")
     said = act(store, req, SHOP).text
     assert "eggs" in said and "oat milk" not in said
+
+
+def test_many_go_only_after_one_yes_to_the_list():
+    from organ.graph.act import SHOWN, clear
+    store = Store()
+    store.rows.append({"id": 3, "item": "oatcakes", "qty": 1})
+    got = clear(store, request("delete"), SHOP, every=True)
+    assert got.status == "confirm" and not store.log
+    assert all(r["item"] in got.text for r in store.rows) and "3" in got.text
+    apply(store, got.pending)
+    assert store.log == [("delete", 1), ("delete", 2), ("delete", 3)]
+    some = clear(store, request("delete", item="oat"), SHOP, every=False)       # not the oatcakes
+    assert [r["id"] for r in some.pending.records] == [1]
+    assert clear(store, request("delete"), SHOP, every=False).status == "ask"   # which ones was not read
+    store.rows = [{"id": n, "item": "thing %d" % n, "qty": 1} for n in range(SHOWN + 5)]
+    long = clear(store, request("delete"), SHOP, every=True)
+    assert "17" in long.text and "5 more" in long.text and len(long.pending.records) == SHOWN + 5
+
+
+def test_a_removal_that_fails_half_way_is_an_error():
+    import pytest
+
+    from organ.graph.act import clear
+    store = Store()
+    pending = clear(store, request("delete"), SHOP, every=True).pending
+    store.do_delete = lambda tool, record: record["id"] == 1
+    with pytest.raises(RuntimeError):
+        apply(store, pending)
