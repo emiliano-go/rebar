@@ -86,7 +86,7 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
     requests = requests or understand.understand_all(model, text, tools, recent, actions=actions, holds=holds if actions else None)
     if requests[0].tool == understand.NONE:
         return None
-    replies, statuses = [], []
+    replies, statuses, read_from = [], [], []
     for request in requests:
         if request.tool == understand.NONE:
             continue
@@ -102,10 +102,15 @@ def handle(messages: list[dict[str, Any]], ctl: Any, user: str, chat: str,
         elif reply.about:
             _LAST[key] = (request.tool, reply.about)
         # not understood here: the other organs get the words before the user is asked again
-        statuses.append("missing" if actions and (request.ask or reply.status == "unsure") else reply.status)
+        unread = actions and (request.ask or reply.status == "unsure")
+        statuses.append("unread" if unread else reply.status)
+        read_from.append(request.text)
         if reply.pending is not None:  # one change at a time waits for a yes
             _PENDING[key] = reply.pending
             break
+    if "done" in statuses and "unread" in statuses:     # what was saved stays; what was not followed is named
+        replies = [act.voice.say(None, "act.not_followed", said=r.strip(" ,.;")) if st == "unread" else t
+                   for t, st, r in zip(replies, statuses, read_from)]
     return {"text": "\n\n".join(replies), **_outcome(statuses), "lost": any(r.lost for r in requests)}
 
 
@@ -134,8 +139,8 @@ def _outcome(statuses: list[str]) -> dict[str, Any]:
         return {"status": "confirm"}
     if "ask" in statuses:
         return {"status": "ask"}
-    if "done" in statuses:
-        return {"status": "act"}
+    if "done" in statuses:      # one part done, another unread: no other organ gets the done one again, so ask here
+        return {"status": "ask" if "unread" in statuses else "act"}
     return {"status": "missing", "read_miss": True}
 
 

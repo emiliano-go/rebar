@@ -1810,6 +1810,9 @@
   "act.many": [
    "{n} de {kind}"
   ],
+  "act.not_followed": [
+   "No he entendido \"{said}\". ¿Qué hago con eso?"
+  ],
   "act.confirm_edit": [
    "¿Cambio {what} para que {changes}? Di sí o no."
   ],

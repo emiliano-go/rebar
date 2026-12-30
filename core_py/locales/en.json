@@ -2002,6 +2002,9 @@
   "act.many": [
    "{n} from {kind}"
   ],
+  "act.not_followed": [
+   "I didn't follow \"{said}\". What should I do with that?"
+  ],
   "act.confirm_edit": [
    "Change {what} so that {changes}? Say yes or no."
   ],

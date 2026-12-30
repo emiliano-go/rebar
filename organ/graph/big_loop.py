@@ -242,7 +242,7 @@ def _try(part: str, request: str, parents: tuple[str, ...], moves: Sequence[Move
                 lacks = [*lacks, "a question, so nothing is saved"]
             if obs is not None and obs.data.get("lost"):
                 halved = ["everything you said"]
-            if halved and changes and not lacks:
+            if halved and changes and not lacks and obs.status != "ambiguous":      # a question names what is open
                 lacks = halved
             if lacks and (changes or obs.data.get("store")) and stated.every:
                 halved = lacks

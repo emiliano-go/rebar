@@ -27,3 +27,24 @@ def test_the_loop_tries_readings_until_one_is_answered():
     res = B.run("When was she born?", [B.Move("docs", docs)],
                 readings=lambda part: meanings(part, EARLIER))
     assert res.status == "done" and res.text == "1990"
+
+
+def test_half_a_message_is_kept_only_when_the_reply_asks_about_the_rest():
+    class Txn:
+        """Counts what is written; a rollback empties it."""
+        def __init__(self): self.rows = []
+        def savepoint(self): return len(self.rows)
+        def rollback(self, point): del self.rows[point:]
+        def changes(self, point): return [("shopping", str(n), None, {"item": r}) for n, r in enumerate(self.rows[point:])]
+
+    for status, kept in (("ambiguous", ["stapler"]), ("done", [])):
+        txn = Txn()
+
+        def save(part, state, status=status, txn=txn):
+            txn.rows.append("stapler")
+            return B.Obs(status, "Saved: stapler.", data={"lost": True})
+        try:
+            B.run("add a stapler and the thing", [B.Move("input", save, lambda _part: True)], txn=txn)
+        except AttributeError as err:       # the real transaction's names, if they ever change
+            raise AssertionError("stand-in out of date: %s" % err) from err
+        assert txn.rows == kept, status
