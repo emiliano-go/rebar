@@ -92,6 +92,7 @@ def main() -> None:
     args.add_argument("--out", type=Path, required=True)
     args.add_argument("--extra", type=Path, help="more record requests (gaps.jsonl)")
     args.add_argument("--meaning", type=Path, help="examples of each meaning (meaning_data)")
+    args.add_argument("--compose", type=Path, help="how sentences are put together (compose_data)")
     args.add_argument("--none-scenarios", nargs="*", default=[], help="more MASSIVE rows that need no tool")
     a = args.parse_args()
     rng = random.Random(2)
@@ -115,10 +116,21 @@ def main() -> None:
     matches = [(r["text"], (r["tool"], r["action"])) for r in train] + real + [(t, None) for t in none]
     print(f"== data phrased={len(train)} human={len(real)} none={len(none)}", flush=True)
     spans = span_rows(train + good, tools, rng) + human_spans
+    links = []              # which thing a stated part belongs to
     by_meaning = {}         # (set, label) -> texts, so that each meaning is seen as often as the next
     for r in map(json.loads, a.meaning.read_text().splitlines()) if a.meaning else ():
         if not r["held"]:
             by_meaning.setdefault((r["set"], r["label"]), []).append(meaning.words(r["text"], r["before"]))
+    for r in map(json.loads, a.compose.read_text().splitlines()) if a.compose else ():
+        if r["held"]:
+            continue
+        for row in r["rows"]:
+            by_meaning.setdefault(("status", row["status"]), []).append(meaning.about(row["thing"], r["text"]))
+            at = r["text"].lower().find(row["thing"].lower())
+            for role, part in row["parts"]:
+                by_meaning.setdefault(("role", role), []).append(meaning.about(part, r["text"]))
+                links.append((meaning.link(part), r["text"], at, at + len(row["thing"])))
+    print("== links", len(links), flush=True)
     print("== meanings", {"/".join(k): len(v) for k, v in by_meaning.items()}, flush=True)
     pool = [n for n in tools if n not in HELD_TOOLS] + [None]
 
@@ -144,7 +156,7 @@ def main() -> None:
             parts.append({"kind": "groups", "sizes": sizes, "gold": right,
                           "rows": batches.rows(firsts, seconds)})
         firsts, seconds, sizes, right = [], [], [], []
-        for which, label in rng.sample(sorted(by_meaning), min(4, len(by_meaning))):
+        for which, label in rng.sample(sorted(by_meaning), min(6, len(by_meaning))):
             options = meaning.SETS[which]
             firsts += [rng.choice(by_meaning[which, label])] * len(options)
             seconds += list(options.values())
@@ -152,7 +164,7 @@ def main() -> None:
             right.append(list(options).index(label))
         if sizes:
             parts.append({"kind": "groups", "sizes": sizes, "gold": right, "rows": batches.rows(firsts, seconds)})
-        parts.append(batches.spans(rng.sample(spans, 24)))
+        parts.append(batches.spans(rng.sample(spans, 24) + rng.sample(links, min(12, len(links)))))
         return parts
 
     weights = [0.0] * (a.loops - 1) + [1.0]  # only the last pass is graded

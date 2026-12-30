@@ -37,12 +37,39 @@ REFER = {
     "last": "asks about or changes the thing just talked about, without saying what that thing is",
     "missing": "does not say which thing it is about, and nothing before tells",
 }
-SETS = {"reply": REPLY, "figure": FIGURE, "refer": REFER}
+# how a sentence is put together: what a stated part says about the thing it belongs to
+ROLE = {
+    "paid": "is the money given, owed or earned for it",
+    "many": "is how many of it there are",
+    "when": "is the day or time it happens, happened or is due",
+    "long": "is how long it takes or lasts",
+    "who": "is a person it is with, for or from",
+    "where": "is the place it is at or goes to",
+    "mark": "is a code, number or name that identifies it",
+}
+# and how that thing stands
+STATUS = {
+    "happened": "has already happened or been done",
+    "planned": "is arranged and still to come",
+    "needed": "is wanted or needed and nobody has got it or done it yet",
+    "holds": "is simply how things are now",
+}
+SETS = {"reply": REPLY, "figure": FIGURE, "refer": REFER, "role": ROLE, "status": STATUS}
 
 
 def words(text: str, before: str = "") -> str:
     """The text the head reads: the message, with what the assistant said just before it."""
     return "assistant: %s person: %s" % (before, text) if before else text
+
+
+def about(part: str, text: str) -> str:
+    """The text the head reads when it is asked about one part of a message."""
+    return '"%s" in: %s' % (part, text)
+
+
+def link(part: str) -> str:
+    """The question whose answer, marked in the message, is the thing `part` belongs to."""
+    return 'the thing that "%s" is said of' % part
 
 
 def choose(model, which: str, text: str, before: str = "") -> tuple[str, float]:
