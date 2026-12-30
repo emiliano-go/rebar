@@ -71,6 +71,28 @@ def _quoted(docs: list[str], lines: list[tuple[int, str]], names: list[str], r: 
     return "\n".join(out)
 
 
+def _heading_above(doc: str, start: int) -> str:
+    """The nearest markdown heading line above a position in a document, or ""."""
+    heading = ""
+    for line in doc[:start].splitlines():
+        if line.lstrip().startswith("#"):
+            heading = line.lstrip().lstrip("#").strip()
+    return heading
+
+
+def missing_subject(question: str, body: str, docs: list[str], names: list[str],
+                    evidence: list) -> list[str]:
+    """Question anchors that stand in neither the quoted lines nor the title of their source or the
+    heading above each quoted line: a name the document states by its structure still names it."""
+    context = [body]
+    for cite in evidence:
+        n = int(cite.document_id)
+        if n < len(names):
+            context.append(names[n])
+        context.append(_heading_above(docs[n], cite.start))
+    return missing_anchors(question, "\n".join(context))
+
+
 def respond(question: str, docs: list[str], names: list[str], reader, ranker, verifier, lang: str = "en", lead: bool = True, why: dict | None = None):
     r = {"ask": question}
     # keyed by position: titles repeat (sentences of one page, chunks of one file)
@@ -121,7 +143,7 @@ def respond(question: str, docs: list[str], names: list[str], reader, ranker, ve
         return say(r, "grounded.none", lang=lang), "declined"
     # a quote about something else is no answer: what the question names must stand in the
     # quoted lines or in their source's title
-    absent = missing_anchors(question, body)
+    absent = missing_subject(question, body, docs, names, evidence)
     if absent:
         why.update(stage="subject", missing=absent, quoted=body)
         return say(r, "grounded.none", lang=lang), "declined"
