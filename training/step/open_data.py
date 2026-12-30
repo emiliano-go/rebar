@@ -1,5 +1,6 @@
 """Chats with tools from open sets, as training.step.rows takes them: xLAM's single requests, and the
-real multi-turn chats of ToolACE and Glaive (Apache-2.0; the exam's are Glaive's, whose tools answer). Tools of a benchmark are left out by name."""
+real multi-turn chats of ToolACE and Glaive (Apache-2.0; the exam's are Glaive's, whose tools answer). Tools of a benchmark are left out by name, and every
+chat that shares nine words in a row with one, in a message or a tool."""
 from __future__ import annotations
 
 import hashlib
@@ -10,6 +11,7 @@ from pathlib import Path
 
 from organ.graph.tool_schema import standard
 from training.decision import toolace
+from training.eval_guard import copied
 from training.step.rows import Did, Turn
 
 XLAM = Path("/data/agent-work/understand/call3")
@@ -22,7 +24,17 @@ def barred() -> frozenset[str]:
 
 
 def clean(tools: list[dict]) -> bool:
-    return not any(t["name"].split(".")[-1].lower() in barred() for t in tools)
+    return not any(t["name"].split(".")[-1].lower() in barred() for t in tools) and not copied(*(d for t in tools for d in _told(t)))
+
+
+def _told(node: object) -> Iterator[str]:
+    """Every description in a tool."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "description" and isinstance(value, str):
+                yield value
+            else:
+                yield from _told(value)
 
 
 _TYPES = {"str": "string", "int": "integer", "float": "number", "bool": "boolean", "Dict": "object"}
@@ -45,7 +57,7 @@ def single(file: str) -> Iterator[tuple[list[dict], list[Turn]]]:
         for line in fh:
             row = json.loads(line)
             tools = [_tool(t) for t in row["tools"]]
-            if not tools or not clean(tools) or len(row["text"]) > 550:
+            if not tools or len(row["text"]) > 550 or copied(row["text"]) or not clean(tools):
                 continue
             by = {t["name"]: t for t in tools}
             made: dict[tuple, dict] = {}
@@ -85,6 +97,8 @@ def chats(held: bool, glaive: int = 0) -> Iterator[tuple[list[dict], list[Turn]]
             who, text = m["from"], m["value"]
             if who == "user":
                 if text.lstrip().startswith("Role definition") or len(text) > 550:
+                    break
+                if copied(text):
                     break
                 turns.append(Turn(" ".join(text.split()), []))
             elif not turns:

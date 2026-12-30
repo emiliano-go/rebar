@@ -4,6 +4,7 @@ Eval files are read here only to build exclusion sets.  Generators must not
 turn their ids, function names, descriptions or parameter schemas into
 training rows; this module gives them one place to enforce that boundary.
 """
+import functools
 import glob
 import hashlib
 import json
@@ -311,3 +312,40 @@ def assert_no_eval_functions(names, data=None):
         raise ValueError(
             "training data contains BFCL eval function names: %s"
             % overlap[:10])
+
+
+RUN = 9             # words in a row that only a copy shares
+
+
+def runs(text):
+    """Every run of nine words of a text, as numbers."""
+    words = re.findall(r"[a-z0-9]+", str(text).lower())
+    return {int.from_bytes(hashlib.blake2b(" ".join(words[i:i + RUN]).encode(), digest_size=8).digest(), "big") for i in range(len(words) - RUN + 1)}
+
+
+@functools.lru_cache(maxsize=1)
+def benchmark_runs():
+    """The runs of every string in every benchmark file. Kept as numbers only: nothing can be read back."""
+    out = set()
+
+    def walk(node):
+        if isinstance(node, str):
+            out.update(runs(node))
+        elif isinstance(node, dict):
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, (list, tuple)):
+            for value in node:
+                walk(value)
+    files = _bfcl_files()
+    if not files:
+        raise RuntimeError("no benchmark file found: overlap cannot be ruled out")
+    for path in files:
+        for thing in _iter_objects(path):
+            walk(thing)
+    return frozenset(out)
+
+
+def copied(*texts):
+    """Does a text share nine words in a row with a benchmark?"""
+    return any(not benchmark_runs().isdisjoint(runs(t)) for t in texts)
