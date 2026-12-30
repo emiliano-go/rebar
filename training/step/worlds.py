@@ -35,7 +35,11 @@ a pharmacy's stock|a ski rental|a snake house|a poster gallery|a coffee roastery
 a book club|a scout group|a pet hotel|a car wash|a data centre's machines|a translation bureau|a flower market|a model railway|a night shift rota|a swimming pool|
 a recipe box|an insurance office|a tournament|a drone fleet|a server room|a balcony garden|a gym's lockers|a tax adviser|a city's benches|a brewery's tanks""".replace("\n", "").split("|")
 HELD = set(TOPICS[::9])         # the exam's: no thing, tool or word of theirs is trained on
-SHAPES = ("find", "find", "find_set", "open", "open", "open_fail", "login", "codes", "several", "hand_on", "back", "back_named", "back_named", "back_named", "back_open", "sum_times", "sum_times", "sum_two", "sum_left", "ask", "late", "late", "nothing", "chat")
+SHAPES = ("find", "find", "find_set", "open", "open", "open_fail", "login", "codes", "several", "hand_on", "back", "point", "point", "point", "back_named", "back_named", "back_named", "back_open", "sum_times", "sum_times", "sum_two", "sum_left", "ask", "late", "late", "nothing", "chat")
+
+
+ONLY: set[str] = set()         # --only: these shapes and no others
+TRIES = 3                       # a turn nobody worded right is asked for again
 
 
 def ask_json(prompt: str, tokens: int = 420) -> dict:
@@ -184,6 +188,8 @@ def play(d: dict, shape: str, rng: random.Random) -> tuple[World, list[tuple[Tur
         goal([Did(w.find(), {w.key: a}, w.found(a))], f"wants to know the {d['detail']} of the {t} {a}", [a])
         extra = {d["setting"]: value} if rng.random() < .5 else {}
         goal([Did(w.act(verb, extra=bool(extra)), {w.id: w.ids[a], **extra}, {"ok": True})], f"having seen that, now wants to {verb} it" + (f", with the {d['setting']} {value}" if extra else "") + ". They point back to it and never write its name", [value] if extra else [], [a])
+    elif shape == "point":
+        point(w, goal, rng)
     elif shape == "back_named":     # found long ago, and named again: what is known is not looked up twice
         goal([Did(w.find(), {w.key: a}, w.found(a))], f"wants to know the {d['detail']} of the {t} {a}", [a])
         goal([Did(w.act(verb), {w.id: w.ids[a]}, {"ok": True})], f"wants to {verb} the {t} {a}", [a])
@@ -218,6 +224,49 @@ def play(d: dict, shape: str, rng: random.Random) -> tuple[World, list[tuple[Tur
     return w, out
 
 
+def point(w: World, goal, rng: random.Random) -> None:
+    """Two to four things come up, then a request that points at one of them. Drawn apart from each
+    other: which one is meant, how it is pointed at, and what is wanted of it."""
+    d, t = w.d, w.d["thing"]
+    names = rng.sample(d["names"], rng.randint(2, 4))
+    for n, fact in zip(names, rng.sample(d["details"], 4)):
+        w.facts[n] = fact
+    given = {}
+    verb = rng.choice(d["acts"])
+    setter = w.act("set_" + d["setting"], by_name=True, extra=True)
+    put = lambda n, v: Did(setter, {"name": n, d["setting"]: v}, {"ok": True})
+    at_once = len(names) == 2 and rng.random() < 0.6
+    if at_once:
+        both = [Did(w.find(), {w.key: n}, w.found(n)) for n in names]
+        both[0].together = True
+        goal(both, f"wants to know the {d['detail']} of the {t} {names[0]} and of the {t} {names[1]}", names)
+    else:
+        for n in names:
+            if rng.random() < 0.35:
+                given[n] = rng.choice(d["settings"])
+                goal([Did(w.find(), {w.key: n}, w.found(n)), put(n, given[n])], f"wants to know the {d['detail']} of the {t} {n}, and to have its {d['setting']} made {given[n]}", [n, given[n]])
+            else:
+                goal([Did(w.find(), {w.key: n}, w.found(n))], f"wants to know the {d['detail']} of the {t} {n}", [n])
+    how = rng.choice(["fact", "fact", "order"] if at_once else ["last", "first", "fact", "fact"])
+    meant = names[-1] if how == "last" else names[0] if how == "first" else rng.choice(names)
+    said, words = [], {"last": f"the {t} they asked about last, without its name", "first": f"the {t} they asked about first of all, calling it that and not by its name"}.get(how, "")
+    if how == "fact":
+        said, words = [w.facts[meant]], f"the {t} whose {d['detail']} is {w.facts[meant]}, and does not write its name"
+    elif how == "order":
+        place = "first" if meant == names[0] else "second"
+        said, words = [place], f"the {place} one of the two, and does not write its name"
+    want = rng.choice(["act", "act", "set", "like"])
+    others = [n for n in d["names"] if n not in names]
+    if want == "like" and given and others:         # the value stands in an earlier turn, the thing is new
+        source, other = rng.choice(sorted(given)), rng.choice(others)
+        goal([put(other, given[source])], f"wants the {t} {other} to get the same {d['setting']} as the {t} {source} got before, and does not write which {d['setting']} that is", [other, source], [given[source]])
+    elif want == "set":
+        new = rng.choice([v for v in d["settings"] if v not in given.values()])
+        goal([put(meant, new)], f"wants the {d['setting']} made {new} for {words}", [*said, new], names)
+    else:
+        goal([Did(w.act(verb), {w.id: w.ids[meant]}, {"ok": True})], f"wants to {verb} {words}", said, names)
+
+
 def means(text: str, goal: str, acts: list[str], before: list[str], known: list[str] = ()) -> bool:
     """Do the words say the goal? The act stands in them, in any form of the verb, or a blind reader
     finds the same meaning."""
@@ -245,22 +294,25 @@ def word(d: dict, w: World, turns: list, rng: random.Random, many: int = 4) -> l
     styles = [rng.choice(STYLES) for _ in turns]
     worded: list[list[str]] = []
     for (turn, goal, said, hidden), style in zip(turns, styles):
-        got = g.lines(g.chat("You write what a person TYPES TO an assistant, in plain English. One message per line, no numbering, no quotes, never answer.",
-                             f"The assistant can use an app for {d['topic']}. Write {many + 3} very different messages in which the person {goal}. "
-                             f"They say what they want to have done, never how it is done, and nothing about ids, tools or steps. Write them {style}."
-                             + (f" Each message has these exact words in it: {', '.join(said)}." if said else ""), tokens=380))
-        good = []
-        for text in dict.fromkeys(got):
-            low = text.lower()
-            if 3 <= len(text) <= 260 and text.isascii() and not re.search(r"[\[\]{}<>]", text) and all(re.search(r"(?<!\w)%s(?!\w)" % re.escape(s.lower()), low) for s in said) and not any(
-                    re.search(r"(?<!\w)%s(?!\w)" % re.escape(h.lower()), low) for h in hidden):
-                flat = " ".join(text.split())
-                runs = [" ".join(flat.lower().split()[k:k + 4]) for k in range(max(0, len(flat.split()) - 3))]
-                acts = [v for v in d["acts"] if re.search(r"\bto %s\b" % v, goal)]
-                if len(set(runs)) == len(runs) and means(flat, goal, acts, [x[0] for x in worded], d["acts"]):
-                    good.append(flat)
-            if len(good) == many:
+        good: list[str] = []
+        for _ in range(TRIES):
+            if good:
                 break
+            got = g.lines(g.chat("You write what a person TYPES TO an assistant, in plain English. One message per line, no numbering, no quotes, never answer.",
+                                 f"The assistant can use an app for {d['topic']}. Write {many + 3} very different messages in which the person {goal}. "
+                                 f"They say what they want to have done, never how it is done, and nothing about ids, tools or steps. Write them {style}."
+                                 + (f" Each message has these exact words in it: {', '.join(said)}." if said else ""), tokens=380))
+            for text in dict.fromkeys(got):
+                low = text.lower()
+                if 3 <= len(text) <= 260 and text.isascii() and not re.search(r"[\[\]{}<>]", text) and all(re.search(r"(?<!\w)%s(?!\w)" % re.escape(s.lower()), low) for s in said) and not any(
+                        re.search(r"(?<!\w)%s(?!\w)" % re.escape(h.lower()), low) for h in hidden):
+                    flat = " ".join(text.split())
+                    runs = [" ".join(flat.lower().split()[k:k + 4]) for k in range(max(0, len(flat.split()) - 3))]
+                    acts = [v for v in d["acts"] if re.search(r"\bto %s\b" % v, goal)]
+                    if len(set(runs)) == len(runs) and means(flat, goal, acts, [x[0] for x in worded], d["acts"]):
+                        good.append(flat)
+                if len(good) == many:
+                    break
         if not good:
             return []
         worded.append(good)
@@ -277,7 +329,8 @@ def make(job: tuple[str, int]) -> list[dict]:
     if not d:
         return []
     out = []
-    for shape in rng.sample(SHAPES, 17):
+    pool = [s for s in SHAPES if not ONLY or s in ONLY]
+    for shape in rng.sample(pool, min(len(pool), 17)):
         w, turns = play(d, shape, rng)
         if any(t["name"].lower() in barred() for t in w.tools):
             continue
@@ -305,8 +358,10 @@ def main() -> None:
     args.add_argument("--server", default=g.SERVER)
     args.add_argument("--avoid", type=Path, nargs="*", default=[])
     args.add_argument("--exam", action="store_true", help="only the topics kept from training")
+    args.add_argument("--only", nargs="*", default=[])
     a = args.parse_args()
     g.SERVER = a.server
+    ONLY.update(a.only)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     tests = " | ".join(plain(p.read_text()) for p in a.avoid)
     done = [json.loads(x) for x in a.out.read_text().splitlines()] if a.out.exists() else []

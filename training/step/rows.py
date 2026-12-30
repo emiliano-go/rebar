@@ -235,7 +235,7 @@ def _links(graph: TurnGraph, tools: list[dict], gold: set[int], rng: random.Rand
             text, at = step_head.links_page(left)
             start, end = next(((a, b) for a, b, t in at if n < len(want) and t == want[n]), (0, 0))
             if text:
-                out.append(Row(step_head.link_question(request, [c for t, c in shown if t in want[:n]]), text, start, end, "link"))
+                out.append(Row(step_head.link_question(request, [c for t, c in shown if t in want[:n]]), text, start, end, "link" if end else "nolink"))
         return set(want)
     return out, links.linked(graph, tools, point)
 
